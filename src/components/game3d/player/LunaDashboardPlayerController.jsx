@@ -882,6 +882,7 @@ export function createLunaDashboardPlayerController({
   // no clip plays and they reappear in their stance or stride. Granted and refused like the dodges above; for
   // `seconds` nothing else starts and the keys do not walk the hero.
   const requestBlink = (seconds = 0) => {
+    yieldRunStop();
     // a dodge cancels a swing whose button is still held (a charge, or a press waiting at its wind-up): it lands nothing
     const cutsHeldSwing = isBusy && hold && hold.releasedAt === null && comboAction() && !isDead && !isMounted;
     if (cutsHeldSwing) {

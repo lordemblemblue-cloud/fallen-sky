@@ -350,7 +350,8 @@ async function liveController(body) {
   const mixer = new THREE.AnimationMixer(model);
   const ctl = runtime.exports.createLunaDashboardPlayerController({ mixer });
   const clip = (name) => model.animations.find((c) => c.name === name);
-  ctl.bindClips({ ...createPlayerMovementFallbackClips(model), idle: clip('Stand'), walk: clip('Walk'), run: clip('Run') });
+  ctl.bindClips({ ...createPlayerMovementFallbackClips(model), idle: clip('Stand'), walk: clip('Walk'), run: clip('Run'),
+    runStop: clip('Stand').clone() });
   createWeaponComboBinder({ model, controller: ctl });
   let moving = { moving: false, running: false };
   const cues = [];
@@ -420,6 +421,20 @@ test('a blink is refused where a dodge is: striking, swimming, gliding, falling,
   ctl.HandleDeath();
   step(0.2);
   assert.equal(ctl.requestBlink(BLINK_DODGE.vanishSeconds), false, 'dead');
+});
+
+test('a run stop is only the legs settling: a blink takes over from it at once, like every other request', async () => {
+  const { ctl, step, move } = await liveController('Eve');
+  move({ moving: true, running: true });
+  step(0.5);
+  assert.equal(ctl.getCurrent(), 'run');
+  move({ moving: false, running: false });
+  assert.equal(ctl.getCurrent(), 'runStop');
+  assert.equal(ctl.getDebugState().isBusy, true, 'the settle holds the input');
+  assert.equal(ctl.requestBlink(BLINK_DODGE.vanishSeconds), true, 'but not against a blink');
+  step(BLINK_DODGE.vanishSeconds + 1 / 60);
+  assert.equal(ctl.getDebugState().isBusy, false);
+  assert.equal(ctl.isMovementOverridden(), false);
 });
 
 test('a blink cuts a held charge like a dodge does: the swing lands nothing', async () => {
