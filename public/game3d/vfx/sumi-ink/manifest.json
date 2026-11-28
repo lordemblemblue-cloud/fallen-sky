@@ -60,7 +60,7 @@
         }
       },
       "heightNormaliser": 0.04572579264640808,
-      "sha256": "d65043753bfbf060a94561a51e303a7231550b2add67537ddf86fd96ab3f4921"
+      "sha256": "1ab5ceff95af086f78e7cfa29a077713bf0346ed359331a56070fc7575da8b38"
     },
     "brush": {
       "file": "sumi_ink_brush.png",
@@ -73,8 +73,8 @@
       },
       "cellOrder": "stroke 0 in the top row",
       "heightNormaliser": 0.020479664206504822,
-      "sha256": "2cc6d88efe5a3a152de65f35d7ed970df5697f93fddf169f52c7857f0cee5eae"
+      "sha256": "485c6438965ff66dba00f2b2224e6f61ad94ba26dccdc6b83be99df26aa72c78"
     }
   },
-  "seconds": 9.5
+  "seconds": 9.8
 }

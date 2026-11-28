@@ -20,8 +20,10 @@ const DEAD = -1e4; // the birth of an empty slot: long dissolved
 // how big each weapon's splash is (m, the quad's side; the ink covers ~80% of it), and how many drops it throws
 const SPLASH_SIZE = Object.freeze({ dagger: 0.85, sword: 1.15, bow: 0.95 });
 const DROPS = Object.freeze({ dagger: 6, sword: 8, bow: 5 });
-const STROKE_FROM = 0.3; // the ribbon spans the blade from 30% of its length...
-const STROKE_PAST = 0.12; // ...to 12% past its tip
+const STROKE_FROM = 0.5; // the ribbon spans the blade's outer half...
+const STROKE_PAST = 0.1; // ...to 10% past its tip
+// The bone a hit splashes on: the upper torso (Mixamo Spine2 / Chest), else any spine bone; without one, a height.
+const TORSO_BONES = [/spine2|upperchest|chest/i, /spine1/i, /spine|torso|upperbody/i];
 
 function defaultLoadTexture(url) {
   const texture = new THREE.TextureLoader().load(url);
@@ -45,6 +47,18 @@ export function createSumiInkEffects({ scene, loadTexture = defaultLoadTexture, 
   const tmpB = new THREE.Vector3();
   const tmpC = new THREE.Vector3();
   const tmpD = new THREE.Vector3();
+  const tmpE = new THREE.Vector3();
+  const torsos = new WeakMap(); // target -> its torso bone (or null), looked up once per target
+  const torsoOf = (target) => {
+    if (torsos.has(target)) return torsos.get(target);
+    let found = null;
+    for (const pattern of TORSO_BONES) {
+      target.traverse?.((n) => { if (!found && n.isBone && pattern.test(n.name || '')) found = n; });
+      if (found) break;
+    }
+    torsos.set(target, found);
+    return found;
+  };
   const dropOrigin = new THREE.Vector3(); // throwDrops' own: its callers pass tmpC / tmpD in
   const dropDir = new THREE.Vector3();
   const dropVel = new THREE.Vector3();
@@ -78,7 +92,9 @@ export function createSumiInkEffects({ scene, loadTexture = defaultLoadTexture, 
   const N = Math.max(1, limits.strokes | 0);
   const S = Math.max(4, limits.strokeSamples | 0);
   const verts = N * S * 2;
-  const strokeGeometry = new THREE.BufferGeometry();
+  // drawn as one instance while a stroke shows, none when idle (three.js skips a zero-instance draw)
+  const strokeGeometry = new THREE.InstancedBufferGeometry();
+  strokeGeometry.instanceCount = 1;
   const posAttr = new THREE.BufferAttribute(new Float32Array(verts * 3), 3).setUsage(THREE.DynamicDrawUsage);
   const inkAAttr = new THREE.BufferAttribute(new Float32Array(verts * 4), 4).setUsage(THREE.DynamicDrawUsage);
   const inkBAttr = new THREE.BufferAttribute(new Float32Array(verts * 4), 4).setUsage(THREE.DynamicDrawUsage);
@@ -306,8 +322,8 @@ export function createSumiInkEffects({ scene, loadTexture = defaultLoadTexture, 
   // ---- splashes ----------------------------------------------------------------------------------------------
   /**
    * Ink thrown onto `target` (an Object3D: an enemy's group, a remote player's avatar) by a landed melee hit. The
-   * splash sits on the body (heightAboveFeet, radius), facing the attacker, sprayed away from them and along the
-   * blade's last cut; it follows the target while it plays.
+   * splash sits on the body (its torso bone, or heightAboveFeet when it has none), on the side facing the attacker
+   * (radius), sprayed away from them and along the blade's last cut; it follows the target while it plays.
    */
   const strike = ({ weapon, target, attacker = null, heightAboveFeet = 1.15, radius = 0.35, critical = false } = {}) => {
     if (disposed || !colors[weapon] || !target) return false;
@@ -317,8 +333,10 @@ export function createSumiInkEffects({ scene, loadTexture = defaultLoadTexture, 
     else tmpB.set(0, 0, 1);
     if (tmpB.lengthSq() < 1e-6) tmpB.set(0, 0, 1);
     tmpB.normalize(); // towards the attacker
-    const point = tmpC.copy(tmpA).addScaledVector(tmpB, radius * 0.9);
-    point.y += heightAboveFeet;
+    const torso = torsoOf(target);
+    if (torso) { torso.updateWorldMatrix(true, false); torso.getWorldPosition(tmpE); }
+    else tmpE.set(tmpA.x, tmpA.y + heightAboveFeet, tmpA.z);
+    const point = tmpC.copy(tmpE).addScaledVector(tmpB, radius * 0.9);
     // the spray: away from the attacker, bent along the blade's last cut when there was one just now
     const spray = tmpD.copy(tmpB).negate();
     if (clock.value - lastCut.at < 0.35) spray.addScaledVector(lastCut.dir, 0.9);
@@ -396,7 +414,7 @@ export function createSumiInkEffects({ scene, loadTexture = defaultLoadTexture, 
     }
     // nothing on screen: both draws are skipped (count 0) and the clock starts over (float precision)
     quadGeometry.instanceCount = liveQuads > 0 ? Q : 0;
-    strokeGeometry.setDrawRange(0, liveStrokes > 0 ? Infinity : 0);
+    strokeGeometry.instanceCount = liveStrokes > 0 ? 1 : 0;
     idle = liveQuads === 0 && liveStrokes === 0;
     if (idle && clock.value > 600) { clock.value = 0; quadEnds.fill(0); } // every stored birth is long dead
   };
@@ -406,7 +424,7 @@ export function createSumiInkEffects({ scene, loadTexture = defaultLoadTexture, 
     for (let i = 0; i < Q; i++) if (quadEnds[i] > clock.value) quads++;
     return { quads, strokes: strokes.filter((s) => s.active).length, recording: strokes.filter((s) => s.recording).length,
       follows: followCount, clock: clock.value, idle, drawCalls: (quadGeometry.instanceCount > 0 ? 1 : 0)
-        + (strokeGeometry.drawRange.count > 0 ? 1 : 0) };
+        + (strokeGeometry.instanceCount > 0 ? 1 : 0) };
   };
 
   const dispose = () => {

@@ -3840,15 +3840,16 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // charged-shot hit resolution and bowVisuals remain authoritative.
       for (const cue of playerAnim?.pollComboEvents?.() || []) {
         // the attack ink: a brush stroke along a sword / dagger's cutting arc, a flick off the bow at the release
-        sumiInk.onCue(cue, { actor: model, weaponRuntime: weaponSummon?.isOut() ? weaponRuntime : null,
+        const inked = sumiInk.onCue(cue, { actor: model, weaponRuntime: weaponSummon?.isOut() ? weaponRuntime : null,
           getComboState: playerAnim?.getComboState });
         // a basic melee click's strike lands on its own swing's contact frame (owner handoff 2026-11-18)
         if (cue.type === 'hit' && BASIC_MELEE_COMBOS.has(cue.kind)) {
           const waiting = pendingMeleeContacts.findIndex((contact) => contact.serial === cue.serial);
           if (waiting >= 0) pendingMeleeContacts.splice(waiting, 1)[0].land(meleeChargeMultiplier(cue.serial));
         }
-        if (/^(sword|dagger)/.test(cue.kind || '') && cue.type === 'sweep') {
-          // the ribbon follows the summoned blade itself (base -> tip) over its cutting arc
+        if (/^(sword|dagger)/.test(cue.kind || '') && cue.type === 'sweep' && !inked) {
+          // the ribbon follows the summoned blade itself (base -> tip) over its cutting arc (the ink's brush stroke
+          // takes its place when it draws)
           weaponTrails.emit({ actor: model, weaponPath: 'melee', hitIndex: cue.index, record: cue.seconds,
             blade: weaponSummon?.isOut() ? weaponRuntime?.getBladeAnchors() : null });
         }

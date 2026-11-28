@@ -42,8 +42,9 @@ test('two meshes in the scene from the start (the WebGPU precompile builds both)
   assert.equal(splashes.geometry.instanceCount, SUMI_INK_LIMITS.quads, 'a real draw until the first frame');
   ink.update(1 / 60);
   assert.equal(splashes.geometry.instanceCount, 0, 'idle: no draw');
-  assert.equal(strokes.geometry.drawRange.count, 0);
+  assert.equal(strokes.geometry.instanceCount, 0, 'idle: no draw');
   assert.equal(ink.stats().drawCalls, 0);
+  assert.equal(strokes.geometry.isInstancedBufferGeometry, true, 'a zero-instance draw is skipped by three.js');
 });
 
 test('a melee hit splashes the target, follows it while it plays, then dries away', () => {
@@ -74,6 +75,33 @@ test('a melee hit splashes the target, follows it while it plays, then dries awa
   assert.equal(ink.meshes[1].geometry.instanceCount, 0, 'gone: no draw');
   assert.equal(ink.strike({ weapon: 'fists', target }), false, 'no ink for other weapons');
   assert.equal(ink.strike({ weapon: 'sword', target: null }), false);
+});
+
+test('a hit splashes on the target\'s own torso when it has one (a wolf, a person, a boss of any size)', () => {
+  const { scene, ink } = makeInk();
+  const target = new THREE.Group();
+  const hips = new THREE.Bone(); hips.name = 'mixamorigHips'; hips.position.y = 0.5;
+  const spine = new THREE.Bone(); spine.name = 'mixamorigSpine'; spine.position.y = 0.2;
+  const chest = new THREE.Bone(); chest.name = 'mixamorigSpine2'; chest.position.y = 0.3;
+  hips.add(spine); spine.add(chest); target.add(hips);
+  target.position.set(0, 0, 4);
+  scene.add(target);
+  scene.updateMatrixWorld(true);
+  const attacker = new THREE.Object3D(); // at the origin, the target ahead along +z
+  ink.strike({ weapon: 'dagger', target, attacker, radius: 0.4 });
+  const iA = ink.meshes[1].geometry.attributes.iA.array;
+  assert.ok(Math.abs(iA[1] - 1.0) < 1e-6, `on the chest bone (${iA[1]}), not a fixed height`);
+  assert.ok(Math.abs(iA[2] - (4 - 0.36)) < 1e-6, 'on the side facing the attacker');
+  chest.position.y = 1.3; // a taller body
+  scene.updateMatrixWorld(true);
+  ink.strike({ weapon: 'dagger', target, attacker, radius: 0.4 });
+  const next = (1 + 6) * 4; // after the first splash and its six drops
+  assert.ok(Math.abs(iA[next + 1] - 2.0) < 1e-6, 'follows the bone');
+  // no bone: the given height
+  const prop = new THREE.Object3D(); prop.position.set(1, 0, 1); scene.add(prop);
+  ink.strike({ weapon: 'sword', target: prop, attacker, heightAboveFeet: 2.8, radius: 0 });
+  const third = next + (1 + 6) * 4;
+  assert.ok(Math.abs(iA[third + 1] - 2.8) < 1e-6);
 });
 
 test('pools: a thousand hits allocate no new objects in the scene and keep the quad ring', () => {
@@ -150,7 +178,7 @@ test('a sword stroke follows the blade over the clip\'s own sweep, then dries an
   assert.equal(ink.stats().drawCalls, 1);
   run(ink, T.strokeHold + T.strokeDry + 0.1);
   assert.equal(ink.stats().strokes, 0);
-  assert.equal(ink.meshes[0].geometry.drawRange.count, 0);
+  assert.equal(ink.meshes[0].geometry.instanceCount, 0);
 });
 
 test('a stroke stops when the swing is cut short (a dodge, a hit, the next move)', () => {

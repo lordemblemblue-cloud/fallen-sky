@@ -105,7 +105,8 @@ test('the game\'s hooks are where the ink expects them', () => {
   const world = readFileSync('src/components/game3d/GameWorld3D.jsx', 'utf8');
   assert.match(world, /const sumiInk=createSumiInkEffects\(\{scene\}\);[\s\S]*?const bowVisuals=createGame3DBowAimVisuals/,
     'created before the bow visuals (and before the WebGPU precompile)');
-  assert.match(world, /sumiInk\.onCue\(cue,/, 'fed the controller\'s cues');
+  assert.match(world, /const inked = sumiInk\.onCue\(cue,/, 'fed the controller\'s cues');
+  assert.match(world, /cue\.type === 'sweep' && !inked\) \{/, 'the older blade ribbon only where no ink stroke draws');
   assert.match(world, /impactFeedback\.hit\(closestEnemy[\s\S]{0,420}sumiInk\.strike\(/, 'a landed PvE hit splashes');
   assert.match(world, /sumiInk\.update\(delta\)/);
   assert.match(world, /stopSumiInkHits\(\);\s*sumiInk\.dispose\(\);/, 'disposed with the world');

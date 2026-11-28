@@ -419,20 +419,25 @@ def gauss_blur(a, sigma):
     return a
 
 
-def to_cell(raw, sigma):
-    """Render (premultiplied R = height, B = highlight, A = coverage) -> RGBA data cell."""
+def to_cell(raw, sigma, density_sigma):
+    """Render (premultiplied R = height, B = highlight, A = coverage) -> (RGBA data cell with R still the raw height,
+    the ink's density: how much ink lies around each pixel, for normalise_height)."""
     a = np.clip(raw[..., 3], 0, 1)
     height = np.where(a > 1e-4, raw[..., 0] / np.maximum(a, 1e-4), 0.0)
     sheen = np.where(a > 1e-4, raw[..., 2] / np.maximum(a, 1e-4), 0.0)
     bleed = np.clip(gauss_blur(a, sigma) * 1.75, 0, 1)
-    return np.stack([height, bleed, np.clip(sheen, 0, 1), a], axis=-1)
+    return np.stack([height, bleed, np.clip(sheen, 0, 1), a], axis=-1), gauss_blur(a, density_sigma)
 
 
-def normalise_height(cells):
+def normalise_height(cells, densities):
+    """R = how deep the ink lies: mostly how much ink lies around the pixel (a solid pool or a stroke's body is deep, a
+    thin tendril, a lone bristle or a drop is shallow), a little of the surface's own height (wet pools darker)."""
     covered = np.concatenate([c[..., 0][c[..., 3] > 0.5] for c in cells]) if cells else np.zeros(1)
     top = float(np.percentile(covered, 97)) if covered.size else 1.0
-    for c in cells:
-        c[..., 0] = np.clip(c[..., 0] / max(top, 1e-6), 0, 1) ** 0.85 * c[..., 3]
+    for c, density in zip(cells, densities):
+        height = np.clip(c[..., 0] / max(top, 1e-6), 0, 1)
+        depth = np.clip(np.clip(density, 0, 1) ** 1.3 * 1.05 + height * 0.25 - 0.08, 0, 1)
+        c[..., 0] = depth * c[..., 3]
         c[..., 2] = c[..., 2] * c[..., 3]
     return top
 
@@ -537,8 +542,9 @@ def main():
         ob = build_metaball(scene, mat, balls)
         cells.append(downsample(render_to_array(scene, f'drop_{i}'), SUPERSAMPLE))
         bpy.data.objects.remove(ob, do_unlink=True)
-    cells = [to_cell(c, sigma=CELL * 0.022) for c in cells]
-    splash_top = normalise_height(cells)
+    cells, densities = zip(*[to_cell(c, sigma=CELL * 0.022, density_sigma=CELL * 0.028) for c in cells])
+    cells = list(cells)
+    splash_top = normalise_height(cells, densities)
     atlas = np.zeros((CELL * SPLASH_GRID, CELL * SPLASH_GRID, 4), dtype=np.float32)
     for i, cell in enumerate(cells):
         col, row_from_top = i % SPLASH_GRID, i // SPLASH_GRID
@@ -555,8 +561,9 @@ def main():
         ob = brush_stroke(scene, mat, random.Random(rng.randint(0, 1 << 30)))
         strokes.append(downsample(render_to_array(scene, f'stroke_{i}'), SUPERSAMPLE))
         bpy.data.objects.remove(ob, do_unlink=True)
-    strokes = [to_cell(s, sigma=STROKE_H * 0.035) for s in strokes]
-    brush_top = normalise_height(strokes)
+    strokes, densities = zip(*[to_cell(s, sigma=STROKE_H * 0.035, density_sigma=STROKE_H * 0.03) for s in strokes])
+    strokes = list(strokes)
+    brush_top = normalise_height(strokes, densities)
     brush = np.zeros((STROKE_H * STROKES, STROKE_W, 4), dtype=np.float32)
     for i, s in enumerate(strokes):
         y0 = (STROKES - 1 - i) * STROKE_H
