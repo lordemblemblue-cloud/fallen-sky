@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronUp, ChevronDown, ChevronRight, CloudDownload, Copy, Crown, KeyRound, MapPin, Plus, Settings, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ChevronUp, ChevronDown, ChevronRight, CloudDownload, Copy, Crown, KeyRound, MapPin, Plus, Settings, Sparkles, Trash2, UserRound, X } from 'lucide-react';
 import AvatarAppearanceDialog from '@/components/onboarding/AvatarAppearanceDialog';
 import {useCompanionIdentity} from '@/components/onboarding/CompanionIdentityContext';
 import {CULTURAL_INSPIRATIONS, GENRE_DIRECTIONS} from '@/components/onboarding/creatorCultures';
@@ -63,6 +63,46 @@ const CHRONICLE_TABS = Object.freeze([
   {id:'forge',label:'Forge'},
 ]);
 const format = formatCharacterOverviewValue;
+
+// Read a small, transparent head crop from the already-mounted avatar viewer.
+// No second GLB load, renderer, persistent save or animation loop. If the
+// current renderer cannot expose a readable frame, retain the neutral icon.
+function readRosterPortrait(source) {
+  if (!source || source.width < 32 || source.height < 32) return null;
+  try {
+    const sample = document.createElement('canvas');
+    sample.height = 192;
+    sample.width = Math.max(1, Math.min(192, Math.round(192 * source.width / source.height)));
+    const ctx = sample.getContext('2d', { willReadFrequently:true });
+    if (!ctx) return null;
+    ctx.drawImage(source, 0, 0, sample.width, sample.height);
+    const {width:w,height:h}=sample;
+    const pixels=ctx.getImageData(0,0,w,h).data;
+    // Opaque frames or a blank GPU buffer are not a trustworthy portrait.
+    if ([0,w-1,w*(h-1),w*h-1].some(i=>pixels[i*4+3]>40)) return null;
+    let top=h,bottom=0;
+    for(let y=0;y<h;y++){
+      let count=0;
+      for(let x=0;x<w;x++)if(pixels[(y*w+x)*4+3]>100)count++;
+      if(count>=3){top=Math.min(top,y);bottom=y;}
+    }
+    if(bottom-top<45)return null;
+    const side=Math.max(12,Math.round((bottom-top)*.26));
+    let left=w,right=0;
+    for(let y=top;y<Math.min(h,top+Math.round(side*.65));y++){
+      for(let x=0;x<w;x++)if(pixels[(y*w+x)*4+3]>100){left=Math.min(left,x);right=Math.max(right,x);}
+    }
+    if(right-left<3 || side>w)return null;
+    const sx=Math.max(0,Math.min(w-side,(left+right-side)/2));
+    const sy=Math.max(0,top-side*.07);
+    const portrait=document.createElement('canvas');
+    portrait.width=96;portrait.height=96;
+    const out=portrait.getContext('2d');
+    if(!out)return null;
+    out.drawImage(sample,sx,sy,side,side,0,0,96,96);
+    return portrait.toDataURL('image/png');
+  } catch { return null; }
+}
 function celestialFraction(value, maximum) {
   return Number.isFinite(value) && Number.isFinite(maximum) && maximum > 0
     ? Math.max(0, Math.min(1, value / maximum)) : null;
@@ -162,6 +202,26 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
   const playableCount = characters.filter(char=>!char.isDevTest).length;
   const selected = selectableCharacters[selectedIndex] || null;
   const rosterScrollRef = useRef(null);
+  const avatarStageRef = useRef(null);
+  const [rosterPortraits,setRosterPortraits] = useState({});
+  const portraitCharacterId = selected?.id;
+  useEffect(()=>{
+    if(step!=='select'||!portraitCharacterId)return undefined;
+    let timer,frame,attempts=0,cancelled=false;
+    const capture=()=>{
+      if(cancelled)return;
+      const stage=avatarStageRef.current;
+      const loading=stage?.querySelector('[data-model-ready="false"]');
+      const portrait=loading?null:readRosterPortrait(stage?.querySelector('canvas'));
+      if(portrait){
+        setRosterPortraits(previous=>({...previous,[portraitCharacterId]:portrait}));
+        return;
+      }
+      if(++attempts<24)timer=window.setTimeout(()=>{frame=window.requestAnimationFrame(capture);},500);
+    };
+    timer=window.setTimeout(()=>{frame=window.requestAnimationFrame(capture);},750);
+    return()=>{cancelled=true;window.clearTimeout(timer);window.cancelAnimationFrame(frame);};
+  },[step,portraitCharacterId]);
   const characterWheelRef = useRef(null);
   const wheelLastChangeRef = useRef(0);
   const keyboardCharacterNavRef = useRef(false);
@@ -531,6 +591,12 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
               }
             }}>
             <span className="axe-crossline-guide" aria-hidden="true"/>
+            <svg className="axe-celestial-rail-art" viewBox="0 0 250 630" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M 0 5 C 138 0 185 120 185 315 C 185 510 138 630 0 625"
+                fill="none" stroke="#e9c586" strokeWidth="1.4" vectorEffect="non-scaling-stroke"/>
+              {[70,560].map(y=><path key={y} d={`M 128 ${y-8} l 4 8 -4 8 -4 -8 Z`}
+                fill="#f9d99b" stroke="#fff0c0" strokeWidth=".5"/>)}
+            </svg>
             {getVisibleCrosslineSlots(selectableCharacters.length,selectedIndex).map(({index,offset})=>{
               const character=selectableCharacters[index];
               return <div className={'axe-crossline-slot'+(offset===0?' is-current':'')}
@@ -541,7 +607,9 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
                   onClick={()=>{keyboardCharacterNavRef.current=false;setSelectedIndex(index);setStartError('');}}
                   aria-pressed={offset===0} tabIndex={offset===0?0:-1}
                   aria-label={`${character.name}, level ${character.level}${offset===0?', selected':''}`}>
-                  <span className="axe-celestial-medallion" aria-hidden="true">{Array.from(character.name || "?")[0]?.toUpperCase()}</span>
+                  <span className="axe-celestial-medallion" aria-hidden="true">
+                    {rosterPortraits[character.id] ? <img src={rosterPortraits[character.id]} alt="" draggable={false}/> : <UserRound/>}
+                  </span>
                   <span className="axe-crossline-name"><strong>{character.name}</strong>
                     {character.isDevTest && <small className="axe-crossline-editor"><Crown size={11}/> EDITOR</small>}
                   </span>
@@ -608,7 +676,7 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
       {step==='select' && <div className="axe-chronicle-sigil" key={selected?.id||'empty'}
         aria-hidden="true"><i/><i/><i/></div>}
       {step==='select' && <div className="axe-chronicle-threshold" aria-hidden="true"><i/><i/></div>}
-      {step==='select' && <section className="axe-login-avatar-stage"
+      {step==='select' && <section ref={avatarStageRef} className="axe-login-avatar-stage"
         aria-label="Selected character 3D preview">
         {selected
           ? <SelectedCharacterArmorPreview key={selected.id} character={selected} shot="body"
