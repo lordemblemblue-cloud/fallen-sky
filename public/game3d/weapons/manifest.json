@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generatedBy": "tools/game3d-weapons/build-weapons.mjs",
- "convention": "Weapon GLB: origin at the main grip, +Y to the tip / upper limb, +Z blade edge / arrow flight, metres for a 1.7 m body. Grip: the weapon root as a child of the hand bone (position, quaternion xyzw, uniform scale) in that bone's local space; \"carry\" while idle or moving, \"combat\" while attacking or aiming. Bone names are glTF names (three.js strips \":\").",
+ "convention": "Weapon GLB: origin at the main grip, +Y to the tip / upper limb, +Z blade edge / arrow flight, metres for a 1.7 m body. Grip: the weapon root as a child of the hand bone (position, quaternion xyzw, uniform scale) in that bone's local space; \"carry\" while idle or moving, \"combat\" while attacking or aiming, \"pack\" (a bow, where measured) in the longbow pack's own locomotion. Bone names are glTF names (three.js strips \":\").",
  "rigs": {
   "fused-female-v1": {
    "match": {
@@ -388,6 +388,11 @@
       "position": [0.00604, 0.060216, -0.030171],
       "quaternion": [-0.460259, -0.527534, -0.546851, 0.459155],
       "scale": 0.659776
+     },
+     "pack": {
+      "position": [0.00604, 0.060216, -0.030171],
+      "quaternion": [-0.494429, -0.638743, -0.212119, 0.550048],
+      "scale": 0.659776
      }
     },
     "fused-male-v1": {
@@ -399,6 +404,11 @@
      "combat": {
       "position": [0.014032, 0.061343, -0.028072],
       "quaternion": [-0.44065, -0.537167, -0.592906, 0.407114],
+      "scale": 0.639661
+     },
+     "pack": {
+      "position": [0.014032, 0.061343, -0.028072],
+      "quaternion": [-0.486304, -0.724352, -0.288629, 0.394356],
       "scale": 0.639661
      }
     },

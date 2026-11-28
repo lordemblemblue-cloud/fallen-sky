@@ -24,6 +24,14 @@ export const MOBILITY_PACK_SLOTS = Object.freeze({
   Jump_Loop: 'jumpLoop',
   Jump_Land: 'jumpLand',
   Fall_Loop: 'fallLoop',
+  // the bow's own locomotion (owner 2026-11-28, from the Mixamo Pro Longbow Pack): its idle, its walk and run four ways,
+  // the run stop and the aim walks, played while a bow is in hand (LunaDashboardPlayerController BOW_LOCOMOTION_STATES)
+  Bow_Idle: 'bowIdle',
+  Bow_Walk: 'bowWalk', Bow_Walk_Back: 'bowWalkBack', Bow_Walk_Left: 'bowWalkLeft', Bow_Walk_Right: 'bowWalkRight',
+  Bow_Run: 'bowRun', Bow_Run_Back: 'bowRunBack', Bow_Run_Left: 'bowRunLeft', Bow_Run_Right: 'bowRunRight',
+  Bow_Run_Stop: 'bowRunStop',
+  Aim_Walk_Forward: 'aimWalkForward', Aim_Walk_Back: 'aimWalkBackward', Aim_Walk_Left: 'aimWalkLeft',
+  Aim_Walk_Right: 'aimWalkRight',
 });
 
 const norm = (value = '') => value.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();

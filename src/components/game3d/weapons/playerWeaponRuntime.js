@@ -18,6 +18,10 @@ export const COMBAT_STATES = new Set(['drawArrow', 'meleeAttack', 'meleeCombo2',
   'aimWalkForward', 'aimWalkBackward', 'aimWalkLeft', 'aimWalkRight', 'bowDraw',
   'aimRecoil', 'aimOverdraw', 'punch', 'kick', 'block', 'combatIdle', ...WEAPON_COMBO_STATE_NAMES,
   ...WEAPON_IDLE_STATES, ...BOW_POSE_STATES]); // the weapon stances and the bow's poses are baked with the combat grip
+// The bow's own locomotion from the longbow pack (owner 2026-11-28): its clips were made around a bow held their way, so a
+// weapon with a measured "pack" grip (manifest grips[rig].pack) holds it that way while one of them plays.
+export const PACK_GRIP_STATES = new Set(['bowIdle', 'bowWalk', 'bowWalkBack', 'bowWalkLeft', 'bowWalkRight',
+  'bowRun', 'bowRunBack', 'bowRunLeft', 'bowRunRight', 'bowRunStop', 'sprint']);
 const COMBAT_HOLD_S = 0.7; // stay in the combat grip between combo swings
 const BLEND_RATE = 9; // 1/s
 const sanitize = (name) => THREE.PropertyBinding.sanitizeNodeName(name);
@@ -175,6 +179,8 @@ export function createPlayerWeaponRuntime({ model, scene, manifest = null, manif
   let equipToken = 0;
   let stanceWeight = 0;
   let combatHold = 0;
+  let packWeight = 0; // 0 carry .. 1 the pack grip (under the combat blend)
+  const packBlend = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), scale: 1 };
   let disposed = false;
   const tmpV = new THREE.Vector3();
   const tmpV2 = new THREE.Vector3();
@@ -196,10 +202,17 @@ export function createPlayerWeaponRuntime({ model, scene, manifest = null, manif
     if (!current) return;
     const w = stanceWeight;
     for (const part of current.parts) {
-      const { carry, combat } = part.grips;
-      part.root.position.lerpVectors(carry.position, combat.position, w);
-      part.root.quaternion.slerpQuaternions(carry.quaternion, combat.quaternion, w);
-      part.root.scale.setScalar(carry.scale + (combat.scale - carry.scale) * w);
+      const { carry, combat, pack } = part.grips;
+      let rest = carry;
+      if (pack && packWeight > 1e-4) {
+        packBlend.position.lerpVectors(carry.position, pack.position, packWeight);
+        packBlend.quaternion.slerpQuaternions(carry.quaternion, pack.quaternion, packWeight);
+        packBlend.scale = carry.scale + (pack.scale - carry.scale) * packWeight;
+        rest = packBlend;
+      }
+      part.root.position.lerpVectors(rest.position, combat.position, w);
+      part.root.quaternion.slerpQuaternions(rest.quaternion, combat.quaternion, w);
+      part.root.scale.setScalar(rest.scale + (combat.scale - rest.scale) * w);
     }
   }
 
@@ -267,7 +280,7 @@ export function createPlayerWeaponRuntime({ model, scene, manifest = null, manif
     }).filter(Boolean);
     const hidden = (rig?.hideWhenArmed || []).map((n) => model.getObjectByName(sanitize(n))).filter(Boolean)
       .map((node) => { const visible = node.visible; node.visible = false; return { node, visible }; });
-    const grips = { carry: toTransform(grip.carry), combat: toTransform(grip.combat) };
+    const grips = { carry: toTransform(grip.carry), combat: toTransform(grip.combat), ...(grip.pack ? { pack: toTransform(grip.pack) } : {}) };
     current = { id, cls: weapon.class, hand: weapon.hand, weapon, rigId, root, handBone, tip, base, nock, fist, hidden,
       grips, parts: [{ root, handBone, side: weapon.hand, grips }], drawHand: null, string: null, nocked: null };
     if (weapon.class === 'bow') setupBow();
@@ -436,6 +449,7 @@ export function createPlayerWeaponRuntime({ model, scene, manifest = null, manif
     combatHold = combat ? COMBAT_HOLD_S : Math.max(0, combatHold - delta);
     const target = combatHold > 0 ? 1 : 0;
     stanceWeight += (target - stanceWeight) * Math.min(1, delta * BLEND_RATE);
+    packWeight += ((!combat && PACK_GRIP_STATES.has(state) ? 1 : 0) - packWeight) * Math.min(1, delta * BLEND_RATE);
     applyGrip();
     // The hand closes around the (still empty) grip first and opens again when the weapon is released.
     // Bones the mixer does not animate start from their rest pose each frame, so opening really opens.
@@ -489,6 +503,7 @@ export function createPlayerWeaponRuntime({ model, scene, manifest = null, manif
     getRoot: () => current?.root || null,
     getBladeAnchors: () => (current?.tip ? { base: current.base, tip: current.tip } : null),
     getStanceWeight: () => stanceWeight,
+    getPackWeight: () => packWeight,
     setStanceWeight: (w) => { stanceWeight = Math.max(0, Math.min(1, w)); combatHold = stanceWeight > 0.5 ? COMBAT_HOLD_S : 0; applyGrip(); },
     // keep the combat grip (e.g. while the summon gesture shows the weapon off)
     holdCombat: (seconds = COMBAT_HOLD_S) => { combatHold = Math.max(combatHold, seconds); },
