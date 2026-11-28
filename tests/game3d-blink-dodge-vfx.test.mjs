@@ -226,17 +226,25 @@ test('the afterimage copies the solid body and what it wears or holds, never eff
   const aura = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.1), new THREE.ShaderMaterial());
   const glow = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.1), new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending }));
   const veil = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4 }));
+  const halo = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+  // solid cloth whose material is only flagged transparent (the remote archer's clothes): part of the body
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshPhongMaterial({ transparent: true }));
   const sparks = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3)), new THREE.PointsMaterial());
   const optedOut = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshStandardMaterial());
   optedOut.userData.blinkDodgeGhost = false;
   const sheathed = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.6, 0.05), new THREE.MeshStandardMaterial());
   sheathed.visible = false;
-  hand.add(sword, aura, glow, veil, sparks, optedOut, sheathed);
+  hand.add(sword, aura, glow, veil, halo, sparks, optedOut, sheathed, cloth);
   body.updateMatrixWorld(true);
   // within a second the hero's ghosts are matched to what they wear (and the new piece's shader is built)
   vfx.update(BLINK_DODGE_VFX.resyncSeconds);
   let ghosts = ghostsOf(scene);
-  assert.equal(ghosts.length, 5, 'the sword joined; the aura, glow, veil, sparks, opted-out and hidden meshes did not');
+  assert.equal(ghosts.length, 6, 'the sword and the cloth joined; the aura, glow, veil, halo, sparks, opted-out and hidden meshes did not');
+  assert.ok(ghosts.some((g) => g.geometry === cloth.geometry));
+  hand.remove(cloth);
+  vfx.update(BLINK_DODGE_VFX.resyncSeconds);
+  ghosts = ghostsOf(scene);
+  assert.equal(ghosts.length, 5, 'a piece taken off loses its ghost at the next match');
   const swordGhost = ghosts.find((g) => g.geometry === sword.geometry);
   assert.ok(swordGhost && !swordGhost.isSkinnedMesh && swordGhost.visible, 'a rigid piece, warming');
   vfx.afterimage({ source: body, at: { x: 0, y: 0, z: 0 } });

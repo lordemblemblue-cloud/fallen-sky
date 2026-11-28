@@ -156,6 +156,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.02 / scale;
+    ring.userData.blinkDodgeGhost = false; // the marker under the feet is no part of the afterimage
     fbx.add(ring);
 
     scene.add(fbx);

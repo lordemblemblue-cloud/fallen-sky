@@ -40,7 +40,7 @@ export function createBlinkAfterimageTwin(classic) {
     const glint = pow(ndh, 64).mul(0.8).add(pow(ndh, 8).mul(0.03));
     const pigment = mix(azurite, jade, smoothstep(0.15, 0.95, h));
     const col = mix(pigment, inkColor, line.mul(0.92)).toVar();
-    col.assign(mix(col, cinnabar, bleed.mul(0.5)));
+    col.assign(mix(col, cinnabar, bleed.mul(0.9)));
     const body = streak.mul(streak).mul(0.34).add(0.06);
     const alpha = clamp(body.add(band.mul(0.5)).add(line.mul(0.42)), 0, 1).mul(keep)
       .mul(float(1).sub(fade.mul(fade))).mul(strength).toVar();

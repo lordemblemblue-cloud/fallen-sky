@@ -107,7 +107,7 @@ void main() {
   float glint = 0.8 * pow(ndh, 64.0) + 0.03 * pow(ndh, 8.0);
   vec3 pigment = mix(uAzurite, uJade, smoothstep(0.15, 0.95, h));
   vec3 col = mix(pigment, uInkColor, line * 0.92);
-  col = mix(col, uCinnabar, bleed * 0.5);
+  col = mix(col, uCinnabar, bleed * 0.9);
   // inside the contour: a pale wash, laid in brush strokes with the paper showing between them
   float body = 0.06 + 0.34 * streak * streak;
   float alpha = clamp(body + band * 0.5 + line * 0.42, 0.0, 1.0) * keep * (1.0 - uFade * uFade) * uStrength;
@@ -237,12 +237,13 @@ export async function loadBlinkDodgeAssets({ trailUrl = BLINK_DODGE_VFX.trailUrl
 }
 
 // A mesh the afterimage copies: solid parts of the body and what it wears or holds. Effects riding on the body
-// (auras, sparks, glass, anything additive or see-through) are left out.
+// (auras, sparks, veils: shader materials, anything additive, faint or not written to depth) are left out. A solid
+// piece whose material is only flagged transparent (the archer avatar's clothes) still counts.
 function ghostable(o) {
   if (!o?.isMesh || o.isInstancedMesh || o.userData?.blinkDodgeGhost === false) return false;
   const material = Array.isArray(o.material) ? o.material[0] : o.material;
-  if (!material || material.visible === false || material.isShaderMaterial || material.transparent
-    || material.blending !== THREE.NormalBlending) return false;
+  if (!material || material.visible === false || material.isShaderMaterial || material.blending !== THREE.NormalBlending
+    || material.depthWrite === false || !(material.opacity >= 0.6)) return false;
   return !!o.geometry?.attributes?.position;
 }
 const isUnder = (o, root) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
