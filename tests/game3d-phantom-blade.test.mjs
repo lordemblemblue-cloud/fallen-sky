@@ -579,3 +579,23 @@ test('GameWorld3D: one runtime, PvE dagger left clicks only, held presses, the w
   // the stepTo probe walks the hero's own collision
   assert.match(src, /moveWorldActor\(phantomProbe, to\.x - from\.x, to\.z - from\.z, false\);/);
 });
+
+test('§5 §15 the melee check reads the hero\'s true facing, so a rear cut after the turn reaches the enemy at any heading', async () => {
+  const { isInFacingArc, pickForwardCombatTargets } = await import('../src/components/game3d/combat/FreeAimCombatTargets.mjs');
+  const hero = new THREE.Object3D();
+  const trueYaw = (o) => new THREE.Euler().setFromQuaternion(o.quaternion, 'YXZ').y;
+  for (const deg of [0, 45, 100, 170, 180, -135, -95]) {
+    const yaw = deg * Math.PI / 180;
+    hero.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    const ahead = { x: Math.sin(yaw) * 1.5, z: Math.cos(yaw) * 1.5 };
+    assert.ok(isInFacingArc({ x: 0, z: 0 }, trueYaw(hero), ahead), `${deg}°: a foe straight ahead is in front`);
+    const enemy = { id: 'e', alive: true, group: { visible: true, position: ahead } };
+    assert.equal(pickForwardCombatTargets({ enemies: [enemy], origin: { x: 0, z: 0 }, yaw: trueYaw(hero), maxRange: 2 }).length, 1);
+    if (Math.abs(deg) >= 135) assert.equal(isInFacingArc({ x: 0, z: 0 }, hero.rotation.y, ahead), false,
+      `${deg}°: rotation.y puts it behind (the bug the strike pick had)`);
+  }
+  const src = read('src/components/game3d/GameWorld3D.jsx');
+  assert.match(src, /const heroFacingYaw = \(actor\) => facingEuler\.setFromQuaternion\(actor\.quaternion, 'YXZ'\)\.y;/);
+  assert.match(src, /yaw: heroFacingYaw\(model\), maxRange: attackRange,/, 'the PvE strike pick');
+  assert.match(src, /yaw: heroFacingYaw\(actor\), maxRange: ENEMY_ATTACK_RANGE/, 'the passage target pick');
+});

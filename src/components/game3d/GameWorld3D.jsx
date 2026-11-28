@@ -3619,6 +3619,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // walk an unseen probe through the hero's own collision (moveWorldActor: never through a wall, a gate or off the
     // ground) and over the feet's own ground; enemies are not in that collision, so the phantom passes through them.
     // Off in duels: there the server owns both positions (server/game3d/authority.mjs).
+    // The hero's true yaw (forward = (sin yaw, cos yaw)). `rotation.y` is not it: the body turns by its quaternion, and
+    // past about ±90° the XYZ Euler three.js keeps in step reads (π, π - yaw, π), which put a foe straight ahead behind.
+    const facingEuler = new THREE.Euler();
+    const heroFacingYaw = (actor) => facingEuler.setFromQuaternion(actor.quaternion, 'YXZ').y;
     const phantomProbe = new THREE.Object3D();
     const phantomGroundAt = (position) => (naturalZones?.playerGroundY(position)
       ?? (suigenActive ? null : wolfveilVillage?.playerPalaceGroundY(position)))
@@ -3628,7 +3632,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       getEnemies: () => [...enemies, ...bossEntities],
       // the melee authority's own choice, exactly as a strike from the hero now would make it
       pickTarget: (actor) => pickForwardCombatTargets({ enemies, bosses: bossEntities, origin: actor.position,
-        yaw: actor.rotation.y, maxRange: ENEMY_ATTACK_RANGE, lockedEnemyId: lockOnTargetRef.current?.id || null })[0]?.target || null,
+        yaw: heroFacingYaw(actor), maxRange: ENEMY_ATTACK_RANGE, lockedEnemyId: lockOnTargetRef.current?.id || null })[0]?.target || null,
       stepTo: (from, to) => {
         phantomProbe.position.set(from.x, from.y, from.z);
         moveWorldActor(phantomProbe, to.x - from.x, to.z - from.z, false);
@@ -5253,7 +5257,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 distance:bowAimTarget.distance,locked:bowAimTarget.locked}]:[])
               :pickForwardCombatTargets({
               enemies, bosses: bossEntities, origin: model.position,
-              yaw: model.rotation.y, maxRange: attackRange,
+              yaw: heroFacingYaw(model), maxRange: attackRange,
               radius: aoeRadius,
               lockedEnemyId: lockOnTargetRef.current?.id || pendingSkillStrike?.targetId || null,
               allowEdgeGrace: isSkillStrike,
