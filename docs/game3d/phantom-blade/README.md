@@ -77,10 +77,19 @@ With daggers in hand, outside a duel and on foot:
 
 ## For the other sessions
 
-- **The blink dodge** (when it lands): add
-  `if (dodgeCancel && !isDead && !isMounted) dodgeCancel();` before `requestBlink`'s busy check. That is the call
-  `startSpecialMove` makes on every dodge request, a swing on screen or not. Its `startBlinkDodge` reads
+- **The blink dodge.** Its branch `claude/blink-dodge-20261128` (3a717e35, rebased on main 2485cc3b) already carries
+  the hook: `requestBlink` calls `if (dodgeCancel && !isDead && !isMounted) dodgeCancel();` before its busy check, the
+  same call `startSpecialMove` makes on every dodge request, a swing on screen or not. `startBlinkDodge` reads
   `model.position` after `requestBlink`, so the blink starts from the resolved spot.
+  - **Tested together by the blink session.**
+    - A controller test fails without the line.
+    - The 32 Phantom Blade tests pass.
+    - Live on WebGPU with daggers: a blink in the middle of a frontal cut and one between cuts were both granted. The
+      body travelled 3.5 m, the combination ended, and the next attack opened a new one.
+  - **Not tried live:** a blink out of the passage through an enemy (it needs a target on the platform). The tests
+    cover it.
+  - **Status:** not merged yet; it waits for the owner. Main keeps the old double-tap dodges, which go through
+    `startSpecialMove` and its hook.
 - **The animation studio.** Its proposed `pb*` clips replace the hooks through `phantomCutClip`: add the states to
   `WEAPON_COMBO_STATES` and the pack's authorable list. One press lands one strike (§14 keeps weapon statistics);
   extra contacts in a clip are effects only.
