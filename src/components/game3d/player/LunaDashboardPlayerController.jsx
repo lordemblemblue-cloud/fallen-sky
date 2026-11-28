@@ -878,6 +878,27 @@ export function createLunaDashboardPlayerController({
     return startSpecialMove(state,directionVector,move.speed,move.duration);
   }; 
 
+  // The blink dodge (game3dBlinkDodge.mjs): the hero is unseen while the world carries them to the landing spot, so
+  // no clip plays and they reappear in their stance or stride. Granted and refused like the dodges above; for
+  // `seconds` nothing else starts and the keys do not walk the hero.
+  const requestBlink = (seconds = 0) => {
+    // a dodge cancels a swing whose button is still held (a charge, or a press waiting at its wind-up): it lands nothing
+    const cutsHeldSwing = isBusy && hold && hold.releasedAt === null && comboAction() && !isDead && !isMounted;
+    if (cutsHeldSwing) {
+      hold = null; activeCombo = null; queuedCombo = null; isBusy = false; busyResetAt = 0;
+    }
+    if (isDead || isMounted || isSwimming || isGliding || isFalling || isBusy) return false;
+    if (cutsHeldSwing) handleMovement(lastMovement); // out of the swing's pose before the hero is seen again
+    isBusy = true;
+    bowAttackAllowsMovement = false;
+    busyResetAt = now() + Math.max(0, Number(seconds) || 0);
+    if (oneShotRef) oneShotRef.current = true;
+    travelMove = null;
+    specialMoveVelocity = null;
+    specialMoveTimer = 0;
+    return true;
+  };
+
   const requestJump=({haloPercent=0,directionVector=null}={})=>{
     yieldRunStop();
     if(isDead || isMounted || isSwimming || isGliding || isFalling || isBusy || jumpPhase || jumpOffset>0 || !hasAction(STATES.JUMP_START))return false;
@@ -1516,6 +1537,7 @@ export function createLunaDashboardPlayerController({
     },
     getAirWalkState:()=>({...airWalk}),
     requestRoll,
+    requestBlink,
     setAiming,
     setBlocking,
     setEquipmentContext,
