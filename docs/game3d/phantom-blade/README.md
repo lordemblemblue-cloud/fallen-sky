@@ -68,7 +68,12 @@ With daggers in hand, outside a duel and on foot:
   - The press in the basic strike block, the passage branch, the held press.
   - The cue, the per-frame update after the walk, the body kept unseen while travelling.
   - Death and teardown.
-- `tests/game3d-phantom-blade.test.mjs`: 29 tests, each naming the spec section it checks.
+- `tests/game3d-phantom-blade.test.mjs`: 30 tests, each naming the spec section it checks.
+- **A fix it needed in the melee check.** The PvE strike pick read the hero's yaw from `model.rotation.y`. Past about
+  90° that reads the facing wrongly (three.js keeps an XYZ Euler: π, π − yaw, π), so a foe straight ahead counted as
+  behind and the strike missed. This hit every melee weapon at those headings, and would have hit the rear cuts in
+  about half of all directions. The pick now reads the yaw in YXZ order. The duel's `combatFacing` still sends
+  `rotation.y`: that is the duel protocol, a follow-up.
 
 ## For the other sessions
 

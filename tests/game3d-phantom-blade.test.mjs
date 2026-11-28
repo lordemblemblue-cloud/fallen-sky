@@ -567,7 +567,7 @@ test('GameWorld3D: one runtime, PvE dagger left clicks only, held presses, the w
   assert.match(src, /const phantomBlade = createPhantomBladeRuntime\(\{/);
   assert.match(src, /isEnabled: \(\) => !isMountedRef\.current && !window\.__activeDuel && !dedicatedMode/, 'off in duels');
   assert.match(src, /basicMeleeKind === 'daggerLight' && !isMountedRef\.current\s*\n?\s*\? phantomBlade\.press\(/);
-  assert.match(src, /hitIndex: phantomCut \? phantomCut\.hitIndex/);
+  assert.match(src, /\.\.\.\(phantomCut \? \{ hitIndex: phantomCut\.hitIndex, speed: phantomCut\.speed \} : \{\}\),/);
   assert.match(src, /if \(phantomCut && swingAccepted\) phantomBlade\.started\(phantomCut, playerAnim\.getLastSwingSerial\?\.\(\)\);/);
   assert.match(src, /const phantomHoldsPress = attackPressed\.current && phantomBlade\.holdsPress\(\);/);
   assert.match(src, /phantomBlade\.noteCue\(cue\);/);

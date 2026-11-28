@@ -5205,10 +5205,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             let swingAccepted = false;
             if (playerAnim?.HandleCombat) {
               swingAccepted = playerAnim.HandleCombat(montage, {
-                combo: isSkillStrike, speed: phantomCut?.speed ?? getAXEAttackSpeedMult(getPlayerHUD().derived),
-                hitIndex: phantomCut ? phantomCut.hitIndex
-                  : comboKind && !isSkillStrike ? undefined : pendingSkillStrike?.hitIndex ?? 0,
+                combo: isSkillStrike, speed: getAXEAttackSpeedMult(getPlayerHUD().derived),
+                hitIndex: comboKind && !isSkillStrike ? undefined : pendingSkillStrike?.hitIndex ?? 0,
                 heavy: /heavy_strike|crushing_blow/.test(pendingSkillStrike?.skillId || ''),
+                // a Phantom Blade cut (combat/phantomBlade): its own segment, at its fitted speed
+                ...(phantomCut ? { hitIndex: phantomCut.hitIndex, speed: phantomCut.speed } : {}),
                 // a basic swing whose button is still down may be held into a charge (combat/HoldChargeRules.mjs)
                 ...(!isSkillStrike && comboKind && comboKind === basicMeleeKind && meleeHold.active
                   ? { hold: true, pressedAt: meleeHold.at / 1000 } : {}),
