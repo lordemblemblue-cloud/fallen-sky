@@ -78,8 +78,9 @@ With daggers in hand, outside a duel and on foot:
 ## For the other sessions
 
 - **The blink dodge** (when it lands): add
-  `if (isBusy && dodgeCancel && !isDead && !isMounted) dodgeCancel();` before `requestBlink`'s busy check. Its
-  `startBlinkDodge` reads `model.position` after `requestBlink`, so the blink starts from the resolved spot.
+  `if (dodgeCancel && !isDead && !isMounted) dodgeCancel();` before `requestBlink`'s busy check. That is the call
+  `startSpecialMove` makes on every dodge request, a swing on screen or not. Its `startBlinkDodge` reads
+  `model.position` after `requestBlink`, so the blink starts from the resolved spot.
 - **The animation studio.** Its proposed `pb*` clips replace the hooks through `phantomCutClip`: add the states to
   `WEAPON_COMBO_STATES` and the pack's authorable list. One press lands one strike (§14 keeps weapon statistics);
   extra contacts in a clip are effects only.
