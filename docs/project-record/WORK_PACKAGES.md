@@ -172,3 +172,6 @@ Ownership follows the terrain hand-off and R112 §2: the story agent supplies di
 
 ### WP-FB-05 Original plates on every screen size — Blocked (FB-D4, MI-FB-01)
 - Needs the original source files committed (or the owner's acceptance of the current hosting) before the SVG fallback can be dropped.
+
+### WP-FB-06 — Celestial exploration character and flight (owner-approved 2026-11-28)
+Use the exact New Game GLB; no procedural character fallback. Keep world bounds/collision and save behavior. Verify hover, ascent/descent, controlled landing, mobile controls, return from battle and failed model load. Do not change combat rules or pretend the clipless rig is fully animated. Branch testing required.

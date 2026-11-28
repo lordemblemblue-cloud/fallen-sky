@@ -260,3 +260,5 @@ These come from the story documents' own open questions (`docs/game3d/threads-of
 
 ### MI-X-02 Guest identity for public multiplayer
 - **Project:** Fallen Sky and Duelist. **Completed:** local servers, a guest public host, reference authority (issue #298). **Missing:** hosting target and `VITE_DUELIST_WS_URL`, a server-issued guest identity with abuse limits, capacity (20 or 100 per mode), and how guest progress relates to future accounts. **Why:** spoofable identities would break server authority. **Can continue:** local play, bots, reference tests.
+
+**Partial owner answer to MI-FB-08 (2026-11-28):** add exploration flight like Child of Light and replace the current character with the exact uploaded New Game model. This authorizes WP-FB-06, not a timeline-combat rewrite or a different camera/map mode. Remaining MI-FB-08 questions stay open.
