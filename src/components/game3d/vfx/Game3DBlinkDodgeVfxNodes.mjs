@@ -33,14 +33,15 @@ export function createBlinkAfterimageTwin(classic) {
     const pull = clamp(dot(local.xz, travel).div(0.8).add(0.5), 0, 1);
     const gone = fade.mul(1.45).sub(pull.mul(0.3)).sub(float(1).sub(h).mul(0.12)).toVar();
     const keep = smoothstep(gone.sub(0.05), gone.add(0.1), wash).toVar();
-    const bleed = keep.mul(float(1).sub(smoothstep(gone.add(0.1), gone.add(0.15), wash))).mul(smoothstep(0.12, 0.4, fade)).toVar();
+    const bleed = smoothstep(gone.sub(0.04), gone.add(0.02), wash).mul(float(1).sub(smoothstep(gone.add(0.02), gone.add(0.075), wash)))
+      .mul(smoothstep(0.12, 0.4, fade)).toVar();
     const hv = normalize(vec3(...GLINT_LIGHT).add(v));
     const facingNormal = n.mul(select(dot(n, v).lessThan(0), float(-1), float(1)));
     const ndh = max(dot(facingNormal, hv), 0).toVar();
     const glint = pow(ndh, 64).mul(0.8).add(pow(ndh, 8).mul(0.03));
     const pigment = mix(azurite, jade, smoothstep(0.15, 0.95, h));
     const col = mix(pigment, inkColor, line.mul(0.92)).toVar();
-    col.assign(mix(col, cinnabar, bleed.mul(0.9)));
+    col.assign(mix(col, cinnabar, bleed.mul(0.85)));
     const body = streak.mul(streak).mul(0.34).add(0.06);
     const alpha = clamp(body.add(band.mul(0.5)).add(line.mul(0.42)), 0, 1).mul(keep)
       .mul(float(1).sub(fade.mul(fade))).mul(strength).toVar();

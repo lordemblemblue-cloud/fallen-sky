@@ -25,7 +25,7 @@ export const BLINK_DODGE_VFX = Object.freeze({
   trailMesh: 'BlinkDodge_Trail',
   afterimageSeconds: 0.55,
   trailSeconds: 0.5, // the stroke's fade, once it is laid
-  trailStrength: 0.62, // "very light"
+  trailStrength: 0.5, // "very light"
   trails: 3, // strokes that can show at once (quick blinks in a row, other players')
   minTrailLength: 0.6, // metres: a blink held against a wall leaves no stroke
   bodyHeight: 1.7,
@@ -99,15 +99,16 @@ void main() {
   float pull = clamp(0.5 + dot(local.xz, uTravel) / 0.8, 0.0, 1.0);
   float gone = uFade * 1.45 - 0.3 * pull - 0.12 * (1.0 - h);
   float keep = smoothstep(gone - 0.05, gone + 0.1, wash);
-  // the thin edge where the wash is eating it
-  float bleed = keep * (1.0 - smoothstep(gone + 0.1, gone + 0.15, wash)) * smoothstep(0.12, 0.4, uFade);
+  // a thin line right where the wash is eating it
+  float bleed = smoothstep(gone - 0.04, gone + 0.02, wash) * (1.0 - smoothstep(gone + 0.02, gone + 0.075, wash))
+    * smoothstep(0.12, 0.4, uFade);
   // glass: one hard glint and a faint sheen
   vec3 hv = normalize(${GLINT_LIGHT} + v);
   float ndh = max(dot(n * (dot(n, v) < 0.0 ? -1.0 : 1.0), hv), 0.0);
   float glint = 0.8 * pow(ndh, 64.0) + 0.03 * pow(ndh, 8.0);
   vec3 pigment = mix(uAzurite, uJade, smoothstep(0.15, 0.95, h));
   vec3 col = mix(pigment, uInkColor, line * 0.92);
-  col = mix(col, uCinnabar, bleed * 0.9);
+  col = mix(col, uCinnabar, bleed * 0.85);
   // inside the contour: a pale wash, laid in brush strokes with the paper showing between them
   float body = 0.06 + 0.34 * streak * streak;
   float alpha = clamp(body + band * 0.5 + line * 0.42, 0.0, 1.0) * keep * (1.0 - uFade * uFade) * uStrength;

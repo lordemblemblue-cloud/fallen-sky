@@ -3,6 +3,10 @@
 Owner request, 2026-11-28. Double-tap **W / A / S / D**: the hero vanishes and reappears about 3.5 m away, leaving a
 spirit afterimage where they stood and a light trail to where they arrive.
 
+![The hero has vanished: the afterimage stands where they were](preview-vanish.jpg)
+![The hero reappears at the far end of the trail](preview-side.jpg)
+![The afterimage dissolves and the trail lets go from its start](preview-fading.jpg)
+
 ## Owner's decisions (2026-11-28)
 
 | Question | Answer |
@@ -16,50 +20,93 @@ spirit afterimage where they stood and a light trail to where they arrive.
 
 - **Direction is by the body, never the camera.** W the way the hero faces, S behind, A their left, D their right.
   Walking turns the body toward the keys, so the first tap has already begun turning it: the blink uses the facing
-  from before that tap and puts the body back on it. With the camera looking at the hero's face, A therefore goes
-  to screen-right (the hero's own left).
+  from before that tap and puts the body back on it.
+- Two things follow from that rule, worth trying before it ships:
+  - with the camera looking at the hero's face, A goes to screen-right (the hero's own left);
+  - a hero who has been running to screen-left already faces that way, so double-tap A then goes toward the camera.
 - **Landing spot.** A probe walks the line in 0.25 m steps through the hero's own collision and ground. The blink
-  stops at a wall, at the ground's edge, or at a step taller than 1.1 m. Against a wall it happens in place.
+  stops at a wall, at the ground's edge, or at a step taller than 1.1 m. Against a wall it happens in place. It
+  passes through enemies, as walking does.
 - **Timing (my values, not the owner's: please confirm).** Unseen for 0.14 s; the next dodge is allowed after
   0.44 s, the lock of the quickest dodge it replaces.
+- **Refused** where a dodge was: in the air, swimming, gliding, riding, dead, mid-strike, or without 22 stamina.
 - **Other players** see it: the packets' `anim` says `blinkDodge` for 0.3 s; their avatar hides, leaves its
   afterimage and reappears at the far end of the trail.
 - The eight-way moves and the R roll stay in the code. `GAME3D_ROLL_KEY_ENABLED` in
-  `src/components/game3d/player/game3dBlinkDodge.mjs` brings the roll back.
+  `src/components/game3d/player/game3dBlinkDodge.mjs` brings the roll back. The pause menu hides the "Roll dodges"
+  switch and marks the R binding "(off for now)".
+
+## The effect
+
+- **Afterimage**: the body exactly as it was last drawn. Each of its meshes gets a ghost mesh that shares the
+  geometry and is bound to a frozen copy of the bone matrices, so nothing is copied or baked. Drawn as an ink
+  contour round glass pigment (azurite at the feet to jade at the head), a pale brushed wash inside, glass glints,
+  and a thin cinnabar line where it dissolves. It dissolves toward where the hero went, in 0.55 s.
+- **Trail**: one Blender-made mesh (696 triangles) stretched between the two spots: a dry-brushed stroke pressed
+  down at its start and lifted to a thread, two threads winding round it, a few flying dashes, a cinnabar tip.
+  Laid while the hero travels, gone 0.5 s later. Strength 0.5: it is meant to be light.
+- **Cost**: one extra draw per body mesh for half a second, one draw for the trail, no lights. Three trails are
+  pooled. Every shader is built at load (ghosts and trails get a few unseen draws), so the first blink builds none.
+- **Renderers**: GLSL for the classic WebGLRenderer, node twins for WebGPURenderer (WebGPU and its WebGL2 backend).
+- **Assets** (headless Blender, deterministic): the trail mesh and a 512 px tiling ink mask
+  (R dry-brush streaks, G wash, B spatter).
+  `blender -b --factory-startup -P tools/game3d-blink-dodge/build_blink_dodge_fx.py -- public/game3d/vfx/blink-dodge docs/game3d/blink-dodge`
 
 ## Files
 
 - `src/components/game3d/player/game3dBlinkDodge.mjs`: rules and maths.
-- `src/components/game3d/vfx/Game3DBlinkDodgeVfx.mjs` and `Game3DBlinkDodgeVfxNodes.mjs`: the effect (GLSL for
-  classic WebGL, node twins for WebGPU).
-- `tools/game3d-blink-dodge/build_blink_dodge_fx.py`: the assets, built headless:
-  `blender -b --factory-startup -P tools/game3d-blink-dodge/build_blink_dodge_fx.py -- public/game3d/vfx/blink-dodge docs/game3d/blink-dodge`
-- Tests: `tests/game3d-blink-dodge.test.mjs`, `tests/game3d-blink-dodge-vfx.test.mjs`.
+- `src/components/game3d/vfx/Game3DBlinkDodgeVfx.mjs`, `Game3DBlinkDodgeVfxNodes.mjs`: the effect.
+- `src/components/game3d/GameWorld3D.jsx`: the double-tap handler, `startBlinkDodge`, the blink in flight.
+- `src/components/game3d/player/LunaDashboardPlayerController.jsx`: `requestBlink` (next to the roll; nothing else).
+- `src/components/game3d/RemotePlayersManager.jsx`: other players' blinks.
+- `src/components/game3d/PauseMenu.jsx`: the hidden switch and the R label.
+- Tests: `tests/game3d-blink-dodge.test.mjs` (18), `tests/game3d-blink-dodge-vfx.test.mjs` (13).
 
-## Checked live (dev server, 2026-11-28)
+## Checked (2026-11-28)
 
-| | WebGPU | Classic WebGL (`?renderer=webgl`) |
-| --- | --- | --- |
-| Adam | checked | checked |
-| Eve | not finished | checked |
+Live, on the dev server, with two test characters:
 
-Each checked cell: W/A/S/D blink 3.5 m by the body with the camera behind, in front and at the side; 22 stamina each;
-unseen 0.12 to 0.13 s. Also checked: the platform edge holds the blink at 11.2 m, a fifth blink in a row is refused
-for stamina, R does nothing, no object, texture, shader or light is left behind after repeated blinks, and a
-simulated second player's blink shows on both renderers.
+| | WebGPU | WebGPURenderer on WebGL2 (`?renderer=webgl2`) | Classic WebGL (`?renderer=webgl`) |
+| --- | --- | --- | --- |
+| Adam | checked | checked (W and A) | checked |
+| Eve | checked | not run | checked |
 
-## Pictures
+- W / A / S / D each blink 3.5 m by the body with the camera behind, in front of and beside the hero; 22 stamina
+  each; unseen 0.10 to 0.14 s; the facing is unchanged afterwards.
+- The platform edge holds a blink at 11.2 m; the next one happens in place.
+- A fifth blink in a row is refused ("Not enough stamina to dodge"). R does nothing.
+- The first blink after a load builds no shader: classic WebGL kept 25 programs, and on WebGPU the effect's five
+  pipelines all existed before it.
+- Repeated blinks and two in-place body swaps left the same number of objects, lights, geometries, textures and
+  shaders as before.
+- A simulated second player (the real remote-avatar code, fed packets): the avatar hides, the afterimage stays,
+  it reappears 3.5 m away with the trail, and its ghosts are released when it leaves. Not tested with two real
+  clients.
 
-Taken in the game. They predate the last colour change (the dissolving edge is now a cleaner cinnabar line).
+Tests: the full suite (`node --test --test-reporter=tap tests/ server/game3d/tests/`) compared by failing-test name
+with main 7790c11e: no test fails on the branch that passes on main. Main 211 failing of 5036; the branch 210 of
+5067 (31 new, all passing). The one difference, `41.0 aggregate deadline stops a late SECOND verifier...`
+(`server/game3d/tests/combat413.recoveryContinuity.test.mjs`), failed in main's run and passes alone three times
+out of three on main: a timing flake in a file this branch does not touch. ESLint is clean on every changed file.
 
-- `preview-adam-webgpu-side.jpg`, `preview-adam-webgpu-fading.jpg`
-- `preview-eve-webgl-side.jpg`, `preview-eve-webgl-behind.jpg`
-- `preview-other-player-webgpu.jpg`
-- `blink_trail_blender.png`: the trail mesh with the baked ink, rendered in Blender as an asset check.
+## For other sessions
 
-## Not done yet
+- `playerDodgeSequence` still goes up by one per granted blink.
+- `planBlinkDestination` (pure) and the world's `blinkStepTo` are meant to be reused to validate a spot or a line.
+- A dodge that starts somewhere other than the body (the bow's manifestations, the Phantom Blade) should go through
+  one general "origin provider" read in `startBlinkDodge`, not one line per weapon. Not built: nothing uses it yet,
+  and where the afterimage is left in that case belongs to those specs.
+- Merges cleanly with `claude/sumi-ink-attacks-20261128` (checked with `git merge-tree`).
 
-- The full test suite has not been compared with main by failing-test name on this branch.
-- Eve on WebGPU was not checked.
+## Limits
+
 - The flag-gated network remotes pipeline (`enableNetworkRemotes`, off by default) does not show the blink.
 - The mobile ROLL button sends R, so it does nothing while the roll is off. DODGE blinks.
+- A blink into deep water lands on the bed for a frame before the swim takes over, as walking in does.
+
+## More pictures
+
+- `preview-adam-webgl2.jpg`: Adam on the WebGL2 backend, final look.
+- `preview-eve-classic-webgl.jpg`, `preview-other-player-webgpu.jpg`: taken one colour pass earlier (the trail a
+  little stronger, the dissolving edge wider).
+- `blink_trail_blender.png`: the trail mesh with the baked ink, rendered in Blender as an asset check.
