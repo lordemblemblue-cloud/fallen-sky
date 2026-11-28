@@ -15,13 +15,14 @@ spirit afterimage where they stood and a light trail to where they arrive.
 | Old double-tap dodges | Replaced by the blink. The R roll is switched off for now |
 | D key | Blinks right, like the other three |
 | Costs | Today's dodge values: 22 stamina, 0.45 s invulnerable, no cooldown of its own |
+| Direction, once its consequences were shown | "Keep by the body" |
 
 ## How it behaves
 
 - **Direction is by the body, never the camera.** W the way the hero faces, S behind, A their left, D their right.
   Walking turns the body toward the keys, so the first tap has already begun turning it: the blink uses the facing
   from before that tap and puts the body back on it.
-- Two things follow from that rule, worth trying before it ships:
+- Two things follow from that rule. The owner saw both and decided to keep the rule ("Keep by the body"):
   - with the camera looking at the hero's face, A goes to screen-right (the hero's own left);
   - a hero who has been running to screen-left already faces that way, so double-tap A then goes toward the camera.
 - **Landing spot.** A probe walks the line in 0.25 m steps through the hero's own collision and ground. The blink
