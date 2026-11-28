@@ -93,7 +93,9 @@ export function createSplashTwin(classic) {
     const anchor = isFlick.mul(0.5 - SUMI_INK_ATLAS.splash.flick.originU);
     const corner = positionGeometry.xy;
     const offset = dir.mul(corner.x.add(anchor).mul(size).mul(stretch)).add(side.mul(corner.y.mul(size)));
-    const shifted = vec4(viewP.xy.add(offset.mul(pop)), viewP.zw);
+    // pulled towards the camera so a splash lies over the body it hit instead of cutting into it
+    const pull = size.mul(select(isDrop.greaterThan(0.5), float(0), select(isFlick.greaterThan(0.5), float(0.15), float(0.45))));
+    const shifted = vec4(viewP.xy.add(offset.mul(pop)), min(viewP.z.add(pull), -0.05), viewP.w);
     const clip = cameraProjectionMatrix.mul(shifted);
     const alive = step(0, age).mul(step(age, life));
     return select(alive.greaterThan(0.5), clip, vec4(2, 2, 2, 1));

@@ -2,7 +2,8 @@
 //  - a sword or dagger swing leaves a brush stroke along the blade's cutting arc, and a landed hit splashes ink on
 //    the one struck (enemies, bosses, rogues, and players hit in PvP once the duel server confirms the hit);
 //  - a bow shot flicks ink off the bow at the release, and an arrow that hits splashes ink where it lands.
-// Black sumi ink with the weapon's colour at its edges (dagger azure, sword crimson, bow jade) and a glass sheen.
+// Black sumi ink with the weapon's colour at its edges (sword and daggers crimson, bow jade: sumiInkPalette.mjs) and a
+// glass sheen.
 //
 // Cost: two meshes, two draw calls while ink is on screen, none otherwise (an empty draw is skipped). Everything is
 // allocated once: a ring of instanced quads (splashes, flicks, drops), a fixed set of stroke ribbons and their
@@ -119,7 +120,21 @@ export function createSumiInkEffects({ scene, loadTexture = defaultLoadTexture, 
     endsAt: 0, weapon: null, color: [0, 0, 0], seed: 0, variant: 0, root: null, tipLocal: new THREE.Vector3(),
     baseLocal: new THREE.Vector3(), anchors: null, getCombo: null, partner: null, path: 0,
     lastTip: new THREE.Vector3(), cut: new THREE.Vector3(),
+    prevInner: new THREE.Vector3(), prevOuter: new THREE.Vector3(), prev2Inner: new THREE.Vector3(),
+    prev2Outer: new THREE.Vector3(), prevBirth: 0,
   }));
+  const SUB = 2; // samples laid on a curve between two frames' blade positions
+  const extInner = new THREE.Vector3(); const extOuter = new THREE.Vector3();
+  const subInner = new THREE.Vector3(); const subOuter = new THREE.Vector3();
+  // uniform Catmull-Rom between p1 and p2
+  const cr = (a, b, c, d, t, t2, t3) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3);
+  const catmullRom = (out, p0, p1, p2, p3, t) => {
+    const t2 = t * t; const t3 = t2 * t;
+    out.x = cr(p0.x, p1.x, p2.x, p3.x, t, t2, t3);
+    out.y = cr(p0.y, p1.y, p2.y, p3.y, t, t2, t3);
+    out.z = cr(p0.z, p1.z, p2.z, p3.z, t, t2, t3);
+    return out;
+  };
   let strokesDirty = false;
   const lastCut = { dir: new THREE.Vector3(1, 0, 0), at: -Infinity };
 
@@ -202,6 +217,11 @@ export function createSumiInkEffects({ scene, loadTexture = defaultLoadTexture, 
     anchors.tip.getWorldPosition(tip);
     return true;
   };
+  const writeSample = (stroke, i, inner, outer, u, birth) => {
+    const v = (stroke.slot * S + i) * 2;
+    writeStrokeVertex(v, inner.x, inner.y, inner.z, u, 0, birth, stroke);
+    writeStrokeVertex(v + 1, outer.x, outer.y, outer.z, u, 1, birth, stroke);
+  };
   const appendSample = (stroke, u) => {
     if (!bladeEnds(stroke, tmpA, tmpB)) return false;
     // the ribbon across the blade: from STROKE_FROM of its length to STROKE_PAST beyond its tip
@@ -213,14 +233,28 @@ export function createSumiInkEffects({ scene, loadTexture = defaultLoadTexture, 
       if (moved > 1e-4) stroke.cut.copy(tmpB).sub(stroke.lastTip).multiplyScalar(1 / moved);
     }
     stroke.lastTip.copy(tmpB);
-    const i = Math.min(stroke.samples, S - 1);
-    const first = stroke.slot * S * 2;
-    // this sample, and every later vertex collapsed onto it (the strip ends at the blade)
-    for (let j = i; j < S; j++) {
-      writeStrokeVertex(first + j * 2, tmpC.x, tmpC.y, tmpC.z, u, 0, clock.value, stroke);
-      writeStrokeVertex(first + j * 2 + 1, tmpD.x, tmpD.y, tmpD.z, u, 1, clock.value, stroke);
+    let i = stroke.samples;
+    // a fast swing moves the blade far in one frame: lay SUB samples on a Catmull-Rom curve between the last sample
+    // and this one (the next position extrapolated), so the stroke stays a curve
+    if (i >= 1 && i + SUB < S) {
+      extInner.copy(tmpC).multiplyScalar(2).sub(stroke.prevInner);
+      extOuter.copy(tmpD).multiplyScalar(2).sub(stroke.prevOuter);
+      for (let k = 1; k <= SUB; k++) {
+        const t = k / (SUB + 1);
+        catmullRom(subInner, stroke.prev2Inner, stroke.prevInner, tmpC, extInner, t);
+        catmullRom(subOuter, stroke.prev2Outer, stroke.prevOuter, tmpD, extOuter, t);
+        writeSample(stroke, i++, subInner, subOuter, stroke.lastU + (u - stroke.lastU) * t,
+          stroke.prevBirth + (clock.value - stroke.prevBirth) * t);
+      }
     }
-    stroke.samples = Math.min(S, stroke.samples + 1);
+    i = Math.min(i, S - 1);
+    // this sample, and every later vertex collapsed onto it (the strip ends at the blade)
+    for (let j = i; j < S; j++) writeSample(stroke, j, tmpC, tmpD, u, clock.value);
+    if (stroke.samples === 0) { stroke.prev2Inner.copy(tmpC); stroke.prev2Outer.copy(tmpD); }
+    else { stroke.prev2Inner.copy(stroke.prevInner); stroke.prev2Outer.copy(stroke.prevOuter); }
+    stroke.prevInner.copy(tmpC); stroke.prevOuter.copy(tmpD);
+    stroke.prevBirth = clock.value;
+    stroke.samples = Math.min(S, i + 1);
     stroke.lastU = u;
     stroke.endsAt = clock.value + T.strokeHold + T.strokeDry + 0.05;
     strokesDirty = true;
@@ -301,7 +335,7 @@ export function createSumiInkEffects({ scene, loadTexture = defaultLoadTexture, 
       stroke.lastTime = combo.time;
       if (u === null) continue;
       // spaced along the arc so a long (charged) sweep still fits the ribbon; the arc's end is always kept
-      if (u - stroke.lastU >= 1 / (S - 2) || (u >= 1 && stroke.lastU < 1)) {
+      if (u - stroke.lastU >= (SUB + 1) / (S - 2) || (u >= 1 && stroke.lastU < 1)) {
         if (stroke.samples >= S && u < 1) continue;
         appendSample(stroke, u);
       }

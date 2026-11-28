@@ -19,7 +19,7 @@ export const SUMI_INK_TIMING = Object.freeze({
 });
 
 /** Pool sizes: nothing is allocated per attack. */
-export const SUMI_INK_LIMITS = Object.freeze({ strokes: 8, strokeSamples: 32, quads: 192 });
+export const SUMI_INK_LIMITS = Object.freeze({ strokes: 8, strokeSamples: 48, quads: 192 });
 
 const BOW_RELEASE_KINDS = new Set(['bowRelease', 'bowQuick', 'bowCombo']);
 

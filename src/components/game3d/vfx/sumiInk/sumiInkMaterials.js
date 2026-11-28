@@ -89,7 +89,9 @@ void main() {
   float anchor = isFlick * ${f1(0.5 - SPLASH.flick.originU)};
   vec2 corner = position.xy;
   vec2 offset = dir * ((corner.x + anchor) * size * stretch) + side * (corner.y * size);
-  vec4 shifted = vec4(viewP.xy + offset * pop, viewP.zw);
+  // pulled towards the camera so a splash lies over the body it hit instead of cutting into it
+  float pull = size * (isDrop > 0.5 ? 0.0 : (isFlick > 0.5 ? 0.15 : 0.45));
+  vec4 shifted = vec4(viewP.xy + offset * pop, min(viewP.z + pull, -0.05), viewP.w);
   float alive = step(0.0, age) * step(age, life);
   gl_Position = alive > 0.5 ? projectionMatrix * shifted : vec4(2.0, 2.0, 2.0, 1.0);
   float frames = max(1.0, iE.z);
