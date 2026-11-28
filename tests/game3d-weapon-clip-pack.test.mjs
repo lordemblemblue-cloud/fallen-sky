@@ -260,10 +260,16 @@ test('the shipped pack (public/models/animations/weapons): every clip binds to i
   let manifest;
   try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')); } catch { return; } // no pack shipped: every weapon keeps its baked clips
   const byRig = Object.fromEntries(Object.entries(BODIES).map(([name, b]) => [b.rigId, name]));
+  // The Phantom Blade dagger segments (tests/game3d-phantom-blade-clip-pack.test.mjs) are in the pack before their states
+  // are: the Phantom Blade session adds them to its combo and authorable state lists. Until then the loader skips them;
+  // once added they are loaded and checked here like every other clip.
+  const AWAITING_WIRING = new Set(['pbCutLeftToRight', 'pbCutRightToLeft', 'pbCutRising', 'pbCutFalling', 'pbCrossStrike',
+    'pbThrustsAlternating', 'pbAerialSlash', 'pbSpin']);
   for (const [rigId, entry] of Object.entries(manifest.bodies)) {
     assert.ok(byRig[rigId], `${rigId} is a fused body`);
     const listed = weaponClipPackEntries(manifest, rigId);
-    assert.equal(listed.length, Object.keys(entry.clips).length, `${rigId}: every listed clip is a game state with a plain file name`);
+    const waiting = Object.keys(entry.clips).filter((state) => AWAITING_WIRING.has(state) && !listed.some((e) => e.state === state));
+    assert.equal(listed.length + waiting.length, Object.keys(entry.clips).length, `${rigId}: every listed clip is a game state with a plain file name`);
     const model = await loadBody(byRig[rigId]);
     const { value: clips, warnings } = await quietly(() => loadWeaponClipPack(model, {
       readManifest: async () => manifest,
