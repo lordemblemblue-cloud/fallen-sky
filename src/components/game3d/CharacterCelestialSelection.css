@@ -266,6 +266,13 @@
     position:absolute;inset:0;width:100%;height:100%;overflow:visible;perspective:none;
   }
   .axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-crossline-track::before {content:none;display:none}
+  .axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-xross-roster {
+    background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
+  .axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-xross-roster::before,
+  .axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-xross-roster::after {
+    content:none;display:none;
+  }
   .axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-celestial-rail-art {display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
   .axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-crossline-heading {
     position:fixed;top:6%;right:3%;left:auto;width:max-content;max-width:45vw;min-width:0;

@@ -78,6 +78,7 @@ import { isChargeableCombatSkill, getSkillChargeStatus, canAcceptFinisherChain, 
 import { createKillFlowCounter, isKillFlowCastEligible } from './combat/KillFlowCounter.mjs';
 import { AXE_AOE_CHANNEL, isAOEChannelUnlocked } from './combat/ContinuousAOERules.mjs';
 import { pickForwardCombatTargets } from './combat/FreeAimCombatTargets';
+import { createPhantomBladeRuntime } from './combat/phantomBlade/phantomBladeRuntime.mjs';
 import { BOW_PVE_RANGE, selectCameraBowTarget, selectLockedBowAbilityTarget, cameraBowImpactPoint } from './combat/BowCameraAim.mjs';
 import { getBowChargeStatus, applyBowImpactDamage } from './combat/ArcheryChargeRules.mjs';
 import { holdChargeMultiplier, holdChargeStatus, isChargePassiveMaxed } from './combat/HoldChargeRules.mjs';
@@ -2411,6 +2412,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         spendAirWalkRun:seconds=>spendCombatResource('air_walk_run',{seconds}),
         spendAirWalkFinisher:()=>spendCombatResource('air_walk_finisher'),
       });
+      // A dodge first ends a Phantom Blade attack where the hero is (combat/phantomBlade, owner spec §9).
+      playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge());
       // Native clips are ready with the GLB. Optional admin FBXs must never
       // hold the playable actor in its bind pose while a request is pending.
       playerAnim.bindClips(initialPlayerAnimationClips(fbx));
@@ -3625,6 +3628,43 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       return Math.hypot(actor.position.x-fromX,actor.position.z-fromZ)>0.001;
     };
 
+    // Phantom Blade, the basic dual-dagger combination (combat/phantomBlade, owner spec 2026-11-28). Its displacements
+    // walk an unseen probe through the hero's own collision (moveWorldActor: never through a wall, a gate or off the
+    // ground) and over the feet's own ground; enemies are not in that collision, so the phantom passes through them.
+    // Off in duels: there the server owns both positions (server/game3d/authority.mjs).
+    // The hero's true yaw (forward = (sin yaw, cos yaw)). `rotation.y` is not it: the body turns by its quaternion, and
+    // past about ±90° the XYZ Euler three.js keeps in step reads (π, π - yaw, π), which put a foe straight ahead behind.
+    const facingEuler = new THREE.Euler();
+    const heroFacingYaw = (actor) => facingEuler.setFromQuaternion(actor.quaternion, 'YXZ').y;
+    const phantomProbe = new THREE.Object3D();
+    const phantomGroundAt = (position) => (naturalZones?.playerGroundY(position)
+      ?? (suigenActive ? null : wolfveilVillage?.playerPalaceGroundY(position)))
+      ?? sampleGroundY(position.x, position.z, position.y);
+    const phantomBlade = createPhantomBladeRuntime({
+      getModel: () => model,
+      getEnemies: () => [...enemies, ...bossEntities],
+      // the melee authority's own choice, exactly as a strike from the hero now would make it
+      pickTarget: (actor) => pickForwardCombatTargets({ enemies, bosses: bossEntities, origin: actor.position,
+        yaw: heroFacingYaw(actor), maxRange: ENEMY_ATTACK_RANGE, lockedEnemyId: lockOnTargetRef.current?.id || null })[0]?.target || null,
+      stepTo: (from, to) => {
+        phantomProbe.position.set(from.x, from.y, from.z);
+        moveWorldActor(phantomProbe, to.x - from.x, to.z - from.z, false);
+        return { x: phantomProbe.position.x, z: phantomProbe.position.z,
+          y: mapReady ? phantomGroundAt(phantomProbe.position) : from.y };
+      },
+      getController: () => playerAnim,
+      isEnabled: () => !isMountedRef.current && !window.__activeDuel && !dedicatedMode && !playerSwim.isSwimming()
+        && !playerGlide.isGliding() && inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon()) === 'dual_blades',
+      // presentation cues for the ink and camera stages; recorded for checks in development builds
+      onCue: (cue) => {
+        if (!import.meta.env?.DEV) return;
+        const log = (window.__gw3dPhantomCues ||= []);
+        log.push({ ...cue, t: Math.round(performance.now()) });
+        if (log.length > 64) log.splice(0, log.length - 64);
+      },
+    });
+    if (import.meta.env?.DEV) window.__gw3dPhantomBlade = phantomBlade;
+
     // Save while playing, on scene handoff, and before navigation. Never save
     // the login camera's origin or a dedicated duel worker's arena position.
     const flushCheckpoint = () => {
@@ -3800,6 +3840,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           playerStateMachine.setMounted(false);
           playerAnim?.setMounted?.(false);
         }
+        phantomBlade.cancel('death'); // a phantom falls where it is, never inside an enemy
         model.visible = true;
         playerAnim?.HandleDeath?.();
         playerDeathElapsed = 0;
@@ -3839,6 +3880,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // Claude combo presentation cues; avoid duplicate bow arrows. Existing
       // charged-shot hit resolution and bowVisuals remain authoritative.
       for (const cue of playerAnim?.pollComboEvents?.() || []) {
+        phantomBlade.noteCue(cue); // a Phantom Blade cut's hit event opens its continuation window
         // the attack ink: a brush stroke along a sword / dagger's cutting arc, a flick off the bow at the release
         const inked = sumiInk.onCue(cue, { actor: model, weaponRuntime: weaponSummon?.isOut() ? weaponRuntime : null,
           getComboState: playerAnim?.getComboState });
@@ -3977,6 +4019,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         applyGame3DGame2ArrowLook(orbit.current, keys.current, delta);
         const yaw = orbit.current.yaw;
         const move = new THREE.Vector3();
+        const moveFacing = new THREE.Vector3();
         const combatAxes = getCombatAxes();
 
         // ─── Tornado: ground wind, suction, capture, lift and levitation ───
@@ -4169,6 +4212,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             model.quaternion.slerp(targetQ, Math.min(1, delta * 12));
           }
         }
+        // Phantom Blade (combat/phantomBlade): the passage carries the unseen phantom through the enemy (the keys do not
+        // steer it), and the continuation window materializes a hero who stopped attacking where they stand.
+        phantomBlade.update();
         // Glue player feet to terrain, then let the manual controller add jump/roll offsets.
         // Skip during the boss pattern's forced fall — the controller owns Y until landing.
         if (mapReady && !bossFallActive) {
@@ -4311,7 +4357,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           if (mountFlight.isFlying()) mountFlight.land(true); // dismounted: no flight state lingers
           window.__localMountFlying = false;
           // Not mounted — steering-based companion AI prevents snap/micro-jitter near the player.
-          if (!dodgeVanish.active) model.visible = true;
+          if (!dodgeVanish.active && !phantomBlade.hidesModel()) model.visible = true;
           companionSystem.update(delta, { ownerMoving: isMoving, ownerRunning: isRunning, ownerYaw: orbit.current.yaw });
         }
 
@@ -4336,6 +4382,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         otsAim.current.bowEquipped=getActiveWeaponPath()==='ranged'&&!isMountedRef.current;
         updateLockOnRotation(delta); applyOTSAimFacing(model, orbit.current.yaw, otsAim.current, delta);
 
+        // While the body keeps its facing (lock-on, the drawn bow), the travel's angle from that facing (0 ahead, + to
+        // its left): the player controller blends the two nearest directional gaits by it, so W+A runs a true diagonal.
+        let moveAngle = null;
+        if (isMoving && (combatLocked || bowDrawAiming)) {
+          const f = model.getWorldDirection(moveFacing);
+          moveAngle = Math.atan2(move.x * f.z - move.z * f.x, move.x * f.x + move.z * f.z);
+        }
         // Core player state machine drives locomotion/combat intent, while legacy animation clips remain preserved.
         playerStateMachine.setIntent({
           moveAmount: isMoving ? 1 : 0,
@@ -4343,12 +4396,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           sprintHeld: isSprinting,
           aimHeld: isAiming,
           direction: animationDirection,
+          moveAngle,
         });
         playerStateMachine.update(delta);
         if (coreAnimationController) {
           coreAnimationController.update(playerStateMachine.getSnapshot(), playerStateMachine.intent);
         } else if (playerAnim) {
-          playerAnim.updateActionState({ moving: isMoving, running: isRunning, direction: animationDirection, aiming: isAiming });
+          playerAnim.updateActionState({ moving: isMoving, running: isRunning, direction: animationDirection, moveAngle, aiming: isAiming });
         }
         if (canMove && !mounted) syncFusedLocomotion(playerAnim, model, speed);
 
@@ -5008,9 +5062,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           swimNotice(playerGlide.isGliding() ? "You can't fight while gliding" : "You can't fight while swimming");
         }
         const pendingSkillStrike = skillStrikeQueue.nextSkillStrike();
-        // A click during cooldown should not abort the animation frame.
-        const canProcessBasicStrike = attackPressed.current && playerAttackCooldown.current <= 0;
-        if (attackPressed.current && !canProcessBasicStrike && !pendingSkillStrike) {
+        // A click during cooldown should not abort the animation frame. One made while the Phantom Blade's phantom is
+        // passing through an enemy waits for it to emerge, then attacks from behind (combat/phantomBlade).
+        const phantomHoldsPress = attackPressed.current && phantomBlade.holdsPress();
+        const canProcessBasicStrike = attackPressed.current && !phantomHoldsPress && playerAttackCooldown.current <= 0;
+        if (attackPressed.current && !phantomHoldsPress && !canProcessBasicStrike && !pendingSkillStrike) {
           if(rangedClickAttackPressed.current)bowVisuals.showNotice('COOLDOWN');
           attackPressed.current = false;
           rangedClickAttackPressed.current = false;
@@ -5053,6 +5109,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           const basicBudget = isSkillStrike || !validDuelBasic
             ? { ok: true }
             : spendCombatResource('basic');
+          // Phantom Blade (combat/phantomBlade): outside duels a basic dagger left click is a step of its combination,
+          // a cut ({ hitIndex, speed }) or the passage through the enemy
+          const phantomPress = basicBudget.ok && !isSkillStrike && !activeDuel && !isRangedClickAttack &&
+            basicMeleeKind === 'daggerLight' && !isMountedRef.current
+            ? phantomBlade.press({ attackSpeed: getAXEAttackSpeedMult(getPlayerHUD().derived) }) : null;
+          const phantomCut = phantomPress?.action === 'cut' ? phantomPress : null;
           if (!basicBudget.ok) {
             showCombatNotice('Not enough stamina to attack');
             if(activeWeaponPath==='ranged')bowVisuals.showNotice('NO STAMINA');
@@ -5117,6 +5179,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 },
               }));
             }
+          } else if (phantomPress?.action === 'passage') {
+            // the press carries the phantom through the enemy: a basic attack with no strike of its own; the rear cuts
+            // that follow strike from behind (owner spec §4, §5)
+            playerAttackCooldown.current = basicAttackCooldown(getAXEAttackSpeedMult(getPlayerHUD().derived));
+            phantomBlade.started(phantomPress);
           } else {
             const bowAimStartedAt=activeWeaponPath==='ranged'?performance.now():0;
             const aimedSkillTarget=isSkillStrike&&pendingSkillStrike?.targetId
@@ -5158,6 +5225,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 combo: isSkillStrike, speed: getAXEAttackSpeedMult(getPlayerHUD().derived),
                 hitIndex: comboKind && !isSkillStrike ? undefined : pendingSkillStrike?.hitIndex ?? 0,
                 heavy: /heavy_strike|crushing_blow/.test(pendingSkillStrike?.skillId || ''),
+                // a Phantom Blade cut (combat/phantomBlade): its own segment, at its fitted speed
+                ...(phantomCut ? { hitIndex: phantomCut.hitIndex, speed: phantomCut.speed } : {}),
                 // a basic swing whose button is still down may be held into a charge (combat/HoldChargeRules.mjs)
                 ...(!isSkillStrike && comboKind && comboKind === basicMeleeKind && meleeHold.active
                   ? { hold: true, pressedAt: meleeHold.at / 1000 } : {}),
@@ -5165,6 +5234,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             } else {
               playOneShot(montage, 1.4);
             }
+            if (phantomCut && swingAccepted) phantomBlade.started(phantomCut, playerAnim.getLastSwingSerial?.());
             playSynchronizedSwing(activeWeaponPath, pendingSkillStrike?.skillId);
             if (!(/^(sword|dagger)/.test(comboKind || '') && playerAnim?.getComboState?.())) weaponTrails.emit({
               actor: model, weaponPath: activeWeaponPath,
@@ -5205,7 +5275,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 distance:bowAimTarget.distance,locked:bowAimTarget.locked}]:[])
               :pickForwardCombatTargets({
               enemies, bosses: bossEntities, origin: model.position,
-              yaw: model.rotation.y, maxRange: attackRange,
+              yaw: heroFacingYaw(model), maxRange: attackRange,
               radius: aoeRadius,
               lockedEnemyId: lockOnTargetRef.current?.id || pendingSkillStrike?.targetId || null,
               allowEdgeGrace: isSkillStrike,
@@ -6097,6 +6167,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if(window.__axe3dBowShotStats===bowVisuals.stats)window.__axe3dBowShotStats=null;
       bowVisuals.dispose();
       weaponTrails.dispose();
+      phantomBlade.dispose();
+      if (window.__gw3dPhantomBlade === phantomBlade) window.__gw3dPhantomBlade = null;
       stopSumiInkHits();
       sumiInk.dispose();
       enemyTelegraphs.dispose();

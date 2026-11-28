@@ -1,37 +1,43 @@
 import * as THREE from 'three';
-// Low-poly articulated exploration prototype; not the final painted combat puppet.
-// Reuse geometry/materials within this avatar; world disposal traverses every mesh.
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {CELESTIAL_ASSETS} from './celestialAssets.mjs';
+import {disposeResources} from '../core/resourceCleanup.mjs';
+
+// Use the exact owner-uploaded New Game asset. No substitute character on failure.
+function disposeModel(model){
+ const resources=[];
+ model.traverse(o=>{if(o.geometry)resources.push(o.geometry);if(o.skeleton?.boneTexture)resources.push(o.skeleton.boneTexture);for(const m of [].concat(o.material||[])){resources.push(m);for(const v of Object.values(m))if(v?.isTexture)resources.push(v);}});
+ disposeResources(resources);
+}
 export function makeExplorationAvatar(tint=0xffffff){
- const root=new THREE.Group(),facing=new THREE.Group(),hips=new THREE.Group(),torso=new THREE.Group();
- root.name='FantasyBattle_ExplorationAvatar';root.add(facing);facing.add(hips);hips.position.y=.79;hips.add(torso);
- const cloth=new THREE.MeshStandardMaterial({color:tint,roughness:.85}),dark=new THREE.MeshStandardMaterial({color:0x23354e,roughness:.9}),gold=new THREE.MeshStandardMaterial({color:0xbda274,roughness:.6}),skin=new THREE.MeshStandardMaterial({color:0xd5b197,roughness:.92}),hair=new THREE.MeshStandardMaterial({color:0x34445b,roughness:1});
- const boxGeo=new THREE.BoxGeometry(1,1,1),sphere=new THREE.SphereGeometry(1,8,6),taper=new THREE.CylinderGeometry(.8,1,1,7);
- const part=(parent,geo,mat,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;};
- part(torso,taper,cloth,0,.29,0,.25,.57,.19);
- part(torso,boxGeo,gold,0,.06,0,.46,.065,.32);
- part(torso,sphere,skin,0,.72,0,.17,.19,.15);
- part(torso,sphere,hair,0,.79,-.036,.18,.13,.16);
- part(torso,boxGeo,dark,0,.60,-.13,.20,.24,.09);
- const joint=(parent,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g;};
- const limbs={};
- for(const [side,sign] of [['L',-1],['R',1]]){
-  const thigh=joint(hips,sign*.125,0,0),knee=joint(thigh,0,-.37,0);
-  part(thigh,taper,cloth,0,-.18,0,.105,.37,.105);
-  part(knee,taper,dark,0,-.17,0,.085,.35,.085);
-  part(knee,boxGeo,dark,0,-.37,.055,.17,.11,.27);
-  const arm=joint(torso,sign*.29,.48,0),elbow=joint(arm,0,-.27,0);
-  part(arm,sphere,cloth,0,-.045,0,.13,.13,.12);
-  part(arm,taper,cloth,0,-.15,0,.076,.24,.076);
-  part(elbow,taper,dark,0,-.12,0,.07,.24,.07);
-  part(elbow,sphere,skin,0,-.265,0,.075,.08,.07);
-  limbs['thigh'+side]=thigh;limbs['knee'+side]=knee;limbs['arm'+side]=arm;limbs['elbow'+side]=elbow;
- }
- const cape=joint(torso,0,.48,-.19);part(cape,boxGeo,dark,0,-.29,-.02,.48,.61,.045);
- // Simple stowed bow: local geometry, not a projectile or an extra gameplay weapon.
- const bow=new THREE.Mesh(new THREE.TorusGeometry(.28,.021,4,12,Math.PI*1.25),gold);bow.rotation.z=-.45;bow.position.set(.19,.22,-.24);torso.add(bow);
- const light=new THREE.PointLight(0xfff0cc,2.4,15,1.4);light.position.set(0,1.8,1.2);root.add(light);
- root.userData.setAppearance=value=>cloth.color.setHex(value);
- root.userData.applyPose=(s)=>{const p=s.pose;facing.rotation.y=s.heading;hips.position.y=.79+p.hipY;torso.rotation.x=p.lean;cape.rotation.x=-p.cape;
-  for(const [name,g] of Object.entries(limbs))g.rotation.x=p[name]||0;};
+ const root=new THREE.Group(),facing=new THREE.Group(),pose=new THREE.Group(),fit=new THREE.Group();
+ root.name='FantasyBattle_ExplorationAvatar';root.userData.exportExclude=true;
+ root.add(facing);facing.add(pose);pose.add(fit);
+ const colors=new Map();let canceled=false,currentTint=tint;
+ root.userData.cancelLoad=()=>{canceled=true;};
+ root.userData.setAppearance=value=>{currentTint=value;const color=new THREE.Color(value);for(const [material,original] of colors)material.color.copy(original).multiply(color);};
+ const ready=new GLTFLoader().loadAsync(CELESTIAL_ASSETS.character.url).then(gltf=>{
+  const model=gltf.scene;
+  if(canceled){disposeModel(model);return false;}
+  try{
+   model.updateMatrixWorld(true);
+   const bone=n=>model.getObjectByName('mixamorig:'+n)?.getWorldPosition(new THREE.Vector3());
+   const head=bone('Head'),neck=bone('Neck'),left=bone('LeftArm'),right=bone('RightArm');
+   const front=head&&neck&&left&&right?left.clone().sub(right).cross(head.clone().sub(neck)):new THREE.Vector3(0,0,1);
+   front.y=0;if(front.lengthSq()<1e-6)front.set(0,0,1);front.normalize();
+   model.rotateY(-Math.atan2(front.x,front.z));model.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(model,true),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+   if(bounds.isEmpty()||!Number.isFinite(size.length())||size.y<=0)throw Error('Invalid celestial character bounds.');
+   const scale=1.7/size.y;fit.scale.setScalar(scale);fit.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+   model.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;if(o.isMesh){o.castShadow=true;for(const m of [].concat(o.material||[]))if(m.color&&!colors.has(m))colors.set(m,m.color.clone());}});
+   fit.add(model);root.userData.setAppearance(currentTint);return true;
+  }catch(error){model.removeFromParent();disposeModel(model);throw error;}
+ });
+ // The world awaits the real model before announcing restoration; attach a rejection
+ // observer for standalone viewer switches that cancel the pending request.
+ ready.catch(()=>{});root.userData.ready=ready;
+ // The supplied asset has no authored clips. These are deliberately limited
+ // presentation transforms, not claimed as finished skeletal animations.
+ root.userData.applyPose=s=>{facing.rotation.y=s.heading;pose.rotation.x=s.pose.lean;pose.position.y=s.mode==='fly'?Math.max(0,s.pose.hipY):s.pose.hipY;};
  return root;
 }

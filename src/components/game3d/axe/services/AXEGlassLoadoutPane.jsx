@@ -290,14 +290,14 @@ export default function AXEGlassLoadoutPane({ actor='player', initialWeaponRole=
       {isPlayer&&<div className="axe-weapon-loadout-rack" aria-label="Three simultaneously equipped weapon slots">
         {AXE_HUD_WEAPON_ROLES.map(({role,label})=>{
           const weapon=weaponInRole(role);
-          const drawn=weapon?.instanceId===getActiveEquippedAXEWeapon()?.instanceId;
+          const drawn=Boolean(weapon && weapon.instanceId===getActiveEquippedAXEWeapon()?.instanceId);
           return <button key={role} type="button"
             className={'axe-app-viewer-slot axe-weapon-rack-slot'+(drawn?' is-active':'')}
             aria-pressed={focusedWeaponRole===role}
             aria-label={label+' weapon slot: '+(weapon?.name||'Empty')+'. Select to equip a weapon'}
             title={(weapon?.name||label+' slot empty')+' · Select to equip from inventory'}
             onClick={()=>chooseWeaponSlot(role)}>
-            <span className="axe-app-viewer-slot-art"><IconFor item={weapon||{slot:'weapon'}} size={24}/></span>
+            <span className="axe-app-viewer-slot-art">{weapon && <IconFor item={weapon} size={24}/>}</span>
             <small>{label}</small><span className="axe-app-viewer-item-name">{weapon?.name||'—'}</span>
           </button>;
         })}

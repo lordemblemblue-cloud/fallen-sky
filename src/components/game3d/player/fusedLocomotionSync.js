@@ -10,8 +10,12 @@ import * as THREE from 'three';
 // shows as a longer glide, the same trade the Luna dashboard makes by playing its gaits at their own rate.
 export const LOCOMOTION_CADENCE = Object.freeze({ min: 0.75, max: 1.45 });
 // Sprint is the mobility pack's run cycle (tools/avatar-motion/mobility-clips.mjs), with its speed measured the same way;
-// swimForward carries the owner clip's own stroke speed (its hips' travel), so the strokes keep pace with the water.
-const LOCOMOTION_STATES = new Set(['walk', 'run', 'sprint', 'swimForward']);
+// so are the bow's own walk and run four ways and the aim walks (the longbow pack, each measured along the direction
+// it travels); swimForward carries the owner clip's own stroke speed (its hips' travel), so the strokes keep pace with
+// the water.
+export const LOCOMOTION_STATES = new Set(['walk', 'run', 'sprint', 'swimForward',
+  'bowWalk', 'bowWalkBack', 'bowWalkLeft', 'bowWalkRight', 'bowRun', 'bowRunBack', 'bowRunLeft', 'bowRunRight',
+  'aimWalkForward', 'aimWalkBackward', 'aimWalkLeft', 'aimWalkRight']);
 const scratch = new THREE.Vector3();
 
 export function locomotionTimeScale(clipSpeed, bodyScale, moveSpeed) {
@@ -19,15 +23,25 @@ export function locomotionTimeScale(clipSpeed, bodyScale, moveSpeed) {
   return Math.max(LOCOMOTION_CADENCE.min, Math.min(LOCOMOTION_CADENCE.max, moveSpeed / (clipSpeed * bodyScale)));
 }
 
+// The foot slide (m/s) of a gait clip played for a ground speed: the part of that speed its planted feet cannot cover
+// inside LOCOMOTION_CADENCE (0 when they keep pace). The controller picks, of a walk and a run, the one that slides less.
+export function strideSlide(clipSpeed, bodyScale, moveSpeed) {
+  const scale = locomotionTimeScale(clipSpeed, bodyScale, moveSpeed);
+  return scale === null ? null : Math.abs(moveSpeed - scale * clipSpeed * bodyScale);
+}
+
 // The walk / run on screen, and the gait the legs keep under a swing or a shot (getGait: those montages play
 // over locomotion), step at the ground speed.
 export function syncFusedLocomotion(playerAnim, model, moveSpeed) {
   if (!model?.userData?.fusedCharacter || !playerAnim) return null;
+  const bodyScale = model.getWorldScale(scratch).y;
+  // the controller picks the stride that fits this speed (the bow's walk or run)
+  playerAnim.setGroundSpeed?.(moveSpeed, bodyScale);
   const states = [...new Set([playerAnim.getCurrent?.(), playerAnim.getGait?.()])].filter((state) => LOCOMOTION_STATES.has(state));
   let result = null;
   for (const state of states) {
     const action = playerAnim.actions?.[state];
-    const scale = locomotionTimeScale(action?.getClip?.()?.userData?.speed, model.getWorldScale(scratch).y, moveSpeed);
+    const scale = locomotionTimeScale(action?.getClip?.()?.userData?.speed, bodyScale, moveSpeed);
     if (scale !== null) action.setEffectiveTimeScale(scale);
     result ??= scale;
   }

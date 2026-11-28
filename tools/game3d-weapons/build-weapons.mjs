@@ -25,6 +25,16 @@ const blender = opt('--blender', process.env.BLENDER || 'C:/Program Files/Blende
 const previewDir = opt('--preview', null);
 const only = new Set(args);
 const outDir = path.join(ROOT, CONFIG.outDir);
+// The "pack" grips (pack-grips.json, measured in the Animation Studio 2026-11-28): how a bow sits in the hand through the
+// longbow pack's own locomotion, at the combat grip's handle point and scale.
+const PACK_GRIPS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/game3d-weapons/pack-grips.json'), 'utf8')).grips || {};
+const withPackGrips = (id, grips) => {
+  for (const [rigId, quaternion] of Object.entries(PACK_GRIPS[id] || {})) {
+    const combat = grips[rigId]?.combat;
+    if (combat) grips[rigId].pack = { position: combat.position, quaternion, scale: combat.scale };
+  }
+  return grips;
+};
 const metaDir = path.join(ROOT, 'tools/game3d-weapons/meta'); // measured points, kept out of the shipped folder
 fs.mkdirSync(metaDir, { recursive: true });
 if (previewDir) fs.mkdirSync(previewDir, { recursive: true });
@@ -68,13 +78,13 @@ for (const spec of CONFIG.weapons) {
     handleRadius: meta.handleRadius,
     ...(spec.class === 'bow' ? { dynamicString: true, stringSource: meta.stringSource } : {}),
     ...(spec.emissive ? { emissive: spec.emissive } : {}),
-    grips: solveWeaponGrips(spec.class, meta, rigs),
+    grips: withPackGrips(spec.id, solveWeaponGrips(spec.class, meta, rigs)),
   });
 }
 const manifest = {
   version: 1,
   generatedBy: 'tools/game3d-weapons/build-weapons.mjs',
-  convention: 'Weapon GLB: origin at the main grip, +Y to the tip / upper limb, +Z blade edge / arrow flight, metres for a 1.7 m body. Grip: the weapon root as a child of the hand bone (position, quaternion xyzw, uniform scale) in that bone\'s local space; "carry" while idle or moving, "combat" while attacking or aiming. Bone names are glTF names (three.js strips ":").',
+  convention: 'Weapon GLB: origin at the main grip, +Y to the tip / upper limb, +Z blade edge / arrow flight, metres for a 1.7 m body. Grip: the weapon root as a child of the hand bone (position, quaternion xyzw, uniform scale) in that bone\'s local space; "carry" while idle or moving, "combat" while attacking or aiming, "pack" (a bow, where measured) in the longbow pack\'s own locomotion. Bone names are glTF names (three.js strips ":").',
   rigs: rigManifest(rigs),
   weapons,
 };
