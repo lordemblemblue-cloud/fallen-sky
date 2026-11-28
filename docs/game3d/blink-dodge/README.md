@@ -16,6 +16,7 @@ spirit afterimage where they stood and a light trail to where they arrive.
 | D key | Blinks right, like the other three |
 | Costs | Today's dodge values: 22 stamina, 0.45 s invulnerable, no cooldown of its own |
 | Direction, once its consequences were shown | "Keep by the body" |
+| Timing I proposed: unseen 0.14 s, next dodge after 0.44 s | "Keep it" |
 
 ## How it behaves
 
@@ -28,8 +29,8 @@ spirit afterimage where they stood and a light trail to where they arrive.
 - **Landing spot.** A probe walks the line in 0.25 m steps through the hero's own collision and ground. The blink
   stops at a wall, at the ground's edge, or at a step taller than 1.1 m. Against a wall it happens in place. It
   passes through enemies, as walking does.
-- **Timing (my values, not the owner's: please confirm).** Unseen for 0.14 s; the next dodge is allowed after
-  0.44 s, the lock of the quickest dodge it replaces.
+- **Timing.** Unseen for 0.14 s; the next dodge is allowed after 0.44 s, the lock of the quickest dodge it
+  replaces. I proposed both values and the owner confirmed them.
 - **Refused** where a dodge was: in the air, swimming, gliding, riding, dead, mid-strike, or without 22 stamina.
 - **Phantom Blade.** A blink during a dagger combination ends the attack first, exactly as the other dodges do
   (the controller's dodge hook), and then starts from where the hero is.
