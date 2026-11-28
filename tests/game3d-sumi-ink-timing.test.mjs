@@ -4,15 +4,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  SUMI_INK_COLORS, SUMI_INK_WEAPONS, inkWeaponFor, inkHexToLinear,
+  SUMI_INK_COLORS, SUMI_INK_SPIRIT_BLUE, SUMI_INK_WEAPONS, inkWeaponFor, inkHexToLinear,
 } from '../src/components/game3d/vfx/sumiInk/sumiInkPalette.mjs';
 import {
   SUMI_INK_TIMING, SUMI_INK_LIMITS, inkEffectForCue, strokeProgress, strokeStillRecording, flipbookFrame, dryThreshold,
 } from '../src/components/game3d/vfx/sumiInk/sumiInkTiming.mjs';
 import { WEAPON_COMBO_STATES, defaultMovesFor } from '../src/components/game3d/weapons/weaponComboClips.js';
 
-test('the owner\'s colours: dagger azure, sword crimson, bow jade green', () => {
-  assert.deepEqual({ ...SUMI_INK_COLORS }, { dagger: '#007FFF', sword: '#DC143C', bow: '#00A86B' });
+test('the owner\'s colours: crimson cutting ink for the sword and daggers (Phantom Blade spec), jade for the bow', () => {
+  assert.deepEqual({ ...SUMI_INK_COLORS }, { dagger: '#DC143C', sword: '#DC143C', bow: '#00A86B' });
+  assert.equal(SUMI_INK_SPIRIT_BLUE, '#007FFF', 'the daggers\' spirit blue (the earlier azure)');
   assert.deepEqual([...SUMI_INK_WEAPONS], ['dagger', 'sword', 'bow']);
   const crimson = inkHexToLinear('#DC143C');
   assert.ok(crimson[0] > 0.7 && crimson[1] < 0.01 && crimson[2] < 0.06, 'linear crimson');

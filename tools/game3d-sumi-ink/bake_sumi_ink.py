@@ -465,7 +465,7 @@ def sha256(path):
 INK_BLACK = np.array([0.035, 0.04, 0.05])
 PAPER = np.array([0.94, 0.91, 0.84])
 SHEEN = np.array([0.92, 0.96, 1.0])
-WEAPONS = {'dagger': '#007FFF', 'sword': '#DC143C', 'bow': '#00A86B'}
+WEAPONS = {'dagger': '#DC143C', 'sword': '#DC143C', 'bow': '#00A86B'}  # src/components/game3d/vfx/sumiInk/sumiInkPalette.mjs
 
 
 def srgb_to_linear(c):

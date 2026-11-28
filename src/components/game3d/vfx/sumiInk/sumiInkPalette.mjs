@@ -2,13 +2,18 @@
 // black sumi ink with the weapon's own colour bleeding through its edges, finished with a glass sheen. One colour
 // per weapon. Plain data with no three.js import: the blink-dodge afterimage may read the same ink from here.
 
-/** The weapons that leave ink, and their colours (sRGB hex), as the owner chose them. */
+/** The weapons that leave ink, and the colour of their cutting ink (sRGB hex), as the owner chose them. */
 export const SUMI_INK_COLORS = Object.freeze({
-  dagger: '#007FFF', // azure
+  // crimson: the owner's dagger spec ("Fallen Sky — Phantom Blade", section 12: deep black and charcoal ink, vibrant
+  // crimson cutting effects), which came after the first answer (azure, now the daggers' spirit blue below)
+  dagger: '#DC143C',
   sword: '#DC143C', // crimson
   bow: '#00A86B', // jade green
 });
 export const SUMI_INK_WEAPONS = Object.freeze(Object.keys(SUMI_INK_COLORS));
+
+/** The daggers' celestial blue spiritual energy (Phantom Blade spec section 12), for their phantom / spirit effects. */
+export const SUMI_INK_SPIRIT_BLUE = '#007FFF';
 
 /** sRGB 0..1: the black of the ink, and the cool white of its wet glass highlight. */
 export const SUMI_INK_BLACK = Object.freeze([0.035, 0.04, 0.05]);

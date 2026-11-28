@@ -7,12 +7,12 @@ WebGPU. The owner answered these design questions on 2026-11-28:
 | --- | --- |
 | When does the ink appear for the sword and daggers? | On the swing (a brush stroke along the blade) and on the hit (a splash on the one struck) |
 | When does the ink appear for arrows? | On release (a flick of ink at the bow) and on impact (a splash on the one hit); no trail in flight |
-| Colours | One colour per weapon: daggers **azure** `#007FFF`, sword **crimson** `#DC143C`, bow **jade green** `#00A86B` |
+| Colours | One colour per weapon: daggers azure, sword **crimson** `#DC143C`, bow **jade green** `#00A86B`. The owner's later dagger spec ("Fallen Sky — Phantom Blade", section 12: deep black and charcoal ink, *vibrant crimson cutting effects*, celestial blue spiritual energy) supersedes the daggers' azure: their cutting ink is now **crimson** too, and the azure `#007FFF` is kept as their spirit blue (`SUMI_INK_SPIRIT_BLUE`) for the Phantom Blade's spirit effects |
 | Ink base | Black sumi ink, with the weapon's colour bleeding through the edges and a glass sheen |
 | Who gets splashed | Enemies (monsters, bosses, rogues) and other players hit in PvP |
 
 ![The sword's crimson ink: splash frames, the bow flick, drops](sumi-ink/sumi_ink_splash_sword.jpg)
-![Brush strokes in the daggers' azure](sumi-ink/sumi_ink_brush_dagger.jpg)
+![Brush strokes in crimson (sword and daggers)](sumi-ink/sumi_ink_brush_crimson.jpg)
 
 ## What happens in the game
 
