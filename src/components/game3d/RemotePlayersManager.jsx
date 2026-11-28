@@ -6,6 +6,7 @@ import { reconcileNetworkPosition } from '../network/remote/positionCorrection';
 import { bakeRemoteComboClips, createRemoteComboWeapon, remoteComboKind } from './weapons/remoteWeaponCombos.js';
 import { loadRemoteSwimClips, REMOTE_SWIM_SOURCES } from './remoteSwimClips.mjs';
 import { createGliderProp } from './player/gliderProp.mjs';
+import { BLINK_DODGE, createRemoteBlink } from './player/game3dBlinkDodge.mjs';
 
 // The poses a packet's \`anim\` names beyond idle / run / swings: swimming, and hanging from the glider
 // (player/playerGlide.mjs), each retargeted onto the avatar from the hero's own clip, with a glider in the hands.
@@ -29,6 +30,9 @@ const REMOTE_POSE_STATES = Object.freeze(Object.keys(REMOTE_POSE_SOURCES));
  * Swimming: an \`anim\` of swimIdle / swimForward plays the owner's swim loops retargeted onto the avatar
  * (remoteSwimClips.mjs); the packet's height already floats the avatar at the water line. Until those
  * clips are ready, swimForward shows the run and swimIdle the idle.
+ * The blink dodge: an `anim` of blinkDodge (player/game3dBlinkDodge.mjs) leaves the avatar's afterimage where it is
+ * drawn and hides the avatar; it reappears at the newest position the packets gave, at the far end of the trail
+ * (vfx/Game3DBlinkDodgeVfx.mjs, handed in by the world).
  */
 
 const REMOTE_ARCHER_URL =
@@ -55,6 +59,7 @@ const loadArcherAssets = () => Promise.all([
   cachedRunClip ? Promise.resolve(cachedRunClip) : loadOnce(RUN_URL, true).then((c) => (cachedRunClip = c)),
 ]).then(([model, idleClip, runClip]) => ({ model, idleClip, runClip }));
 
+const REMOTE_AVATAR_HEIGHT = 1.7; // metres: every remote avatar is scaled to it
 const BASE_FADE_SECONDS = 0.2; // idle <-> run, and back from a swing
 const COMBO_FADE_SECONDS = 0.06; // into a swing: the local player controller's own combo fade
 // Live packets travel on an unordered data channel; one older than the newest applied is dropped. A gap
@@ -69,7 +74,8 @@ const LIVE_REORDER_WINDOW_MS = 2000;
 // Clone's original optimized weapon GLBs are not in its repository yet.
  // Disable missing stand-in downloads by default, while keeping the remote
  // skeleton's actual combo clips active. Passing explicit comboWeapons opts in.
-export function createRemotePlayersManager(scene, { loadAssets = loadArcherAssets, comboWeapons = false } = {}) {
+export function createRemotePlayersManager(scene, { loadAssets = loadArcherAssets, comboWeapons = false, blinkDodgeVfx = null } = {}) {
+  let blinkVfx = blinkDodgeVfx; // the world's blink dodge effect (setBlinkDodgeVfx); without it a blink only hides and moves
   const remotes = new Map(); // playerId -> { group, mixer, idleAction, runAction, current, comboClips, comboAction, comboWeapon, liveStamp, targetPos, targetYaw, lastUpdate, name }
   // Network presentation can be temporarily reverted per browser without touching combat.
   const smoothingEnabled = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('g3netsmooth') !== '0';
@@ -123,7 +129,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     const box = new THREE.Box3().setFromObject(fbx);
     const size = box.getSize(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z);
-    const scale = 1.7 / maxDim;
+    const scale = REMOTE_AVATAR_HEIGHT / maxDim;
     fbx.scale.setScalar(scale);
     fbx.position.set(player.x || 0, player.y || 0.3, player.z || 0);
     fbx.rotation.y = player.yaw || 0;
@@ -150,6 +156,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.02 / scale;
+    ring.userData.blinkDodgeGhost = false; // the marker under the feet is no part of the afterimage
     fbx.add(ring);
 
     scene.add(fbx);
@@ -178,8 +185,30 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
       swimActions: null,
       lastAnim: null,
       glider: createGliderProp(scene),
+      blink: createRemoteBlink(),
+      blinkFrom: new THREE.Vector3(),
+      blinkHidden: null, // the avatar's parts hidden for a blink
     });
     attachSwim(remotes.get(player.player_id));
+    blinkVfx?.prepare?.(fbx);
+  };
+
+  // Another player's blink dodge. The first packet that names it: the afterimage is left where the avatar is DRAWN
+  // and the avatar is hidden, by its parts (the group's own flag belongs to the legacy-remotes toggle).
+  const startBlink = (r) => {
+    r.blinkFrom.copy(r.group.position);
+    if (r.group.visible !== false)
+      blinkVfx?.afterimage?.({ source: r.group, at: r.blinkFrom, toward: r.targetPos, height: REMOTE_AVATAR_HEIGHT });
+    r.blinkHidden = r.group.children.filter((child) => child.visible);
+    for (const child of r.blinkHidden) child.visible = false;
+  };
+  // Its time is up: the avatar is put down at the newest position (never slid there), the trail between the two.
+  const endBlink = (r) => {
+    r.group.position.copy(r.targetPos);
+    for (const child of r.blinkHidden || []) child.visible = true;
+    r.blinkHidden = null;
+    if (r.group.visible !== false)
+      blinkVfx?.trail?.({ from: r.blinkFrom, to: r.targetPos, seconds: BLINK_DODGE.vanishSeconds, height: REMOTE_AVATAR_HEIGHT });
   };
 
   const removeRemote = (playerId) => {
@@ -189,6 +218,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     r.mixer.stopAllAction();
     r.comboWeapon?.dispose();
     r.glider?.dispose();
+    blinkVfx?.release?.(r.group);
     remotes.delete(playerId);
   };
 
@@ -209,6 +239,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
       if (live) r.liveStamp = stamp;
     }
     r.lastAnim = anim;
+    if (r.blink.note(anim)) startBlink(r);
     const comboClip = remoteComboKind(anim) ? r.comboClips[anim] || null : null;
     const target = comboClip ? anim : REMOTE_POSE_STATES.includes(anim) ? swimTarget(r, anim)
       : anim === 'run' || anim === 'walk' ? 'run' : 'idle';
@@ -252,6 +283,11 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
   const update = (delta) => {
     remotes.forEach((r) => {
       r.mixer.update(delta);
+      // unseen in a blink: the avatar waits where it vanished
+      if (r.blink.isHidden()) {
+        if (!r.blink.update(delta)) return;
+        endBlink(r);
+      }
       if (smoothingEnabled) {
         const source = [r.group.position.x, r.group.position.y, r.group.position.z];
         const target = [r.targetPos.x, r.targetPos.y, r.targetPos.z];
@@ -304,5 +340,11 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     remotes.forEach((_, id) => removeRemote(id));
   };
 
-  return { update, getMeshes, getRemotes, dispose };
+  // The world's blink dodge effect, made after this manager: avatars already in the world get their ghosts now.
+  const setBlinkDodgeVfx = (vfx) => {
+    blinkVfx = vfx || null;
+    remotes.forEach((r) => blinkVfx?.prepare?.(r.group));
+  };
+
+  return { update, getMeshes, getRemotes, dispose, setBlinkDodgeVfx };
 }

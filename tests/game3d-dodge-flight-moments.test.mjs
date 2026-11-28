@@ -440,14 +440,15 @@ test('the shipped re-rigged Faction 3 mount faces +Z with the profile bone names
 
 test('GameWorld3D routes double taps, Space-while-riding, flight, skill casts and level-ups through the new modules', () => {
   const world = read('src/components/game3d/GameWorld3D.jsx');
-  assert.match(world, /const dodgeTaps = createDoubleTapDetector\(\)/);
-  assert.match(world, /if \(dodgeTaps\.keyDown\(k, performance\.now\(\), \{ repeat: e\.repeat \}\)\)/);
-  // free camera only (the movement code's own turn condition), squared up before the slot is picked
-  assert.match(world, /const turnedFacing = model && !getCombatAxes\(\) && !otsAim\.current\.aiming && !heldBow\.active/);
-  assert.match(world, /if \(turnedFacing\) model\.quaternion\.setFromAxisAngle\(DODGE_FACING_AXIS,\s*screenForwardFacingYaw\(getPlanarBasisFromYaw\(orbit\.current\.yaw\)\.forward\)\);\s*const dodge = getDodgeVectorAndName\(k\);/);
-  assert.match(world, /if \(!dodged && turnedFacing\) model\.quaternion\.copy\(turnedFacing\);/);
+  // Owner 2026-11-28: a double tap is the blink dodge now (tests/game3d-blink-dodge.test.mjs), by the body's facing
+  // from before the first tap. The eight-way moves and the camera square-up tested above stay as rules; the keys no
+  // longer play them.
+  assert.match(world, /const dodgeTaps = createBlinkTapTracker\(\)/);
+  assert.match(world, /const blinkTap = dodgeTaps\.keyDown\(k, performance\.now\(\), \{ repeat: e\.repeat, facingYaw: bodyFacingYaw\(\) \}\)/);
+  // free camera only (the movement code's own turn condition): the body is put back as it stood before the taps
+  assert.match(world, /const keysTurnBody = !getCombatAxes\(\) && !otsAim\.current\.aiming && !heldBow\.active;/);
+  assert.match(world, /if \(keysTurnBody\) model\.quaternion\.setFromAxisAngle\(DODGE_FACING_AXIS, facingYaw\);/);
   assert.match(world, /if \(!combatAxes && !otsAim\.current\.aiming && !heldBow\.active\) \{\s*const angle = Math\.atan2\(move\.x, move\.z\);/);
-  assert.match(world, /const rollDodges = isAXEDodgeRollVariantEnabled\(\)/);
   assert.match(world, /dodgeTaps\.keyUp\(k\)/);
   assert.match(world, /dodgeTaps\.reset\(\)/);
   assert.doesNotMatch(world, /lastDirectionTap|DOUBLE_TAP_MS = 280/);

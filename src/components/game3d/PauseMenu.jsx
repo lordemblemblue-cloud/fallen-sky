@@ -45,6 +45,7 @@ import { getGame3DMenuShortcut } from './axe/services/game3dMenuHotkeys.mjs';
 import {GAME3D_BINDING_DEFINITIONS, GAME3D_DEFAULT_KEYBINDS,
   readGame3DKeybinds,saveGame3DKeybinds,rebindGame3DAction,game3dBindingLabel}
   from './player/Game3DKeybinds.mjs';
+import { GAME3D_ROLL_DODGE_SETTING_SHOWN, GAME3D_ROLL_KEY_ENABLED } from './player/game3dBlinkDodge.mjs';
 import './PauseMenu.css';
 import './PauseMenuGold.css';
 
@@ -671,9 +672,11 @@ export default function PauseMenu({
                   <Switch label="Click to move" checked={controls.clickToMove}
                     description="Click the ground to walk there. WASD cancels the destination."
                     onChange={()=>setAXEClickToMoveEnabled(!controls.clickToMove)}/>
-                  <Switch label="Roll dodges" checked={!!controls.dodgeRollVariant}
+                  {/* Double taps are the blink dodge now (player/game3dBlinkDodge.mjs): this switch chose between the
+                      moves it replaced, so it is hidden while they are unused. The saved choice is kept. */}
+                  {GAME3D_ROLL_DODGE_SETTING_SHOWN && <Switch label="Roll dodges" checked={!!controls.dodgeRollVariant}
                     description="Double-tap W rolls forward and double-tap S rolls backward instead of the sidestep and the back flip."
-                    onChange={()=>setAXEDodgeRollVariantEnabled(!controls.dodgeRollVariant)}/>
+                    onChange={()=>setAXEDodgeRollVariantEnabled(!controls.dodgeRollVariant)}/>}
                   <Switch label="Automatically lock nearby enemies" checked={controls.autoTargetNearby}
                     description="Off by default. Leave off to keep camera and movement independent of enemy spawns; middle-click still locks targets manually."
                     onChange={()=>setAXEAutoTargetNearbyEnabled(!controls.autoTargetNearby)}/>
@@ -700,7 +703,7 @@ export default function PauseMenu({
                           aria-pressed={rebinding===def.id}
                           aria-label={'Change '+def.label+' key, currently '+game3dBindingLabel(keybinds[def.id])}
                           onClick={()=>{setRebinding(def.id);setBindingMessage('Press a key for '+def.label+'. Escape cancels.');}}>
-                          <span>{def.label}</span>
+                          <span>{def.label}{def.id==='roll'&&!GAME3D_ROLL_KEY_ENABLED?' (off for now)':''}</span>
                           <kbd>{rebinding===def.id?'PRESS KEY':game3dBindingLabel(keybinds[def.id])}</kbd>
                         </button>)}
                     </div>

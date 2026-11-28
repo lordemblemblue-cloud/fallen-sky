@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {URL} from 'node:url';
 import * as THREE from 'three';
 import {
   EIGHT_WAY_DODGE_MOVES,SIDE_ROLL_VARIANTS,EIGHT_WAY_DODGE_BY_DIRECTION,
@@ -156,13 +157,16 @@ test('existing actor-native dodge clips take priority when the rig supplies them
 
 test('world and controller implement real stamina-limited, collision-checked 360 dodge',()=>{
   // Owner, 2026-11: dodge keys point on screen (dashboard controls); the eight-way move follows the body.
+  // Owner, 2026-11-28: a double tap is the blink dodge (tests/game3d-blink-dodge.test.mjs) and the R roll is switched
+  // off for now. The roll's own path below stays in the world, behind GAME3D_ROLL_KEY_ENABLED.
   assert.match(world,/getInputDodge\(model, orbit\.current\.yaw, \{/);
   assert.match(world,/fallback: key === 'r' \? 'backward' : 'forward'/);
   assert.match(world,/const roll=getDodgeVectorAndName\('r'\);/,'R alone rolls backward');
   // The lock is the duration of the move that actually plays (game3dDodgeProfiles.mjs: the forward sidestep /
   // back roll variants when the body has their clips, otherwise the eight-way move).
-  assert.match(world,/dodgeMoveFor\(dodge\.direction, \{ rollDodges \}\)\.duration/);
-  assert.match(world,/playerAnim\?\.requestDodge\?\.\(dodge\.vector, dodge\.direction, \{ rollDodges \}\)/);
+  assert.match(world,/if\(GAME3D_ROLL_KEY_ENABLED && !e\.repeat && !isMountedRef\.current && playerStateMachine\.canStart\('dodge'\)\)\{/);
+  assert.match(controller,/const requestDodge = \(directionVector, directionName = 'forward', \{ rollDodges = false \} = \{\}\) => \{/,
+    'the eight-way double-tap moves stay in the controller');
   assert.match(world,/playerAnim\?\.requestRoll\?\.\(roll.vector,roll.direction\)/);
   assert.match(world,/dodgeMoveFor\(roll\.direction,\{rollKey:true\}\)\.duration/);
   assert.match(world,/\|\| getEightWayDodgeMove\(direction, \{ roll: !!options\.rollKey \}\)/);

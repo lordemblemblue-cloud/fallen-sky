@@ -233,14 +233,17 @@ import {
 import { createAvatarDrawCalls } from './player/avatarDrawCalls';
 import { createWorldEnvironmentSystem } from './WorldEnvironmentSystem';
 import { createCharacterReadabilityLights } from './CharacterReadabilityLights';
-import { getCharacterDodge, getInputDodge, getPlanarBasisFromYaw } from './player/characterDodgeVector';
+import { getCharacterDodge, getCharacterPlanarVectors, getInputDodge, getPlanarBasisFromYaw } from './player/characterDodgeVector';
 import { getEightWayDodgeMove } from './player/game3dEightWayDodge.mjs';
 import { game3dInputKey, game3dMoveAxes } from './player/Game3DMovementInput.mjs';
 import { recordGame3DCombatEvent } from './combat/Game3DCombatLog.mjs';
 import { AXE_CLICK_TO_MOVE_CONFIG, classifyAXEClick, createAXEClickToMove, directionRelativeToFacing } from './axe/player/AXEClickToMove';
 import { createAXEClickToMoveMarker, pickAXEClickToMoveGround } from './axe/player/AXEClickToMoveScene';
-import { isAXEClickToMoveEnabled, isAXEDodgeRollVariantEnabled } from './axe/player/AXEControlSettingsStore';
-import { createDoubleTapDetector, dodgeMoveCandidates, pickDodgeMove, screenForwardFacingYaw } from './player/game3dDodgeProfiles.mjs';
+import { isAXEClickToMoveEnabled } from './axe/player/AXEControlSettingsStore';
+import { dodgeMoveCandidates, pickDodgeMove } from './player/game3dDodgeProfiles.mjs';
+import { BLINK_DODGE, BLINK_DODGE_ANIM, GAME3D_ROLL_KEY_ENABLED, blinkDirectionVector, createBlinkDodge, createBlinkTapTracker,
+  planBlinkDestination } from './player/game3dBlinkDodge.mjs';
+import { createBlinkDodgeVfx } from './vfx/Game3DBlinkDodgeVfx.mjs';
 import { createPlayerSwimState, createSwimNotice, SWIM } from './player/playerSwimState.mjs';
 import { createPlayerGlide } from './player/playerGlide.mjs';
 import { createGliderProp } from './player/gliderProp.mjs';
@@ -798,7 +801,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const entryBackdrop=createEntryBackdropHold();
     let entryCameraReleased=false; // only after the real player model/animation load
 
+    // The blink dodge's afterimage and trail (vfx/Game3DBlinkDodgeVfx.mjs): the hero's and other players'.
+    const blinkDodgeVfx = createBlinkDodgeVfx({ scene });
+    window.__gw3dBlinkDodgeVfx = blinkDodgeVfx; // QA: __gw3dBlinkDodgeVfx.describe()
     remoteManagerRef.current = createRemotePlayersManager(scene);
+    remoteManagerRef.current.setBlinkDodgeVfx(blinkDodgeVfx);
     // Dedicated duels use server-owned X/Z and 2D capsule collision.
     // This is a visual projection, NOT a replacement for world terrain physics.
     let dedicatedMode=flatPlatform?null:(window.__game3dDedicatedMode||null);
@@ -2121,8 +2128,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const dodgeVanish = { active: false, timer: 0, duration: 0.45 };
     const crouchTogglePressed = { current: false };
     let wasAirborneLastFrame=false; // one-shot landing transition, not repeated montage
-    // Double taps of W / A / S / D (player/game3dDodgeProfiles.mjs): a press, its release, a second press in the window.
-    const dodgeTaps = createDoubleTapDetector();
+    // Double taps of W / A / S / D: a press, its release, a second press in the window. A double tap is the blink
+    // dodge (player/game3dBlinkDodge.mjs): the hero vanishes and reappears a short way off, by the body's own facing.
+    const dodgeTaps = createBlinkTapTracker();
+    const blinkDodge = createBlinkDodge();
+    const blinkProbe = { position: new THREE.Vector3() }; // walks a blink's line through the hero's own collision
+    let blinkTravelLocked = false; // a storm, a boss or a duel worker holds the hero where they stand (set each frame)
     // Winged mount flight (character/mountFlight.mjs): Space while riding takes off and lands; the mount follows
     // the terrain a few metres up and the seated rider rides along.
     const mountFlight = createMountFlightController();
@@ -2442,6 +2453,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       enchantPercentCache = createEnchantPercentCache();
       weaponEnchantVfx = createWeaponEnchantVfx({ getPercent: (item) => enchantPercentCache?.get(item) || 0 });
       window.__game3dWeaponEnchantVfx = weaponEnchantVfx; // QA: __game3dWeaponEnchantVfx.describe()
+      blinkDodgeVfx.bind(fbx); // the blink's afterimage is drawn from this body's own meshes
       if (import.meta.env?.DEV) window.__gw3dWeaponDebug = { model: fbx, runtime: weaponRuntime, summon: weaponSummon, combos: weaponCombos, anim: playerAnim };
       coreAnimationController = new CoreAnimationController({ legacyController: playerAnim });
 
@@ -2597,6 +2609,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // mounted rider rebuild themselves when `model` changes.
     const releasePlayerAvatar = (old) => {
       restoreMountedRider();
+      blinkDodge.cancel();
+      blinkDodgeVfx.release(old);
       heldBowPresentation?.dispose(); heldBowPresentation = null; heldBowPlayer = null;
       weaponEnchantVfx?.dispose(); weaponEnchantVfx = null;
       enchantPercentCache?.dispose(); enchantPercentCache = null;
@@ -2748,12 +2762,60 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const dodgeMoveFor = (direction, options = {}) => pickDodgeMove(dodgeMoveCandidates(direction, options),
       key => !!playerAnim?.has?.(key)) || getEightWayDodgeMove(direction, { roll: !!options.rollKey });
 
-    // Dodge invulnerability is a gameplay window, not invisibility. The
-    // previous hide-model assignment made every successful dodge look broken.
+    // Dodge invulnerability is a gameplay window (dodgeVanish.duration), longer than the moment the blink keeps
+    // the hero unseen (BLINK_DODGE.vanishSeconds).
     const startDodgeVanish = () => {
       if (!model) return;
       dodgeVanish.active = true;
       dodgeVanish.timer = 0;
+    };
+
+    // The blink dodge (player/game3dBlinkDodge.mjs, owner 2026-11-28): the hero vanishes and reappears about 3.5 m
+    // off, an afterimage left where they stood and a light trail to where they arrive. The dodge's own stamina,
+    // invulnerability window and state lock apply. The landing spot is the far end of the longest run the hero could
+    // have walked along the line: a probe takes it a step at a time through moveWorldActor (bounds, buildings, trunks,
+    // rails, veils) and over the feet's own ground, so a blink never ends inside a wall, past the ground's edge or
+    // off a ledge.
+    const bodyFacingYaw = () => {
+      if (!model) return 0;
+      const { forward } = getCharacterPlanarVectors(model);
+      return Math.atan2(forward.x, forward.z);
+    };
+    const blinkGroundAt = (position) => (naturalZones?.playerGroundY(position)
+      ?? (suigenActive ? null : wolfveilVillage?.playerPalaceGroundY(position)))
+      ?? sampleGroundY(position.x, position.z, position.y);
+    const blinkStepTo = (from, to) => {
+      blinkProbe.position.set(from.x, from.y, from.z);
+      moveWorldActor(blinkProbe, to.x - from.x, to.z - from.z, false);
+      return { x: blinkProbe.position.x, z: blinkProbe.position.z,
+        y: mapReady ? blinkGroundAt(blinkProbe.position) : from.y };
+    };
+    const startBlinkDodge = (tap) => {
+      if (!model || blinkDodge.isActive()) return false;
+      if (!canSpendCombatResource('dodge').ok) { showCombatNotice('Not enough stamina to dodge'); return false; }
+      if (!playerStateMachine.canStart('dodge') || !playerAnim?.requestBlink?.(BLINK_DODGE.vanishSeconds) ||
+          !playerStateMachine.startCombat('dodge', { lock: BLINK_DODGE.lockSeconds, cancel: 0.18 })) return false;
+      // Where walking turns the body toward the keys (no lock-on, no aiming), the first tap has begun turning it:
+      // the blink goes by how the hero stood before that tap, and they are put back so. Locked on or aiming, the
+      // keys do not turn the body and it keeps its facing.
+      const keysTurnBody = !getCombatAxes() && !otsAim.current.aiming && !heldBow.active;
+      const facingYaw = keysTurnBody ? tap.facingYaw : bodyFacingYaw();
+      const from = { x: model.position.x, y: model.position.y, z: model.position.z };
+      const landing = planBlinkDestination({ from, dir: blinkDirectionVector(facingYaw, tap.direction),
+        distance: blinkTravelLocked ? 0 : BLINK_DODGE.distance,
+        maxStepUp: WOLFVEIL_FLOOR_STEP_UP, maxStepDown: WOLFVEIL_FLOOR_STEP_UP, stepTo: blinkStepTo });
+      spendCombatResource('dodge');
+      window.dispatchEvent(new CustomEvent('playerSkillCastCancel'));
+      startDodgeVanish();
+      playerDodgeSequence += 1;
+      gainAXEBuddhaEssenceExperience('dexterity', 2);
+      playActionSound('player_jump');
+      // the afterimage is the body as it was last drawn; from here the hero is unseen until they land
+      blinkDodgeVfx.play({ source: model, from, to: landing, seconds: BLINK_DODGE.vanishSeconds });
+      if (keysTurnBody) model.quaternion.setFromAxisAngle(DODGE_FACING_AXIS, facingYaw);
+      model.visible = false;
+      blinkDodge.start({ from, to: landing });
+      return true;
     };
 
     // Click-to-move: a Settings option, off by default (axe/player/AXEClickToMove.js). With it off,
@@ -2890,34 +2952,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // Game 2/Luna camera fallback: arrow keys steer camera yaw/pitch.
       if (k.startsWith('arrow')) e.preventDefault();
       clickToMove.noteKey(k); // any WASD key cancels a click move
-      // Double-tap W / A / S / D: W sidesteps forward, A / D flip sideways, S back-flips; the "Roll dodges"
-      // setting rolls on W / S instead (player/game3dDodgeProfiles.mjs). A tap needs its release in between.
-      // The dodge travels where the keys point on screen. Where walking turns the body toward the keys (no
-      // lock-on, no aiming), the first tap has already started that turn and would make every double-tap a
-      // forward move, so the body squares up to the camera first and the keys pick the eight-way slot
-      // themselves. Locked on or aiming, the body does not turn with the keys and keeps its facing.
-      if (dodgeTaps.keyDown(k, performance.now(), { repeat: e.repeat })) {
-          const turnedFacing = model && !getCombatAxes() && !otsAim.current.aiming && !heldBow.active
-            ? model.quaternion.clone() : null;
-          if (turnedFacing) model.quaternion.setFromAxisAngle(DODGE_FACING_AXIS,
-            screenForwardFacingYaw(getPlanarBasisFromYaw(orbit.current.yaw).forward));
-          const dodge = getDodgeVectorAndName(k);
-          const rollDodges = isAXEDodgeRollVariantEnabled();
-          const dodgeBudget = canSpendCombatResource('dodge');
-          let dodged = false;
-          if (!dodgeBudget.ok) {
-            showCombatNotice('Not enough stamina to dodge');
-          } else if (playerStateMachine.canStart('dodge') && playerAnim?.requestDodge?.(dodge.vector, dodge.direction, { rollDodges }) &&
-            playerStateMachine.startCombat('dodge', { lock: dodgeMoveFor(dodge.direction, { rollDodges }).duration, cancel: 0.18 })) {
-            dodged = true;
-            spendCombatResource('dodge');
-            window.dispatchEvent(new CustomEvent('playerSkillCastCancel'));
-            startDodgeVanish(dodge.direction);
-            playerDodgeSequence += 1;
-            gainAXEBuddhaEssenceExperience('dexterity', 2);
-            playActionSound('player_jump');
-          }
-          if (!dodged && turnedFacing) model.quaternion.copy(turnedFacing); // no dodge: leave the turn alone
+      // Double-tap W / A / S / D: the blink dodge (player/game3dBlinkDodge.mjs, owner 2026-11-28). The hero vanishes
+      // and reappears a short way off, by the BODY's facing, never the camera's: W the way they face, S behind them,
+      // A to their left, D to their right. A tap needs its release in between. (The eight-way moves these keys
+      // played before stay in player/game3dDodgeProfiles.mjs, unused.)
+      const blinkTap = dodgeTaps.keyDown(k, performance.now(), { repeat: e.repeat, facingYaw: bodyFacingYaw() });
+      if (blinkTap) {
+          startBlinkDodge(blinkTap);
           e.preventDefault();
           return;
       }
@@ -2973,7 +3014,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         e.preventDefault();
       }
       if(k==='r'){
-        if(!e.repeat && !isMountedRef.current && playerStateMachine.canStart('dodge')){
+        // The R roll is switched off for now (owner 2026-11-28; player/game3dBlinkDodge.mjs GAME3D_ROLL_KEY_ENABLED).
+        if(GAME3D_ROLL_KEY_ENABLED && !e.repeat && !isMountedRef.current && playerStateMachine.canStart('dodge')){
           const roll=getDodgeVectorAndName('r');
           const budget=canSpendCombatResource('dodge');
           if(!budget.ok)showCombatNotice('Not enough stamina to roll');
@@ -3841,6 +3883,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           playerAnim?.setMounted?.(false);
         }
         phantomBlade.cancel('death'); // a phantom falls where it is, never inside an enemy
+        blinkDodge.cancel();
         model.visible = true;
         playerAnim?.HandleDeath?.();
         playerDeathElapsed = 0;
@@ -3908,6 +3951,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           dodgeVanish.active = false;
         }
       }
+      blinkDodgeVfx.update(delta); // the blink dodge's afterimage and trail fade
       if (remoteManagerRef.current) remoteManagerRef.current.update(delta);
       remoteCompanionManager.update(delta);
       remoteCompanionManager.updateRiders(remoteManagerRef.current?.getRemotes?.());
@@ -4082,6 +4126,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             (airNow?.mode||'idle')!=='idle'?(airNow?.velocityY||-1):
             regularJump?1:0,
         });
+        // The blink dodge in flight (player/game3dBlinkDodge.mjs): the unseen hero is carried along the line the
+        // sweep cleared and reappears at its end. Where the hero is held in place, a blink lands where it started.
+        blinkTravelLocked = !!(dedicatedMode || tornadoRes.lockMovement || bossSpecialLock || window.__axeTileInspectionEditing);
+        if (mounted) blinkDodge.cancel(); // mounted in the blink's moment: the ride owns the hero from here
+        const blinkStep = blinkDodge.update(delta);
+        if (blinkStep) {
+          model.position.set(blinkStep.x, blinkStep.y, blinkStep.z);
+          if (blinkStep.done) model.visible = true;
+        }
         // One camera-yaw movement basis for ALL WASD states. A lock controls
         // facing/skill selection, not a separate W/S axis that fights the camera.
         const { forward, right } = getPlanarBasisFromYaw(yaw);
@@ -4177,7 +4230,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           speedMult * getWeaponMoveSpeedMult() *
           (swordStanceActive ? SWORD_STANCE.moveSpeedMultiplier : 1) *
           (skillApproaching ? 2.2 : 1);
-        const canMove = isMoving && airMode!=='dash' &&
+        const canMove = isMoving && airMode!=='dash' && !blinkDodge.isActive() &&
           !window.__axeTileInspectionEditing && !dedicatedMode && !movementOverridden &&
           !tornadoRes.lockMovement && !bossSpecialLock;
         if(dedicatedMode)clickToMove.cancel('dedicated');
@@ -4492,6 +4545,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               duelAxes.forward*duelBasis.forward.z,
             anim: mounted ? companionCurrentAnimRef.current
               : playerAnim?.getCurrent?.() || (isMoving ? (isSprinting ? 'sprint' : isRunning ? 'run' : 'walk') : 'idle'),
+            // a blink dodge is named for a few packets instead, so other players see it (RemotePlayersManager)
+            ...(blinkDodge.isSignalling() ? { anim: BLINK_DODGE_ANIM } : null),
           },
         }));
 
@@ -6241,6 +6296,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       playerCastLight.dispose();
       skillUseBurstLight.dispose();
       effectLightPool.dispose();
+      blinkDodgeVfx.dispose(); // the blink dodge's ghosts, strokes, materials and assets
+      if (window.__gw3dBlinkDodgeVfx === blinkDodgeVfx) window.__gw3dBlinkDodgeVfx = null;
       heldAOEKeys.clear();
       chargedKeys.clear();
       cancelBowCharge();
