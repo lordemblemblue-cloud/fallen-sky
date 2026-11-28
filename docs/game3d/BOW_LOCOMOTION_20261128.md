@@ -24,6 +24,15 @@ in main) are unchanged and keep their timing.
   less at the speed the player is actually moving (below).
   - The game's walk is 4 m/s. That is a jog, and the pack's run fits it with the feet planted.
   - The pack's walk fits only slow movement, below about 1.7 m/s.
+- **Diagonals (W+A and the rest).** While the body keeps its facing (the bow drawn, or locked on), the world now
+  sends the travel's angle from that facing (`moveAngle`, through `CoreAnimationController`).
+  - The controller plays the gait in the direction the keys name, and blends in the next direction round by the share
+    of the 90° between them: W+A is half the left strafe and half the forward run.
+  - Both play at the same phase of the stride: every gait loop starts on the left touchdown.
+  - On screen the blend covers the whole body (`locomotionUnderlay.blendPose`). Under the draw and hold it covers
+    only the legs, and the chest keeps the hold's own aim.
+  - If the keys cancel (A and D held with W), the forward run takes over completely.
+  - In free movement the body turns to face its travel, so nothing is blended.
 - **Run stop.** Letting go of a Shift run or a Ctrl sprint plays the pack's `standing run forward stop`
   (`bowRunStop`). The run stop never holds up the player: a move, draw, shot, dodge, roll or jump takes over at once.
 - **Leaning into turns.** While moving, the body leans toward the inside of a turn.
@@ -108,7 +117,7 @@ bow, fused male and female). `build-weapons.mjs` carries them into the manifest 
 
 Node v26.13.0, run in this worktree.
 
-- **The new test.** `node --test tests/game3d-bow-locomotion-pack.test.mjs` passes 12 of 12 and checks:
+- **The new test.** `node --test tests/game3d-bow-locomotion-pack.test.mjs` passes 14 of 14 and checks:
   - the slots and the cadence sync;
   - on both bodies: every clip binds, stays in place, loops, records its source, and starts its gait on the left
     touchdown;
@@ -117,6 +126,9 @@ Node v26.13.0, run in this worktree.
     the Shift run → run stop → idle; a dodge, a draw and a move each taking over from the run stop at once; no
     code-made carry on the pack run;
   - the lean: a roll about the body's forward axis toward the inside of the turn, upright again after, none on the spot;
+  - W+A on both bodies: the left strafe with the forward run blended in at 0.5, the thigh within 1.5° of halfway between
+    the two clips at the same phase, on screen and under the held draw (where the bow arm stays the hold's own);
+    cancelling keys hand over to the forward run; free movement blends nothing;
   - the fantasy bow in the pack grip, against the convex shapes of the head, torso, thighs and shins, at every 1/15 s
     of all eleven pack clips:
     - Adam: closest the head, 0.8 cm clear (`Bow_Run_Left`); the left thigh 1.9 cm clear.
@@ -145,6 +157,13 @@ guest Eve and Adam with the Fantasy Bow equipped.
   `bowRunLeft`, `bowRunBack`, `bowRunRight` and `bowRun`. Letting go plays the shot, then the bow idle or run.
 - **The grip.** The pack grip is fully on in the idle and the run. 0.15 s into a draw it is 0.83 combat, and it is
   fully combat through the hold and the shot. It is back to the pack grip once the shot's combat hold ends.
+- **Diagonals, Eve, bow drawn.**
+  - W+A plays the hold over `bowRunLeft`, with `bowRun` blended in at 0.50.
+  - W+D plays `bowRunRight` with `bowRun` at 0.50.
+  - S+D plays `bowRunBack` with `bowRunRight` at 0.50.
+  - A alone blends nothing.
+  - Free W+A, with no draw, plays `bowRun` with nothing blended.
+  - Frames from the front-left and the side show a steady full draw over legs that step in a diagonal run.
 - **The lean.** In a W+A turn the lean peaks at −3.5° on Eve with the first setting. After tuning it peaks at −5.7°
   on Adam, toward the inside of the turn.
 - **The game's own bow meshes.** With the game frozen, each pack clip was posed on the player's own mixer and the bow
@@ -157,8 +176,6 @@ guest Eve and Adam with the Fantasy Bow equipped.
 
 ## Limits
 
-- **Diagonals.** W+A while aiming still uses one directional clip; GameWorld3D passes four directions. Blending two
-  directions by the travel angle is the next piece on this branch.
 - **Turning on the spot.** It does not step yet. The pack's `standing turn 90 left/right` are not used.
 - **9 and 12 m/s glide.** They glide as described above.
 - **Grips are for the fantasy bow only.** Other bows keep their carry grip over these clips, and their clearance is

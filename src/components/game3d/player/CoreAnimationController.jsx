@@ -52,6 +52,7 @@ export class CoreAnimationController {
       running: stateSnapshot.locomotion === 'run' || stateSnapshot.locomotion === 'sprint' || stateSnapshot.locomotion === 'mounted_run',
       sprinting: stateSnapshot.locomotion === 'sprint',
       direction: movementIntent.direction,
+      moveAngle: movementIntent.moveAngle ?? null,
       aiming: hasAimIntent ? !!movementIntent.aimHeld : combat === 'aim',
       blocking: hasAimIntent ? !!movementIntent.blockHeld : combat === 'block',
     });

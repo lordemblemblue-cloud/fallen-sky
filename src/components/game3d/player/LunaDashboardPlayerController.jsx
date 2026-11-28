@@ -50,6 +50,15 @@ const RUN_STOP_BUSY_MAX = 0.6;
 // a slight tilt (about a third of a real runner's), eased in and out, clamped; the head turns back toward level.
 export const TURN_LEAN = Object.freeze({ perTurnSpeed: 0.03, maxRadians: 0.22, easeSeconds: 0.12, hipsShare: 0.55,
   headLevel: 0.5 });
+// The diagonals (owner 2026-11-28: "you kind of slightly use A and W"): while the body keeps its facing, the gait plays
+// the nearest of its four directions and the next one round is blended in by the travel's angle (45 deg: half each), at
+// the same phase of the stride, easing over blendSeconds.
+export const DIAGONAL_BLEND = Object.freeze({ blendSeconds: 0.12 });
+const DIRECTION_ANGLE = Object.freeze({ '': 0, Left: Math.PI / 2, Right: -Math.PI / 2, Back: Math.PI });
+const directionSuffix = (angle) => {
+  const a = Math.atan2(Math.sin(angle), Math.cos(angle));
+  return Math.abs(a) < Math.PI / 4 ? '' : Math.abs(a) > 3 * Math.PI / 4 ? 'Back' : a > 0 ? 'Left' : 'Right';
+};
 // Gaits whose stride carries on into the next one (it starts at the old one's phase).
 const STRIDE_STATE = /^(?:run|walk|aimWalk|sprint|bowRun|bowWalk)/;
 // The bow's walk and run swap only when the other fits the ground speed this much better (m/s of foot slide).
@@ -597,9 +606,10 @@ export function createLunaDashboardPlayerController({
     handleMovement(lastMovement);
   };
 
-  const handleMovement = ({ moving = lastMovement.moving, running = lastMovement.running, sprinting = false, direction = lastMovement.direction, aiming = isAiming, blocking = isBlocking } = {}) => {
+  const handleMovement = ({ moving = lastMovement.moving, running = lastMovement.running, sprinting = false, direction = lastMovement.direction, moveAngle = null, aiming = isAiming, blocking = isBlocking } = {}) => {
     const wasRunning = lastMovement.running;
-    lastMovement = { moving: !!moving, running: !!running || !!sprinting, sprinting: !!sprinting, direction, aiming: !!aiming, blocking: !!blocking };
+    lastMovement = { moving: !!moving, running: !!running || !!sprinting, sprinting: !!sprinting, direction,
+      moveAngle: Number.isFinite(moveAngle) ? moveAngle : null, aiming: !!aiming, blocking: !!blocking };
     if (moving || aiming || blocking) yieldRunStop();
     // Movement may cancel only the recovery, never a live weapon strike or queued follow-up.
     if (moving && isBusy && !queuedCombo && comboAction() && comboAction().time >= comboCancelAt(currentState)) {
@@ -1177,7 +1187,31 @@ export function createLunaDashboardPlayerController({
       && !carriesBowItself(currentState) && !isBusy;
     bowCarry = approach(bowCarry, carrying ? 1 : 0, dt / MONTAGE_BLEND.bowCarrySeconds);
     if (carry && bowCarry > 0) underlay.overlayArm(carry.getClip(), 'left', bowCarry, { animated: actions[currentState]?.getClip() || null });
+    blendDiagonal(dt, moving, upper);
     leanIntoTurn(dt, moving);
+  };
+
+  // The diagonal (DIAGONAL_BLEND): the gait's neighbour round toward the travel, laid over by the share of the 90 deg
+  // between them, at the stride's phase (all the gaits' loops start on the left touchdown). Over the gait on screen it
+  // is the whole body; under a montage only the legs, as far as the legs follow the gait there.
+  let diagonal = { weight: 0, state: null };
+  const blendDiagonal = (dt, moving, upper) => {
+    const angle = lastMovement.moveAngle;
+    const match = gait && /^(bowRun|bowWalk|run|walk)(Back|Left|Right)?$/.exec(gait);
+    let target = 0, state = diagonal.state;
+    if (moving && match && Number.isFinite(angle)) {
+      const own = DIRECTION_ANGLE[match[2] || ''];
+      const off = Math.atan2(Math.sin(angle - own), Math.cos(angle - own));
+      const next = `${match[1]}${directionSuffix(own + Math.sign(off || 1) * Math.PI / 2)}`;
+      if (hasAction(next) && next !== gait) { state = next; target = Math.min(1, Math.abs(off) / (Math.PI / 2)); }
+    }
+    diagonal = { weight: approach(diagonal.weight, target, dt / DIAGONAL_BLEND.blendSeconds), state };
+    if (diagonal.weight <= 1e-3 || !diagonal.state || !hasAction(diagonal.state)) return;
+    const gaitAction = actions[gait];
+    const onScreen = currentState === gait && gaitAction?.isRunning();
+    const phase = onScreen ? gaitAction.time / Math.max(1e-3, gaitAction.getClip().duration) : underlay.getPhase();
+    const weight = diagonal.weight * (onScreen ? 1 : Math.min(1, upper) * legsBlend);
+    underlay.blendPose(actions[diagonal.state].getClip(), phase, weight, { legsOnly: !onScreen });
   };
 
   // The lean (TURN_LEAN): measured from the character root's own yaw each frame, applied after the mixer as a roll
@@ -1438,6 +1472,8 @@ export function createLunaDashboardPlayerController({
       if (Number(scale) > 0) bodyScale = Number(scale);
     },
     getLean: () => lean,
+    // the gait blended in for a diagonal and its share
+    getDiagonal: () => ({ ...diagonal }),
     getMontageState: () => ({ legs: legsBlend, gait, phase: underlay?.getPhase() ?? null, weight: underlay?.getWeight() ?? 0,
       bowCarry, bowDrawn, bowLowering: bowLowerAt !== null }),
     setWeaponComboClips,

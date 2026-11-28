@@ -347,3 +347,48 @@ for (const [rigId, bodyName] of BODIES) {
     for (const [part, x] of Object.entries(worst)) assert.ok(x.depth < 0.005, `${bodyName}: the bow ${(x.depth * 100).toFixed(1)} cm into the ${part} at ${x.at}`);
   });
 }
+
+// ---- W+A: the diagonal between two directional gaits ----
+const sampleQuat = (clip, boneName, time) => {
+  const track = clip.tracks.find((t) => t.name === `${boneName}.quaternion`);
+  const out = new THREE.Quaternion().fromArray(track.createInterpolant().evaluate(time)); return out.normalize();
+};
+for (const [rigId, bodyName] of BODIES) {
+  test(`${bodyName}: W+A blends the left strafe and the forward run half and half at one stride phase; under the held draw only the legs`, async () => {
+    const { ctl, model, step, move } = await liveController(rigId, bodyName);
+    ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
+    const thigh = model.getObjectByName('mixamorigLeftUpLeg');
+    const halfway = (phase) => {
+      const left = ctl.actions.bowRunLeft.getClip(), fwd = ctl.actions.bowRun.getClip();
+      return sampleQuat(left, thigh.name, phase * left.duration).slerp(sampleQuat(fwd, thigh.name, phase * fwd.duration), 0.5);
+    };
+    const deg = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))) * 180 / Math.PI;
+    // locked on, W+A: the world sends the left strafe and the travel 45 deg to the left of the facing
+    move({ moving: true, running: false, direction: 'left', moveAngle: Math.PI / 4 }, WALK); step(0.6);
+    assert.equal(ctl.getCurrent(), 'bowRunLeft');
+    let diagonal = ctl.getDiagonal();
+    assert.equal(diagonal.state, 'bowRun', 'the forward run blended in');
+    assert.ok(Math.abs(diagonal.weight - 0.5) < 1e-6, `half and half (${diagonal.weight})`);
+    const left = ctl.actions.bowRunLeft;
+    const phase = left.time / left.getClip().duration;
+    assert.ok(deg(thigh.quaternion, halfway(phase)) < 1.5, `the thigh halfway between the two at phase ${phase.toFixed(2)} (${deg(thigh.quaternion, halfway(phase)).toFixed(2)} deg)`);
+    // the keys alone said left but the travel is straight ahead (A and D cancel): the forward run takes the whole body
+    move({ moving: true, running: false, direction: 'left', moveAngle: 0 }, WALK); step(0.3);
+    assert.equal(ctl.getDiagonal().weight, 1);
+    // free movement (no angle sent): no blend
+    move({ moving: true, running: false, direction: 'forward' }, WALK); step(0.3);
+    assert.equal(ctl.getDiagonal().weight, 0);
+    // the bow drawn and held, W+A: the legs under the hold blend the same way, the upper body stays the hold's
+    move({ moving: true, running: false, direction: 'left', moveAngle: Math.PI / 4 }, WALK);
+    ctl.setAiming(true); step(1.6);
+    assert.equal(ctl.getCurrent(), 'bowHold');
+    diagonal = ctl.getDiagonal();
+    assert.equal(diagonal.state, 'bowRun');
+    assert.ok(Math.abs(diagonal.weight - 0.5) < 1e-6);
+    const legsPhase = ctl.getMontageState().phase;
+    assert.ok(deg(thigh.quaternion, halfway(legsPhase)) < 1.5, `under the hold the thigh is halfway too (${deg(thigh.quaternion, halfway(legsPhase)).toFixed(2)} deg)`);
+    const hold = ctl.actions.bowHold;
+    const arm = model.getObjectByName('mixamorigLeftArm');
+    assert.ok(deg(arm.quaternion, sampleQuat(hold.getClip(), arm.name, hold.time)) < 0.5, 'the bow arm stays the hold\'s own');
+  });
+}
