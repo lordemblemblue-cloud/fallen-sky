@@ -1,16 +1,18 @@
-# Phantom Blade: the basic dual-dagger combination (stage 1)
+# Phantom Blade: the basic dual-dagger combination
 
 The owner's spec of 2026-11-28 is in [OWNER_SPEC_20261128.md](OWNER_SPEC_20261128.md); what it leaves open is in
-[OWNER_REQUESTS.md](OWNER_REQUESTS.md). This branch is stage 1: the rules, the positions and the dodge-cancel, playing
-the existing dagger clips. Stage 2 is the studio's clips and the dagger camera; stage 3 is the ink effects through the
-ink session.
+[OWNER_REQUESTS.md](OWNER_REQUESTS.md).
+- **Stage 1** (in main, PR #489): the rules, the positions and the dodge-cancel.
+- **Stage 2, first part:** the animation studio's segments wired in (see "The studio's segments" below).
+- **Still to come:** the dagger camera (stage 2), then the ink effects through the ink session (stage 3).
 
 ## How it plays now
 
 With daggers in hand, outside a duel and on foot:
 
-1. **Frontal cuts (§3).** Each left click is the next frontal cut. Four of them (PB-2) play the existing hooks,
-   alternating, each fitted into the owner's 160–220 ms.
+1. **Frontal cuts (§3).** Each left click is the next frontal cut, four of them (PB-2). On a body that has the studio's
+   six segments, they play `pbCutLeftToRight`, `pbCutRightToLeft`, `pbCutRising` and `pbCutFalling`. Otherwise they
+   play the existing hooks, alternating. Each is fitted into the owner's 160–220 ms.
 2. **The passage (§4).** The next left click, inside the 700 ms window and with an enemy the cuts could reach in front,
    passes through it:
    - The press waits for the cut on screen to reach its cancel point.
@@ -90,9 +92,10 @@ With daggers in hand, outside a duel and on foot:
     cover it.
   - **Status:** not merged yet; it waits for the owner. Main keeps the old double-tap dodges, which go through
     `startSpecialMove` and its hook.
-- **The animation studio.** Its proposed `pb*` clips replace the hooks through `phantomCutClip`: add the states to
-  `WEAPON_COMBO_STATES` and the pack's authorable list. One press lands one strike (§14 keeps weapon statistics);
-  extra contacts in a clip are effects only.
+- **The animation studio.** Its eight `pb*` segments are wired in (above).
+  - The four rear clips wait for PB-7. When they come, add them as `WEAPON_COMBO_STATES.daggerPhantomRear` and to
+    `PACK_ONLY_COMBO_STATES`, and return them from `phantomPackClip('rear', i)`.
+  - One press lands one strike (§14 keeps weapon statistics); extra contacts in a clip are effects only.
 - **The ink effects.** Every stage sends a cue (`passage-pending`, `dissolve`, `travel`, `emerge`, `materialize`,
   `materialized`, `complete`, `passage-refused`). They are recorded in `window.__gw3dPhantomCues` in development builds,
   for the effects to subscribe to.
@@ -135,10 +138,48 @@ With daggers in hand, outside a duel and on foot:
 - **What the live check fixed.** Every dodge now asks the Phantom Blade hook, not only during a swing, and a phantom
   that stepped into a body's clearance materializes clear of it.
 
-## Limits (stage 1)
+## The studio's segments (stage 2, first part)
 
-- **Clips.** The six directional cuts and the four rear attacks all play the two existing hooks. §3's distinct
-  animations wait for the studio's clips.
+The animation studio's eight segments (`docs/game3d/PHANTOM_BLADE_CLIPS_20261128.md`, branch
+`claude/phantom-blade-clips-20261128`, merged in here) are wired into the game.
+
+- **The state lists** (`weapons/weaponComboClips.js`):
+  - `daggerPhantom`: the six frontal cuts, in the spec's order.
+  - `daggerPhantomAerial` and `daggerPhantomSpin`.
+  - As combo states, the controller binds them and the pack loader loads them. They are pack-only states
+    (`PACK_ONLY_COMBO_STATES`), with no code-made pose.
+  - A held frontal cut still turns into the dagger's charge.
+- **The loader** (`weapons/weaponClipPack.mjs`) reads `hits`, every contact of a segment. `hit` stays the one that
+  strikes: one press, one strike (§14 keeps weapon statistics). The others are for the effects.
+- **The binder** (`weapons/weaponComboBinder.js`) hands the pack-only clips to the controller as they are. There is no
+  baked clip for them to replace, so without this they would never reach the controller.
+- **The runtime** gives a frontal cut its own segment when this body has the whole set. The controller swings a kind
+  only when all of its states are bound. Otherwise the cut plays the hooks as before.
+  - The rear cuts keep the hooks until the owner decides their facing (PB-7).
+  - The aerial and the spin are bound, but no input starts them yet (PB-1).
+- **Landing.** `daggerPhantom` lands at its own contact frame, like the hooks (`player/weaponRightClick.mjs`
+  `BASIC_MELEE_COMBOS`), and GameWorld3D swings the cut's own kind.
+- **Other players.** Their avatars bake the code-made clips only and never load the pack. A `pb*` state they are sent
+  plays the hook that cut stood in for (`weapons/remoteWeaponCombos.js`, `PACK_ONLY_REMOTE_STAND_INS`), so they see
+  what they saw before.
+
+### Evidence (2026-11-28)
+
+- **Tests.** `tests/game3d-phantom-blade-segments.test.mjs`: 6 of 6 pass. Run with the studio's
+  `game3d-phantom-blade-clip-pack`, `game3d-weapon-clip-pack`, `game3d-weapon-combos`, `game3d-hold-charge`,
+  `game3d-dagger-clip-pack`, the two clone combo tests and `game3d-phantom-blade`: 80 of 83 pass. The 3 failures fail
+  on main too.
+- **Live, WebGPU, both bodies.**
+  - On both fused bodies, all eight segments bind from the pack, with the manifest's timing and `hits`.
+  - Four frontal cuts played `pbCutLeftToRight`, `pbCutRightToLeft`, `pbCutRising` and `pbCutFalling`, each with its
+    sweep and hit cues.
+  - The passage came out 5 cm behind the target. The rear cuts played the hooks.
+  - All 8 strikes of each combination were resolved by the game's combat check (hits and its own misses).
+  - No script errors.
+
+## Limits
+
+- **Clips.** The four rear attacks play the two existing hooks until the owner answers PB-7 and the studio makes them.
 - **Look.** No phantom look yet: the body is hidden only while it travels. The ink, wind and spirit effects are stage 3.
 - **Not built.** The aerial attack (§6), the spin (§7) and the directional variations (§8) wait on PB-1, PB-4 and PB-5.
 - **Duels.** Off there: the server owns both positions (`server/game3d/authority.mjs`), and giving it a passage rule is
