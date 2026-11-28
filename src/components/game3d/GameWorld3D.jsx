@@ -5257,12 +5257,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 })
               :strike.damage;
             const feedbackKind = feedbackKindFromStrike(strike);
+            // The weapon's ink (vfx/sumiInk) takes the place of the older blue hit ring (owner 2026-11-28); the flinch
+            // stays. A blade's ink splashes on the one struck here, an arrow's where it lands (onArrowImpact).
+            const inkWeapon = isRangedClickAttack && activeWeaponPath !== 'ranged' ? null
+              : inkWeaponFor({ kind: activeWeaponPath === 'ranged' ? null : comboKind, family: styleFamily });
             impactFeedback.hit(closestEnemy, {
-              critical: feedbackKind === 'critical', lethal: feedbackKind === 'lethal',
+              critical: feedbackKind === 'critical', lethal: feedbackKind === 'lethal', burst: !inkWeapon,
             });
-            // the ink of the blade that struck, on the one struck (an arrow's splashes where it lands: onArrowImpact)
-            if (activeWeaponPath !== 'ranged' && !isRangedClickAttack) sumiInk.strike({
-              weapon: inkWeaponFor({ kind: comboKind, family: styleFamily }), target: closestEnemy.group, attacker: model,
+            if (inkWeapon && activeWeaponPath !== 'ranged') sumiInk.strike({
+              weapon: inkWeapon, target: closestEnemy.group, attacker: model,
               heightAboveFeet: closestEnemy.isBoss ? 2.8 : 1.15, radius: closestEnemy.isBoss ? 1 : 0.35,
               critical: feedbackKind === 'critical' || feedbackKind === 'lethal' });
 

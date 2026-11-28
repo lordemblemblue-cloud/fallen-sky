@@ -130,8 +130,10 @@ camera), and a fast swing's stroke showed corners (two curve samples are now lai
 
 ## Known limits and questions for the owner
 
-- A sword or dagger swing that draws an ink stroke no longer draws the older light-blue blade ribbon (the stroke
-  takes its place). The blue hit ring still shows under the splash. Keep it, or remove it too?
+- The older light-blue effects step aside for the ink: a sword or dagger swing that draws an ink stroke no longer draws
+  the blade ribbon, and a hit by an ink weapon (sword, daggers, bow) no longer draws the blue hit ring (owner,
+  2026-11-28: "Remove the ring"). The enemy's flinch stays; unarmed hits keep their ring. Live-checked: sword and
+  dagger hits splash and flinch with no ring.
 - Other players' swings (seen from your screen) do not leave ink yet, and the player who is hit in a duel does not
   see the splash on themselves; only the attacker sees it on the opponent.
 - The ink is painted over by the world's ink-wash look like everything else in the scene (its tones and paper).

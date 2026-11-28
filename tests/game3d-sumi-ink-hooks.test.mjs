@@ -108,6 +108,7 @@ test('the game\'s hooks are where the ink expects them', () => {
   assert.match(world, /const inked = sumiInk\.onCue\(cue,/, 'fed the controller\'s cues');
   assert.match(world, /cue\.type === 'sweep' && !inked\) \{/, 'the older blade ribbon only where no ink stroke draws');
   assert.match(world, /impactFeedback\.hit\(closestEnemy[\s\S]{0,420}sumiInk\.strike\(/, 'a landed PvE hit splashes');
+  assert.match(world, /impactFeedback\.hit\(closestEnemy, \{[^}]*burst: !inkWeapon/, 'no blue hit ring where the ink splashes (owner)');
   assert.match(world, /sumiInk\.update\(delta\)/);
   assert.match(world, /stopSumiInkHits\(\);\s*sumiInk\.dispose\(\);/, 'disposed with the world');
   const duel = readFileSync('src/components/game3d/social/DuelSystem.jsx', 'utf8');
@@ -116,4 +117,26 @@ test('the game\'s hooks are where the ink expects them', () => {
   assert.match(duel, /hit && !hit\.missed && Number\(hit\.hpDamage\) > 0/);
   const rogues = readFileSync('src/components/game3d/EnemyPlayerSpawner.jsx', 'utf8');
   assert.match(rogues, /axePracticeHitLanded', \{ detail: \{ damage: strike\.damage, rogueId: closest\.id \}/);
+});
+
+test('where the ink splashes, the older blue hit ring is not drawn; the flinch stays (owner)', async () => {
+  const { buildSync } = await import('esbuild');
+  const { createRequire } = await import('node:module');
+  const built = buildSync({ entryPoints: ['src/components/game3d/vfx/CombatImpactFeedback.jsx'], bundle: true,
+    platform: 'node', format: 'cjs', write: false, outdir: 'unused', external: ['three'],
+    resolveExtensions: ['.mjs', '.js', '.jsx', '.json'] }).outputFiles[0].text;
+  const mod = { exports: {} };
+  new Function('module', 'exports', 'require', built)(mod, mod.exports, createRequire(import.meta.url));
+  const scene = new THREE.Scene();
+  const feedback = mod.exports.createCombatImpactFeedback({ scene });
+  const enemy = () => { const group = new THREE.Group(); scene.add(group); return { group, dying: false, defeated: false }; };
+  const inked = enemy();
+  assert.equal(feedback.hit(inked, { burst: false }), true);
+  assert.equal(scene.getObjectByName('AXECombatImpact'), undefined, 'no ring');
+  feedback.update(0.05, null);
+  assert.notEqual(inked.group.scale.x, 1, 'the flinch still plays');
+  const plain = enemy();
+  feedback.hit(plain, {});
+  assert.ok(scene.getObjectByName('AXECombatImpact'), 'other hits keep their ring');
+  feedback.dispose();
 });
