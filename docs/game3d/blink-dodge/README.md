@@ -58,9 +58,10 @@ spirit afterimage where they stood and a light trail to where they arrive.
 - `src/components/game3d/vfx/Game3DBlinkDodgeVfx.mjs`, `Game3DBlinkDodgeVfxNodes.mjs`: the effect.
 - `src/components/game3d/GameWorld3D.jsx`: the double-tap handler, `startBlinkDodge`, the blink in flight.
 - `src/components/game3d/player/LunaDashboardPlayerController.jsx`: `requestBlink` (next to the roll; nothing else).
+  Like the other requests it takes over from a run stop at once (main's bow locomotion, 788ba18a).
 - `src/components/game3d/RemotePlayersManager.jsx`: other players' blinks.
 - `src/components/game3d/PauseMenu.jsx`: the hidden switch and the R label.
-- Tests: `tests/game3d-blink-dodge.test.mjs` (18), `tests/game3d-blink-dodge-vfx.test.mjs` (13).
+- Tests: `tests/game3d-blink-dodge.test.mjs` (19), `tests/game3d-blink-dodge-vfx.test.mjs` (13).
 
 ## Checked (2026-11-28)
 
@@ -82,12 +83,18 @@ Live, on the dev server, with two test characters:
 - A simulated second player (the real remote-avatar code, fed packets): the avatar hides, the afterimage stays,
   it reappears 3.5 m away with the trail, and its ghosts are released when it leaves. Not tested with two real
   clients.
+- After the rebase onto main 788ba18a (the bow locomotion), on WebGPU with Adam: a blink 2 s after entering the
+  world, a blink straight after a run, and five blinks with the bow in hand (the afterimage then carries the bow)
+  all travelled 3.5 m by the body, and the effect ended each time. A double tap during the bow's equip moment was
+  refused, as any dodge is while the hero is busy.
 
 Tests: the full suite (`node --test --test-reporter=tap tests/ server/game3d/tests/`) compared by failing-test name
-with main 7790c11e: no test fails on the branch that passes on main. Main 211 failing of 5036; the branch 210 of
-5067 (31 new, all passing). The one difference, `41.0 aggregate deadline stops a late SECOND verifier...`
-(`server/game3d/tests/combat413.recoveryContinuity.test.mjs`), failed in main's run and passes alone three times
-out of three on main: a timing flake in a file this branch does not touch. ESLint is clean on every changed file.
+with main 788ba18a: no test fails on the branch that passes on main. Main 211 failing of 5054; the branch 210 of
+5086 (32 new, all passing). The one difference is a test that failed only in main's run, `Online quick-match
+chooses only TDM, CTF or Three-Point Control and lets bots fill seats` (a websocket test known to fail now and then
+when the whole suite runs at once). An earlier comparison, on main 7790c11e, found one real regression of mine (the
+effect's teardown line sat inside a sequence `tests/game3d-active-effects-dispose.test.mjs` pins) and it is fixed.
+ESLint is clean on every changed file.
 
 ## For other sessions
 
@@ -106,6 +113,7 @@ out of three on main: a timing flake in a file this branch does not touch. ESLin
 
 ## More pictures
 
+- `preview-adam-webgpu.jpg`: Adam on WebGPU, the final head.
 - `preview-adam-webgl2.jpg`: Adam on the WebGL2 backend, final look.
 - `preview-eve-classic-webgl.jpg`, `preview-other-player-webgpu.jpg`: taken one colour pass earlier (the trail a
   little stronger, the dissolving edge wider).
