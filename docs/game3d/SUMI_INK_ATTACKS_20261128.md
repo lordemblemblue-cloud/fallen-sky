@@ -101,17 +101,32 @@ seed, layout, sha256). The ink is original: generated shapes, nothing taken from
 - `tests/game3d-sumi-ink-hooks.test.mjs`: the bow's arrow-impact callback, rogue and PvP glue, the hook sites.
 - `tests/game3d-sumi-ink-assets.test.mjs`: the manifest matches the files (size, sha256) and the shaders' layout.
 
-## Live check (2026-11-28, own Vite port, WebGPU backend)
+## Live check (2026-11-28, own Vite port)
 
-- Done on Adam with the sword: the stroke follows the swing, a landed hit splashes the target, both ink pipelines were
-  ready before the first ink and no WebGPU pipeline or shader error was raised. These pictures are from the first bake
-  (before the ink depth was taken from its density, which removed the colour lines inside the stroke):
-  ![Live sword stroke](sumi-ink/live_webgpu_sword_stroke_first_bake.jpg)
-  ![Live splash](sumi-ink/live_webgpu_sword_splash_first_bake.jpg)
-- **Not yet live-checked** (the session hit its usage limit): the final bake in game, the daggers and the bow, Eve,
-  and `?renderer=webgl`. The tests cover the cues for all three weapons on both bodies and the WebGL shaders' build.
-- The main world is currently the flat test platform with no enemies: the hit check used a stand-in target added to
-  the game's boss list in the test tab only.
+Real attacks through the game's own input and strike resolution, on Adam and on Eve:
+
+| | Adam (WebGPU) | Eve (WebGPU) | `?renderer=webgl` (Eve) |
+| --- | --- | --- | --- |
+| Sword: stroke, splash on a landed hit | yes | yes | yes |
+| Daggers: stroke, splash | yes | yes | not run |
+| Bow: release flick, splash where the arrow lands | yes (33 damage) | yes (32 damage) | not run |
+
+- WebGPU: both ink pipelines were already compiled at their first real draw (no late compile, no missing first
+  splash), and no pipeline validation or shader compile error was raised in any run.
+- WebGL fallback: the classic renderer compiled both ink programs (`SumiInkSplash`, `SumiInkStroke`) without errors
+  and draws the same look; the game runs.
+- The main world is currently the flat test platform with no enemies: the hits used a stand-in target added to the
+  game's boss list in the test tab only (it shows the older blue hit ring as well).
+
+![Sword, Adam, WebGPU](sumi-ink/live_adam_sword.jpg)
+![Daggers, Adam, WebGPU](sumi-ink/live_adam_dagger.jpg)
+![Bow release flick, Adam, WebGPU](sumi-ink/live_adam_bow_flick.jpg)
+![Arrow impact, Adam, WebGPU](sumi-ink/live_adam_bow_impact.jpg)
+![Daggers, Eve, WebGPU](sumi-ink/live_eve_dagger.jpg)
+![Sword, Eve, WebGL fallback](sumi-ink/live_webgl_fallback_eve_sword.jpg)
+
+Found and fixed live: a round target hid most of a splash that cut into it (splashes are now pulled toward the
+camera), and a fast swing's stroke showed corners (two curve samples are now laid between frames).
 
 ## Known limits and questions for the owner
 
@@ -120,3 +135,5 @@ seed, layout, sha256). The ink is original: generated shapes, nothing taken from
 - Other players' swings (seen from your screen) do not leave ink yet, and the player who is hit in a duel does not
   see the splash on themselves; only the attacker sees it on the opponent.
 - The ink is painted over by the world's ink-wash look like everything else in the scene (its tones and paper).
+- The dagger's other spec effects (white wind, silver trails, spirit-blue phantom outlines, the phantom dissolve) belong
+  to the Phantom Blade work, which will ask for them through the hub; `vfx/sumiInk` stays the one ink system.
