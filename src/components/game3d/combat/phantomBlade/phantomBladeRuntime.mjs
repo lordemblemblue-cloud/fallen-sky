@@ -100,6 +100,11 @@ export function createPhantomBladeRuntime({
       place(model, spot);
     }
     const result = combo.cancel(at, reason);
+    // §13: a phantom that walked into an enemy's body (or its clearance) between cuts materializes clear of it too
+    if (model && !spot && result.events.some((event) => event.type === 'materialize')) {
+      const clear = resolveClearSpot({ p: model.position, bodies: bodies(), stepTo, config });
+      if (clear.moved) { place(model, clear); spot = clear; }
+    }
     travel = null;
     pendingTarget = null;
     show(model);

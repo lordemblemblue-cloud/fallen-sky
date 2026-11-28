@@ -468,6 +468,17 @@ test('§9 a dodge during a frontal or rear cut ends it there; the dodge then sta
   assert.ok(rear.cues.includes('materialize'));
 });
 
+test('§9 §13 a phantom that walked into the enemy between cuts materializes clear of it before the dodge', () => {
+  const r = rig();
+  r.passThrough();
+  r.runtime.update(); r.clock.t += 70; r.runtime.update(); r.clock.t += 125; r.runtime.update();
+  r.model.position.z -= 0.4; // walked back toward the enemy: inside its clearance (found live, 2026-11-28)
+  assert.ok(!clearOfBodies(r.model.position, [{ x: 0, z: 1.5, radius: 0.55 }]));
+  assert.equal(r.runtime.cancelForDodge(), true);
+  assert.ok(clearOfBodies(r.model.position, [{ x: 0, z: 1.5, radius: 0.55 }]), 'materialized clear of the body');
+  assert.ok(r.model.position.z > 1.5, 'out on the side it stood, not back at the start');
+});
+
 test('off outside Phantom Blade\'s ground (a duel, a mount, another weapon): the press is the ordinary one', () => {
   const r = rig();
   r.cutOnce();
