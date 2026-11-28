@@ -132,8 +132,18 @@ function buildReticle(container){
   return {host,marker,result,chargeTrack,chargeFill,chargeLabel};
 }
 
-export function createGame3DBowAimVisuals({scene,container,showDot=true}={}){
-  if(!scene||!container)return {fire:()=>false,confirmHit:()=>{},confirmMiss:()=>{},showNotice:()=>{},showHeadshot:()=>{},setCharge:()=>{},noteAimTime:()=>{},stats:()=>({fired:0,hits:0,misses:0,pending:0,lastResolutionMs:null}),update:()=>{},dispose:()=>{}};
+// onArrowImpact(point, direction): an arrow confirmed as a hit reached its end point (presentation hooks: the attack
+// ink, vfx/sumiInk); called once per arrow, at once if the confirmation comes after it landed.
+export function createGame3DBowAimVisuals({scene,container,showDot=true,onArrowImpact=null}={}){
+  if(!scene||!container)return {fire:()=>false,confirmHit:()=>{},confirmMiss:()=>{},markHit:()=>false,showNotice:()=>{},showHeadshot:()=>{},setCharge:()=>{},noteAimTime:()=>{},stats:()=>({fired:0,hits:0,misses:0,pending:0,lastResolutionMs:null}),update:()=>{},dispose:()=>{}};
+  const impactDirection=new THREE.Vector3();
+  const reportImpact=item=>{
+    if(!item||item.impactReported||typeof onArrowImpact!=='function')return;
+    item.impactReported=true;
+    impactDirection.copy(item.p3).sub(item.p0);
+    if(impactDirection.lengthSq()>1e-8)impactDirection.normalize();
+    try{onArrowImpact(item.p3,impactDirection);}catch{/* presentation only */}
+  };
   const overlay=typeof document!=='undefined'?buildReticle(container):null;
   if(overlay&&!showDot){overlay.host.firstChild.style.display='none';overlay.host.style.zIndex='61';}
   const birds=[];
@@ -208,6 +218,9 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true}={}){
     item.p3=p3;
     item.duration=duration;
     item.elapsed=0;
+    item.hit=false;
+    item.landed=false;
+    item.impactReported=false;
     scene.add(root);
     birds.push(item);
     shotStartedAt=now();
@@ -228,6 +241,7 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true}={}){
     if(current){
       current.traceMaterial.color.setHex(color);
       current.shaftMaterial.color.setHex(color);
+      if(color===0x81f6b1){current.hit=true;if(current.landed)reportImpact(current);}
     }
     if(overlay){
       overlay.result.textContent=label;
@@ -305,7 +319,10 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true}={}){
       b.bird.wings[0].rotation.z=Math.sin(b.elapsed*27)*.38;
       b.bird.wings[1].rotation.z=-Math.sin(b.elapsed*27)*.38;
       b.bird.root.scale.setScalar((.65+.18*Math.sin(Math.PI*t))*Math.min(1,(1-t)*8));
-      if(t>=1)b.bird.root.visible=false;
+      if(t>=1){
+        b.bird.root.visible=false;
+        if(!b.landed){b.landed=true;if(b.hit)reportImpact(b);}
+      }
       if(b.elapsed>=TRACE_HOLD_SECONDS){scene.remove(b.root);birds.splice(i,1);spare.push(b);}
     }
   };
@@ -316,7 +333,16 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true}={}){
     spare.splice(0).forEach(item=>releaseBird(item,scene));
     overlay?.host.remove();
   };
-  return {fire,confirmHit,confirmMiss,showHeadshot,setCharge,showNotice,noteAimTime,update,dispose,
+  // A hit confirmed elsewhere (a duel server's answer) for the latest arrow: its impact is reported like any hit's,
+  // without changing the HIT / MISS readout.
+  const markHit=()=>{
+    const current=birds[birds.length-1];
+    if(disposed||!current||current.hit)return false;
+    current.hit=true;
+    if(current.landed)reportImpact(current);
+    return true;
+  };
+  return {fire,confirmHit,confirmMiss,markHit,showHeadshot,setCharge,showNotice,noteAimTime,update,dispose,
     stats:()=>({
       ...shotStats,
       pending:Math.max(0,shotStats.fired-shotStats.hits-shotStats.misses),

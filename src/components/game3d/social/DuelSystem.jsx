@@ -567,6 +567,11 @@ export default function DuelSystem({ userId }) {
       // Bound the client map. Server receipts have their own expiry and cap.
       for (const [key, item] of casts) if (Date.now() - item.createdAt > 15000) casts.delete(key);
     };
+    // A strike the duel server says hurt the opponent, for presentation only (the attack ink, vfx/sumiInk): never
+    // sent for the outgoing swing alone.
+    const confirmStrike = (targetPlayerId, weaponPath, result) => window.dispatchEvent(new CustomEvent('axeDuelStrikeConfirmed', {
+      detail: { targetPlayerId, weaponPath, hpDamage: Number(result?.hpDamage) || 0, critical: !!result?.critical },
+    }));
     const onDuelAttack = async (e) => {
       const targetId = e.detail?.targetPlayerId;
       const distance = Number(e.detail?.distance ?? Infinity); // local only; backend ignores it
@@ -607,6 +612,8 @@ export default function DuelSystem({ userId }) {
               :{weaponPath});
           if(!outcome?.ok&&outcome?.reason==='out_of_range')
             toast('Outside authoritative attack range',{id:'duel-range',duration:800});
+          if(outcome?.ok&&outcome.kind==='strike'&&Number(outcome.hpDamage)>0)
+            confirmStrike(outcome.targetId||targetId,weaponPath,outcome);
           return;
         }
         if (lastIntentDuelId !== d.id) {
@@ -645,6 +652,7 @@ export default function DuelSystem({ userId }) {
         if (!accepted) return;
         if (version3 && accepted.success) lastSubmittedIntentSeq = intentSeq;
         const { hit, duel: next } = accepted;
+        if (hit && !hit.missed && Number(hit.hpDamage) > 0) confirmStrike(targetId, weaponPath, hit);
         // The server response is authoritative; local VFX must never infer
         // successful damage from the outgoing animation alone.
         if (next?.status === 'active' &&

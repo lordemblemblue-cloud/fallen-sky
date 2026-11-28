@@ -185,7 +185,7 @@ export default function EnemyPlayerSpawner() {
         if (strike.kind !== 'hit') return;
         closest.hp -= strike.damage;
         // Confirmed hit only: rogueAITakeDamage is a request and may miss.
-        window.dispatchEvent(new CustomEvent('axePracticeHitLanded', { detail: { damage: strike.damage } }));
+        window.dispatchEvent(new CustomEvent('axePracticeHitLanded', { detail: { damage: strike.damage, rogueId: closest.id } }));
         if (strike.lifeSteal > 0) {
           const hudNow = getPlayerHUD();
           setHP(Math.min(hudNow.maxHP || 1, (hudNow.hp || 0) + strike.lifeSteal));
