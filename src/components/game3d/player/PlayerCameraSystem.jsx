@@ -8,6 +8,7 @@ import {GAME3D_GAME2_CAMERA,game3dToGame2Yaw} from './Game3DGame2Camera.mjs';
 // Over the river or a lake the eye stays above the water line (GameWorld3D sets waterSurfaceAt).
 import {keepEyeAboveWater} from '../axe/world/game3dWaterSurface.mjs';
 import {OTS_AIM,computeOTSAimPose,clipAimBoom} from './otsAim.mjs';
+import {bowCinematicPivot,bowCinematicPullback,bowCinematicExtendEye} from './bowCinematicCamera.mjs';
 import {getActiveCharacter} from '../characterStore';
 import {isAXEAutoTargetNearbyEnabled} from '../axe/player/AXEControlSettingsStore';
 import {getAbilityState,setTarget,clearTarget} from '../abilityStore';
@@ -42,6 +43,9 @@ export class PlayerCameraSystem {
     // the OTS spring arm. A function is re-read every aim frame so late-loaded
     // town meshes are included without rebuilding the camera.
     this.cameraColliders=cameraColliders;
+    // The basic bow attack's cinematic camera (player/bowCinematicCamera.mjs); GameWorld3D sets it and updates it
+    // each frame just before this camera. Its sample() gives the distance scale and the pivot's lean.
+    this.bowCinematic=null;
     this.aimRaycaster=new THREE.Raycaster();
     this.baseFov=Number.isFinite(camera?.fov)?camera.fov:55;
     // Shared actual player-foot/terrain meshes. No cosmetic grass or foliage,
@@ -278,7 +282,11 @@ export class PlayerCameraSystem {
     if(lockedTarget&&aimBlend<=.0001&&!this.aim?.bowEquipped)this.lockOnTargetRef.current=null;
     if(!Number.isFinite(o.yaw))o.yaw=0;
     if(!Number.isFinite(o.pitch))o.pitch=GAME3D_GAME2_CAMERA.pitch;
-    const pos=model.position;
+    // A basic bow sequence: the pivot stays on the player's physical position (leaning a little toward an active
+    // manifestation, never while aimed) and the eye eases back by the table's share. The view direction stays the
+    // player's own, so mouse look and the reticle's aim are unchanged.
+    const cinematic=this.bowCinematic?.sample?.()||null;
+    const pos=bowCinematicPivot(cinematic,model.position,aimBlend);
     if(!this.followTarget||Math.hypot(
       this.followTarget.x-pos.x,
       this.followTarget.y-pos.y,
@@ -294,9 +302,10 @@ export class PlayerCameraSystem {
     const pullback=movementIntent?.sprintHeld?.42:0;
     const distance=Math.min(GAME3D_GAME2_CAMERA.maxDistance,
       Math.max(GAME3D_GAME2_CAMERA.minDistance,requested+pullback));
-    const pose=manorGame2CameraPose({
+    // The bow pullback moves the eye back along its own view line, before the terrain test below.
+    const pose=bowCinematicPullback(manorGame2CameraPose({
       ...this.followTarget,yaw:game3dToGame2Yaw(o.yaw),
-      pitch:o.pitch,distance});
+      pitch:o.pitch,distance}),cinematic?.distanceScale||1);
     // World 3D retains terrain/bridge/indoor *actual geometry* ray tests;
     // Luna's smooth recovery comes after immediate obstruction contraction.
     const clipped=this.clipAgainstTerrain(pose);
@@ -313,7 +322,8 @@ export class PlayerCameraSystem {
         yaw:o.yaw,pitch:o.pitch,side:this.aim.sideBlend,
       });
       const aimEye=clipAimBoom({
-        anchor:aimPose.anchor,eye:aimPose.eye,
+        anchor:aimPose.anchor,
+        eye:bowCinematicExtendEye(aimPose.eye,aimPose.target,OTS_AIM.boom*((cinematic?.distanceScale||1)-1)),
         meshes:this.resolveColliders(),raycaster:this.aimRaycaster,
         margin:OTS_AIM.collisionMargin,minBoom:OTS_AIM.minBoom,
       });

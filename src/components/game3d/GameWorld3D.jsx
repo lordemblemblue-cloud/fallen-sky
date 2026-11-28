@@ -85,6 +85,7 @@ import { getWeaponLevel } from './progression/weaponMasteryStore';
 import { MASTERY_MAX_LEVEL } from './progression/weaponSynergyData';
 import { shouldUseBowAimingLocomotion } from './player/BowMovementRules.mjs';
 import { createGame3DBowAimVisuals } from './vfx/Game3DBowSpiritBird.mjs';
+import { createBowCinematic } from './player/bowCinematicCamera.mjs';
 import { tickActiveEffects, disposeActiveEffects } from './vfx/activeEffects.mjs';
 import { createEffectLightPool } from './vfx/effectLightPool.mjs';
 import { SKILL_TYPE } from './skills/skillTypes';
@@ -2065,6 +2066,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const bowVisuals=createGame3DBowAimVisuals({scene,container,showDot:false});
     // Read-only, local timing and HIT/MISS counters for repeatable bow QA.
     window.__axe3dBowShotStats=bowVisuals.stats;
+    // The basic bow attack's cinematic camera and 700 ms continuation window (owner 2026-11-28,
+    // player/bowCinematicCamera.mjs; values in combat/BowCinematicRules.mjs). `?bowCinematic=0` turns it off.
+    const bowCinematic=createBowCinematic({enabled:new URLSearchParams(window.location.search).get('bowCinematic')!=='0'});
+    playerCameraSystem.bowCinematic=bowCinematic;
+    window.__fallenSkyBowCinematic=bowCinematic; // QA and playtests: describe(), setTuning({ camera: { ... } })
     const onBowVerifiedHit=(event)=>{
       bowVisuals.confirmHit(event?.detail?.damage);
       if(event?.detail?.headshot)bowVisuals.showHeadshot?.(event?.detail?.damage);
@@ -4424,6 +4430,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           },
         }));
 
+        // The basic bow sequence (player/bowCinematicCamera.mjs): its window, a dodge from it (the dodge counter) and
+        // what interrupts it, then the camera's pullback it drives, read by the camera system just below.
+        bowCinematic.update(performance.now(),{attackHeldSince:heldBow.active?heldBow.startedAt:null,
+          dodgeSerial:playerDodgeSequence,physical:model.position,
+          interrupted:getActiveWeaponPath()!=='ranged'||!!isMountedRef.current||getPlayerHUD().hp<=0||
+            playerSwim.isSwimming()||playerGlide.isGliding()});
         // Smooth camera system: damped lock-on yaw, combat distance, and sprint pullback without per-frame object spam.
         playerCameraSystem.update(delta, playerStateMachine.intent);
         companionCameraFade?.update({camera,player:model,mounted,delta});
@@ -5083,6 +5095,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                   origin:model.position,
                   target:aimEnemy||cameraBowImpactPoint(camera,groundMeshes),
                 });
+                if(!isSkillStrike)bowCinematic.release(performance.now(),model.position); // a basic arrow: the sequence's window
               }
               window.dispatchEvent(new CustomEvent('duelAttack', {
                 detail: {
@@ -5168,6 +5181,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             if(activeWeaponPath==='ranged'){
               bowVisuals.fire({origin:model.position,
                 target:bowAimTarget?.point||cameraBowImpactPoint(camera,otsCameraColliders(),BOW_PVE_RANGE)});
+              if(!isSkillStrike)bowCinematic.release(performance.now(),model.position); // a basic arrow: the sequence's window
               // The hit event arrives synchronously and colors the just-fired
               // arrow. The bridge must never do its own separate target test.
               attackConsumedByPriorityTarget=dispatchRogueAttack(playerDerivedRef,strikeMultiplier,bowAimTarget);
@@ -6069,6 +6083,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       window.removeEventListener('game3dVerifiedBowHit',onBowVerifiedHit);
       window.removeEventListener('game3dVerifiedBowMiss',onBowVerifiedMiss);
       if(window.__axe3dBowShotStats===bowVisuals.stats)window.__axe3dBowShotStats=null;
+      if(window.__fallenSkyBowCinematic===bowCinematic)window.__fallenSkyBowCinematic=null;
       bowVisuals.dispose();
       weaponTrails.dispose();
       enemyTelegraphs.dispose();
