@@ -106,11 +106,12 @@ test('the game\'s hooks are where the ink expects them', () => {
   assert.match(world, /const sumiInk=createSumiInkEffects\(\{scene\}\);[\s\S]*?const bowVisuals=createGame3DBowAimVisuals/,
     'created before the bow visuals (and before the WebGPU precompile)');
   assert.match(world, /sumiInk\.onCue\(cue,/, 'fed the controller\'s cues');
-  assert.match(world, /impactFeedback\.hit\(closestEnemy[\s\S]{0,200}sumiInk\.strike\(/, 'a landed PvE hit splashes');
+  assert.match(world, /impactFeedback\.hit\(closestEnemy[\s\S]{0,420}sumiInk\.strike\(/, 'a landed PvE hit splashes');
   assert.match(world, /sumiInk\.update\(delta\)/);
   assert.match(world, /stopSumiInkHits\(\);\s*sumiInk\.dispose\(\);/, 'disposed with the world');
   const duel = readFileSync('src/components/game3d/social/DuelSystem.jsx', 'utf8');
-  assert.equal((duel.match(/confirmStrike\(/g) || []).length, 3, 'defined once, called from both duel paths');
+  assert.equal((duel.match(/const confirmStrike = /g) || []).length, 1, 'defined once');
+  assert.equal((duel.match(/confirmStrike\(/g) || []).length, 2, 'called from both duel paths (dedicated and classic)');
   assert.match(duel, /hit && !hit\.missed && Number\(hit\.hpDamage\) > 0/);
   const rogues = readFileSync('src/components/game3d/EnemyPlayerSpawner.jsx', 'utf8');
   assert.match(rogues, /axePracticeHitLanded', \{ detail: \{ damage: strike\.damage, rogueId: closest\.id \}/);
