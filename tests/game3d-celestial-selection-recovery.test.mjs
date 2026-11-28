@@ -54,4 +54,3 @@ test('left crescent uses portrait medallions and independent live character iden
   assert.ok(jsx.includes('cycleCharacter(-1)'));
   assert.ok(jsx.includes('cycleCharacter(1)'));
 });
-
