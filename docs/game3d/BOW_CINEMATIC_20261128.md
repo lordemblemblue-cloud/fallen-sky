@@ -79,19 +79,38 @@ The blink dodge (`player/game3dBlinkDodge.mjs`, branch `claude/blink-dodge-20261
 
 How the two fit today:
 - This branch builds no dodge of its own.
-- It reads the world's dodge counter (`playerDodgeSequence`), which the blink still increments. A sequence therefore
-  ends on the update after any dodge, and none of the blink's lines are edited.
+- It reads the world's dodge counter (`playerDodgeSequence`). The blink session confirmed that the counter goes up
+  by one for each granted blink and never for a refused one. A sequence therefore ends on the update after any
+  dodge, and none of the blink's lines are edited.
 
-Proposed for when manifestations exist (sent to the hub):
-1. **Dodge origin.** `startBlinkDodge` takes its start from `bowCinematic.dodgeOrigin() || model.position`. The
-   player's physical position is first placed at the manifestation's validated spot, then the blink runs from there.
-   That is the spec's "materialize at that manifestation's validated position and immediately perform the requested
-   directional dodge".
-2. **Validation.** A manifestation's spot is validated by the blink's own sweep (`planBlinkDestination` with
-   `blinkStepTo`, through `moveWorldActor` and the ground under the feet). There is then one collision path for
-   displacements and dodges.
+Agreed with the blink-dodge session (through the hub, 2026-11-28) for when manifestations exist:
+1. **Dodge origin: a general provider registry, not a bow-only line.**
+   - The blink module (`player/game3dBlinkDodge.mjs`) gets `createBlinkOriginProviders()`:
+     - `add(fn)` registers a provider and returns its remover;
+     - `resolve(bodyPosition)` returns the first provider's finite `{ x, y, z }`, or else the body's own position.
+   - `startBlinkDodge` reads it once, before its sweep. When a provider answers, the hero is placed there first and
+     the blink runs from there. That is the spec's "materialize at that manifestation's validated position and
+     immediately perform the requested directional dodge".
+   - The bow's provider is `() => bowCinematic.dodgeOrigin()`, which returns `null` while no manifestation is
+     active. The Phantom Blade daggers use the same registry.
+   - **Who builds it.** The registry is not built yet. The first of the bow and Phantom Blade sessions to be ready
+     tells the hub; the blink session then adds the registry and moves the afterimage to the provided origin in
+     one go, so only one session ever edits `startBlinkDodge`. If the blink session is not running then, that
+     session may add exactly this shape itself.
+   - **The bow is not ready.** It has no manifestations until the earlier spec arrives (MI-FS-BOW-01).
+2. **Validating a spot: the blink's own sweep, so displacements and dodges share one collision path.**
+   - Call `planBlinkDestination({ from, dir, distance, stepTo: blinkStepTo, maxStepUp, maxStepDown })`, sweeping
+     from the hero toward the manifestation's spot with `distance` set to the gap.
+   - It returns `{ x, y, z, travelled, blocked }`; `blocked === null` means the whole run is clear.
+   - `planBlinkDestination` is a pure export. `blinkStepTo` is the world's closure over `moveWorldActor` and the
+     ground under the feet.
+   - The sweep has no enemy collision (`moveWorldActor` never had any): a displacement may pass through enemies, but
+     never through world geometry.
 3. **Reporting a manifestation.** The manifestation system reports each validated spot with
    `bowCinematic.setManifestation(position)`. The camera leans toward it, and a dodge commits there.
+
+The blink exists only on branch `claude/blink-dodge-20261128` until the owner merges it. Main still has the
+double-tap dodges, which also increment `playerDodgeSequence`.
 
 ## Owner request record
 
