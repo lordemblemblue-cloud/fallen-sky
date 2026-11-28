@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BOW_CINEMATIC, BOW_CINEMATIC_TARGETS, resolveBowCinematicConfig, bowCinematicOutsideTargets,
+  BOW_CINEMATIC, BOW_CINEMATIC_TARGETS, BOW_MANIFESTATION_ART, resolveBowCinematicConfig, bowCinematicOutsideTargets,
   createBowAttackSequence,
 } from '../src/components/game3d/combat/BowCinematicRules.mjs';
 
@@ -26,6 +26,13 @@ test("every starting value sits inside the owner's targets, and the spec's fixed
   // what only the missing earlier spec can say stays empty
   assert.equal(BOW_CINEMATIC.sequence.standardLength, null);
   assert.equal(BOW_CINEMATIC.sequence.displacementMeters, null);
+});
+
+test("the manifestations are Jade like the bow's ink (owner 2026-11-28), not the spec's crimson", () => {
+  assert.equal(BOW_MANIFESTATION_ART.colour, 'jade');
+  assert.equal(BOW_MANIFESTATION_ART.colourFrom, 'sumiInk.bow');
+  assert.deepEqual(BOW_MANIFESTATION_ART.cuttingWind, ['blue', 'white'], 'the rest of the art direction stands');
+  assert.ok(Object.isFrozen(BOW_MANIFESTATION_ART));
 });
 
 test('playtest overrides change one value at a time and refuse what is not a number', () => {
@@ -104,7 +111,7 @@ test('dodge-cancel: a dodge from an active sequence commits on the next update, 
   // the dodge starts in the key handler; the next simulation update cancels the sequence
   const events = seq.update(26, { dodgeSerial: 8, physical: at(0, 0, 0) });
   assert.deepEqual(events, [
-    { type: 'commit', at: at(1.5, 0, 2) },
+    { type: 'commit', position: at(1.5, 0, 2) },
     { type: 'end', reason: 'dodge' },
   ]);
   assert.equal(events.some((e) => e.type === 'return'), false, 'dodging commits the new spot: no return');
@@ -114,7 +121,7 @@ test('dodge-cancel: a dodge from an active sequence commits on the next update, 
   const plain = createBowAttackSequence();
   plain.update(0, { dodgeSerial: 0 });
   plain.release(5, { position: at(3, 0, 3) });
-  assert.deepEqual(plain.update(21, { dodgeSerial: 1, physical: at(3, 0, 3.2) })[0], { type: 'commit', at: at(3, 0, 3.2) });
+  assert.deepEqual(plain.update(21, { dodgeSerial: 1, physical: at(3, 0, 3.2) })[0], { type: 'commit', position: at(3, 0, 3.2) });
   // a dodge outside a sequence changes nothing
   const idle = createBowAttackSequence();
   idle.update(0, { dodgeSerial: 0 });
@@ -143,7 +150,7 @@ test('finisher: completing the standard sequence returns to the combo position, 
   assert.equal(seq.frame().active, false);
   assert.deepEqual(types(seq.release(650, { position: at(4, 0, 4) })), [], "a click during the finisher's return waits");
   assert.deepEqual(seq.update(700, {}), []);
-  assert.deepEqual(seq.update(725, {}), [{ type: 'finisher', at: at(4, 0, 4) }, { type: 'end', reason: 'finisher' }]);
+  assert.deepEqual(seq.update(725, {}), [{ type: 'finisher', position: at(4, 0, 4) }, { type: 'end', reason: 'finisher' }]);
   assert.equal(seq.frame().phase, 'idle');
   // with the table's own length (missing: null) no sequence ever completes
   const open = createBowAttackSequence();

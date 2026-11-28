@@ -62,7 +62,7 @@ Other behaviour:
 ## What is not built, and why
 
 - **Manifestations.** What one is, how it appears and looks, where each one stands, and the aerial ones: all in the
-  missing earlier spec (Q1). The colour is also undecided (Q2).
+  missing earlier spec (Q1). The colour is decided: Jade, like the bow's ink (MI-FS-BOW-02, answered).
 - **Displacement and return.** In this build nothing moves the player. `dissolve`, `return` and `commit` are
   emitted for the presentation that will play them.
 - **Fairness rules.** Because nothing moves, this branch keeps these unchanged:
@@ -72,7 +72,6 @@ Other behaviour:
 - **The finisher** (Q1).
 - **The rapid-fire interval.** Applying it would slow the bow's current basic fire rate. That is a balance change
   (Q4).
-- **Manifestation colours** (Q2).
 
 ## Hooks for the manifestation work, agreed with the blink dodge
 
@@ -105,7 +104,7 @@ Written in the owner directive's format (as in `docs/project-record/MISSING_INFO
 - **What has already been completed:**
   - this branch: the camera anchor, pullback and recovery, the 700 ms window, stopping, dodge cancellation, the
     finisher rule, and the table of values;
-  - 19 unit tests;
+  - 20 unit tests;
   - the search for the earlier spec described at the top of this file.
 - **What information is missing:** the earlier "spiritual manifestation archery specification" that the 2026-11-28
   rules revise.
@@ -132,7 +131,15 @@ Written in the owner directive's format (as in `docs/project-record/MISSING_INFO
 - **Work that can continue without this information:** everything in this branch. The blink dodge and the ink
   effects continue in their own sessions.
 
-### MI-FS-BOW-02 Manifestation colours
+### MI-FS-BOW-02 Manifestation colours: ANSWERED
+
+**Answer (owner, 2026-11-28, asked by the hub): "Jade like the ink".**
+- The manifestations take the bow's Jade from the ink effects, in place of the spec's "crimson energy".
+- The rest of the art direction stands: blue and white cutting wind, Sumi-e splashes, luminous arrow trails.
+- Recorded in code as `BOW_MANIFESTATION_ART` (`combat/BowCinematicRules.mjs`). Nothing draws a manifestation yet
+  (MI-FS-BOW-01).
+
+The request as it was asked:
 
 - **Project:** Fallen Sky.
 - **Feature or section:** the basic bow attack's manifestations and arrow trails.
@@ -179,8 +186,8 @@ Written in the owner directive's format (as in `docs/project-record/MISSING_INFO
 
 ## Tests
 
-- `tests/game3d-bow-cinematic-rules.test.mjs` (10 tests) covers:
-  - the table and the owner's targets;
+- `tests/game3d-bow-cinematic-rules.test.mjs` (11 tests) covers:
+  - the table and the owner's targets, and the owner's Jade answer;
   - playtest overrides;
   - continuing, held draws, stopping, dodge cancellation (including a configured delay), the finisher,
     interruptions and the anchor.
@@ -192,6 +199,62 @@ Written in the owner directive's format (as in `docs/project-record/MISSING_INFO
   - the real `PlayerCameraSystem` bundled with esbuild: 15 % out and back, the aim unchanged, the shoulder camera,
     the off switch;
   - the world's hooks.
+
+## Verification (2026-11-28)
+
+**Full suite,** `node --test --test-reporter=tap tests/ server/game3d/tests/`, compared by failing-test name:
+
+| | Tests | Fail |
+|---|---|---|
+| Clean main 9f5a0c5e | 5036 | 210 |
+| This branch | 5055 (the new tests) | 211 |
+
+- **The one extra failure** is "41.0 aggregate deadline stops a late SECOND verifier and closes candidate", in
+  `server/game3d/tests/combat413.recoveryContinuity.test.mjs`.
+  - That file is unchanged here.
+  - Alone it passes 3 of 3 on both trees, so it is a timing flake under full-suite load.
+- **No other test fails on the branch** that passes on main.
+- **The existing bow and camera test files** fail the same 6 tests by name on both trees.
+
+**ESLint** on the changed files: 0 errors. The 35 warnings are main's own, in `GameWorld3D.jsx`.
+
+**Live check.**
+- **Setup.**
+  - Own Vite server on 127.0.0.1, `/gameview`, the 24 m platform.
+  - The browser pane was hidden, so the game ran on a MessageChannel frame pump at about 57 fps; audio was muted.
+  - Each body was a new local character with the bow equipped.
+- **Inputs.**
+  - Three left-click taps 400 ms apart.
+  - A pause.
+  - A fourth tap, then a double-tap D dodge.
+- **Results.** The normal camera reach is 3.4648 m on both bodies.
+
+| | Eve, WebGPU | Adam (`fused-male-v1`), WebGPU |
+|---|---|---|
+| Sequence | begin, advance, advance | begin, advance, advance |
+| Pullback reached 1.15× | 251 ms after the first arrow | 270 ms after the first arrow |
+| Held during the sequence | 1.148–1.150× | 1.150× |
+| Window ran out (`dissolve` + `return`) | 706 ms after the last arrow | 714 ms after the last arrow |
+| `end: stopped` | 128 ms later | 131 ms later |
+| Back to 1.0× | 255 ms after the stop | 260 ms after the stop |
+| View direction turned | 0° | 0° |
+| Dodge | `commit` + `end: dodge` on the first frame after the second D (2.95 m moved); recovered in 255 ms | the same (2.98 m moved); recovered in 256 ms |
+
+Reading the results:
+- The 215 ms ease starts on the frame after the arrow, and the pump's frames ran 16–40 ms, which explains the
+  extra time to reach 1.15×.
+- The arrows, damage and the dodge's stamina were the game's own throughout.
+
+**WebGL fallback** (`?renderer=webgl`, Adam):
+- The world loaded with no page errors.
+- One tap pulled the camera to 1.15×, and it returned to 1.0× after the window.
+- The saved renderer choice (`fallen_sky_renderer_v1`) was removed afterwards.
+
+**Not checked:**
+- PvP (the duel path's `release` is source-checked only);
+- touch and gamepad attacks;
+- the armoured bodies;
+- a visible pane at full frame rate.
 
 ## Undo
 

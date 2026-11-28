@@ -63,6 +63,18 @@ export const BOW_CINEMATIC = Object.freeze({
   }),
 });
 
+// The manifestations' look, as far as the owner has decided it. Asked "Crimson, or Jade like the bow ink?" on
+// 2026-11-28, the owner answered "Jade like the ink": the bow's Jade from the ink effects (vfx/sumiInk, the ink
+// session's palette) replaces the spec's "crimson energy". The rest of the spec's art direction stands. Nothing draws
+// a manifestation yet: what one is waits for the earlier spec (docs/game3d/BOW_CINEMATIC_20261128.md, MI-FS-BOW-01).
+export const BOW_MANIFESTATION_ART = Object.freeze({
+  colour: 'jade', // the bow's own ink colour (dagger Azure, sword Crimson, bow Jade)
+  colourFrom: 'sumiInk.bow', // take the exact colour from the ink effects' palette once they are merged
+  cuttingWind: Object.freeze(['blue', 'white']), // spec: "blue and white cutting wind"
+  splashes: 'sumi-e', // spec: "Fallen Sky's original Sumi-e splash painting effects"
+  arrowTrails: 'luminous', // spec: "luminous arrow trails"
+});
+
 const SECTIONS = ['timing', 'camera', 'sequence'];
 const NULLABLE = new Set(['standardLength', 'displacementMeters']);
 const SHARES = new Set(['distanceIncrease', 'trackingShare', 'aerialLiftShare']);
@@ -134,8 +146,8 @@ const finiteOr = (value, fallback) => (Number.isFinite(value) ? value : fallback
  *   begin, advance                    { index }
  *   dissolve                          { ms }: the manifestation dissolves (stopped, completed or interrupted)
  *   return                            { to, ms }: the physical character goes back to the original combo position
- *   commit                            { at }: a dodge commits the physical position there; no return follows
- *   complete, finisher                the standard sequence was completed; the finisher plays after the return
+ *   commit                            { position }: a dodge commits the physical position there; no return follows
+ *   complete, finisher { position }   the standard sequence was completed; the finisher plays after the return
  *   end                               { reason: 'stopped' | 'finisher' | 'dodge' | 'interrupted' }
  */
 export function createBowAttackSequence(getConfig = () => BOW_CINEMATIC) {
@@ -216,7 +228,7 @@ export function createBowAttackSequence(getConfig = () => BOW_CINEMATIC) {
     }
     if (phase === 'active' && pendingDodgeAt !== null && nowMs >= pendingDodgeAt + finiteOr(cfg.timing.dodgeCancelDelayMs, 0)) {
       const at = manifestation || anchor || origin;
-      events.push({ type: 'commit', at: at ? { ...at } : null });
+      events.push({ type: 'commit', position: at ? { ...at } : null });
       events.push({ type: 'end', reason: 'dodge' });
       if (at) { origin = { ...at }; anchor = { ...at }; }
       reset();
@@ -228,7 +240,7 @@ export function createBowAttackSequence(getConfig = () => BOW_CINEMATIC) {
     }
     if (phase === 'returning' && nowMs >= returnEndsAt) {
       const finisher = finisherPending;
-      if (finisher) events.push({ type: 'finisher', at: origin ? { ...origin } : null });
+      if (finisher) events.push({ type: 'finisher', position: origin ? { ...origin } : null });
       events.push({ type: 'end', reason: finisher ? 'finisher' : 'stopped' });
       reset();
     }
