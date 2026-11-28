@@ -30,6 +30,8 @@ spirit afterimage where they stood and a light trail to where they arrive.
 - **Timing (my values, not the owner's: please confirm).** Unseen for 0.14 s; the next dodge is allowed after
   0.44 s, the lock of the quickest dodge it replaces.
 - **Refused** where a dodge was: in the air, swimming, gliding, riding, dead, mid-strike, or without 22 stamina.
+- **Phantom Blade.** A blink during a dagger combination ends the attack first, exactly as the other dodges do
+  (the controller's dodge hook), and then starts from where the hero is.
 - **Other players** see it: the packets' `anim` says `blinkDodge` for 0.3 s; their avatar hides, leaves its
   afterimage and reappears at the far end of the trail.
 - The eight-way moves and the R roll stay in the code. `GAME3D_ROLL_KEY_ENABLED` in
@@ -38,7 +40,7 @@ spirit afterimage where they stood and a light trail to where they arrive.
 
 ## The effect
 
-- **Afterimage**: the body exactly as it was last drawn. Each of its meshes gets a ghost mesh that shares the
+- **Afterimage**: the body exactly as it stands when the blink starts. Each of its meshes gets a ghost mesh that shares the
   geometry and is bound to a frozen copy of the bone matrices, so nothing is copied or baked. Drawn as an ink
   contour round glass pigment (azurite at the feet to jade at the head), a pale brushed wash inside, glass glints,
   and a thin cinnabar line where it dissolves. It dissolves toward where the hero went, in 0.55 s.
@@ -58,10 +60,11 @@ spirit afterimage where they stood and a light trail to where they arrive.
 - `src/components/game3d/vfx/Game3DBlinkDodgeVfx.mjs`, `Game3DBlinkDodgeVfxNodes.mjs`: the effect.
 - `src/components/game3d/GameWorld3D.jsx`: the double-tap handler, `startBlinkDodge`, the blink in flight.
 - `src/components/game3d/player/LunaDashboardPlayerController.jsx`: `requestBlink` (next to the roll; nothing else).
-  Like the other requests it takes over from a run stop at once (main's bow locomotion, 788ba18a).
+  Like the other requests it takes over from a run stop at once (main's bow locomotion, 788ba18a) and asks the
+  Phantom Blade's dodge hook before its busy check (main's PR #489).
 - `src/components/game3d/RemotePlayersManager.jsx`: other players' blinks.
 - `src/components/game3d/PauseMenu.jsx`: the hidden switch and the R label.
-- Tests: `tests/game3d-blink-dodge.test.mjs` (19), `tests/game3d-blink-dodge-vfx.test.mjs` (13).
+- Tests: `tests/game3d-blink-dodge.test.mjs` (20), `tests/game3d-blink-dodge-vfx.test.mjs` (13).
 
 ## Checked (2026-11-28)
 
@@ -87,22 +90,27 @@ Live, on the dev server, with two test characters:
   world, a blink straight after a run, and five blinks with the bow in hand (the afterimage then carries the bow)
   all travelled 3.5 m by the body, and the effect ended each time. A double tap during the bow's equip moment was
   refused, as any dodge is while the hero is busy.
+- After the rebase onto main 2485cc3b (the Phantom Blade), on WebGPU with Adam and the daggers: a blink in the
+  middle of a frontal cut and one between cuts were both granted, travelled 3.5 m by the body, and ended the
+  combination; the next attack opened a new one. A blink out of the passage through an enemy was not run live
+  (it needs a target on the platform): the hook and the afterimage's placement for that case are covered by tests.
 
 Tests: the full suite (`node --test --test-reporter=tap tests/ server/game3d/tests/`) compared by failing-test name
-with main 788ba18a: no test fails on the branch that passes on main. Main 211 failing of 5054; the branch 210 of
-5086 (32 new, all passing). The one difference is a test that failed only in main's run, `Online quick-match
-chooses only TDM, CTF or Three-Point Control and lets bots fill seats` (a websocket test known to fail now and then
-when the whole suite runs at once). An earlier comparison, on main 7790c11e, found one real regression of mine (the
-effect's teardown line sat inside a sequence `tests/game3d-active-effects-dispose.test.mjs` pins) and it is fixed.
-ESLint is clean on every changed file.
+with main 2485cc3b: the same 210 tests fail on both, by name. Main has 5090 tests; the branch 5123 (33 new, all
+passing). An earlier comparison, on main 7790c11e, found one real regression of mine (the effect's teardown line
+sat inside a sequence `tests/game3d-active-effects-dispose.test.mjs` pins) and it is fixed. ESLint is clean on
+every changed file.
 
 ## For other sessions
 
 - `playerDodgeSequence` still goes up by one per granted blink.
 - `planBlinkDestination` (pure) and the world's `blinkStepTo` are meant to be reused to validate a spot or a line.
-- A dodge that starts somewhere other than the body (the bow's manifestations, the Phantom Blade) should go through
-  one general "origin provider" read in `startBlinkDodge`, not one line per weapon. Not built: nothing uses it yet,
-  and where the afterimage is left in that case belongs to those specs.
+- **Phantom Blade** (in main since PR #489): `requestBlink` asks the controller's `dodgeCancel` hook before its
+  busy check, the line that branch's doc asked for. The world's hook ends the attack, places the hero at the
+  resolved spot and shows them; `startBlinkDodge` reads `model.position` after that, and the afterimage is frozen
+  from the body's refreshed world matrices, so both start from the resolved spot.
+- **The bow's manifestations**: the same hook serves them (place the hero inside it). A general "origin provider"
+  registry was discussed and is not built: nothing needs it now.
 - Merges cleanly with `claude/sumi-ink-attacks-20261128` (checked with `git merge-tree`).
 
 ## Limits
