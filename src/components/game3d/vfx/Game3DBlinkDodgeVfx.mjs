@@ -25,7 +25,7 @@ export const BLINK_DODGE_VFX = Object.freeze({
   trailMesh: 'BlinkDodge_Trail',
   afterimageSeconds: 0.55,
   trailSeconds: 0.5, // the stroke's fade, once it is laid
-  trailStrength: 0.8, // "very light"
+  trailStrength: 0.62, // "very light"
   trails: 3, // strokes that can show at once (quick blinks in a row, other players')
   minTrailLength: 0.6, // metres: a blink held against a wall leaves no stroke
   bodyHeight: 1.7,
@@ -84,12 +84,14 @@ varying vec3 vBlinkView;
 void main() {
   vec3 n = normalize(vBlinkNormal);
   vec3 v = normalize(vBlinkView);
-  float rim = pow(1.0 - abs(dot(n, v)), 2.2);
+  float grazing = 1.0 - abs(dot(n, v));
+  float line = smoothstep(0.6, 0.86, grazing); // the contour, drawn in ink
+  float band = smoothstep(0.1, 0.62, grazing); // glass, brightening toward the contour
   vec3 local = vBlinkWorld - uOrigin;
   float h = clamp(local.y / uHeight, 0.0, 1.0);
   float side = local.x * 0.8 + local.z * 0.6;
   // long brush strokes down the body (the mask's streaks run along U), sliding as the ink runs
-  float streak = texture2D(uInk, vec2(local.y * 0.3 + uFade * 0.22 + uSeed, side * 1.15 + uSeed * 3.1)).r;
+  float streak = texture2D(uInk, vec2(local.y * 0.3 + uFade * 0.22 + uSeed, side * 0.34 + uSeed * 3.1)).r;
   // the wash it dissolves in, read on two planes so no side of the body smears
   float wash = 0.5 * (texture2D(uInk, vec2(local.x, local.y) * 0.42 + uSeed).g
     + texture2D(uInk, vec2(local.z, local.y) * 0.42 + uSeed * 1.7).g);
@@ -97,16 +99,18 @@ void main() {
   float pull = clamp(0.5 + dot(local.xz, uTravel) / 0.8, 0.0, 1.0);
   float gone = uFade * 1.45 - 0.3 * pull - 0.12 * (1.0 - h);
   float keep = smoothstep(gone - 0.05, gone + 0.1, wash);
-  float bleed = keep * (1.0 - smoothstep(gone + 0.1, gone + 0.24, wash)) * smoothstep(0.02, 0.2, uFade);
-  // glass: a hard glint and a soft sheen
+  // the thin edge where the wash is eating it
+  float bleed = keep * (1.0 - smoothstep(gone + 0.1, gone + 0.15, wash)) * smoothstep(0.12, 0.4, uFade);
+  // glass: one hard glint and a faint sheen
   vec3 hv = normalize(${GLINT_LIGHT} + v);
   float ndh = max(dot(n * (dot(n, v) < 0.0 ? -1.0 : 1.0), hv), 0.0);
-  float glint = pow(ndh, 56.0) + 0.12 * pow(ndh, 6.0);
-  vec3 glass = mix(uAzurite, uJade, smoothstep(0.15, 0.95, h));
-  vec3 col = mix(uInkColor, glass, clamp(rim * 1.25 + 0.18, 0.0, 1.0));
-  col = mix(col, uCinnabar, bleed * 0.85);
-  float body = (0.12 + 0.5 * streak) * (1.0 - rim);
-  float alpha = clamp(body + rim * 0.9 + bleed * 0.3, 0.0, 1.0) * keep * (1.0 - uFade * uFade) * uStrength;
+  float glint = 0.8 * pow(ndh, 64.0) + 0.03 * pow(ndh, 8.0);
+  vec3 pigment = mix(uAzurite, uJade, smoothstep(0.15, 0.95, h));
+  vec3 col = mix(pigment, uInkColor, line * 0.92);
+  col = mix(col, uCinnabar, bleed * 0.5);
+  // inside the contour: a pale wash, laid in brush strokes with the paper showing between them
+  float body = 0.06 + 0.34 * streak * streak;
+  float alpha = clamp(body + band * 0.5 + line * 0.42, 0.0, 1.0) * keep * (1.0 - uFade * uFade) * uStrength;
   gl_FragColor = vec4(col * alpha + uGlint * glint * keep * (1.0 - uFade) * uStrength, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -146,23 +150,24 @@ void main() {
   // laid from where the hero stood toward where they arrive
   float laid = smoothstep(uHead + 0.015, uHead - 0.09, along);
   float metres = along * uLength; // the bristles keep their size whatever the blink's reach
-  vec4 mask = texture2D(uInk, vec2(metres * 0.21 + seed, across * 0.55 + seed * 3.7));
+  vec4 mask = texture2D(uInk, vec2(metres * 0.21 + seed, across * 0.13 + seed * 3.7));
   float wash = texture2D(uInk, vec2(metres * 0.3 + seed * 1.3, across * 0.4 + uFade * 0.12 + seed)).g;
   float centre = 1.0 - abs(across * 2.0 - 1.0);
   float soft = smoothstep(0.0, mix(0.9, 0.3 + 0.45 * (1.0 - mask.r), isStroke), centre);
-  float bristle = mix(1.0, 0.3 + 0.7 * mask.r, isStroke);
+  // the stroke is dry-brushed: the bristles' gaps show through it
+  float bristle = mix(1.0, 0.12 + 0.88 * mask.r * mask.r, isStroke);
   // it lets go from its start: the far end is the last to fade
   float gone = uFade * 1.4 - 0.4 * along;
   float keep = smoothstep(gone - 0.06, gone + 0.12, wash);
   vec3 col = mix(uJade, uAzurite, smoothstep(0.05, 0.62, along));
-  col = mix(col, uCinnabar, smoothstep(0.74, 1.0, along) * 0.9);
-  col = mix(col, uInkColor, isStroke * (1.0 - mask.r) * 0.5);
+  col = mix(col, uCinnabar, smoothstep(0.86, 0.96, along)); // the tip: a touch of cinnabar
+  col = mix(col, uInkColor, isStroke * (1.0 - mask.r) * 0.55);
   vec3 n = normalize(vBlinkNormal);
   vec3 v = normalize(vBlinkView);
-  float glint = pow(abs(dot(n, normalize(${GLINT_LIGHT} + v))), 40.0);
+  float glint = pow(abs(dot(n, normalize(${GLINT_LIGHT} + v))), 64.0) * mix(1.0, mask.r, isStroke);
   float wet = smoothstep(uHead - 0.16, uHead - 0.03, along) * laid; // the wet tip of the stroke as it is laid
-  float alpha = laid * soft * bristle * keep * (1.0 - uFade * uFade) * uStrength * mix(1.0, 0.78, isStroke);
-  float light = glint * 0.55 + wet * 0.35 + mask.b * 0.5;
+  float alpha = laid * soft * bristle * keep * (1.0 - uFade * uFade) * uStrength * mix(0.9, 0.7, isStroke);
+  float light = glint * 0.3 + wet * 0.22 + mask.b * 0.4;
   gl_FragColor = vec4(col * alpha + uGlint * light * alpha, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
