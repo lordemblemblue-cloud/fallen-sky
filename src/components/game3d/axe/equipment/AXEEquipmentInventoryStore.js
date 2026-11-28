@@ -22,7 +22,7 @@ import { applyAXEGearTierRecord, migrateAXEGearTierItem } from '../../../../../b
 import { isGearTiersEnabled } from '../loot/AXEGearTierFlag.mjs';
 
 const storage = characterScopedStorage('axe_equipment_inventory_v2');
-const CURRENT_STARTER_CATALOG_VERSION = 4; // 3: clone Crescent Moon preview pieces; 4: owner weapon pack
+const CURRENT_STARTER_CATALOG_VERSION = 5; // V5: return the legacy default training bow to inventory (no new grants).
 
 // A sword, dagger pair or bow with no picture of its own shows the weapon pack's picture of its model,
 // in the starting inventory and in one saved before the pictures existed.
@@ -130,6 +130,14 @@ function load() {
 
     // Keep up to three previously equipped weapons when migrating older saves;
     // do not manufacture missing weapons or destroy owned items.
+    // Older HUD builds automatically equipped the default Training Bow when an
+    // empty ranged slot was clicked. Return that exact starter instance to the
+    // bag once, preserving its ownership, upgrades, and other equipped weapons.
+    // V5 saves may deliberately equip it again; never repeat the migration.
+    const starterBow = byId.get('test_training_bow');
+    if (previousCatalogVersion < 5 && starterBow?.category === 'weapon' && starterBow.equipped) {
+      byId.set(starterBow.instanceId, { ...starterBow, equipped: false });
+    }
     const normalized = normalizeAXEEquippedWeapons(
       [...byId.values()], parsed.activeWeaponInstanceId || null,
     );
@@ -141,7 +149,7 @@ function load() {
         itemIds: saved.itemIds.filter(id => typeof id === 'string').slice(0, 100),
       };
     });
-    return {
+    const loaded = {
       items: normalized.items,
       activeWeaponInstanceId: normalized.activeWeaponInstanceId,
       gearPresets,
@@ -150,6 +158,12 @@ function load() {
         ? parsed.previousWeaponInstanceId : parsed.previousWeaponInstanceId === null ? null : undefined,
       starterCatalogVersion: CURRENT_STARTER_CATALOG_VERSION,
     };
+    // Persist the one-time version immediately, even if the player does not
+    // perform another inventory action before leaving the character.
+    if (previousCatalogVersion < CURRENT_STARTER_CATALOG_VERSION) {
+      storage.setChecked(JSON.stringify(loaded));
+    }
+    return loaded;
   } catch {
     return buildDefault();
   }
