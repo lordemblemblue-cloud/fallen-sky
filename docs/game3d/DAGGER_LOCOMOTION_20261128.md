@@ -13,6 +13,11 @@ for shield and sword for daggers. And the locomotion and motion as well."
   - the turn step, played when lock-on turns the body.
 - **The grip.** Both of the game's dagger grips are already reverse grips (`weaponGripMath.js`), so the grip is
   unchanged.
+- **The left arm is opened 13°.** In the pack's idle and run, the left reverse-grip blade grazed the left thigh. With
+  the game's own curved daggers this was 2.0 cm into Adam's thigh in the idle, and 1.7 cm into Eve's in the run.
+  - The builder now opens the left upper arm 13° out from the body in every dagger clip (`openArm`), and records it
+    on each clip (`armOpenedDegrees`).
+  - It is a small change: the arm is held a little away from the leg.
 - **Attacks.** The dagger swings still play over these gaits.
 - **Sources.** All from `C:\Users\marcu\Downloads\Pro Sword and Shield Pack` (Mixamo, games use allowed; the FBX stay
   out of the repo).
@@ -32,16 +37,34 @@ for shield and sword for daggers. And the locomotion and motion as well."
   - foot slide at 4 m/s: forward and back 0.00 m/s, left 0.35 / 0.83, right 0.75 / 0.97 (Adam / Eve);
   - the real controller: the idle, the run and the walk, the four directions, the W+A blend, the turn step, and a swing
     over the run that returns to the idle;
-  - the reverse-grip blades, using the line measured live for `game3d-dagger-clip-pack`, against the head, torso,
-    thighs, shins and the other forearm at every 1/30 s of every clip and over the turning legs. Closest: Adam's left
-    blade 1.0 cm into the left thigh in a turn step, inside the existing 1.5 cm limit; everything else clear.
+  - the game's own curved blades against the head, torso, thighs, shins and the other forearm, at every 1/30 s of
+    every clip and over the turning legs. Every blade point must stay outside the body.
+    - The blades are `tests/fixtures/dagger-blade-points-20261128.json`, sampled live in each hand bone's space.
+    - A straight blade line had missed the curve, and passed a graze the game showed.
+    - Closest: Adam's left blade 0.7 cm clear of his left thigh in the idle; Eve's right blade 2.5 cm clear in the
+      right run.
 - **Other tests.**
+  - The 34 related suites match a clean main (6b0a0e4a) apart from the new bow and dagger files.
   - `game3d-bow-locomotion-pack` still passes 18 of 18.
   - `game3d-dodge-flight-moments` passes 17 of 17, with the dagger names added to its exact clip list.
 
-## Not done yet
+## Live, both bodies
 
-- **Live check.** Not done: the usage limit was reached before it. The comparison of the related suites against a
-  clean main was still running at commit time.
+Run on this branch's dev server with `/gameview?renderer=webgl`, holding the Whisper Dagger (`wp_dagger`).
+
+- **Loading.** Every dagger state loaded from the pack, and standing plays `daggerIdle`.
+- **Running.** W plays `daggerRun`: Eve at 1.27 times its pace and 3.96 m/s, Adam at 1.20 times and 4.02 m/s. The
+  feet keep pace with the ground.
+- **Swinging.** A left click while running plays `daggerLight1` over the running legs (`getGait` `daggerRun`, weight
+  1). Then the run, and the idle when stopped.
+- **The blades.** The game's own dagger meshes against the body in every dagger clip, with the game frozen:
+  - Before the opening, Adam's left blade was 2.0 cm into his left thigh in the idle.
+  - After it, Adam is everywhere clear, closest 0.7 cm.
+  - Eve was checked before the opening: 0.7 cm into her thigh at the run's back swing, at the live check's coarser
+    sampling. The Node test, at 1/30 s, shows her 2.5 cm clear after the opening.
+- **Frames.** Eve running and standing with reverse-grip daggers are in the Animation Studio at
+  `AnimationAssets/Testing/bow-locomotion/live_eve_dagger_run_idle_20261128.jpg`.
+
+## Not done yet
 - **The Phantom Blade attack segments.** Not started. The proposal is in the hub notes
   (`animation-studio/PHANTOM_BLADE_CLIP_PROPOSAL_20261128.md`), and is waiting for the Phantom Blade session's answer.

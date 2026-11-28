@@ -41,11 +41,10 @@ const SOURCE = {
 const isGait = (name) => /_(Walk|Run)/.test(name);
 const AXIS_OF = (name) => (/Back$/.test(name) ? 'back' : /Left$/.test(name) ? 'left' : /Right$/.test(name) ? 'right' : 'forward');
 const BODIES = [['fused-male-v1', 'Male'], ['fused-female-v1', 'Female']];
-// the game's dagger in the hand's anatomical frame (x: little finger to index knuckle, y: wrist to middle knuckle,
-// z = x cross y), measured in the game on 2026-11-28 (tests/game3d-dagger-clip-pack.test.mjs)
-const BLADE = { Left: { tip: [-0.3204, -0.0277, 0.1534], butt: [0.0452, 0.1114, -0.0836] },
-  Right: { tip: [-0.2985, -0.0373, -0.1739], butt: [0.0413, 0.1322, 0.0769] } };
-const DEPTH_LIMIT = 0.015; // as the dagger clip pack's test
+// The game's own curved dagger blades, sampled live in each hand bone's space (more than 13 cm from the hand): a straight
+// blade line misses their curve (it passed a 2 cm graze of the left thigh that the game showed).
+const BLADE_POINTS = JSON.parse(read('tests/fixtures/dagger-blade-points-20261128.json'));
+const DEPTH_LIMIT = 0; // every blade point outside the body
 
 const loader = new GLTFLoader();
 loader.register(() => ({ name: 'NO_IMAGE_DECODE', loadTexture: () => Promise.resolve(new THREE.Texture()) }));
@@ -102,6 +101,7 @@ for (const [rigId, bodyName] of BODIES) {
       assert.match(x.sourcePack || '', /Sword and Shield/, `${name}: source pack recorded`);
       assert.equal(x.sourceFile, SOURCE[name], `${name}: source file recorded`);
       assert.match(x.licence || '', /Mixamo/);
+      assert.deepEqual(x.armOpenedDegrees, { Left: 13 }, `${name}: the left arm opened so the left blade clears the thigh`);
       const hips = clip.tracks.find((t) => t.name.endsWith('Hips.position'));
       for (let i = 0; i < hips.times.length; i++) assert.ok(Math.hypot(hips.values[i * 3] - hips.values[0], hips.values[i * 3 + 2] - hips.values[2]) < 1e-6, `${name}: no horizontal hips travel`);
       if (/Turn/.test(name)) {
@@ -163,17 +163,9 @@ for (const [rigId, bodyName] of BODIES) {
         if (part) (groups[part] ||= []).push([mesh, i]);
       }
     });
-    const bone = (n) => model.getObjectByName(`mixamorig${n}`);
-    const bladePoints = (side) => {
-      const w = bone(`${side}Hand`).getWorldPosition(new THREE.Vector3());
-      const y = bone(`${side}HandMiddle1`).getWorldPosition(new THREE.Vector3()).sub(w).normalize();
-      const x = bone(`${side}HandIndex1`).getWorldPosition(new THREE.Vector3()).sub(bone(`${side}HandPinky1`).getWorldPosition(new THREE.Vector3()));
-      x.sub(y.clone().multiplyScalar(x.dot(y))).normalize();
-      const z = new THREE.Vector3().crossVectors(x, y);
-      const at = ([a, b, c]) => w.clone().addScaledVector(x, a).addScaledVector(y, b).addScaledVector(z, c);
-      const tip = at(BLADE[side].tip), butt = at(BLADE[side].butt);
-      return [0.42, 0.55, 0.7, 0.85, 1].map((f) => butt.clone().lerp(tip, f));
-    };
+    const hand = { Left: model.getObjectByName('mixamorigLeftHand'), Right: model.getObjectByName('mixamorigRightHand') };
+    const bladeLocal = Object.fromEntries(['Left', 'Right'].map((side) => [side, BLADE_POINTS[rigId][side].map((a) => new THREE.Vector3().fromArray(a))]));
+    const bladePoints = (side) => bladeLocal[side].map((p) => hand[side].localToWorld(p.clone()));
     const v = new THREE.Vector3();
     const skin = ([mesh, i]) => mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).clone();
     const depthIn = (hull, p) => -Math.max(...hull.faces.map((f) => f.distanceToPoint(p)));

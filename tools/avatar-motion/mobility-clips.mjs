@@ -351,6 +351,22 @@ export function alignCycleToLeftContact(rig, solved) {
   return { shiftFrames: best, contactFrames: bestLength };
 }
 
+/** Open an arm away from the body by `degrees` about the body's forward axis at every frame (turned in the world, kept
+ *  in the upper arm's local rotation): the daggers' reverse-grip blades then clear the thigh. */
+export function openArm(rig, solved, side, degrees) {
+  const arm = rig.bone(`${side}Arm`);
+  const bone = solved.bones.find((b) => b.node === arm);
+  if (!bone || !degrees) return 0;
+  const turn = new THREE.Quaternion().setFromAxisAngle(restBasis(rig).fwd, (side === 'Left' ? 1 : -1) * degrees * Math.PI / 180);
+  const parent = new THREE.Quaternion(), q = new THREE.Quaternion();
+  for (let f = 0; f < solved.times.length; f++) {
+    solvedFrameWorld(rig, solved, f).get(rig.parent[arm]).clone().decompose(new THREE.Vector3(), parent, new THREE.Vector3());
+    q.fromArray(bone.rotations, f * 4);
+    parent.clone().invert().multiply(turn).multiply(parent).multiply(q).normalize().toArray(bone.rotations, f * 4);
+  }
+  return degrees;
+}
+
 /** Take the hips' own turn out of a turn-on-the-spot take (the game turns the body itself): each frame the hips turn
  *  back about the up axis by how far the pelvis (the line between the thigh joints) has turned since frame 0, so the
  *  body keeps facing ahead and the feet step round under it. Returns the take's own turn (degrees, + = to the left)
@@ -572,7 +588,9 @@ export function buildPack({ packDir = DEFAULT_LONGBOW_DIR, swordShieldDir = DEFA
     }
     const MIXAMO_PACKS = [
       { clips: LONGBOW_CLIPS, dir: packDir, sourcePack: 'Mixamo Pro Longbow Pack (owner, 60 fps download)' },
-      { clips: SWORD_SHIELD_CLIPS, dir: swordShieldDir, sourcePack: 'Mixamo Pro Sword and Shield Pack (owner)' },
+      // the daggers: the left arm opened 13 deg so the reverse-grip left blade clears the left thigh (the game's own
+      // blades measured against the body: tests/game3d-dagger-locomotion-pack.test.mjs)
+      { clips: SWORD_SHIELD_CLIPS, dir: swordShieldDir, sourcePack: 'Mixamo Pro Sword and Shield Pack (owner)', armOpen: { Left: 13 } },
     ];
     for (const pack of MIXAMO_PACKS) for (const entry of pack.clips) {
       if (!wanted(entry.name)) continue;
@@ -582,7 +600,9 @@ export function buildPack({ packDir = DEFAULT_LONGBOW_DIR, swordShieldDir = DEFA
       for (const b of bodies) {
         const { rig } = loadBody(b);
         const solved = retargetToRig(rig, source, { fps: 30, rootMotion: true });
+        const opened = Object.fromEntries(Object.entries(pack.armOpen || {}).map(([side, deg]) => [side, openArm(rig, solved, side, deg)]));
         const extras = { author: AUTHOR, sourceFile: entry.file, sourcePack: pack.sourcePack, kind: entry.kind,
+          ...(Object.keys(opened).length ? { armOpenedDegrees: opened } : {}),
           licence: 'Mixamo (Adobe): use in games allowed; the FBX files stay out of the repository' };
         let cycle = null;
         if (entry.kind === 'gait') {
