@@ -132,6 +132,102 @@
             0.56
           ],
           "cancel": 0.66
+        },
+        "pbCutLeftToRight": {
+          "file": "pbCutLeftToRight.glb",
+          "duration": 0.2,
+          "windUp": 0.04,
+          "hit": 0.1,
+          "sweep": [
+            0.05,
+            0.15
+          ],
+          "cancel": 0.16
+        },
+        "pbCutRightToLeft": {
+          "file": "pbCutRightToLeft.glb",
+          "duration": 0.2,
+          "windUp": 0.04,
+          "hit": 0.1,
+          "sweep": [
+            0.05,
+            0.15
+          ],
+          "cancel": 0.16
+        },
+        "pbCutRising": {
+          "file": "pbCutRising.glb",
+          "duration": 0.2,
+          "windUp": 0.05,
+          "hit": 0.11,
+          "sweep": [
+            0.06,
+            0.15
+          ],
+          "cancel": 0.16
+        },
+        "pbCutFalling": {
+          "file": "pbCutFalling.glb",
+          "duration": 0.2,
+          "windUp": 0.05,
+          "hit": 0.11,
+          "sweep": [
+            0.06,
+            0.15
+          ],
+          "cancel": 0.16
+        },
+        "pbCrossStrike": {
+          "file": "pbCrossStrike.glb",
+          "duration": 0.2167,
+          "windUp": 0.06,
+          "hit": 0.12,
+          "sweep": [
+            0.07,
+            0.16
+          ],
+          "cancel": 0.17
+        },
+        "pbThrustsAlternating": {
+          "file": "pbThrustsAlternating.glb",
+          "duration": 0.2167,
+          "windUp": 0.03,
+          "hit": 0.07,
+          "hits": [
+            0.07,
+            0.16
+          ],
+          "sweep": [
+            0.04,
+            0.19
+          ],
+          "cancel": 0.18
+        },
+        "pbAerialSlash": {
+          "file": "pbAerialSlash.glb",
+          "duration": 0.3,
+          "windUp": 0.1,
+          "hit": 0.2,
+          "sweep": [
+            0.14,
+            0.24
+          ],
+          "cancel": 0.26
+        },
+        "pbSpin": {
+          "file": "pbSpin.glb",
+          "duration": 0.4,
+          "windUp": 0.06,
+          "hit": 0.15,
+          "hits": [
+            0.15,
+            0.29
+          ],
+          "sweep": [
+            0.08,
+            0.34
+          ],
+          "cancel": 0.36
         }
       }
     },
@@ -265,6 +361,102 @@
             0.56
           ],
           "cancel": 0.66
+        },
+        "pbCutLeftToRight": {
+          "file": "female/pbCutLeftToRight.glb",
+          "duration": 0.2,
+          "windUp": 0.04,
+          "hit": 0.1,
+          "sweep": [
+            0.05,
+            0.15
+          ],
+          "cancel": 0.16
+        },
+        "pbCutRightToLeft": {
+          "file": "female/pbCutRightToLeft.glb",
+          "duration": 0.2,
+          "windUp": 0.04,
+          "hit": 0.1,
+          "sweep": [
+            0.05,
+            0.15
+          ],
+          "cancel": 0.16
+        },
+        "pbCutRising": {
+          "file": "female/pbCutRising.glb",
+          "duration": 0.2,
+          "windUp": 0.05,
+          "hit": 0.11,
+          "sweep": [
+            0.06,
+            0.15
+          ],
+          "cancel": 0.16
+        },
+        "pbCutFalling": {
+          "file": "female/pbCutFalling.glb",
+          "duration": 0.2,
+          "windUp": 0.05,
+          "hit": 0.11,
+          "sweep": [
+            0.06,
+            0.15
+          ],
+          "cancel": 0.16
+        },
+        "pbCrossStrike": {
+          "file": "female/pbCrossStrike.glb",
+          "duration": 0.2167,
+          "windUp": 0.06,
+          "hit": 0.12,
+          "sweep": [
+            0.07,
+            0.16
+          ],
+          "cancel": 0.17
+        },
+        "pbThrustsAlternating": {
+          "file": "female/pbThrustsAlternating.glb",
+          "duration": 0.2167,
+          "windUp": 0.03,
+          "hit": 0.07,
+          "hits": [
+            0.07,
+            0.16
+          ],
+          "sweep": [
+            0.04,
+            0.19
+          ],
+          "cancel": 0.18
+        },
+        "pbAerialSlash": {
+          "file": "female/pbAerialSlash.glb",
+          "duration": 0.3,
+          "windUp": 0.1,
+          "hit": 0.2,
+          "sweep": [
+            0.14,
+            0.24
+          ],
+          "cancel": 0.26
+        },
+        "pbSpin": {
+          "file": "female/pbSpin.glb",
+          "duration": 0.4,
+          "windUp": 0.06,
+          "hit": 0.15,
+          "hits": [
+            0.15,
+            0.29
+          ],
+          "sweep": [
+            0.08,
+            0.34
+          ],
+          "cancel": 0.36
         }
       }
     }
