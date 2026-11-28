@@ -47,8 +47,11 @@ test('left crescent uses portrait medallions and independent live character iden
   assert.ok(css.includes('left:16.4%;top:12.5%;width:18%'));
   assert.ok(css.includes('left:0;right:auto;top:8%;bottom:24%;width:15.1%'));
   assert.ok(css.includes('.axe-crossline-slot[data-offset="-2"]'));
-  assert.ok(css.includes('position:fixed;right:2.5%;bottom:8%;width:32%'));
+  assert.ok(css.includes('@media(orientation:landscape) and (min-width:700px) and (min-height:480px)'));
+  assert.ok(css.includes('position:fixed;z-index:12;right:2.5%;bottom:8%;width:31%'));
+  assert.ok(css.includes('left:50%;right:auto;bottom:8%;width:clamp(220px,20.5vw,345px);transform:translateX(-50%)'));
   assert.ok(jsx.includes('aria-pressed={offset===0}'));
   assert.ok(jsx.includes('cycleCharacter(-1)'));
   assert.ok(jsx.includes('cycleCharacter(1)'));
 });
+
