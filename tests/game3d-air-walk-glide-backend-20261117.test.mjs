@@ -171,7 +171,7 @@ test('existing player, mount, duel, menu, respawn, world-floor and cave-ceiling 
   assert.match(avatar,/getAirWalkState:\(\)=>\(\{\.\.\.airWalk\}\)/);
   assert.match(avatar,/resetAirWalk\(\)/);
   assert.match(world,/playerStateMachine\.setAirborneState/);
-  assert.match(world,/!airTravel &&/); // no free Sprint mastery during flight
+  assert.doesNotMatch(world,/noteSprintTravel/); // retired secondary sprint earns no mastery
 });
 
 test('Air Walk has no glider mesh, new graphics, UI popup or skillbook override',()=>{

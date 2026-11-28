@@ -3,7 +3,7 @@
 //
 // With it on, a left click on walkable ground sets a move target. GameWorld3D feeds the steering
 // direction into the same movement vector WASD fills, so the hero walks there with the same
-// speed (Shift runs, Ctrl sprints), animation and collision. The move ends when the hero:
+// speed (Shift runs), animation and collision. The move ends when the hero:
 //   • reaches the target ('arrived'),
 //   • presses any WASD key ('wasd'),
 //   • meets unwalkable ground ahead ('unwalkable'),

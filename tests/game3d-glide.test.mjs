@@ -413,7 +413,8 @@ test('the world opens the glider in the air with Space and keeps the glide besid
   assert.match(world, /const glideGroundAt = \(x, z, y\) => \{[\s\S]{0,260}\?\? sampleGroundY\(x, z, y\);/);
   assert.match(world, /jumping: glideJumping\(\), groundAt: glideGroundAt,/);
   assert.match(world, /if \(air\.x !== null\) \{ model\.position\.x = air\.x; model\.position\.z = air\.z; \}/);
-  assert.match(world, /const isSprinting = !!keys\.current\['control'\] && isMoving && !swimmingNow && !glidingNow;/);
+  assert.match(world, /const isRunning = !!keys\.current\['shift'\] && isMoving && !swimmingNow && !glidingNow;/);
+  assert.match(world, /sprintHeld: false/);
   // no strikes, skills or mounting in the air; the prop after the pose; teardown
   assert.match(world, /if \(\(playerSwim\.isSwimming\(\) \|\| playerGlide\.isGliding\(\)\) && \(attackPressed\.current/);
   assert.match(world, /else if \(!isMountedRef\.current && playerGlide\.isAirborne\(\)\) \{ if \(!e\.repeat\) swimNotice\("You can't mount in the air"\); \}/);

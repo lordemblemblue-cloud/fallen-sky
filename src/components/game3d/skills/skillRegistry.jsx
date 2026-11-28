@@ -44,7 +44,7 @@ const SKILLS = [
     max_level: SPRINT_MAX_LEVEL,
     scaling: { move_speed_pct: { min: 0.02, max: 0.80 } },
     icon: '💨',
-    description: 'Hold Ctrl while moving to sprint on foot. Each Sprint mastery level adds 2% speed, from +2% at level 1 to +80% at level 40. Travel while sprinting to master it.',
+    description: 'Legacy Sprint mastery is inactive. Shift is the only run control; previously earned Sprint mastery is preserved.',
   },
   // ════════ SWORD WEAPON TYPE ════════════════════════════════════════
   {

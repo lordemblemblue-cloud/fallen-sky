@@ -329,7 +329,8 @@ test('the camera keeps above the water line and the world wires the swim around 
   assert.match(world, /if \(swim\.entered \|\| swim\.left\) playerAnim\?\.setSwimming\?\.\(swim\.swimming\);\s*if \(swim\.rootY !== null\) model\.position\.y = swim\.rootY;/);
   assert.match(world, /allowed: !mounted && !bossFallActive && !dedicatedMode && getPlayerHUD\(\)\.hp > 0,/);
   // one pace: no run or sprint, the swim speed
-  assert.match(world, /const isSprinting = !!keys\.current\['control'\] && isMoving && !swimmingNow( && !glidingNow)?;/); // (gliding too)
+  assert.match(world, /const isRunning = !!keys\.current\['shift'\] && isMoving && !swimmingNow && !glidingNow;/);
+  assert.match(world, /sprintHeld: false/);
   assert.match(world, /const baseMoveSpeed=swimmingNow\?SWIM\.speed:airTravel/);
   // refused in the water: mounting (F), the jump chain (Space), strikes and skills; a mount stops at deep water
   assert.match(world, /if \(!isMountedRef\.current && playerSwim\.isSwimming\(\)\) \{ if \(!e\.repeat\) swimNotice\("You can't mount while swimming"\); \}/);

@@ -136,8 +136,7 @@ import { handleMiddleClick } from './middleClickHandler';
 import VoiceMicIndicator from './VoiceMicIndicator';
 import { useProximityVoiceController } from './useProximityVoiceController';
 import { handleVoiceToggle, attachMicErrorListener } from './handleVoiceToggle';
-import { getRunMultiplier, getSprintMultiplier } from './runSkillStore';
-import { noteSprintTravel } from './skills/skillMasteryStore';
+import { getRunMultiplier } from './runSkillStore';
 import { tickBuffs, absorbShield } from './skills/buffCompat';
 import { getWeaponMoveSpeedMult } from './weaponClassCombatHelpers';
 import { getAXEAttackSpeedMult, resolveAXEHeroStrike, resolveAXEStrikeOnHero } from './axe/combat/AXEStrikeRuntime';
@@ -3038,7 +3037,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         }
         e.preventDefault();
       }
-      // C is reserved for the unified Character Hub. Ctrl remains Sprint.
+      // C is reserved for the unified Character Hub. Shift is the sole run modifier.
       // Q is the dedicated crouch toggle so movement and UI controls cannot collide.
       if (k === 'q' && !crouchTogglePressed.current) {
         crouchTogglePressed.current = true;
@@ -4149,7 +4148,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (keys.current['a']) move.sub(right);
         if (keys.current['d']) move.add(right);
         // Click-to-move steers only while no WASD key moves the hero (a key cancels it), through the
-        // same vector, so speed, Shift run / Ctrl sprint, animation and collision match WASD.
+        // same vector, so speed, Shift run, animation and collision match WASD.
         if (window.__axeTileInspectionEditing) clickToMove.cancel('tile-editor');
         const clickSteer = clickToMove.steer({ position: model.position, delta, keyMoving: move.lengthSq() > 0 });
         if (clickSteer) move.set(clickSteer.x, 0, clickSteer.z);
@@ -4199,10 +4198,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (glidingNow) { const v = playerGlide.velocity(); move.set(v.x, 0, v.z); }
         const isMoving = move.lengthSq() > 0;
         weaponPlayerMoving = isMoving;
-        // Deep water has one pace (player/playerSwimState.mjs): no Shift run or Ctrl sprint while swimming.
+        // Deep water has one pace (player/playerSwimState.mjs): no Shift run while swimming.
         const swimmingNow = playerSwim.isSwimming() && !mounted;
         const isRunning = !!keys.current['shift'] && isMoving && !swimmingNow && !glidingNow;
-        const isSprinting = !!keys.current['control'] && isMoving && !swimmingNow && !glidingNow;
         // A held LEFT click is also a drawn-bow aim state. Walk, strafe,
         // sprint and camera motion remain independent of its charge timer.
         const bowDrawAiming = shouldUseBowAimingLocomotion({
@@ -4223,15 +4221,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const animationDirection = combatLocked || bowDrawAiming ? moveDirection : 'forward';
         const isCrouching = !!playerAnim?.getIsCrouching?.();
         const movementOverridden = !!playerAnim?.isMovementOverridden?.();
-        // Ctrl is the dedicated Sprint input. Its 2%-per-level passive affects
-        // on-foot locomotion only; preserve the separate Shift run upgrade.
+        // Shift is the sole run input; preserve its existing run upgrade.
         const airMode=playerAnim?.getAirWalkState?.()?.mode||'idle';
         const airTravel=airMode!=='idle';
         const baseMoveSpeed=swimmingNow?SWIM.speed:airTravel
           ?WALK_SPEED*1.24 // limited steerable forward glide, never sprint XP
-          :isSprinting
-            ? RUN_SPEED * 1.35 * (mounted ? 1 : getSprintMultiplier())
-            : isRunning ? RUN_SPEED * getRunMultiplier() : WALK_SPEED;
+          :isRunning ? RUN_SPEED * getRunMultiplier() : WALK_SPEED;
         const speed = glidingNow ? playerGlide.travelSpeed() : (baseMoveSpeed * (isCrouching ? 0.58 : 1)) *
           speedMult * getWeaponMoveSpeedMult() *
           (swordStanceActive ? SWORD_STANCE.moveSpeedMultiplier : 1) *
@@ -4257,12 +4252,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           if(mounted){
             tickAXEMountRideActivity(delta,{moving:true,distanceMeters:
               Math.hypot(model.position.x-fromX,model.position.z-fromZ)});
-          }
-          // Award mastery only for actual on-foot movement after collision
-          // resolution. Idle/key-hold against solid rocks earns no Sprint XP.
-          if (isSprinting && !mounted && !airTravel &&
-              Math.hypot(model.position.x-fromX,model.position.z-fromZ) > .05) {
-            noteSprintTravel(delta);
           }
           if (!combatAxes && !otsAim.current.aiming && !heldBow.active) {
             const angle = Math.atan2(move.x, move.z);
@@ -4452,7 +4441,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         playerStateMachine.setIntent({
           moveAmount: isMoving ? 1 : 0,
           runHeld: isRunning,
-          sprintHeld: isSprinting,
+          sprintHeld: false,
           aimHeld: isAiming,
           direction: animationDirection,
           moveAngle,
@@ -4550,7 +4539,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             duelMoveZ: duelAxes.sideways*duelBasis.right.z +
               duelAxes.forward*duelBasis.forward.z,
             anim: mounted ? companionCurrentAnimRef.current
-              : playerAnim?.getCurrent?.() || (isMoving ? (isSprinting ? 'sprint' : isRunning ? 'run' : 'walk') : 'idle'),
+              : playerAnim?.getCurrent?.() || (isMoving ? (isRunning ? 'run' : 'walk') : 'idle'),
             // a blink dodge is named for a few packets instead, so other players see it (RemotePlayersManager)
             ...(blinkDodge.isSignalling() ? { anim: BLINK_DODGE_ANIM } : null),
           },

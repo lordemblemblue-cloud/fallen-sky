@@ -9,7 +9,6 @@ import {DODGE_VARIANT_MOVES,dodgeMoveCandidates,pickDodgeMove} from './game3dDod
 import {SWIM,SWIM_STATES} from './playerSwimState.mjs';
 import { WEAPON_COMBO_STATES, WEAPON_IDLE_STATES, BOW_POSE_STATES, CHARGE_STATE_FOR_KIND, weaponIdleState, findComboBones } from '../weapons/weaponComboClips.js';
 import { createLocomotionUnderlay } from './locomotionUnderlay.js';
-import { strideSlide } from './fusedLocomotionSync';
 import { HOLD_CHARGE, chargeWindUpSpeed } from '../combat/HoldChargeRules.mjs';
 import {
   createAirWalkState,deployAirWalkGlide,beginAirWalkBoost,
@@ -69,8 +68,6 @@ export const TURN_STEP = Object.freeze({ startRadPerSecond: 0.9, startRadians: 0
 export const BOW_TURN_STATES = Object.freeze({ left: 'bowTurnLeft', right: 'bowTurnRight' });
 // Gaits whose stride carries on into the next one (it starts at the old one's phase).
 const STRIDE_STATE = /^(?:run|walk|aimWalk|sprint|bowRun|bowWalk)/;
-// The bow's walk and run swap only when the other fits the ground speed this much better (m/s of foot slide).
-export const STRIDE_HYSTERESIS = 0.3;
 export const MONTAGE_BLEND = Object.freeze({
   inSeconds: 0.1, // locomotion -> a swing or shot (between hits of a chain: 0.06)
   outSeconds: 0.2, // a swing or shot -> locomotion
@@ -559,30 +556,21 @@ export function createLunaDashboardPlayerController({
     return stance && hasAction(stance) ? stance : STATES.IDLE;
   };
   // The walk / run / sprint for this movement (also what the legs keep under a montage).
-  // The bow's stride: its walk or its run, whichever covers the ground speed with less foot slide inside the cadence
-  // fusedLocomotionSync allows. The game's walk (4 m/s) is a jog, which the pack's run fits; the pack's walk fits only
-  // below about 1.7 m/s. Until a ground speed arrives (setGroundSpeed), the run.
+  // Owner 2026-11-28: ordinary movement must not play the former Ctrl sprint take.
+  // Choose the bow gait from run intent, not the ground speed. Cadence sync still applies.
   let groundSpeed = 0;
-  let bodyScale = 0;
-  let bowStride = 'Run';
-  const slideOf = (state) => strideSlide(actions[state]?.getClip()?.userData?.speed, bodyScale, groundSpeed);
-  const bowGaitFor = (suffix) => {
-    const walk = `bowWalk${suffix}`, run = `bowRun${suffix}`;
-    if (!hasAction(walk) || !hasAction(run)) return hasAction(run) ? run : hasAction(walk) ? walk : null;
-    const walkSlide = slideOf(walk), runSlide = slideOf(run);
-    if (walkSlide === null || runSlide === null) bowStride = 'Run';
-    else if (bowStride === 'Run' && walkSlide + STRIDE_HYSTERESIS < runSlide) bowStride = 'Walk';
-    else if (bowStride === 'Walk' && runSlide + STRIDE_HYSTERESIS < walkSlide) bowStride = 'Run';
-    return bowStride === 'Walk' ? walk : run;
+  const bowGaitFor = (suffix, running) => {
+    const state = `bow${running ? 'Run' : 'Walk'}${suffix}`;
+    return hasAction(state) ? state : null;
   };
   // Locomotion clips from the longbow pack hold the bow in their own arms: the code-made run carry stays off them.
   const carriesBowItself = (state) => /longbow/i.test(actions[state]?.getClip()?.userData?.sourcePack || '');
   const gaitState = ({ running, sprinting, direction }) => {
     if (sprinting && hasAction(STATES.SPRINT)) return STATES.SPRINT;
     const suffix = { backward: 'Back', left: 'Left', right: 'Right' }[direction] || '';
-    // a bow in hand: the pack's own bow walk or run (they carry the bow), the one whose stride fits the ground speed
+    // A bow in hand: walk by default, run only on explicit run intent.
     if (equipment.equipped && equipment.family === 'bow') {
-      const bowGait = bowGaitFor(suffix);
+      const bowGait = bowGaitFor(suffix, running);
       if (bowGait) return bowGait;
     }
     const directional = `${running ? 'run' : 'walk'}${suffix}`;
@@ -1573,9 +1561,8 @@ export function createLunaDashboardPlayerController({
     // the walk / run / sprint the legs follow while moving (under a montage too); null standing still
     getGait: () => (lastMovement.moving && !isMounted ? gait : null),
     // the speed the body moves over the ground (m/s) and its world scale, from fusedLocomotionSync each moving frame
-    setGroundSpeed: (speed, scale) => {
+    setGroundSpeed: (speed) => {
       groundSpeed = Number(speed) > 0 ? Number(speed) : 0;
-      if (Number(scale) > 0) bodyScale = Number(scale);
     },
     getLean: () => lean,
     // the gait blended in for a diagonal and its share

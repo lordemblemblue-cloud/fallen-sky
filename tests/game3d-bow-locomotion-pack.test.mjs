@@ -197,18 +197,18 @@ async function liveController(rigId, bodyName) {
 }
 
 for (const [rigId, bodyName] of BODIES) {
-  test(`${bodyName}: holding the bow, the controller plays the pack's idle, the stride that fits, the four directions and the run stop`, async () => {
+  test(`${bodyName}: holding the bow, the controller plays the pack's idle, the input-selected gait, the four directions and the run stop`, async () => {
     const { ctl, step, move } = await liveController(rigId, bodyName);
     ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
     step(0.5);
     assert.equal(ctl.getCurrent(), 'bowIdle', 'standing with the bow: the pack idle');
     move({ moving: true, running: false }, WALK); step(0.6);
-    assert.equal(ctl.getCurrent(), 'bowRun', `the game's ${WALK} m/s walk is a jog: the pack's run`);
-    assert.equal(ctl.getMontageState().bowCarry, 0, 'the pack run carries the bow itself: no code-made carry');
+    assert.equal(ctl.getCurrent(), 'bowWalk', 'normal movement never uses the former sprint take');
+    assert.equal(ctl.getMontageState().bowCarry, 0, 'the pack walk carries the bow itself: no code-made carry');
     move({ moving: true, running: false }, 1.1); step(0.4);
     assert.equal(ctl.getCurrent(), 'bowWalk', 'slow movement: the pack walk');
     move({ moving: true, running: false }, WALK); step(0.4);
-    for (const [direction, state] of [['left', 'bowRunLeft'], ['backward', 'bowRunBack'], ['right', 'bowRunRight'], ['forward', 'bowRun']]) {
+    for (const [direction, state] of [['left', 'bowWalkLeft'], ['backward', 'bowWalkBack'], ['right', 'bowWalkRight'], ['forward', 'bowWalk']]) {
       move({ moving: true, running: false, direction }, WALK); step(0.3);
       assert.equal(ctl.getCurrent(), state, `${direction} -> ${state}`);
     }
@@ -230,7 +230,7 @@ for (const [rigId, bodyName] of BODIES) {
     ctl.setAiming(false); step(1);
     move({ moving: true, running: true }, RUN); step(0.5); move({ moving: false, running: true }); step(0.1);
     move({ moving: true, running: false }, WALK); step(0.05);
-    assert.equal(ctl.getCurrent(), 'bowRun', 'moving again goes at once');
+    assert.equal(ctl.getCurrent(), 'bowWalk', 'moving again goes at once');
   });
 
   test(`${bodyName}: moving, the body leans into a turn (toward its inside) and stands up again after; not standing still`, async () => {
@@ -390,7 +390,7 @@ for (const [rigId, bodyName] of BODIES) {
     };
     const deg = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))) * 180 / Math.PI;
     // locked on, W+A: the world sends the left strafe and the travel 45 deg to the left of the facing
-    move({ moving: true, running: false, direction: 'left', moveAngle: Math.PI / 4 }, WALK); step(0.6);
+    move({ moving: true, running: true, direction: 'left', moveAngle: Math.PI / 4 }, RUN); step(0.6);
     assert.equal(ctl.getCurrent(), 'bowRunLeft');
     let diagonal = ctl.getDiagonal();
     assert.equal(diagonal.state, 'bowRun', 'the forward run blended in');
@@ -399,13 +399,13 @@ for (const [rigId, bodyName] of BODIES) {
     const phase = left.time / left.getClip().duration;
     assert.ok(deg(thigh.quaternion, halfway(phase)) < 1.5, `the thigh halfway between the two at phase ${phase.toFixed(2)} (${deg(thigh.quaternion, halfway(phase)).toFixed(2)} deg)`);
     // the keys alone said left but the travel is straight ahead (A and D cancel): the forward run takes the whole body
-    move({ moving: true, running: false, direction: 'left', moveAngle: 0 }, WALK); step(0.3);
+    move({ moving: true, running: true, direction: 'left', moveAngle: 0 }, RUN); step(0.3);
     assert.equal(ctl.getDiagonal().weight, 1);
     // free movement (no angle sent): no blend
-    move({ moving: true, running: false, direction: 'forward' }, WALK); step(0.3);
+    move({ moving: true, running: true, direction: 'forward' }, RUN); step(0.3);
     assert.equal(ctl.getDiagonal().weight, 0);
     // the bow drawn and held, W+A: the legs under the hold blend the same way, the upper body stays the hold's
-    move({ moving: true, running: false, direction: 'left', moveAngle: Math.PI / 4 }, WALK);
+    move({ moving: true, running: true, direction: 'left', moveAngle: Math.PI / 4 }, RUN);
     ctl.setAiming(true); step(1.6);
     assert.equal(ctl.getCurrent(), 'bowHold');
     diagonal = ctl.getDiagonal();

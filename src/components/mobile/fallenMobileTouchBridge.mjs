@@ -1,7 +1,7 @@
 // Touch controls enter the SAME keyboard/mouse/gameplay pipeline as desktop.
 // No direct HP, skill, cooldown, position or server state mutation occurs here.
 const KEY = Object.freeze({
-  jump:['Space',' '], roll:['KeyR','r'], sprint:['ControlLeft','Control'],
+  jump:['Space',' '], roll:['KeyR','r'], sprint:['ShiftLeft','Shift'],
   interact:['KeyE','e'], mount:['KeyF','f'], crouch:['KeyQ','q'],
   ability1:['Digit1','1'], ability2:['Digit2','2'], ability3:['Digit3','3'],
   ability4:['Digit4','4'], skill5:['Digit5','5'], skill6:['Digit6','6'],
