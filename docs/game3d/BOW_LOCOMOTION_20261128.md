@@ -40,6 +40,16 @@ in main) are unchanged and keep their timing.
   - It is shared by the hips and spine, and the head turns most of the way back toward level.
   - It does not lean when turning on the spot, swimming or gliding.
   - Live, a W+A turn at the walk speed peaks at about 6°.
+- **Turning on the spot.** With a bow in hand the game turns the body to face the camera, aiming or not
+  (`otsAim.mjs`), so turning the camera while standing turns the body where it stands.
+  - The legs now step through the pack's `standing turn 90 left/right`. The hips' own turn is taken out of those
+    takes (`stripTurnYaw`), because the game turns the body. They play at the rate the body turns, between 0.6 and
+    2.2 times the take's own pace (about 71°/s left, 81°/s right).
+  - A step starts when the body turns faster than 0.9 rad/s, or has turned 0.6 rad (34°) without one. The legs settle
+    back into the stance 0.15 s after the body is still, blending over 0.22 s.
+  - Only the legs follow it (`blendPose`, legs only), so the upper body keeps the idle or the drawn and held bow.
+  - It does not step while moving (the gait and the lean carry the turn), and only with a bow (the other weapons come
+    later in the owner's order).
 - **Aim walks.** The pack's four `standing aim walk` clips fill the controller's existing `aimWalk*` slots.
   - Those slots are the fallback the controller uses when a bow's own draw clips are missing.
   - Under the draw and hold, the legs follow the bow walk or run above (`locomotionUnderlay.js`), as they already did
@@ -90,6 +100,7 @@ Every clip comes from the owner's download `C:\Users\marcu\Downloads\Pro Longbow
 | `Bow_Run`, `_Back`, `_Left`, `_Right` | `bowRun`, `bowRunBack`, `bowRunLeft`, `bowRunRight` | `standing run forward/back/left/right.fbx` |
 | `Bow_Run_Stop` | `bowRunStop` | `standing run forward stop.fbx` |
 | `Aim_Walk_Forward`, `_Back`, `_Left`, `_Right` | `aimWalkForward`, `aimWalkBackward`, `aimWalkLeft`, `aimWalkRight` | `standing aim walk forward/back/left/right.fbx` |
+| `Bow_Turn_Left`, `Bow_Turn_Right` | `bowTurnLeft`, `bowTurnRight` (legs only, while turning on the spot) | `standing turn 90 left/right.fbx` (the hips' turn taken out; `turnDegrees` +89.5 / −90.6 on Adam, +89.9 / −89.8 on Eve) |
 | `Sprint` (rebuilt) | `sprint` | `standing run forward.fbx` (as before) |
 
 - **Sprint.** It is rebuilt from the same take, so it shares the run's phase. Its loop now starts on the left
@@ -117,7 +128,7 @@ bow, fused male and female). `build-weapons.mjs` carries them into the manifest 
 
 Node v26.13.0, run in this worktree.
 
-- **The new test.** `node --test tests/game3d-bow-locomotion-pack.test.mjs` passes 14 of 14 and checks:
+- **The new test.** `node --test tests/game3d-bow-locomotion-pack.test.mjs` passes 18 of 18 and checks:
   - the slots and the cadence sync;
   - on both bodies: every clip binds, stays in place, loops, records its source, and starts its gait on the left
     touchdown;
@@ -129,6 +140,13 @@ Node v26.13.0, run in this worktree.
   - W+A on both bodies: the left strafe with the forward run blended in at 0.5, the thigh within 1.5° of halfway between
     the two clips at the same phase, on screen and under the held draw (where the bow arm stays the hold's own);
     cancelling keys hand over to the forward run; free movement blends nothing;
+  - the turn clips on both bodies: the hips keep facing ahead (under 3° off at every sample) while the feet turn
+    round under the body by more than 25°, and end back under it;
+  - the real controller turning on the spot on both bodies: a 2 rad/s turn steps the matching side, with the thigh
+    the turn clip's own; the legs settle when still; a slow 0.5 rad/s turn waits until it has turned 0.6 rad; no step
+    while moving or with empty hands; under the held draw the legs step and the bow arm stays the hold's own;
+  - the bow in the pack grip also stays clear over the turning legs (both turns through the whole step, over the
+    idle at four times);
   - the fantasy bow in the pack grip, against the convex shapes of the head, torso, thighs and shins, at every 1/15 s
     of all eleven pack clips:
     - Adam: closest the head, 0.8 cm clear (`Bow_Run_Left`); the left thigh 1.9 cm clear.
@@ -164,6 +182,13 @@ guest Eve and Adam with the Fantasy Bow equipped.
   - A alone blends nothing.
   - Free W+A, with no draw, plays `bowRun` with nothing blended.
   - Frames from the front-left and the side show a steady full draw over legs that step in a diagonal run.
+- **Turning on the spot**, panning the camera with mouse-look on both bodies:
+  - Eve, about 90° left in 0.9 s (1.6–1.8 rad/s): `bowTurnLeft` at full weight within 0.15 s, stepping one whole
+    turn, then settling. The right pan matches.
+  - A slow 0.3 rad/s pan steps once the body has turned 34°.
+  - Adam: the same, and under the held draw (`bowHold` over `bowTurnLeft`). Walking while panning, nothing steps.
+  - Frames from a camera fixed in the world show the body turning in front of it while the legs step, standing and
+    with the bow drawn.
 - **The lean.** In a W+A turn the lean peaks at −3.5° on Eve with the first setting. After tuning it peaks at −5.7°
   on Adam, toward the inside of the turn.
 - **The game's own bow meshes.** With the game frozen, each pack clip was posed on the player's own mixer and the bow
@@ -176,7 +201,9 @@ guest Eve and Adam with the Fantasy Bow equipped.
 
 ## Limits
 
-- **Turning on the spot.** It does not step yet. The pack's `standing turn 90 left/right` are not used.
+- **Turning on the spot.** A very fast flick (the body turns at up to 14/s toward the camera) outruns the step: it
+  plays at most 2.2 times the take's pace, and the feet slide for the rest. When the body stops mid-step, the legs blend
+  back into the stance over 0.22 s.
 - **9 and 12 m/s glide.** They glide as described above.
 - **Grips are for the fantasy bow only.** Other bows keep their carry grip over these clips, and their clearance is
   not measured.

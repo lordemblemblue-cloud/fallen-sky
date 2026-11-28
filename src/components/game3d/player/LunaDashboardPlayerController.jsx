@@ -59,6 +59,14 @@ const directionSuffix = (angle) => {
   const a = Math.atan2(Math.sin(angle), Math.cos(angle));
   return Math.abs(a) < Math.PI / 4 ? '' : Math.abs(a) > 3 * Math.PI / 4 ? 'Back' : a > 0 ? 'Left' : 'Right';
 };
+// Turning on the spot (owner 2026-11-28): with a bow in hand the body turns to face the camera, so turning the camera
+// while standing turns the body where it stands. The legs then step through the pack's own turn (its hips' turn taken
+// out: the game turns the body), at the rate the body turns (clamped to minRate..maxRate of the take's own pace). A step
+// starts when the body turns faster than startRadPerSecond, or has turned startRadians without a step; the legs settle
+// back into the stance once the body has been nearly still (stopRadPerSecond) for holdSeconds.
+export const TURN_STEP = Object.freeze({ startRadPerSecond: 0.9, startRadians: 0.6, stopRadPerSecond: 0.35,
+  holdSeconds: 0.15, minRate: 0.6, maxRate: 2.2, inSeconds: 0.1, outSeconds: 0.22, rateSeconds: 0.06 });
+export const BOW_TURN_STATES = Object.freeze({ left: 'bowTurnLeft', right: 'bowTurnRight' });
 // Gaits whose stride carries on into the next one (it starts at the old one's phase).
 const STRIDE_STATE = /^(?:run|walk|aimWalk|sprint|bowRun|bowWalk)/;
 // The bow's walk and run swap only when the other fits the ground speed this much better (m/s of foot slide).
@@ -1167,7 +1175,7 @@ export function createLunaDashboardPlayerController({
   // player moves with (standing still, the montage's own stance stays), and while running with the bow its arm
   // carries the bow low and out from the hip.
   const lateUpdate = (delta = 0) => {
-    if (!underlay || isMounted) return;
+    if (!underlay || isMounted) { leanYaw = null; return; }
     const dt = Math.max(0, Math.min(0.1, Number(delta) || 0));
     const moving = !!lastMovement.moving && !isDead && !externallyAirborne && !jumpPhase && !isAirWalkInFlight(airWalk);
     if (moving) gait = gaitState(lastMovement);
@@ -1188,7 +1196,42 @@ export function createLunaDashboardPlayerController({
     bowCarry = approach(bowCarry, carrying ? 1 : 0, dt / MONTAGE_BLEND.bowCarrySeconds);
     if (carry && bowCarry > 0) underlay.overlayArm(carry.getClip(), 'left', bowCarry, { animated: actions[currentState]?.getClip() || null });
     blendDiagonal(dt, moving, upper);
-    leanIntoTurn(dt, moving);
+    const yawRate = trackBodyYaw(dt);
+    turnOnTheSpot(dt, moving, yawRate);
+    leanIntoTurn(dt, moving, yawRate);
+  };
+
+  // Turning on the spot (TURN_STEP): the turn's legs laid over the stance (or under the draw / hold) by its weight.
+  let turnStep = { state: null, time: 0, weight: 0, still: 0 };
+  let turnRate = 0; // the body's turn, smoothed (rad/s, + = to its left)
+  let turnUnstepped = 0; // how far the body has turned since the last step
+  const turnOnTheSpot = (dt, moving, rate) => {
+    const standing = !moving && equipment.equipped && equipment.family === 'bow' && !isDead && !isSwimming && !isGliding
+      && !isFalling && !externallyAirborne && !jumpPhase && (!isBusy || UPPER_BODY_STATES.has(currentState));
+    turnRate += (rate - turnRate) * (1 - Math.exp(-dt / TURN_STEP.rateSeconds));
+    const speed = Math.abs(turnRate);
+    if (!standing) turnUnstepped = 0;
+    else {
+      if (turnStep.weight <= 0) turnUnstepped += rate * dt;
+      const side = speed >= TURN_STEP.startRadPerSecond ? Math.sign(turnRate)
+        : Math.abs(turnUnstepped) >= TURN_STEP.startRadians ? Math.sign(turnUnstepped) : 0;
+      const wanted = side > 0 ? BOW_TURN_STATES.left : side < 0 ? BOW_TURN_STATES.right : null;
+      if (wanted && hasAction(wanted)) {
+        if (wanted !== turnStep.state) turnStep = { ...turnStep, state: wanted, time: 0 };
+        turnStep.still = 0; turnUnstepped = 0;
+      } else if (turnStep.state) turnStep.still = speed < TURN_STEP.stopRadPerSecond ? turnStep.still + dt : 0;
+    }
+    const active = standing && !!turnStep.state && turnStep.still < TURN_STEP.holdSeconds;
+    const clip = turnStep.state ? actions[turnStep.state]?.getClip() : null;
+    if (active && clip) {
+      // stepping at the take's own pace for the speed the body turns; still while the body is
+      const pace = Math.abs(clip.userData?.turnDegrees || 90) * (Math.PI / 180) / Math.max(1e-3, clip.duration);
+      const along = Math.max(0, turnRate * (turnStep.state === BOW_TURN_STATES.left ? 1 : -1));
+      turnStep.time = (turnStep.time + dt * THREE.MathUtils.clamp(along / pace, TURN_STEP.minRate, TURN_STEP.maxRate)) % clip.duration;
+    }
+    turnStep.weight = approach(turnStep.weight, active ? 1 : 0, dt / (active ? TURN_STEP.inSeconds : TURN_STEP.outSeconds));
+    if (turnStep.weight <= 0 || !clip) { turnStep = { state: null, time: 0, weight: 0, still: 0 }; return; }
+    underlay.blendPose(clip, turnStep.time / clip.duration, turnStep.weight, { legsOnly: true });
   };
 
   // The diagonal (DIAGONAL_BLEND): the gait's neighbour round toward the travel, laid over by the share of the 90 deg
@@ -1233,14 +1276,20 @@ export function createLunaDashboardPlayerController({
     bone.quaternion.copy(leanPQ.invert().multiply(leanDQ.multiply(leanBQ)));
     bone.updateMatrixWorld(true);
   };
-  const leanIntoTurn = (dt, moving) => {
-    if (!leanRoot || !(dt > 0) || isMounted || isDead || isSwimming || isGliding) { lean = 0; leanYaw = null; return; }
+  // The body's own turn this frame (rad/s, + = to its left), from the character root's world yaw (leanQ keeps that
+  // rotation for the lean's axis).
+  const trackBodyYaw = (dt) => {
+    if (!leanRoot || !(dt > 0)) { leanYaw = null; return 0; }
     leanRoot.updateMatrixWorld(true);
     leanRoot.getWorldQuaternion(leanQ);
     const yaw = Math.atan2(2 * (leanQ.w * leanQ.y + leanQ.x * leanQ.z), 1 - 2 * (leanQ.y * leanQ.y + leanQ.x * leanQ.x));
     let rate = 0;
     if (leanYaw !== null) { const d = yaw - leanYaw; rate = Math.atan2(Math.sin(d), Math.cos(d)) / dt; }
     leanYaw = yaw;
+    return rate;
+  };
+  const leanIntoTurn = (dt, moving, rate) => {
+    if (!leanRoot || !(dt > 0) || isMounted || isDead || isSwimming || isGliding) { lean = 0; return; }
     const target = THREE.MathUtils.clamp(-rate * (moving ? groundSpeed : 0) * TURN_LEAN.perTurnSpeed,
       -TURN_LEAN.maxRadians, TURN_LEAN.maxRadians);
     lean += (target - lean) * (1 - Math.exp(-dt / TURN_LEAN.easeSeconds));
@@ -1474,6 +1523,8 @@ export function createLunaDashboardPlayerController({
     getLean: () => lean,
     // the gait blended in for a diagonal and its share
     getDiagonal: () => ({ ...diagonal }),
+    // the step the legs take turning on the spot: its turn clip, time, weight, and the body's turn rate (rad/s)
+    getTurnStep: () => ({ ...turnStep, rate: turnRate }),
     getMontageState: () => ({ legs: legsBlend, gait, phase: underlay?.getPhase() ?? null, weight: underlay?.getWeight() ?? 0,
       bowCarry, bowDrawn, bowLowering: bowLowerAt !== null }),
     setWeaponComboClips,

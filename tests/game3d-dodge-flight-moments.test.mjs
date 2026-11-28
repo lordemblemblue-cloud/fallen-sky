@@ -157,7 +157,8 @@ for (const [rigId, bodyName] of [['fused-male-v1', 'Male'], ['fused-female-v1', 
     // ... and the jump set and fall (tests/game3d-locomotion-jump-pack.test.mjs)
     // ... and the bow's own locomotion from the longbow pack (tests/game3d-bow-locomotion-pack.test.mjs)
     const BOW = ['Aim_Walk_Back', 'Aim_Walk_Forward', 'Aim_Walk_Left', 'Aim_Walk_Right', 'Bow_Idle', 'Bow_Run', 'Bow_Run_Back',
-      'Bow_Run_Left', 'Bow_Run_Right', 'Bow_Run_Stop', 'Bow_Walk', 'Bow_Walk_Back', 'Bow_Walk_Left', 'Bow_Walk_Right'];
+      'Bow_Run_Left', 'Bow_Run_Right', 'Bow_Run_Stop', 'Bow_Turn_Left', 'Bow_Turn_Right', 'Bow_Walk', 'Bow_Walk_Back',
+      'Bow_Walk_Left', 'Bow_Walk_Right'];
     assert.deepEqual(names.sort(), [...BOW, 'Back_Roll', 'Dodge_Forward', 'Fall_Loop', 'Glide_Hang', 'Jump_Land', 'Jump_Loop', 'Jump_Start', 'Sprint', 'Swim_Forward', 'Swim_Idle'].sort());
     const pack = {};
     for (const name of names) {

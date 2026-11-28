@@ -32,6 +32,8 @@ export const MOBILITY_PACK_SLOTS = Object.freeze({
   Bow_Run_Stop: 'bowRunStop',
   Aim_Walk_Forward: 'aimWalkForward', Aim_Walk_Back: 'aimWalkBackward', Aim_Walk_Left: 'aimWalkLeft',
   Aim_Walk_Right: 'aimWalkRight',
+  // turning on the spot: the pack's turns with the hips' own turn taken out (the legs step while the game turns the body)
+  Bow_Turn_Left: 'bowTurnLeft', Bow_Turn_Right: 'bowTurnRight',
 });
 
 const norm = (value = '') => value.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();

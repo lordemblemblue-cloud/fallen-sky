@@ -20,6 +20,8 @@ import { createPlayerMovementFallbackClips } from '../src/components/game3d/play
 import { LOCOMOTION_STATES, strideSlide } from '../src/components/game3d/player/fusedLocomotionSync.js';
 import { AXE_PLAYER_TRAVERSAL_CONFIG } from '../src/components/game3d/axe/player/AXEPlayerTraversalConfig.js';
 import { createWeaponComboBinder } from '../src/components/game3d/weapons/weaponComboBinder.js';
+import { createLocomotionUnderlay } from '../src/components/game3d/player/locomotionUnderlay.js';
+import { findComboBones } from '../src/components/game3d/weapons/weaponComboClips.js';
 
 globalThis.self ??= globalThis;
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -35,6 +37,7 @@ const SLOTS = {
   Aim_Walk_Forward: 'aimWalkForward', Aim_Walk_Back: 'aimWalkBackward', Aim_Walk_Left: 'aimWalkLeft', Aim_Walk_Right: 'aimWalkRight',
 };
 const GAITS = Object.keys(SLOTS).filter((name) => !/Idle|Stop/.test(name));
+const TURNS = { Bow_Turn_Left: 'bowTurnLeft', Bow_Turn_Right: 'bowTurnRight' };
 const AXIS_OF = (name) => (/Back$/.test(name) ? 'back' : /Left$/.test(name) ? 'left' : /Right$/.test(name) ? 'right' : 'forward');
 const BODIES = [['fused-male-v1', 'Male'], ['fused-female-v1', 'Female']];
 
@@ -62,7 +65,7 @@ async function packClips(rigId) {
   if (packCache[rigId]) return packCache[rigId];
   const entries = mobilityClipPackEntries(manifest, rigId);
   const out = {};
-  for (const [name, slot] of Object.entries({ ...SLOTS, Sprint: 'sprint' })) {
+  for (const [name, slot] of Object.entries({ ...SLOTS, ...TURNS, Sprint: 'sprint' })) {
     const entry = entries.find((e) => e.name === name);
     assert.ok(entry, `${name} listed for ${rigId}`);
     const gltf = await parse(`public/${entry.url.replace(/^\//, '')}`);
@@ -79,7 +82,7 @@ const slotted = (clips) => Object.fromEntries(Object.values(clips).map(({ clip, 
 }));
 
 test('the controller plays the pack clips on their own bow states, and the cadence sync covers them', () => {
-  for (const [name, slot] of Object.entries(SLOTS)) assert.match(library, new RegExp(`${name}: '${slot}'`), `${name} -> ${slot}`);
+  for (const [name, slot] of Object.entries({ ...SLOTS, ...TURNS })) assert.match(library, new RegExp(`${name}: '${slot}'`), `${name} -> ${slot}`);
   assert.match(controllerSource, /BOW_LOCOMOTION_STATES = Object\.freeze\(\['bowIdle', 'bowWalk', 'bowWalkBack', 'bowWalkLeft', 'bowWalkRight',\s*'bowRun', 'bowRunBack', 'bowRunLeft', 'bowRunRight'\]\)/);
   assert.match(controllerSource, /\.\.\.WEAPON_IDLE_STATES, BOW_HOLD, \.\.\.BOW_LOCOMOTION_STATES,/, 'the bow gaits and idle loop');
   assert.match(controllerSource, /STRIDE_STATE = \/\^\(\?:run\|walk\|aimWalk\|sprint\|bowRun\|bowWalk\)\//, 'a new gait carries on the stride');
@@ -104,6 +107,7 @@ for (const [rigId, bodyName] of BODIES) {
         assert.ok(Math.hypot(v[i * 3] - v[0], v[i * 3 + 2] - v[2]) < 1e-6, `${name}: no horizontal hips travel`);
       }
       if (name === 'Bow_Run_Stop') { assert.equal(x.loop, false); continue; }
+      if (TURNS[name]) continue; // the turns: their own test below
       assert.equal(x.loop, true, `${name} loops`);
       for (const track of clip.tracks.filter((t) => t.name.endsWith('.quaternion'))) {
         const n = track.values.length;
@@ -341,6 +345,28 @@ for (const [rigId, bodyName] of BODIES) {
       }
       action.stop(); mixer.uncacheAction(clip);
     }
+    // turning on the spot: the turn's legs over the idle (as the controller lays them), through each whole turn
+    const turnLegs = createLocomotionUnderlay(model, findComboBones(model));
+    const idle = mixer.clipAction(clips.Bow_Idle.clip); idle.play();
+    for (const name of Object.keys(TURNS)) {
+      for (const t of [0, 1.2, 2.4, 3.6]) {
+        for (let k = 1; k < 12; k++) {
+          idle.time = t; mixer.update(0);
+          turnLegs.blendPose(clips[name].clip, k / 12, 1, { legsOnly: true });
+          model.updateMatrixWorld(true);
+          const hulls = Object.entries(groups).map(([part, g]) => [part, new ConvexHull().setFromPoints(g.map(([mesh, i]) => mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld)))]);
+          const palm = hand.getWorldPosition(new THREE.Vector3());
+          for (const lp of local) {
+            w.copy(lp).applyMatrix4(root.matrixWorld);
+            if (w.distanceTo(palm) < 0.09) continue;
+            for (const [part, hull] of hulls) {
+              const depth = -Math.max(...hull.faces.map((f) => f.distanceToPoint(w)));
+              if (!worst[part] || depth > worst[part].depth) worst[part] = { depth, at: `${name} ${(k / 12).toFixed(2)} over the idle at ${t} s` };
+            }
+          }
+        }
+      }
+    }
     hand.remove(root);
     const summary = Object.entries(worst).map(([part, x]) => `${part} ${(x.depth * 100).toFixed(1)} cm (${x.at})`).join('; ');
     console.log(`${bodyName}, the bow against the body (negative = clear): ${summary}`);
@@ -390,5 +416,87 @@ for (const [rigId, bodyName] of BODIES) {
     const hold = ctl.actions.bowHold;
     const arm = model.getObjectByName('mixamorigLeftArm');
     assert.ok(deg(arm.quaternion, sampleQuat(hold.getClip(), arm.name, hold.time)) < 0.5, 'the bow arm stays the hold\'s own');
+  });
+}
+
+// ---- turning on the spot ----
+// With a bow in hand the body faces the camera, so turning the camera while standing turns the body where it stands.
+// The pack's turns, their hips' own turn taken out (the game turns the body), step the legs round under it.
+const yawOfOn = (v, up) => { v.sub(up.clone().multiplyScalar(v.dot(up))); return Math.atan2(v.x, v.z); };
+for (const [rigId, bodyName] of BODIES) {
+  test(`${bodyName}: the turn clips keep the body facing ahead (the game turns it) while the feet step round under it`, async () => {
+    const model = await loadBody(bodyName, rigId);
+    const clips = await packClips(rigId);
+    const bone = (n) => model.getObjectByName(`mixamorig${n}`);
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const [name, sign] of [['Bow_Turn_Left', 1], ['Bow_Turn_Right', -1]]) {
+      const { clip } = clips[name];
+      const x = clip.userData;
+      assert.ok(clipBindsToActor(clip, model), `${name} binds`);
+      assert.equal(x.inPlace, true); assert.equal(x.loop, false); assert.equal(x.hipsTurnRemoved, true);
+      assert.match(x.sourcePack, /Longbow/); assert.match(x.sourceFile, /^standing turn 90 (left|right)\.fbx$/); assert.match(x.licence, /Mixamo/);
+      assert.ok(Math.abs(x.turnDegrees - sign * 90) < 5, `${name}: the take turns ${x.turnDegrees} deg`);
+      const mixer = new THREE.AnimationMixer(model);
+      const action = mixer.clipAction(clip); action.play();
+      const at = (t) => { action.time = t; mixer.update(0); model.updateMatrixWorld(true);
+        const p = (n) => bone(n).getWorldPosition(new THREE.Vector3());
+        return { pelvis: yawOfOn(p('LeftUpLeg').sub(p('RightUpLeg')), up), left: yawOfOn(p('LeftToeBase').sub(p('LeftFoot')), up), right: yawOfOn(p('RightToeBase').sub(p('RightFoot')), up) }; };
+      const first = at(0);
+      const diff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) * 180 / Math.PI;
+      let pelvisMost = 0, feetMost = 0;
+      for (let i = 0; i <= 30; i++) {
+        const now = at((i / 30) * clip.duration);
+        pelvisMost = Math.max(pelvisMost, diff(now.pelvis, first.pelvis));
+        feetMost = Math.max(feetMost, diff(now.left, first.left), diff(now.right, first.right));
+      }
+      const last = at(clip.duration - 1e-4);
+      assert.ok(pelvisMost < 3, `${name}: the hips keep facing ahead (at most ${pelvisMost.toFixed(1)} deg off)`);
+      assert.ok(feetMost > 25, `${name}: the feet turn round under the body (up to ${feetMost.toFixed(0)} deg)`);
+      assert.ok(diff(last.left, first.left) < 25 && diff(last.right, first.right) < 25, `${name}: the feet end back under the body`);
+      mixer.stopAllAction(); mixer.uncacheRoot(model);
+    }
+  });
+
+  test(`${bodyName}: standing with the bow, turning steps the legs (left or right, at the turn's pace), settles when still, never while moving`, async () => {
+    const { ctl, model, step, move, turn } = await liveController(rigId, bodyName);
+    ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
+    step(0.5);
+    assert.equal(ctl.getCurrent(), 'bowIdle');
+    assert.equal(ctl.getTurnStep().state, null, 'standing still: no step');
+    const thigh = model.getObjectByName('mixamorigLeftUpLeg');
+    const deg = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))) * 180 / Math.PI;
+    turn(2); step(0.6); // the camera swings left: the body turns at 2 rad/s
+    let s = ctl.getTurnStep();
+    assert.equal(s.state, 'bowTurnLeft'); assert.equal(s.weight, 1);
+    assert.ok(s.time > 0.3, `the step plays on (${s.time.toFixed(2)} s into the turn)`);
+    const legs = sampleQuat(ctl.actions.bowTurnLeft.getClip(), thigh.name, s.time);
+    assert.ok(deg(thigh.quaternion, legs) < 0.5, `the thigh is the turn's own (${deg(thigh.quaternion, legs).toFixed(2)} deg)`);
+    assert.equal(ctl.getCurrent(), 'bowIdle', 'the upper body keeps the idle');
+    turn(0); step(0.6);
+    s = ctl.getTurnStep();
+    assert.equal(s.state, null, 'still again: the legs settle back into the stance'); assert.equal(s.weight, 0);
+    turn(-2); step(0.4);
+    assert.equal(ctl.getTurnStep().state, 'bowTurnRight');
+    turn(0); step(0.6);
+    turn(0.5); step(0.8); // a slow pan: no step yet...
+    assert.equal(ctl.getTurnStep().state, null, 'a slow turn waits');
+    step(0.8); // ...until the body has turned 0.6 rad without one
+    assert.equal(ctl.getTurnStep().state, 'bowTurnLeft', 'then it steps');
+    turn(0); step(0.6);
+    move({ moving: true, running: false }, WALK); turn(2); step(0.5);
+    assert.equal(ctl.getTurnStep().state, null, 'moving: the gait carries the turn, no step');
+    move({ moving: false, running: false }); turn(0); step(0.8);
+    // the bow drawn and held, standing, turning: the step under the hold, the bow arm the hold's own
+    ctl.setAiming(true); step(1.6);
+    assert.equal(ctl.getCurrent(), 'bowHold');
+    turn(2); step(0.5);
+    assert.equal(ctl.getTurnStep().state, 'bowTurnLeft', 'under the held draw too');
+    const arm = model.getObjectByName('mixamorigLeftArm'), hold = ctl.actions.bowHold;
+    assert.ok(deg(arm.quaternion, sampleQuat(hold.getClip(), arm.name, hold.time)) < 0.5, 'the bow arm stays the hold\'s own');
+    ctl.setAiming(false); turn(0); step(1.5);
+    // empty hands: no turn step (bow only, for now)
+    ctl.setEquipmentContext({ weaponType: 'unarmed', equipped: false });
+    step(0.5); turn(2); step(0.5);
+    assert.equal(ctl.getTurnStep().state, null, 'unarmed: no step');
   });
 }

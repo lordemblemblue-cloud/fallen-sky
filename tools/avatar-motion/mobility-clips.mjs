@@ -62,6 +62,9 @@ export const LONGBOW_CLIPS = Object.freeze([
   { name: 'Bow_Idle', file: 'standing idle 01.fbx', kind: 'idle' },
   ...BOW_GAITS,
   { name: 'Bow_Run_Stop', file: 'standing run forward stop.fbx', kind: 'stop' },
+  // turning on the spot: the hips' own turn is taken out (stripTurnYaw), the game turns the body
+  { name: 'Bow_Turn_Left', file: 'standing turn 90 left.fbx', kind: 'turn' },
+  { name: 'Bow_Turn_Right', file: 'standing turn 90 right.fbx', kind: 'turn' },
   ...AIM_WALKS,
 ]);
 
@@ -329,6 +332,36 @@ export function alignCycleToLeftContact(rig, solved) {
   return { shiftFrames: best, contactFrames: bestLength };
 }
 
+/** Take the hips' own turn out of a turn-on-the-spot take (the game turns the body itself): each frame the hips turn
+ *  back about the up axis by how far the pelvis (the line between the thigh joints) has turned since frame 0, so the
+ *  body keeps facing ahead and the feet step round under it. Returns the take's own turn (degrees, + = to the left)
+ *  and the largest turn left after (residualDegrees). */
+export function stripTurnYaw(rig, solved) {
+  const basis = restBasis(rig);
+  const n = solved.times.length;
+  const hips = solved.bones.find((b) => b.node === rig.hipsIndex);
+  if (!hips) throw new Error('the take does not turn the hips');
+  const lUp = rig.bone('LeftUpLeg'), rUp = rig.bone('RightUpLeg');
+  const parentRot = new THREE.Quaternion();
+  rig.world[rig.parent[rig.hipsIndex]].clone().decompose(new THREE.Vector3(), parentRot, new THREE.Vector3());
+  const upLocal = basis.up.clone().applyQuaternion(parentRot.clone().invert()).normalize();
+  const pelvis = (f) => {
+    const w = solvedFrameWorld(rig, solved, f);
+    const v = positionOf(w, lUp).sub(positionOf(w, rUp));
+    return v.sub(basis.up.clone().multiplyScalar(v.dot(basis.up))).normalize();
+  };
+  const first = pelvis(0);
+  const yawAt = (f) => { const v = pelvis(f); return Math.atan2(first.clone().cross(v).dot(basis.up), first.dot(v)); };
+  const yaws = Array.from({ length: n }, (_, f) => yawAt(f));
+  const q = new THREE.Quaternion(), back = new THREE.Quaternion();
+  for (let f = 0; f < n; f++) {
+    back.setFromAxisAngle(upLocal, -yaws[f]);
+    q.fromArray(hips.rotations, f * 4).premultiply(back).normalize().toArray(hips.rotations, f * 4);
+  }
+  const residual = Math.max(...Array.from({ length: n }, (_, f) => Math.abs(yawAt(f))));
+  return { degrees: +(yaws[n - 1] * 180 / Math.PI).toFixed(2), residualDegrees: +(residual * 180 / Math.PI).toFixed(3) };
+}
+
 // --------------------------------------------------------------------------------------- authored flips/rolls
 
 // Keyed channels, degrees unless noted. Rotations are about the character's axes at rest: pitch channels about
@@ -535,6 +568,12 @@ export function buildPack({ packDir = DEFAULT_LONGBOW_DIR, body = 'both', only =
           const { speed, samples } = gaitSpeed(rig, solved, entry.axis || 'forward');
           Object.assign(extras, { loop: true, gait: entry.gait, axis: entry.axis || 'forward', speed: +speed.toFixed(4), cycleSeconds: cycle.seconds, plantedSamples: samples,
             phaseZero: 'left foot touchdown', cycleShiftFrames: aligned.shiftFrames, leftContactFrames: aligned.contactFrames });
+        }
+        if (entry.kind === 'turn') {
+          const turned = stripTurnYaw(rig, solved);
+          const seconds = solved.times[solved.times.length - 1];
+          Object.assign(extras, { loop: false, turnDegrees: turned.degrees, yawPerSecond: +(Math.abs(turned.degrees) / seconds).toFixed(2),
+            hipsTurnRemoved: true, residualDegrees: turned.residualDegrees });
         }
         if (entry.kind === 'idle') {
           cycle = trimToCycle(solved);
