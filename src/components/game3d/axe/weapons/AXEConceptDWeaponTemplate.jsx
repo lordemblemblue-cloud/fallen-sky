@@ -35,10 +35,10 @@ export default function AXEConceptDWeaponTemplate({
               data-role={role} data-active={active?'true':'false'}>
               <button type="button" className="jade-concept-d-weapon-circle"
                 onClick={event=>onDraw(role,event.shiftKey)} aria-pressed={active}
-                aria-label={item?`Equip ${item.name} in ${row.label}`:`Equip a weapon for ${row.label}`}
-                title={item?`${row.label}: ${item.name} · Shift-click to cycle owned weapons`:`${row.label}: click to equip an owned weapon`}>
-                <Icon className="jade-concept-d-weapon-icon" size={25}
-                  strokeWidth={1.65} aria-hidden="true"/>
+                aria-label={item?`Draw ${item.name} in ${row.label}`:`${row.label} weapon slot empty. Equip from inventory`}
+                title={item?`${row.label}: ${item.name} · Shift-click to cycle owned weapons`:`${row.label}: empty — equip from inventory`}>
+                {item && <Icon className="jade-concept-d-weapon-icon" size={25}
+                  strokeWidth={1.65} aria-hidden="true"/>}
                 {artwork && <img className="jade-concept-d-weapon-image"
                   key={artwork} src={artwork} alt="" loading="lazy"
                   onError={event=>{event.currentTarget.style.display='none';}}/>}

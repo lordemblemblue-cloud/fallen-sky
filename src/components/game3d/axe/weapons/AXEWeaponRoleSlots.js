@@ -54,7 +54,14 @@ function resolveEquippedWeaponRoles(){
     if(resolved[role])continue;
     const available=equipped.filter(item=>!used.has(item.instanceId));
     const selected=available.find(item=>item.instanceId===activeId && inferAXEWeaponRole(item)===role)
-      ||available.find(item=>inferAXEWeaponRole(item)===role)||available[0];
+      ||available.find(item=>inferAXEWeaponRole(item)===role);
+    if(selected){resolved[role]=selected;used.add(selected.instanceId);}
+  }
+  // Reserve natural sockets first; only then place extra equipped weapons.
+  // Otherwise an empty Defense socket can steal the equipped ranged bow.
+  for(const {role} of AXE_HUD_WEAPON_ROLES){
+    if(resolved[role])continue;
+    const selected=equipped.find(item=>!used.has(item.instanceId));
     if(selected){resolved[role]=selected;used.add(selected.instanceId);}
   }
   return resolved;

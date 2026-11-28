@@ -104,24 +104,10 @@ function WeaponStack({ playerLevel }) {
 
   const active=getActiveEquippedAXEWeapon();
   const performDraw=useCallback(role=>{
-    let item=getAXERoleWeapon(role);
+    const item=getAXERoleWeapon(role);
     if(!item){
-      // No side popup: quietly assign the first unused, genuinely owned
-      // weapon to an empty role. Never steal a weapon from another role.
-      const occupied=new Set(['offensive','ranged','defensive']
-        .filter(other=>other!==role).map(other=>getAXERoleWeapon(other)?.instanceId)
-        .filter(Boolean));
-      const owned=getOwnedWeaponsForAXERole(role).filter(weapon=>
-        !occupied.has(weapon.instanceId));
-      const candidate=owned.find(weapon=>inferAXEWeaponRole(weapon)===role)||owned[0];
-      if(candidate){
-        const assignment=assignAXEHUDWeaponRole(role,candidate.instanceId);
-        if(assignment.ok)item=getAXERoleWeapon(role);
-      }
-      if(!item){
-        setNotice('No unassigned owned weapon available for '+ROLE_TITLES[role]);
-        return false;
-      }
+      setNotice(ROLE_TITLES[role]+' slot empty. Equip a weapon from your inventory first.');
+      return false;
     }
     const result=drawAXEHUDWeaponRole(role,{level:playerLevel||1});
     if(result.ok){
@@ -146,6 +132,10 @@ function WeaponStack({ playerLevel }) {
   // Shift-click a weapon circle to cycle genuinely owned equipment IN that
   // role without opening a side panel or rendering extra mini-boxes.
   const cycleOwnedForRole=useCallback(role=>{
+    if(!getAXERoleWeapon(role)){
+      setNotice(ROLE_TITLES[role]+' slot empty. Equip a weapon from your inventory first.');
+      return false;
+    }
     const occupied=new Set(['offensive','ranged','defensive']
       .filter(other=>other!==role).map(other=>getAXERoleWeapon(other)?.instanceId)
       .filter(Boolean));

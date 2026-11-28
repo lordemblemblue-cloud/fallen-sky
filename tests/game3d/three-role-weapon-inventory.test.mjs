@@ -83,3 +83,69 @@ test('empty and invalid assignments cannot change inventory',()=>{
   assert.ok(roles.getOwnedWeaponsForAXERole('ranged').length>0);
   assert.equal(roles.getAXEHUDWeaponRoles().ranged,null);
 });
+
+test('starter Training Bow is owned but cannot be drawn from an empty ranged slot',()=>{
+  storage.setStorageUser('bow-default-fresh');
+  inv.resetAXEEquipmentInventoryToStarter();
+  const bow=inv.getAXEEquipmentItem('test_training_bow');
+  assert.ok(bow);
+  assert.equal(bow.equipped,false);
+  assert.equal(roles.getAXERoleWeapon('ranged'),null);
+  assert.equal(roles.drawAXEHUDWeaponRole('ranged',{level:1}).reason,'EMPTY_ROLE');
+  assert.equal(inv.getAXEEquipmentItem(bow.instanceId).equipped,false);
+  assert.ok(roles.assignAXEHUDWeaponRole('ranged',bow.instanceId,{level:1}).ok);
+  assert.equal(roles.getAXERoleWeapon('ranged').instanceId,bow.instanceId);
+  assert.ok(roles.drawAXEHUDWeaponRole('ranged',{level:1}).ok);
+  assert.ok(inv.unequipAXEInventoryItem(bow.instanceId).ok);
+  assert.equal(roles.getAXERoleWeapon('ranged'),null);
+  assert.equal(inv.getAXEEquipmentItem(bow.instanceId).equipped,false);
+});
+
+test('legacy default bow is returned once, without removing ownership or other gear',()=>{
+  const user='bow-default-legacy';
+  storage.setStorageUser(user);
+  inv.resetAXEEquipmentInventoryToStarter();
+  const bow=inv.getAXEEquipmentItem('test_training_bow');
+  const sword=inv.getActiveEquippedAXEWeapon();
+  assert.ok(roles.assignAXEHUDWeaponRole('ranged',bow.instanceId,{level:1}).ok);
+  assert.ok(roles.drawAXEHUDWeaponRole('ranged',{level:1}).ok);
+  const scoped=storage.characterScopedStorage('axe_equipment_inventory_v2');
+  const legacy=JSON.parse(scoped.get());
+  legacy.starterCatalogVersion=4;
+  scoped.set(JSON.stringify(legacy));
+  storage.setStorageUser('bow-default-other');
+  storage.setStorageUser(user);
+  assert.equal(inv.getAXEEquipmentItem(bow.instanceId).equipped,false);
+  assert.equal(roles.getAXERoleWeapon('ranged'),null);
+  assert.equal(inv.getActiveEquippedAXEWeapon().instanceId,sword.instanceId);
+  assert.equal(inv.getAllAXEEquipmentItems().length,legacy.items.length);
+  assert.equal(JSON.parse(scoped.get()).starterCatalogVersion,5);
+  assert.ok(roles.assignAXEHUDWeaponRole('ranged',bow.instanceId,{level:1}).ok);
+  storage.setStorageUser('bow-default-other');
+  storage.setStorageUser(user);
+  assert.equal(inv.getAXEEquipmentItem(bow.instanceId).equipped,true);
+  assert.equal(roles.getAXERoleWeapon('ranged').instanceId,bow.instanceId);
+});
+
+test('a manually equipped non-default bow retains its natural slot',()=>{
+  storage.setStorageUser('bow-default-custom');
+  inv.resetAXEEquipmentInventoryToStarter();
+  const bow=inv.addAXEEquipmentItem(item('Manual Bow','ranged'),{equipped:true}).item;
+  assert.ok(bow);
+  assert.equal(roles.getAXERoleWeapon('ranged').instanceId,bow.instanceId);
+  assert.equal(roles.getAXERoleWeapon('defensive'),null);
+});
+
+test('a consumed default bow is never re-granted by the V5 migration',()=>{
+  const user='bow-default-consumed';
+  storage.setStorageUser(user);
+  inv.resetAXEEquipmentInventoryToStarter();
+  assert.ok(inv.destroyAXEEquipmentItem('test_training_bow').ok);
+  const scoped=storage.characterScopedStorage('axe_equipment_inventory_v2');
+  const legacy=JSON.parse(scoped.get());
+  legacy.starterCatalogVersion=4;
+  scoped.set(JSON.stringify(legacy));
+  storage.setStorageUser('bow-default-other');
+  storage.setStorageUser(user);
+  assert.equal(inv.getAXEEquipmentItem('test_training_bow'),null);
+});
