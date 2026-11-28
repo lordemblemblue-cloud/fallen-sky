@@ -92,11 +92,16 @@ Agreed with the blink-dodge session (through the hub, 2026-11-28) for when manif
      the blink runs from there. That is the spec's "materialize at that manifestation's validated position and
      immediately perform the requested directional dodge".
    - The bow's provider is `() => bowCinematic.dodgeOrigin()`, which returns `null` while no manifestation is
-     active. The Phantom Blade daggers use the same registry.
-   - **Who builds it.** The registry is not built yet. The first of the bow and Phantom Blade sessions to be ready
-     tells the hub; the blink session then adds the registry and moves the afterimage to the provided origin in
-     one go, so only one session ever edits `startBlinkDodge`. If the blink session is not running then, that
-     session may add exactly this shape itself.
+     active.
+   - **Who builds it.** The registry is not built yet. When the bow's manifestations are ready, the bow session tells
+     the hub; the blink session then adds the registry and moves the afterimage to the provided origin in one go,
+     so only one session ever edits `startBlinkDodge`. If the blink session is not running then, the bow session may
+     add exactly this shape itself.
+   - **Or the Phantom Blade's way.** The Phantom Blade daggers (branch `claude/phantom-blade-20261128`) do not use
+     the registry. Their controller hook `setDodgeCancel(fn)` cancels the attack, resolves the phantom's validated
+     spot and places the hero there before any dodge; the blink needs one line for it in `requestBlink`. The bow
+     could use the same kind of hook instead. The choice is made, and told to the hub, once the bow's manifestations
+     exist.
    - **The bow is not ready.** It has no manifestations until the earlier spec arrives (MI-FS-BOW-01).
 2. **Validating a spot: the blink's own sweep, so displacements and dodges share one collision path.**
    - Call `planBlinkDestination({ from, dir, distance, stepTo: blinkStepTo, maxStepUp, maxStepDown })`, sweeping
