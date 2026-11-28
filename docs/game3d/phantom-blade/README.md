@@ -68,7 +68,7 @@ With daggers in hand, outside a duel and on foot:
   - The press in the basic strike block, the passage branch, the held press.
   - The cue, the per-frame update after the walk, the body kept unseen while travelling.
   - Death and teardown.
-- `tests/game3d-phantom-blade.test.mjs`: 30 tests, each naming the spec section it checks.
+- `tests/game3d-phantom-blade.test.mjs`: 32 tests, each naming the spec section it checks.
 - **A fix it needed in the melee check.** The PvE strike pick read the hero's yaw from `model.rotation.y`. Past about
   90° that reads the facing wrongly (three.js keeps an XYZ Euler: π, π − yaw, π), so a foe straight ahead counted as
   behind and the strike missed. This hit every melee weapon at those headings, and would have hit the rear cuts in
@@ -88,6 +88,42 @@ With daggers in hand, outside a duel and on foot:
   for the effects to subscribe to.
 - **The camera.** Today's follow camera follows the moved model and does not turn with the body. The 10–15% pull-back
   and the aerial and spin framing are stage 2.
+
+## Evidence (2026-11-28)
+
+### Tests
+
+- **New tests.** `node --test tests/game3d-phantom-blade.test.mjs`: 32 of 32 pass.
+- **Neighbours.** With `game3d-weapon-combos`, `game3d-dodge-flight-moments`, `game3d-dodge-moves` and
+  `game3d-eight-way-dodge-roll-20261117`: 77 of 77 pass.
+- **Full suite.** `node --test --test-reporter=tap tests/ server/game3d/tests/`, compared by failing-test name with
+  clean `main` 7790c11e:
+  - Main: 5036 tests, 211 fail.
+  - This branch: 5066 tests, 210 fail.
+  - No failure is new. The one test that fails on main only ("in a crew, a dropped member is played by the autopilot
+    while the others carry on") is flaky on main.
+- **Lint.** ESLint on the changed files: no errors (GameWorld3D's warnings are main's own).
+
+### Live check, WebGPU, both bodies
+
+- **Setup.** Run on a dev server of the branch on the 24 m platform, on both fused bodies (`fused-female-v1` and
+  `fused-male-v1`). The Whisper Dagger was equipped. The target was a stationary 1.1 m box with a measured radius of
+  0.55 m, standing 1.5 m in front, on the boss path so it neither moves nor hides.
+- **The combination.**
+  - Four frontal cuts in place.
+  - The passage: dissolving, then unseen in travel, then out at exactly 1.15 m behind the target's centre (5 cm
+    between bodies), facing it.
+  - Four rear cuts from there, then complete, materialized where the hero stood.
+  - Every press was resolved by the game's combat check (8 per combination, hits and its own misses). The passage
+    press struck nothing.
+- **Dodge halfway through.** The hero came out at the nearer clear spot on the phantom's line (5 cm from the body),
+  materialized, and the dodge ran from there.
+- **Dodge between cuts.** Materialized first, at the clearance, then the dodge.
+- **Dodge, then attack.** The next attack was a new frontal cut.
+- **Stopping.** Still the phantom at 650 ms; physical at 900 ms, where it stood (moved 0.4 mm).
+- **Console.** No script errors. The only errors came from the local Base44 backend, which isn't configured here.
+- **What the live check fixed.** Every dodge now asks the Phantom Blade hook, not only during a swing, and a phantom
+  that stepped into a body's clearance materializes clear of it.
 
 ## Limits (stage 1)
 
