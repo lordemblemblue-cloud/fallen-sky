@@ -59,7 +59,10 @@ export function basicMeleeComboKind({ family = null, stance = false, variant = '
   return null;
 }
 // The swings whose contact frame lands a basic strike (skills land on their own schedule).
-export const BASIC_MELEE_COMBOS = Object.freeze(new Set(['swordCombo', 'swordTwoHand', 'daggerLight', 'daggerStab']));
+// The Phantom Blade's frontal cuts (daggerPhantom, combat/phantomBlade) are the dagger's basic left-click swings in its own
+// segments: they land the same way.
+export const BASIC_MELEE_COMBOS = Object.freeze(new Set(['swordCombo', 'swordTwoHand', 'daggerLight', 'daggerStab',
+  'daggerPhantom']));
 
 // How the way the weapon is used scales a PvE strike.
 export function weaponStyleMultiplier({ family = null, stance = false, variant = null, isSkill = false, skillWeaponType = null } = {}) {

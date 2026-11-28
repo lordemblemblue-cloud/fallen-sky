@@ -8,7 +8,7 @@
 // (the odachi and the daggers included) and a bow for every bowCombo.
 // No damage, hit, cooldown, network or combat state lives here.
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { WEAPON_COMBO_STATES, captureRestPose } from './weaponComboClips.js';
+import { WEAPON_COMBO_STATES, PACK_ONLY_REMOTE_STAND_INS, captureRestPose } from './weaponComboClips.js';
 import { createWeaponComboBinder } from './weaponComboBinder.js';
 import { createPlayerWeaponRuntime } from './playerWeaponRuntime.js';
 
@@ -36,6 +36,10 @@ export function bakeRemoteComboClips(model, { rest = null, bodyHeight = 1.7 } = 
     try {
       createWeaponComboBinder({ model, rest: rest || captureRestPose(model), bodyHeight,
         controller: { setWeaponComboClips: (baked) => { Object.assign(clips, baked); return true; } } });
+      // the Phantom Blade's pack-only segments play the dagger hook each stood in for (weaponComboClips.js)
+      for (const [state, standIn] of Object.entries(PACK_ONLY_REMOTE_STAND_INS)) {
+        if (!clips[state] && clips[standIn]) clips[state] = clips[standIn];
+      }
     } catch (err) {
       console.warn('[remote combos] bake failed', err);
     }
