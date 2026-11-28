@@ -17,6 +17,7 @@ spirit afterimage where they stood and a light trail to where they arrive.
 | Costs | Today's dodge values: 22 stamina, 0.45 s invulnerable, no cooldown of its own |
 | Direction, once its consequences were shown | "Keep by the body" |
 | Timing I proposed: unseen 0.14 s, next dodge after 0.44 s | "Keep it" |
+| The look, from the three pictures above | "Keep the look" |
 
 ## How it behaves
 
