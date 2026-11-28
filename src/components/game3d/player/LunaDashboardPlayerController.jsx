@@ -9,6 +9,7 @@ import {DODGE_VARIANT_MOVES,dodgeMoveCandidates,pickDodgeMove} from './game3dDod
 import {SWIM,SWIM_STATES} from './playerSwimState.mjs';
 import { WEAPON_COMBO_STATES, WEAPON_IDLE_STATES, BOW_POSE_STATES, CHARGE_STATE_FOR_KIND, weaponIdleState, findComboBones } from '../weapons/weaponComboClips.js';
 import { createLocomotionUnderlay } from './locomotionUnderlay.js';
+import { strideSlide } from './fusedLocomotionSync';
 import { HOLD_CHARGE, chargeWindUpSpeed } from '../combat/HoldChargeRules.mjs';
 import {
   createAirWalkState,deployAirWalkGlide,beginAirWalkBoost,
@@ -35,7 +36,41 @@ const BOW_RUN_CARRY = 'bowRunCarry';
 const BOW_SHOT_STATES = new Set([...WEAPON_COMBO_STATES.bowRelease, ...WEAPON_COMBO_STATES.bowQuick]);
 const BOW_SHOT_KINDS = new Set(['bowRelease', 'bowQuick']);
 const UPPER_BODY_STATES = new Set([...WEAPON_COMBO_STATE_SET, BOW_DRAW, BOW_HOLD]);
-const FAST_GAITS = new Set(['run', 'sprint', 'runBack', 'runLeft', 'runRight']);
+const FAST_GAITS = new Set(['run', 'sprint', 'runBack', 'runLeft', 'runRight', 'bowRun', 'bowRunBack', 'bowRunLeft', 'bowRunRight']);
+// The bow's own locomotion from the owner's Pro Longbow Pack (mobility clip pack, owner 2026-11-28: "fix the bow idle,
+// bow run, bow locomotion"): played while a bow is in hand. Its runs carry the bow themselves, so the code-made run
+// carry (bowRunCarry) stays off over them.
+export const BOW_LOCOMOTION_STATES = Object.freeze(['bowIdle', 'bowWalk', 'bowWalkBack', 'bowWalkLeft', 'bowWalkRight',
+  'bowRun', 'bowRunBack', 'bowRunLeft', 'bowRunRight']);
+export const BOW_RUN_STOP = 'bowRunStop';
+// The run stop keeps the input busy at most this long; its settle plays on under whatever comes next.
+const RUN_STOP_BUSY_MAX = 0.6;
+// Leaning into turns (owner 2026-11-28: "when you use A and W ... you kind of tilt sideways"): the body rolls toward
+// the inside of a turn by turn rate (rad/s) x ground speed (m/s) x perTurnSpeed, the pull a runner leans against kept to
+// a slight tilt (about a third of a real runner's), eased in and out, clamped; the head turns back toward level.
+export const TURN_LEAN = Object.freeze({ perTurnSpeed: 0.03, maxRadians: 0.22, easeSeconds: 0.12, hipsShare: 0.55,
+  headLevel: 0.5 });
+// The diagonals (owner 2026-11-28: "you kind of slightly use A and W"): while the body keeps its facing, the gait plays
+// the nearest of its four directions and the next one round is blended in by the travel's angle (45 deg: half each), at
+// the same phase of the stride, easing over blendSeconds.
+export const DIAGONAL_BLEND = Object.freeze({ blendSeconds: 0.12 });
+const DIRECTION_ANGLE = Object.freeze({ '': 0, Left: Math.PI / 2, Right: -Math.PI / 2, Back: Math.PI });
+const directionSuffix = (angle) => {
+  const a = Math.atan2(Math.sin(angle), Math.cos(angle));
+  return Math.abs(a) < Math.PI / 4 ? '' : Math.abs(a) > 3 * Math.PI / 4 ? 'Back' : a > 0 ? 'Left' : 'Right';
+};
+// Turning on the spot (owner 2026-11-28): with a bow in hand the body turns to face the camera, so turning the camera
+// while standing turns the body where it stands. The legs then step through the pack's own turn (its hips' turn taken
+// out: the game turns the body), at the rate the body turns (clamped to minRate..maxRate of the take's own pace). A step
+// starts when the body turns faster than startRadPerSecond, or has turned startRadians without a step; the legs settle
+// back into the stance once the body has been nearly still (stopRadPerSecond) for holdSeconds.
+export const TURN_STEP = Object.freeze({ startRadPerSecond: 0.9, startRadians: 0.6, stopRadPerSecond: 0.35,
+  holdSeconds: 0.15, minRate: 0.6, maxRate: 2.2, inSeconds: 0.1, outSeconds: 0.22, rateSeconds: 0.06 });
+export const BOW_TURN_STATES = Object.freeze({ left: 'bowTurnLeft', right: 'bowTurnRight' });
+// Gaits whose stride carries on into the next one (it starts at the old one's phase).
+const STRIDE_STATE = /^(?:run|walk|aimWalk|sprint|bowRun|bowWalk)/;
+// The bow's walk and run swap only when the other fits the ground speed this much better (m/s of foot slide).
+export const STRIDE_HYSTERESIS = 0.3;
 export const MONTAGE_BLEND = Object.freeze({
   inSeconds: 0.1, // locomotion -> a swing or shot (between hits of a chain: 0.06)
   outSeconds: 0.2, // a swing or shot -> locomotion
@@ -83,7 +118,7 @@ const LOOP_STATES = new Set([
   'wingGlide','airWalkLoop', // real rig-local flight motions
   SWIM_STATES.idle, SWIM_STATES.forward, // deep water (player/playerSwimState.mjs)
   'glideHang', // hanging from the glider (player/playerGlide.mjs)
-  ...WEAPON_IDLE_STATES, BOW_HOLD,
+  ...WEAPON_IDLE_STATES, BOW_HOLD, ...BOW_LOCOMOTION_STATES,
   ...UPLOADED_PLAYER_ACTIONS.filter(action => action.loop).map(action => action.key),
 ]);
 
@@ -317,12 +352,20 @@ export function createLunaDashboardPlayerController({
     noteSwingCharge(hold.serial, heldMs, hold.engaged);
     return { serial: hold.serial, heldMs, engaged: hold.engaged };
   };
+  // A run stop is only the legs settling: whatever the player asks for next takes over from it at once.
+  const inRunStop = () => currentState === STATES.RUN_STOP || currentState === BOW_RUN_STOP;
+  const yieldRunStop = () => {
+    if (!isBusy || !inRunStop()) return;
+    isBusy = false; busyResetAt = 0;
+    if (oneShotRef) oneShotRef.current = false;
+  };
   // null: no combo clips for this kind (the caller falls back to the regular attack montage)
   const requestWeaponCombo = (kind, config) => {
     const states = WEAPON_COMBO_STATES[kind];
     if (!states || !states.every(hasAction)) return null;
     if (isDead || isMounted || isSwimming || isGliding) return false;
     const at = now();
+    yieldRunStop();
     if (isBusy) {
       const swing = comboAction();
       if (swing && swing.time < comboCancelAt(currentState)) {
@@ -457,7 +500,7 @@ export function createLunaDashboardPlayerController({
       nextAction.clampWhenFinished = state !== STATES.DRAW_ARROW;
     }
     const phase = previousAction && LOOP_STATES.has(currentState) && LOOP_STATES.has(state)
-      && /^(?:run|walk|aimWalk|sprint)/.test(currentState) && /^(?:run|walk|aimWalk|sprint)/.test(state)
+      && STRIDE_STATE.test(currentState) && STRIDE_STATE.test(state)
       ? previousAction.time / Math.max(0.001, previousAction.getClip().duration) : null;
     nextAction.reset().play();
     if (phase !== null && !options.resetPhase) nextAction.time = phase * nextAction.getClip().duration;
@@ -482,14 +525,38 @@ export function createLunaDashboardPlayerController({
   // baked stance of the weapon family (and the two-hand sword stance while it is held); empty hands: idle.
   const standingIdle = () => {
     if (!equipment.equipped) return STATES.IDLE;
+    if (equipment.weaponType === 'bow' && hasAction('bowIdle')) return 'bowIdle';
     if (equipment.weaponType === 'bow' && hasAction('idleArmed')) return 'idleArmed';
     const stance = weaponIdleState(equipment.family, { twoHand: equipment.twoHand });
     return stance && hasAction(stance) ? stance : STATES.IDLE;
   };
   // The walk / run / sprint for this movement (also what the legs keep under a montage).
+  // The bow's stride: its walk or its run, whichever covers the ground speed with less foot slide inside the cadence
+  // fusedLocomotionSync allows. The game's walk (4 m/s) is a jog, which the pack's run fits; the pack's walk fits only
+  // below about 1.7 m/s. Until a ground speed arrives (setGroundSpeed), the run.
+  let groundSpeed = 0;
+  let bodyScale = 0;
+  let bowStride = 'Run';
+  const slideOf = (state) => strideSlide(actions[state]?.getClip()?.userData?.speed, bodyScale, groundSpeed);
+  const bowGaitFor = (suffix) => {
+    const walk = `bowWalk${suffix}`, run = `bowRun${suffix}`;
+    if (!hasAction(walk) || !hasAction(run)) return hasAction(run) ? run : hasAction(walk) ? walk : null;
+    const walkSlide = slideOf(walk), runSlide = slideOf(run);
+    if (walkSlide === null || runSlide === null) bowStride = 'Run';
+    else if (bowStride === 'Run' && walkSlide + STRIDE_HYSTERESIS < runSlide) bowStride = 'Walk';
+    else if (bowStride === 'Walk' && runSlide + STRIDE_HYSTERESIS < walkSlide) bowStride = 'Run';
+    return bowStride === 'Walk' ? walk : run;
+  };
+  // Locomotion clips from the longbow pack hold the bow in their own arms: the code-made run carry stays off them.
+  const carriesBowItself = (state) => /longbow/i.test(actions[state]?.getClip()?.userData?.sourcePack || '');
   const gaitState = ({ running, sprinting, direction }) => {
     if (sprinting && hasAction(STATES.SPRINT)) return STATES.SPRINT;
     const suffix = { backward: 'Back', left: 'Left', right: 'Right' }[direction] || '';
+    // a bow in hand: the pack's own bow walk or run (they carry the bow), the one whose stride fits the ground speed
+    if (equipment.equipped && equipment.family === 'bow') {
+      const bowGait = bowGaitFor(suffix);
+      if (bowGait) return bowGait;
+    }
     const directional = `${running ? 'run' : 'walk'}${suffix}`;
     if (hasAction(directional)) return directional;
     if (!running && hasAction(STATES.WALK)) return STATES.WALK;
@@ -547,10 +614,11 @@ export function createLunaDashboardPlayerController({
     handleMovement(lastMovement);
   };
 
-  const handleMovement = ({ moving = lastMovement.moving, running = lastMovement.running, sprinting = false, direction = lastMovement.direction, aiming = isAiming, blocking = isBlocking } = {}) => {
+  const handleMovement = ({ moving = lastMovement.moving, running = lastMovement.running, sprinting = false, direction = lastMovement.direction, moveAngle = null, aiming = isAiming, blocking = isBlocking } = {}) => {
     const wasRunning = lastMovement.running;
-    lastMovement = { moving: !!moving, running: !!running || !!sprinting, sprinting: !!sprinting, direction, aiming: !!aiming, blocking: !!blocking };
-    if (currentState === STATES.RUN_STOP && moving) { isBusy = false; busyResetAt = 0; if (oneShotRef) oneShotRef.current = false; }
+    lastMovement = { moving: !!moving, running: !!running || !!sprinting, sprinting: !!sprinting, direction,
+      moveAngle: Number.isFinite(moveAngle) ? moveAngle : null, aiming: !!aiming, blocking: !!blocking };
+    if (moving || aiming || blocking) yieldRunStop();
     // Movement may cancel only the recovery, never a live weapon strike or queued follow-up.
     if (moving && isBusy && !queuedCombo && comboAction() && comboAction().time >= comboCancelAt(currentState)) {
       isBusy = false; busyResetAt = 0; if (oneShotRef) oneShotRef.current = false;
@@ -576,12 +644,13 @@ export function createLunaDashboardPlayerController({
     if (isIdleVariant(currentState) && !moving && !aiming && !blocking) return;
     if (moving || aiming || blocking) idleStartedAt = null;
     else if (idleStartedAt === null) idleStartedAt = now();
-    if (previousMoving && wasRunning && !moving && hasAction(STATES.RUN_STOP) && !aiming && !blocking) {
+    const runStop = equipment.equipped && equipment.family === 'bow' && hasAction(BOW_RUN_STOP) ? BOW_RUN_STOP : STATES.RUN_STOP;
+    if (previousMoving && wasRunning && !moving && hasAction(runStop) && !aiming && !blocking) {
       previousMoving = false;
       isBusy = true;
-      busyResetAt = now() + durationFor(STATES.RUN_STOP);
+      busyResetAt = now() + Math.min(RUN_STOP_BUSY_MAX, durationFor(runStop));
       if (oneShotRef) oneShotRef.current = true;
-      playState(STATES.RUN_STOP, { force: true, fade: 0.12 });
+      playState(runStop, { force: true, fade: 0.12 });
       return;
     }
     previousMoving = !!moving;
@@ -633,6 +702,7 @@ export function createLunaDashboardPlayerController({
     const state = resolvePlayerAnimationKey(name);
     const config = typeof options === 'number' ? { timeScale: options } : options;
     if (isDeathState(state)) return requestDeath(state);
+    if (!isDead && !isMounted && hasAction(state)) yieldRunStop();
     if (isDead || isMounted || !hasAction(state) || (isBusy && !config.force)) return false;
     bowAttackAllowsMovement = false;
     const speed = Math.max(0.05, Number(config.timeScale) || 1);
@@ -756,6 +826,7 @@ export function createLunaDashboardPlayerController({
   // rollDodges: the player's "Roll dodges" setting. The forward sidestep / back roll variants
   // (game3dDodgeProfiles.mjs) play when this body has their clips; otherwise the eight-way move does.
   const requestDodge = (directionVector, directionName = 'forward', { rollDodges = false } = {}) => {
+    yieldRunStop();
     const move=pickDodgeMove(dodgeMoveCandidates(directionName,{rollDodges}),hasAction)||getEightWayDodgeMove(directionName);
     // All eight named generated clips exist from first render; if an old rig
     // somehow cannot bind one, preserve its original dodge/dive behavior.
@@ -766,6 +837,7 @@ export function createLunaDashboardPlayerController({
   };
 
   const requestRoll = (directionVector, directionName = 'backward') => {
+    yieldRunStop();
     const move=pickDodgeMove(dodgeMoveCandidates(directionName,{rollKey:true}),hasAction)||getEightWayDodgeMove(directionName,{roll:true});
     const state=hasAction(move.key)?move.key:
       hasAction(STATES.ROLL)?STATES.ROLL:STATES.DIVE_FORWARD;
@@ -776,6 +848,7 @@ export function createLunaDashboardPlayerController({
   }; 
 
   const requestJump=({haloPercent=0,directionVector=null}={})=>{
+    yieldRunStop();
     if(isDead || isMounted || isSwimming || isGliding || isFalling || isBusy || jumpPhase || jumpOffset>0 || !hasAction(STATES.JUMP_START))return false;
     jumpOffset=0;
     jumpVelocity=JUMP_SPEED;
@@ -913,6 +986,7 @@ export function createLunaDashboardPlayerController({
       : hasAction('aimRecoil') ? 'aimRecoil' : STATES.DRAW_ARROW;
     if (isDead || isMounted || isSwimming || isGliding || !hasAction(state)) return false;
     const instant = now();
+    yieldRunStop();
     if (isBusy && (!config.combo || !ATTACK_STATES.has(currentState) || instant - lastAttackAt < 0.09)) return false;
     const speed = Math.max(0.7, Math.min(2.2, Number(config.speed) || 1));
     const played = playState(state, { force: true, fade: 0.045, timeScale: speed });
@@ -1101,7 +1175,7 @@ export function createLunaDashboardPlayerController({
   // player moves with (standing still, the montage's own stance stays), and while running with the bow its arm
   // carries the bow low and out from the hip.
   const lateUpdate = (delta = 0) => {
-    if (!underlay || isMounted) return;
+    if (!underlay || isMounted) { leanYaw = null; return; }
     const dt = Math.max(0, Math.min(0.1, Number(delta) || 0));
     const moving = !!lastMovement.moving && !isDead && !externallyAirborne && !jumpPhase && !isAirWalkInFlight(airWalk);
     if (moving) gait = gaitState(lastMovement);
@@ -1117,9 +1191,113 @@ export function createLunaDashboardPlayerController({
     underlay.update(dt, { locomotion: gaitClip, timeScale: gaitAction?.timeScale || 1,
       weight: Math.min(1, upper) * legsBlend, montage: upper > 1e-3 ? lastMontageClip : null });
     const carry = actions[BOW_RUN_CARRY];
-    const carrying = !!carry && equipment.family === 'bow' && equipment.equipped && FAST_GAITS.has(currentState) && !isBusy;
+    const carrying = !!carry && equipment.family === 'bow' && equipment.equipped && FAST_GAITS.has(currentState)
+      && !carriesBowItself(currentState) && !isBusy;
     bowCarry = approach(bowCarry, carrying ? 1 : 0, dt / MONTAGE_BLEND.bowCarrySeconds);
     if (carry && bowCarry > 0) underlay.overlayArm(carry.getClip(), 'left', bowCarry, { animated: actions[currentState]?.getClip() || null });
+    blendDiagonal(dt, moving, upper);
+    const yawRate = trackBodyYaw(dt);
+    turnOnTheSpot(dt, moving, yawRate);
+    leanIntoTurn(dt, moving, yawRate);
+  };
+
+  // Turning on the spot (TURN_STEP): the turn's legs laid over the stance (or under the draw / hold) by its weight.
+  let turnStep = { state: null, time: 0, weight: 0, still: 0 };
+  let turnRate = 0; // the body's turn, smoothed (rad/s, + = to its left)
+  let turnUnstepped = 0; // how far the body has turned since the last step
+  const turnOnTheSpot = (dt, moving, rate) => {
+    const standing = !moving && equipment.equipped && equipment.family === 'bow' && !isDead && !isSwimming && !isGliding
+      && !isFalling && !externallyAirborne && !jumpPhase && (!isBusy || UPPER_BODY_STATES.has(currentState));
+    turnRate += (rate - turnRate) * (1 - Math.exp(-dt / TURN_STEP.rateSeconds));
+    const speed = Math.abs(turnRate);
+    if (!standing) turnUnstepped = 0;
+    else {
+      if (turnStep.weight <= 0) turnUnstepped += rate * dt;
+      const side = speed >= TURN_STEP.startRadPerSecond ? Math.sign(turnRate)
+        : Math.abs(turnUnstepped) >= TURN_STEP.startRadians ? Math.sign(turnUnstepped) : 0;
+      const wanted = side > 0 ? BOW_TURN_STATES.left : side < 0 ? BOW_TURN_STATES.right : null;
+      if (wanted && hasAction(wanted)) {
+        if (wanted !== turnStep.state) turnStep = { ...turnStep, state: wanted, time: 0 };
+        turnStep.still = 0; turnUnstepped = 0;
+      } else if (turnStep.state) turnStep.still = speed < TURN_STEP.stopRadPerSecond ? turnStep.still + dt : 0;
+    }
+    const active = standing && !!turnStep.state && turnStep.still < TURN_STEP.holdSeconds;
+    const clip = turnStep.state ? actions[turnStep.state]?.getClip() : null;
+    if (active && clip) {
+      // stepping at the take's own pace for the speed the body turns; still while the body is
+      const pace = Math.abs(clip.userData?.turnDegrees || 90) * (Math.PI / 180) / Math.max(1e-3, clip.duration);
+      const along = Math.max(0, turnRate * (turnStep.state === BOW_TURN_STATES.left ? 1 : -1));
+      turnStep.time = (turnStep.time + dt * THREE.MathUtils.clamp(along / pace, TURN_STEP.minRate, TURN_STEP.maxRate)) % clip.duration;
+    }
+    turnStep.weight = approach(turnStep.weight, active ? 1 : 0, dt / (active ? TURN_STEP.inSeconds : TURN_STEP.outSeconds));
+    if (turnStep.weight <= 0 || !clip) { turnStep = { state: null, time: 0, weight: 0, still: 0 }; return; }
+    underlay.blendPose(clip, turnStep.time / clip.duration, turnStep.weight, { legsOnly: true });
+  };
+
+  // The diagonal (DIAGONAL_BLEND): the gait's neighbour round toward the travel, laid over by the share of the 90 deg
+  // between them, at the stride's phase (all the gaits' loops start on the left touchdown). Over the gait on screen it
+  // is the whole body; under a montage only the legs, as far as the legs follow the gait there.
+  let diagonal = { weight: 0, state: null };
+  const blendDiagonal = (dt, moving, upper) => {
+    const angle = lastMovement.moveAngle;
+    const match = gait && /^(bowRun|bowWalk|run|walk)(Back|Left|Right)?$/.exec(gait);
+    let target = 0, state = diagonal.state;
+    if (moving && match && Number.isFinite(angle)) {
+      const own = DIRECTION_ANGLE[match[2] || ''];
+      const off = Math.atan2(Math.sin(angle - own), Math.cos(angle - own));
+      const next = `${match[1]}${directionSuffix(own + Math.sign(off || 1) * Math.PI / 2)}`;
+      if (hasAction(next) && next !== gait) { state = next; target = Math.min(1, Math.abs(off) / (Math.PI / 2)); }
+    }
+    diagonal = { weight: approach(diagonal.weight, target, dt / DIAGONAL_BLEND.blendSeconds), state };
+    if (diagonal.weight <= 1e-3 || !diagonal.state || !hasAction(diagonal.state)) return;
+    const gaitAction = actions[gait];
+    const onScreen = currentState === gait && gaitAction?.isRunning();
+    const phase = onScreen ? gaitAction.time / Math.max(1e-3, gaitAction.getClip().duration) : underlay.getPhase();
+    const weight = diagonal.weight * (onScreen ? 1 : Math.min(1, upper) * legsBlend);
+    underlay.blendPose(actions[diagonal.state].getClip(), phase, weight, { legsOnly: !onScreen });
+  };
+
+  // The lean (TURN_LEAN): measured from the character root's own yaw each frame, applied after the mixer as a roll
+  // about the body's forward axis, shared by the hips and the spine, the head turned back toward level.
+  const leanRoot = mixer.getRoot?.();
+  const leanBones = (() => {
+    const bones = leanRoot ? findComboBones(leanRoot) : {};
+    return { hips: bones.hips || null, spine: bones.spine || null, head: bones.head || null };
+  })();
+  const leanQ = new THREE.Quaternion(), leanPQ = new THREE.Quaternion(), leanBQ = new THREE.Quaternion(), leanDQ = new THREE.Quaternion();
+  const leanAxis = new THREE.Vector3();
+  let lean = 0;
+  let leanYaw = null;
+  const rollBone = (bone, angle) => {
+    if (!bone?.parent || Math.abs(angle) < 1e-5) return;
+    bone.parent.getWorldQuaternion(leanPQ);
+    bone.getWorldQuaternion(leanBQ);
+    leanDQ.setFromAxisAngle(leanAxis, angle);
+    bone.quaternion.copy(leanPQ.invert().multiply(leanDQ.multiply(leanBQ)));
+    bone.updateMatrixWorld(true);
+  };
+  // The body's own turn this frame (rad/s, + = to its left), from the character root's world yaw (leanQ keeps that
+  // rotation for the lean's axis).
+  const trackBodyYaw = (dt) => {
+    if (!leanRoot || !(dt > 0)) { leanYaw = null; return 0; }
+    leanRoot.updateMatrixWorld(true);
+    leanRoot.getWorldQuaternion(leanQ);
+    const yaw = Math.atan2(2 * (leanQ.w * leanQ.y + leanQ.x * leanQ.z), 1 - 2 * (leanQ.y * leanQ.y + leanQ.x * leanQ.x));
+    let rate = 0;
+    if (leanYaw !== null) { const d = yaw - leanYaw; rate = Math.atan2(Math.sin(d), Math.cos(d)) / dt; }
+    leanYaw = yaw;
+    return rate;
+  };
+  const leanIntoTurn = (dt, moving, rate) => {
+    if (!leanRoot || !(dt > 0) || isMounted || isDead || isSwimming || isGliding) { lean = 0; return; }
+    const target = THREE.MathUtils.clamp(-rate * (moving ? groundSpeed : 0) * TURN_LEAN.perTurnSpeed,
+      -TURN_LEAN.maxRadians, TURN_LEAN.maxRadians);
+    lean += (target - lean) * (1 - Math.exp(-dt / TURN_LEAN.easeSeconds));
+    if (Math.abs(lean) < 1e-4) return;
+    leanAxis.set(0, 0, 1).applyQuaternion(leanQ); // the body's forward
+    rollBone(leanBones.hips, lean * TURN_LEAN.hipsShare);
+    rollBone(leanBones.spine, lean * (1 - TURN_LEAN.hipsShare));
+    rollBone(leanBones.head, -lean * TURN_LEAN.headLevel);
   };
 
   const setBlocking = (enabled) => {
@@ -1337,6 +1515,16 @@ export function createLunaDashboardPlayerController({
     getWeaponState: () => (bowCarry > 0.5 ? BOW_RUN_CARRY : currentState || STATES.IDLE),
     // the walk / run / sprint the legs follow while moving (under a montage too); null standing still
     getGait: () => (lastMovement.moving && !isMounted ? gait : null),
+    // the speed the body moves over the ground (m/s) and its world scale, from fusedLocomotionSync each moving frame
+    setGroundSpeed: (speed, scale) => {
+      groundSpeed = Number(speed) > 0 ? Number(speed) : 0;
+      if (Number(scale) > 0) bodyScale = Number(scale);
+    },
+    getLean: () => lean,
+    // the gait blended in for a diagonal and its share
+    getDiagonal: () => ({ ...diagonal }),
+    // the step the legs take turning on the spot: its turn clip, time, weight, and the body's turn rate (rad/s)
+    getTurnStep: () => ({ ...turnStep, rate: turnRate }),
     getMontageState: () => ({ legs: legsBlend, gait, phase: underlay?.getPhase() ?? null, weight: underlay?.getWeight() ?? 0,
       bowCarry, bowDrawn, bowLowering: bowLowerAt !== null }),
     setWeaponComboClips,

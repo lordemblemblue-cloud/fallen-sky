@@ -134,6 +134,26 @@ export function createLocomotionUnderlay(model, bones) {
       }
       return true;
     },
+    // Another locomotion clip laid over the pose by `weight`, at `normalizedPhase` of its own cycle: a diagonal between
+    // two directional gaits. Every bone it animates (and the hips' height), or with `legsOnly` (under a montage) the
+    // hips and legs, the chest keeping the montage's own turn as in update().
+    blendPose(source, normalizedPhase, weight, { legsOnly = false } = {}) {
+      const w = THREE.MathUtils.clamp(Number(weight) || 0, 0, 1);
+      if (!source || w <= 1e-3 || !(source.duration > 0) || !Number.isFinite(normalizedPhase)) return false;
+      const t = (((normalizedPhase % 1) + 1) % 1) * source.duration;
+      hipsBefore.copy(bones.hips.quaternion);
+      for (const { node, prop, interpolant } of samplersFor(source)) {
+        if (legsOnly && !lower.has(node)) continue;
+        const value = interpolant.evaluate(t);
+        if (prop === 'quaternion') node.quaternion.slerp(q.fromArray(value).normalize(), w);
+        else node.position.lerp(p.fromArray(value), w);
+      }
+      if (legsOnly && bones.spine) {
+        q.copy(bones.hips.quaternion).invert().multiply(hipsBefore).multiply(bones.spine.quaternion);
+        bones.spine.quaternion.slerp(q, 1 - CHEST_FOLLOWS_HIPS);
+      }
+      return true;
+    },
     // One arm of `pose` (a baked pose clip) laid over the current pose by `weight`, held in the body's frame:
     // the hand goes where the pose puts it relative to the hips (two-bone IK, the elbow towards the pose's
     // elbow) and turns to the pose's own orientation. However far the gait under it leans or twists the

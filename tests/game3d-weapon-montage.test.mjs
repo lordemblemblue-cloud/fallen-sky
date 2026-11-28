@@ -503,7 +503,7 @@ test('the bow: hold draws then holds; letting go looses from the hold; every sho
   assert.ok(timed[1] - 0.2 < 0.2, `the second shot looses ${(timed[1] - 0.2).toFixed(2)} s after its arrow`);
 });
 
-test('running and sprinting with the bow carry it low and out; walking leaves the walk alone', async () => {
+test('running with the bow carries it low and out (the longbow pack runs carry it themselves); walking leaves the walk alone', async () => {
   const { ctl, model, step, move } = await liveController('fused-male-v1');
   ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
   move({ moving: true, running: false });
@@ -512,7 +512,7 @@ test('running and sprinting with the bow carry it low and out; walking leaves th
   assert.equal(ctl.getWeaponState(), 'walk');
   assert.equal(ctl.getMontageState().bowCarry, 0);
   const b = findComboBones(model);
-  for (const [gait, movement] of [['run', { moving: true, running: true }], ['sprint', { moving: true, running: true, sprinting: true }]]) {
+  for (const [gait, movement] of [['run', { moving: true, running: true }]]) {
     move(movement);
     step(0.5);
     assert.equal(ctl.getCurrent(), gait);
@@ -525,6 +525,14 @@ test('running and sprinting with the bow carry it low and out; walking leaves th
     assert.ok(sway < 0.06, `${gait}: the bow hand stays beside the hips (${(sway * 100).toFixed(1)} cm of drift)`);
     for (const o of offsets) assert.ok(o.x > 0.22 && o.y < 0.15, `${gait}: low and out at the left side (${o.toArray().map((x) => x.toFixed(2))})`);
   }
+  // The sprint is the longbow pack's own run (mobility pack Sprint): its arm carries the bow itself, in the bow's measured
+  // pack grip (owner 2026-11-28: "fix the stiffness"; tests/game3d-bow-locomotion-pack.test.mjs checks the bow stays clear
+  // of the body in it), so the code-made carry stays off it.
+  move({ moving: true, running: true, sprinting: true });
+  step(0.5);
+  assert.equal(ctl.getCurrent(), 'sprint');
+  assert.equal(ctl.getWeaponState(), 'sprint', 'the pack grip state, not the code-made carry');
+  assert.equal(ctl.getMontageState().bowCarry, 0);
   // aiming while sprinting: the draw over the sprint, the legs sprinting
   ctl.setAiming(true);
   step(1.3);

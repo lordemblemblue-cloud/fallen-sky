@@ -1,0 +1,9 @@
+{
+ "about": "The 'pack' grip: how a bow sits in the hand through the Mixamo longbow pack's own locomotion (bowIdle, bowWalk*, bowRun*, bowRunStop, sprint), as a quaternion (xyzw) of the weapon root in the hand bone's local space; build-weapons.mjs adds it to each rig's grips at the combat grip's handle point and scale. Measured in the Animation Studio on 2026-11-28: the rotation that gives a true full draw (limbs upright across the arrow line, +Z along it) in the pack's own aim walk, then turned (twist about the bow -60 deg, roll about the arrow axis +30 deg male / +45 deg female, cant about X +15 deg male / +30 deg female) so the reflexed fantasy bow clears the head, torso, thighs and shins at every frame of every pack clip. Pinned by tests/game3d-bow-locomotion-pack.test.mjs.",
+ "grips": {
+  "fantasy_bow": {
+   "fused-male-v1": [-0.486304, -0.724352, -0.288629, 0.394356],
+   "fused-female-v1": [-0.494429, -0.638743, -0.212119, 0.550048]
+  }
+ }
+}

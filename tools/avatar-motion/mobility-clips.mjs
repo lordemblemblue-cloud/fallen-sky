@@ -46,9 +46,26 @@ const AUTHOR = 'tools/avatar-motion/mobility-clips.mjs';
 // Longbow pack clips the game plays. `kind` decides the post-processing.
 // (The pack's "standing dodge backward / left / right" and "standing dive forward" convert the same way; the game
 // plays dodgeMoves.js's authored flips and roll for those, so they are not built.)
+//
+// The bow's own locomotion (owner 2026-11-28: 'fix the bow idle, bow run, bow locomotion'): the pack's idle, its walk and
+// run in four directions, the run stop and the aim walk in four directions, played while a bow is in hand
+// (MOBILITY_PACK_SLOTS -> the controller's bow* and aimWalk* states). `axis` is the direction the clip travels: its
+// planted-foot speed is measured along it. Source: the 60 fps 'Pro Longbow Pack' download ('(1)' is the same take at
+// 30 fps; '(2)' and 'Longbow Locomotion Pack' are 30 fps on a smaller Mixamo character).
+const BOW_GAITS = ['walk', 'run'].flatMap((gait) => [['forward', ''], ['back', '_Back'], ['left', '_Left'], ['right', '_Right']].map(([axis, suffix]) => (
+  { name: `Bow_${gait[0].toUpperCase()}${gait.slice(1)}${suffix}`, file: `standing ${gait} ${axis}.fbx`, kind: 'gait', gait: `bow-${gait}`, axis })));
+const AIM_WALKS = [['forward', 'Forward'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']].map(([axis, suffix]) => (
+  { name: `Aim_Walk_${suffix}`, file: `standing aim walk ${axis}.fbx`, kind: 'gait', gait: 'aim-walk', axis }));
 export const LONGBOW_CLIPS = Object.freeze([
   { name: 'Dodge_Forward', file: 'standing dodge forward.fbx', kind: 'dodge' },
   { name: 'Sprint', file: 'standing run forward.fbx', kind: 'gait', gait: 'sprint' },
+  { name: 'Bow_Idle', file: 'standing idle 01.fbx', kind: 'idle' },
+  ...BOW_GAITS,
+  { name: 'Bow_Run_Stop', file: 'standing run forward stop.fbx', kind: 'stop' },
+  // turning on the spot: the hips' own turn is taken out (stripTurnYaw), the game turns the body
+  { name: 'Bow_Turn_Left', file: 'standing turn 90 left.fbx', kind: 'turn' },
+  { name: 'Bow_Turn_Right', file: 'standing turn 90 right.fbx', kind: 'turn' },
+  ...AIM_WALKS,
 ]);
 
 // The owner's ActionForge pack (80 clips on the fused female rig, 2026-11-18; the Duelist bakes its own selection
@@ -223,9 +240,12 @@ export function swimMetrics(rig, solved) {
   return { waterline: +(neckSum / n).toFixed(4), low: +low.toFixed(4), high: +high.toFixed(4), speed: +speed.toFixed(4) };
 }
 
-/** Planted-foot speed of a gait cycle (m/s in the character's forward axis), measured relative to the hips. */
-export function gaitSpeed(rig, solved) {
-  const n = solved.times.length, fwd = restBasis(rig).fwd;
+/** Planted-foot speed of a gait cycle (m/s along the direction it travels: 'forward', 'back', 'left' or 'right' of the
+ *  character), measured relative to the hips. */
+export function gaitSpeed(rig, solved, axis = 'forward') {
+  const n = solved.times.length, basis = restBasis(rig);
+  const fwd = { forward: basis.fwd, back: basis.fwd.clone().negate(), left: basis.left, right: basis.left.clone().negate() }[axis];
+  if (!fwd) throw new Error(`unknown gait axis ${axis}`);
   const feet = ['LeftFoot', 'RightFoot'].map((name) => rig.bone(name));
   const frames = Array.from({ length: n }, (_, f) => solvedFrameWorld(rig, solved, f));
   const heights = feet.map((foot) => frames.map((w) => positionOf(w, foot).y));
@@ -270,6 +290,76 @@ export function trimToCycle(solved, minFraction = 0.5) {
   solved.hips.translations = t;
   solved.contacts = { left: [], right: [] };
   return { frames: m, seconds: +solved.times[m - 1].toFixed(3), residualRad: +bestDistance.toFixed(3) };
+}
+
+/** Start a gait loop on the left foot's touchdown: the first frame of its longest ground contact (within 3 cm of its
+ *  lowest point, as gaitSpeed counts planted frames). Every gait then has the same moment of the stride at phase 0, so
+ *  the game can switch directions, or blend two of them, at a shared phase. Run after trimToCycle (the last frame
+ *  repeats frame 0); the hips' travel carries on across the wrap. */
+export function alignCycleToLeftContact(rig, solved) {
+  const n = solved.times.length - 1;
+  if (n < 4) return { shiftFrames: 0, contactFrames: 0 };
+  const foot = rig.bone('LeftFoot');
+  const h = Array.from({ length: n }, (_, f) => positionOf(solvedFrameWorld(rig, solved, f), foot).y);
+  const floor = Math.min(...h), top = Math.max(...h);
+  const planted = h.map((y) => y <= floor + Math.min(0.03, 0.25 * (top - floor)));
+  let best = 0, bestLength = 0;
+  for (let f = 0; f < n; f++) {
+    if (!planted[f] || planted[(f - 1 + n) % n]) continue; // a contact starts here
+    let length = 0;
+    while (length < n && planted[(f + length) % n]) length++;
+    if (length > bestLength) { bestLength = length; best = f; }
+  }
+  if (best > 0) {
+    const rotate = (values, size) => {
+      const out = new values.constructor(values.length);
+      for (let i = 0; i < n; i++) { const src = ((best + i) % n) * size; out.set(values.subarray(src, src + size), i * size); }
+      out.set(out.subarray(0, size), n * size);
+      return out;
+    };
+    for (const b of solved.bones) b.rotations = rotate(b.rotations, 4);
+    // x / z: the travel carries on across the wrap, and the whole path moves back by what it had covered by the new
+    // first frame, so the loop still starts where the take did (over the body's own origin once made in place)
+    const t = solved.hips.translations, travel = [t[n * 3] - t[0], 0, t[n * 3 + 2] - t[2]];
+    const shift = [t[best * 3] - t[0], 0, t[best * 3 + 2] - t[2]];
+    const out = new t.constructor(t.length);
+    for (let i = 0; i <= n; i++) {
+      const src = (best + i) % n, wrapped = best + i >= n;
+      for (let k = 0; k < 3; k++) out[i * 3 + k] = t[src * 3 + k] + (wrapped ? travel[k] : 0) - shift[k];
+    }
+    solved.hips.translations = out;
+  }
+  return { shiftFrames: best, contactFrames: bestLength };
+}
+
+/** Take the hips' own turn out of a turn-on-the-spot take (the game turns the body itself): each frame the hips turn
+ *  back about the up axis by how far the pelvis (the line between the thigh joints) has turned since frame 0, so the
+ *  body keeps facing ahead and the feet step round under it. Returns the take's own turn (degrees, + = to the left)
+ *  and the largest turn left after (residualDegrees). */
+export function stripTurnYaw(rig, solved) {
+  const basis = restBasis(rig);
+  const n = solved.times.length;
+  const hips = solved.bones.find((b) => b.node === rig.hipsIndex);
+  if (!hips) throw new Error('the take does not turn the hips');
+  const lUp = rig.bone('LeftUpLeg'), rUp = rig.bone('RightUpLeg');
+  const parentRot = new THREE.Quaternion();
+  rig.world[rig.parent[rig.hipsIndex]].clone().decompose(new THREE.Vector3(), parentRot, new THREE.Vector3());
+  const upLocal = basis.up.clone().applyQuaternion(parentRot.clone().invert()).normalize();
+  const pelvis = (f) => {
+    const w = solvedFrameWorld(rig, solved, f);
+    const v = positionOf(w, lUp).sub(positionOf(w, rUp));
+    return v.sub(basis.up.clone().multiplyScalar(v.dot(basis.up))).normalize();
+  };
+  const first = pelvis(0);
+  const yawAt = (f) => { const v = pelvis(f); return Math.atan2(first.clone().cross(v).dot(basis.up), first.dot(v)); };
+  const yaws = Array.from({ length: n }, (_, f) => yawAt(f));
+  const q = new THREE.Quaternion(), back = new THREE.Quaternion();
+  for (let f = 0; f < n; f++) {
+    back.setFromAxisAngle(upLocal, -yaws[f]);
+    q.fromArray(hips.rotations, f * 4).premultiply(back).normalize().toArray(hips.rotations, f * 4);
+  }
+  const residual = Math.max(...Array.from({ length: n }, (_, f) => Math.abs(yawAt(f))));
+  return { degrees: +(yaws[n - 1] * 180 / Math.PI).toFixed(2), residualDegrees: +(residual * 180 / Math.PI).toFixed(3) };
 }
 
 // --------------------------------------------------------------------------------------- authored flips/rolls
@@ -469,12 +559,25 @@ export function buildPack({ packDir = DEFAULT_LONGBOW_DIR, body = 'both', only =
       for (const b of bodies) {
         const { rig } = loadBody(b);
         const solved = retargetToRig(rig, source, { fps: 30, rootMotion: true });
-        const extras = { author: AUTHOR, sourceFile: entry.file, sourcePack: 'Mixamo Pro Longbow Pack (owner)', kind: entry.kind };
+        const extras = { author: AUTHOR, sourceFile: entry.file, sourcePack: 'Mixamo Pro Longbow Pack (owner, 60 fps download)', kind: entry.kind,
+          licence: 'Mixamo (Adobe): use in games allowed; the FBX files stay out of the repository' };
         let cycle = null;
         if (entry.kind === 'gait') {
           cycle = trimToCycle(solved);
-          const { speed, samples } = gaitSpeed(rig, solved);
-          Object.assign(extras, { loop: true, gait: entry.gait, speed: +speed.toFixed(4), cycleSeconds: cycle.seconds, plantedSamples: samples });
+          const aligned = alignCycleToLeftContact(rig, solved);
+          const { speed, samples } = gaitSpeed(rig, solved, entry.axis || 'forward');
+          Object.assign(extras, { loop: true, gait: entry.gait, axis: entry.axis || 'forward', speed: +speed.toFixed(4), cycleSeconds: cycle.seconds, plantedSamples: samples,
+            phaseZero: 'left foot touchdown', cycleShiftFrames: aligned.shiftFrames, leftContactFrames: aligned.contactFrames });
+        }
+        if (entry.kind === 'turn') {
+          const turned = stripTurnYaw(rig, solved);
+          const seconds = solved.times[solved.times.length - 1];
+          Object.assign(extras, { loop: false, turnDegrees: turned.degrees, yawPerSecond: +(Math.abs(turned.degrees) / seconds).toFixed(2),
+            hipsTurnRemoved: true, residualDegrees: turned.residualDegrees });
+        }
+        if (entry.kind === 'idle') {
+          cycle = trimToCycle(solved);
+          Object.assign(extras, { loop: true, cycleSeconds: cycle.seconds });
         }
         if (entry.airborne) extras.airborne = true;
         const out = writeGameClip(solved, { name: entry.name, body: b, inPlace: true, source: 'mixamo-fbx', extras });

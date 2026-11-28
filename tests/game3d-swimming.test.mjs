@@ -204,7 +204,7 @@ test('both fused bodies have the owner\'s swim loops, holding the neck at the or
     assert.ok(SWIM.speed / forward.speed <= LOCOMOTION_CADENCE.max + 0.01, 'and the pace needs no glide past the cap');
   }
   assert.match(read('src/components/game3d/player/playerAnimationLibrary.jsx'), /Swim_Idle: 'swimIdle',\s*Swim_Forward: 'swimForward',/);
-  assert.match(read('src/components/game3d/player/fusedLocomotionSync.js'), /new Set\(\['walk', 'run', 'sprint', 'swimForward'\]\)/);
+  assert.match(read('src/components/game3d/player/fusedLocomotionSync.js'), /new Set\(\['walk', 'run', 'sprint', 'swimForward'[,\]]/);
 });
 
 // ------------------------------------------------------------------------------------------------ controller

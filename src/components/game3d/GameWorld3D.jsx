@@ -3960,6 +3960,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         applyGame3DGame2ArrowLook(orbit.current, keys.current, delta);
         const yaw = orbit.current.yaw;
         const move = new THREE.Vector3();
+        const moveFacing = new THREE.Vector3();
         const combatAxes = getCombatAxes();
 
         // ─── Tornado: ground wind, suction, capture, lift and levitation ───
@@ -4319,6 +4320,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         otsAim.current.bowEquipped=getActiveWeaponPath()==='ranged'&&!isMountedRef.current;
         updateLockOnRotation(delta); applyOTSAimFacing(model, orbit.current.yaw, otsAim.current, delta);
 
+        // While the body keeps its facing (lock-on, the drawn bow), the travel's angle from that facing (0 ahead, + to
+        // its left): the player controller blends the two nearest directional gaits by it, so W+A runs a true diagonal.
+        let moveAngle = null;
+        if (isMoving && (combatLocked || bowDrawAiming)) {
+          const f = model.getWorldDirection(moveFacing);
+          moveAngle = Math.atan2(move.x * f.z - move.z * f.x, move.x * f.x + move.z * f.z);
+        }
         // Core player state machine drives locomotion/combat intent, while legacy animation clips remain preserved.
         playerStateMachine.setIntent({
           moveAmount: isMoving ? 1 : 0,
@@ -4326,12 +4334,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           sprintHeld: isSprinting,
           aimHeld: isAiming,
           direction: animationDirection,
+          moveAngle,
         });
         playerStateMachine.update(delta);
         if (coreAnimationController) {
           coreAnimationController.update(playerStateMachine.getSnapshot(), playerStateMachine.intent);
         } else if (playerAnim) {
-          playerAnim.updateActionState({ moving: isMoving, running: isRunning, direction: animationDirection, aiming: isAiming });
+          playerAnim.updateActionState({ moving: isMoving, running: isRunning, direction: animationDirection, moveAngle, aiming: isAiming });
         }
         if (canMove && !mounted) syncFusedLocomotion(playerAnim, model, speed);
 
