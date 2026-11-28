@@ -206,6 +206,18 @@ for (const bodyName of Object.keys(BODIES)) {
     // a blink that went nowhere (held against a wall) has no side to be drawn toward
     vfx.afterimage({ source: body, at: { x: 7.5, y: 0.5, z: -3 }, toward: { x: 7.5, y: 0.5, z: -3 } });
     assert.deepEqual(u.uTravel.value.toArray(), [0, 0]);
+
+    // A body placed in the same tick as its blink (a dodge that starts from another spot: nothing has drawn it there
+    // yet, its world matrices are a frame behind): the afterimage is left where it stands now.
+    const lastFrozen = worldVertex(ghosts.find((g) => g.geometry === sources[0].geometry), probes[0][0]);
+    body.position.set(-2, 0.5, 6); // placed; no matrix refresh, as a hook inside the dodge request would leave it
+    vfx.afterimage({ source: body, at: { x: -2, y: 0.5, z: 6 } });
+    for (const s of sources) s.skeleton.update();
+    sources.forEach((src, i) => {
+      const ghost = ghosts.find((g) => g.geometry === src.geometry);
+      for (const index of probes[i]) assert.ok(worldVertex(ghost, index).distanceTo(worldVertex(src, index)) < 1e-4, `${src.name} is where the body stands now`);
+    });
+    assert.ok(worldVertex(ghosts.find((g) => g.geometry === sources[0].geometry), probes[0][0]).distanceTo(lastFrozen) > 5, 'not where its matrices were a frame ago');
     vfx.dispose();
     assert.equal(scene.getObjectByName('AXE_BlinkDodgeVfx'), undefined);
   });

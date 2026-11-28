@@ -345,10 +345,13 @@ export function createBlinkDodgeVfx({ scene, loadAssets = loadBlinkDodgeAssets, 
     if (ghostable(set.source)) walk(set.source); else for (const child of set.source.children) walk(child);
     for (const src of [...set.entries.keys()]) if (!isUnder(src, set.source)) removeGhost(set, src);
   };
-  // freeze the pose the body was last drawn in
+  // Freeze the body's pose where it stands now. For a plain blink that is the pose it was last drawn in. Its world
+  // matrices are refreshed first, so a body that something placed in this same tick (a dodge that starts from another
+  // spot: a Phantom Blade passage, a bow manifestation) leaves its afterimage there and not a frame behind.
   const capture = (set) => {
+    set.source.updateMatrixWorld(true);
     for (const [skeleton, frozen] of set.skeletons) {
-      skeleton.update(); // from the bones' world matrices of the last frame drawn
+      skeleton.update(); // from the bones' world matrices just refreshed
       frozen.boneMatrices.set(skeleton.boneMatrices.subarray(0, frozen.bones.length * 16));
       if (frozen.boneTexture) frozen.boneTexture.needsUpdate = true;
     }
