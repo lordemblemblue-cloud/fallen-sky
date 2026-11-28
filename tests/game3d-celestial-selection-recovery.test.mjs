@@ -37,3 +37,18 @@ test('vital meter uses recorded maximum and never fabricates missing values', ()
   assert.ok(jsx.includes('celestialFraction(selected.chi ?? selected.currentChi,selected.maxChi)'));
   assert.ok(css.includes('.axe-celestial-meter-row'));
 });
+
+test('left crescent uses portrait medallions and independent live character identity',()=>{
+  assert.ok(jsx.includes('axe-celestial-rail-art'));
+  assert.ok(jsx.includes('rosterPortraits[character.id]'));
+  assert.ok(jsx.includes('readRosterPortrait(stage?.querySelector(\'canvas\'))'));
+  assert.ok(jsx.includes('window.cancelAnimationFrame(frame)'));
+  assert.ok(!jsx.includes('Array.from(character.name || "?")'));
+  assert.ok(css.includes('left:16.4%;top:12.5%;width:18%'));
+  assert.ok(css.includes('left:0;right:auto;top:8%;bottom:24%;width:15.1%'));
+  assert.ok(css.includes('.axe-crossline-slot[data-offset="-2"]'));
+  assert.ok(css.includes('position:fixed;right:2.5%;bottom:8%;width:32%'));
+  assert.ok(jsx.includes('aria-pressed={offset===0}'));
+  assert.ok(jsx.includes('cycleCharacter(-1)'));
+  assert.ok(jsx.includes('cycleCharacter(1)'));
+});
