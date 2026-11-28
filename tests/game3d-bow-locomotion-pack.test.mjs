@@ -85,7 +85,7 @@ test('the controller plays the pack clips on their own bow states, and the caden
   for (const [name, slot] of Object.entries({ ...SLOTS, ...TURNS })) assert.match(library, new RegExp(`${name}: '${slot}'`), `${name} -> ${slot}`);
   assert.match(controllerSource, /BOW_LOCOMOTION_STATES = Object\.freeze\(\['bowIdle', 'bowWalk', 'bowWalkBack', 'bowWalkLeft', 'bowWalkRight',\s*'bowRun', 'bowRunBack', 'bowRunLeft', 'bowRunRight'\]\)/);
   assert.match(controllerSource, /\.\.\.WEAPON_IDLE_STATES, BOW_HOLD, \.\.\.BOW_LOCOMOTION_STATES,/, 'the bow gaits and idle loop');
-  assert.match(controllerSource, /STRIDE_STATE = \/\^\(\?:run\|walk\|aimWalk\|sprint\|bowRun\|bowWalk\)\//, 'a new gait carries on the stride');
+  assert.match(controllerSource, /STRIDE_STATE = \/\^\(\?:run\|walk\|aimWalk\|sprint\|bowRun\|bowWalk[|)]/, 'a new gait carries on the stride');
   for (const slot of Object.values(SLOTS).filter((s) => !/Idle|Stop/.test(s))) assert.ok(LOCOMOTION_STATES.has(slot), `${slot} steps at the ground speed`);
 });
 

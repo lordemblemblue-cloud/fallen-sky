@@ -34,6 +34,12 @@ export const MOBILITY_PACK_SLOTS = Object.freeze({
   Aim_Walk_Right: 'aimWalkRight',
   // turning on the spot: the pack's turns with the hips' own turn taken out (the legs step while the game turns the body)
   Bow_Turn_Left: 'bowTurnLeft', Bow_Turn_Right: 'bowTurnRight',
+  // the daggers' own locomotion (owner 2026-11-28, from the Mixamo Pro Sword and Shield Pack): idle, walk and run four
+  // ways, turning on the spot (LunaDashboardPlayerController FAMILY_LOCOMOTION)
+  Dagger_Idle: 'daggerIdle',
+  Dagger_Walk: 'daggerWalk', Dagger_Walk_Back: 'daggerWalkBack', Dagger_Walk_Left: 'daggerWalkLeft', Dagger_Walk_Right: 'daggerWalkRight',
+  Dagger_Run: 'daggerRun', Dagger_Run_Back: 'daggerRunBack', Dagger_Run_Left: 'daggerRunLeft', Dagger_Run_Right: 'daggerRunRight',
+  Dagger_Turn_Left: 'daggerTurnLeft', Dagger_Turn_Right: 'daggerTurnRight',
 });
 
 const norm = (value = '') => value.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();

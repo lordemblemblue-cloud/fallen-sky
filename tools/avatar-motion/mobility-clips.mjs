@@ -70,6 +70,25 @@ export const LONGBOW_CLIPS = Object.freeze([
 
 // The owner's ActionForge pack (80 clips on the fused female rig, 2026-11-18; the Duelist bakes its own selection
 // from the same file). It is in the repository, so these clips rebuild without anything from Downloads.
+// The daggers' own locomotion (owner 2026-11-28: "We can use the idle for shield and sword for daggers. And the
+// locomotion and motion as well"), from the owner's 'Pro Sword and Shield Pack' download (30 fps; the plain 'Sword and
+// Shield Pack' holds the same files), onto the controller's dagger* states. The directions are each take's own measured
+// travel: 'strafe' walks right, '(2)' walks left, '(3)' runs left, '(4)' runs right; 'turn' turns right, '(2)' left.
+export const DEFAULT_SWORD_SHIELD_DIR = process.env.SWORD_SHIELD_PACK || 'C:/Users/marcu/Downloads/Pro Sword and Shield Pack';
+const daggerGait = (name, file, gait, axis) => ({ name, file, kind: 'gait', gait, axis });
+export const SWORD_SHIELD_CLIPS = Object.freeze([
+  { name: 'Dagger_Idle', file: 'sword and shield idle.fbx', kind: 'idle' },
+  daggerGait('Dagger_Walk', 'sword and shield walk.fbx', 'dagger-walk', 'forward'),
+  daggerGait('Dagger_Walk_Back', 'sword and shield walk (2).fbx', 'dagger-walk', 'back'),
+  daggerGait('Dagger_Walk_Left', 'sword and shield strafe (2).fbx', 'dagger-walk', 'left'),
+  daggerGait('Dagger_Walk_Right', 'sword and shield strafe.fbx', 'dagger-walk', 'right'),
+  daggerGait('Dagger_Run', 'sword and shield run.fbx', 'dagger-run', 'forward'),
+  daggerGait('Dagger_Run_Back', 'sword and shield run (2).fbx', 'dagger-run', 'back'),
+  daggerGait('Dagger_Run_Left', 'sword and shield strafe (3).fbx', 'dagger-run', 'left'),
+  daggerGait('Dagger_Run_Right', 'sword and shield strafe (4).fbx', 'dagger-run', 'right'),
+  { name: 'Dagger_Turn_Left', file: 'sword and shield turn (2).fbx', kind: 'turn' },
+  { name: 'Dagger_Turn_Right', file: 'sword and shield turn.fbx', kind: 'turn' },
+]);
 export const OWNER_PACK_FILE = 'tools/duelist/source/actionforge-80.anim.glb';
 export const OWNER_PACK_CLIPS = Object.freeze([
   { name: 'Swim_Idle', clip: 'swim_idle_loop_fit', kind: 'swim', swim: 'idle' },
@@ -531,7 +550,7 @@ export function writeManifest() {
 
 // ------------------------------------------------------------------------------------------------------ CLI
 
-export function buildPack({ packDir = DEFAULT_LONGBOW_DIR, body = 'both', only = null, authoredOnly = false, blender } = {}) {
+export function buildPack({ packDir = DEFAULT_LONGBOW_DIR, swordShieldDir = DEFAULT_SWORD_SHIELD_DIR, body = 'both', only = null, authoredOnly = false, blender } = {}) {
   const bodies = bodiesOf(body), report = [];
   const wanted = (name) => !only || only.includes(name);
   if (!authoredOnly) {
@@ -551,15 +570,19 @@ export function buildPack({ packDir = DEFAULT_LONGBOW_DIR, body = 'both', only =
         report.push({ clip: entry.name, body: b, seconds: out.seconds, frames: out.frames, bones: out.bones, speed: extras.speed, waterline: metrics.waterline, low: metrics.low, high: metrics.high, bytes: out.bytes });
       }
     }
-    for (const entry of LONGBOW_CLIPS) {
+    const MIXAMO_PACKS = [
+      { clips: LONGBOW_CLIPS, dir: packDir, sourcePack: 'Mixamo Pro Longbow Pack (owner, 60 fps download)' },
+      { clips: SWORD_SHIELD_CLIPS, dir: swordShieldDir, sourcePack: 'Mixamo Pro Sword and Shield Pack (owner)' },
+    ];
+    for (const pack of MIXAMO_PACKS) for (const entry of pack.clips) {
       if (!wanted(entry.name)) continue;
-      const file = path.join(packDir, entry.file);
+      const file = path.join(pack.dir, entry.file);
       if (!fs.existsSync(file)) { report.push({ clip: entry.name, error: `missing ${file}` }); continue; }
       const source = loadFbxSource(file, { blender });
       for (const b of bodies) {
         const { rig } = loadBody(b);
         const solved = retargetToRig(rig, source, { fps: 30, rootMotion: true });
-        const extras = { author: AUTHOR, sourceFile: entry.file, sourcePack: 'Mixamo Pro Longbow Pack (owner, 60 fps download)', kind: entry.kind,
+        const extras = { author: AUTHOR, sourceFile: entry.file, sourcePack: pack.sourcePack, kind: entry.kind,
           licence: 'Mixamo (Adobe): use in games allowed; the FBX files stay out of the repository' };
         let cycle = null;
         if (entry.kind === 'gait') {

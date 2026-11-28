@@ -159,7 +159,10 @@ for (const [rigId, bodyName] of [['fused-male-v1', 'Male'], ['fused-female-v1', 
     const BOW = ['Aim_Walk_Back', 'Aim_Walk_Forward', 'Aim_Walk_Left', 'Aim_Walk_Right', 'Bow_Idle', 'Bow_Run', 'Bow_Run_Back',
       'Bow_Run_Left', 'Bow_Run_Right', 'Bow_Run_Stop', 'Bow_Turn_Left', 'Bow_Turn_Right', 'Bow_Walk', 'Bow_Walk_Back',
       'Bow_Walk_Left', 'Bow_Walk_Right'];
-    assert.deepEqual(names.sort(), [...BOW, 'Back_Roll', 'Dodge_Forward', 'Fall_Loop', 'Glide_Hang', 'Jump_Land', 'Jump_Loop', 'Jump_Start', 'Sprint', 'Swim_Forward', 'Swim_Idle'].sort());
+    // ... and the daggers' own locomotion from the sword-and-shield pack (tests/game3d-dagger-locomotion-pack.test.mjs)
+    const DAGGER = ['Dagger_Idle', 'Dagger_Run', 'Dagger_Run_Back', 'Dagger_Run_Left', 'Dagger_Run_Right', 'Dagger_Turn_Left',
+      'Dagger_Turn_Right', 'Dagger_Walk', 'Dagger_Walk_Back', 'Dagger_Walk_Left', 'Dagger_Walk_Right'];
+    assert.deepEqual(names.sort(), [...BOW, ...DAGGER, 'Back_Roll', 'Dodge_Forward', 'Fall_Loop', 'Glide_Hang', 'Jump_Land', 'Jump_Loop', 'Jump_Start', 'Sprint', 'Swim_Forward', 'Swim_Idle'].sort());
     const pack = {};
     for (const name of names) {
       const clip = await packClip(rigId, name);

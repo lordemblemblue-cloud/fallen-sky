@@ -67,8 +67,15 @@ const directionSuffix = (angle) => {
 export const TURN_STEP = Object.freeze({ startRadPerSecond: 0.9, startRadians: 0.6, stopRadPerSecond: 0.35,
   holdSeconds: 0.15, minRate: 0.6, maxRate: 2.2, inSeconds: 0.1, outSeconds: 0.22, rateSeconds: 0.06 });
 export const BOW_TURN_STATES = Object.freeze({ left: 'bowTurnLeft', right: 'bowTurnRight' });
+// Each weapon family's own locomotion from the owner's packs, by the prefix of its states: the bow's from the longbow
+// pack, the daggers' from the sword-and-shield pack (owner 2026-11-28: "We can use the idle for shield and sword for
+// daggers. And the locomotion and motion as well"). <prefix>Idle, <prefix>Walk / Run [Back|Left|Right],
+// <prefix>TurnLeft / TurnRight; a family whose clips are not loaded keeps the old stance and gaits.
+export const FAMILY_LOCOMOTION = Object.freeze({ bow: 'bow', dual_blades: 'dagger' });
+export const DAGGER_LOCOMOTION_STATES = Object.freeze(['daggerIdle', 'daggerWalk', 'daggerWalkBack', 'daggerWalkLeft',
+  'daggerWalkRight', 'daggerRun', 'daggerRunBack', 'daggerRunLeft', 'daggerRunRight']);
 // Gaits whose stride carries on into the next one (it starts at the old one's phase).
-const STRIDE_STATE = /^(?:run|walk|aimWalk|sprint|bowRun|bowWalk)/;
+const STRIDE_STATE = /^(?:run|walk|aimWalk|sprint|bowRun|bowWalk|daggerRun|daggerWalk)/;
 // The bow's walk and run swap only when the other fits the ground speed this much better (m/s of foot slide).
 export const STRIDE_HYSTERESIS = 0.3;
 export const MONTAGE_BLEND = Object.freeze({
@@ -118,7 +125,7 @@ const LOOP_STATES = new Set([
   'wingGlide','airWalkLoop', // real rig-local flight motions
   SWIM_STATES.idle, SWIM_STATES.forward, // deep water (player/playerSwimState.mjs)
   'glideHang', // hanging from the glider (player/playerGlide.mjs)
-  ...WEAPON_IDLE_STATES, BOW_HOLD, ...BOW_LOCOMOTION_STATES,
+  ...WEAPON_IDLE_STATES, BOW_HOLD, ...BOW_LOCOMOTION_STATES, ...DAGGER_LOCOMOTION_STATES,
   ...UPLOADED_PLAYER_ACTIONS.filter(action => action.loop).map(action => action.key),
 ]);
 
@@ -525,7 +532,8 @@ export function createLunaDashboardPlayerController({
   // baked stance of the weapon family (and the two-hand sword stance while it is held); empty hands: idle.
   const standingIdle = () => {
     if (!equipment.equipped) return STATES.IDLE;
-    if (equipment.weaponType === 'bow' && hasAction('bowIdle')) return 'bowIdle';
+    const familyIdle = FAMILY_LOCOMOTION[equipment.family] ? `${FAMILY_LOCOMOTION[equipment.family]}Idle` : null;
+    if (familyIdle && hasAction(familyIdle)) return familyIdle;
     if (equipment.weaponType === 'bow' && hasAction('idleArmed')) return 'idleArmed';
     const stance = weaponIdleState(equipment.family, { twoHand: equipment.twoHand });
     return stance && hasAction(stance) ? stance : STATES.IDLE;
@@ -536,26 +544,27 @@ export function createLunaDashboardPlayerController({
   // below about 1.7 m/s. Until a ground speed arrives (setGroundSpeed), the run.
   let groundSpeed = 0;
   let bodyScale = 0;
-  let bowStride = 'Run';
+  let stride = 'Run';
   const slideOf = (state) => strideSlide(actions[state]?.getClip()?.userData?.speed, bodyScale, groundSpeed);
-  const bowGaitFor = (suffix) => {
-    const walk = `bowWalk${suffix}`, run = `bowRun${suffix}`;
+  const familyGaitFor = (prefix, suffix) => {
+    const walk = `${prefix}Walk${suffix}`, run = `${prefix}Run${suffix}`;
     if (!hasAction(walk) || !hasAction(run)) return hasAction(run) ? run : hasAction(walk) ? walk : null;
     const walkSlide = slideOf(walk), runSlide = slideOf(run);
-    if (walkSlide === null || runSlide === null) bowStride = 'Run';
-    else if (bowStride === 'Run' && walkSlide + STRIDE_HYSTERESIS < runSlide) bowStride = 'Walk';
-    else if (bowStride === 'Walk' && runSlide + STRIDE_HYSTERESIS < walkSlide) bowStride = 'Run';
-    return bowStride === 'Walk' ? walk : run;
+    if (walkSlide === null || runSlide === null) stride = 'Run';
+    else if (stride === 'Run' && walkSlide + STRIDE_HYSTERESIS < runSlide) stride = 'Walk';
+    else if (stride === 'Walk' && runSlide + STRIDE_HYSTERESIS < walkSlide) stride = 'Run';
+    return stride === 'Walk' ? walk : run;
   };
   // Locomotion clips from the longbow pack hold the bow in their own arms: the code-made run carry stays off them.
   const carriesBowItself = (state) => /longbow/i.test(actions[state]?.getClip()?.userData?.sourcePack || '');
   const gaitState = ({ running, sprinting, direction }) => {
     if (sprinting && hasAction(STATES.SPRINT)) return STATES.SPRINT;
     const suffix = { backward: 'Back', left: 'Left', right: 'Right' }[direction] || '';
-    // a bow in hand: the pack's own bow walk or run (they carry the bow), the one whose stride fits the ground speed
-    if (equipment.equipped && equipment.family === 'bow') {
-      const bowGait = bowGaitFor(suffix);
-      if (bowGait) return bowGait;
+    // a weapon family with its own locomotion (FAMILY_LOCOMOTION): its walk or run, whichever stride fits the speed
+    const prefix = equipment.equipped ? FAMILY_LOCOMOTION[equipment.family] : null;
+    if (prefix) {
+      const familyGait = familyGaitFor(prefix, suffix);
+      if (familyGait) return familyGait;
     }
     const directional = `${running ? 'run' : 'walk'}${suffix}`;
     if (hasAction(directional)) return directional;
@@ -1206,7 +1215,8 @@ export function createLunaDashboardPlayerController({
   let turnRate = 0; // the body's turn, smoothed (rad/s, + = to its left)
   let turnUnstepped = 0; // how far the body has turned since the last step
   const turnOnTheSpot = (dt, moving, rate) => {
-    const standing = !moving && equipment.equipped && equipment.family === 'bow' && !isDead && !isSwimming && !isGliding
+    const turnPrefix = equipment.equipped ? FAMILY_LOCOMOTION[equipment.family] : null;
+    const standing = !moving && !!turnPrefix && !isDead && !isSwimming && !isGliding
       && !isFalling && !externallyAirborne && !jumpPhase && (!isBusy || UPPER_BODY_STATES.has(currentState));
     turnRate += (rate - turnRate) * (1 - Math.exp(-dt / TURN_STEP.rateSeconds));
     const speed = Math.abs(turnRate);
@@ -1215,7 +1225,7 @@ export function createLunaDashboardPlayerController({
       if (turnStep.weight <= 0) turnUnstepped += rate * dt;
       const side = speed >= TURN_STEP.startRadPerSecond ? Math.sign(turnRate)
         : Math.abs(turnUnstepped) >= TURN_STEP.startRadians ? Math.sign(turnUnstepped) : 0;
-      const wanted = side > 0 ? BOW_TURN_STATES.left : side < 0 ? BOW_TURN_STATES.right : null;
+      const wanted = side > 0 ? `${turnPrefix}TurnLeft` : side < 0 ? `${turnPrefix}TurnRight` : null;
       if (wanted && hasAction(wanted)) {
         if (wanted !== turnStep.state) turnStep = { ...turnStep, state: wanted, time: 0 };
         turnStep.still = 0; turnUnstepped = 0;
@@ -1226,7 +1236,7 @@ export function createLunaDashboardPlayerController({
     if (active && clip) {
       // stepping at the take's own pace for the speed the body turns; still while the body is
       const pace = Math.abs(clip.userData?.turnDegrees || 90) * (Math.PI / 180) / Math.max(1e-3, clip.duration);
-      const along = Math.max(0, turnRate * (turnStep.state === BOW_TURN_STATES.left ? 1 : -1));
+      const along = Math.max(0, turnRate * (/TurnLeft$/.test(turnStep.state) ? 1 : -1));
       turnStep.time = (turnStep.time + dt * THREE.MathUtils.clamp(along / pace, TURN_STEP.minRate, TURN_STEP.maxRate)) % clip.duration;
     }
     turnStep.weight = approach(turnStep.weight, active ? 1 : 0, dt / (active ? TURN_STEP.inSeconds : TURN_STEP.outSeconds));
@@ -1240,7 +1250,7 @@ export function createLunaDashboardPlayerController({
   let diagonal = { weight: 0, state: null };
   const blendDiagonal = (dt, moving, upper) => {
     const angle = lastMovement.moveAngle;
-    const match = gait && /^(bowRun|bowWalk|run|walk)(Back|Left|Right)?$/.exec(gait);
+    const match = gait && /^(bowRun|bowWalk|daggerRun|daggerWalk|run|walk)(Back|Left|Right)?$/.exec(gait);
     let target = 0, state = diagonal.state;
     if (moving && match && Number.isFinite(angle)) {
       const own = DIRECTION_ANGLE[match[2] || ''];

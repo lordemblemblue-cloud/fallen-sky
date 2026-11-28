@@ -15,7 +15,8 @@ export const LOCOMOTION_CADENCE = Object.freeze({ min: 0.75, max: 1.45 });
 // the water.
 export const LOCOMOTION_STATES = new Set(['walk', 'run', 'sprint', 'swimForward',
   'bowWalk', 'bowWalkBack', 'bowWalkLeft', 'bowWalkRight', 'bowRun', 'bowRunBack', 'bowRunLeft', 'bowRunRight',
-  'aimWalkForward', 'aimWalkBackward', 'aimWalkLeft', 'aimWalkRight']);
+  'aimWalkForward', 'aimWalkBackward', 'aimWalkLeft', 'aimWalkRight',
+  'daggerWalk', 'daggerWalkBack', 'daggerWalkLeft', 'daggerWalkRight', 'daggerRun', 'daggerRunBack', 'daggerRunLeft', 'daggerRunRight']);
 const scratch = new THREE.Vector3();
 
 export function locomotionTimeScale(clipSpeed, bodyScale, moveSpeed) {
