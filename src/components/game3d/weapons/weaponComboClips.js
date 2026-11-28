@@ -48,10 +48,28 @@ export const WEAPON_COMBO_STATES = Object.freeze({
   swordCharge: Object.freeze(['swordCharge']),
   swordTwoHandCharge: Object.freeze(['swordTwoHandCharge']),
   daggerCharge: Object.freeze(['daggerCharge']),
+  // Phantom Blade (owner spec 2026-11-28, combat/phantomBlade): the animation studio's segments, made only in the weapon
+  // clip pack (no code-made pose here). The six frontal cuts in the spec's order, the aerial slash and the spin; the
+  // four rear attacks wait for the owner (docs/game3d/phantom-blade/OWNER_REQUESTS.md PB-7).
+  daggerPhantom: Object.freeze(['pbCutLeftToRight', 'pbCutRightToLeft', 'pbCutRising', 'pbCutFalling', 'pbCrossStrike',
+    'pbThrustsAlternating']),
+  daggerPhantomAerial: Object.freeze(['pbAerialSlash']),
+  daggerPhantomSpin: Object.freeze(['pbSpin']),
 });
-// The charge move a held basic swing of each kind turns into.
+// The states only the weapon clip pack makes: the binder hands their pack clips to the controller as they are
+// (weaponComboBinder.js), there being no baked clip for them to replace.
+export const PACK_ONLY_COMBO_STATES = Object.freeze([
+  ...WEAPON_COMBO_STATES.daggerPhantom, ...WEAPON_COMBO_STATES.daggerPhantomAerial, ...WEAPON_COMBO_STATES.daggerPhantomSpin,
+]);
+// Other players' avatars bake the code-made clips only (weapons/remoteWeaponCombos.js), not the pack: a frontal cut
+// they are sent plays the dagger hook that cut played before the studio's segments (combat/phantomBlade
+// phantomCutClip: left to right on the left hook, right to left on the right hook, alternating).
+export const PACK_ONLY_REMOTE_STAND_INS = Object.freeze(Object.fromEntries(WEAPON_COMBO_STATES.daggerPhantom
+  .map((state, i) => [state, WEAPON_COMBO_STATES.daggerLight[(i + 1) % 2]])));
+// The charge move a held basic swing of each kind turns into (a held Phantom Blade frontal cut: the dagger's, as before).
 export const CHARGE_STATE_FOR_KIND = Object.freeze({
   swordCombo: 'swordCharge', swordTwoHand: 'swordTwoHandCharge', daggerLight: 'daggerCharge', daggerStab: 'daggerCharge',
+  daggerPhantom: 'daggerCharge',
 });
 export const WEAPON_COMBO_STATE_NAMES = Object.freeze(
   Object.values(WEAPON_COMBO_STATES).flat(),

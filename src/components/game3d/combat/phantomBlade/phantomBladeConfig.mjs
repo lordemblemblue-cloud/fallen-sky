@@ -61,11 +61,18 @@ export const PHANTOM_FRONTAL_MOVES = Object.freeze([
 // §5: the rear combination's attacks, in the order the spec lists them.
 export const PHANTOM_REAR_MOVES = Object.freeze(['alternatingCuts', 'crossStrike', 'risingSlash', 'diagonalCut']);
 
-// The clip a segment plays. Until the animation studio's Phantom Blade segments arrive (stage 2), every cut plays one
-// of the two existing dagger hooks (weapons/weaponComboClips.js: daggerLight1, the right hook, cuts right to left;
-// daggerLight2, the left hook, left to right), alternating, so the combination plays end to end. §3's six directional
-// animations, its body rotations and footwork, need those segments.
+// The clip a segment plays. The frontal cuts play the animation studio's Phantom Blade segments where the body has them
+// (phantomPackClip: weapons/weaponComboClips.js WEAPON_COMBO_STATES.daggerPhantom, in the frontal moves' order). The
+// rear cuts, and the frontal cuts on a body without them, play one of the two existing dagger hooks
+// (weapons/weaponComboClips.js: daggerLight1, the right hook, cuts right to left; daggerLight2, the left hook, left to
+// right), alternating, so the combination plays end to end.
 export const PHANTOM_PLACEHOLDER_KIND = 'daggerLight';
+export const PHANTOM_PACK_KIND = 'daggerPhantom';
+// The studio's segment for a cut ({ kind, hitIndex }), or null where it has made none yet (the rear attacks, PB-7).
+export function phantomPackClip(stage, index) {
+  if (stage !== 'frontal') return null;
+  return { kind: PHANTOM_PACK_KIND, hitIndex: Math.max(0, Math.trunc(Number(index) || 0)) % PHANTOM_FRONTAL_MOVES.length };
+}
 export function phantomCutClip(stage, index) {
   const i = Math.max(0, Math.trunc(Number(index) || 0));
   const move = stage === 'rear' ? PHANTOM_REAR_MOVES[i % PHANTOM_REAR_MOVES.length]

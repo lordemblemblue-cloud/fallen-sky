@@ -29,6 +29,11 @@ export function weaponClipUserData(entry = {}) {
     variant: typeof entry.variant === 'string' && entry.variant ? entry.variant : 'standard' };
   for (const key of WEAPON_CLIP_TIMING) if (Number.isFinite(entry[key]) && entry[key] >= 0) out[key] = entry[key];
   if (Array.isArray(entry.sweep) && entry.sweep.length === 2 && entry.sweep.every(Number.isFinite)) out.sweep = entry.sweep.slice();
+  // every blade contact of a segment with more than one (a Phantom Blade thrust pair, the spin): `hit` is still the one
+  // that strikes; the others are for the effects
+  if (Array.isArray(entry.hits) && entry.hits.length && entry.hits.every((t) => Number.isFinite(t) && t >= 0)) {
+    out.hits = entry.hits.slice().sort((a, b) => a - b);
+  }
   if (entry.loop === true) out.loop = true;
   return out;
 }

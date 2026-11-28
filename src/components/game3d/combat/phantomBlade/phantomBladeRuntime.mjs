@@ -18,7 +18,7 @@
 // cosmetic ever strikes (§13). The passage grants no invulnerability (it never touches the dodge's).
 // Presentation cues (onCue) are for the effects; none of them changes the rules.
 import * as THREE from 'three';
-import { PHANTOM_BLADE, fitTimeScale } from './phantomBladeConfig.mjs';
+import { PHANTOM_BLADE, PHANTOM_FRONTAL_MOVES, fitTimeScale, phantomPackClip } from './phantomBladeConfig.mjs';
 import { createPhantomBladeCombo, PASSAGE_PHASES } from './phantomBladeCombo.mjs';
 import { enemyBodyRadius, planPassage, passagePoint, resolveClearSpot, yawToward } from './phantomBladePositioning.mjs';
 
@@ -127,10 +127,15 @@ export function createPhantomBladeRuntime({
       const plan = combo.plan({ at, canPass: !!passage?.ok, replacesQueued });
       if (plan.action === 'hold') return plan;
       if (plan.action === 'passage') return { ...plan, target };
-      const timing = controller?.getWeaponComboTiming?.(plan.kind, plan.hitIndex);
-      const range = plan.stage === 'rear' ? config.timingMs.rearCut : config.timingMs.frontalCut;
+      // the studio's own segment for this cut when this body has the whole set (the controller swings a kind only when
+      // every one of its states is bound), else the existing hooks
+      const pack = phantomPackClip(plan.stage, plan.index);
+      const packReady = !!pack && PHANTOM_FRONTAL_MOVES.every((_, i) => controller?.getWeaponComboTiming?.(pack.kind, i));
+      const cut = packReady ? { ...plan, ...pack } : plan;
+      const timing = controller?.getWeaponComboTiming?.(cut.kind, cut.hitIndex);
+      const range = cut.stage === 'rear' ? config.timingMs.rearCut : config.timingMs.frontalCut;
       const fit = timing ? fitTimeScale(timing.cancel, range) : 1;
-      return { ...plan, speed: Math.max(0.05, Number(attackSpeed) || 1) * fit };
+      return { ...cut, speed: Math.max(0.05, Number(attackSpeed) || 1) * fit };
     },
     started(plan, serial = null) {
       if (!plan || plan.action === 'hold') return;

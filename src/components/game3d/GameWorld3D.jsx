@@ -5289,7 +5289,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             const montage = comboKind || (isRangedClickAttack || activeWeaponPath === 'ranged' ? 'attack' : 'kick');
             let swingAccepted = false;
             if (playerAnim?.HandleCombat) {
-              swingAccepted = playerAnim.HandleCombat(montage, {
+              // a Phantom Blade cut swings its own segment (the studio's daggerPhantom set, or the dagger's hooks)
+              swingAccepted = playerAnim.HandleCombat(phantomCut?.kind || montage, {
                 combo: isSkillStrike, speed: getAXEAttackSpeedMult(getPlayerHUD().derived),
                 hitIndex: comboKind && !isSkillStrike ? undefined : pendingSkillStrike?.hitIndex ?? 0,
                 heavy: /heavy_strike|crushing_blow/.test(pendingSkillStrike?.skillId || ''),

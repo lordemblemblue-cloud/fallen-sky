@@ -9,7 +9,7 @@ import { solveFallbackGrip } from './playerWeaponRuntime.js';
 import {
   bakeWeaponComboClips, captureRestPose, comboKindForWeapon, SWORD_COMBO, SWORD_TWO_HAND_COMBO, BOW_COMBO,
   BOW_SHOTS, DAGGER_COMBO, IDLE_SWORD, IDLE_SWORD_TWO_HAND, IDLE_DAGGERS, IDLE_BOW,
-  SWORD_CHARGE, SWORD_TWO_HAND_CHARGE, DAGGER_CHARGE,
+  SWORD_CHARGE, SWORD_TWO_HAND_CHARGE, DAGGER_CHARGE, PACK_ONLY_COMBO_STATES,
 } from './weaponComboClips.js';
 import { swordMovesForWeapon } from './katanaTechniques.mjs';
 import { swordSkillTierMoves, swordSkillTierMovesForWeapon } from './swordSkillMoves.mjs';
@@ -66,9 +66,13 @@ export function createWeaponComboBinder({ model, controller, runtime = null, bod
   const lastBaked = {}; // each family's last baked clips, by state
   let authored = {}; // the owner's Blender-edited clips (weaponClipPack.mjs), by state
   let authoredPending = false;
+  // The states only the pack makes (the Phantom Blade's: weaponComboClips.js PACK_ONLY_COMBO_STATES) go in as they are,
+  // whatever is held: nothing is baked for them, and only the Phantom Blade plays them.
+  const packOnly = () => Object.fromEntries(PACK_ONLY_COMBO_STATES.filter((state) => authored[state]
+    && (authored[state].userData?.variant || 'standard') === 'standard').map((state) => [state, authored[state]]));
   // a family's clips: the baked ones, with the authored clip of each state its move set has
   const withAuthored = (baked, variant) => {
-    const out = { ...baked };
+    const out = { ...baked, ...packOnly() };
     for (const [state, clip] of Object.entries(baked)) {
       const own = authored[state];
       if (own && (own.userData?.variant || 'standard') === variant) out[state] = authoredOver(own, clip);
@@ -88,7 +92,7 @@ export function createWeaponComboBinder({ model, controller, runtime = null, bod
   // Authored clips that load after the families were baked go in once no swing plays (the controller refuses mid-swing).
   const applyAuthored = () => {
     if (!authoredPending) return false;
-    const clips = Object.assign({}, ...Object.entries(lastBaked).map(([kind, baked]) => withAuthored(baked, bakedVariant[kind])));
+    const clips = Object.assign(packOnly(), ...Object.entries(lastBaked).map(([kind, baked]) => withAuthored(baked, bakedVariant[kind])));
     if (controller?.setWeaponComboClips?.(clips) === false) return false;
     authoredPending = false;
     return true;
