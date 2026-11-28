@@ -437,6 +437,54 @@ test('a run stop is only the legs settling: a blink takes over from it at once, 
   assert.equal(ctl.isMovementOverridden(), false);
 });
 
+test('the Phantom Blade hook: every blink request asks it first, so an attack it ends yields to the blink', async () => {
+  const { ctl, step } = await liveController('Adam');
+  ctl.setEquipmentContext({ weaponType: 'sword', equipped: true, summon: true });
+  step(0.3);
+  // the world's hook ends a Phantom Blade attack and says so; with none under way it does nothing (tests of that
+  // runtime: tests/game3d-phantom-blade.test.mjs). Here any swing stands in for the attack.
+  let asked = 0;
+  let attackUnderWay = true;
+  ctl.setDodgeCancel(() => { asked += 1; return attackUnderWay ? !!ctl.interruptWeaponCombo() : false; });
+  // standing, nothing to end: still asked (a phantom may stand between cuts), and the blink is granted
+  assert.equal(ctl.requestBlink(BLINK_DODGE.vanishSeconds), true);
+  assert.equal(asked, 1);
+  step(BLINK_DODGE.vanishSeconds + 1 / 60);
+  // mid-strike: the hook ends the attack, and the blink starts
+  assert.equal(ctl.HandleCombat('swordCombo', { speed: 1 }), true);
+  step(0.1);
+  assert.equal(ctl.getDebugState().isBusy, true);
+  assert.equal(ctl.requestBlink(BLINK_DODGE.vanishSeconds), true, 'the attack is ended first');
+  assert.equal(asked, 2);
+  assert.equal(ctl.isMovementOverridden(), true, 'and the blink holds the hero for its moment');
+  step(BLINK_DODGE.vanishSeconds + 1 / 60);
+  assert.equal(ctl.getDebugState().isBusy, false);
+  // a strike that is no Phantom Blade attack: the hook ends nothing and the blink is refused, as before
+  attackUnderWay = false;
+  step(1.5);
+  assert.equal(ctl.HandleCombat('swordCombo', { speed: 1 }), true);
+  step(0.1);
+  assert.equal(ctl.requestBlink(BLINK_DODGE.vanishSeconds), false);
+  assert.equal(asked, 3);
+  step(2);
+  // riding or dead: never asked
+  ctl.setMounted(true);
+  assert.equal(ctl.requestBlink(BLINK_DODGE.vanishSeconds), false);
+  ctl.setMounted(false);
+  step(1.2);
+  ctl.HandleDeath();
+  step(0.2);
+  assert.equal(ctl.requestBlink(BLINK_DODGE.vanishSeconds), false);
+  assert.equal(asked, 3);
+  // no hook set: unchanged
+  const plain = await liveController('Eve');
+  plain.step(0.3);
+  assert.equal(plain.ctl.requestBlink(BLINK_DODGE.vanishSeconds), true);
+  const source = read('src/components/game3d/player/LunaDashboardPlayerController.jsx');
+  assert.match(source, /if \(dodgeCancel && !isDead && !isMounted\) dodgeCancel\(\);\s*if \(isDead \|\| isMounted \|\| isSwimming \|\| isGliding \|\| isFalling \|\| isBusy\) return false;/,
+    'asked before the busy check');
+});
+
 test('a blink cuts a held charge like a dodge does: the swing lands nothing', async () => {
   const { ctl, step, cues } = await liveController('Adam');
   ctl.setEquipmentContext({ weaponType: 'sword', equipped: true, summon: true });

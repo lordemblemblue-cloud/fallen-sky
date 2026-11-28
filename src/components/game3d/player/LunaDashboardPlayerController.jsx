@@ -888,6 +888,9 @@ export function createLunaDashboardPlayerController({
     if (cutsHeldSwing) {
       hold = null; activeCombo = null; queuedCombo = null; isBusy = false; busyResetAt = 0;
     }
+    // ...and a Phantom Blade attack, at any stage (owner spec §9), as startSpecialMove does on every dodge request:
+    // the world ends it where the hero is and materializes them first, and the blink then starts from that spot
+    if (dodgeCancel && !isDead && !isMounted) dodgeCancel();
     if (isDead || isMounted || isSwimming || isGliding || isFalling || isBusy) return false;
     if (cutsHeldSwing) handleMovement(lastMovement); // out of the swing's pose before the hero is seen again
     isBusy = true;
