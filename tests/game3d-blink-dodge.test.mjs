@@ -472,6 +472,7 @@ test('GameWorld3D: a double tap is the blink, by the body, swept through the wor
   assert.match(start, /blinkDodgeVfx\.play\(\{ source: model, from, to: landing, seconds: BLINK_DODGE\.vanishSeconds \}\);[\s\S]*model\.visible = false;\s*blinkDodge\.start\(\{ from, to: landing \}\);/);
   assert.match(world3d, /const blinkStep = blinkDodge\.update\(delta\);\s*if \(blinkStep\) \{\s*model\.position\.set\(blinkStep\.x, blinkStep\.y, blinkStep\.z\);\s*if \(blinkStep\.done\) model\.visible = true;/);
   assert.match(world3d, /const canMove = isMoving && airMode!=='dash' && !blinkDodge\.isActive\(\) &&/);
+  assert.match(world3d, /if \(mounted\) blinkDodge\.cancel\(\);[^\n]*\n\s*const blinkStep = blinkDodge\.update\(delta\);/, 'a blink never carries a rider');
   assert.match(world3d, /blinkDodge\.cancel\(\);\s*model\.visible = true;\s*playerAnim\?\.HandleDeath\?\.\(\);/);
   // other players: the packets name the blink; the effect is shared with their avatars
   assert.match(world3d, /\.\.\.\(blinkDodge\.isSignalling\(\) \? \{ anim: BLINK_DODGE_ANIM \} : null\),/);
@@ -480,7 +481,9 @@ test('GameWorld3D: a double tap is the blink, by the body, swept through the wor
   // the effect lives with the world and the body
   assert.match(world3d, /blinkDodgeVfx\.bind\(fbx\);/);
   assert.match(world3d, /blinkDodge\.cancel\(\);\s*blinkDodgeVfx\.release\(old\);/);
-  assert.match(world3d, /blinkDodgeVfx\.update\(delta\);/);
+  // the effect's frames tick in the dodge's own block (other effects add their lines next to weaponTrails)
+  assert.match(world3d, /dodgeVanish\.active = false;\s*\}\s*\}\s*blinkDodgeVfx\.update\(delta\);/);
+  assert.doesNotMatch(world3d, /weaponTrails\.update\(delta\);[^\n]*\n\s*blinkDodgeVfx/);
   assert.match(world3d, /blinkDodgeVfx\.dispose\(\);/);
   // R: the roll's code stays, switched off
   assert.match(world3d, /if\(GAME3D_ROLL_KEY_ENABLED && !e\.repeat && !isMountedRef\.current && playerStateMachine\.canStart\('dodge'\)\)\{\s*const roll=getDodgeVectorAndName\('r'\);/);

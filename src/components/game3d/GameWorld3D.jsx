@@ -3934,6 +3934,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           dodgeVanish.active = false;
         }
       }
+      blinkDodgeVfx.update(delta); // the blink dodge's afterimage and trail fade
       if (remoteManagerRef.current) remoteManagerRef.current.update(delta);
       remoteCompanionManager.update(delta);
       remoteCompanionManager.updateRiders(remoteManagerRef.current?.getRemotes?.());
@@ -4111,6 +4112,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // The blink dodge in flight (player/game3dBlinkDodge.mjs): the unseen hero is carried along the line the
         // sweep cleared and reappears at its end. Where the hero is held in place, a blink lands where it started.
         blinkTravelLocked = !!(dedicatedMode || tornadoRes.lockMovement || bossSpecialLock || window.__axeTileInspectionEditing);
+        if (mounted) blinkDodge.cancel(); // mounted in the blink's moment: the ride owns the hero from here
         const blinkStep = blinkDodge.update(delta);
         if (blinkStep) {
           model.position.set(blinkStep.x, blinkStep.y, blinkStep.z);
@@ -6007,7 +6009,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       impactFeedback.update(delta, camera); // short-lived presentation only
       duelDefenseFeedback.update(delta, camera); // confirmed PvP defense only
       weaponTrails.update(delta); // after the normal character pose
-      blinkDodgeVfx.update(delta); // the blink's afterimage and trail fade
       avatarDrawCalls?.update(); // after everything that poses the avatar this frame
       // Light bone gestures run after the base animation pose, with no input lock.
       echoGestureRuntime.update();
@@ -6266,9 +6267,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       activeEffects.current = disposeActiveEffects(activeEffects.current);
       playerCastLight.dispose();
       skillUseBurstLight.dispose();
-      blinkDodgeVfx.dispose();
-      if (window.__gw3dBlinkDodgeVfx === blinkDodgeVfx) window.__gw3dBlinkDodgeVfx = null;
       effectLightPool.dispose();
+      blinkDodgeVfx.dispose(); // the blink dodge's ghosts, strokes, materials and assets
+      if (window.__gw3dBlinkDodgeVfx === blinkDodgeVfx) window.__gw3dBlinkDodgeVfx = null;
       heldAOEKeys.clear();
       chargedKeys.clear();
       cancelBowCharge();
