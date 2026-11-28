@@ -551,6 +551,14 @@ test('§9 controller: a hit that already landed stays landed when a dodge cancel
   assert.equal(interrupted.value.hitSent, true);
 });
 
+test('§9 controller: a dodge asks the hook with no swing on screen too (a phantom between cuts materializes first)', () => {
+  const { controller } = controllerFor();
+  let asked = 0;
+  controller.setDodgeCancel(() => { asked += 1; return true; });
+  assert.equal(controller.requestDodge(new THREE.Vector3(0, 0, 1), 'forward'), true);
+  assert.equal(asked, 1, 'asked before the dodge starts, though nothing was busy');
+});
+
 test('controller: with no Phantom Blade attack under way the dodge rules are unchanged', () => {
   const { controller, step } = controllerFor();
   controller.HandleCombat('daggerLight', { hitIndex: 0 });

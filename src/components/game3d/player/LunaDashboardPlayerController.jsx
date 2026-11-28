@@ -453,8 +453,9 @@ export function createLunaDashboardPlayerController({
     if (!isBusy) handleMovement(lastMovement);
     return cut;
   };
-  // A dodge may first end the attack on screen (combat/phantomBlade/phantomBladeRuntime.mjs cancelForDodge): the world
-  // sets this, and every dodge request asks it before the busy check. It returns true when it ended an attack.
+  // A dodge may first end a Phantom Blade attack (combat/phantomBlade/phantomBladeRuntime.mjs cancelForDodge): the world
+  // sets this, and every dodge request asks it before the busy check. It returns true when it ended an attack, and
+  // does nothing when none is under way.
   let dodgeCancel = null;
   // Presentation cues of the swing in progress, each once: 'sweep' when the blade starts its cutting arc
   // (seconds = how long it lasts at the current speed) and 'hit' at the strike / arrow release.
@@ -819,8 +820,9 @@ export function createLunaDashboardPlayerController({
     if (isBusy && hold && hold.releasedAt === null && comboAction() && hasAction(state) && !isDead && !isMounted) {
       hold = null; activeCombo = null; queuedCombo = null; isBusy = false; busyResetAt = 0;
     }
-    // ...and a Phantom Blade attack, at any stage (owner spec §9): the world ends it where the hero is first
-    if (isBusy && dodgeCancel && hasAction(state) && !isDead && !isMounted) dodgeCancel();
+    // ...and a Phantom Blade attack, at any stage (owner spec §9), a swing on screen or not (a phantom standing
+    // between cuts, or one passing through an enemy): the world ends it where the hero is and materializes them first
+    if (dodgeCancel && hasAction(state) && !isDead && !isMounted) dodgeCancel();
     if (isDead || isMounted || isSwimming || isGliding || isFalling || isBusy || !hasAction(state)) return false;
     const dir = directionVector?.clone?.() || new THREE.Vector3(0, 0, -1);
     if (dir.lengthSq() === 0) dir.set(0, 0, -1);
