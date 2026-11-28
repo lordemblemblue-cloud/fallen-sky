@@ -113,6 +113,9 @@ import { addDamageFeedback, feedbackKindFromStrike } from './combat/CombatFeedba
 import { createCombatImpactFeedback } from './vfx/CombatImpactFeedback';
 import { createDuelDefenseFeedback } from './vfx/DuelDefenseFeedback';
 import { createCombatWeaponTrails } from './vfx/CombatWeaponTrails';
+import { createSumiInkEffects } from './vfx/sumiInk/sumiInkEffects.js';
+import { listenForSumiInkHits } from './vfx/sumiInk/sumiInkWorldHits.js';
+import { inkWeaponFor } from './vfx/sumiInk/sumiInkPalette.mjs';
 import { createWeaponComboBinder } from './weapons/weaponComboBinder.js';
 import { loadWeaponClipPack } from './weapons/weaponClipPack.mjs';
 import { swordSkillComboKind } from './weapons/weaponComboClips.js';
@@ -2063,7 +2066,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // brackets and original spirit-bird animation, not a second crosshair.
     const bowOccluders=otsCameraColliders;
     window.__gw3dBowOccluders=bowOccluders;
-    const bowVisuals=createGame3DBowAimVisuals({scene,container,showDot:false});
+    // Sumi-e ink on every weapon attack (vfx/sumiInk, docs/game3d/SUMI_INK_ATTACKS_20261128.md): in the scene before
+    // the WebGPU precompile; an arrow that hits splashes where it lands.
+    const sumiInk=createSumiInkEffects({scene});
+    const bowVisuals=createGame3DBowAimVisuals({scene,container,showDot:false,
+      onArrowImpact:(point,direction)=>sumiInk.splashAt({weapon:'bow',point,direction})});
+    const stopSumiInkHits=listenForSumiInkHits({ink:sumiInk,
+      getWeapon:()=>inkWeaponFor({family:inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon())}),
+      getPlayer:()=>modelRef.current,
+      getRogue:id=>(window.__gw3dRogues||[]).find(r=>String(r?.id)===String(id))||null,
+      getRemoteAvatar:id=>remoteManagerRef.current?.getRemotes?.()?.get?.(id)?.group||null,
+      markArrowHit:()=>bowVisuals.markHit()});
     // Read-only, local timing and HIT/MISS counters for repeatable bow QA.
     window.__axe3dBowShotStats=bowVisuals.stats;
     const onBowVerifiedHit=(event)=>{
@@ -3868,13 +3881,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // charged-shot hit resolution and bowVisuals remain authoritative.
       for (const cue of playerAnim?.pollComboEvents?.() || []) {
         phantomBlade.noteCue(cue); // a Phantom Blade cut's hit event opens its continuation window
+        // the attack ink: a brush stroke along a sword / dagger's cutting arc, a flick off the bow at the release
+        const inked = sumiInk.onCue(cue, { actor: model, weaponRuntime: weaponSummon?.isOut() ? weaponRuntime : null,
+          getComboState: playerAnim?.getComboState });
         // a basic melee click's strike lands on its own swing's contact frame (owner handoff 2026-11-18)
         if (cue.type === 'hit' && BASIC_MELEE_COMBOS.has(cue.kind)) {
           const waiting = pendingMeleeContacts.findIndex((contact) => contact.serial === cue.serial);
           if (waiting >= 0) pendingMeleeContacts.splice(waiting, 1)[0].land(meleeChargeMultiplier(cue.serial));
         }
-        if (/^(sword|dagger)/.test(cue.kind || '') && cue.type === 'sweep') {
-          // the ribbon follows the summoned blade itself (base -> tip) over its cutting arc
+        if (/^(sword|dagger)/.test(cue.kind || '') && cue.type === 'sweep' && !inked) {
+          // the ribbon follows the summoned blade itself (base -> tip) over its cutting arc (the ink's brush stroke
+          // takes its place when it draws)
           weaponTrails.emit({ actor: model, weaponPath: 'melee', hitIndex: cue.index, record: cue.seconds,
             blade: weaponSummon?.isOut() ? weaponRuntime?.getBladeAnchors() : null });
         }
@@ -5310,9 +5327,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 })
               :strike.damage;
             const feedbackKind = feedbackKindFromStrike(strike);
+            // The weapon's ink (vfx/sumiInk) takes the place of the older blue hit ring (owner 2026-11-28); the flinch
+            // stays. A blade's ink splashes on the one struck here, an arrow's where it lands (onArrowImpact).
+            const inkWeapon = isRangedClickAttack && activeWeaponPath !== 'ranged' ? null
+              : inkWeaponFor({ kind: activeWeaponPath === 'ranged' ? null : comboKind, family: styleFamily });
             impactFeedback.hit(closestEnemy, {
-              critical: feedbackKind === 'critical', lethal: feedbackKind === 'lethal',
+              critical: feedbackKind === 'critical', lethal: feedbackKind === 'lethal', burst: !inkWeapon,
             });
+            if (inkWeapon && activeWeaponPath !== 'ranged') sumiInk.strike({
+              weapon: inkWeapon, target: closestEnemy.group, attacker: model,
+              heightAboveFeet: closestEnemy.isBoss ? 2.8 : 1.15, radius: closestEnemy.isBoss ? 1 : 0.35,
+              critical: feedbackKind === 'critical' || feedbackKind === 'lethal' });
 
             const activeWeaponId = getActiveWeaponId();
             reportWeaponHit({ weaponId: activeWeaponId, damage: dmg, isCrit: strike.critical, isBoss: !!closestEnemy.isBoss });
@@ -5954,6 +5979,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       impactFeedback.update(delta, camera); // short-lived presentation only
       duelDefenseFeedback.update(delta, camera); // confirmed PvP defense only
       weaponTrails.update(delta); // after the normal character pose
+      sumiInk.update(delta); // the strokes follow the posed blades
       avatarDrawCalls?.update(); // after everything that poses the avatar this frame
       // Light bone gestures run after the base animation pose, with no input lock.
       echoGestureRuntime.update();
@@ -6143,6 +6169,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       weaponTrails.dispose();
       phantomBlade.dispose();
       if (window.__gw3dPhantomBlade === phantomBlade) window.__gw3dPhantomBlade = null;
+      stopSumiInkHits();
+      sumiInk.dispose();
       enemyTelegraphs.dispose();
       avatarLoadDisposed=true;
       avatarSwapSeq++;

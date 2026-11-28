@@ -37,7 +37,8 @@ export function createCombatImpactFeedback({ scene, maxBursts = 18 } = {}) {
     burst.materials.forEach(material => material.dispose());
   };
 
-  const hit = (enemy, { critical = false, lethal = false } = {}) => {
+  // burst: false keeps the flinch but draws no ring / slash (the attack ink splashes there instead, vfx/sumiInk)
+  const hit = (enemy, { critical = false, lethal = false, burst = true } = {}) => {
     if (!enemy?.group?.position || enemy.dying || enemy.defeated) return false;
 
     // Store the ORIGINAL nonuniform scale; follow-up hits restart the flinch,
@@ -55,7 +56,7 @@ export function createCombatImpactFeedback({ scene, maxBursts = 18 } = {}) {
     }
 
     // Hidden NPCs are a systems test feature; avoid flashes with no visible body.
-    if (enemy.group.visible === false) return true;
+    if (enemy.group.visible === false || !burst) return true;
 
     while (bursts.length >= maxBursts) release(bursts.shift());
     const color = lethal ? 0xffe7a5 : critical ? 0xffd88b : 0xb8eaff;
