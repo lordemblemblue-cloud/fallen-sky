@@ -429,6 +429,34 @@ export function createLunaDashboardPlayerController({
     return { state: activeCombo.state, kind: activeCombo.kind, index: activeCombo.index, time: action.time,
       duration: action.getClip().duration, hit, cancel, sweep, queued: !!queuedCombo };
   };
+  // A combo clip's own timing at speed 1 (clip seconds), or null when this body has no such clip.
+  const getWeaponComboTiming = (kind, index = 0) => {
+    const states = WEAPON_COMBO_STATES[kind];
+    const state = states?.[Math.abs(Math.trunc(Number(index) || 0)) % (states?.length || 1)];
+    const clip = state ? actions[state]?.getClip() : null;
+    if (!clip) return null;
+    const { hit = 0, cancel = clip.duration } = clip.userData || {};
+    return { state, duration: clip.duration, hit, cancel };
+  };
+  // Ends the swing on screen, its recovery and any press waiting behind it, and hands back to the locomotion
+  // (combat/phantomBlade: the phantom's passage begins, or a dodge cancels the attack). A swing cut before its contact
+  // frame never sends its 'hit' cue, so it lands nothing; one past it has already landed. Returns null when no swing
+  // was playing or waiting, else { serial, kind, hitSent }.
+  const interruptWeaponCombo = () => {
+    const swing = comboAction();
+    if (!swing && !queuedCombo) return null;
+    const cut = swing ? { serial: activeCombo.serial, kind: activeCombo.kind, hitSent: activeCombo.hitSent }
+      : { serial: queuedCombo.serial, kind: queuedCombo.kind, hitSent: false };
+    hold = null; activeCombo = null; queuedCombo = null; pendingShots = 0;
+    comboChain = { kind: null, index: -1, until: -Infinity };
+    if (isBusy && ATTACK_STATES.has(currentState)) { isBusy = false; busyResetAt = 0; if (oneShotRef) oneShotRef.current = false; }
+    if (!isBusy) handleMovement(lastMovement);
+    return cut;
+  };
+  // A dodge may first end a Phantom Blade attack (combat/phantomBlade/phantomBladeRuntime.mjs cancelForDodge): the world
+  // sets this, and every dodge request asks it before the busy check. It returns true when it ended an attack, and
+  // does nothing when none is under way.
+  let dodgeCancel = null;
   // Presentation cues of the swing in progress, each once: 'sweep' when the blade starts its cutting arc
   // (seconds = how long it lasts at the current speed) and 'hit' at the strike / arrow release.
   const pollComboEvents = () => {
@@ -792,6 +820,9 @@ export function createLunaDashboardPlayerController({
     if (isBusy && hold && hold.releasedAt === null && comboAction() && hasAction(state) && !isDead && !isMounted) {
       hold = null; activeCombo = null; queuedCombo = null; isBusy = false; busyResetAt = 0;
     }
+    // ...and a Phantom Blade attack, at any stage (owner spec §9), a swing on screen or not (a phantom standing
+    // between cuts, or one passing through an enemy): the world ends it where the hero is and materializes them first
+    if (dodgeCancel && hasAction(state) && !isDead && !isMounted) dodgeCancel();
     if (isDead || isMounted || isSwimming || isGliding || isFalling || isBusy || !hasAction(state)) return false;
     const dir = directionVector?.clone?.() || new THREE.Vector3(0, 0, -1);
     if (dir.lengthSq() === 0) dir.set(0, 0, -1);
@@ -1529,6 +1560,9 @@ export function createLunaDashboardPlayerController({
       bowCarry, bowDrawn, bowLowering: bowLowerAt !== null }),
     setWeaponComboClips,
     getComboState,
+    getWeaponComboTiming,
+    interruptWeaponCombo,
+    setDodgeCancel: (fn) => { dodgeCancel = typeof fn === 'function' ? fn : null; },
     pollComboEvents,
     // the number of the swing the latest accepted combo press will play (started now or buffered)
     getLastSwingSerial: () => lastSwingSerial,
