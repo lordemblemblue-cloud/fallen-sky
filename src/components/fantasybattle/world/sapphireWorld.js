@@ -6,6 +6,7 @@ import {createWorldTelemetry,WORLD_TELEMETRY_INTERVAL} from '../core/worldTeleme
 import {disposeResources,createCleanupScope} from '../core/resourceCleanup.mjs';
 import {createLocomotion,resetLocomotion,advanceVelocity,updateLocomotion} from '../core/locomotion.mjs';
 import {makeExplorationAvatar} from './explorationAvatar.js';
+import {advanceFlightVertical,limitFlightHeight,FLIGHT_TAKEOFF_SPEED} from '../core/flight.mjs';
 import {renderFirstWorldFrame} from '../core/worldStartup.mjs';
 import {createWatercolorNodeMaterial,WATERCOLOR_TSL_NODES} from './watercolorNodeMaterial.mjs';
 
@@ -823,7 +824,8 @@ import {createWatercolorNodeMaterial,WATERCOLOR_TSL_NODES} from './watercolorNod
         this.ribbons = []; this.swayObjects = []; this.waterfalls = []; this.clouds = [];
         this.cameraObstacles = []; this.raycaster = new THREE.Raycaster(); this.petals = null; this.petalData = [];
         this.player = null; this.playerPos = new THREE.Vector3(6, 0, 0); this.playerVelY = 0; this.grounded = true;
-        this.keys = { left: false, right: false, in: false, out: false, run:false };
+        this.keys = { left: false, right: false, in: false, out: false, run:false, ascend:false, descend:false };
+        this.flying=false;this.landingFlight=false;
         this.locomotion=createLocomotion();
         this.encounters = []; this.discoveries = []; this.foundDiscoveries = new Set(); this.retriggerCooldowns = new Map();
         this.activeEncounter = null; this.activeDiscovery = null; this.savedExploreState = null;
@@ -834,7 +836,12 @@ import {createWatercolorNodeMaterial,WATERCOLOR_TSL_NODES} from './watercolorNod
         this.cleanupScope=createCleanupScope(); this.destroyed=false; this.exportBusy = false; this.renderFailed = false; this.lastAdaptiveAt = 0; this.envMapRT = null;
       }
 
-      resetInput() { Object.keys(this.keys).forEach(k => { this.keys[k] = false; }); if(this.locomotion){resetLocomotion(this.locomotion,this.grounded);this.player?.userData.applyPose?.(this.locomotion);} }
+      toggleFlight() {
+        if(this.inputLocked||this.mode!=='wilds'||!this.player)return;
+        if(this.flying){this.landingFlight=!this.landingFlight;return;}
+        this.flying=true;this.landingFlight=false;this.grounded=false;this.playerVelY=FLIGHT_TAKEOFF_SPEED;
+      }
+      resetInput() { Object.keys(this.keys).forEach(k => { this.keys[k] = false; }); if(this.flying)this.playerVelY=0; if(this.locomotion){resetLocomotion(this.locomotion,this.grounded);this.player?.userData.applyPose?.(this.locomotion);} }
       updateRenderScale() {
         const base = Math.min(window.devicePixelRatio || 1, this.baseDprCap || 1.25);
         this.renderer.setPixelRatio(base * this.adaptiveScale);
@@ -994,6 +1001,7 @@ import {createWatercolorNodeMaterial,WATERCOLOR_TSL_NODES} from './watercolorNod
         const geos = new Set(), mats = new Set(), tex = new Set();
         root.traverse(obj => {
           if (obj.isInstancedMesh) obj.dispose?.();
+          if(obj.skeleton?.boneTexture)tex.add(obj.skeleton.boneTexture);
           if (obj.isLight && obj.shadow) obj.shadow.dispose?.();
           if (obj.geometry && !liveGeo.has(obj.geometry)) geos.add(obj.geometry);
           for (const m of [].concat(obj.material || [])) if (!liveMat.has(m)) { mats.add(m); texturesOf(m).forEach(t => { if (!liveTex.has(t)) tex.add(t); }); }
@@ -1028,6 +1036,7 @@ import {createWatercolorNodeMaterial,WATERCOLOR_TSL_NODES} from './watercolorNod
       }
 
       clearWorld() {
+        this.player?.userData.cancelLoad?.();this.flying=false;this.landingFlight=false;
         for (const secId of Array.from(this.wildsSections.keys())) this.unloadWildsSection(secId);
         this.wildsSections.clear(); this.wildsStreamQueue = []; this.wildsRoot = null; this.resourcePool.releaseOwner('active_scene');
         const detached = new THREE.Group(); while (this.worldGroup.children.length > 0) detached.add(this.worldGroup.children[0]);
@@ -1700,13 +1709,15 @@ import {createWatercolorNodeMaterial,WATERCOLOR_TSL_NODES} from './watercolorNod
 
         this.cleanupScope.listen(window,'keydown', e => {
           if (this.inputLocked || /INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target?.tagName || '')) return;
-          if (this.mode === 'wilds' && ['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) e.preventDefault();
+          if (this.mode === 'wilds' && ['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyF','ControlLeft','ControlRight'].includes(e.code)) e.preventDefault();
           if (e.code === 'KeyA' || e.code === 'ArrowLeft') this.keys.left = true;
           if (e.code === 'KeyD' || e.code === 'ArrowRight') this.keys.right = true;
           if (e.code === 'KeyW' || e.code === 'ArrowUp') this.keys.in = true;
           if (e.code === 'KeyS' || e.code === 'ArrowDown') this.keys.out = true;
           if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.run = true;
-          if (!e.repeat && e.code === 'Space' && this.mode === 'wilds' && this.grounded) { this.playerVelY = 7.6; this.grounded = false; }
+          if(!e.repeat&&e.code==='KeyF')this.toggleFlight();
+          if(e.code==='Space'&&this.mode==='wilds'){if(this.flying)this.keys.ascend=true;else if(!e.repeat&&this.grounded){this.playerVelY=7.6;this.grounded=false;}}
+          if(e.code==='ControlLeft'||e.code==='ControlRight')this.keys.descend=true;
           if (!e.repeat && e.code === 'KeyE' && this.mode === 'wilds') {
             if (this.activeDiscovery) this.collectDiscovery(this.activeDiscovery);
             else if (this.activeEncounter) this.triggerEncounterTransition(this.activeEncounter);
@@ -1721,14 +1732,17 @@ import {createWatercolorNodeMaterial,WATERCOLOR_TSL_NODES} from './watercolorNod
           if (e.code === 'KeyW' || e.code === 'ArrowUp') this.keys.in = false;
           if (e.code === 'KeyS' || e.code === 'ArrowDown') this.keys.out = false;
           if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.run = e.shiftKey;
+          if(e.code==='Space')this.keys.ascend=false;
+          if(e.code==='ControlLeft'||e.code==='ControlRight')this.keys.descend=e.ctrlKey;
         });
 
-        for (const [id, key] of [['touch-left','left'],['touch-right','right'],['touch-in','in'],['touch-out','out']]) {
+        for (const [id, key] of [['touch-left','left'],['touch-right','right'],['touch-in','in'],['touch-out','out'],['touch-ascend','ascend'],['touch-descend','descend']]) {
           const el = document.getElementById(id);
           const on = (e) => { if (!this.inputLocked && !this.exportBusy) { this.keys[key] = true; el.setPointerCapture?.(e.pointerId); } }, off = () => { this.keys[key] = false; };
           el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointerleave', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
         }
-        document.getElementById('touch-jump').addEventListener('click', () => { if (!this.inputLocked && this.mode === 'wilds' && this.grounded) { this.playerVelY = 7.6; this.grounded = false; } });
+        document.getElementById('touch-flight').addEventListener('click',()=>this.toggleFlight());
+        document.getElementById('touch-jump').addEventListener('click', () => { if (!this.inputLocked && this.mode === 'wilds' && this.grounded&&!this.flying) { this.playerVelY = 7.6; this.grounded = false; } });
         const act = () => { if (!this.inputLocked && this.mode === 'wilds') { if (this.activeDiscovery) this.collectDiscovery(this.activeDiscovery); else if (this.activeEncounter) this.triggerEncounterTransition(this.activeEncounter); else this.openService?.(); } };
         document.getElementById('touch-act').addEventListener('click', act);
         document.getElementById('btn-engage').addEventListener('click', act);
@@ -1795,15 +1809,18 @@ import {createWatercolorNodeMaterial,WATERCOLOR_TSL_NODES} from './watercolorNod
           const motion=advanceVelocity(this.locomotion,this.keys,this.grounded,step);
           this.playerPos.x = Math.max(1.5, Math.min(WORLD_MAX_X, this.playerPos.x + motion.x));
           this.playerPos.z = Math.max(-6.8, Math.min(3.4, this.playerPos.z + motion.z));
-          this.playerVelY -= 19.5 * step; this.playerPos.y += this.playerVelY * step;
+          if(this.flying)this.playerVelY=advanceFlightVertical(this.playerVelY,this.keys,this.landingFlight,step);
+          else this.playerVelY-=19.5*step;
+          this.playerPos.y+=this.playerVelY*step;
+          if(this.flying){const capped=limitFlightHeight(this.playerPos.y,this.playerVelY,this.terrainVisualHeight(this.playerPos.x,this.playerPos.z));this.playerPos.y=capped.y;this.playerVelY=capped.velocity;}
           const fallSpeed=this.playerVelY,wasGrounded=this.grounded;
           this.playerVelY = this.collisions.resolveCapsule(this.playerPos, this.playerVelY, 0.35, 1.75);
           this.playerPos.x = Math.max(1.5, Math.min(WORLD_MAX_X,this.playerPos.x)); this.playerPos.z=Math.max(-6.8,Math.min(3.4,this.playerPos.z));
           const supY = this.collisions.sampleSupportHeight(this.playerPos.x, this.playerPos.z, this.playerPos.y, (x, z) => this.terrainVisualHeight(x, z), 0.55);
-          if (this.playerVelY <= 0 && this.playerPos.y <= supY) { if(!wasGrounded)landingImpact=Math.max(landingImpact,-fallSpeed);this.playerPos.y = supY; this.playerVelY = 0; this.grounded = true; } else this.grounded = false;
+          if (this.playerVelY <= 0 && this.playerPos.y <= supY) { if(!wasGrounded)landingImpact=Math.max(landingImpact,-fallSpeed);this.playerPos.y = supY; this.playerVelY = 0; this.grounded = true;this.flying=false;this.landingFlight=false; } else this.grounded = false;
         }
         this.player.position.copy(this.playerPos);
-        updateLocomotion(this.locomotion,{dx:this.playerPos.x-startX,dz:this.playerPos.z-startZ,vy:this.playerVelY,grounded:this.grounded,impact:landingImpact,running:this.keys.run},dt);
+        updateLocomotion(this.locomotion,{dx:this.playerPos.x-startX,dz:this.playerPos.z-startZ,vy:this.playerVelY,grounded:this.grounded,impact:landingImpact,running:this.keys.run,flying:this.flying},dt);
         this.player.userData.applyPose(this.locomotion);
 
         const inCave = this.playerPos.x >= 109 && this.playerPos.x <= 141;
@@ -1957,6 +1974,8 @@ export async function mountSapphireWorld(root, onEvent) {
       const px=Math.max(1.5,Math.min(WORLD_MAX_X,x)), pz=Math.max(-6.8,Math.min(3.4,z)), py=app.terrainVisualHeight(px,pz);
       app.savedExploreState={position:new THREE.Vector3(px,py,pz),velocityY:0,grounded:true,cameraPos:new THREE.Vector3(px+2,py+4.8,pz+16.5),cameraTarget:new THREE.Vector3(px+2.5,py+1.8,pz),encounterId:null};
       app.inputLocked=true;if(firstWorld)send('startup',{phase:'restore'});app.loadMode('wilds');
+      const restoredAvatar=app.player;
+      if(!await restoredAvatar.userData.ready||app.destroyed||app.player!==restoredAvatar)throw Error('Character loading was cancelled.');
       if(firstWorld){send('startup',{phase:'render'});await renderFirstWorldFrame(app);if(app.destroyed)return;firstWorld=false;app.clock.start();app.animate();}
       if(app.renderFailed)throw Error('World renderer failed during restoration.');
       send('restored',{world:snapshot()});
@@ -1965,8 +1984,8 @@ export async function mountSapphireWorld(root, onEvent) {
     appearance(tint){if(![0xffffff,0x98c8ff,0xffc9dc,0xc8b5ff].includes(tint))return;app.appearanceTint=tint;app.player?.userData.setAppearance?.(tint);},
     quality(q){if(['performance','balanced','high','cinematic'].includes(q))app.applyQuality(q);},
     interact(){if(app.inputLocked)return;if(app.activeDiscovery)app.collectDiscovery(app.activeDiscovery);else if(app.activeEncounter)app.triggerEncounterTransition(app.activeEncounter);else app.openService();},
-    move(key,value){if(Object.hasOwn(app.keys,key))app.keys[key]=!app.inputLocked && Boolean(value);},
-    jump(){if(!app.inputLocked&&app.mode==='wilds'&&app.grounded){app.playerVelY=7.6;app.grounded=false;}},
+    move(key,value){if(key==='flight'){if(value===true)app.toggleFlight();return;}if(Object.hasOwn(app.keys,key))app.keys[key]=!app.inputLocked && Boolean(value);},
+    jump(){if(!app.inputLocked&&app.mode==='wilds'&&app.grounded&&!app.flying){app.playerVelY=7.6;app.grounded=false;}},
     stop(){clearInterval(timer);app.destroy();}
   };
 }

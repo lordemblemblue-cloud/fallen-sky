@@ -15,7 +15,7 @@ export function advanceVelocity(s,keys,grounded,dt){
  if(!x&&Math.abs(s.vx)<.025)s.vx=0;if(!z&&Math.abs(s.vz)<.025)s.vz=0;
  return {x:s.vx*dt,z:s.vz*dt};
 }
-export function updateLocomotion(s,{dx=0,dz=0,vy=0,grounded=true,impact=0,running=false},dt){
+export function updateLocomotion(s,{dx=0,dz=0,vy=0,grounded=true,impact=0,running=false,flying=false},dt){
  if(!Number.isFinite(dt)||dt<=0)return s.pose;
  dt=Math.min(dt,.1);
  const speed=Math.hypot(dx,dz)/dt, moving=speed>.10;
@@ -29,11 +29,12 @@ export function updateLocomotion(s,{dx=0,dz=0,vy=0,grounded=true,impact=0,runnin
  s.grounded=grounded;
  s.land=Math.max(0,s.land-dt*3.8);
  if(grounded&&moving)s.phase=(s.phase+speed*dt*(s.run>.5?2.8:3.3))%(2*Math.PI);
- s.mode=!grounded?(vy>0?'jump':'fall'):s.land>.08?'land':moving?(running?'run':'walk'):'idle';
+ s.mode=flying?'fly':!grounded?(vy>0?'jump':'fall'):s.land>.08?'land':moving?(running?'run':'walk'):'idle';
  const swing=Math.sin(s.phase),amp=mix(.42,.85,s.run)*s.gait,land=s.land;
  const target={hipY:-.12*land+.022*s.gait*Math.sin(s.phase*2),lean:.13*s.run+.13*land,thighL:swing*amp,thighR:-swing*amp,kneeL:Math.max(0,-swing)*amp*.95,kneeR:Math.max(0,swing)*amp*.95,armL:-swing*amp*.85,armR:swing*amp*.85,elbowL:.17+.4*s.run,elbowR:.17+.4*s.run,cape:.12+.30*s.run+.14*s.gait};
  if(!grounded)Object.assign(target,{hipY:0,lean:vy>0?-.12:.12,thighL:vy>0?-.55:-.32,thighR:vy>0?-.8:.24,kneeL:.7,kneeR:1,armL:-.65,armR:-.82,elbowL:.4,elbowR:.4,cape:.32});
- else if(land>.08){target.thighL-=land*.35;target.thighR-=land*.35;target.kneeL+=land*.65;target.kneeR+=land*.65;}
+ if(flying)Object.assign(target,{hipY:.025+.018*Math.sin(s.airTime*3),lean:clamp(speed*.035,0,.23),thighL:-.18,thighR:-.25,kneeL:.28,kneeR:.35,armL:-.20,armR:-.20,elbowL:.22,elbowR:.22,cape:.30});
+ else if(grounded&&land>.08){target.thighL-=land*.35;target.thighR-=land*.35;target.kneeL+=land*.65;target.kneeR+=land*.65;}
  for(const k of Object.keys(target))s.pose[k]=mix(s.pose[k],target[k],blend(dt,18));
  return s.pose;
 }
