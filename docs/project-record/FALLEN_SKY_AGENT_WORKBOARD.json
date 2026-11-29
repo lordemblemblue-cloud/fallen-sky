@@ -797,11 +797,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "ending-traversal-encounter-SYS13-SYS20",
       "taskId": "SYS14",
-      "stage": "isolated NG+ transaction and progression review only",
-      "state": "CLAIMED",
+      "stage": "SYS14 isolated review submitted; 20/20 new local SQLite tests; production blocked",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/sys14-ngplus-review-20261129",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/516",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/603",
       "exclusivePaths": [
         "docs/project-record/systems-reviews/SYS14_NEW_GAME_PLUS_REVIEW.md"
       ],
@@ -809,14 +809,14 @@
       "dependencies": [
         "R84/R139; SYS13 #538 read-only; no production authority"
       ],
-      "lastCheckedUtc": "2026-11-29T03:26:34.567Z",
+      "lastCheckedUtc": "2026-11-29T03:29:43.702Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "SYS15",
@@ -831,7 +831,10 @@
       ],
       "evidence": [
         "SYS13 #538 handed to owner for review via comment 7250043911; exact-head build check passed",
-        "Checked previous open PR file scopes plus PRs 539–580; current and next proposed files absent on pinned main; branch searches SYS14/SYS15 empty; no active/reserved overlap"
+        "Checked previous open PR file scopes plus PRs 539–580; current and next proposed files absent on pinned main; branch searches SYS14/SYS15 empty; no active/reserved overlap",
+        "Draft #603 exact head fbf7859ee9adfa149e6dc9c1d09d767c770d4b70; one isolated review file; 20/20 native local synthetic SQLite tests, no real production authority or simultaneous worker test",
+        "Pinned display helper and GameWorld3D legacy XP/rested path reviewed; full reward path inventory incomplete; exact HUD source path lookup 404",
+        "New PR file lists 581–601 checked before commit; no overlap; SYS15 reservation unchanged"
       ],
       "note": "Documentation-only isolated scope, not an authorization to implement runtime; preserve current legacy automation boundaries. SYS15 reservation review only."
     },
@@ -11826,6 +11829,52 @@
       ],
       "note": "Review ownership remains with session pending handoff; S05 reserved only. Earlier S01–S03 owner reviews pending. Global board remains unreconciled; no shared edits or merge.",
       "recordType": "review checkpoint"
+    },
+    {
+      "agentSessionId": "chatgpt-ending-traversal-systems-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-traversal-encounter-SYS13-SYS20",
+      "taskId": "SYS14",
+      "stage": "SYS14 isolated review submitted; 20/20 new local SQLite tests; production blocked",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/sys14-ngplus-review-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/603",
+      "exclusivePaths": [
+        "docs/project-record/systems-reviews/SYS14_NEW_GAME_PLUS_REVIEW.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R84/R139; SYS13 #538 read-only; no production authority"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:29:43.702Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS15",
+      "nextTaskPaths": [
+        "docs/project-record/systems-reviews/SYS15_GLIDING_ACCEPTANCE.md"
+      ],
+      "nextDependencies": [
+        "Review-only glide acceptance; no shared runtime edits"
+      ],
+      "blockers": [
+        "Production cycle persistence, actual authoritative XP/receipt storage, approved enemy scaling and cap remain unresolved; no runtime handoff"
+      ],
+      "evidence": [
+        "SYS13 #538 handed to owner for review via comment 7250043911; exact-head build check passed",
+        "Checked previous open PR file scopes plus PRs 539–580; current and next proposed files absent on pinned main; branch searches SYS14/SYS15 empty; no active/reserved overlap",
+        "Draft #603 exact head fbf7859ee9adfa149e6dc9c1d09d767c770d4b70; one isolated review file; 20/20 native local synthetic SQLite tests, no real production authority or simultaneous worker test",
+        "Pinned display helper and GameWorld3D legacy XP/rested path reviewed; full reward path inventory incomplete; exact HUD source path lookup 404",
+        "New PR file lists 581–601 checked before commit; no overlap; SYS15 reservation unchanged"
+      ],
+      "note": "SYS14 documentation delivered for review; retain production blockers. SYS15 isolated review reserved. No approval, source edits, merge or deployment."
     }
   ],
   "requiredChecks": [
