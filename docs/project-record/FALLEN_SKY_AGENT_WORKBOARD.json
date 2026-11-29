@@ -3636,6 +3636,43 @@
         "No actual GPU/memory/collision measurements; no new accepted region"
       ],
       "note": "History only; not claim or reservation. No game files changed. Prior 23 component tests not independently verified in this pass."
+    },
+    {
+      "agentSessionId": "chatgpt-core-canon-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "core-mythology-CAN01-CAN11",
+      "taskId": "CAN01",
+      "stage": "CAN01 read-only CAN04 causality preflight and CAN05 source precedence check; no promotion",
+      "state": "BLOCKED",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508#issuecomment-7249802884",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:02:41.908Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation enabled; explicit exclusion now covers NPC021–030 only, not CAN01–11; board unreconciled",
+        "CAN01 approval, CAN02–04 temporal/causal model and CAN05 placement pending"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508#issuecomment-7249802884",
+        "R39/R65/R64A/R98/R121/R61/R111/R83/R84 source re-read",
+        "512-state illustrative nine-gate audit and four bypass mutants; 32 branch illustrations by construction; no runtime tests",
+        "CAN05 historical third-reality conflict checked against R64A/R65 precedence; 0/11 approvals"
+      ],
+      "note": "Blocked history only; no claim or next reservation; CAN02 remains next intended. No source changes."
     }
   ],
   "requiredChecks": [
