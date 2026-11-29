@@ -364,6 +364,50 @@
         "Previous 241/241 isolated diagnostics; no production gates accepted"
       ],
       "note": "Only new isolated documentation path claimed. No authority over primary scripts, shared index, terrain, actor/animation, runtime, reward or save. Global board remains unreconciled. No M02 work until M01 accepted or explicitly handed off."
+    },
+    {
+      "agentSessionId": "chatgpt-legacy-reconciliation-20261129-0236Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "legacy-quests-01-27",
+      "taskId": "q1_first_blood",
+      "state": "CLAIMED",
+      "stage": "standalone legacy quest audit recommendation only; no integration or canon approval",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-legacy-first-blood-audit",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/517",
+      "exclusivePaths": [
+        "docs/project-record/legacy-quest-audits/q1_first_blood.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "FS-S-D9 / FS-S15 and CAN20 owner policy pending for implementation; SYS11 owns shared migration after clearance; source read only"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:04:53.683Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "q2_clearing_path",
+      "nextTaskPaths": [
+        "docs/project-record/legacy-quest-audits/q2_clearing_path.md"
+      ],
+      "nextDependencies": [
+        "documentation only; no NPC, terrain, reward or runtime binding approval"
+      ],
+      "blockers": [
+        "Owner disposition approval, NPC identity, encounter placement, migration and reward receipt implementation remain unresolved; not blockers to draft audit"
+      ],
+      "evidence": [
+        "Story automation peek succeeded: last run completed, no legacy audit reported, repository write scope limited to story docs, latest report recognizes specialized queues; #517 comment 7249824845 documents disjoint path scope",
+        "All 14 open PR filename lists inspected, targeted branches empty, both audit paths absent on pinned main; current/reserved board paths checked",
+        "Previous 9+12+16 isolated characterization checks; shared quest engine coordination #512 comment 7249806025"
+      ],
+      "note": "Documentation-only claim and next reservation; no shared index or source write. Global board status unchanged. Stop on new overlap. Prerequisites true for recommendation draft only."
     }
   ],
   "history": [
