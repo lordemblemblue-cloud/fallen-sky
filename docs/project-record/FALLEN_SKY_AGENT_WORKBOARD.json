@@ -5922,6 +5922,43 @@
         "Issue #514 comment 7249862623"
       ],
       "note": "History only; SYS28/SYS29 read-only; no task promotion, source edits, merge or deployment. Preserve all existing claims/reservations."
+    },
+    {
+      "agentSessionId": "chatgpt-optional-terrain-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "optional-terrain-MAP21-MAP34",
+      "taskId": "MAP21",
+      "state": "BLOCKED",
+      "stage": "pass 6 local vestibule clearance and bilateral seam handoff; no claim",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/509#issuecomment-7249866376",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:08:43.643Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "No confirmed Claude terrain handoff or MAP21–34 legacy story documentation exclusion; board unreconciled",
+        "Actual boulder survey, physical gate/headroom/collision, exit junction and D06 external route pending",
+        "Isolated preview approval and actual integration absent"
+      ],
+      "evidence": [
+        "17/17 local analytical tests passed; width overlap 2→0, min entry edge gap 0.60555 m",
+        "13 active claims on intake, no MAP21/22; #519/#520 narrative PRs seen; automation peek succeeded",
+        "Issue #509 comment 7249866376, discovery #501 comment 7249863500, quest #496 comment 7249863776"
+      ],
+      "note": "History only; exact standalone review-only MAP21 and MAP22 documentation paths proposed in issue; no exclusive claim or next reservation. No main edits, merge or deploy."
     }
   ],
   "requiredChecks": [
