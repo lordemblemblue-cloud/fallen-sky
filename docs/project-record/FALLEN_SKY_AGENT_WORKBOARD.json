@@ -4037,6 +4037,47 @@
         "Actual engine, device, raycast, streaming and reward tests not run"
       ],
       "note": "History only. No exclusive claim, next reservation, source change, production acceptance or promotion. Next read-only reward authority review."
+    },
+    {
+      "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-environments-MAP18-MAP20",
+      "taskId": "MAP18",
+      "state": "BLOCKED",
+      "stage": "pass 7 recovered Phase69 source and environment interaction diagnostic; no terrain claim",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507#issuecomment-7249814017",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Claude terrain survey and disjoint ownership handoff",
+        "M19/M20 #497 and SYS13 #516 validated observation/checkpoint authority",
+        "R111/R65 actor/access/save gates"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:03:53.380Z",
+      "checkMarkers": {
+        "latestMainRead": false,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP19",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Ledger unreconciled; no terrain ownership transfer",
+        "Recovered M20 source disabled; all five actor IDs and route transforms unresolved; production commit unimplemented"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507#issuecomment-7249814017",
+        "Historical Phase69 blob 8e798d0ae7793270c7ca256a16b75bee81c8b6df matches fixture source SHA",
+        "Independent JavaScript data/graph diagnostic executed: 35 pass, 0 fail; no physical or integration tests"
+      ],
+      "note": "History only; no current claim or next reservation; no product edits, merge, deploy."
     }
   ],
   "requiredChecks": [
