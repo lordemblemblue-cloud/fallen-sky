@@ -3795,6 +3795,42 @@
         "Issue #298 comment 7249806997"
       ],
       "note": "History only; no claim/reservation, no source edits, SYS34 read-only not promoted. No merge/deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-legacy-reconciliation-20261129-0236Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "legacy-quests-01-27",
+      "taskId": "q1_first_blood",
+      "state": "BLOCKED",
+      "stage": "read-only in-memory scalar-progress correction candidate and SYS11 coordination; no claim",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/517#issuecomment-7249804625",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:02:59.234Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "q2_clearing_path",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled legacy agents; story automation lookup NOT_FOUND/404; CAN20, quest engine, NPC, reward and terrain scope not cleared",
+        "FS-S-D9 / FS-S15 owner decision pending"
+      ],
+      "evidence": [
+        "Issue #517 phase 4: candidate 16/16 isolated checks including baseline defect; q1 2→3, q2 4→5, no automatic completion",
+        "SYS11 independent corroboration #512 comment 7249786568; reciprocal handoff #512 comment 7249806025; no duplicate migration patch",
+        "0/27 owner-approved reconciliations; native integration, receipts, provenance, lint and live tests not run"
+      ],
+      "note": "History only. No source edits, exclusive claim, reservation, promotion, merge or deployment. Shared save/quest store ownership remains with designated agent after clearance."
     }
   ],
   "requiredChecks": [
