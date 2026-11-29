@@ -513,47 +513,45 @@
       "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
       "agentLabel": "ChatGPT",
       "promptId": "ending-environments-MAP18-MAP20",
-      "taskId": "MAP18",
-      "state": "REVIEW",
-      "stage": "standalone MAP18 environment draft delivered; terrain approval pending",
+      "taskId": "MAP19",
+      "state": "CLAIMED",
+      "stage": "standalone fused-world review packet only",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-map18-restored-environment",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/530",
+      "branch": "docs/fallen-sky-map19-fused-environment",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/maps/MAP18_RESTORED_WORLD_ENVIRONMENT_DRAFT.md"
+        "docs/game3d/threads-of-our-pain/maps/MAP19_FUSED_WORLD_ENVIRONMENT_DRAFT.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "R64A/R65/R83/R84/R111/R121/Phase69 read only; Claude retains all terrain construction; actual transforms and actor/access/save gates required for integration"
+        "Read-only R64A/R65/R83/R84/R111/R121/Phase69; MAP18 draft handed off for review, not accepted; Claude retains physical terrain"
       ],
-      "lastCheckedUtc": "2026-11-29T03:08:37.103Z",
+      "lastCheckedUtc": "2026-11-29T03:10:26.477Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "MAP19",
+      "nextTaskId": "MAP20",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/maps/MAP19_FUSED_WORLD_ENVIRONMENT_DRAFT.md"
+        "docs/game3d/threads-of-our-pain/maps/MAP20_THIRD_REALITY_PROPOSAL.md"
       ],
       "nextDependencies": [
-        "MAP18 review/handoff before promotion; separate coda and playable phase; owner decisions unresolved"
+        "Proposal-only no-invasion third reality, no placement/cast/playability approval; only after MAP19 draft handoff"
       ],
       "blockers": [
-        "Production geometry, surveyed anchors, exact actor/access and authority approvals remain blocked; documentation only"
+        "Survey, mapped damage, actor lifetimes, exact playable start phase, save/chronology, physical/renderer evidence pending; documentation only"
       ],
       "evidence": [
-        "Owner assigned ending environment queue and requested continued work; exact independent new file paths absent on main; map18/map19/ending-environment branch searches empty; all 14 observed open PR file lists no maps-directory overlap",
-        "Legacy story automation enabled but scoped to per-quest/discovery narrative briefs; existing workboard-respect instructions; scope notice #511 comment 7249835252; no automation schedule or prompt change; no actual standalone map packet overlap observed",
-        "Finale #507 comment 7249819053 confirms disjoint M19/M20 paths; scope notices #507/#497/#516; Claude retains terrain, all existing files and interfaces read only",
-        "35 source graph checks in previous pass; physical tests not run",
-        "Draft PR #530, commit 41c817f2c01ac43c1e928e77e7b3592eff0931d1, blob 614fb54717bb171efcce64367e1b08ae3b6079f4; compare main one added file, 112 lines, 7/7 documentary checks; new PRs #519–522 paths checked disjoint; physical/live tests NOT RUN"
+        "MAP18 draft #530 handoff requested, mergeable true, no merge",
+        "Both MAP19/MAP20 candidate paths absent main; four branch queries empty; 33 open PR list including 15 newly checked file lists #523–537 disjoint; prior 18 lists disjoint; current board paths checked",
+        "Scope notices #507 comment 7249879084, #497/#516/#511 previous scope; no change to existing automation, source, runtime or terrain"
       ],
-      "note": "Review ownership retained; MAP19 reserved only. Global board unreconciled; no shared index, terrain, assets, runtime, canon, merge or deployment. Draft PR mergeable returned false at creation, not diagnosed as code conflict. No automatic promotion while MAP18 review pending."
+      "note": "Exclusive draft scope only. MAP18 review owner recorded in history, not accepted. No global reconciliation, runtime or canon approval."
     },
     {
       "agentSessionId": "chatgpt-discoveries-d21-d40-20261129-0232Z",
@@ -6577,6 +6575,53 @@
         "Draft PR #539, head 60b5fb695967cc0a973e205399ed44ba9ad0bf97, exact one-file scope verified; prior q2 compatibility tests cited; no fresh runtime tests"
       ],
       "note": "Review ownership retained; q3 exclusively reserved, not promoted. First Blood review handed to owner/hub. No shared source or index writes, merge or deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-environments-MAP18-MAP20",
+      "taskId": "MAP18",
+      "state": "HANDED_OFF",
+      "stage": "MAP18 documentation delivered; pending terrain/project owner review",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-map18-restored-environment",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/530",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/maps/MAP18_RESTORED_WORLD_ENVIRONMENT_DRAFT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R64A/R65/R83/R84/R111/R121/Phase69 read only; Claude retains all terrain construction; actual transforms and actor/access/save gates required for integration"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:10:26.473Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "MAP18 review/handoff before promotion; separate coda and playable phase; owner decisions unresolved"
+      ],
+      "blockers": [
+        "Production geometry, surveyed anchors, exact actor/access and authority approvals remain blocked; documentation only"
+      ],
+      "evidence": [
+        "Owner assigned ending environment queue and requested continued work; exact independent new file paths absent on main; map18/map19/ending-environment branch searches empty; all 14 observed open PR file lists no maps-directory overlap",
+        "Legacy story automation enabled but scoped to per-quest/discovery narrative briefs; existing workboard-respect instructions; scope notice #511 comment 7249835252; no automation schedule or prompt change; no actual standalone map packet overlap observed",
+        "Finale #507 comment 7249819053 confirms disjoint M19/M20 paths; scope notices #507/#497/#516; Claude retains terrain, all existing files and interfaces read only",
+        "35 source graph checks in previous pass; physical tests not run",
+        "Draft PR #530, commit 41c817f2c01ac43c1e928e77e7b3592eff0931d1, blob 614fb54717bb171efcce64367e1b08ae3b6079f4; compare main one added file, 112 lines, 7/7 documentary checks; new PRs #519–522 paths checked disjoint; physical/live tests NOT RUN",
+        "PR #530 now mergeable=true; review request/handoff https://github.com/lordemblemblue-cloud/fallen-sky/pull/530#issuecomment-7249878822; #507 comment 7249879084"
+      ],
+      "note": "Submitted draft frozen from this session's writes; re-claim explicitly before corrections. Not approved, built or merged.",
+      "nextIntendedTaskId": "MAP19",
+      "reviewOwner": "Terrain owner (Claude) / project owner; review requested, not accepted"
     }
   ],
   "requiredChecks": [
