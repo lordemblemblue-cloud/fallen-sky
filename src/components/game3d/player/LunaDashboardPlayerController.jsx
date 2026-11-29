@@ -500,7 +500,24 @@ export function createLunaDashboardPlayerController({
   // A dodge may first end a Phantom Blade attack (combat/phantomBlade/phantomBladeRuntime.mjs cancelForDodge): the world
   // sets this, and every dodge request asks it before the busy check. It returns true when it ended an attack, and
   // does nothing when none is under way.
-  let dodgeCancel = null;
+  let worldDodgeCancel = null;
+  // What every dodge request asks before its busy check.
+  // - First the world's hook: the Phantom Blade's and the bow combo's own attacks end at any stage.
+  // - Then any other shot or swing is cut from its cancel point on (owner 2026-11-29: "Let a dodge cut an attack from its
+  //   cancel point on the ground too"; in the jump's air since the air dodge). That is the point where a step may
+  //   already cut it (handleMovement): its hit has landed or its arrow has left, and only the recovery is lost. Before
+  //   the cancel point a strike is not cut, so every weapon keeps its hit.
+  // Returns true when the world's hook ended an attack.
+  let dodgeCutRecovery = false; // the last dodge request cut a swing's recovery (the blink then leaves its pose)
+  const dodgeCancel = () => {
+    const ended = worldDodgeCancel ? !!worldDodgeCancel() : false;
+    const swing = comboAction();
+    if (isBusy && swing && swing.time >= comboCancelAt(currentState)) {
+      hold = null; activeCombo = null; queuedCombo = null; pendingShots = 0; isBusy = false; busyResetAt = 0;
+      dodgeCutRecovery = true;
+    }
+    return ended;
+  };
   // Presentation cues of the swing in progress, each once: 'sweep' when the blade starts its cutting arc
   // (seconds = how long it lasts at the current speed) and 'hit' at the strike / arrow release.
   const pollComboEvents = () => {
@@ -945,8 +962,9 @@ export function createLunaDashboardPlayerController({
   // `seconds` nothing else starts and the keys do not walk the hero.
   // In the jump's air too (owner 2026-11-29: dodging while jumping; player/airBlinkDodge.mjs): in a jump, a hover or one
   // of the bow's hops the world carries the hero across at their own height, the jump flies on, and they reappear in
-  // its airborne pose (or under the hover, a drawn bow). A shot or a swing in the air is not cut before its cancel point,
-  // as on the ground; from there on a dodge cuts its recovery.
+  // its airborne pose (or under the hover, a drawn bow).
+  // A shot or a swing is not cut before its cancel point; from there on a dodge cuts its recovery, in the air and on the
+  // ground (dodgeCancel).
   const requestBlink = (seconds = 0) => {
     yieldRunStop();
     // a dodge cancels a swing whose button is still held (a charge, or a press waiting at its wind-up): it lands nothing
@@ -954,24 +972,17 @@ export function createLunaDashboardPlayerController({
     if (cutsHeldSwing) {
       hold = null; activeCombo = null; queuedCombo = null; isBusy = false; busyResetAt = 0;
     }
-    // In the jump's air a dodge also cuts a shot or a swing from its cancel point on, where a step may already cut it
-    // (handleMovement): its arrow has left or its hit has landed, and only the recovery is lost. So a dodge is not
-    // refused for the rest of each shot of the bow's hop combo. Before the cancel point a strike is not cut, as on the
-    // ground (the hooks below end the bow combo's and the Phantom Blade's own attacks at any stage).
-    const swingNow = comboAction();
-    const cutsAirRecovery = isBusy && jumpAir() && !!swingNow && swingNow.time >= comboCancelAt(currentState) && !isDead && !isMounted;
-    if (cutsAirRecovery) {
-      hold = null; activeCombo = null; queuedCombo = null; pendingShots = 0; isBusy = false; busyResetAt = 0;
-    }
+    dodgeCutRecovery = false;
     // The jump's own pose (its take-off, its airborne loop, the fall's pose, its landing) keeps the body busy but is no
     // strike: that busy does not refuse a dodge.
     const fromJump = isBusy && now() >= blinkBusyUntil && (jumpAir() || jumpPhase === 'landing') && JUMP_BUSY_POSES.has(currentState);
     if (fromJump) { isBusy = false; busyResetAt = 0; }
     // ...and a Phantom Blade attack, at any stage (owner spec §9), as startSpecialMove does on every dodge request:
-    // the world ends it where the hero is and materializes them first, and the blink then starts from that spot
+    // the world ends it where the hero is and materializes them first, and the blink then starts from that spot.
+    // After the world's hooks, any other shot or swing is cut from its cancel point on (dodgeCancel above).
     if (dodgeCancel && !isDead && !isMounted) dodgeCancel();
     if (isDead || isMounted || isSwimming || isGliding || isFalling || isBusy) return false;
-    if (cutsHeldSwing || cutsAirRecovery) handleMovement(lastMovement); // out of the swing's pose before the hero is seen again
+    if (cutsHeldSwing || dodgeCutRecovery) handleMovement(lastMovement); // out of the swing's pose before the hero is seen again
     if (jumpPhase === 'landing') { jumpPhase = null; jumpPhaseSeconds = 0; } // the landing's recovery ends in the blink
     isBusy = true;
     bowAttackAllowsMovement = false;
@@ -1787,7 +1798,7 @@ export function createLunaDashboardPlayerController({
     getComboState,
     getWeaponComboTiming,
     interruptWeaponCombo,
-    setDodgeCancel: (fn) => { dodgeCancel = typeof fn === 'function' ? fn : null; },
+    setDodgeCancel: (fn) => { worldDodgeCancel = typeof fn === 'function' ? fn : null; },
     pollComboEvents,
     // the number of the swing the latest accepted combo press will play (started now or buffered)
     getLastSwingSerial: () => lastSwingSerial,
