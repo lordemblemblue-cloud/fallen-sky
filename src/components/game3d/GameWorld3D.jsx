@@ -80,7 +80,7 @@ import { AXE_AOE_CHANNEL, isAOEChannelUnlocked } from './combat/ContinuousAOERul
 import { pickForwardCombatTargets } from './combat/FreeAimCombatTargets';
 import { createPhantomBladeRuntime } from './combat/phantomBlade/phantomBladeRuntime.mjs';
 import { BOW_PVE_RANGE, selectCameraBowTarget, selectLockedBowAbilityTarget, cameraBowImpactPoint } from './combat/BowCameraAim.mjs';
-import { getBowChargeStatus, applyBowImpactDamage } from './combat/ArcheryChargeRules.mjs';
+import { getBowChargeStatus, applyBowImpactDamage, BOW_ARROW_ON_RELEASE_FRAME, bowReleaseContactIndex } from './combat/ArcheryChargeRules.mjs';
 import { holdChargeMultiplier, holdChargeStatus, isChargePassiveMaxed } from './combat/HoldChargeRules.mjs';
 import { getWeaponLevel } from './progression/weaponMasteryStore';
 import { MASTERY_MAX_LEVEL } from './progression/weaponSynergyData';
@@ -3937,6 +3937,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           const waiting = pendingMeleeContacts.findIndex((contact) => contact.serial === cue.serial);
           if (waiting >= 0) pendingMeleeContacts.splice(waiting, 1)[0].land(meleeChargeMultiplier(cue.serial));
         }
+        // a basic arrow leaves on its shot's release frame (combat/ArcheryChargeRules.mjs), one arrow per release
+        const releasedArrow = bowReleaseContactIndex(pendingMeleeContacts, cue);
+        if (releasedArrow >= 0) pendingMeleeContacts.splice(releasedArrow, 1)[0].land(1);
         if (/^(sword|dagger)/.test(cue.kind || '') && cue.type === 'sweep' && !inked) {
           // the ribbon follows the summoned blade itself (base -> tip) over its cutting arc (the ink's brush stroke
           // takes its place when it draws)
@@ -5568,10 +5571,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             } // each forward target (one for basic/single; many only for AoE)
             };
             // A basic melee swing lands at its clip's contact frame: the controller's 'hit' cue carrying this
-            // swing's number. Anything else, or a press that started no combo swing, lands right away.
-            const contactSerial = swingAccepted && !isSkillStrike && comboKind && comboKind === basicMeleeKind &&
+            // swing's number. A basic bow shot looses its arrow on its shot clip's release frame the same way
+            // (combat/ArcheryChargeRules.mjs). Anything else, or a press that started no combo swing, lands right away.
+            const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && comboKind === 'bowCombo';
+            const contactSerial = swingAccepted && !isSkillStrike && comboKind && (comboKind === basicMeleeKind || bowShotWaits) &&
               playerAnim?.getComboState?.() ? playerAnim.getLastSwingSerial?.() : null;
-            if (contactSerial) pendingMeleeContacts.push({ serial: contactSerial, at: performance.now(), land: landStrike });
+            if (contactSerial) pendingMeleeContacts.push({ serial: contactSerial, at: performance.now(), land: landStrike, bow: bowShotWaits });
             else landStrike();
         }
       }

@@ -75,6 +75,26 @@ export const BOW_MANIFESTATION_ART = Object.freeze({
   arrowTrails: 'luminous', // spec: "luminous arrow trails"
 });
 
+// The bow's combinations are the spiritual manifestation sequence (owner, 2026-11-28: "Manifestation sequence"; the
+// older bowCombo1-3 stays retired). What the earlier "spiritual manifestation archery specification" defines is still
+// missing, so each slot below stays null until the owner supplies it, and nothing reads them yet. With the table's
+// `sequence` values they are the whole list of gaps (bowManifestationGaps). docs/game3d/BOW_CINEMATIC_20261128.md,
+// MI-FS-BOW-01: the question numbers below are its.
+export const BOW_MANIFESTATION_SPEC = Object.freeze({
+  form: null, // what a spiritual manifestation is (Q1)
+  placements: null, // where each manifestation appears, shot by shot, from the original combo position (Q3)
+  aerial: null, // when a manifestation is aerial, and how it gets there (Q4)
+  finisher: null, // the finishing attack after a completed standard sequence (Q5)
+  displaces: null, // what "directional displacement" moves: the spirit, the visible body or both (Q6)
+});
+
+/** The manifestation details still missing: the spec's null slots, then the table's null sequence values. */
+export function bowManifestationGaps(spec = BOW_MANIFESTATION_SPEC, config = BOW_CINEMATIC) {
+  const gaps = Object.entries(spec || {}).filter(([, value]) => value === null || value === undefined).map(([key]) => key);
+  for (const key of ['standardLength', 'displacementMeters']) if (config?.sequence?.[key] === null) gaps.push(key);
+  return gaps;
+}
+
 const SECTIONS = ['timing', 'camera', 'sequence'];
 const NULLABLE = new Set(['standardLength', 'displacementMeters']);
 const SHARES = new Set(['distanceIncrease', 'trackingShare', 'aerialLiftShare']);
