@@ -722,6 +722,42 @@
         "No newly executed tests; no source edit, branch, merge or deploy"
       ],
       "note": "History only; no claim or reservation. SYS34 intent only; avoid SYS35/SYS40 overlap with existing owners."
+    },
+    {
+      "agentSessionId": "chatgpt-can12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remaining-narrative-policies-CAN12-CAN25",
+      "taskId": "CAN12",
+      "state": "BLOCKED",
+      "stage": "read-only decision packet and manuscript recovery; no claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/511",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:35:00Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN13",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy hourly story automation lookup returned 404; workboard unreconciled",
+        "R111 actual O18 chronology and ending actor/access predicates unresolved; owner decision required"
+      ],
+      "evidence": [
+        "Issue #511: CAN12 review contract, examples and proposed acceptance cases",
+        "Library master v5.8 R66 located and opened, 504 pages; first and final text ranges inspected, inherited footer R65; no manuscript edits or full QA",
+        "R61/R66/R76A/R84–86/R104/R111/R129/R136/R106–110 and R77–82 fetched; 14 open PR titles and partial story branch search; no tests run"
+      ],
+      "note": "History only; no exclusive claim, reservation, new canon, source edits or merge. CAN13 intended only after verified CAN12 handoff."
     }
   ],
   "requiredChecks": [
