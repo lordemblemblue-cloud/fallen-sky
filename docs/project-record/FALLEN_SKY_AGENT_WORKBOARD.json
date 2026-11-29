@@ -57,7 +57,7 @@
       "promptId": "imperial-border-S26-S40",
       "taskId": "S26",
       "stage": "standalone narrative production draft; no runtime or policy authorization",
-      "state": "CLAIMED",
+      "state": "IN_PROGRESS",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-s26-production-script",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/498",
@@ -68,14 +68,14 @@
       "dependencies": [
         "R36/R79/R125/R109 sources read only; actual actor/terrain/reward approval pending"
       ],
-      "lastCheckedUtc": "2026-11-29T03:03:37.012Z",
+      "lastCheckedUtc": "2026-11-29T03:03:50.906Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "S27",
