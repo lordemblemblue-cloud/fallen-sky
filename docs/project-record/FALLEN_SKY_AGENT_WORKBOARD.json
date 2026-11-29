@@ -972,20 +972,20 @@
       "agentSessionId": "chatgpt-optional-terrain-20261129-0234Z",
       "agentLabel": "ChatGPT",
       "promptId": "optional-terrain-MAP21-MAP34",
-      "taskId": "MAP21",
-      "stage": "standalone MAP21 construction review document committed; draft PR and physical terrain handoff pending",
-      "state": "REVIEW",
+      "taskId": "MAP22",
+      "stage": "isolated documentation-only Silent Waterfall review",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/map21-optional-environment-review",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/553",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/509",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/maps/MAP21_FOREST_SPRING_RIVER_BEND_ENVIRONMENT_DRAFT.md"
+        "docs/game3d/threads-of-our-pain/maps/MAP22_SILENT_WATERFALL_ENVIRONMENT_DRAFT.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "Read-only D05/D06/S07/S08, R66/R87B/R122–126/R129; actual terrain retained by Claude"
+        "D08_S10.md, R123 §10/22, R77/R129 read-only; physical terrain Claude"
       ],
-      "lastCheckedUtc": "2026-11-29T03:13:50.726Z",
+      "lastCheckedUtc": "2026-11-29T03:20:31.709Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -995,24 +995,22 @@
         "casClaimPersisted": true,
         "nextReservationClear": true
       },
-      "nextTaskId": "MAP22",
+      "nextTaskId": "MAP23",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/maps/MAP22_SILENT_WATERFALL_ENVIRONMENT_DRAFT.md"
+        "docs/game3d/threads-of-our-pain/maps/MAP23_SUNKEN_TEMPLE_LAKE_ENVIRONMENT_DRAFT.md"
       ],
       "nextDependencies": [
-        "D08/S10 source review only; promote after MAP21 documentation handoff and fresh overlap check"
+        "D09/S11 source review; survey, warning phase and actual access remain open"
       ],
       "blockers": [
-        "Physical terrain ownership, survey, R111 chronology, checkpoint/runtime and preview/device acceptance remain blocked; not part of claim"
+        "No terrain handoff, actual survey, R111 phase, physical/renderer testing or reward/save authority; docs-only"
       ],
       "evidence": [
-        "35 open PR changed-file lists inspected; no exact path conflict; main target files 404; MAP21/MAP22 branch searches empty",
-        "Legacy story automation MAP21–34 explicit documentation exclusion verified; prior prompt and schedule preserved",
-        "Issue #509 and adjacent #501/#496/#44 coordination; other registered MAP06/MAP18/MAP35 docs disjoint",
-        "Commit 80a3507ff327f12e3263bb4a39335ad57171b41c; blob 14f7bba5fef020915d5e940753e28a2a26e6e3c2; readback 86 lines and 16 stages; compare exactly one added file",
-        "Draft PR #553; latest 17/17 vestibule tests rerun; 23 planned physical tests not run"
+        "MAP21 draft #553 one-file readback and explicit handoff comment 7249986006",
+        "62 open PR changed-file lists checked (48 newer documentation PRs, 14 legacy); no target overlap; MAP22/MAP23 branch searches empty; both target paths 404 main",
+        "Legacy story automation MAP21–34 document exclusion verified; current and next claims checked"
       ],
-      "note": "Review ownership remains with this session; owner/hub and Claude review requested. MAP22 reserved for documentation only, not promoted. No physical build approval, no merge or deployment."
+      "note": "One active documentation assignment only; MAP23 reserved not started; global workboard remains unreconciled. No physical build or merge/deploy."
     },
     {
       "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
@@ -9205,6 +9203,50 @@
         "Issue #511 comment 7249982206 and #517 coordination comment 7249984201; q2 draft/next q3 ownership preserved"
       ],
       "note": "History only; CAN20 read-only policy packet, not claim or reservation; formal next CAN13; subsequent review CAN21. No manuscript, primary source, legacy dossiers, tools, assets, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-optional-terrain-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "optional-terrain-MAP21-MAP34",
+      "taskId": "MAP21",
+      "stage": "MAP21 standalone documentation handed to owner/hub and Claude for review; physical acceptance pending",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/map21-optional-environment-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/553",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/maps/MAP21_FOREST_SPRING_RIVER_BEND_ENVIRONMENT_DRAFT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Read-only D05/D06/S07/S08, R66/R87B/R122–126/R129; actual terrain retained by Claude"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:20:31.709Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "D08/S10 source review only; promote after MAP21 documentation handoff and fresh overlap check"
+      ],
+      "blockers": [
+        "Physical terrain ownership, survey, R111 chronology, checkpoint/runtime and preview/device acceptance remain blocked; not part of claim"
+      ],
+      "evidence": [
+        "35 open PR changed-file lists inspected; no exact path conflict; main target files 404; MAP21/MAP22 branch searches empty",
+        "Legacy story automation MAP21–34 explicit documentation exclusion verified; prior prompt and schedule preserved",
+        "Issue #509 and adjacent #501/#496/#44 coordination; other registered MAP06/MAP18/MAP35 docs disjoint",
+        "Commit 80a3507ff327f12e3263bb4a39335ad57171b41c; blob 14f7bba5fef020915d5e940753e28a2a26e6e3c2; readback 86 lines and 16 stages; compare exactly one added file",
+        "Draft PR #553; latest 17/17 vestibule tests rerun; 23 planned physical tests not run"
+      ],
+      "note": "Draft PR #553 remains open; review responsibility explicitly transferred to project owner/hub and Claude; comment 7249986006. No merge or physical acceptance."
     }
   ],
   "requiredChecks": [
