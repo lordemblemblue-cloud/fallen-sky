@@ -4633,6 +4633,42 @@
         "Issue #509 comment 7249828633; PR #44 direct request 7249826116; #504 disjoint dossier boundary acknowledged"
       ],
       "note": "History only; no exclusive claim or next reservation. MAP22 intended after MAP21 clearance. No main edits, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "systems-SYS21-SYS32",
+      "taskId": "SYS21",
+      "stage": "pass 5 SYS26/SYS27 isolated gear and skill audit; no promotion",
+      "state": "BLOCKED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/514#issuecomment-7249828804",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:05:15.539Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy and #73 ownership not released; ART13/14 proposed split but not explicit handoff",
+        "Gear provisional values and rollout, 192 visual assets, skill curve UI parity, provider authority pending"
+      ],
+      "evidence": [
+        "SYS26 830/830 valid-input isolated checks, two malformed-rarity exceptions, 540 templates/192 looks",
+        "SYS27 130/130 exact-function isolated checks, current/next UI still linear with flag on",
+        "Issue #514 comment 7249828804; disjoint NPC claims preserved"
+      ],
+      "note": "History only. SYS26/SYS27 read-only, no claim/reservation, no runtime modifications or flag change, no merge/deployment; next read-only SYS28/SYS29."
     }
   ],
   "requiredChecks": [
