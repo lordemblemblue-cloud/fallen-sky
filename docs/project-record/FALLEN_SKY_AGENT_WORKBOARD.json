@@ -10440,6 +10440,43 @@
         "16 construction steps, 17 grouped anchor rows, 26 planned acceptance tests; no MAP22 physical or runtime tests run"
       ],
       "note": "Open draft PR #578; review transferred to project owner/hub and Claude in comment 7250030239. No merge or physical approval."
+    },
+    {
+      "agentSessionId": "chatgpt-can12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remaining-narrative-policies-CAN12-CAN25",
+      "taskId": "CAN12",
+      "state": "BLOCKED",
+      "stage": "CAN21 read-only opening pilot approval boundary and source reconciliation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/511#issuecomment-7250031381",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:25:10.954Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN13",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy hourly story automation still lacks verified CAN12–25 policy-only scope exclusion; board unreconciled",
+        "P01 T00 owner scope approval and actual physical acceptance remain missing; M02 shadow cue/readiness predicate needs reconciliation"
+      ],
+      "evidence": [
+        "CAN01 Option A owner approval verified #508 comment 7249982599; decision PR #535 unmerged; CAN02/03 not approved",
+        "Claude P01 branch 169c763463a492dd8d039751958594cd139adb49 adds T00 return only; platform remains enabled at pinned main; no physical gates accepted",
+        "R132/R135/R136 and M01/M02 drafts, SYS03 review checked; recommend isolated Low pilot only, no live transition or rewards",
+        "Issue #511 comment 7250031381 and #493 coordination comment 7250032848; M02/M03 and other agent ownership preserved; no new tests run"
+      ],
+      "note": "History only; CAN21 read-only packet not claim/reservation; formal next CAN13; subsequent read-only CAN22. No source, manuscript, assets, runtime, merge or deployment."
     }
   ],
   "requiredChecks": [
