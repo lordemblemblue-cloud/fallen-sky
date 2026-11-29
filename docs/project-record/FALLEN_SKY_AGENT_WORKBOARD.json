@@ -562,47 +562,45 @@
       "agentSessionId": "chatgpt-discoveries-d21-d40-20261129-0232Z",
       "agentLabel": "ChatGPT",
       "promptId": "imperial-ancient-spiritual-D21-D40",
-      "taskId": "D22",
-      "stage": "D22 standalone narrative production draft committed and open for review; no integration",
-      "state": "REVIEW",
+      "taskId": "D23",
+      "stage": "Standalone narrative-only production draft; no runtime integration",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-d22-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/545",
+      "branch": "docs/fallen-sky-d23-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/500",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/DISCOVERY_D22_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D23_PRODUCTION_SCRIPT.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "D22_S28 primary, R66/R79/R125/FOCUS4 read-only; R111 phase, survey and actual bracer entitlement pending for live integration"
+        "D23_S30 primary, R66/R79/R125/FOCUS4 read-only; approved escort resource, terrain survey, original phase and actor gates pending for live"
       ],
-      "lastCheckedUtc": "2026-11-29T03:12:40.176Z",
+      "lastCheckedUtc": "2026-11-29T03:15:55.526Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "D23",
+      "nextTaskId": "D24",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/DISCOVERY_D23_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D24_PRODUCTION_SCRIPT.md"
       ],
       "nextDependencies": [
-        "D23_S30/R125/R79/FOCUS4 read-only; D22 handoff before promotion; escort utility approval for live"
+        "D24_S33/R125/R79/FOCUS4 read-only; D23 review handoff before promotion; emergency recovery registry/authority pending"
       ],
       "blockers": [
-        "Production chronology, terrain, actor, reward and integration approvals unresolved; documentation-only scope"
+        "Production chronology, terrain, actor and reward integration approvals unresolved; standalone draft only"
       ],
       "evidence": [
-        "D21 review handoff #529; checked 35 open PR file lists, no exact/prefix overlap; candidate paths absent main and D22/D23 branch searches empty",
-        "D21–D40 automation exclusion verified and last run completed; S27/S28 quest agent uses disjoint packet paths",
-        "Fresh board checked current/reserved tasks; 26 prior targeted D22/D23 fixture assertions passed",
-        "PR #545 draft, head 2add9166846b5fea6467602cf11802293a3e2ee9, file blob 50bd2f41576668f56555174f40053e076ebb4e06; 80 lines; read-back 6/6 content presence checks",
-        "2/20 standalone drafts submitted (10%); 0/20 accepted/live verified; site-specific tests NOT RUN"
+        "D22 review handoff #545; 53 open PR file lists checked, no exact/prefix overlap; paths absent main, D23/D24 branch searches empty",
+        "D21–D40 automation exclusion verified and last run completed; side adventure agent uses separate OPTIONAL files",
+        "Fresh board checked current/reserved paths; prior 112 isolated checks passed, no live verification"
       ],
-      "note": "D22 draft review pending owner; D23 next reserved. No source/index/runtime/asset changes. D21 review retained in history; no merge or deploy."
+      "note": "Scope limited to new D23 draft file; D24 reservation only; global board remains unreconciled. No other file/asset or integration authority."
     },
     {
       "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
@@ -8058,6 +8056,49 @@
         "Issue comment 7249934634 preserves systems ownership and open balance decisions"
       ],
       "note": "History only; CAN19 proposed, not a claim or reservation; formal next CAN13; subsequent read-only CAN20. No source, manuscript, code, flags, assets, merge or deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d21-d40-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "imperial-ancient-spiritual-D21-D40",
+      "taskId": "D22",
+      "stage": "D22 draft handed off for owner review; editing claim released to promote reserved D23",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-d22-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/545",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D22_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "D22_S28 primary, R66/R79/R125/FOCUS4 read-only; R111 phase, survey and actual bracer entitlement pending for live integration"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:15:55.526Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Production chronology, terrain, actor, reward and integration approvals unresolved; documentation-only scope"
+      ],
+      "evidence": [
+        "D21 review handoff #529; checked 35 open PR file lists, no exact/prefix overlap; candidate paths absent main and D22/D23 branch searches empty",
+        "D21–D40 automation exclusion verified and last run completed; S27/S28 quest agent uses disjoint packet paths",
+        "Fresh board checked current/reserved tasks; 26 prior targeted D22/D23 fixture assertions passed",
+        "PR #545 draft, head 2add9166846b5fea6467602cf11802293a3e2ee9, file blob 50bd2f41576668f56555174f40053e076ebb4e06; 80 lines; read-back 6/6 content presence checks",
+        "2/20 standalone drafts submitted (10%); 0/20 accepted/live verified; site-specific tests NOT RUN",
+        "Rechecked #545 open/draft, one file, head 2add9166846b5fea6467602cf11802293a3e2ee9; explicit owner continuation"
+      ],
+      "note": "PR #545 remains open/draft and unmerged; acceptance pending. No further D22 edits under this claim; review feedback requires fresh scope check."
     }
   ],
   "requiredChecks": [
