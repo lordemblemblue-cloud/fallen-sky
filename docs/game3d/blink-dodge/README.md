@@ -15,20 +15,23 @@ spirit afterimage where they stood and a light trail to where they arrive.
 | Old double-tap dodges | Replaced by the blink. The R roll is switched off for now |
 | D key | Blinks right, like the other three |
 | Costs | Today's dodge values: 22 stamina, 0.45 s invulnerable, no cooldown of its own |
+| Direction, once its consequences were shown | "Keep by the body" |
+| Timing I proposed: unseen 0.14 s, next dodge after 0.44 s | "Keep it" |
+| The look, from the three pictures above | "Keep the look" |
 
 ## How it behaves
 
 - **Direction is by the body, never the camera.** W the way the hero faces, S behind, A their left, D their right.
   Walking turns the body toward the keys, so the first tap has already begun turning it: the blink uses the facing
   from before that tap and puts the body back on it.
-- Two things follow from that rule, worth trying before it ships:
+- Two things follow from that rule. The owner saw both and decided to keep the rule ("Keep by the body"):
   - with the camera looking at the hero's face, A goes to screen-right (the hero's own left);
   - a hero who has been running to screen-left already faces that way, so double-tap A then goes toward the camera.
 - **Landing spot.** A probe walks the line in 0.25 m steps through the hero's own collision and ground. The blink
   stops at a wall, at the ground's edge, or at a step taller than 1.1 m. Against a wall it happens in place. It
   passes through enemies, as walking does.
-- **Timing (my values, not the owner's: please confirm).** Unseen for 0.14 s; the next dodge is allowed after
-  0.44 s, the lock of the quickest dodge it replaces.
+- **Timing.** Unseen for 0.14 s; the next dodge is allowed after 0.44 s, the lock of the quickest dodge it
+  replaces. I proposed both values and the owner confirmed them.
 - **Refused** where a dodge was: in the air, swimming, gliding, riding, dead, mid-strike, or without 22 stamina.
 - **Phantom Blade.** A blink during a dagger combination ends the attack first, exactly as the other dodges do
   (the controller's dodge hook), and then starts from where the hero is.
