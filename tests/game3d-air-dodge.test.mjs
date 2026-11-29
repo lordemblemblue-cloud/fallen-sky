@@ -17,6 +17,7 @@ import { JUMP, HOVER, HOP, createHover, jumpAirSeconds, jumpMoveBlocked } from '
 import { mobilityClipPackEntries } from '../src/components/game3d/player/mobilityClipPack.mjs';
 import { createPlayerMovementFallbackClips } from '../src/components/game3d/player/playerMovementFallbackClips.js';
 import { createWeaponComboBinder } from '../src/components/game3d/weapons/weaponComboBinder.js';
+import * as comboClips from '../src/components/game3d/weapons/weaponComboClips.js';
 
 globalThis.self ??= globalThis;
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -442,6 +443,40 @@ for (const [rigId, bodyName] of BODIES) {
     assert.equal(ctl.requestBlink(T), false, 'dead');
   });
 }
+
+// ---------------------------------------------------------------------------------------------- every weapon's hit
+
+test('every swing and shot lands its hit at or before its cancel point, so a dodge never cuts a strike before it lands', () => {
+  // the baked definitions (weapons/weaponComboClips.js): every exported move with a hit
+  const moves = [];
+  const collect = (value, from) => {
+    if (Array.isArray(value)) { value.forEach((v) => collect(v, from)); return; }
+    if (!value || typeof value !== 'object') return;
+    if (typeof value.name === 'string' && Number.isFinite(value.hit)) { moves.push({ ...value, from }); return; }
+    if (Object.isFrozen(value) || Object.getPrototypeOf(value) === Object.prototype) Object.values(value).forEach((v) => collect(v, from));
+  };
+  for (const [name, value] of Object.entries(comboClips)) if (typeof value !== 'function') collect(value, name);
+  const names = new Set(moves.map((m) => m.name));
+  for (const expected of ['swordCombo1', 'swordCombo3', 'swordTwoHand1', 'swordCharge', 'swordTripleTier4Hit3', 'daggerLight1', 'daggerStab',
+    'daggerCharge', 'bowCombo1', 'bowQuick', 'bowRelease']) {
+    assert.ok(names.has(expected), `${expected} is among the checked moves (${moves.length} in all)`);
+  }
+  for (const move of moves) {
+    if (!Number.isFinite(move.cancel)) continue; // no cancel point: the whole clip plays (the cut is at its end)
+    assert.ok(move.cancel >= move.hit, `${move.from} ${move.name}: hit ${move.hit} s, cancel ${move.cancel} s`);
+  }
+  // the shipped clip pack (public/models/animations/weapons/manifest.json), both bodies
+  const pack = JSON.parse(read('public/models/animations/weapons/manifest.json'));
+  let checked = 0;
+  for (const [rig, body] of Object.entries(pack.bodies)) {
+    for (const [state, entry] of Object.entries(body.clips)) {
+      if (!Number.isFinite(entry.hit) || !Number.isFinite(entry.cancel)) continue;
+      checked += 1;
+      assert.ok(entry.cancel >= entry.hit, `${rig} ${state}: hit ${entry.hit} s, cancel ${entry.cancel} s`);
+    }
+  }
+  assert.ok(checked >= 40, `${checked} pack clips checked`);
+});
 
 // ---------------------------------------------------------------------------------------------- the wiring
 
