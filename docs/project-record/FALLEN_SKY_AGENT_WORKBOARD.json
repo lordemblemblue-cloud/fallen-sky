@@ -147,11 +147,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "NPC-001-010",
       "taskId": "FS_NPC_002",
-      "stage": "Kael isolated documentation-only candidate dossier",
-      "state": "CLAIMED",
+      "stage": "Kael isolated dossier committed and draft PR opened; owner and runtime acceptance pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-npc-002-kael-dossier",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/505",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/568",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/npc/FS_NPC_002_KAEL.md"
       ],
@@ -159,14 +159,14 @@
       "dependencies": [
         "S02/M06 read-only; S02 draft PR #546 read-only; identity, lifetime, terrain, reward, runtime approval needed for integration"
       ],
-      "lastCheckedUtc": "2026-11-29T03:17:01.779Z",
+      "lastCheckedUtc": "2026-11-29T03:19:46.645Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "FS_NPC_003",
@@ -182,9 +182,12 @@
       "evidence": [
         "Aldren PR #524 explicit handback comment 7249945934, no submitted approval; remains draft",
         "Latest main c52d877e; all current/next board paths checked; 30 newly open PRs #529–558 changed paths inspected; prior PR inventory checked in earlier passes; Kael/Eryndor branch searches empty, exact paths absent main",
-        "Verified automation exclusion of NPC 001–010 remains; S02 primary and draft #546 read-only; no quest, asset, runtime, registry or index edits"
+        "Verified automation exclusion of NPC 001–010 remains; S02 primary and draft #546 read-only; no quest, asset, runtime, registry or index edits",
+        "Verified claim/reservation persisted and no overlap at board blob 9b4f5cf85dd4f7603d92a40fe282a781aa03450c before branch",
+        "Draft PR #568 head 07afc0be9b4d39e6710f3000f31e3230a25c0342; single owned file, blob fc9a2aa5ed59c920fe7685cb2a1d081e561c5eff, 2460 whitespace words, 14/14 documentary checks; native/live/asset tests NOT RUN",
+        "PR mergeability reported true; no merge attempted"
       ],
-      "note": "Owner repeated continuation after explicit review handback. Scoped draft only; no global reconciliation, canon or runtime approval."
+      "note": "2/10 dossiers submitted; 0/10 implemented and accepted. Retain Kael review ownership and Eryndor reservation; Aldren remains owner review. No activation or shared changes."
     },
     {
       "agentSessionId": "chatgpt-middle-campaign-20261129-0230Z",
@@ -8850,6 +8853,53 @@
         "Draft #558 head da5b6b2dac540a46629a8fe4ea9454d9d70305a9: exact 1-file diff, fetched content matched, 10 scenario acceptance matrix, six documentary presence checks; no fresh runtime tests"
       ],
       "note": "Owner directed continuation. Review recipient project owner through draft #558 comment 7249974433; no acceptance or code release. Fresh claim required for further SYS21 edits."
+    },
+    {
+      "agentSessionId": "chatgpt-npc-001-010-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "NPC-001-010",
+      "taskId": "FS_NPC_002",
+      "stage": "Kael isolated dossier committed and draft PR opened; owner and runtime acceptance pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-npc-002-kael-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/568",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_002_KAEL.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "S02/M06 read-only; S02 draft PR #546 read-only; identity, lifetime, terrain, reward, runtime approval needed for integration"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:19:46.645Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "FS_NPC_003",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_003_ERYNDOR.md"
+      ],
+      "nextDependencies": [
+        "S03/S20/M07/M08 read-only; spirit identity/phase/actor/terrain gates require approval for integration"
+      ],
+      "blockers": [
+        "Production mapping, lifetime, approved personal reward, surveyed terrain, asset and runtime approval outstanding; not blockers to isolated proposed dossier"
+      ],
+      "evidence": [
+        "Aldren PR #524 explicit handback comment 7249945934, no submitted approval; remains draft",
+        "Latest main c52d877e; all current/next board paths checked; 30 newly open PRs #529–558 changed paths inspected; prior PR inventory checked in earlier passes; Kael/Eryndor branch searches empty, exact paths absent main",
+        "Verified automation exclusion of NPC 001–010 remains; S02 primary and draft #546 read-only; no quest, asset, runtime, registry or index edits",
+        "Verified claim/reservation persisted and no overlap at board blob 9b4f5cf85dd4f7603d92a40fe282a781aa03450c before branch",
+        "Draft PR #568 head 07afc0be9b4d39e6710f3000f31e3230a25c0342; single owned file, blob fc9a2aa5ed59c920fe7685cb2a1d081e561c5eff, 2460 whitespace words, 14/14 documentary checks; native/live/asset tests NOT RUN",
+        "PR mergeability reported true; no merge attempted"
+      ],
+      "note": "2/10 dossiers submitted; 0/10 implemented and accepted. Retain Kael review ownership and Eryndor reservation; Aldren remains owner review. No activation or shared changes."
     }
   ],
   "requiredChecks": [
