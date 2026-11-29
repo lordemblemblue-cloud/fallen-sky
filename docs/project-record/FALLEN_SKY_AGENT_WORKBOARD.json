@@ -184,6 +184,51 @@
         "42 actual source cases and 88 synthetic scenario executions; no native/live acceptance"
       ],
       "note": "Scoped docs-only claim; no global reconciliation or production approval. Shared index, scripts, registry, code, terrain and assets excluded."
+    },
+    {
+      "agentSessionId": "chatgpt-middle-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-main-campaign-M07-M13",
+      "taskId": "M07",
+      "stage": "isolated documentation-only production script proposal",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m07-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/494",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/MAIN_M07_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Primary M07/R52/R96/R106/R115/Phase54 read-only; R111 chronology unresolved; terrain and runtime excluded"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:04:25.566Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "M08",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/MAIN_M08_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "M07 draft completion and verified handoff; M08 source read-only; R111 shipping blocked"
+      ],
+      "blockers": [
+        "Owner approval, chronology, terrain, runtime actor binding, shared index and deployment remain blocked for integration, not isolated draft"
+      ],
+      "evidence": [
+        "Verified automation prompt exclusion for M07–M13 standalone paths; schedule unchanged and enabled",
+        "14 open PR file lists checked; no story/project-record paths; M07/M08 branch search found only old intake branches; both new files absent on main",
+        "Scope notices #494 #493 #506 #508 #511 #504 #505; current claims checked for path/ID overlap",
+        "Prior 69 offline checks across two sessions; no runtime tests"
+      ],
+      "note": "Scoped claim only; global board still unreconciled. Existing source, shared index, terrain, runtime and assets not transferred. No canon approval. Stop if new overlap appears."
     }
   ],
   "history": [
