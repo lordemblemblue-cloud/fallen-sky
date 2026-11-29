@@ -296,14 +296,14 @@
       "dependencies": [
         "R65/R76/R84/R83/R121 and Phase69 source read only; M19 narrative draft handed off, not approved; chronology, survivor, map, save and postgame runtime gates unresolved"
       ],
-      "lastCheckedUtc": "2026-11-29T03:10:29.447Z",
+      "lastCheckedUtc": "2026-11-29T03:10:57.379Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": null,
