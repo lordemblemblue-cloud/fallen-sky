@@ -929,48 +929,46 @@
       "agentSessionId": "chatgpt-refugee-remembrance-20261129-0231Z",
       "agentLabel": "ChatGPT",
       "promptId": "side-adventures-S16-S25",
-      "taskId": "S16",
-      "stage": "isolated production-script draft PR opened; owner acceptance pending",
-      "state": "REVIEW",
+      "taskId": "S17",
+      "stage": "isolated review-only production-script candidate",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-optional-s16-production",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/540",
+      "branch": "docs/fallen-sky-optional-s17-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/502",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/OPTIONAL_S16_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S17_PRODUCTION_SCRIPT.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "R111 chronology, exact actor/phase and M11 receipt mapping require approval before runtime; primary D13/S16 and R78/R100/R124 read-only; Claude terrain ownership retained"
+        "D14/S17, R78/R100/R124, Phase 59 M12 read-only; exact child identity and O18 phase unresolved, draft only"
       ],
-      "lastCheckedUtc": "2026-11-29T03:10:54.714Z",
+      "lastCheckedUtc": "2026-11-29T03:13:55.992Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "S17",
+      "nextTaskId": "S18",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/OPTIONAL_S17_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S18_PRODUCTION_SCRIPT.md"
       ],
       "nextDependencies": [
-        "D14/S17 and M12 read-only; child identity/phase unresolved for runtime, isolated draft only"
+        "D15/S18, R78/R100/R124 read-only; actual escort and phase gate unresolved, draft only"
       ],
       "blockers": [
-        "No production approval; exact O18 phase, actor mapping, M11 receipt authority, terrain and runtime QA unresolved"
+        "Canon/actor lifetime, O18 opening/closure, terrain, runtime reward authority and actual QA pending"
       ],
       "evidence": [
-        "Owner assigned S16–S25, repeated continuation and mandated coordination; hourly legacy story task completed its prior run and exact S16–S25 isolated packet exclusion saved and re-fetched, previous prompt and schedule preserved",
-        "All 25 open PR changed-path lists checked, S16/S17 exact branch searches empty, both proposed paths absent on main",
-        "Issue #502 five continuation drafts, 90 text assertions and 85 synthetic cases across queue; no runtime tests",
-        "Other registered active/reserved IDs and path prefixes checked; no overlap; global board remains unreconciled for unrelated scopes",
-        "Claim and S17 reservation re-fetched and verified without overlap at blob b85c1ffeb32ba53728db1441a6860dac70414829.",
-        "Commit a610b35a80d62fb4e9b6fa26f1d03fffccd25eea; saved content re-fetched byte-for-byte, 10/10 structural assertions passed; draft PR #540 one exact changed file verified. No native tests; S17 remains reserved."
+        "S16 handback #540 comment 7249916646, workflow success, no submitted approval; owner requested next step",
+        "49 open PR file lists checked including new PRs; S17/S18 branch queries empty and main paths 404; no current/reserved overlap",
+        "Hourly story automation S16–S25 isolated packet exclusion confirmed, last run completed",
+        "Primary D14/S17 and Phase 59 reread; prior source review in #502"
       ],
-      "note": "Exclusive review-only new document; shared primary sources/index, discovery scripts, NPC dossiers, terrain, runtime, rewards and canon remain untouched. Marker prerequisites applies to isolated draft only. Next reservation S17 not authority to write it."
+      "note": "Exclusive review-only new document; no shared index, primary source, discovery, NPC, terrain, runtime, reward or canon authority. S18 reserved only."
     },
     {
       "agentSessionId": "chatgpt-quest-runtime-SYS01-SYS12-20261129-0235Z",
@@ -7632,6 +7630,53 @@
         "Draft PR #553; latest 17/17 vestibule tests rerun; 23 planned physical tests not run"
       ],
       "note": "Review ownership remains with this session; owner/hub and Claude review requested. MAP22 reserved for documentation only, not promoted. No physical build approval, no merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-refugee-remembrance-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "side-adventures-S16-S25",
+      "taskId": "S16",
+      "stage": "S16 isolated draft handed back to project owner/hub, approval pending",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-optional-s16-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/540",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S16_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R111 chronology, exact actor/phase and M11 receipt mapping require approval before runtime; primary D13/S16 and R78/R100/R124 read-only; Claude terrain ownership retained"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:13:55.992Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "D14/S17 and M12 read-only; child identity/phase unresolved for runtime, isolated draft only"
+      ],
+      "blockers": [
+        "No production approval; exact O18 phase, actor mapping, M11 receipt authority, terrain and runtime QA unresolved"
+      ],
+      "evidence": [
+        "Owner assigned S16–S25, repeated continuation and mandated coordination; hourly legacy story task completed its prior run and exact S16–S25 isolated packet exclusion saved and re-fetched, previous prompt and schedule preserved",
+        "All 25 open PR changed-path lists checked, S16/S17 exact branch searches empty, both proposed paths absent on main",
+        "Issue #502 five continuation drafts, 90 text assertions and 85 synthetic cases across queue; no runtime tests",
+        "Other registered active/reserved IDs and path prefixes checked; no overlap; global board remains unreconciled for unrelated scopes",
+        "Claim and S17 reservation re-fetched and verified without overlap at blob b85c1ffeb32ba53728db1441a6860dac70414829.",
+        "Commit a610b35a80d62fb4e9b6fa26f1d03fffccd25eea; saved content re-fetched byte-for-byte, 10/10 structural assertions passed; draft PR #540 one exact changed file verified. No native tests; S17 remains reserved.",
+        "PR #540 handback comment 7249916646; verified unchanged head, workflow Game 3D avatar and world-entry verification success; no submitted reviews"
+      ],
+      "note": "Drafting handback only, not approved or implemented. Review remains in #540; any future edits require fresh coordination.",
+      "reviewOwner": "Project owner/hub; review requested in PR #540"
     }
   ],
   "requiredChecks": [
