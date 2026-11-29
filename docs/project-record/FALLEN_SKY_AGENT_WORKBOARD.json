@@ -1021,11 +1021,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "optional-terrain-MAP21-MAP34",
       "taskId": "MAP21",
-      "stage": "standalone review-only environment construction packet; no physical terrain",
-      "state": "CLAIMED",
+      "stage": "standalone MAP21 construction review document committed; draft PR and physical terrain handoff pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/map21-optional-environment-review",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/509",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/553",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/maps/MAP21_FOREST_SPRING_RIVER_BEND_ENVIRONMENT_DRAFT.md"
       ],
@@ -1033,14 +1033,14 @@
       "dependencies": [
         "Read-only D05/D06/S07/S08, R66/R87B/R122–126/R129; actual terrain retained by Claude"
       ],
-      "lastCheckedUtc": "2026-11-29T03:11:11.258Z",
+      "lastCheckedUtc": "2026-11-29T03:13:50.726Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "MAP22",
@@ -1056,9 +1056,11 @@
       "evidence": [
         "35 open PR changed-file lists inspected; no exact path conflict; main target files 404; MAP21/MAP22 branch searches empty",
         "Legacy story automation MAP21–34 explicit documentation exclusion verified; prior prompt and schedule preserved",
-        "Issue #509 and adjacent #501/#496/#44 coordination; other registered MAP06/MAP18/MAP35 docs disjoint"
+        "Issue #509 and adjacent #501/#496/#44 coordination; other registered MAP06/MAP18/MAP35 docs disjoint",
+        "Commit 80a3507ff327f12e3263bb4a39335ad57171b41c; blob 14f7bba5fef020915d5e940753e28a2a26e6e3c2; readback 86 lines and 16 stages; compare exactly one added file",
+        "Draft PR #553; latest 17/17 vestibule tests rerun; 23 planned physical tests not run"
       ],
-      "note": "Checks true only for isolated one-file documentation scope; global ledger unreconciled and no Claude physical release. No shared scripts, indices, source, assets or interfaces written."
+      "note": "Review ownership remains with this session; owner/hub and Claude review requested. MAP22 reserved for documentation only, not promoted. No physical build approval, no merge or deployment."
     }
   ],
   "history": [
@@ -7584,6 +7586,52 @@
         "Fresh isolated reference evaluation original 9/15 vs refined 15/15; separate authorities accept same receipt 2/2 and reconstructed authority 1/1; not actual replicas/restart or live datastore"
       ],
       "note": "Documentation only; review ownership retained. SYS35 intended not reserved because active WebGPU agent scope unresolved. No implementation, merge or deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-optional-terrain-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "optional-terrain-MAP21-MAP34",
+      "taskId": "MAP21",
+      "stage": "standalone MAP21 construction review document committed; draft PR and physical terrain handoff pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/map21-optional-environment-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/553",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/maps/MAP21_FOREST_SPRING_RIVER_BEND_ENVIRONMENT_DRAFT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Read-only D05/D06/S07/S08, R66/R87B/R122–126/R129; actual terrain retained by Claude"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:13:50.726Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "MAP22",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/maps/MAP22_SILENT_WATERFALL_ENVIRONMENT_DRAFT.md"
+      ],
+      "nextDependencies": [
+        "D08/S10 source review only; promote after MAP21 documentation handoff and fresh overlap check"
+      ],
+      "blockers": [
+        "Physical terrain ownership, survey, R111 chronology, checkpoint/runtime and preview/device acceptance remain blocked; not part of claim"
+      ],
+      "evidence": [
+        "35 open PR changed-file lists inspected; no exact path conflict; main target files 404; MAP21/MAP22 branch searches empty",
+        "Legacy story automation MAP21–34 explicit documentation exclusion verified; prior prompt and schedule preserved",
+        "Issue #509 and adjacent #501/#496/#44 coordination; other registered MAP06/MAP18/MAP35 docs disjoint",
+        "Commit 80a3507ff327f12e3263bb4a39335ad57171b41c; blob 14f7bba5fef020915d5e940753e28a2a26e6e3c2; readback 86 lines and 16 stages; compare exactly one added file",
+        "Draft PR #553; latest 17/17 vestibule tests rerun; 23 planned physical tests not run"
+      ],
+      "note": "Review ownership remains with this session; owner/hub and Claude review requested. MAP22 reserved for documentation only, not promoted. No physical build approval, no merge or deployment."
     }
   ],
   "requiredChecks": [
