@@ -264,7 +264,10 @@ test('the shipped pack (public/models/animations/weapons): every clip binds to i
   // are: the Phantom Blade session adds them to its combo and authorable state lists. Until then the loader skips them;
   // once added they are loaded and checked here like every other clip.
   const AWAITING_WIRING = new Set(['pbCutLeftToRight', 'pbCutRightToLeft', 'pbCutRising', 'pbCutFalling', 'pbCrossStrike',
-    'pbThrustsAlternating', 'pbAerialSlash', 'pbSpin']);
+    'pbThrustsAlternating', 'pbAerialSlash', 'pbSpin',
+    // The bow hop combo's clips (the Animation Studio's bow-hops package, hub 2026-11-29): in the pack before the bow-attack
+    // session adds their states and timing to its combo (WEAPON_COMBO_STATES, weaponComboClips.js).
+    'bowHopBack', 'bowHopUpRight', 'bowHopUpLeft', 'bowAirRelease', 'bowSpinShot']);
   for (const [rigId, entry] of Object.entries(manifest.bodies)) {
     assert.ok(byRig[rigId], `${rigId} is a fused body`);
     const listed = weaponClipPackEntries(manifest, rigId);

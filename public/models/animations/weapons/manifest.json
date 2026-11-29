@@ -228,6 +228,40 @@
             0.34
           ],
           "cancel": 0.36
+        },
+        "bowHopBack": {
+          "file": "bowHopBack.glb",
+          "duration": 0.6,
+          "cancel": 0.6,
+          "airborne": true
+        },
+        "bowHopUpRight": {
+          "file": "bowHopUpRight.glb",
+          "duration": 0.6,
+          "cancel": 0.6,
+          "airborne": true
+        },
+        "bowHopUpLeft": {
+          "file": "bowHopUpLeft.glb",
+          "duration": 0.6,
+          "cancel": 0.6,
+          "airborne": true
+        },
+        "bowAirRelease": {
+          "file": "bowAirRelease.glb",
+          "duration": 0.5,
+          "hit": 0,
+          "cancel": 0.16,
+          "airborne": true
+        },
+        "bowSpinShot": {
+          "file": "bowSpinShot.glb",
+          "duration": 0.6,
+          "nock": 0.2133,
+          "full": 0.6,
+          "hit": 0.6,
+          "cancel": 0.6,
+          "airborne": true
         }
       }
     },
@@ -457,6 +491,40 @@
             0.34
           ],
           "cancel": 0.36
+        },
+        "bowHopBack": {
+          "file": "female/bowHopBack.glb",
+          "duration": 0.6,
+          "cancel": 0.6,
+          "airborne": true
+        },
+        "bowHopUpRight": {
+          "file": "female/bowHopUpRight.glb",
+          "duration": 0.6,
+          "cancel": 0.6,
+          "airborne": true
+        },
+        "bowHopUpLeft": {
+          "file": "female/bowHopUpLeft.glb",
+          "duration": 0.6,
+          "cancel": 0.6,
+          "airborne": true
+        },
+        "bowAirRelease": {
+          "file": "female/bowAirRelease.glb",
+          "duration": 0.5,
+          "hit": 0,
+          "cancel": 0.16,
+          "airborne": true
+        },
+        "bowSpinShot": {
+          "file": "female/bowSpinShot.glb",
+          "duration": 0.6,
+          "nock": 0.2133,
+          "full": 0.6,
+          "hit": 0.6,
+          "cancel": 0.6,
+          "airborne": true
         }
       }
     }
