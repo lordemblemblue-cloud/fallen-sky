@@ -653,11 +653,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "technical-infrastructure-SYS33-SYS42",
       "taskId": "SYS33",
-      "state": "CLAIMED",
-      "stage": "isolated documentation-only validation dossier; runtime repair remains blocked",
+      "state": "REVIEW",
+      "stage": "SYS33 isolated documentation dossier committed; draft PR review and runtime handoff outstanding",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/sys33-guest-presence-validation-20261129",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/298#issuecomment-7249847089",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/534",
       "exclusivePaths": [
         "docs/project-record/infrastructure/SYS33_GUEST_PRESENCE_VALIDATION.md"
       ],
@@ -665,14 +665,14 @@
       "dependencies": [
         "Runtime handoff and ws dependency required for actual relay test and code integration; replacement-world scene registry/host approval outstanding. Not blockers to documenting existing evidence."
       ],
-      "lastCheckedUtc": "2026-11-29T03:07:11.981Z",
+      "lastCheckedUtc": "2026-11-29T03:09:24.998Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "SYS34",
@@ -690,9 +690,11 @@
         "17 open PR full file lists checked; neither exact new dossier path present; both paths return 404 on main; SYS33/SYS34 branch searches empty, existing presence and PvP branches identified",
         "Current and next ledger entries checked by ID, path prefixes and branch; no conflict found for dossier-only scope",
         "Scope notices #298 comment 7249847089 and merged #335 comment 7249847374; no runtime handoff assumed",
-        "Prior isolated evidence: SYS33 mock 8/8 vs 3/8, local substitute relay 1/1 vs 0/1; SYS34 reference candidate 13/13 vs 5/13"
+        "Prior isolated evidence: SYS33 mock 8/8 vs 3/8, local substitute relay 1/1 vs 0/1; SYS34 reference candidate 13/13 vs 5/13",
+        "Draft PR #534 exact one documentation file verified; commit 6f376ff921a983ad79375c078c686f6f2b09939b, doc blob fe2bd121cb325fed96dfe7f7bb8c83841ec72a39",
+        "Current rerun: node v22.16.0, mock 8/8, native client substitute relay 1/1; hashes verified; baseline historical only. Actual relay, production, lint/build not run"
       ],
-      "note": "Claim scope only new isolated documentation; no source, tests, assets, shared indexes, interface, CI or deploy changes; exact external automation scope not verified for runtime. Global board status unchanged. Stop if overlap appears."
+      "note": "Documentation only; keep review ownership until explicitly handed back. SYS34 documentation reservation verified, not promoted. Runtime ownership and all acceptance gates remain blocked. No source changes, merge or deploy."
     },
     {
       "agentSessionId": "chatgpt-final-optionals-S41-S55-20261129-0232Z",
@@ -6231,6 +6233,54 @@
         "S41 document commit ff65ced00e2a3f4404642f60ab6fad40b05474f3, blob 8237f0e51690a798768ba040d357fa118ac6b01b, draft PR #533; 8/8 documentary checks passed (scene count, consent scope, pending state, original observation, duplicate reward guard, terrain dimensions, endings, NOT RUN label). No runtime/CI/device tests."
       ],
       "note": "S41 review ownership retained; S42 exclusive next reservation not started. No approved canon or runtime change; do not promote without explicit release or accepted review handoff."
+    },
+    {
+      "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "technical-infrastructure-SYS33-SYS42",
+      "taskId": "SYS33",
+      "state": "REVIEW",
+      "stage": "documentation draft created and exact one-file scope verified; review remains assigned",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/sys33-guest-presence-validation-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/534",
+      "exclusivePaths": [
+        "docs/project-record/infrastructure/SYS33_GUEST_PRESENCE_VALIDATION.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Runtime handoff and ws dependency required for actual relay test and code integration; replacement-world scene registry/host approval outstanding. Not blockers to documenting existing evidence."
+      ],
+      "lastCheckedUtc": "2026-11-29T03:09:24.998Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS34",
+      "nextTaskPaths": [
+        "docs/project-record/infrastructure/SYS34_PVP_AUTHORITY_VALIDATION.md"
+      ],
+      "nextDependencies": [
+        "Documentation-only proposed actor/receipt contract; gameplay identity, event-time consent and persistence approval remain outstanding for runtime."
+      ],
+      "blockers": [
+        "Legacy automation lookup 404; no claim of globally reconciled ownership; exact new documentation paths only, no shared runtime files",
+        "Actual Node relay ws dependency unavailable; no browser, hardware, deployment or Base44 clearance"
+      ],
+      "evidence": [
+        "17 open PR full file lists checked; neither exact new dossier path present; both paths return 404 on main; SYS33/SYS34 branch searches empty, existing presence and PvP branches identified",
+        "Current and next ledger entries checked by ID, path prefixes and branch; no conflict found for dossier-only scope",
+        "Scope notices #298 comment 7249847089 and merged #335 comment 7249847374; no runtime handoff assumed",
+        "Prior isolated evidence: SYS33 mock 8/8 vs 3/8, local substitute relay 1/1 vs 0/1; SYS34 reference candidate 13/13 vs 5/13",
+        "Draft PR #534 exact one documentation file verified; commit 6f376ff921a983ad79375c078c686f6f2b09939b, doc blob fe2bd121cb325fed96dfe7f7bb8c83841ec72a39",
+        "Current rerun: node v22.16.0, mock 8/8, native client substitute relay 1/1; hashes verified; baseline historical only. Actual relay, production, lint/build not run"
+      ],
+      "note": "Documentation only; keep review ownership until explicitly handed back. SYS34 documentation reservation verified, not promoted. Runtime ownership and all acceptance gates remain blocked. No source changes, merge or deploy."
     }
   ],
   "requiredChecks": [
