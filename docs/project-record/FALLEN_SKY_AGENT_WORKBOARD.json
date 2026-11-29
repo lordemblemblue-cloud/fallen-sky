@@ -10,47 +10,45 @@
       "agentSessionId": "chatgpt-final-npcs-20261129-0233Z",
       "agentLabel": "ChatGPT",
       "promptId": "final-npcs-021-030",
-      "taskId": "FS_NPC_021",
-      "stage": "isolated dossier draft written and readback verified; owner and agent review pending",
-      "state": "REVIEW",
+      "taskId": "FS_NPC_022",
+      "stage": "isolated character dossier drafting only",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-npc-021-mara-dossier",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/519",
+      "branch": "docs/fallen-sky-npc-022-garrick-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/504",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/npc/FS_NPC_021_MARA_HEARTHWOOD.md"
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_022_GARRICK_IRONHEART.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "MI-FS-S5 identity/lifetime approval needed for integration; S19/S52 primary sources read only; terrain/visual/runtime owned externally; no shared index edits"
+        "D17_S21, S32, R125/R126, Phase42 read-only; original smith, preserved Akitsu fletcher and Garrick separate; production actor/gear approval pending"
       ],
-      "lastCheckedUtc": "2026-11-29T03:05:12.712Z",
+      "lastCheckedUtc": "2026-11-29T03:08:05.026Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "FS_NPC_022",
+      "nextTaskId": "FS_NPC_023",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/npc/FS_NPC_022_GARRICK_IRONHEART.md"
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_023_ASTER_WINDCREST.md"
       ],
       "nextDependencies": [
-        "S21/S32 role mapping and author approval remain blocked for integration; dossier-only proposal"
+        "S22/S43/S50 read-only; separate explorer and guide roles until identity approval; only after Garrick draft handoff"
       ],
       "blockers": [
-        "Owner review of draft and identity/lifetime mapping, terrain/assets/runtime and canon acceptance unresolved. PR creation reports mergeable=false, not diagnosed; no merge authorized."
+        "Production actor mapping, lifetime, model, terrain, runtime and reward authority unresolved; no implementation approved"
       ],
       "evidence": [
-        "Owner assigned NPC 021–030 and directed continuation after proposed narrow scope separation; automation prompt exclusion saved and verified without changing schedule or prior instructions",
-        "14 open PR file lists inspected; no story/NPC dossier paths; NPC branch pagination and Mara/Garrick branch searches no direct branch; both new paths absent on main",
-        "Board checked no overlapping claims/reservations; relevant issues 502,499,518,503,505,509,511,515 notified exact path boundary; no overlap observed in assigned scopes; do not claim global reconciliation",
-        "Previous 13/13 S19 and 14/14 registry documentary checks; no runtime tests",
-        "Draft PR #519 head 21c678b3feab51d60dc9d27aebd0656cb152ab4c; exactly one exclusive file changed; blob 697da099994ab781986c7a500a40615aad90d10f; 9/9 dossier readback/structure checks"
+        "PR #519 documented handoff to owner, no approval inferred",
+        "17 returned open PR file lists clear for both target paths; both absent main; targeted branch searches empty",
+        "Legacy automation exclusion for NPC 021–030 re-read verified; other board active/reserved paths checked fresh"
       ],
-      "note": "Scoped documentation-only claim based on exact new file paths and verified legacy automation exclusion. Prerequisites marker applies only to draft documentation; no production approval. Global board status deliberately unchanged; outstanding unrelated legacy scope not certified. Shared index addition deferred to coordinated owner. Stop if conflicting handoff appears. Draft dossier complete for review; do not mark NPC verified or promote reserved next until review/handoff. Shared index deferred."
+      "note": "Narrow dossier-only scope. Shared source, index, registry, runtime, terrain, assets remain outside claim. Global board remains unreconciled. Stop if actual conflict appears."
     },
     {
       "agentSessionId": "chatgpt-imperial-side-20261129-0232Z",
@@ -5619,6 +5617,50 @@
         "Draft PR #528; head 17d32abcba66da291414ece490c0f1d01e82fd7a; file blob 7a4db91d6c5a172a27eaee873c364f1a2ecf2a84 fetched and verified; 37 lines. R139/R84/R66 source review incorporated. No new tests executed this pass."
       ],
       "note": "Review checkpoint; claim remains active, no release/promotion."
+    },
+    {
+      "agentSessionId": "chatgpt-final-npcs-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-npcs-021-030",
+      "taskId": "FS_NPC_021",
+      "stage": "completed isolated documentation draft, owner review custody via PR #519; production pending",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-npc-021-mara-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/519",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_021_MARA_HEARTHWOOD.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "MI-FS-S5 identity/lifetime approval needed for integration; S19/S52 primary sources read only; terrain/visual/runtime owned externally; no shared index edits"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:08:05.026Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Owner review of draft and identity/lifetime mapping, terrain/assets/runtime and canon acceptance unresolved. PR creation reports mergeable=false, not diagnosed; no merge authorized."
+      ],
+      "evidence": [
+        "Owner assigned NPC 021–030 and directed continuation after proposed narrow scope separation; automation prompt exclusion saved and verified without changing schedule or prior instructions",
+        "14 open PR file lists inspected; no story/NPC dossier paths; NPC branch pagination and Mara/Garrick branch searches no direct branch; both new paths absent on main",
+        "Board checked no overlapping claims/reservations; relevant issues 502,499,518,503,505,509,511,515 notified exact path boundary; no overlap observed in assigned scopes; do not claim global reconciliation",
+        "Previous 13/13 S19 and 14/14 registry documentary checks; no runtime tests",
+        "Draft PR #519 head 21c678b3feab51d60dc9d27aebd0656cb152ab4c; exactly one exclusive file changed; blob 697da099994ab781986c7a500a40615aad90d10f; 9/9 dossier readback/structure checks",
+        "Fresh PR #519 mergeable=true, draft/open, one exact path, no reviews; handoff comment #7249853966"
+      ],
+      "note": "Draft writing complete; owner-directed continuation to next NPC interpreted as review handoff, not canon or production acceptance. Frozen prior dossier; no further edits without explicit reassignment.",
+      "reviewOwner": "repository owner via PR #519; no acceptance or merge authorization"
     }
   ],
   "requiredChecks": [
