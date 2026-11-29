@@ -647,6 +647,43 @@
         "0/11 newly approved decisions; no tests or source edits"
       ],
       "note": "History only; no claim or reservation. CAN02 intended after CAN01 approval/verified handoff. No changes to other agents or canon."
+    },
+    {
+      "agentSessionId": "chatgpt-remote-maps-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remote-environments-MAP35-MAP45",
+      "taskId": "MAP35",
+      "state": "BLOCKED",
+      "stage": "read-only source intake; no exclusive claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/510",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:36:23Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP36",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Claude terrain ownership; no verified disjoint handoff or current local worktree scope",
+        "Board unreconciled; traversal/WebGPU and D37/S53 interfaces not cleared",
+        "FS-S13/MI-FS-W1/MI-FS-S6 replacement-world order, R111 chronology and S53 policy unresolved"
+      ],
+      "evidence": [
+        "Issue #510 records MAP35 source-derived survey and acceptance packet",
+        "R122/R126–R129 and D37_S53 reviewed; 14 open PR titles and partial branch searches",
+        "0/11 newly accepted regions; tests and runtime measurements NOT RUN"
+      ],
+      "note": "History only, no claim or reservation. No terrain, runtime, branch, PR, merge or deployment changes."
     }
   ],
   "requiredChecks": [
