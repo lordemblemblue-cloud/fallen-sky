@@ -1177,7 +1177,7 @@
       "agentLabel": "Claude",
       "promptId": "hub-owner-bow-spirit-combo-20261129",
       "taskId": "OWNER-20261129-BOW-SPIRIT-COMBO",
-      "stage": "the studio's five hop clips wired (93187a41; main e216a26a merged in at d46dc00a; records 1aaa0ef4): in the air each hop plays its side's clip, then its shot in the air as the same swing; the last hop plays the spin shot (the code's own turn off); full suite the same 210 failing names as main e216a26a; live on the dev server and a production build, both bodies; ready for the hub's review and merge",
+      "stage": "the studio's five hop clips wired (93187a41); every bow shot in the air plays the aerial release (1c475a23, owner \"Yes, all air shots\"); the combo shows again only a body it hid (60318b36, for the studio's air dodge); records 126f2dcb; full suite the same 210 failing names as main e216a26a; merges cleanly with claude/dodge-cancel-ground-20261129 (145/145 combined tests); live on the dev server, both bodies; ready for the hub's review and merge on the owner's yes",
       "state": "REVIEW",
       "baseMainSha": "e216a26a",
       "branch": "claude/bow-spirit-manifestation-20261128",
@@ -1205,7 +1205,7 @@
       ],
       "sharedInterfaces": [
         "GameWorld3D.jsx (shared hot file): this claim covers only its bow lines: the basic bow attack branch (planShot, aimBowFrom, landStrike arrow origin and re-pick, the finisher volley), the bowSpirit/bowSpiritVfx create, bind, update and dispose lines, the runtime's launchHop and hasClip options, bowHop/releaseAt in HandleCombat's config, and four small touches the hub approved 2026-11-29 (setDodgeCancel || chain, model-visibility condition, ink cue ownsInk gate, the hop combo calls). Its jump, fall, ceiling, reach and hover lines are the studio claim OWNER-20261129-HIGH-JUMP-HOVER.",
-        "LunaDashboardPlayerController.jsx (shared hot file): only the bow attack states, shot montage and arrow release (as in PR 604) and the hop combo's clips (bowHop in requestAttack, continueWeaponCombo before the queue, no cue from a hop, the spin shot's draw, the two air shots in BOW_SHOT_STATES); its jump, fall, hover and launchBowHop lines are the studio claim.",
+        "LunaDashboardPlayerController.jsx (shared hot file): only the bow attack states, shot montage and arrow release (as in PR 604), the hop combo's clips (bowHop in requestAttack, continueWeaponCombo before the queue and in pollComboEvents, no cue from a hop, the spin shot's draw, the two air shots in BOW_SHOT_STATES) and every air shot (BOW_AERIAL_RELEASE_IN_AIR, shotInAir, bowShotOverJump in requestWeaponCombo's busy refusal: bow shots only, after the take-off); its jump, fall, hover, launchBowHop and requestBlink lines are the studio's claims",
         "weapons/weaponComboClips.js (shared): the five bow hop states, BOW_HOP_STATES, their pack-only entries and other players' stand-ins (bowAirRelease: bowRelease, bowSpinShot: bowCombo3), asked by the hub 2026-11-29",
         "One release-kind set each in combat/ArcheryChargeRules.mjs (BOW_RELEASE_CUE_KINDS) and vfx/sumiInk/sumiInkTiming.mjs (BOW_RELEASE_KINDS): bowAirRelease and bowSpinShot added",
         "tests/game3d-weapon-clip-pack.test.mjs: the five out of AWAITING_WIRING and the hops exempted from the hit check (no hit invented), as the hub asked; tests/game3d-phantom-blade-segments.test.mjs: the pack-only pin checks its own pb states",
@@ -1218,7 +1218,7 @@
         "Owner decisions 2026-11-29 (relayed by the hub, verbatim): MI-FS-BOW-04 (a) \"From me (Recommended)\", (b) \"Ring toward crosshair (Recommended)\", (c) \"Ahead of me (Recommended)\"; MI-FS-BOW-05 \"Three arrows' worth\"; MI-FS-BOW-06 (a) \"Back, up-right, up-left (Recommended)\", (b) \"Full high jump\", (c) \"Spin on the last hop\", (d) \"Spirits shoot too (Recommended)\", (f) not asked (no stamina cost, the default); fall damage \"No, keep none\"; \"Yes, check and merge\" for a4788eda with stand-in jump clips; earlier: Jade, 3 shots, 3.5 m, finisher \"All spirits fire at once\"",
         "The studio's hop hook (claude/high-jump-hover-20261129 1490a007) merged into this branch; the clip contract confirmed through the hub (Bow_Hop_Back/UpRight/UpLeft, Bow_Air_Release, Bow_Spin_Shot with its release marker at the turn's end)"
       ],
-      "lastCheckedUtc": "2026-11-29T16:45:19Z",
+      "lastCheckedUtc": "2026-11-29T18:39:36Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1232,7 +1232,7 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [
-        "None for this work. Open for the hub or the owner: shots in the air outside the hop combo (a plain jump, the hover, a skill) still play the ground shots; the studio's record expects the aerial release for every release in the air. Defaults left: the spin's direction (toward the travel side), the code's own spin time (300 ms, only without the clip), the hops' zero stamina cost, hop.releaseAfterMs 200"
+        "None. Defaults left, not the owner's: the spin's direction (toward the travel side), the code's own spin time (300 ms, only without the clip), the hops' zero stamina cost, hop.releaseAfterMs 200"
       ],
       "evidence": [
         "Main e24d5cf5 fetched 2026-11-29T05:54:36Z; AGENTS.md, AGENT_HANDOFF_PROTOCOL.md, project-record README read in full; FALLEN_SKY_RECORD, BACKLOG, WORK_PACKAGES and MISSING_INFORMATION searched for bow/archer/combat/jump/hover rows (combat core implemented; AN-01, AN-05 animation rows; no row for this request)",
@@ -1254,7 +1254,9 @@
         "Live, dev server WebGPU Eve: hops back/right/left 3.5 m through moveWorldActor, peak 8.61 m at 1.45 s, landed 2.47 s, arrows at 1.2/3.7/6.7 m then the volley at 8.3 m (9), spin 876-1163 ms a full turn to the left, camera 1.7-3.0 m above the hero, finisher spirits at the hero's height, no console errors",
         "a52c7aa6 (doc and config comments only, on top of a4788eda): the owner's MI-FS-BOW-04 (c) and MI-FS-BOW-05 answers recorded; bow spirit, cinematic rules and directional tests 40/40; ESLint 0 errors",
         "93187a41 + d46dc00a (main e216a26a merged) + 1aaa0ef4 (records): full suite 5284 tests / 210 fail on the branch against 5275 / 210 on main e216a26a, the same failing names; the 9 new tests pass (game3d-bow-hop-clips: the real controller on both bodies); ESLint 0 errors on the changed files",
-        "Live 2026-11-29, own background tab, audio muted, WebGPU: dev server and production build, Eve and Adam, three taps 400 ms apart: hop back, hop up-right, spin shot; 9 arrows each run; each shot in the air 0.2 s into its hop; the third pair about 0.5 s into the spin shot; the hips one full turn with the body's own turn 0; peaks 8.5-9.2 m; no errors from this work"
+        "Live 2026-11-29, own background tab, audio muted, WebGPU: dev server and production build, Eve and Adam, three taps 400 ms apart: hop back, hop up-right, spin shot; 9 arrows each run; each shot in the air 0.2 s into its hop; the third pair about 0.5 s into the spin shot; the hips one full turn with the body's own turn 0; peaks 8.5-9.2 m; no errors from this work",
+        "1c475a23 + 60318b36 + 126f2dcb: owner 2026-11-29 \"Yes, all air shots\" (asked in this session): a held draw's release in the air becomes bowAirRelease, a quick shot carries on into it at its own release frame (also in the cue poll, so a long frame cannot lose the arrow), a plain jump's shot is taken after the take-off (bowShotOverJump); the runtime shows again only a body it hid (the studio's air dodge finding); full suite 5292 / 210 on the branch against 5275 / 210 on main e216a26a, the same failing names; ESLint 0 errors",
+        "Live 2026-11-29, dev server, WebGPU, own background tab, audio muted, Eve and Adam, plain arrows: a tap in a plain jump carried on into the aerial release about 0.2 s in with its arrow; a held draw in the hover loosed with it; no errors from this work. Combined with claude/dodge-cancel-ground-20261129 d23fcd63 (holds air-dodge fe7929e9) in a local merge, never pushed: air dodge, hover, bow and Phantom Blade tests 145/145"
       ],
       "note": "Claude local side session (local_f4a62544) dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. No next task reserved. casClaimPersisted turns true in this session's next board update, after the re-fetch confirms this write."
     },
@@ -13532,6 +13534,94 @@
         "Open PRs as checked earlier on 2026-11-29 (99; #73 and #320 touch GameWorld3D.jsx, both older than the blink and with no input-handler lines in common checked at the fix)"
       ],
       "note": "Claude local session (animation studio), third task entry of the same session (the hub asked for a claim per task). Investigation and fix on its own topic branch only; no merge, publish or main push. No next task reserved."
+    },
+    {
+      "agentSessionId": "claude-local-bow-spirit-f4a62544-20261129",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-bow-spirit-combo-20261129",
+      "taskId": "OWNER-20261129-BOW-SPIRIT-COMBO",
+      "stage": "the studio's five hop clips wired (93187a41); every bow shot in the air plays the aerial release (1c475a23, owner \"Yes, all air shots\"); the combo shows again only a body it hid (60318b36, for the studio's air dodge); records 126f2dcb; full suite the same 210 failing names as main e216a26a; merges cleanly with claude/dodge-cancel-ground-20261129 (145/145 combined tests); live on the dev server, both bodies; ready for the hub's review and merge on the owner's yes",
+      "state": "REVIEW",
+      "baseMainSha": "e216a26a",
+      "branch": "claude/bow-spirit-manifestation-20261128",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/bow-spirit-manifestation-20261128 (draft PR to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/combat/BowCinematicRules.mjs",
+        "src/components/game3d/combat/bowManifestation.mjs",
+        "src/components/game3d/combat/bowHopCombo.mjs",
+        "src/components/game3d/player/bowManifestationRuntime.mjs",
+        "src/components/game3d/player/bowCinematicCamera.mjs",
+        "src/components/game3d/vfx/Game3DBowSpiritVfx.mjs",
+        "src/components/game3d/vfx/Game3DBowSpiritBird.mjs",
+        "tests/game3d-bow-spirit.test.mjs",
+        "tests/game3d-bow-hop-combo.test.mjs",
+        "tests/game3d-bow-release-repick.test.mjs",
+        "tests/game3d-bow-cinematic-rules.test.mjs",
+        "tests/game3d-bow-cinematic-camera.test.mjs",
+        "tests/game3d-bow-directional.test.mjs",
+        "docs/game3d/BOW_SPIRIT_20261128.md",
+        "docs/game3d/BOW_CINEMATIC_20261128.md",
+        "docs/project-record/handoffs/20261129-claude-bow-spirit-combo.md",
+        "tests/game3d-bow-shot-visuals.test.mjs",
+        "tests/game3d-bow-camera-aim-spirit-bird.test.mjs",
+        "tests/game3d-bow-hop-clips.test.mjs"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx (shared hot file): this claim covers only its bow lines: the basic bow attack branch (planShot, aimBowFrom, landStrike arrow origin and re-pick, the finisher volley), the bowSpirit/bowSpiritVfx create, bind, update and dispose lines, the runtime's launchHop and hasClip options, bowHop/releaseAt in HandleCombat's config, and four small touches the hub approved 2026-11-29 (setDodgeCancel || chain, model-visibility condition, ink cue ownsInk gate, the hop combo calls). Its jump, fall, ceiling, reach and hover lines are the studio claim OWNER-20261129-HIGH-JUMP-HOVER.",
+        "LunaDashboardPlayerController.jsx (shared hot file): only the bow attack states, shot montage and arrow release (as in PR 604), the hop combo's clips (bowHop in requestAttack, continueWeaponCombo before the queue and in pollComboEvents, no cue from a hop, the spin shot's draw, the two air shots in BOW_SHOT_STATES) and every air shot (BOW_AERIAL_RELEASE_IN_AIR, shotInAir, bowShotOverJump in requestWeaponCombo's busy refusal: bow shots only, after the take-off); its jump, fall, hover, launchBowHop and requestBlink lines are the studio's claims",
+        "weapons/weaponComboClips.js (shared): the five bow hop states, BOW_HOP_STATES, their pack-only entries and other players' stand-ins (bowAirRelease: bowRelease, bowSpinShot: bowCombo3), asked by the hub 2026-11-29",
+        "One release-kind set each in combat/ArcheryChargeRules.mjs (BOW_RELEASE_CUE_KINDS) and vfx/sumiInk/sumiInkTiming.mjs (BOW_RELEASE_KINDS): bowAirRelease and bowSpinShot added",
+        "tests/game3d-weapon-clip-pack.test.mjs: the five out of AWAITING_WIRING and the hops exempted from the hit check (no hit invented), as the hub asked; tests/game3d-phantom-blade-segments.test.mjs: the pack-only pin checks its own pb states",
+        "vfx/Game3DBlinkDodgeVfx.mjs: two additive exports (createBlinkAfterimageMaterial, isBlinkGhostable), hub-approved",
+        "Pattern-only widening in tests/game3d-phantom-blade.test.mjs, tests/game3d-hold-charge.test.mjs and tests/game3d-sumi-ink-hooks.test.mjs for those lines, hub-approved",
+        "The studio's hook (launchBowHop, getAirState) and its five clips in public/models/animations/weapons/ (claude/high-jump-hover-20261129, in main as PR 608): used, not written here"
+      ],
+      "dependencies": [
+        "Owner direction 2026-11-29 relayed by the hub (local_9972c5cc): the basic bow combo moves the hero in about 3.5 m hops around the enemy, rising like climbing a ladder backwards, spirits appearing along the way and shooting too, camera following the hero; air shots incl. hover; unique animations; remove the red bow line and white bow effect",
+        "Owner decisions 2026-11-29 (relayed by the hub, verbatim): MI-FS-BOW-04 (a) \"From me (Recommended)\", (b) \"Ring toward crosshair (Recommended)\", (c) \"Ahead of me (Recommended)\"; MI-FS-BOW-05 \"Three arrows' worth\"; MI-FS-BOW-06 (a) \"Back, up-right, up-left (Recommended)\", (b) \"Full high jump\", (c) \"Spin on the last hop\", (d) \"Spirits shoot too (Recommended)\", (f) not asked (no stamina cost, the default); fall damage \"No, keep none\"; \"Yes, check and merge\" for a4788eda with stand-in jump clips; earlier: Jade, 3 shots, 3.5 m, finisher \"All spirits fire at once\"",
+        "The studio's hop hook (claude/high-jump-hover-20261129 1490a007) merged into this branch; the clip contract confirmed through the hub (Bow_Hop_Back/UpRight/UpLeft, Bow_Air_Release, Bow_Spin_Shot with its release marker at the turn's end)"
+      ],
+      "lastCheckedUtc": "2026-11-29T18:39:36Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "None. Defaults left, not the owner's: the spin's direction (toward the travel side), the code's own spin time (300 ms, only without the clip), the hops' zero stamina cost, hop.releaseAfterMs 200"
+      ],
+      "evidence": [
+        "Main e24d5cf5 fetched 2026-11-29T05:54:36Z; AGENTS.md, AGENT_HANDOFF_PROTOCOL.md, project-record README read in full; FALLEN_SKY_RECORD, BACKLOG, WORK_PACKAGES and MISSING_INFORMATION searched for bow/archer/combat/jump/hover rows (combat core implemented; AN-01, AN-05 animation rows; no row for this request)",
+        "Board 07417d70: 25 claims; 24 ChatGPT single-document claims (none on these paths); the studio claim OWNER-20261129-HIGH-JUMP-HOVER shares GameWorld3D.jsx and LunaDashboardPlayerController.jsx by region (its jump, fall, ceiling, reach and hover lines) and names this session for the read-only air state",
+        "Open PRs (public API, 99): docs-only drafts incl. #569 SYS22 bow acceptance, #558 SYS21, #580 ART14, #583 SYS23, #536 ART13 (one document each, no overlap); #73 (2026-11-18 weapon summon) touches GameWorld3D.jsx outside the bow lines; every claude/*-20261128 branch is already in main e24d5cf5; claude/high-jump-hover-20261129 not yet on the remote",
+        "This branch at 03494785 (from e24d5cf5): spirit manifestation; full suite = main's 210 failing names; ESLint 0 errors; live on both bodies on the dev server (WebGPU), the WebGL fallback and a production build",
+        "Claim 6ba86a91 re-fetched 2026-11-29T05:56Z: persisted, no exclusive-path clash; board and main unchanged at 2026-11-29T06:04Z (board 6ba86a91, main e24d5cf5)",
+        "3f3c3c5a: blink, Phantom Blade and sumi-ink test files pass on the branch (124/124); re-pick test 3/3; bow shot visuals 3/3; bow camera-aim/spirit-bird 17/19 with the 2 failing = main's known stale pins; ESLint 0 errors on the changed files",
+        "Scope added: tests/game3d-bow-shot-visuals.test.mjs (new) and tests/game3d-bow-camera-aim-spirit-bird.test.mjs (three trace tests pass showTrace: true); no other claim names them",
+        "1617491f: full suite tests/ + server/game3d/tests/ 5244 tests, 4983 pass, 210 fail = main e24d5cf5's 210 failing names (none new); touched test files 131/131; ESLint 0 errors on the 20 changed JS files",
+        "Live 2026-11-29 (own background tab): dev server WebGPU Eve and Adam, production build WebGPU Adam and Eve: hops back/right/left 3.5 m, 9 arrows per 3-click sequence, camera follows, no trace line or release streak, no console errors; handoff docs/project-record/handoffs/20261129-claude-bow-spirit-combo.md",
+        "a6300888: full suite 5246 tests, 4985 pass, 210 fail = main e24d5cf5's 210 failing names (none new); touched files 133/133 and 78/78; ESLint 0 errors on the changed files; git merge-tree with claude/high-jump-hover-20261129 a624fd89: clean",
+        "Live 2026-11-29 (own background tab): dev server WebGPU Eve and Adam, production build WebGPU Adam and Eve: 9 arrows per three-tap run; the third hop turned the body 360 degrees toward the left in about 290 ms and ended on the aim facing (5.4 degrees, the shoulder offset); no trace lines, release streaks or console errors",
+        "Combined live check (throwaway local merge of e9fafacd's parent a6300888 with claude/high-jump-hover-20261129 a624fd89, clean, never pushed; dev server WebGPU): Eve peak 8.87 m, arrows at 1.4/4.0/6.9 m then the volley at 8.6 m (9), spin 872-1158 ms, landed 2.48 s; Adam peak 8.53 m, 9 arrows, spin 867-1154 ms, landed 2.44 s; camera 1.7-3.0 m above and 3.0-4.2 m behind the hero; finisher spirits at the hero's height; no console errors",
+        "Main moved to f1871d82 (the studio's jump and hover, eeec7163): git merge-tree of this branch with it is clean; the bow-hop hook itself is still only on the studio branch (a624fd89)",
+        "ab6a16c8 (main f1871d82 merged): full suite 5260 tests, 4999 pass, 210 fail = main f1871d82's 210 failing names (5232 tests there; none new); touched + jump/hover/dodge files 164/164; ESLint 0 errors; git merge-tree with claude/high-jump-hover-20261129: clean",
+        "Live, dev server WebGPU Eve (ab6a16c8 code): hops back/right/left 3.5 m through moveWorldActor, 9 arrows, the last-hop spin 866-1157 ms, no console errors",
+        "a4788eda (main f1871d82 and claude/high-jump-hover-20261129 1490a007 merged): full suite 5268 tests, 5007 pass, 210 fail = main f1871d82's 210 failing names (none new); touched + the studio's jump/hover tests 172/172; ESLint 0 errors",
+        "Live, dev server WebGPU Eve: hops back/right/left 3.5 m through moveWorldActor, peak 8.61 m at 1.45 s, landed 2.47 s, arrows at 1.2/3.7/6.7 m then the volley at 8.3 m (9), spin 876-1163 ms a full turn to the left, camera 1.7-3.0 m above the hero, finisher spirits at the hero's height, no console errors",
+        "a52c7aa6 (doc and config comments only, on top of a4788eda): the owner's MI-FS-BOW-04 (c) and MI-FS-BOW-05 answers recorded; bow spirit, cinematic rules and directional tests 40/40; ESLint 0 errors",
+        "93187a41 + d46dc00a (main e216a26a merged) + 1aaa0ef4 (records): full suite 5284 tests / 210 fail on the branch against 5275 / 210 on main e216a26a, the same failing names; the 9 new tests pass (game3d-bow-hop-clips: the real controller on both bodies); ESLint 0 errors on the changed files",
+        "Live 2026-11-29, own background tab, audio muted, WebGPU: dev server and production build, Eve and Adam, three taps 400 ms apart: hop back, hop up-right, spin shot; 9 arrows each run; each shot in the air 0.2 s into its hop; the third pair about 0.5 s into the spin shot; the hips one full turn with the body's own turn 0; peaks 8.5-9.2 m; no errors from this work",
+        "1c475a23 + 60318b36 + 126f2dcb: owner 2026-11-29 \"Yes, all air shots\" (asked in this session): a held draw's release in the air becomes bowAirRelease, a quick shot carries on into it at its own release frame (also in the cue poll, so a long frame cannot lose the arrow), a plain jump's shot is taken after the take-off (bowShotOverJump); the runtime shows again only a body it hid (the studio's air dodge finding); full suite 5292 / 210 on the branch against 5275 / 210 on main e216a26a, the same failing names; ESLint 0 errors",
+        "Live 2026-11-29, dev server, WebGPU, own background tab, audio muted, Eve and Adam, plain arrows: a tap in a plain jump carried on into the aerial release about 0.2 s in with its arrow; a held draw in the hover loosed with it; no errors from this work. Combined with claude/dodge-cancel-ground-20261129 d23fcd63 (holds air-dodge fe7929e9) in a local merge, never pushed: air dodge, hover, bow and Phantom Blade tests 145/145"
+      ],
+      "note": "Claude local side session (local_f4a62544) dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. No next task reserved. casClaimPersisted turns true in this session's next board update, after the re-fetch confirms this write."
     }
   ],
   "requiredChecks": [
