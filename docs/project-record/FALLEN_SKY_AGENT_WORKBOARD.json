@@ -422,6 +422,42 @@
         "0/10 accepted, tests not run"
       ],
       "note": "Blocked history only. Preserve all claims and other history. No NPC edits, branch, reservation or activation. Luma ORIGINAL only, no inferred reincarnation. Next intended Elias after explicit clearance and Sable completion."
+    },
+    {
+      "agentSessionId": "chatgpt-final-npcs-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-npcs-021-030",
+      "taskId": "FS_NPC_021",
+      "stage": "read-only source and ownership intake; no exclusive claim",
+      "state": "BLOCKED",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/504",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:35:23Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "FS_NPC_022",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled workboard; legacy hourly story automation lookup 404; no verified nonoverlap with unregistered agents",
+        "Actor mapping, lifetimes, story and quest interface approvals, terrain and visual handoffs not cleared"
+      ],
+      "evidence": [
+        "Issue #504 records source intake and coordination requests",
+        "Phase42 registry, R62/R67/R68/R83/R111/R61/R129, S19/S52 and R78/R128 source intake",
+        "No new tests executed; 0/10 newly accepted"
+      ],
+      "note": "History only; no active claim or reservation. No story files, assets, branch, merge or deployment changed. Next intended only after current task completion and verified ownership."
     }
   ],
   "requiredChecks": [
