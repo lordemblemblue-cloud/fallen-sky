@@ -238,11 +238,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "final-discoveries-D41-D50",
       "taskId": "D43",
-      "stage": "isolated narrative production draft only",
-      "state": "CLAIMED",
+      "stage": "D43 isolated production script submitted for owner review",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-d43-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/499",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/567",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/DISCOVERY_D43_PRODUCTION_SCRIPT.md"
       ],
@@ -250,14 +250,14 @@
       "dependencies": [
         "R39/R66/R84/R81/R127/FOCUS6 read-only; actual coast and harbor survey, R111, detection/reward authority and safe egress pending"
       ],
-      "lastCheckedUtc": "2026-11-29T03:16:29.315Z",
+      "lastCheckedUtc": "2026-11-29T03:20:03.119Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "D44",
@@ -273,9 +273,12 @@
       "evidence": [
         "D42 handback #555 comment 7249944573; user directed continuation, not approval",
         "39 prior open PR file lists and 14 newly opened PR file lists checked; D43/D44 absent main, branch searches empty; main c52d877",
-        "Verified automation exclusion via peek; fresh board task/path conflict scan"
+        "Verified automation exclusion via peek; fresh board task/path conflict scan",
+        "One further open PR file list checked before write, 54 total",
+        "PR #567 head 22a96de70d7b3dbb4d1b7cc900e0e0b4cbf82e24; sole file blob f03bd758c0e6870164360a5de4f0d0c00dec8452; 3558 words, 5 scenes, 21 planned acceptance scenarios",
+        "14/14 structural checks after correcting literal assertion mismatch; issue #499 comment 7249982036; no production tests or gates accepted"
       ],
-      "note": "One active documentation task D43, D44 reserved; D42 owner review #555; no global reconciliation or shared edits."
+      "note": "D43 review pending; D44 reservation only until formal handback. D42 owner review #555. Global board not reconciled; no shared source, runtime, asset, terrain edits, merge or deploy."
     },
     {
       "agentSessionId": "chatgpt-opening-campaign-20261129-0230Z",
@@ -8944,6 +8947,53 @@
         "Draft #556 exact single new document, commit c0bd4c19ac65a12035e2889a2c132d6679348848, blob b0372e6f40f7e82579789008ff807916db9655c6; 51/51 actual Phase73 scenario bodies isolated V8; all 125 IDs classified 14 supported, 111 unsupported; native/live NOT RUN"
       ],
       "note": "Draft #556 retained for owner review; session responds to feedback only after reclaiming exact path. No production acceptance. Handoff comment 7249977299."
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d41-d50-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-discoveries-D41-D50",
+      "taskId": "D43",
+      "stage": "D43 isolated production script submitted for owner review",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-d43-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/567",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D43_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R39/R66/R84/R81/R127/FOCUS6 read-only; actual coast and harbor survey, R111, detection/reward authority and safe egress pending"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:20:03.119Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "D44",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D44_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "R39–R41 archive D44, R127/FOCUS6 read-only; distinct high plateau site, warmth recipe authority pending"
+      ],
+      "blockers": [
+        "Actual original harbor phase, coast survey, approved quiet-step/cosmetic mapping, journal and authoritative reward/egress unresolved; draft only"
+      ],
+      "evidence": [
+        "D42 handback #555 comment 7249944573; user directed continuation, not approval",
+        "39 prior open PR file lists and 14 newly opened PR file lists checked; D43/D44 absent main, branch searches empty; main c52d877",
+        "Verified automation exclusion via peek; fresh board task/path conflict scan",
+        "One further open PR file list checked before write, 54 total",
+        "PR #567 head 22a96de70d7b3dbb4d1b7cc900e0e0b4cbf82e24; sole file blob f03bd758c0e6870164360a5de4f0d0c00dec8452; 3558 words, 5 scenes, 21 planned acceptance scenarios",
+        "14/14 structural checks after correcting literal assertion mismatch; issue #499 comment 7249982036; no production tests or gates accepted"
+      ],
+      "note": "D43 review pending; D44 reservation only until formal handback. D42 owner review #555. Global board not reconciled; no shared source, runtime, asset, terrain edits, merge or deploy."
     }
   ],
   "requiredChecks": [
