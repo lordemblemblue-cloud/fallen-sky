@@ -20,10 +20,10 @@ in main) are unchanged and keep their timing.
   - The arm swing carries the bow.
   - The four directions are used where the game already uses directional legs: while the bow is drawn and held, and
     while locked on. In free movement the body turns to face its travel and runs forward, as before.
-- **The stride that fits the speed.** The controller plays the walk or the run, whichever leaves the feet sliding
-  less at the speed the player is actually moving (below).
-  - The game's walk is 4 m/s. That is a jog, and the pack's run fits it with the feet planted.
-  - The pack's walk fits only slow movement, below about 1.7 m/s.
+- **The gait follows run intent** (owner 2026-11-28, main ec7a67c5: ordinary movement must not play the former sprint
+  take). The controller plays the walk by default and the run only while the player runs; cadence sync still applies.
+  - This branch first chose by foot slide: the pack's run at the game's 4 m/s walk, its walk only below about
+    1.7 m/s. Main replaced that rule, and the slide table below is kept as a record of the clips' own speeds.
 - **Diagonals (W+A and the rest).** While the body keeps its facing (the bow drawn, or locked on), the world now
   sends the travel's angle from that facing (`moveAngle`, through `CoreAnimationController`).
   - The controller plays the gait in the direction the keys name, and blends in the next direction round by the share
