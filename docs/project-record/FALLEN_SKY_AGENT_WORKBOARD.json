@@ -746,11 +746,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "core-mythology-CAN01-CAN11",
       "taskId": "CAN01",
-      "stage": "isolated documentation-only decision dossier; owner canon approval still required",
-      "state": "CLAIMED",
+      "stage": "draft dossier committed and opened for owner review; no canon approval or promotion",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": null,
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508",
+      "branch": "docs/can01-original-world-chronology-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/535",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/decisions/CAN01_ORIGINAL_WORLD_CHRONOLOGY.md"
       ],
@@ -760,14 +760,14 @@
       "dependencies": [
         "CAN01 Option A not approved; draft alternatives only; no runtime/terrain authority"
       ],
-      "lastCheckedUtc": "2026-11-29T03:07:36.839Z",
+      "lastCheckedUtc": "2026-11-29T03:09:28.199Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "CAN02",
@@ -783,9 +783,12 @@
       "evidence": [
         "Verified legacy automation CAN01–CAN11 narrow exclusion; existing prompt/schedule preserved; last run completed",
         "Open PR titles and canon branches checked; adjacent claims isolated; no matching exact paths",
-        "Issue #508; R97/R111 source-grounded alternatives"
+        "Issue #508; R97/R111 source-grounded alternatives",
+        "Commit 0064c8aade1d432c79bbbac4080f44f6385cd31f; blob 4bad6b1bcde04b0021c3e08cb0062b12c7f3ac4f read back exactly",
+        "https://github.com/lordemblemblue-cloud/fallen-sky/pull/535",
+        "Compare against current main confirms exactly one new documentation file; native/runtime tests not run"
       ],
-      "note": "Owner authorized proposal development; prerequisite marker true for documentation only, not canon approval. No production changes."
+      "note": "Owner review required for canon; retain CAN01 review ownership and CAN02 reservation. No shared file changes, merge or deploy."
     },
     {
       "agentSessionId": "chatgpt-fs-animation-presentation-20261129-0235Z",
@@ -6281,6 +6284,55 @@
         "Current rerun: node v22.16.0, mock 8/8, native client substitute relay 1/1; hashes verified; baseline historical only. Actual relay, production, lint/build not run"
       ],
       "note": "Documentation only; keep review ownership until explicitly handed back. SYS34 documentation reservation verified, not promoted. Runtime ownership and all acceptance gates remain blocked. No source changes, merge or deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-core-canon-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "core-mythology-CAN01-CAN11",
+      "taskId": "CAN01",
+      "stage": "draft dossier committed and opened for owner review; no canon approval or promotion",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/can01-original-world-chronology-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/535",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/decisions/CAN01_ORIGINAL_WORLD_CHRONOLOGY.md"
+      ],
+      "sharedInterfaces": [
+        "R111/MI-FS-S1 read-only; cross-agent canon decisions require owner approval; no shared primary/index/manuscript edits"
+      ],
+      "dependencies": [
+        "CAN01 Option A not approved; draft alternatives only; no runtime/terrain authority"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:09:28.199Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "CAN02",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/decisions/CAN02_SHARED_LIFE_FORCE.md"
+      ],
+      "nextDependencies": [
+        "Only after CAN01 approval or explicit handoff; reserve decision-only scope, no canon established"
+      ],
+      "blockers": [
+        "Owner approval required before any new canon; exact causal reach remains unresolved"
+      ],
+      "evidence": [
+        "Verified legacy automation CAN01–CAN11 narrow exclusion; existing prompt/schedule preserved; last run completed",
+        "Open PR titles and canon branches checked; adjacent claims isolated; no matching exact paths",
+        "Issue #508; R97/R111 source-grounded alternatives",
+        "Commit 0064c8aade1d432c79bbbac4080f44f6385cd31f; blob 4bad6b1bcde04b0021c3e08cb0062b12c7f3ac4f read back exactly",
+        "https://github.com/lordemblemblue-cloud/fallen-sky/pull/535",
+        "Compare against current main confirms exactly one new documentation file; native/runtime tests not run"
+      ],
+      "note": "Review checkpoint; current claim and next reservation remain active; no approval recorded."
     }
   ],
   "requiredChecks": [
