@@ -88,3 +88,33 @@ CAN02 is reserved only, not promoted until CAN01 approval or explicit handoff. A
 Primary: [M04](../M04.md), [M05](../M05.md), [M06](../M06.md), [M07](../M07.md), [M09](../M09.md), [M10](../M10.md), [M11](../M11.md), [M12](../M12.md), [R35–R38](../R35-R38_RECOVERED_SOURCE.md), [R39–R41](../R39-R41_RECOVERED_SOURCE.md). Authority and audits: [R61](../R61_CONTINUITY_LEDGER.md), [R64A](../R64A_OWNER_ENDING_RECONCILIATION.md), [R65](../R65_M19-M20_REVISED_FINALE.md), [R83](../R83_CANON_CHRONOLOGY_ACTOR_ENDING_RECONCILIATION.md), [R84](../R84_UNIFIED_NEW_GAME_PLUS_PROGRESSION_CONTRACT.md), [R97](../R97_ORIGINAL_LIFE_CHRONOLOGY_DEPENDENCY_AUDIT.md), [R98](../R98_M19_CAUSALITY_AND_CHARACTER_KNOWLEDGE.md), [R111](../R111_LAWS_BETWEEN_REALITIES_WRITER_DECISION_PACKET.md).
 
 Coordination: automation prompt retains previous instructions and schedule with explicit CAN01–11 isolated dossier exclusion, verified before claim. Other agents' current/reserved paths checked. No shared index or existing primary script edits. Review status is not final approval.
+
+## Additional review: character knowledge and optional outcome boundaries (pass 8)
+
+Source recheck pinned to main `c52d877e117df0965f332f36c966c197b1e6fe45`. The following distinguishes what a scene actually supports from proposed editorial protections. These constraints do not resolve CAN02's origin/reach or permit promotion before CAN01 approval.
+
+| Source anchor | Supported knowledge at that beat | Prohibited inference / handling |
+| --- | --- | --- |
+| M04 lines 7–9, 61, 89 | O18 knows the local road and duty, with unusually vivid P clearing familiarity even before the M05 death beat | Do not write that all cross-life familiarity begins only at M05; this is experienced evidence, not proof of the underlying link's origin. |
+| M05 lines 7–9, 53–65; M06 lines 7, 21–29 | O18 experiences the fatal threshold; P15 later recalls falling and notices physical mark | Preserve mandatory death and awakening; no injury transfer, new body spawn, specific family's survival guarantee or universal divine knowledge. |
+| M07 lines 41, 55, 71 | P observes worn mark, O actually carves matching mark; historian may compare the evidence | No numeric chronology, universal portal or claim historian personally witnessed carving. Preserve both actual observations and asymmetric evidence. |
+| M09 lines 59–67 | O physically witnesses child and hostile goddess | Explicit silver-path recollection risks false local temporal knowledge under A; prefer R97's neutral sensation, pending approval. |
+| M10 lines 15, 45, 63 | P recognizes resemblance and uses prior experienced route familiarity; O protects apparent stranger | Do not treat P's familiarity with M04 as proof of local O dates. No self-recognition by O, new celestial ability or omniscience. |
+| M12 lines 27–31, 79–87 | P recognizes melody/emblem; O may ask about Lessa; Mira does not recognize that name | Actual remembered question is not a confirmed local meeting or proof of family identity. Distinct names, actors and histories remain. |
+| M14 lines 71–81 | O sees comparable civilian movement and recognizes another fountain | No local O assassination or imperial war; matching physical/social patterns do not prove a shared perpetrator. |
+| M16 recovered R35–R38 lines 652–672 | O inspects actual M11 repairs and hears steward's local testimony | “Someone described this place” does not establish an actual cross-world informant. Prefer R97's neutral familiarity option if necessary; do not transfer private records or invent local testimony. |
+
+**New review finding:** M04 already establishes cross-life familiarity before the player's fatal threshold experience. This is independent of the graph result and further weakens any *exclusive* claim that the connection's first perceptible effect occurs at death. It does not prove A1: preexisting relation, later backward influence, or bounded nonlinear awareness remain writer hypotheses. Preserve these source observations even if the owner selects another chronology.
+
+### Agency and evidence
+
+- Distinguish actual firsthand experience, local actor testimony, sensory familiarity, character inference and player-facing presentation. No mandatory fact is inferred solely from a similarity or chapter transition.
+- The mandatory authored M05 death and M10 interception are fixed campaign beats, not evidence that all optional player actions are predetermined. Later-presented choices cannot contradict earlier mandatory actual observations; where an optional result is missing, use the authored neutral/unknown variant rather than fabricate a receipt.
+- M16 verification of M11's required completed work is a legitimate local dependency; optional family meals, individual aid and related side-adventure rewards are separate. Never claim optional completion from arrival, cinematic skip or historical resemblance.
+- Character dialogue may only reveal its source-supported scope. A player journal can compare evidence across lives without granting every NPC the same access. Local NPC witness testimony does not certify a cosmological mechanism.
+- An ordinary checkpoint retry is a gameplay operation, not a fictional power to rewrite a completed history. Final branch commitments and New Game Plus are separate from these pre-finale events.
+
+### Owner decision boundary
+
+Approval of CAN01 A would establish the **local placement and nonlinear experienced-order policy only**. It would not approve A1, a global causal law, earlier knowledge permissions beyond the authored cases, individual actor fates, optional first/last windows, any new access, or changes to either ending. CAN02 remains reserved, not authorized for editing until the current decision is accepted or explicitly handed back. No new runtime tests performed; source review only.
+
