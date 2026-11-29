@@ -417,11 +417,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "civic-wilderness-refuge-NPC011-020",
       "taskId": "FS_NPC_013",
-      "stage": "Isolated Doran dossier drafting only",
-      "state": "CLAIMED",
+      "stage": "Doran isolated dossier delivered in draft PR; owner review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-npc-013-doran-dossier",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/503",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/581",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/npc/FS_NPC_013_DORAN_IRONROOT.md"
       ],
@@ -429,14 +429,14 @@
       "dependencies": [
         "S09/D07, S10/D08, M07/M13 source read-only; actor mapping and lifetime, S09 provisional report approval, actual survey/asset/voice/runtime pending"
       ],
-      "lastCheckedUtc": "2026-11-29T03:23:11.686Z",
+      "lastCheckedUtc": "2026-11-29T03:25:21.719Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "FS_NPC_014",
@@ -452,9 +452,11 @@
       "evidence": [
         "Elias handback PR #549 comment 7250012446 verified; owner direction to continue, not acceptance",
         "Main c52d877e; 38 new PR file lists checked plus prior known lists; no Doran/Neris dossier overlap; paths absent main; topic and name searches empty",
-        "Legacy automation exclusion verified; board checked current and next scopes; S09 provisional rule unresolved and S10 fisher separate"
+        "Legacy automation exclusion verified; board checked current and next scopes; S09 provisional rule unresolved and S10 fisher separate",
+        "Draft PR #581 exact single-file diff; commit 5ce38626be88f4511d728b0a803a5d8d5c6c965f; 14473 characters exact readback",
+        "10 planned acceptance groups, no runtime or new design tests executed"
       ],
-      "note": "One active documentation task; Neris reserved only. Owner review pending for Elias. Global board unreconciled; no shared writes or production approval."
+      "note": "Retain review ownership; Neris reserved only. No canon approval, shared source/registry/index, runtime, asset, merge or deployment change."
     },
     {
       "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
@@ -10525,6 +10527,52 @@
         "Draft PR #580 head b76531e8b99291c27e8dcc369750e6bf2428a495; exact 15052-character readback, blob ce110dc46ec3b79589edf9cbda63df063619a335; 20 proposed acceptance scenarios, one changed file; no new runtime tests."
       ],
       "note": "Documentation-only review scope. ART15 reserved not promoted; ART13 handed to owner review via #536, no production acceptance. Global board status unchanged."
+    },
+    {
+      "agentSessionId": "chatgpt-civic-npc-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "civic-wilderness-refuge-NPC011-020",
+      "taskId": "FS_NPC_013",
+      "stage": "Doran isolated dossier delivered in draft PR; owner review pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-npc-013-doran-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/581",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_013_DORAN_IRONROOT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "S09/D07, S10/D08, M07/M13 source read-only; actor mapping and lifetime, S09 provisional report approval, actual survey/asset/voice/runtime pending"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:25:21.719Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "FS_NPC_014",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_014_NERIS_TIDEBORNE.md"
+      ],
+      "nextDependencies": [
+        "S11/D09 and S44/D29 source identity mapping and approvals pending; dossier only"
+      ],
+      "blockers": [
+        "Canon and runtime integration not approved; isolated candidate documentation only"
+      ],
+      "evidence": [
+        "Elias handback PR #549 comment 7250012446 verified; owner direction to continue, not acceptance",
+        "Main c52d877e; 38 new PR file lists checked plus prior known lists; no Doran/Neris dossier overlap; paths absent main; topic and name searches empty",
+        "Legacy automation exclusion verified; board checked current and next scopes; S09 provisional rule unresolved and S10 fisher separate",
+        "Draft PR #581 exact single-file diff; commit 5ce38626be88f4511d728b0a803a5d8d5c6c965f; 14473 characters exact readback",
+        "10 planned acceptance groups, no runtime or new design tests executed"
+      ],
+      "note": "Retain review ownership; Neris reserved only. No canon approval, shared source/registry/index, runtime, asset, merge or deployment change."
     }
   ],
   "requiredChecks": [
