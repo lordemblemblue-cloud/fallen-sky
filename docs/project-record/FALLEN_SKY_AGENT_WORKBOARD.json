@@ -43,6 +43,44 @@
         "No new accepted gates; chapter percentage unverified"
       ],
       "note": "This history entry is not an exclusive claim; no implementation branch or reservation. No other agent status asserted."
+    },
+    {
+      "agentSessionId": "chatgpt-middle-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-main-campaign-M07-M13",
+      "taskId": "M07",
+      "state": "BLOCKED",
+      "stage": "read-only source intake; no exclusive claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/494",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:32:30Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "M08",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Hourly story development automation scope not reconciled; current/next task and exact paths could not be retrieved",
+        "R111 / MI-FS-S1 local chronology and causality pending owner decision",
+        "No verified disjoint narrative ownership or shared-index clearance"
+      ],
+      "evidence": [
+        "Issue #494",
+        "M07 primary and Phase 54 read; R96–R98, R111, R115–R118, R61/R129 and NPC phases 54–62 source handoffs inspected",
+        "Existing Phase 54 reports 20 static checks; Phase 62 reports 171; no tests rerun",
+        "0 newly accepted chapter gates; overall percentage not verified"
+      ],
+      "note": "History only; no active claim, no reserved next task, no chapter edits. M07 remains first; M08 intended only after M07 completion and fresh clearance."
     }
   ],
   "requiredChecks": [
