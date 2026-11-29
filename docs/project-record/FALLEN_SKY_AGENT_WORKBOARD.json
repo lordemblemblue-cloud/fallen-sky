@@ -330,8 +330,8 @@
       "agentLabel": "ChatGPT",
       "promptId": "opening-main-campaign-M01-M06",
       "taskId": "M01",
-      "stage": "M01 narrative production draft committed; review pending; production acceptance blocked",
-      "state": "CLAIMED",
+      "stage": "M01 documentation and CI verified; physical integration/owner authorization blocked",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-m01-narrative-production",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/532",
@@ -342,7 +342,7 @@
       "dependencies": [
         "R136 approval, terrain/actor/animation and trusted quest/reward/save integration pending; documentation-only proposal does not require production authorization"
       ],
-      "lastCheckedUtc": "2026-11-29T03:09:11.051Z",
+      "lastCheckedUtc": "2026-11-29T03:14:26.171Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -368,9 +368,13 @@
         "All returned open PR file lists checked; no path overlap; both candidate paths absent on main; M01 branch search empty; Claude P01 branch T00 return only",
         "NPC #505 and backend #512 scope separation; #493 comment 7249817740; board claims checked exact task/path/branch including next reservations",
         "Previous 241/241 isolated diagnostics; no production gates accepted",
-        "Draft PR #532, commit b4e7b1c704f0702b8f2442bc26e0f1e5178e31a0, sole new documentation file blob 99653bc82fbeb6e97ae5c0edacf827c1df1ac24c; 10/10 structural and diff checks, no new runtime checks; 0 new accepted production gates"
+        "Draft PR #532, commit b4e7b1c704f0702b8f2442bc26e0f1e5178e31a0, sole new documentation file blob 99653bc82fbeb6e97ae5c0edacf827c1df1ac24c; 10/10 structural and diff checks, no new runtime checks; 0 new accepted production gates",
+        "Session 005 commit 96114e72741b3edceb1588460d65a5b49aacafe5, 157/157 additional isolated checks; PR #532 comment 7249901843; NPC #505 comment 7249902128",
+        "Session 006 latest-head Actions run 46219250947 / job 141210099936 completed success including full Game 3D build; no PR reviews; single docs-only file. PR comment 7249922134",
+        "12/12 new malformed-save checks rejected; clean M02 create succeeds; synthetic cross-chapter journal mismatch reproduced (M01 read accepts shared snapshot, M02 create rejects); backend #512 comment 7249922370; asset #515 comment 7249922645",
+        "P01 T00 branch remains one docs-only file; proposed bounded owner decision recorded #493 comment 7249922935; no production gates accepted. Cumulative isolated pass counts 410/410, not unique coverage or live evidence."
       ],
-      "note": "Only new isolated documentation path claimed. No authority over primary scripts, shared index, terrain, actor/animation, runtime, reward or save. Global board remains unreconciled. No M02 work until M01 accepted or explicitly handed off."
+      "note": "M01 remains exclusive current documentation task in review; M02 next reserved, not promoted. No source edits this session, no runtime/terrain ownership or implementation authority, no merge/deploy/activation. Global board unreconciled."
     },
     {
       "agentSessionId": "chatgpt-legacy-reconciliation-20261129-0236Z",
@@ -7823,6 +7827,57 @@
       ],
       "note": "Owner directed continuation; draft handoff PR #543 comment 7249922486. No owner acceptance inferred. Remains draft.",
       "reviewOwner": "Project owner (acceptance); original session review contact, no S27 edits without fresh claim"
+    },
+    {
+      "agentSessionId": "chatgpt-opening-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "opening-main-campaign-M01-M06",
+      "taskId": "M01",
+      "stage": "M01 documentation and CI verified; physical integration/owner authorization blocked",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m01-narrative-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/532",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/M01_NARRATIVE_PRODUCTION_PASS.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R136 approval, terrain/actor/animation and trusted quest/reward/save integration pending; documentation-only proposal does not require production authorization"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:14:26.171Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "M02",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/M02_NARRATIVE_PRODUCTION_PASS.md"
+      ],
+      "nextDependencies": [
+        "M01 chapter acceptance or explicit handoff; reservation is not permission to start M02"
+      ],
+      "blockers": [
+        "R136 scope and owner approval pending; terrain, actor/animation, trusted occurrence/witness, durable checkpoint, safe M02 activation and device acceptance outstanding",
+        "Shared index update deferred to its owner"
+      ],
+      "evidence": [
+        "Owner assigned M01–M06 and directed continuation; saved and verified exact production-pass exclusion in legacy story automation without schedule change; last run completed",
+        "All returned open PR file lists checked; no path overlap; both candidate paths absent on main; M01 branch search empty; Claude P01 branch T00 return only",
+        "NPC #505 and backend #512 scope separation; #493 comment 7249817740; board claims checked exact task/path/branch including next reservations",
+        "Previous 241/241 isolated diagnostics; no production gates accepted",
+        "Draft PR #532, commit b4e7b1c704f0702b8f2442bc26e0f1e5178e31a0, sole new documentation file blob 99653bc82fbeb6e97ae5c0edacf827c1df1ac24c; 10/10 structural and diff checks, no new runtime checks; 0 new accepted production gates",
+        "Session 005 commit 96114e72741b3edceb1588460d65a5b49aacafe5, 157/157 additional isolated checks; PR #532 comment 7249901843; NPC #505 comment 7249902128",
+        "Session 006 latest-head Actions run 46219250947 / job 141210099936 completed success including full Game 3D build; no PR reviews; single docs-only file. PR comment 7249922134",
+        "12/12 new malformed-save checks rejected; clean M02 create succeeds; synthetic cross-chapter journal mismatch reproduced (M01 read accepts shared snapshot, M02 create rejects); backend #512 comment 7249922370; asset #515 comment 7249922645",
+        "P01 T00 branch remains one docs-only file; proposed bounded owner decision recorded #493 comment 7249922935; no production gates accepted. Cumulative isolated pass counts 410/410, not unique coverage or live evidence."
+      ],
+      "note": "M01 remains exclusive current documentation task in review; M02 next reserved, not promoted. No source edits this session, no runtime/terrain ownership or implementation authority, no merge/deploy/activation. Global board unreconciled."
     }
   ],
   "requiredChecks": [
