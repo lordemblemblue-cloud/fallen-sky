@@ -460,48 +460,45 @@
       "agentSessionId": "chatgpt-civic-npc-20261129-0234Z",
       "agentLabel": "ChatGPT",
       "promptId": "civic-wilderness-refuge-NPC011-020",
-      "taskId": "FS_NPC_011",
-      "stage": "Isolated Sable dossier delivered in draft PR; owner review outstanding",
-      "state": "REVIEW",
+      "taskId": "FS_NPC_012",
+      "stage": "Isolated courier dossier drafting only",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-npc-011-sable-dossier",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/526",
+      "branch": "docs/fallen-sky-npc-012-elias-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/503",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/npc/FS_NPC_011_SABLE_VEY.md"
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_012_ELIAS_WINDROW.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "MI-FS-S5/R83 mapping and lifetime pending for integration; S06/S29/S37/S38/M14-M16 sources read-only; no index or registry changes"
+        "S08/S35, M08/M16 source read-only; actor mapping, R83 lifetime, actual phase/route/asset/voice/quest approval pending for integration"
       ],
-      "lastCheckedUtc": "2026-11-29T03:07:27.312Z",
+      "lastCheckedUtc": "2026-11-29T03:10:51.614Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "FS_NPC_012",
+      "nextTaskId": "FS_NPC_013",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/npc/FS_NPC_012_ELIAS_WINDROW.md"
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_013_DORAN_IRONROOT.md"
       ],
       "nextDependencies": [
-        "S08/S35 mapping and approval pending for integration; review-only dossier"
+        "S09/D07 and S10/D08 source roles and provisional report policy unresolved; dossier only"
       ],
       "blockers": [
-        "Canon and production actor identity/lifetime, map/asset/voice/runtime signoff not approved; documentation only"
+        "Canon and runtime integration not approved; isolated candidate documentation only"
       ],
       "evidence": [
-        "Owner assigned NPC011–020 and directed continuation; verified legacy automation exclusion, prior prompt and schedule preserved",
-        "14 PR file lists checked no NPC dossier path; Sable/Elias topic searches paginated; both files absent on main",
-        "Issue #503 comment 7249830557, notification #504 #505 #496 #498 #515; scopes disjoint on fresh board",
-        "Previous four review-only outlines and 22 local abstract tests, no runtime tests",
-        "Draft PR #526 exact one-file diff; commit 575c5937b7f6eaba266613adb212f49020a93f1f; exact content readback verified",
-        "Fresh board conflict check after CAS race; review ownership retained"
+        "Sable review handback PR #526 comment 7249886367; owner direction to continue, not acceptance",
+        "Main c52d877e; 19 new draft PR file lists checked plus previous 14 legacy PRs; no dossier overlap; Elias/Doran paths absent main, topic searches empty",
+        "Legacy automation exclusion verified; board claims and next paths checked; no shared source/index writes"
       ],
-      "note": "Review ownership retained pending acceptance/handoff. Elias reserved not started. No shared files or game writes."
+      "note": "One active documentation task; Doran reserved only. Sable review pending with owner. Global board unreconciled; no production approval."
     },
     {
       "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
@@ -6705,6 +6702,51 @@
         "Rechecked PR #529 open/draft, one file, head 612d3ff419c3dbceb4e0145a45174998aae3d218; D21 review handoff retained in history; explicit owner continuation"
       ],
       "note": "PR #529 remains open/draft and unmerged; owner review and acceptance pending, originating session handles review feedback only after fresh scope check. No further D21 edits under this claim; no production acceptance implied."
+    },
+    {
+      "agentSessionId": "chatgpt-civic-npc-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "civic-wilderness-refuge-NPC011-020",
+      "taskId": "FS_NPC_011",
+      "stage": "Draft dossier delivered; owner/narrative review pending",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-npc-011-sable-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/526",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_011_SABLE_VEY.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "MI-FS-S5/R83 mapping and lifetime pending for integration; S06/S29/S37/S38/M14-M16 sources read-only; no index or registry changes"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:10:51.614Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "S08/S35 mapping and approval pending for integration; review-only dossier"
+      ],
+      "blockers": [
+        "Canon and production actor identity/lifetime, map/asset/voice/runtime signoff not approved; documentation only"
+      ],
+      "evidence": [
+        "Owner assigned NPC011–020 and directed continuation; verified legacy automation exclusion, prior prompt and schedule preserved",
+        "14 PR file lists checked no NPC dossier path; Sable/Elias topic searches paginated; both files absent on main",
+        "Issue #503 comment 7249830557, notification #504 #505 #496 #498 #515; scopes disjoint on fresh board",
+        "Previous four review-only outlines and 22 local abstract tests, no runtime tests",
+        "Draft PR #526 exact one-file diff; commit 575c5937b7f6eaba266613adb212f49020a93f1f; exact content readback verified",
+        "Fresh board conflict check after CAS race; review ownership retained"
+      ],
+      "note": "Owner directed continuation after draft delivery; author drafting slot returned to owner review at PR #526 comment 7249886367. No acceptance, merge, or implementation approval. Review revisions need fresh claim. Elias promoted atomically."
     }
   ],
   "requiredChecks": [
