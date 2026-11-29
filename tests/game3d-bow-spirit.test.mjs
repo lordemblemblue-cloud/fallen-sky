@@ -11,7 +11,7 @@ import {
 } from '../src/components/game3d/combat/bowManifestation.mjs';
 import { createBowCinematic } from '../src/components/game3d/player/bowCinematicCamera.mjs';
 import { createBowManifestationRuntime } from '../src/components/game3d/player/bowManifestationRuntime.mjs';
-import { planBowHop, hopBearing, createBowHopFlight, hopTravelShare } from '../src/components/game3d/combat/bowHopCombo.mjs';
+import { planBowHop, hopBearing, createBowHopFlight, hopTravelShare, bowDanceInput, planBowDance, validateBowDancePath } from '../src/components/game3d/combat/bowHopCombo.mjs';
 import { createBowSpiritVfx } from '../src/components/game3d/vfx/Game3DBowSpiritVfx.mjs';
 import { BLINK_DODGE } from '../src/components/game3d/player/game3dBlinkDodge.mjs';
 
@@ -238,7 +238,7 @@ test("the hop combo, the owner's answers (MI-FS-BOW-06): back, right, left; no a
   assert.deepEqual([end.z, end.done, flight.isActive()], [-3.5, true, false]);
 });
 
-test('hop combo: each shot the hero hops 3.5 m (back, right, left), a spirit stays where they took off and shoots with them', () => {
+test('dance combo: diagonal retreat, then two continuous flank arcs, with a spirit shooting from each departure', () => {
   const r = rig({ hop: true });
   const { model, cinematic, runtime, calls, tick } = r;
   const target = at(0, 1, 10);
@@ -246,16 +246,16 @@ test('hop combo: each shot the hero hops 3.5 m (back, right, left), a spirit sta
   const first = runtime.planShot({ nowMs: 0, target });
   assert.equal(first.hop, true);
   assert.deepEqual(first.spot, at(), 'the spirit stays where the hero took off');
-  nearPoint(first.to, { x: 0, z: -3.5 }, 1e-9, 'back');
+  nearPoint(first.to, { x: -3.5 / Math.SQRT2, z: -3.5 / Math.SQRT2 }, 1e-8, 'diagonal retreat');
   assert.equal(runtime.hopping(), true);
   assert.equal(runtime.hidesModel(), false, 'the hero never vanishes: they move');
   assert.equal(model.visible, true);
-  assert.equal(calls.afterimage.length, 0, 'no vanishing into ink');
+  assert.equal(calls.afterimage.length, 1, 'departure ghost without hiding the hero');
   assert.equal(cinematic.frame().manifestation, null, 'no lean: the camera follows the hero');
   assert.deepEqual([calls.show[0].slot, calls.show[0].pose], [0, 'live'], 'the spirit draws and looses with the hero');
   assert.equal(calls.trail.length, 1, 'the hop leaves its stroke');
   fly(r);
-  nearPoint(model.position, { x: 0, z: -3.5 }, 1e-9, 'the hero is where the hop ended');
+  nearPoint(model.position, first.to, 1e-9, 'the hero is where the dance step ended');
   assert.equal(runtime.hopping(), false);
   // the release frame: the hero's arrow (no flick from the combo: the bow's own ink) and the spirit's (its Jade flick)
   runtime.arrowLoosed({ from: point3(model.position), toward: target, spirit: false });
@@ -267,13 +267,14 @@ test('hop combo: each shot the hero hops 3.5 m (back, right, left), a spirit sta
   tick(300);
   const second = runtime.planShot({ nowMs: 500, target });
   const s2 = sideOf(second.origin, second.to, target);
-  near(s2.ahead, 0, 1e-9); near(s2.left, -1, 1e-9, 'right of the line to the target');
-  near(Math.hypot(second.to.x - second.origin.x, second.to.z - second.origin.z), 3.5, 1e-9);
+  assert.ok(second.curved && s2.left < -0.9, 'curves around the right flank');
+  assert.ok(Math.hypot(second.to.x - second.origin.x, second.to.z - second.origin.z) <= 3.5 + 1e-9);
+  near(Math.hypot(second.to.x-target.x,second.to.z-target.z),Math.hypot(second.origin.x-target.x,second.origin.z-target.z),1e-8);
   fly(r);
   cinematic.release(690, model.position);
   const third = runtime.planShot({ nowMs: 1000, target });
   const s3 = sideOf(third.origin, third.to, target);
-  near(s3.ahead, 0, 1e-9); near(s3.left, 1, 1e-9, 'left of it');
+  assert.ok(third.curved && s3.left < -0.9, 'continues the flank arc rather than reversing');
   fly(r);
   cinematic.release(1190, model.position);
   const where = point3(model.position);
@@ -285,6 +286,34 @@ test('hop combo: each shot the hero hops 3.5 m (back, right, left), a spirit sta
   for (const v of calls.volley) near(Math.hypot(v.x - where.x, v.z - where.z), 3.5, 1e-9, 'around the hero');
 });
 
+test('dance input follows the camera and normalizes all diagonals', () => {
+  const basis = { forward: {x:0,z:1}, right:{x:1,z:0} };
+  assert.equal(bowDanceInput({},basis),null);
+  assert.equal(bowDanceInput({w:true,s:true},basis),null);
+  for (const keys of [{w:true},{a:true},{s:true},{d:true},{w:true,a:true},{w:true,d:true},{s:true,a:true},{s:true,d:true}]) {
+    const dir=bowDanceInput(keys,basis);
+    near(Math.hypot(dir.x,dir.z),1,1e-12);
+    const p=planBowDance({origin:at(),target:at(0,0,10),steer:dir});
+    assert.equal(p.controlled,true);
+    nearPoint(p.desired,{x:dir.x*3.5,z:dir.z*3.5},1e-9);
+  }
+});
+test('dance path length is capped; wall or enemy boundary stops the curved path', () => {
+  const from=at(0,0,4), target=at(), plan=planBowDance({origin:from,target,index:1});
+  const sweep=(p,d,r)=>({x:p.x+d.x*r,y:p.y,z:p.z+d.z*r,blocked:null});
+  const full=validateBowDancePath({from,plan,sweep});
+  assert.ok(plan.curved && full.travelled<=3.5+1e-9);
+  assert.ok(full.points.length>2);
+  for(const p of full.points) near(Math.hypot(p.x,p.z),4,1e-8);
+  const blocked=validateBowDancePath({from,plan,sweep,clear:p=>Math.abs(p.x)<0.8});
+  assert.equal(blocked.blocked,'body');
+  assert.ok(blocked.travelled<full.travelled);
+  const flight=createBowHopFlight();
+  flight.start({from,to:full.end,path:full.points,seconds:0.15});
+  const middle=flight.update(0.075);
+  assert.ok(Math.hypot(middle.x,middle.z)>3.99);
+  assert.equal(flight.update(0.075).done,true);
+});
 test('bow attacks never relaunch the player, even with stale rise tuning; existing air movement owns height', () => {
   const launches = [];
   const target = at(0, 0, 10);
@@ -429,10 +458,10 @@ test("the studio's clips: in the air each hop names its side's clip and when its
   assert.equal(lifted.r.runtime.describe().lastClip, 'bowSpinShot');
   // a turn to the right (or none, or half of one): the clip turns a full turn left only, so the last hop is a hop
   const right = sequence({ tuning: { spinDeg: -360 } });
-  assert.equal(right.shots[2].clip, 'bowHopUpLeft');
+  assert.equal(right.shots[2].clip, 'bowHopUpRight');
   assert.equal(right.turned, true, "and the code's own turn, toward the right");
-  assert.equal(sequence({ tuning: { spinDeg: 0 } }).shots[2].clip, 'bowHopUpLeft');
-  assert.equal(sequence({ tuning: { spinDeg: 180 } }).shots[2].clip, 'bowHopUpLeft');
+  assert.equal(sequence({ tuning: { spinDeg: 0 } }).shots[2].clip, 'bowHopUpRight');
+  assert.equal(sequence({ tuning: { spinDeg: 180 } }).shots[2].clip, 'bowHopUpRight');
   // no clips: switched off, a body without them, or on the ground (no lift): the plain shot, and the code's own turn
   for (const [why, options] of [['switched off', { tuning: { clips: false } }], ['no clips', { hasClip: () => false }],
     ['no shot in the air', { hasClip: (s) => s !== 'bowAirRelease' && s !== 'bowSpinShot' }], ['on the ground', { airborne: false }]]) {
