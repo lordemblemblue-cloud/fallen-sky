@@ -213,19 +213,19 @@ const sideOf = (from, to, target) => {
   return { ahead: d.x * m.x + d.z * m.z, left: m.x * d.z - m.z * d.x };
 };
 
-test("the hop combo, the owner's answers (MI-FS-BOW-06): back, up-right, up-left; a full high jump each; a spin on the last", () => {
+test("the hop combo, the owner's answers (MI-FS-BOW-06): back, right, left; no attack-driven jump; a spin on the last", () => {
   assert.deepEqual({ ...BOW_CINEMATIC.hop, bearingsDeg: [...BOW_CINEMATIC.hop.bearingsDeg] },
-    { enabled: true, distanceMeters: 3.5, bearingsDeg: [180, -90, 90], riseMeters: 3.24, spiritsAlongTheWay: true,
+    { enabled: true, distanceMeters: 3.5, bearingsDeg: [180, -90, 90], riseMeters: 0, spiritsAlongTheWay: true,
       spinDeg: 360, spinMs: 300, clips: true, releaseAfterMs: 200 });
   near(BOW_CINEMATIC.hop.distanceMeters, BLINK_DODGE.distance, 1e-12, 'the blink dodge distance');
   near(BOW_CINEMATIC.hop.spinMs, BOW_CINEMATIC.timing.rapidFireIntervalMs, 1e-12, 'the spin ends about as the finisher begins');
   const tuned = resolveBowCinematicConfig({ hop: { enabled: false, riseMeters: '1.5', bearingsDeg: [90], spiritsAlongTheWay: false,
     spinDeg: -360, spinMs: 450 } });
   assert.deepEqual([tuned.hop.enabled, tuned.hop.riseMeters, [...tuned.hop.bearingsDeg], tuned.hop.spiritsAlongTheWay, tuned.hop.spinDeg, tuned.hop.spinMs],
-    [false, 1.5, [90], false, -360, 450], 'a spin may turn right');
+    [false, 0, [90], false, -360, 450], 'a spin may turn right, but legacy rise tuning is ignored');
   const refused = resolveBowCinematicConfig({ hop: { enabled: 'yes', distanceMeters: -2, riseMeters: null, bearingsDeg: ['x'], spinMs: -1, spinDeg: 'x' } });
   assert.deepEqual([refused.hop.enabled, refused.hop.distanceMeters, refused.hop.riseMeters, [...refused.hop.bearingsDeg], refused.hop.spinMs, refused.hop.spinDeg],
-    [true, 3.5, 3.24, [180, -90, 90], 300, 360]);
+    [true, 3.5, 0, [180, -90, 90], 300, 360]);
   const plan = planBowHop({ origin: at(2, 0.5, 2), target: at(2, 1, 12), index: 0 });
   nearPoint(plan.desired, { x: 2, z: -1.5 }, 1e-9, 'back: away from the target');
   assert.equal(hopBearing(3), 180, 'a fourth hop (another sequence) starts over');
@@ -285,28 +285,30 @@ test('hop combo: each shot the hero hops 3.5 m (back, right, left), a spirit sta
   for (const v of calls.volley) near(Math.hypot(v.x - where.x, v.z - where.z), 3.5, 1e-9, 'around the hero');
 });
 
-test("a hop's lift is the jump physics' (the studio's hook); without it, or with no rise, the hop follows the ground", () => {
-  const lifts = [];
-  const lifted = rig({ hop: true, launchHop: ({ rise }) => { lifts.push(rise); return true; } });
-  lifted.tick(0);
-  lifted.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
-  assert.deepEqual(lifts, [3.24], 'a full high jump of rise (the owner), asked once');
-  const step = lifted.runtime.stepHop(0.05);
-  assert.equal(step.lifted, true, 'x and z only: the jump physics owns the height');
-  const ground = rig({ hop: true });
-  ground.tick(0);
-  ground.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
-  assert.equal(ground.runtime.stepHop(0.05).lifted, false, 'no hook: a ground hop');
-  const flat = rig({ hop: true, launchHop: () => { throw new Error('not asked for'); } });
-  flat.cinematic.setTuning({ hop: { riseMeters: 0 } });
-  flat.tick(0);
-  flat.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
-  assert.equal(flat.runtime.stepHop(0.05).lifted, false, 'no rise: the hook is not asked');
-  const aloft = rig({ hop: true });
-  aloft.model.position.y = 2; // already in the air (a jump), ground at 0
-  aloft.tick(0);
-  aloft.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
-  assert.equal(aloft.runtime.stepHop(0.05).lifted, true, 'in the air the height is kept, never snapped to the ground');
+test('bow attacks never relaunch the player, even with stale rise tuning; existing air movement owns height', () => {
+  const launches = [];
+  const target = at(0, 0, 10);
+  for (const height of [0, 2]) {
+    for (let chain = 0; chain < 10; chain++) {
+      const r = rig({ hop: true, launchHop: (options) => { launches.push(options); return true; } });
+      r.cinematic.setTuning({ hop: { riseMeters: 3.24 } });
+      r.model.position.y = height;
+      r.tick(0);
+      for (const nowMs of [0, 500, 1000]) {
+        const shot = r.runtime.planShot({ nowMs, target });
+        assert.equal(shot.hop, true, 'directional combo remains enabled');
+        const move = r.runtime.stepHop(0.15);
+        assert.equal(move.lifted, height > 0, 'only existing air movement owns Y');
+        assert.ok(Math.hypot(move.x - r.model.position.x, move.z - r.model.position.z) > 0);
+        r.model.position.x = move.x;
+        r.model.position.z = move.z;
+        if (!move.lifted) r.model.position.y = move.y;
+        assert.equal(r.model.position.y, height);
+        r.cinematic.release(nowMs + 190, r.model.position);
+      }
+    }
+  }
+  assert.deepEqual(launches, [], '60 accepted shots never invoke the jump hook');
 });
 
 test("a hop never goes through a wall: the hero's own collision walked toward its end, on the ground under them", () => {
@@ -407,8 +409,9 @@ test('the spin turns toward the side the last hop travels; a negative spinDeg tu
 
 test("the studio's clips: in the air each hop names its side's clip and when its shot begins; the spin shot turns the body itself", () => {
   const CLIPS = new Set(['bowHopBack', 'bowHopUpRight', 'bowHopUpLeft', 'bowAirRelease', 'bowSpinShot']);
-  const sequence = ({ tuning = {}, hasClip = (state) => CLIPS.has(state), launchHop = () => true } = {}) => {
-    const r = rig({ hop: true, launchHop, hasClip });
+  const sequence = ({ tuning = {}, hasClip = (state) => CLIPS.has(state), airborne = true } = {}) => {
+    const r = rig({ hop: true, hasClip });
+    r.model.position.y = airborne ? 2 : 0;
     r.cinematic.setTuning({ hop: tuning });
     r.tick(0);
     const shots = [];
@@ -432,7 +435,7 @@ test("the studio's clips: in the air each hop names its side's clip and when its
   assert.equal(sequence({ tuning: { spinDeg: 180 } }).shots[2].clip, 'bowHopUpLeft');
   // no clips: switched off, a body without them, or on the ground (no lift): the plain shot, and the code's own turn
   for (const [why, options] of [['switched off', { tuning: { clips: false } }], ['no clips', { hasClip: () => false }],
-    ['no shot in the air', { hasClip: (s) => s !== 'bowAirRelease' && s !== 'bowSpinShot' }], ['on the ground', { launchHop: null }]]) {
+    ['no shot in the air', { hasClip: (s) => s !== 'bowAirRelease' && s !== 'bowSpinShot' }], ['on the ground', { airborne: false }]]) {
     const plain = sequence(options);
     assert.deepEqual(plain.shots.map((s) => s.clip), [null, null, null], why);
     assert.equal(plain.turned, true, `${why}: the code's own turn`);
