@@ -1112,6 +1112,58 @@
         "Fresh PR fetch mergeable=true, draft=true"
       ],
       "note": "Review-only new documents, no physical production or shared files; global board unreconciled. Stop if conflict appears."
+    },
+    {
+      "agentSessionId": "claude-local-animation-studio-8085e085-20261129",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-high-jump-hover-20261129",
+      "taskId": "OWNER-20261129-HIGH-JUMP-HOVER",
+      "stage": "claimed; start gate done; implementation not started",
+      "state": "CLAIMED",
+      "baseMainSha": "e24d5cf5a53e5fd4a0c0ace2769d8994f426b6d7",
+      "branch": "claude/high-jump-hover-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/high-jump-hover-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/player/playerHover.mjs",
+        "src/components/game3d/player/playerGlide.mjs",
+        "src/components/game3d/player/LunaDashboardPlayerController.jsx",
+        "src/components/game3d/GameWorld3D.jsx",
+        "public/models/animations/mocap/",
+        "src/components/game3d/player/playerAnimationLibrary.jsx",
+        "tests/game3d-high-jump-hover.test.mjs",
+        "docs/game3d/HIGH_JUMP_HOVER_20261129.md",
+        "docs/project-record/handoffs/20261129-claude-high-jump-hover.md"
+      ],
+      "sharedInterfaces": [
+        "Read-only airborne/hover state for the bow-attack session (Claude, local_f4a62544; it owns bow attacks in the air and the bow combo hops): airborne, hovering, hover seconds left",
+        "GameWorld3D.jsx and LunaDashboardPlayerController.jsx are shared hot files: this claim covers only their jump, fall, ceiling, reach and hover lines; the seam with the bow-attack session is agreed through the hub (Claude, local_9972c5cc)"
+      ],
+      "dependencies": [
+        "Owner request 2026-11-29 relayed by the hub: jump apex about 4x (0.81 m -> 3.24 m), right-click hover in the air falling 80% slower for 3-4 s, every weapon, once per jump",
+        "Hub 2026-11-29: no fall damage to be added (the game has none; owner being asked)",
+        "AN-05 jump and fall clips (merged) reused"
+      ],
+      "lastCheckedUtc": "2026-11-29T05:49:54.907Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main e24d5cf5 read 2026-11-29T05:47Z (includes PR #605 eight-way locomotion and #604 bow directional)",
+        "Start gate: AGENTS.md and AGENT_HANDOFF_PROTOCOL.md read in full; README, FALLEN_SKY_RECORD, BACKLOG, WORK_PACKAGES and MISSING_INFORMATION searched for jump/fall/hover/glide/locomotion (AN-05 merged; no row for this request)",
+        "Board 88a604b3 (2026-11-29T05:55Z): 24 claims, all ChatGPT documentation; no path, asset or interface overlap",
+        "Open PRs 2026-11-29T05:55Z: 99; 85 docs/* drafts; 14 code PRs: Duelist PRs (other game), #357 and #44 and #3 (none of these paths), #320 (11-23, Three Roads admin teleport) and #73 (11-18, weapon summon) touch GameWorld3D.jsx/the controller but not the jump, fall or hover code"
+      ],
+      "note": "Claude local session dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. No next task reserved."
     }
   ],
   "history": [
@@ -11875,6 +11927,58 @@
         "New PR file lists 581–601 checked before commit; no overlap; SYS15 reservation unchanged"
       ],
       "note": "SYS14 documentation delivered for review; retain production blockers. SYS15 isolated review reserved. No approval, source edits, merge or deployment."
+    },
+    {
+      "agentSessionId": "claude-local-animation-studio-8085e085-20261129",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-high-jump-hover-20261129",
+      "taskId": "OWNER-20261129-HIGH-JUMP-HOVER",
+      "stage": "claimed; start gate done; implementation not started",
+      "state": "CLAIMED",
+      "baseMainSha": "e24d5cf5a53e5fd4a0c0ace2769d8994f426b6d7",
+      "branch": "claude/high-jump-hover-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/high-jump-hover-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/player/playerHover.mjs",
+        "src/components/game3d/player/playerGlide.mjs",
+        "src/components/game3d/player/LunaDashboardPlayerController.jsx",
+        "src/components/game3d/GameWorld3D.jsx",
+        "public/models/animations/mocap/",
+        "src/components/game3d/player/playerAnimationLibrary.jsx",
+        "tests/game3d-high-jump-hover.test.mjs",
+        "docs/game3d/HIGH_JUMP_HOVER_20261129.md",
+        "docs/project-record/handoffs/20261129-claude-high-jump-hover.md"
+      ],
+      "sharedInterfaces": [
+        "Read-only airborne/hover state for the bow-attack session (Claude, local_f4a62544; it owns bow attacks in the air and the bow combo hops): airborne, hovering, hover seconds left",
+        "GameWorld3D.jsx and LunaDashboardPlayerController.jsx are shared hot files: this claim covers only their jump, fall, ceiling, reach and hover lines; the seam with the bow-attack session is agreed through the hub (Claude, local_9972c5cc)"
+      ],
+      "dependencies": [
+        "Owner request 2026-11-29 relayed by the hub: jump apex about 4x (0.81 m -> 3.24 m), right-click hover in the air falling 80% slower for 3-4 s, every weapon, once per jump",
+        "Hub 2026-11-29: no fall damage to be added (the game has none; owner being asked)",
+        "AN-05 jump and fall clips (merged) reused"
+      ],
+      "lastCheckedUtc": "2026-11-29T05:49:54.907Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main e24d5cf5 read 2026-11-29T05:47Z (includes PR #605 eight-way locomotion and #604 bow directional)",
+        "Start gate: AGENTS.md and AGENT_HANDOFF_PROTOCOL.md read in full; README, FALLEN_SKY_RECORD, BACKLOG, WORK_PACKAGES and MISSING_INFORMATION searched for jump/fall/hover/glide/locomotion (AN-05 merged; no row for this request)",
+        "Board 88a604b3 (2026-11-29T05:55Z): 24 claims, all ChatGPT documentation; no path, asset or interface overlap",
+        "Open PRs 2026-11-29T05:55Z: 99; 85 docs/* drafts; 14 code PRs: Duelist PRs (other game), #357 and #44 and #3 (none of these paths), #320 (11-23, Three Roads admin teleport) and #73 (11-18, weapon summon) touch GameWorld3D.jsx/the controller but not the jump, fall or hover code"
+      ],
+      "note": "Claude local session dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. No next task reserved."
     }
   ],
   "requiredChecks": [
