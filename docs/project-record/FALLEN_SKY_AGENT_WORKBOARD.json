@@ -1080,6 +1080,50 @@
         "Draft PR #566 head f8acf6989acc4929f312c7e451d387b8d2de2f6b, blob 961c03ff6c878d40f08a82891de3cc9377d2d406; exact content readback and exactly one changed file verified; 9 acceptance gates and literal embedded clip coverage documented"
       ],
       "note": "Only exact new review document claim; global board status unchanged. No shared index/registry, primary sources, model binary, rig/clip, texture, terrain or code changes. Stop if overlapping ownership appears."
+    },
+    {
+      "agentSessionId": "chatgpt-finale-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "finale-M19-M20",
+      "taskId": "M19",
+      "stage": "narrow approved-canon reconciliation of existing draft only",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m19-finale-scene-lock",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/525",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/M19_FINALE_SCENE_LOCK_DRAFT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Owner-approved CAN01 A and CAN02 A1 exact commits verified; CAN03/04 and production gates pending; source/terrain/actor/backend unchanged"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:25:43.401Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "M20",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/M20_POSTGAME_EPILOGUE_DRAFT.md"
+      ],
+      "nextDependencies": [
+        "M19 review correction handoff; same canon delta only, no production approval"
+      ],
+      "blockers": [
+        "CAN03/04, actors, survey, save/host, writer scene acceptance remain pending"
+      ],
+      "evidence": [
+        "#497 CAN01 notice and #508 owner approval records CAN01/CAN02 exact source commits checked; #497 SYS13 clarified achievements",
+        "75 open PR filename lists checked; only existing #525/#550 touch exact respective files; automation exclusions preserved; board no competing claims/reservations",
+        "Previously handed-off drafts reopen only for approved canon consistency; no shared files"
+      ],
+      "note": "One current M19 review correction and one reserved M20 correction. Existing topic branches; no merge or runtime approval. Hand both back after readback."
     }
   ],
   "history": [
