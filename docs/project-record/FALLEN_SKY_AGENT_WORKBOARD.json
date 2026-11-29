@@ -1318,27 +1318,32 @@
       "agentLabel": "Claude",
       "promptId": "hub-owner-controls-lockup-20261129",
       "taskId": "OWNER-20261129-CONTROLS-LOCKUP",
-      "stage": "Cause found and reproduced with real key presses (reported to the hub with file and line): Enter gives the keyboard to the world chat, and a click on the game never takes it back (onMouseDown prevents the default focus change); a key held at that moment stays down for the game. Fix in progress: the game view takes the keyboard back on a press, releases held keys when a text field takes the keyboard, and prevents Alt's browser default.",
-      "state": "IN_PROGRESS",
-      "baseMainSha": "e216a26abc08dfb20eb0d931e2d79b3507dbddfd",
-      "branch": "claude/controls-lockup-20261129 (on top of claude/dodge-cancel-ground-20261129 6f7c3aa1, so the three merge in order)",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/dodge-cancel-ground-20261129...claude/controls-lockup-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
+      "stage": "Complete, awaiting review of what is not in main. In main: fe597597 (PR 611, main b14c743c). Pushed and NOT in main: 17d03a97 (opening the chat lets go of the held keys only), 6745e901 (docs), 67628e5d (Enter does not open the chat in a fight, owner: \"Not during combat\"; after a mouse click on the interface the control that was clicked does not keep the keyboard, and a press on the game view leaves a button as well as a text field), ac1603a6 (docs). A chat already open when combat starts is left alone, as the hub asked. Menus, dialogs, forms, typing fields and controls pressed with the keyboard keep the keyboard.",
+      "state": "REVIEW",
+      "baseMainSha": "b14c743c06b8ec2e2e81029a8ab232d3a9a93197",
+      "branch": "claude/controls-lockup-20261129 (head ac1603a6; fe597597 is in main; 17d03a97, 6745e901, 67628e5d and ac1603a6 are not; merges into main b14c743c without conflict)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/controls-lockup-20261129 (PR 611 merged the first commit; a second pull request from the same branch is to be opened by the owner; no gh auth on this PC)",
       "exclusivePaths": [
-        "src/components/game3d/player/gameKeyboardFocus.mjs (new)",
-        "src/components/game3d/GameWorld3D.jsx (onMouseDown, the Alt lines of onKeyDown and onKeyUp, one focus listener)",
-        "tests/game3d-controls-lockup.test.mjs (new)",
-        "docs/game3d/CONTROLS_LOCKUP_20261129.md (new)",
-        "docs/project-record/handoffs/20261129-claude-controls-lockup.md (new)"
+        "src/components/game3d/player/gameKeyboardFocus.mjs",
+        "src/components/game3d/GameWorld3D.jsx (onMouseDown first lines, the Alt lines of onKeyDown and onKeyUp, the focusin listener, releaseHeldKeys, and two new window listeners: a pointer press and a click)",
+        "src/components/game3d/social/WorldChatPanel.jsx (the chat field onBlur line; the Enter handler: one more argument and its import)",
+        "src/components/game3d/social/chatVisibilityModel.mjs (nextChatEnterState: one more input)",
+        "tests/game3d-controls-lockup.test.mjs",
+        "docs/game3d/CONTROLS_LOCKUP_20261129.md",
+        "docs/project-record/handoffs/20261129-claude-controls-lockup.md"
       ],
       "sharedInterfaces": [
-        "GameWorld3D.jsx (shared hot file): only onMouseDown's first lines, the Alt lines of onKeyDown and onKeyUp, and one focusin listener beside the blur listener; the bow lines stay the bow-attack claim",
-        "src/components/game3d/social/WorldChatPanel.jsx is read, not changed: Enter still opens the chat, and typed keys still stay in it"
+        "GameWorld3D.jsx (shared hot file): only the lines named under exclusivePaths; onInputBlur and clearWorldMapMovement are untouched; the bow lines stay the bow-attack claim",
+        "WorldChatPanel.jsx and chatVisibilityModel.mjs: Enter still opens the chat out of combat, typed keys still stay in it, the text typed is kept; opening it by Enter is refused in combat",
+        "combatMusicController.jsx isInCombat() is read, not changed"
       ],
       "dependencies": [
         "Owner 2026-11-29, relayed by the hub: asked whether someone should track down the controls locking up until the map or another menu is clicked, the owner chose \"Yes, track it down\"",
-        "Hub 2026-11-29: find the real cause first (reproduce it, follow the leads: a state the map click clears, the Alt key handlers without preventDefault) and report the cause with file and line before fixing; the fix needs a test that fails without it"
+        "Hub 2026-11-29: find the real cause first and report it with file and line before fixing; the fix needs a test that fails without it",
+        "Owner 2026-11-29, relayed by the hub: asked \"Should Enter still open the chat in the middle of combat?\", the owner answered \"Not during combat\"",
+        "Hub 2026-11-29: fix the HUD button and Enter on the same branch (after a mouse click the HUD buttons hand the keyboard back; keyboard navigation of menus must keep working; add a test); keep 17d03a97; redo the live real-key check on both bodies, dev and production, and the full suite by failing-test name"
       ],
-      "lastCheckedUtc": "2026-11-29T18:45:27.009Z",
+      "lastCheckedUtc": "2026-11-29T20:09:30.444Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1353,14 +1358,17 @@
       "nextDependencies": [],
       "blockers": [],
       "evidence": [
-        "Main e216a26a read 2026-11-29",
-        "Board 7ebc4821: the code claims are this session's (air dodge REVIEW, ground rule REVIEW) and the bow-attack session's (bow lines only); no other claim on the input handlers",
-        "Open PRs as checked earlier on 2026-11-29 (99; #73 and #320 touch GameWorld3D.jsx, both older than the blink and with no input-handler lines in common checked at the fix)",
-        "CAS claim 0ca8a1cc verified persisted before the branch was created",
-        "Reproduced 2026-11-29 on the dev server with trusted key presses and clicks: Enter focuses the chat (WorldChatPanel.jsx:133/130/143); 12 presses of W are typed into it and the hero does not move (:175, :213; GameWorld3D.jsx:2911); left and right clicks on the game shoot but focus stays on the chat field (GameWorld3D.jsx:3252, preventDefault at :3295 and :3340); clicking the compass moves focus and the keys work again; with W held, the hero keeps walking after its key-up went to the chat field (GameWorld3D.jsx:3186 never runs)",
-        "Not reproducible with the pane's tools: Alt handing the keyboard to the browser's own menu on Windows (GameWorld3D.jsx:2899 and :3184 have no preventDefault)"
+        "Main b14c743c read 2026-11-29; board da923968 read before reopening: no other claim on the input handlers, the chat panel or the chat model; 288 remote branches not in main checked, four touch the chat panel (2026-11-12 to 2026-11-20), none since",
+        "Reproduced on main b14c743c dev server with trusted clicks and keys before this change: after a click on a weapon slot the slot keeps the keyboard and Enter never opens the chat, also after a click on the game; after a click on the Horizon Vision keep-on checkbox W x12 moves the hero 0.00 m; the game call that frees the captured look is made when an input takes the keyboard (the first commit wider release)",
+        "node --test tests/game3d-controls-lockup.test.mjs: 12 of 12 pass; the same file on main b14c743c: 9 fail, 3 pass",
+        "Full suite, one file at a time, compared by failing-test name: main b14c743c 120 names in 530 files; branch 67628e5d 120 names in 530 files, the same names, none new",
+        "ESLint, default formatter, the five changed source and test files: 0 errors, 35 warnings, the same 35 as main in GameWorld3D.jsx; npm run build exit 0 at 67628e5d",
+        "Live on 67628e5d, trusted key presses and clicks, both bodies, dev server and a production build: the first sequence again (keys typed into the chat, one click takes the keyboard back, W held then Enter 0.00 m, captured look never freed, Alt prevented); a chat open when combat starts goes on typing and closes; Enter in combat does not open the chat and W x12 still moves the hero 3.5 m; 7 to 8 s after the last combat event Enter opens it; after a mouse click on the bow weapon slot the keyboard is the page and Enter opens the chat",
+        "Live, where run: Horizon Vision checkbox click then W x12 3.5 m (dev Adam, production Eve); Services menu click on a tile then Tab stays inside the menu (dev Adam, production Adam), menu closed with Escape then Enter opens the chat (production Adam, tab in front); map button click, Escape, W x12 3.5 m, Enter opens the chat (production Adam); a real sword swing then Enter 1 s later stays shut, 8 quiet seconds later it opens (production Adam)",
+        "Not reproduced: Alt as a lock-up. Not tested: a real captured pointer, the WebGPU renderer, touch, two clients",
+        "Hand-back: docs/project-record/handoffs/20261129-claude-controls-lockup.md; feature record: docs/game3d/CONTROLS_LOCKUP_20261129.md"
       ],
-      "note": "Claude local session (animation studio), third task entry of the same session (the hub asked for a claim per task). Investigation and fix on its own topic branch only; no merge, publish or main push. No next task reserved."
+      "note": "Claude local session (animation studio), third task entry of the same session. MAIN HAS THE FIRST COMMIT ONLY. For the owner: a sword swing at nothing counts as combat for 5 s by the game own rule, so Enter stays shut in that time; nothing tells the player why Enter did nothing in a fight. No merge, publish or main push by this session. No next task reserved."
     }
   ],
   "history": [
@@ -13674,6 +13682,174 @@
         "Not reproducible with the pane's tools: Alt handing the keyboard to the browser's own menu on Windows (GameWorld3D.jsx:2899 and :3184 have no preventDefault)"
       ],
       "note": "Claude local session (animation studio), third task entry of the same session (the hub asked for a claim per task). Investigation and fix on its own topic branch only; no merge, publish or main push. No next task reserved."
+    },
+    {
+      "agentSessionId": "claude-local-animation-studio-8085e085-20261129-controls-lockup",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-controls-lockup-20261129",
+      "taskId": "OWNER-20261129-CONTROLS-LOCKUP",
+      "stage": "Complete, awaiting review of the second commit. Cause: Enter gives the keyboard to the world chat and a click on the game never took it back (the game's mouse handler prevents the default focus change); a key held at that moment stayed down; a chat left in typing mode with text took the keyboard back by itself when a menu closed. Fix: a press on the game view takes the keyboard back from a text field; a text field taking the keyboard lets go of the held keys only; a lone Alt keeps its browser default prevented; the chat is in typing mode only while its field has the keyboard. The first commit (fe597597) is IN MAIN as PR 611 (main b14c743c, merged by the owner). The second commit (17d03a97, keys only: the first one's release also freed the captured look) and the docs (6745e901) are pushed and NOT in main.",
+      "state": "REVIEW",
+      "baseMainSha": "d1d0aa8b634873675442acab5908e8e3628d119f",
+      "branch": "claude/controls-lockup-20261129 (head 6745e901, on main d1d0aa8b; fe597597 is in main, 17d03a97 and 6745e901 are not)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/controls-lockup-20261129 (PR 611 merged the first commit; a second pull request from the same branch is to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/player/gameKeyboardFocus.mjs (new)",
+        "src/components/game3d/GameWorld3D.jsx (onMouseDown's first lines, the Alt lines of onKeyDown and onKeyUp, one focusin listener, releaseHeldKeys)",
+        "src/components/game3d/social/WorldChatPanel.jsx (one line: the chat field's onBlur)",
+        "tests/game3d-controls-lockup.test.mjs (new)",
+        "docs/game3d/CONTROLS_LOCKUP_20261129.md (new)",
+        "docs/project-record/handoffs/20261129-claude-controls-lockup.md (new)"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx (shared hot file): only onMouseDown's first lines, the Alt lines of onKeyDown and onKeyUp, one focusin listener beside the blur listener, and the new releaseHeldKeys between onInputBlur and onKeyUp; onInputBlur and clearWorldMapMovement are untouched; the bow lines stay the bow-attack claim",
+        "WorldChatPanel.jsx: one line. Enter still opens the chat, typed keys still stay in it, the text typed is kept; typing mode now ends whenever the field loses the keyboard"
+      ],
+      "dependencies": [
+        "Owner 2026-11-29, relayed by the hub: asked whether someone should track down the controls locking up until the map or another menu is clicked, the owner chose \"Yes, track it down\"",
+        "Hub 2026-11-29: find the real cause first and report it with file and line before fixing; the fix needs a test that fails without it"
+      ],
+      "lastCheckedUtc": "2026-11-29T19:29:58.904Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main d1d0aa8b at the rebase; main b14c743c read 2026-11-29 after the owner merged PR 611 (fe597597) and PR 610 (the workboard branch)",
+        "Board ee7fcccf: no other claim on the input handlers or on the chat panel; 288 remote branches not in main checked, four touch the chat panel (2026-11-12 to 2026-11-20), none since",
+        "Cause reproduced before any change, on the dev server with trusted key presses and clicks, and reported to the hub with file and line (main d1d0aa8b: WorldChatPanel.jsx:133/130/143, :175, :213, :214, :141-144; GameWorld3D.jsx:2911, :3252, :3295, :3340, :3183)",
+        "node --test tests/game3d-controls-lockup.test.mjs: 7 of 7 pass; the same file on main d1d0aa8b without the fix: 7 fail",
+        "Full suite, one file at a time, compared by failing-test name with main d1d0aa8b: main 120 names in 529 files; branch 17d03a97 121 names in 530 files, the same 120 plus tests/duelist-server.test.mjs (Online quick-match ...), a flaky Duelist test this branch does not touch (5 passes of 5 re-run here; 1 failure in 3 on main)",
+        "ESLint, default formatter, the four changed source and test files: 0 errors, 35 warnings, the same 35 as main in GameWorld3D.jsx; npm run build exit 0 at fe597597 and at 17d03a97",
+        "Live on the final code, trusted key presses and clicks, both bodies, dev server and a production build: keys typed into the chat, one click on the game takes the keyboard back, the next keys move the hero 3.5 m; W held then Enter: 0.00 m in the next second; the game's call that frees the captured look is never made when the chat opens (counted; the Services menu does make it)",
+        "Not reproduced: Alt handing the keyboard to the browser's own menu (out of the pane's reach); seen: both of a lone Alt's events reach the page prevented and the keys work after it. Not tested: a real captured pointer, the WebGPU renderer, touch, two clients",
+        "Hand-back: docs/project-record/handoffs/20261129-claude-controls-lockup.md; feature record: docs/game3d/CONTROLS_LOCKUP_20261129.md"
+      ],
+      "note": "Claude local session (animation studio), third task entry of the same session (the hub asked for a claim per task). MAIN HAS THE FIRST COMMIT ONLY: there, opening the chat releases the keys the way a lost window does, which by its code also frees the captured look; 17d03a97 narrows it to the keys. No merge, publish or main push by this session. No next task reserved."
+    },
+    {
+      "agentSessionId": "claude-local-animation-studio-8085e085-20261129-controls-lockup",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-controls-lockup-20261129",
+      "taskId": "OWNER-20261129-CONTROLS-LOCKUP",
+      "stage": "Reopened for two additions on the same branch, after 6745e901, relayed by the hub 2026-11-29. (1) Owner, verbatim: \"Not during combat\": while isInCombat(), Enter does not open the world chat; a chat already open stays usable. (2) Hub: after a mouse click, the game HUD buttons hand the keyboard back to the game, so Enter, Space and the movement keys reach it; keyboard navigation of menus is kept. Earlier state unchanged: fe597597 is in main as PR 611; 17d03a97 (held keys only) and the docs 6745e901 are pushed and not in main.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "d1d0aa8b634873675442acab5908e8e3628d119f",
+      "branch": "claude/controls-lockup-20261129 (head 6745e901, on main d1d0aa8b; fe597597 is in main, 17d03a97 and 6745e901 are not)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/controls-lockup-20261129 (PR 611 merged the first commit; a second pull request from the same branch is to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/player/gameKeyboardFocus.mjs",
+        "src/components/game3d/GameWorld3D.jsx (onMouseDown first lines, the Alt lines of onKeyDown and onKeyUp, the focusin listener, releaseHeldKeys, and two new window listeners: a pointer press and a click)",
+        "src/components/game3d/social/WorldChatPanel.jsx (the chat field onBlur line; the Enter handler: one more argument and its import)",
+        "src/components/game3d/social/chatVisibilityModel.mjs (nextChatEnterState: one more input)",
+        "tests/game3d-controls-lockup.test.mjs",
+        "docs/game3d/CONTROLS_LOCKUP_20261129.md",
+        "docs/project-record/handoffs/20261129-claude-controls-lockup.md"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx (shared hot file): only the lines named under exclusivePaths; onInputBlur and clearWorldMapMovement are untouched; the bow lines stay the bow-attack claim",
+        "WorldChatPanel.jsx and chatVisibilityModel.mjs: Enter still opens the chat out of combat, typed keys still stay in it, the text typed is kept; opening it by Enter is refused in combat",
+        "combatMusicController.jsx isInCombat() is read, not changed"
+      ],
+      "dependencies": [
+        "Owner 2026-11-29, relayed by the hub: asked whether someone should track down the controls locking up until the map or another menu is clicked, the owner chose \"Yes, track it down\"",
+        "Hub 2026-11-29: find the real cause first and report it with file and line before fixing; the fix needs a test that fails without it",
+        "Owner 2026-11-29, relayed by the hub: asked \"Should Enter still open the chat in the middle of combat?\", the owner answered \"Not during combat\"",
+        "Hub 2026-11-29: fix the HUD button and Enter on the same branch (after a mouse click the HUD buttons hand the keyboard back; keyboard navigation of menus must keep working; add a test); keep 17d03a97; redo the live real-key check on both bodies, dev and production, and the full suite by failing-test name"
+      ],
+      "lastCheckedUtc": "2026-11-29T19:37:44.173Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main b14c743c and board da923968 read 2026-11-29 before reopening: no other claim on the chat panel, the chat model or the input handlers",
+        "Main d1d0aa8b at the rebase; main b14c743c read 2026-11-29 after the owner merged PR 611 (fe597597) and PR 610 (the workboard branch)",
+        "Board ee7fcccf: no other claim on the input handlers or on the chat panel; 288 remote branches not in main checked, four touch the chat panel (2026-11-12 to 2026-11-20), none since",
+        "Cause reproduced before any change, on the dev server with trusted key presses and clicks, and reported to the hub with file and line (main d1d0aa8b: WorldChatPanel.jsx:133/130/143, :175, :213, :214, :141-144; GameWorld3D.jsx:2911, :3252, :3295, :3340, :3183)",
+        "node --test tests/game3d-controls-lockup.test.mjs: 7 of 7 pass; the same file on main d1d0aa8b without the fix: 7 fail",
+        "Full suite, one file at a time, compared by failing-test name with main d1d0aa8b: main 120 names in 529 files; branch 17d03a97 121 names in 530 files, the same 120 plus tests/duelist-server.test.mjs (Online quick-match ...), a flaky Duelist test this branch does not touch (5 passes of 5 re-run here; 1 failure in 3 on main)",
+        "ESLint, default formatter, the four changed source and test files: 0 errors, 35 warnings, the same 35 as main in GameWorld3D.jsx; npm run build exit 0 at fe597597 and at 17d03a97",
+        "Live on the final code, trusted key presses and clicks, both bodies, dev server and a production build: keys typed into the chat, one click on the game takes the keyboard back, the next keys move the hero 3.5 m; W held then Enter: 0.00 m in the next second; the game's call that frees the captured look is never made when the chat opens (counted; the Services menu does make it)",
+        "Not reproduced: Alt handing the keyboard to the browser's own menu (out of the pane's reach); seen: both of a lone Alt's events reach the page prevented and the keys work after it. Not tested: a real captured pointer, the WebGPU renderer, touch, two clients",
+        "Hand-back: docs/project-record/handoffs/20261129-claude-controls-lockup.md; feature record: docs/game3d/CONTROLS_LOCKUP_20261129.md"
+      ],
+      "note": "Claude local session (animation studio), third task entry of the same session. Reopened for the owner's \"Not during combat\" and the HUD-button keyboard hand-back. New commits go on top of 6745e901; nothing is rewritten. No merge, publish or main push by this session. No next task reserved."
+    },
+    {
+      "agentSessionId": "claude-local-animation-studio-8085e085-20261129-controls-lockup",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-controls-lockup-20261129",
+      "taskId": "OWNER-20261129-CONTROLS-LOCKUP",
+      "stage": "Complete, awaiting review of what is not in main. In main: fe597597 (PR 611, main b14c743c). Pushed and NOT in main: 17d03a97 (opening the chat lets go of the held keys only), 6745e901 (docs), 67628e5d (Enter does not open the chat in a fight, owner: \"Not during combat\"; after a mouse click on the interface the control that was clicked does not keep the keyboard, and a press on the game view leaves a button as well as a text field), ac1603a6 (docs). A chat already open when combat starts is left alone, as the hub asked. Menus, dialogs, forms, typing fields and controls pressed with the keyboard keep the keyboard.",
+      "state": "REVIEW",
+      "baseMainSha": "b14c743c06b8ec2e2e81029a8ab232d3a9a93197",
+      "branch": "claude/controls-lockup-20261129 (head ac1603a6; fe597597 is in main; 17d03a97, 6745e901, 67628e5d and ac1603a6 are not; merges into main b14c743c without conflict)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/controls-lockup-20261129 (PR 611 merged the first commit; a second pull request from the same branch is to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/player/gameKeyboardFocus.mjs",
+        "src/components/game3d/GameWorld3D.jsx (onMouseDown first lines, the Alt lines of onKeyDown and onKeyUp, the focusin listener, releaseHeldKeys, and two new window listeners: a pointer press and a click)",
+        "src/components/game3d/social/WorldChatPanel.jsx (the chat field onBlur line; the Enter handler: one more argument and its import)",
+        "src/components/game3d/social/chatVisibilityModel.mjs (nextChatEnterState: one more input)",
+        "tests/game3d-controls-lockup.test.mjs",
+        "docs/game3d/CONTROLS_LOCKUP_20261129.md",
+        "docs/project-record/handoffs/20261129-claude-controls-lockup.md"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx (shared hot file): only the lines named under exclusivePaths; onInputBlur and clearWorldMapMovement are untouched; the bow lines stay the bow-attack claim",
+        "WorldChatPanel.jsx and chatVisibilityModel.mjs: Enter still opens the chat out of combat, typed keys still stay in it, the text typed is kept; opening it by Enter is refused in combat",
+        "combatMusicController.jsx isInCombat() is read, not changed"
+      ],
+      "dependencies": [
+        "Owner 2026-11-29, relayed by the hub: asked whether someone should track down the controls locking up until the map or another menu is clicked, the owner chose \"Yes, track it down\"",
+        "Hub 2026-11-29: find the real cause first and report it with file and line before fixing; the fix needs a test that fails without it",
+        "Owner 2026-11-29, relayed by the hub: asked \"Should Enter still open the chat in the middle of combat?\", the owner answered \"Not during combat\"",
+        "Hub 2026-11-29: fix the HUD button and Enter on the same branch (after a mouse click the HUD buttons hand the keyboard back; keyboard navigation of menus must keep working; add a test); keep 17d03a97; redo the live real-key check on both bodies, dev and production, and the full suite by failing-test name"
+      ],
+      "lastCheckedUtc": "2026-11-29T20:09:30.444Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main b14c743c read 2026-11-29; board da923968 read before reopening: no other claim on the input handlers, the chat panel or the chat model; 288 remote branches not in main checked, four touch the chat panel (2026-11-12 to 2026-11-20), none since",
+        "Reproduced on main b14c743c dev server with trusted clicks and keys before this change: after a click on a weapon slot the slot keeps the keyboard and Enter never opens the chat, also after a click on the game; after a click on the Horizon Vision keep-on checkbox W x12 moves the hero 0.00 m; the game call that frees the captured look is made when an input takes the keyboard (the first commit wider release)",
+        "node --test tests/game3d-controls-lockup.test.mjs: 12 of 12 pass; the same file on main b14c743c: 9 fail, 3 pass",
+        "Full suite, one file at a time, compared by failing-test name: main b14c743c 120 names in 530 files; branch 67628e5d 120 names in 530 files, the same names, none new",
+        "ESLint, default formatter, the five changed source and test files: 0 errors, 35 warnings, the same 35 as main in GameWorld3D.jsx; npm run build exit 0 at 67628e5d",
+        "Live on 67628e5d, trusted key presses and clicks, both bodies, dev server and a production build: the first sequence again (keys typed into the chat, one click takes the keyboard back, W held then Enter 0.00 m, captured look never freed, Alt prevented); a chat open when combat starts goes on typing and closes; Enter in combat does not open the chat and W x12 still moves the hero 3.5 m; 7 to 8 s after the last combat event Enter opens it; after a mouse click on the bow weapon slot the keyboard is the page and Enter opens the chat",
+        "Live, where run: Horizon Vision checkbox click then W x12 3.5 m (dev Adam, production Eve); Services menu click on a tile then Tab stays inside the menu (dev Adam, production Adam), menu closed with Escape then Enter opens the chat (production Adam, tab in front); map button click, Escape, W x12 3.5 m, Enter opens the chat (production Adam); a real sword swing then Enter 1 s later stays shut, 8 quiet seconds later it opens (production Adam)",
+        "Not reproduced: Alt as a lock-up. Not tested: a real captured pointer, the WebGPU renderer, touch, two clients",
+        "Hand-back: docs/project-record/handoffs/20261129-claude-controls-lockup.md; feature record: docs/game3d/CONTROLS_LOCKUP_20261129.md"
+      ],
+      "note": "Claude local session (animation studio), third task entry of the same session. MAIN HAS THE FIRST COMMIT ONLY. For the owner: a sword swing at nothing counts as combat for 5 s by the game own rule, so Enter stays shut in that time; nothing tells the player why Enter did nothing in a fight. No merge, publish or main push by this session. No next task reserved."
     }
   ],
   "requiredChecks": [
