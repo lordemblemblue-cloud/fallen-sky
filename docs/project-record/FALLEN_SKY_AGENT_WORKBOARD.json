@@ -1304,6 +1304,43 @@
         "Fresh ledger and PR search; automation 404; no explicit release"
       ],
       "note": "Append-only follow-up; 0/10 accepted, one candidate packet posted in issue for review. Elias source intake only, not reserved. No source or runtime file edits. Previous entry preserved."
+    },
+    {
+      "agentSessionId": "chatgpt-fs-animation-presentation-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ART13-ART21-animation-presentation",
+      "taskId": "ART13",
+      "state": "BLOCKED",
+      "stage": "Read-only binary QA and ART14 next-step intake",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/513#issuecomment-7249565125",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:39:42.699Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "ART14",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Local studio ownership and next scope still unverified; no issue reply at intake",
+        "Dagger branch and PR #73 touch shared controller; ART14 branch diverged, two female penetration flags",
+        "Live ledge fixture, rig binding, motion and device acceptance remain outstanding"
+      ],
+      "evidence": [
+        "Issue #513 comment 7249565125: 8/8 binary jump/fall checks pass; exact branch comparison and ART14 penetration/timing review",
+        "Main c52d877; jump/bow branches 0 ahead; dagger 2 ahead/61 behind; archer 1 ahead/323 behind",
+        "8 GLB files decoded; four loop closure results <0.5 degrees; current slot and timing source read. No full suite or live run."
+      ],
+      "note": "History only. No current claim or next reservation; no implementation write, asset creation, credit spend, merge or deployment."
     }
   ],
   "requiredChecks": [
