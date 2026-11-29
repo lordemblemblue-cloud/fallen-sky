@@ -144,7 +144,7 @@
       "agentLabel": "ChatGPT",
       "promptId": "NPC-001-010",
       "taskId": "FS_NPC_001",
-      "stage": "Aldren isolated character dossier committed and draft PR opened; integration remains blocked",
+      "stage": "seventh pass: cross-scene merchant mapping and S02 independent receipt review added to draft PR",
       "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-npc-001-aldren-dossier",
@@ -156,7 +156,7 @@
       "dependencies": [
         "MI-FS-S5 identity/lifetime/host approval for integration; M01/S01/S30 read only"
       ],
-      "lastCheckedUtc": "2026-11-29T03:06:52.751Z",
+      "lastCheckedUtc": "2026-11-29T03:09:41.436Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -181,9 +181,12 @@
         "M01/S01/S30 scope acknowledgments in #505 comments 7249763008/7249756162/7249762741",
         "14 open PR file lists checked; no dossier overlap; branch searches and pagination complete; both paths absent main; latest board checked after CAS conflict",
         "42 actual source cases and 88 synthetic scenario executions; no native/live acceptance",
-        "Draft PR #524 head 06220d4f9d71ca2af7aed6cb86a61755f275f660; exactly one exclusive file added, remote blob 89dd6a4f79699abad39bdda8b57682293670a99e; 6/6 documentary checks passed; no native/live acceptance"
+        "Draft PR #524 head 06220d4f9d71ca2af7aed6cb86a61755f275f660; exactly one exclusive file added, remote blob 89dd6a4f79699abad39bdda8b57682293670a99e; 6/6 documentary checks passed; no native/live acceptance",
+        "PR #524 head 9cdfda7b9f97bced00365920099ff5e86e00857b; blob aa7bc5db47c1aecc29700e15589e760279e94e33; 9/9 documentary checks, single owned file; seven new planned cross-scene scenarios",
+        "No review submissions, threads or combined statuses returned on prior head; no owner approval or explicit review transfer",
+        "Pinned M06 and S02 primary sources read, M06 optional merchant identity unapproved and S02 independent receipts protected; Kael preflight read-only"
       ],
-      "note": "Draft dossier under review, retain exclusive ownership and Kael reservation. No canon or runtime approval; no shared index, scripts, registry, code, terrain or asset changes. 0/10 fully accepted."
+      "note": "Retain Aldren review ownership and Kael reservation; no promotion without explicit review handoff. No gameplay tests or production changes."
     },
     {
       "agentSessionId": "chatgpt-middle-campaign-20261129-0230Z",
@@ -6333,6 +6336,55 @@
         "Compare against current main confirms exactly one new documentation file; native/runtime tests not run"
       ],
       "note": "Review checkpoint; current claim and next reservation remain active; no approval recorded."
+    },
+    {
+      "agentSessionId": "chatgpt-npc-001-010-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "NPC-001-010",
+      "taskId": "FS_NPC_001",
+      "stage": "seventh pass: cross-scene merchant mapping and S02 independent receipt review added to draft PR",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-npc-001-aldren-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/524",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_001_ALDREN.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "MI-FS-S5 identity/lifetime/host approval for integration; M01/S01/S30 read only"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:09:41.436Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "FS_NPC_002",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_002_KAEL.md"
+      ],
+      "nextDependencies": [
+        "S02/M06 read only; actor and reward mapping proposed"
+      ],
+      "blockers": [
+        "Production identity, terrain, animation, voice, receipt authority and lifetime approval remain unresolved"
+      ],
+      "evidence": [
+        "Owner assigned first ten NPCs; verified hourly story automation exclusion, unchanged schedule and prior boundaries",
+        "M01/S01/S30 scope acknowledgments in #505 comments 7249763008/7249756162/7249762741",
+        "14 open PR file lists checked; no dossier overlap; branch searches and pagination complete; both paths absent main; latest board checked after CAS conflict",
+        "42 actual source cases and 88 synthetic scenario executions; no native/live acceptance",
+        "Draft PR #524 head 06220d4f9d71ca2af7aed6cb86a61755f275f660; exactly one exclusive file added, remote blob 89dd6a4f79699abad39bdda8b57682293670a99e; 6/6 documentary checks passed; no native/live acceptance",
+        "PR #524 head 9cdfda7b9f97bced00365920099ff5e86e00857b; blob aa7bc5db47c1aecc29700e15589e760279e94e33; 9/9 documentary checks, single owned file; seven new planned cross-scene scenarios",
+        "No review submissions, threads or combined statuses returned on prior head; no owner approval or explicit review transfer",
+        "Pinned M06 and S02 primary sources read, M06 optional merchant identity unapproved and S02 independent receipts protected; Kael preflight read-only"
+      ],
+      "note": "Retain Aldren review ownership and Kael reservation; no promotion without explicit review handoff. No gameplay tests or production changes."
     }
   ],
   "requiredChecks": [
