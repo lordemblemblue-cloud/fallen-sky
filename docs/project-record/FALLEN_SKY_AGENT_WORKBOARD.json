@@ -3440,6 +3440,46 @@
         "No quest source edits, no new accepted gates"
       ],
       "note": "History only; no claim or reservation. Preserve all other agents. No merge, deployment or task promotion."
+    },
+    {
+      "agentSessionId": "chatgpt-opening-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "opening-main-campaign-M01-M06",
+      "taskId": "M01",
+      "state": "BLOCKED",
+      "stage": "session 3 M01 dialogue and cinematic selection draft plus fixture matrix",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/493#issuecomment-7249796843",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:02:09.597Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "M02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board still unreconciled; legacy story and P01 narrative handoff unconfirmed",
+        "R136 owner scope; trusted fracture occurrence and witness, durable checkpoint, physical actor/terrain integration and acceptance pending"
+      ],
+      "evidence": [
+        "29/29 Phase47 scenarios (42 assertions), 22/22 Phase53 scenarios (26 assertions), 14/14 supplemental diagnostics on pinned fetched source in isolated V8; native Node/CI/build/lint/live not run",
+        "M01 residual assertion lacks separate occurrence event; early scenic detour remains physically available but untracked before warning; checkpoint diagnostic only",
+        "NPC #505 reply 7249763008 confirms proposed disjoint dossier vs narrative scope, not claim",
+        "Issue #493 comment 7249763313 draft production and acceptance packet; zero new accepted gates",
+        "Issue #493 comment 7249796843 contains five-scene production selection, dialogue alternatives, event cues, accessibility, recovery and M02 readiness handoff",
+        "176/176 new isolated V8 checks: 168 fixture dialogue/cue/intent/arrival combinations with encode/decode each step and M02 create; 8 graph diagnostics including all M01 transforms null. Zero failures; not physical evidence.",
+        "Backend handoff #512 comment 7249797114 distinguishes E03/E04 and M02 available/activation; no shared schema edit"
+      ],
+      "note": "History only; no exclusive claim, next reservation, chapter file change, implementation promotion or accepted production gates. M02 next intended only; no merge/deploy/activation."
     }
   ],
   "requiredChecks": [
