@@ -1341,6 +1341,43 @@
         "8 GLB files decoded; four loop closure results <0.5 degrees; current slot and timing source read. No full suite or live run."
       ],
       "note": "History only. No current claim or next reservation; no implementation write, asset creation, credit spend, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-can12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remaining-narrative-policies-CAN12-CAN25",
+      "taskId": "CAN12",
+      "state": "BLOCKED",
+      "stage": "pinned documentary verification completed; explicit disjoint handoff requested",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/511#issuecomment-7249566797",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:39:54.164Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN13",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation run history retrieved; last run completed with no new manuscript or commit, but explicit scope transfer absent and future instructions overlap",
+        "R111 actual chronology and ending actor/access predicates unresolved"
+      ],
+      "evidence": [
+        "315 register rows checked: 105 unique IDs in each of R61, R77–82 and R129; zero missing, extra, duplicate or source-path mismatches",
+        "105/105 exact classification summaries matched R129; 17 P, 19 C, 5 E, 14 Mixed side row labels",
+        "S06 primary retrospective checked; CAN13 source boundary preflight only",
+        "Explicit disjoint handoff requested in issue #511 follow-up; no runtime tests, no source or manuscript edits"
+      ],
+      "note": "History-only follow-up, not an exclusive claim or reservation. No other agent state changed."
     }
   ],
   "requiredChecks": [
