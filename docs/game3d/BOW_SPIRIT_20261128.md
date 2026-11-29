@@ -1,0 +1,199 @@
+# The bow's spirit manifestation attack (2026-11-28)
+
+This is the basic bow attack (left click) as the owner defined it, built on the merged camera, 700 ms window, dodge
+cancellation and timing table (`docs/game3d/BOW_CINEMATIC_20261128.md`) and on the bow fixes in
+`docs/game3d/BOW_DIRECTIONAL_20261128.md`.
+
+## The owner's definition
+
+The words, as the hub relayed them (speech-to-text: "goal" = bow, "omnic" = omnidirectional): "Did you create the
+basic goal attack, which would be the omnic system where you would attack, vanish, create the virtual effect to have a
+spiritual version of yourself appear left, right, backwards, forward, etc.?"
+
+| Question | The owner's answer |
+|---|---|
+| Where does the spirit appear on each shot? | **"Around the target"** ("It circles the target, appearing on a new side each shot.") |
+| How many shots before the finisher? | **"3 shots"** |
+| How far? ("How far from your body should the spirit appear?") | **"About 3.5 m"** ("The same distance as the blink dodge.") |
+| The finisher | **"All spirits fire at once"** ("Every spirit reappears around you and they all release together.") |
+| The colour (asked earlier) | **"Jade like the ink"** |
+| The combinations (asked earlier) | **"Manifestation sequence"**: `bowCombo1–3` stays retired |
+
+The owner's revision spec still applies as written (camera, 700 ms window, dodge cancellation, timing targets,
+fairness).
+
+## What the player sees
+
+The order of events for one three-shot sequence:
+
+1. **First left click.** The body vanishes into ink where it stands (the blink dodge's afterimage). A brush stroke
+   (the blink's trail) carries the eye to the side over 150 ms, and a Jade spirit of the hero appears 3.5 m away, on
+   the target's left.
+   - The spirit is the hero's own body drawn again: the same pose live, turned to face the target.
+   - Its look is the blink's ink-and-glass material: jade and azurite over ink, with a glass glint.
+   - The spirit looses the arrow on the shot's release frame, with a Jade ink flick at its bow. The arrow and its
+     luminous trace fly from the spirit to the reticle's target, and the ink splash lands on impact.
+   - The release frame comes 130–180 ms after the click, so the spirit is 85–100 % materialized when it looses.
+2. **Second click within 700 ms.** That spirit dissolves (80 ms) and a new one appears on the right. On the third
+   click, one appears ahead, between the hero and the target. The camera stays anchored at the body's spot: 15 %
+   pullback, a capped lean toward each spirit, no handover.
+3. **After the third arrow.** The third spirit dissolves and a stroke returns to the body's spot (125 ms), where the
+   hero reappears. All three spirits then reappear around the hero in the last arrow's release pose, and after 150 ms
+   they loose together: three arrows, each through the same authority as a basic arrow.
+4. **No click for 700 ms.** The spirit dissolves, a stroke returns to the body's spot, and the hero reappears there
+   after 125 ms.
+5. **A dodge (double-tap) while a spirit stands.** The hero materializes at the spirit's spot, the shot under way is
+   cut, and the blink dodge starts from there in the direction asked. The camera's full tracking goes with the hero.
+   This is the only way the sequence moves the hero.
+
+## Fairness, as the revision spec requires
+
+- **One combat entity.**
+  - The body, its one authoritative hitbox and what other players see all stay at the original combo position.
+  - Enemies attack it there, other players see the hero standing and shooting there, and the network position never
+    moves.
+- **The spirits are cosmetic.** They have no hitbox, no collider and no raycast target, and grant no invulnerability.
+  The body is only unseen locally.
+- **No free repositioning.** Only a committed dodge moves the hero, using the dodge's own stamina, lock and
+  invulnerability. Its start (the spirit's spot) is validated, and so is its landing (the blink's own sweep).
+- **Every spirit spot is validated.**
+  - The hero's own collision is walked from the body toward the spot (`planBlinkDestination` with the world's
+    `blinkStepTo`: walls, trunks, rails, ledges and the ground's edge).
+  - The spot is kept out of every enemy body (Phantom Blade's `resolveClearSpot`).
+- **Arrows use the existing authority.**
+  - Target selection (`selectCameraBowTarget` from the spirit's spot: range and line of fire from there), the hit,
+    crit, defense and damage resolution, kills and XP are the same code as a basic arrow.
+  - The finisher's arrows are uncharged basic arrows, three of them. They cost no stamina, and their damage is three
+    basic arrows' worth (see MI-FS-BOW-05).
+- **The owner's rapid-fire interval** (250–350 ms, 300 used) now applies, to manifestation shots only. The next spirit
+  shot comes no sooner than 300 ms after the previous one, through the attack cooldown. Outside a sequence the bow's
+  0.2 s cooldown is unchanged.
+- **Where it is off:** duels, riding, swimming, gliding, death and other weapons. A sequence under way ends at once
+  there, and the body shows.
+
+## The values (one table: `combat/BowCinematicRules.mjs`)
+
+| Value | Used | Source |
+|---|---|---|
+| Shots before the finisher | 3 | owner |
+| Distance | 3.5 m | owner (the blink dodge's `BLINK_DODGE.distance`) |
+| Sides, shot by shot | left, right, ahead (90°, −90°, 0° from the line to the target) | the owner's "left, right, backwards, forward"; which three and their order: **default, MI-FS-BOW-04 (c)** |
+| What the ring circles | the hero | **default, MI-FS-BOW-04 (a)** |
+| No target | the ring turns to the reticle's aim point | **default, MI-FS-BOW-04 (b)** |
+| Finisher | every spirit around the hero, one volley | owner |
+| Spiritual disappearance / displacement / return | 80 / 150 / 125 ms | owner's ranges (middle) |
+| Rapid-fire interval | 300 ms | owner's range (middle) |
+| Window, camera pullback / recovery, lean | 700 ms, 15 % over 215 ms / 250 ms, 20 % at most 0.75 m | as merged |
+
+**Why ahead and not behind.** 3.5 m straight behind the hero is where the shoulder camera stands. Measured live, that
+spirit was 0.6–1.0 m from the lens: a blur across the corner of the view, never a spirit loosing an arrow. Straight
+back is one value away (`bearingsDeg: [90, -90, 180]`).
+
+Every value can be changed live in the browser console, for example
+`window.__fallenSkyBowCinematic.setTuning({ manifestation: { around: 'target' } })`.
+
+## Files
+
+- **`combat/BowCinematicRules.mjs`.**
+  - The owner's values and the `manifestation` section; `BOW_MANIFESTATION_SPEC` filled in (only `aerial` is still
+    open).
+  - The sequence's new `shot()`: a step begins with the shot, before its arrow; completion counts arrows loosed, so
+    overlapping shots never skip a step; a shot cut short stops holding the sequence after the window.
+- **`combat/bowManifestation.mjs`:** where each spirit stands, and their validation through injected probes (pure).
+- **`player/bowManifestationRuntime.mjs`:** the runtime (planShot, the vanish and return, the finisher's volley, the
+  dodge cancel, the ink).
+- **`vfx/Game3DBowSpiritVfx.mjs`:** the spirits.
+  - Ghosts share the hero's geometry and use their own skeletons, whose bone matrices are the hero's moved to the
+    spot.
+  - Both skin bindings are handled: attached (the fused bodies) and detached. A test checks every vertex against the
+    skinning shader's own formula.
+  - Three slots, made and drawn unseen when the hero loads, so their shaders exist before the first shot.
+- **`player/bowCinematicCamera.mjs`:** `shot()` and `frame()` on the facade.
+- **`GameWorld3D.jsx`:**
+  - the spirit planned for each basic PvE bow shot before the cooldown;
+  - the arrow's origin and the re-aim inside the strike, and the finisher's volley through the same strike;
+  - bind, release, update and dispose.
+- **Touch points in other sessions' code** (sent to the hub before the edits):
+  - the blink VFX module: two exports, `createBlinkAfterimageMaterial` and `isBlinkGhostable`;
+  - Phantom Blade's dodge-cancel line, now `phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge()`;
+  - the model-visibility line;
+  - the ink cue line: while a spirit looses, its flick is drawn at the spirit.
+  - The tests that pin those lines were widened accordingly: `game3d-phantom-blade`, `game3d-hold-charge` and
+    `game3d-sumi-ink-hooks` (one optional group in its `const inked = …` pattern).
+
+**A fix to the merged release-frame arrow (PR 604).** A delayed bow arrow now re-picks its target from where and when
+it leaves. A target picked at the press could have died before the release frame, and the kill block (it runs on
+`hp <= 0`) would then have credited the kill and its XP a second time.
+
+## Verification (2026-11-29)
+
+- **Unit tests.** `tests/game3d-bow-spirit.test.mjs` (11 tests) and the touched bow, Phantom Blade, hold-charge and
+  ink test files: 88 of 88 pass.
+- **Full suite.** Compared with main e24d5cf5 by failing-test name: the same failures, none new.
+- **ESLint** on every changed file: 0 errors. The 35 warnings in `GameWorld3D.jsx` are main's own.
+- **Live, on the dev server (WebGPU), both bodies.**
+  - Three taps 400 ms apart: arrows 241–253, 594–605 and 991–1003 ms after the first press. The finisher's three
+    arrows leave together at 1280–1289 ms.
+  - Each spirit stood 3.5 m out on its side. Once it had appeared, its drawn hips were within 1 cm of its spot.
+  - The body stayed hidden from the first press to the finisher and never moved.
+  - Stopping: the spirit dissolved 700 ms after its arrow, and the body showed 125 ms later where it stood.
+  - Dodging from a spirit: the hero appeared on the spirit's spot and the blink went on from there (7.0 m from the
+    start in all).
+- **The WebGL fallback** (`?renderer=webgl`): the same sequence and timings, no errors. The stored renderer choice was
+  cleared afterwards.
+- **Production build** (`vite build`, then `vite preview`), WebGPU, both bodies: the same results with the sides left,
+  right, ahead. Ahead stood in the middle of the view, about 7 m from the camera. A still shows it as a Jade glass
+  figure with the blue cutting wind.
+- **The console** had nothing from this work: no shader or WGSL errors, no uncaught errors.
+
+## Not in this branch
+
+- **Aerial manifestations.** The owner's answers place the spirits on the ground (`BOW_MANIFESTATION_SPEC.aerial` is
+  still null). The camera's aerial lift is ready if a spirit stands above the body, for example on a step.
+- **Other players** do not see the spirits. They see the hero at the body's spot, which is where the hitbox is.
+  Sending the spirits over the network is not asked for.
+- **The finisher's damage** is three basic arrows (MI-FS-BOW-05).
+- **Seen on main, not this work:** cloning Eve's body for the dodge clips fails (`player/dodgeMoves.js` clones the
+  body, whose `userData.axeFemaleBodySprings` from `onboarding/bodySprings.js` is circular). The game then logs
+  "Dodge moves unavailable" and keeps its generated dodges.
+
+## Owner request record (the owner directive's format)
+
+### MI-FS-BOW-04 Where the spirits stand
+
+- **Project:** Fallen Sky.
+- **Feature or section:** the bow's spirit manifestation, the spirits' places.
+- **What has already been completed:** the whole attack, with the defaults below. Each one is one line of the table.
+- **What information is missing:** two readings of the answers, and which three sides.
+- **Why this information is required:**
+  - "Around the target" and "3.5 m from your body" disagree when the target is far away.
+  - With the ring 3.5 m around the hero, the camera cannot show every side. Measured on a 16:9 screen:
+    - the left and right spirits stand at the very edge of the view;
+    - the finisher's two side spirits are just outside it;
+    - a spirit straight behind stands 0.6–1.0 m from the camera.
+- **Specific questions that must be answered:**
+  - **(a)** Is the 3.5 m measured from you, with each shot taking a new side of the line to the target (the default,
+    `around: 'hero'`)? Or is it a circle of about 3.5 m around the target itself (`around: 'target'`, built too)?
+    Around the target, every spirit stands in the middle of the view.
+  - **(b)** With no target (no lock-on, nothing under the reticle): is the same ring around you, turned to where the
+    reticle points (the default), right? Or should there be a different fixed order?
+  - **(c)** Which three sides, in which order? The default is left, right, ahead.
+    - Behind is built (`180`) but cannot be seen.
+    - Sides turned toward the front (for example 45° and −45° in place of 90° and −90°) would stay inside the view.
+- **Required files or assets:** none.
+- **Other systems affected:** the camera (its 10–20 % pullback and its lean decide how much of the ring is seen).
+- **Work that can continue without this information:** all of it.
+
+### MI-FS-BOW-05 The finisher's damage
+
+- **Project:** Fallen Sky.
+- **Feature or section:** the finisher ("All spirits fire at once").
+- **What has already been completed:** three spirits loose three uncharged basic arrows together, through the normal
+  hit and damage rules.
+- **What information is missing:** whether that is the intended strength.
+- **Why this information is required:** it is a balance choice.
+- **Specific questions that must be answered:** is three basic arrows right, or should the volley count as one strike,
+  or carry its own multiplier?
+- **Required files or assets:** none.
+- **Other systems affected:** PvE balance (PvP is untouched).
+- **Work that can continue without this information:** all of it.

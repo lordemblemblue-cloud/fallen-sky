@@ -43,18 +43,20 @@ test('the world holds a basic arrow for its release frame, and the camera sequen
   assert.match(world, /const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && comboKind === 'bowCombo';/);
   assert.match(world, /if \(contactSerial\) pendingMeleeContacts\.push\(\{ serial: contactSerial, at: performance\.now\(\), land: landStrike, bow: bowShotWaits \}\);/);
   assert.match(world, /const releasedArrow = bowReleaseContactIndex\(pendingMeleeContacts, cue\);\s*if \(releasedArrow >= 0\) pendingMeleeContacts\.splice\(releasedArrow, 1\)\[0\]\.land\(1\);/);
-  // the camera's sequence window starts where the arrow really leaves (inside landStrike)
-  const landStrike = world.slice(world.indexOf('const landStrike = (charge = 1) => {'), world.indexOf('const bowShotWaits'));
-  assert.match(landStrike, /if\(!isSkillStrike\)bowCinematic\.release\(performance\.now\(\),model\.position\)/);
+  // the camera's sequence window starts where the arrow really leaves (inside landStrike); a finisher's extra arrows
+  // (the spirit volley, 2026-11-28) do not count as steps
+  const landStrike = world.slice(world.indexOf('const landStrike = (charge = 1'), world.indexOf('const bowShotWaits'));
+  assert.match(landStrike, /if\(!isSkillStrike&&!finisher\)bowCinematic\.release\(performance\.now\(\),model\.position\)/);
 });
 
 test('the manifestation hooks: every sequence moment reaches a subscribed presenter, and the missing details are listed', () => {
-  // nothing of the earlier spec is invented: every slot is still empty
+  // the owner's answers of 2026-11-28 fill all but the aerial case; nothing else is invented
   assert.ok(Object.isFrozen(BOW_MANIFESTATION_SPEC));
-  for (const value of Object.values(BOW_MANIFESTATION_SPEC)) assert.equal(value, null);
-  assert.deepEqual(bowManifestationGaps(), ['form', 'placements', 'aerial', 'finisher', 'displaces', 'standardLength', 'displacementMeters']);
-  assert.deepEqual(bowManifestationGaps(BOW_MANIFESTATION_SPEC, resolveBowCinematicConfig({ sequence: { standardLength: 4 } })).slice(-1),
-    ['displacementMeters'], 'a value supplied leaves the list');
+  assert.deepEqual({ ...BOW_MANIFESTATION_SPEC },
+    { form: 'spirit-self', placements: 'around-target', aerial: null, finisher: 'volley', displaces: 'spirit' });
+  assert.deepEqual(bowManifestationGaps(), ['aerial']);
+  assert.deepEqual(bowManifestationGaps(BOW_MANIFESTATION_SPEC, resolveBowCinematicConfig({ sequence: { standardLength: null } })),
+    ['aerial', 'standardLength'], 'a value taken away joins the list');
   const cine = createBowCinematic();
   const seen = [];
   const stop = cine.onSequenceEvent((event, nowMs) => seen.push([event.type, Math.round(nowMs)]));

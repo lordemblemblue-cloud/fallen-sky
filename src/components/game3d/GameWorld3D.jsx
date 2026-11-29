@@ -87,6 +87,8 @@ import { MASTERY_MAX_LEVEL } from './progression/weaponSynergyData';
 import { shouldUseBowAimingLocomotion } from './player/BowMovementRules.mjs';
 import { createGame3DBowAimVisuals } from './vfx/Game3DBowSpiritBird.mjs';
 import { createBowCinematic } from './player/bowCinematicCamera.mjs';
+import { createBowManifestationRuntime } from './player/bowManifestationRuntime.mjs';
+import { createBowSpiritVfx } from './vfx/Game3DBowSpiritVfx.mjs';
 import { tickActiveEffects, disposeActiveEffects } from './vfx/activeEffects.mjs';
 import { createEffectLightPool } from './vfx/effectLightPool.mjs';
 import { SKILL_TYPE } from './skills/skillTypes';
@@ -805,6 +807,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // The blink dodge's afterimage and trail (vfx/Game3DBlinkDodgeVfx.mjs): the hero's and other players'.
     const blinkDodgeVfx = createBlinkDodgeVfx({ scene });
     window.__gw3dBlinkDodgeVfx = blinkDodgeVfx; // QA: __gw3dBlinkDodgeVfx.describe()
+    // The bow's spirit manifestations (vfx/Game3DBowSpiritVfx.mjs): the hero's own body drawn again as a Jade spirit.
+    const bowSpiritVfx = createBowSpiritVfx({ scene });
     remoteManagerRef.current = createRemotePlayersManager(scene);
     remoteManagerRef.current.setBlinkDodgeVfx(blinkDodgeVfx);
     // Dedicated duels use server-owned X/Z and 2D capsule collision.
@@ -2433,8 +2437,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         spendAirWalkRun:seconds=>spendCombatResource('air_walk_run',{seconds}),
         spendAirWalkFinisher:()=>spendCombatResource('air_walk_finisher'),
       });
-      // A dodge first ends a Phantom Blade attack where the hero is (combat/phantomBlade, owner spec §9).
-      playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge());
+      // A dodge first ends a Phantom Blade attack where the hero is (combat/phantomBlade, owner spec §9), or a bow's
+      // spirit manifestation: the hero materializes at the spirit's validated spot (player/bowManifestationRuntime.mjs).
+      playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge());
       // Native clips are ready with the GLB. Optional admin FBXs must never
       // hold the playable actor in its bind pose while a request is pending.
       playerAnim.bindClips(initialPlayerAnimationClips(fbx));
@@ -2464,6 +2469,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       weaponEnchantVfx = createWeaponEnchantVfx({ getPercent: (item) => enchantPercentCache?.get(item) || 0 });
       window.__game3dWeaponEnchantVfx = weaponEnchantVfx; // QA: __game3dWeaponEnchantVfx.describe()
       blinkDodgeVfx.bind(fbx); // the blink's afterimage is drawn from this body's own meshes
+      bowSpiritVfx.bind(fbx); // and so are the bow's spirits (made and warmed now, before the first shot)
       if (import.meta.env?.DEV) window.__gw3dWeaponDebug = { model: fbx, runtime: weaponRuntime, summon: weaponSummon, combos: weaponCombos, anim: playerAnim };
       coreAnimationController = new CoreAnimationController({ legacyController: playerAnim });
 
@@ -2621,6 +2627,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       restoreMountedRider();
       blinkDodge.cancel();
       blinkDodgeVfx.release(old);
+      bowSpirit.cancel(); bowSpiritVfx.release(old); // a manifestation ends with the body it was drawn from
       heldBowPresentation?.dispose(); heldBowPresentation = null; heldBowPlayer = null;
       weaponEnchantVfx?.dispose(); weaponEnchantVfx = null;
       enchantPercentCache?.dispose(); enchantPercentCache = null;
@@ -3716,6 +3723,22 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       },
     });
     if (import.meta.env?.DEV) window.__gw3dPhantomBlade = phantomBlade;
+    // The bow's spirit manifestation (player/bowManifestationRuntime.mjs, owner 2026-11-28): a basic bow shot on foot is
+    // loosed by a Jade spirit of the hero on a new side; the body and its one hitbox stay at the original combo position.
+    const bowSpirit = createBowManifestationRuntime({
+      getModel: () => model,
+      cinematic: bowCinematic,
+      spirits: bowSpiritVfx,
+      blinkVfx: blinkDodgeVfx,
+      ink: sumiInk,
+      stepTo: blinkStepTo, // the blink's probe: the hero's own collision and the ground under the feet
+      maxStepUp: WOLFVEIL_FLOOR_STEP_UP, maxStepDown: WOLFVEIL_FLOOR_STEP_UP,
+      getEnemies: () => [...enemies, ...bossEntities, ...(window.__gw3dRogues || [])],
+      getController: () => playerAnim,
+      isEnabled: () => getActiveWeaponPath() === 'ranged' && !isMountedRef.current && !window.__activeDuel && !dedicatedMode
+        && !playerSwim.isSwimming() && !playerGlide.isGliding() && getPlayerHUD().hp > 0,
+    });
+    window.__fallenSkyBowSpirit = bowSpirit; // QA and playtests: describe()
 
     // Save while playing, on scene handoff, and before navigation. Never save
     // the login camera's origin or a dedicated duel worker's arena position.
@@ -3934,8 +3957,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // charged-shot hit resolution and bowVisuals remain authoritative.
       for (const cue of playerAnim?.pollComboEvents?.() || []) {
         phantomBlade.noteCue(cue); // a Phantom Blade cut's hit event opens its continuation window
-        // the attack ink: a brush stroke along a sword / dagger's cutting arc, a flick off the bow at the release
-        const inked = sumiInk.onCue(cue, { actor: model, weaponRuntime: weaponSummon?.isOut() ? weaponRuntime : null,
+        // the attack ink: a brush stroke along a sword / dagger's cutting arc, a flick off the bow at the release (a bow
+        // spirit's flick is drawn at the spirit as its arrow leaves, not at the unseen body: player/bowManifestationRuntime.mjs)
+        const inked = bowSpirit.ownsInk(cue) || sumiInk.onCue(cue, { actor: model, weaponRuntime: weaponSummon?.isOut() ? weaponRuntime : null,
           getComboState: playerAnim?.getComboState });
         // a basic melee click's strike lands on its own swing's contact frame (owner handoff 2026-11-18)
         if (cue.type === 'hit' && BASIC_MELEE_COMBOS.has(cue.kind)) {
@@ -4415,7 +4439,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           if (mountFlight.isFlying()) mountFlight.land(true); // dismounted: no flight state lingers
           window.__localMountFlying = false;
           // Not mounted — steering-based companion AI prevents snap/micro-jitter near the player.
-          if (!dodgeVanish.active && !phantomBlade.hidesModel()) model.visible = true;
+          if (!dodgeVanish.active && !phantomBlade.hidesModel() && !bowSpirit.hidesModel()) model.visible = true;
           companionSystem.update(delta, { ownerMoving: isMoving, ownerRunning: isRunning, ownerYaw: orbit.current.yaw });
         }
 
@@ -4572,6 +4596,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           dodgeSerial:playerDodgeSequence,physical:model.position,
           interrupted:getActiveWeaponPath()!=='ranged'||!!isMountedRef.current||getPlayerHUD().hp<=0||
             playerSwim.isSwimming()||playerGlide.isGliding()});
+        bowSpirit.update(performance.now(), delta); // the spirits, the body's vanish and return, the finisher's volley
         // Smooth camera system: damped lock-on yaw, combat distance, and sprint pullback without per-frame object spam.
         playerCameraSystem.update(delta, playerStateMachine.intent);
         companionCameraFade?.update({camera,player:model,mounted,delta});
@@ -5284,9 +5309,18 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               ...bowAimTarget,chargeMultiplier:bowShot?.multiplier||1,
             };
             if(activeWeaponPath==='ranged')bowVisuals.noteAimTime(performance.now()-bowAimStartedAt);
+            // The spirit manifestation (player/bowManifestationRuntime.mjs, owner 2026-11-28): a basic bow shot on foot is
+            // loosed by a spirit of the hero on a new side of the target (a lock-on, or what the reticle covers); the body
+            // and its one hitbox stay at the original combo position. null: a plain arrow from the body.
+            const bowSpiritShot = activeWeaponPath === 'ranged' && !isSkillStrike
+              ? bowSpirit.planShot({ nowMs: performance.now(),
+                target: lockOnTargetRef.current?.group?.position || bowAimTarget?.point || null,
+                aimPoint: cameraBowImpactPoint(camera, otsCameraColliders(), BOW_PVE_RANGE) }) : null;
             // Basic swings use attack-speed timing. Timed skill combo hits
             // have their own scheduled spacing and bypass this basic cooldown.
             if (!isSkillStrike) playerAttackCooldown.current = basicAttackCooldown(getAXEAttackSpeedMult(getPlayerHUD().derived));
+            // the spirits' rapid-fire interval: the next manifestation shot no sooner than this
+            if (bowSpiritShot) playerAttackCooldown.current = Math.max(playerAttackCooldown.current, bowSpirit.rapidFireCooldownSeconds());
             // Attack montage is manually gated by the animation state machine.
             const swordSkillKind=isSkillStrike&&pendingSkillStrike?.skillId
               ?swordSkillComboKind(pendingSkillStrike.skillId,
@@ -5327,14 +5361,27 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // charge: a held swing's multiplier, known when it lands (meleeChargeMultiplier); it multiplies this
             // strike only, so inside landStrike strikeMultiplier is the swing's multiplier times its charge
             const swingMultiplier = strikeMultiplier;
-            const landStrike = (charge = 1) => {
+            // A bow arrow picked again from where and when it leaves: from a spirit, or later than its press (its shot's
+            // release frame, the finisher). The target picked at the press may have died since; an uncharged finisher arrow.
+            const aimBowFrom = (from, uncharged) => {
+              const picked = selectCameraBowTarget({ camera, origin: from,
+                enemies: [...enemies, ...(window.__gw3dRogues || [])], bosses: bossEntities, maxRange: BOW_PVE_RANGE,
+                lockedEnemyId: lockOnTargetRef.current?.id, groundMeshes: otsCameraColliders() });
+              return picked ? { ...picked, chargeMultiplier: uncharged ? 1 : bowShot?.multiplier || 1 } : null;
+            };
+            // origin / finisher: one of the finisher's spirits loosing its arrow (player/bowManifestationRuntime.mjs)
+            const landStrike = (charge = 1, { origin = null, finisher = false } = {}) => {
             const strikeMultiplier = swingMultiplier * Math.max(1, Number(charge) || 1);
             let attackConsumedByPriorityTarget = activeWeaponPath==='ranged'
               ? false : dispatchRogueAttack(playerDerivedRef, strikeMultiplier, bowAimTarget);
             if(activeWeaponPath==='ranged'){
-              bowVisuals.fire({origin:model.position,
-                target:bowAimTarget?.point||cameraBowImpactPoint(camera,otsCameraColliders(),BOW_PVE_RANGE)});
-              if(!isSkillStrike)bowCinematic.release(performance.now(),model.position); // a basic arrow: the sequence's window
+              // where this arrow leaves: a finisher's spirit, this shot's spirit, or the body
+              const arrowFrom = origin || bowSpiritShot?.spot || model.position;
+              if(!isSkillStrike && (finisher || bowSpiritShot || bowShotWaits)) bowAimTarget = aimBowFrom(arrowFrom, finisher);
+              const arrowTo = bowAimTarget?.point||cameraBowImpactPoint(camera,otsCameraColliders(),BOW_PVE_RANGE);
+              bowVisuals.fire({origin:arrowFrom,target:arrowTo});
+              if(bowSpiritShot || finisher) bowSpirit.arrowLoosed({ from: arrowFrom, toward: arrowTo }); // the Jade flick there
+              if(!isSkillStrike&&!finisher)bowCinematic.release(performance.now(),model.position); // a basic arrow: the sequence's window
               // The hit event arrives synchronously and colors the just-fired
               // arrow. The bridge must never do its own separate target test.
               attackConsumedByPriorityTarget=dispatchRogueAttack(playerDerivedRef,strikeMultiplier,bowAimTarget);
@@ -5402,7 +5449,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // archery's post-hit charge/headshot multiplier applies.
             const dmg=activeWeaponPath==='ranged'&&aoeRadius===0
               ?applyBowImpactDamage(strike.damage,{
-                  chargeMultiplier:!isSkillStrike?bowShot?.multiplier||1:1,
+                  chargeMultiplier:!isSkillStrike&&!finisher?bowShot?.multiplier||1:1, // a finisher arrow is uncharged
                   headshot:!!bowAimTarget?.headshot,pve:true,
                 })
               :strike.damage;
@@ -5596,6 +5643,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               playerAnim?.getComboState?.() ? playerAnim.getLastSwingSerial?.() : null;
             if (contactSerial) pendingMeleeContacts.push({ serial: contactSerial, at: performance.now(), land: landStrike, bow: bowShotWaits });
             else landStrike();
+            // the finisher's spirits loose their arrows through this shot's strike, each from its own spot
+            if (bowSpiritShot) bowSpirit.setVolley((from) => landStrike(1, { origin: from, finisher: true }));
         }
       }
     }
@@ -6325,6 +6374,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       skillUseBurstLight.dispose();
       effectLightPool.dispose();
       blinkDodgeVfx.dispose(); // the blink dodge's ghosts, strokes, materials and assets
+      bowSpirit.dispose(); bowSpiritVfx.dispose(); // the bow's spirits and their ghosts
+      if (window.__fallenSkyBowSpirit === bowSpirit) window.__fallenSkyBowSpirit = null;
       if (window.__gw3dBlinkDodgeVfx === blinkDodgeVfx) window.__gw3dBlinkDodgeVfx = null;
       heldAOEKeys.clear();
       chargedKeys.clear();

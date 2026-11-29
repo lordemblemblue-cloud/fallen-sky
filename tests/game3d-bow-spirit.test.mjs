@@ -1,0 +1,317 @@
+// The bow's spirit manifestation (owner 2026-11-28; docs/game3d/BOW_SPIRIT_20261128.md): where the spirits stand, the
+// runtime that drives them through three shots and the finisher, the dodge from a spirit, and the spirits' ghosts.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { URL } from 'node:url';
+import * as THREE from 'three';
+import { BOW_CINEMATIC, resolveBowCinematicConfig } from '../src/components/game3d/combat/BowCinematicRules.mjs';
+import {
+  groundDirection, turnDirection, manifestationSpot, manifestationBearing, finisherSpots, validateSpiritSpot,
+} from '../src/components/game3d/combat/bowManifestation.mjs';
+import { createBowCinematic } from '../src/components/game3d/player/bowCinematicCamera.mjs';
+import { createBowManifestationRuntime } from '../src/components/game3d/player/bowManifestationRuntime.mjs';
+import { createBowSpiritVfx } from '../src/components/game3d/vfx/Game3DBowSpiritVfx.mjs';
+import { BLINK_DODGE } from '../src/components/game3d/player/game3dBlinkDodge.mjs';
+
+const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const at = (x = 0, y = 0, z = 0) => ({ x, y, z });
+const near = (a, b, eps = 1e-9, m = '') => assert.ok(Math.abs(a - b) <= eps, `${m} ${a} vs ${b}`);
+const nearPoint = (p, q, eps = 1e-9, m = '') => { near(p.x, q.x, eps, m + ' x'); near(p.z, q.z, eps, m + ' z'); };
+
+test("the owner's values: 3 shots, 3.5 m (the blink's distance), left, right, forward; the open choices are defaults", () => {
+  assert.equal(BOW_CINEMATIC.sequence.standardLength, 3);
+  assert.equal(BOW_CINEMATIC.sequence.displacementMeters, BLINK_DODGE.distance);
+  assert.deepEqual([...BOW_CINEMATIC.manifestation.bearingsDeg], [90, -90, 0], 'straight back stands on the camera');
+  assert.equal(BOW_CINEMATIC.manifestation.around, 'hero');
+  assert.equal(BOW_CINEMATIC.manifestation.noTarget, 'aim');
+  assert.equal(BOW_CINEMATIC.manifestation.finisher, 'volley');
+  const tuned = resolveBowCinematicConfig({ manifestation: { around: 'target', bearingsDeg: [45, '-45'], applyRapidFire: false } });
+  assert.equal(tuned.manifestation.around, 'target');
+  assert.deepEqual([...tuned.manifestation.bearingsDeg], [45, -45]);
+  assert.equal(tuned.manifestation.applyRapidFire, false);
+  const refused = resolveBowCinematicConfig({ manifestation: { around: 'moon', bearingsDeg: ['x'], enabled: 'yes' } });
+  assert.equal(refused.manifestation.around, 'hero');
+  assert.deepEqual([...refused.manifestation.bearingsDeg], [90, -90, 0]);
+  assert.equal(refused.manifestation.enabled, true);
+});
+
+test('the sides: left, right and ahead on the line toward the target, at 3.5 m around the hero', () => {
+  nearPoint(turnDirection({ x: 0, z: 1 }, 90), { x: 1, z: 0 }, 1e-12, 'left of +Z is +X');
+  nearPoint(turnDirection({ x: 0, z: 1 }, -90), { x: -1, z: 0 }, 1e-12);
+  nearPoint(turnDirection({ x: 0, z: 1 }, 180), { x: 0, z: -1 }, 1e-12);
+  const origin = at(2, 0.5, 2), target = at(2, 1, 12);
+  const spots = [0, 1, 2].map((index) => manifestationSpot({ origin, target, index }));
+  nearPoint(spots[0].desired, { x: 5.5, z: 2 }, 1e-9, 'left');
+  nearPoint(spots[1].desired, { x: -1.5, z: 2 }, 1e-9, 'right');
+  nearPoint(spots[2].desired, { x: 2, z: 5.5 }, 1e-9, 'forward');
+  const back = resolveBowCinematicConfig({ manifestation: { bearingsDeg: [180] } });
+  nearPoint(manifestationSpot({ origin, target, index: 0, config: back }).desired, { x: 2, z: -1.5 }, 1e-9, 'behind, one value away');
+  for (const s of spots) {
+    near(Math.hypot(s.desired.x - origin.x, s.desired.z - origin.z), 3.5, 1e-9, 'a new side each shot, always 3.5 m');
+    assert.equal(s.desired.y, origin.y, 'the sweep finds the ground');
+    assert.deepEqual(s.face, target, 'every spirit faces the target');
+  }
+  assert.equal(manifestationBearing(3), 90, 'a fourth shot (another sequence) starts over');
+  // no target: the reticle's aim point; nor that: the camera's forward
+  nearPoint(manifestationSpot({ origin: at(), aimPoint: at(-10, 0, 0), index: 0 }).desired, { x: 0, z: 3.5 });
+  nearPoint(manifestationSpot({ origin: at(), aimDirection: { x: 0, z: -2 }, index: 0 }).desired, { x: -3.5, z: 0 });
+});
+
+test("the other reading (around 'target'), and the finisher always around the hero", () => {
+  const cfg = resolveBowCinematicConfig({ manifestation: { around: 'target' } });
+  const origin = at(0, 0, 0), target = at(0, 0, 10);
+  const left = manifestationSpot({ origin, target, index: 0, config: cfg });
+  nearPoint(left.desired, { x: -3.5, z: 10 }, 1e-9, 'a ring around the target, 0 deg facing the hero');
+  near(Math.hypot(left.desired.x - target.x, left.desired.z - target.z), 3.5, 1e-9);
+  const ring = finisherSpots({ origin, target, config: cfg });
+  assert.equal(ring.length, 3);
+  for (const s of ring) near(Math.hypot(s.desired.x, s.desired.z), 3.5, 1e-9, '"Every spirit reappears around you"');
+});
+
+test("a spirit's spot is the hero's own collision walked toward it, and is kept out of enemies' bodies", () => {
+  const wallSweep = (from, dir, distance) => { const reach = Math.min(distance, 2); return { x: from.x + dir.x * reach, y: 0.3, z: from.z + dir.z * reach, travelled: reach, blocked: reach < distance ? 'wall' : null }; };
+  const spot = validateSpiritSpot({ origin: at(), desired: at(3.5, 0, 0), sweep: wallSweep });
+  assert.deepEqual(spot, { x: 2, y: 0.3, z: 0, travelled: 2, blocked: 'wall' }, 'never through the wall');
+  const pushed = validateSpiritSpot({ origin: at(), desired: at(3.5, 0, 0), sweep: wallSweep, clear: (p) => ({ ...p, z: p.z + 1 }) });
+  assert.equal(pushed.z, 1, 'moved clear of a body');
+  assert.deepEqual(validateSpiritSpot({ origin: at(1, 0, 1), desired: at(1, 0, 1) }), { x: 1, y: 0, z: 1, travelled: 0, blocked: null });
+  assert.equal(groundDirection(at(), at()), null);
+});
+
+// ------------------------------------------------------------------------------------------------- the runtime
+function rig({ stepTo = (from, to) => ({ x: to.x, z: to.z, y: 0 }), enabled = true } = {}) {
+  const model = new THREE.Object3D();
+  const cinematic = createBowCinematic();
+  const calls = { show: [], dissolve: [], hideAll: 0, capture: 0, afterimage: [], trail: [], flick: [], volley: [], interrupts: 0 };
+  const spirits = {
+    show: (slot, o) => calls.show.push({ slot, ...o }), dissolve: (slot, s) => calls.dissolve.push({ slot, s }),
+    dissolveAll: (s) => calls.dissolve.push({ slot: 'all', s }), hideAll: () => { calls.hideAll += 1; },
+    capturePose: () => { calls.capture += 1; }, update: () => {}, describe: () => ({}),
+  };
+  const blinkVfx = { afterimage: (o) => calls.afterimage.push(o), trail: (o) => calls.trail.push(o) };
+  const ink = { flickAt: (o) => calls.flick.push(o) };
+  const controller = { interruptWeaponCombo: () => { calls.interrupts += 1; } };
+  const runtime = createBowManifestationRuntime({ getModel: () => model, cinematic, spirits, blinkVfx, ink, stepTo,
+    getController: () => controller, isEnabled: () => enabled });
+  runtime.setVolley((from) => calls.volley.push({ ...from }));
+  const tick = (nowMs) => { cinematic.update(nowMs, { dodgeSerial: 0, physical: model.position }); runtime.update(nowMs, 0.016); };
+  return { model, cinematic, runtime, calls, tick };
+}
+
+test('three shots: the body vanishes, a spirit on a new side each shot looses its arrow, then all three fire at once', () => {
+  const { model, cinematic, runtime, calls, tick } = rig();
+  const target = at(0, 1, 10);
+  tick(0);
+  const first = runtime.planShot({ nowMs: 0, target });
+  assert.equal(first.index, 0);
+  nearPoint(first.spot, { x: 3.5, z: 0 }, 1e-9, 'left');
+  assert.equal(runtime.hidesModel(), true, 'the body vanished');
+  assert.equal(model.visible, false);
+  assert.deepEqual(calls.afterimage[0].at, at(), 'its ink left where it stood');
+  assert.equal(calls.trail.length, 1, 'the directional displacement');
+  assert.equal(calls.show[0].slot, 0);
+  assert.equal(calls.show[0].pose, 'live');
+  near(calls.show[0].seconds, 0.15, 1e-12, 'over the displacement time');
+  nearPoint(cinematic.frame().manifestation, { x: 3.5, z: 0 }, 1e-9, 'the camera leans toward it');
+  runtime.arrowLoosed({ from: first.spot, toward: target });
+  assert.equal(calls.flick.length, 1, "the Jade flick at the spirit's bow");
+  assert.equal(calls.flick[0].weapon, 'bow');
+  cinematic.release(190, model.position);
+  tick(300);
+  const second = runtime.planShot({ nowMs: 500, target });
+  nearPoint(second.spot, { x: -3.5, z: 0 }, 1e-9, 'right');
+  assert.deepEqual(calls.dissolve.at(-1), { slot: 0, s: 0.08 }, 'the last spirit lets go');
+  cinematic.release(690, model.position);
+  const third = runtime.planShot({ nowMs: 1000, target });
+  nearPoint(third.spot, { x: 0, z: 3.5 }, 1e-9, 'forward');
+  assert.equal(runtime.planShot({ nowMs: 1001, target }) !== null, true);
+  // (a fourth press before the third arrow leaves is a fourth step of a still-open sequence; the press gate is the world's)
+  const fresh = rig();
+  fresh.tick(0);
+  for (const [t, r] of [[0, 190], [500, 690], [1000, 1190]]) { fresh.runtime.planShot({ nowMs: t, target }); fresh.cinematic.release(r, fresh.model.position); }
+  assert.equal(fresh.runtime.planShot({ nowMs: 1200, target }), null, "during the finisher's return: a plain arrow");
+  fresh.tick(1300);
+  assert.equal(fresh.model.visible, false, 'still returning');
+  fresh.tick(1316); // the return (125 ms) is over: the finisher
+  assert.equal(fresh.model.visible, true, 'back at the original combo position');
+  const finisherShows = fresh.calls.show.slice(-3);
+  assert.deepEqual(finisherShows.map((s) => s.slot), [0, 1, 2]);
+  assert.ok(finisherShows.every((s) => s.pose === 'captured'), 'in the last arrow\'s release pose');
+  assert.equal(fresh.calls.volley.length, 0, 'not before they have appeared');
+  fresh.tick(1316 + 150);
+  assert.equal(fresh.calls.volley.length, 3, '"All spirits fire at once"');
+  for (const v of fresh.calls.volley) near(Math.hypot(v.x, v.z), 3.5, 1e-9, 'each from its spot around the hero');
+  assert.deepEqual(fresh.calls.dissolve.at(-1), { slot: 'all', s: 0.08 });
+  fresh.tick(2000);
+  assert.equal(fresh.runtime.describe().finisher, null);
+});
+
+test('stopping: no attack for 700 ms dissolves the spirit and returns the hero to the original combo position', () => {
+  const { model, cinematic, runtime, calls, tick } = rig();
+  tick(0);
+  const shot = runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
+  cinematic.release(190, model.position);
+  tick(800);
+  assert.equal(model.visible, false, 'still inside the window');
+  tick(891); // 190 + 700
+  assert.deepEqual(calls.dissolve.at(-1), { slot: 0, s: 0.08 });
+  assert.deepEqual(calls.trail.at(-1).from, shot.spot, 'the return displacement, from the spirit');
+  assert.deepEqual(calls.trail.at(-1).to, at(), 'to the original combo position');
+  tick(1000);
+  assert.equal(model.visible, false, 'returning (125 ms)');
+  tick(1017);
+  assert.equal(model.visible, true);
+  assert.equal(runtime.hidesModel(), false);
+  assert.deepEqual(model.position, new THREE.Vector3(0, 0, 0), 'the body never moved');
+});
+
+test("a dodge from a spirit: the hero materializes at its validated spot, the shot is cut, the dodge starts there", () => {
+  const wall = (from, to) => (to.x > 2 ? null : { x: to.x, z: to.z, y: 0 }); // a wall at x = 2
+  const { model, cinematic, runtime, calls, tick } = rig({ stepTo: wall });
+  tick(0);
+  const shot = runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
+  assert.ok(shot.spot.x <= 2 + 1e-9 && shot.spot.x > 1.5, `the spirit stops at the wall (${shot.spot.x})`);
+  assert.equal(runtime.ownsInk({ type: 'hit', kind: 'bowQuick' }), true, 'its ink is the spirit\'s, not the unseen body\'s');
+  assert.equal(runtime.cancelForDodge(), true);
+  near(model.position.x, shot.spot.x, 1e-9, 'materialized at the spirit');
+  assert.equal(model.visible, true);
+  assert.equal(calls.interrupts, 1, 'the shot under way is cut, so the dodge is granted at once');
+  assert.ok(calls.hideAll > 0, 'the spirit becomes the hero');
+  assert.equal(runtime.cancelForDodge(), false, 'nothing to cancel any more');
+  assert.equal(runtime.ownsInk({ type: 'hit', kind: 'bowQuick' }), false);
+  // the dodge's counter commits the sequence on the next update: full camera tracking at the new spot
+  cinematic.update(16, { dodgeSerial: 0, physical: model.position });
+  cinematic.update(32, { dodgeSerial: 1, physical: model.position });
+  assert.equal(cinematic.frame().phase, 'idle');
+});
+
+test('no spirit when it does not apply: duels, riding, another weapon, switched off', () => {
+  assert.equal(rig({ enabled: false }).runtime.planShot({ nowMs: 0, target: at(0, 0, 5) }), null);
+  const off = rig();
+  off.cinematic.setTuning({ manifestation: { enabled: false } });
+  assert.equal(off.runtime.planShot({ nowMs: 0, target: at(0, 0, 5) }), null);
+  assert.equal(off.model.visible, true);
+});
+
+// ------------------------------------------------------------------------------------------------- the ghosts
+function skinnedHero(bindMode = THREE.AttachedBindMode) {
+  const geometry = new THREE.BoxGeometry(0.4, 1.7, 0.3, 1, 2, 1);
+  const count = geometry.attributes.position.count;
+  const index = new Uint16Array(count * 4), weight = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) { index[i * 4] = geometry.attributes.position.getY(i) > 0 ? 1 : 0; weight[i * 4] = 1; }
+  geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+  geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+  const hips = new THREE.Bone(); const chest = new THREE.Bone(); chest.position.y = 0.8; hips.add(chest);
+  const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshStandardMaterial());
+  mesh.bindMode = bindMode;
+  const body = new THREE.Group();
+  body.add(hips); body.add(mesh);
+  body.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton([hips, chest]));
+  return { body, mesh, chest };
+}
+
+// a vertex where the renderer draws it, from the matrices it uploads (the skinning shader):
+// world = matrixWorld · bindMatrixInverse · Σ weight · boneMatrix · bindMatrix · position
+const drawnVertex = (mesh, i) => {
+  mesh.updateMatrixWorld(true);
+  const g = mesh.geometry;
+  const p = new THREE.Vector3().fromBufferAttribute(g.attributes.position, i).applyMatrix4(mesh.bindMatrix);
+  const out = new THREE.Vector3(), bone = new THREE.Matrix4(), v = new THREE.Vector3();
+  for (let k = 0; k < 4; k++) {
+    const w = g.attributes.skinWeight.getComponent(i, k);
+    if (!w) continue;
+    bone.fromArray(mesh.skeleton.boneMatrices, g.attributes.skinIndex.getComponent(i, k) * 16);
+    out.addScaledVector(v.copy(p).applyMatrix4(bone), w);
+  }
+  return out.applyMatrix4(mesh.bindMatrixInverse).applyMatrix4(mesh.matrixWorld);
+};
+
+test('a spirit is drawn exactly where the hero would be, moved once, for attached and detached skins alike', async () => {
+  for (const mode of [THREE.AttachedBindMode, THREE.DetachedBindMode]) {
+    const { body, mesh, chest } = skinnedHero(mode);
+    const scene = new THREE.Scene();
+    scene.add(body);
+    // the hero walked off after binding, turned 0.5 rad, and leans
+    body.position.set(2, 0, 1); body.rotation.y = 0.5; chest.position.set(0, 0.8, 0.2);
+    body.updateMatrixWorld(true);
+    mesh.skeleton.update();
+    const vfx = createBowSpiritVfx({ scene, loadAssets: async () => ({ inkTexture: new THREE.Texture(), trailGeometry: null }), random: () => 0.5 });
+    vfx.bind(body);
+    assert.equal(await vfx.ready, true);
+    vfx.show(0, { at: at(5, 0, 0), face: at(5, 0, 10), seconds: 0 }); // facing +Z: yaw 0
+    vfx.update(0.016);
+    const ghost = scene.getObjectByName('AXE_BowSpiritVfx').children[0];
+    assert.equal(ghost.bindMode, mode);
+    // the spirit's move: the hero's feet to (5, 0, 0), turned from the hero's yaw (0.5) to the spirit's (0)
+    const move = new THREE.Matrix4().makeTranslation(5, 0, 0).multiply(new THREE.Matrix4().makeRotationY(-0.5))
+      .multiply(new THREE.Matrix4().makeTranslation(-2, 0, -1));
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+      const want = drawnVertex(mesh, i).applyMatrix4(move), got = drawnVertex(ghost, i);
+      near(got.x, want.x, 1e-5, `${mode} vertex ${i} x`); near(got.y, want.y, 1e-5, `${mode} vertex ${i} y`);
+      near(got.z, want.z, 1e-5, `${mode} vertex ${i} z`);
+    }
+    vfx.dispose();
+  }
+});
+
+test("the spirits are the hero's own meshes posed at their spots, facing the target, and let go when dissolved", async () => {
+  const { body, mesh, chest } = skinnedHero();
+  const scene = new THREE.Scene();
+  scene.add(body);
+  const vfx = createBowSpiritVfx({ scene, loadAssets: async () => ({ inkTexture: new THREE.Texture(), trailGeometry: null }), random: () => 0.5 });
+  vfx.bind(body);
+  assert.equal(await vfx.ready, true);
+  const info = vfx.describe();
+  assert.equal(info.slots, 3);
+  assert.equal(info.ghosts, 3, 'one ghost per slot for the one mesh, sharing its geometry');
+  const ghosts = scene.getObjectByName('AXE_BowSpiritVfx').children;
+  assert.ok(ghosts.every((g) => g.geometry === mesh.geometry && g.isSkinnedMesh));
+  assert.ok(ghosts.every((g) => g.raycast !== THREE.Mesh.prototype.raycast), 'never a target or a collider');
+  // spirit 0 at (5, 0, 0) facing +Z like the hero: the hero's pose moved 5 m along +X
+  assert.equal(vfx.show(0, { at: at(5, 0, 0), face: at(5, 0, 10), seconds: 0.15 }), true);
+  vfx.update(0.016);
+  const own = ghosts[0].skeleton;
+  const chestWorld = new THREE.Matrix4().fromArray(own.boneMatrices, 16).multiply(mesh.skeleton.boneInverses[1].clone().invert());
+  const p = new THREE.Vector3().setFromMatrixPosition(chestWorld);
+  near(p.x, 5, 1e-6, 'chest x'); near(p.y, 0.8, 1e-6, 'chest y'); near(p.z, 0, 1e-6, 'chest z');
+  // spirit 1 at (0, 0, -3) facing (0, 0, -10): turned half round about its feet
+  vfx.show(1, { at: at(0, 0, -3), face: at(0, 0, -10), seconds: 0 });
+  chest.position.set(0, 0.8, 0.2); // the hero leans forward: a live spirit follows
+  vfx.update(0.016);
+  const turned = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(ghosts[1].skeleton.boneMatrices, 16)
+    .multiply(mesh.skeleton.boneInverses[1].clone().invert()));
+  near(turned.z, -3.2, 1e-6, 'the lean, mirrored toward the target'); near(turned.x, 0, 1e-6);
+  assert.equal(vfx.describe().shown, 2);
+  vfx.capturePose();
+  vfx.dissolve(0, 0.08);
+  vfx.update(0.1);
+  assert.equal(vfx.describe().shown, 1, 'spirit 0 let go');
+  vfx.hideAll();
+  assert.equal(vfx.describe().shown, 0);
+  vfx.release(body);
+  assert.equal(vfx.describe().ghosts, 0);
+  vfx.dispose();
+});
+
+test('the world: the spirit is planned before the cooldown, the arrow leaves from it and re-aims, the finisher uses the strike', () => {
+  const world = read('src/components/game3d/GameWorld3D.jsx');
+  assert.match(world, /const bowSpiritShot = activeWeaponPath === 'ranged' && !isSkillStrike\s*\? bowSpirit\.planShot\(\{/);
+  assert.match(world, /if \(bowSpiritShot\) playerAttackCooldown\.current = Math\.max\(playerAttackCooldown\.current, bowSpirit\.rapidFireCooldownSeconds\(\)\);/);
+  assert.match(world, /const landStrike = \(charge = 1, \{ origin = null, finisher = false \} = \{\}\) => \{/);
+  assert.match(world, /const arrowFrom = origin \|\| bowSpiritShot\?\.spot \|\| model\.position;/);
+  assert.match(world, /if\(!isSkillStrike && \(finisher \|\| bowSpiritShot \|\| bowShotWaits\)\) bowAimTarget = aimBowFrom\(arrowFrom, finisher\);/);
+  assert.match(world, /bowVisuals\.fire\(\{origin:arrowFrom,target:arrowTo\}\);/);
+  assert.match(world, /chargeMultiplier:!isSkillStrike&&!finisher\?bowShot\?\.multiplier\|\|1:1/);
+  assert.match(world, /if \(bowSpiritShot\) bowSpirit\.setVolley\(\(from\) => landStrike\(1, \{ origin: from, finisher: true \}\)\);/);
+  assert.match(world, /playerAnim\.setDodgeCancel\?\.\(\(\) => phantomBlade\.cancelForDodge\(\) \|\| bowSpirit\.cancelForDodge\(\)\);/);
+  assert.match(world, /!phantomBlade\.hidesModel\(\) && !bowSpirit\.hidesModel\(\)\) model\.visible = true;/);
+  assert.match(world, /const inked = bowSpirit\.ownsInk\(cue\) \|\| sumiInk\.onCue\(/);
+  assert.match(world, /bowSpiritVfx\.bind\(fbx\);/);
+  assert.match(world, /bowSpirit\.cancel\(\); bowSpiritVfx\.release\(old\);/);
+  assert.match(world, /bowSpirit\.dispose\(\); bowSpiritVfx\.dispose\(\);/);
+  assert.match(world, /stepTo: blinkStepTo,/);
+  const blink = read('src/components/game3d/vfx/Game3DBlinkDodgeVfx.mjs');
+  assert.match(blink, /export const createBlinkAfterimageMaterial = \(ink, palette = BLINK_DODGE_VFX\.palette\) => afterimageMaterial\(ink, palette\);/);
+});

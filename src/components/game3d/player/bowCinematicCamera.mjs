@@ -126,7 +126,9 @@ export function createBowCinematicCamera(getConfig = () => BOW_CINEMATIC) {
 
 /**
  * What GameWorld3D holds: one sequence and its camera.
+ *   shot(nowMs, position)            a basic bow shot begins, before its arrow (the spirit manifestation)
  *   release(nowMs, position)         a basic bow arrow was loosed (not a skill's)
+ *   frame()                          the sequence's frame (phase, index, origin, released, ...)
  *   update(nowMs, input)             once a frame, before the camera: the sequence's update() input
  *   sample()                         the camera's, for PlayerCameraSystem
  *   dodgeOrigin()                    where a dodge from the active manifestation starts (null: from the player)
@@ -153,7 +155,9 @@ export function createBowCinematic({ overrides = null, enabled = true } = {}) {
     return events;
   };
   return {
+    shot: (nowMs, position) => note(nowMs, sequence.shot(nowMs, { position })),
     release: (nowMs, position) => note(nowMs, sequence.release(nowMs, { position })),
+    frame: () => sequence.frame(),
     update(nowMs, input = {}) {
       const events = note(nowMs, sequence.update(nowMs, input));
       camera.update(nowMs, sequence.frame());

@@ -123,6 +123,10 @@ Written in the owner directive's format (as in `docs/project-record/MISSING_INFO
 
 ### MI-FS-BOW-01 The earlier spiritual manifestation archery specification
 
+**Update, 2026-11-29: built.** The owner defined the manifestation in their own words and answered four questions
+(where, how many, how far, the finisher). It is built in `docs/game3d/BOW_SPIRIT_20261128.md`. Only `aerial` stays
+open here; the spirits' places and the finisher's damage are MI-FS-BOW-04 and MI-FS-BOW-05 there.
+
 **Update, 2026-11-28.** Asked which bow combinations they meant, the owner answered "Manifestation sequence".
 - The bow's combinations are therefore this sequence, and the older `bowCombo1–3` stays retired.
 - The spec is still missing, and the hub has asked for it again.
