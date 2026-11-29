@@ -56,11 +56,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "imperial-border-S26-S40",
       "taskId": "S27",
-      "stage": "isolated narrative-only production draft",
-      "state": "CLAIMED",
+      "stage": "S27 standalone production draft delivered; owner review pending, S28 reserved",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-s27-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/498",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/543",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/OPTIONAL_S27_PRODUCTION_SCRIPT.md"
       ],
@@ -68,14 +68,14 @@
       "dependencies": [
         "D21_S27, R66/R79/R101/R125/R109 read-only; actual phase, reward and runtime pending; R66 early receipt policy not approved"
       ],
-      "lastCheckedUtc": "2026-11-29T03:08:21.619Z",
+      "lastCheckedUtc": "2026-11-29T03:11:49.323Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "S28",
@@ -86,14 +86,16 @@
         "D22_S28 primary source read-only; actual actor and report authority pending"
       ],
       "blockers": [
-        "Production integration, phase/actor, reward and R66 policy decisions pending; draft only"
+        "Owner review, later quest authority, survey/actor/phase/reward approval and R66 S29 early evidence decision outstanding; no integration authorization"
       ],
       "evidence": [
         "S26 draft handback PR #522 comment 7249860925; review contact retained in history",
         "Latest main unchanged; nine new PR file lists checked, fourteen previously checked remain same listed heads; no S27/S28 path overlap; both absent main; branch searches empty",
-        "Verified automation S26–S40 exclusion remains; current/reserved board scopes checked; discovery and NPC interfaces read-only"
+        "Verified automation S26–S40 exclusion remains; current/reserved board scopes checked; discovery and NPC interfaces read-only",
+        "Draft PR #543 exact single file; head fc66a5b6b891051a94ddcb5888934caaf0f15a16, blob c4da842c789d5b065f7965b63f701cb38dae9f20; exact remote readback, 2972 whitespace-separated words, 16/16 markers and 7/7 source links",
+        "64 illustrative combinations, 320 assertions, zero failures; not actual runtime or authorization tests; native/lint/build/device NOT RUN"
       ],
-      "note": "Owner instructed continuation; drafting task hand-back not approval. One active task S27, S28 reserved only. Shared sources/index, runtime and terrain untouched."
+      "note": "Draft only. S26 handed back for owner review in history; S27 review contact this session. S28 reserved only, do not promote until drafting handback. Shared index deferred; no runtime approval."
     },
     {
       "agentSessionId": "chatgpt-optional-s01-s15-20261129-0231Z",
