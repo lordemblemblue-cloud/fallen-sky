@@ -380,6 +380,48 @@
         "First CAS conflict; re-fetched latest board and preserved concurrent history"
       ],
       "note": "History only; no claim, no reservation. Proposed isolated paths in #502; no source edits."
+    },
+    {
+      "agentSessionId": "chatgpt-civic-npc-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "civic-wilderness-refuge-NPC011-020",
+      "taskId": "FS_NPC_011",
+      "state": "BLOCKED",
+      "stage": "read-only source and ownership intake; no exclusive claim or reservation",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/503",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "MI-FS-S5 actor/model mapping",
+        "R83 actor lifetime and ending gates",
+        "S06/S29/S37 and M14–M16 narrative handoff"
+      ],
+      "lastCheckedUtc": "2026-11-29T02:35:02Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "FS_NPC_012",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board unreconciled; legacy hourly story automation lookup returned 404, exact current/next scope unknown",
+        "Sable legacy actor/model identity mapping and fusion survival unresolved; map/asset/voice/quest ownership not cleared"
+      ],
+      "evidence": [
+        "Issue #503",
+        "NPC_PHASE42 registry, R61/R62/R67/R68/R83/R129, S06/S29/S37 and S17/S18 source intake",
+        "14 open PR search results and NPC branch search; not exhaustive ownership evidence",
+        "0/10 accepted, tests not run"
+      ],
+      "note": "Blocked history only. Preserve all claims and other history. No NPC edits, branch, reservation or activation. Luma ORIGINAL only, no inferred reincarnation. Next intended Elias after explicit clearance and Sable completion."
     }
   ],
   "requiredChecks": [
