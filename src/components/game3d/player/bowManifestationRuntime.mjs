@@ -172,8 +172,8 @@ export function createBowManifestationRuntime({
       const spot = validated(from, plan.desired);
       return { ...spot, y: aloft ? from.y : spot.y, face: plan.face };
     });
-    endAvatar(ms('spiritualDisappearanceMs') / 1000);
-    setHidden(false); // the 2026-11-28 mode: back at the origin, the hero commands the volley
+    // Keep the replacement through the final volley; only the legacy mode rematerializes here.
+    if (!avatar) setHidden(false);
     showAt = null;
     spots.forEach((s, i) => spirits?.show?.(i, { at: s, face: s.face, travel: groundDirection(from, s),
       seconds: ms('directionalDisplacementMs') / 1000, pose: 'captured' }));
@@ -327,7 +327,10 @@ export function createBowManifestationRuntime({
       spirits?.dissolveAll?.(ms('spiritualDisappearanceMs') / 1000);
       finisher.endAt = nowMs + ms('spiritualDisappearanceMs');
     }
-    if (finisher && finisher.fired && nowMs >= finisher.endAt) finisher = null;
+    if (finisher && finisher.fired && nowMs >= finisher.endAt) {
+      finisher = null;
+      endAvatar();
+    }
     applySpin(nowMs); // after the world's facing step (see spin)
     if (avatar) {
       const step = avatar.stationary ? avatar.flight.update(dt) : getModel?.()?.position;
