@@ -3275,6 +3275,43 @@
         "Issue #497 pass 3 candidate scene spine and source evidence; no runtime tests"
       ],
       "note": "History only; no claim/reservation or chapter edits."
+    },
+    {
+      "agentSessionId": "chatgpt-d01-d20-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "hidden-perspective-D01-D20",
+      "taskId": "D01",
+      "state": "BLOCKED",
+      "stage": "read-only synthetic reveal and occupancy QA; no claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/501#issuecomment-7249793611",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:01:53.221Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "D02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled ledger and inaccessible story automation (404)",
+        "Terrain/S43/traversal ownership and actual flight sweep/occupancy evidence pending",
+        "Actual original-world phase, authority and integration approval pending"
+      ],
+      "evidence": [
+        "15/15 synthetic reveal/lease assertions passed in ephemeral JS; not game physics",
+        "S43 R38 and R69/R123 verified source; no fabricated walking route, route evidence independent",
+        "Approach and shelf support lease needed beyond existing model interior occupancy"
+      ],
+      "note": "History-only update, no active claim, reservation, production source or terrain edits. D02 remains intended only."
     }
   ],
   "requiredChecks": [
