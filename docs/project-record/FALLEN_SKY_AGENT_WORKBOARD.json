@@ -415,46 +415,45 @@
       "agentSessionId": "chatgpt-d01-d20-20261129-0232Z",
       "agentLabel": "ChatGPT",
       "promptId": "hidden-perspective-D01-D20",
-      "taskId": "D01",
-      "stage": "standalone D01 narrative draft published for owner/terrain review; no implementation approval",
-      "state": "REVIEW",
+      "taskId": "D02",
+      "stage": "isolated documentation-only production pass",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-d01-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/528",
+      "branch": "docs/fallen-sky-d02-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/501",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/DISCOVERY_D01_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D02_PRODUCTION_SCRIPT.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "R61/R66/R111/R123/R77/FOCUS/R69/R139 and S43 read only; terrain, reward, runtime and chronology decisions require separate approval"
+        "Read-only R47/FOCUS2/R123/R77/R66/R108; real chronology, terrain, utility and reward authority unapproved"
       ],
-      "lastCheckedUtc": "2026-11-29T03:07:54.970Z",
+      "lastCheckedUtc": "2026-11-29T03:11:00.329Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "D02",
+      "nextTaskId": "D03",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/DISCOVERY_D02_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D03_PRODUCTION_SCRIPT.md"
       ],
       "nextDependencies": [
-        "R47/FOCUS2/R123/R77 read only; actual original phase and utility remain unapproved"
+        "Read-only D03/FOCUS2/R123; S01–S03 and MAP06 distinct ownership, no shared files"
       ],
       "blockers": [
-        "No authorization to implement or mount terrain, runtime, rewards or canon; draft only"
+        "No authorization for runtime, terrain, passive tuning, reward grant or canon changes"
       ],
       "evidence": [
-        "Owner D01-D20 assignment and continuation; verified dedicated automation exclusion with schedule/prior instructions preserved; last run completed",
-        "15 open PR file lists checked; both proposed paths absent at pinned main; D01/D02 branch search empty; active/reserved paths checked",
-        "Prior 50 isolated/synthetic assertions; MAP06 issue #501 comment confirms D03 terrain ownership disjoint",
-        "Draft PR #528; head 17d32abcba66da291414ece490c0f1d01e82fd7a; file blob 7a4db91d6c5a172a27eaee873c364f1a2ecf2a84 fetched and verified; 37 lines. R139/R84/R66 source review incorporated. No new tests executed this pass."
+        "D01 handoff #528 comment 7249887917; draft remains open",
+        "35 open PR filenames checked; D02/D03 paths absent pinned main; no matching branches; active/reserved scopes disjoint",
+        "Automation D01–D20 boundary verified, last run completed"
       ],
-      "note": "Retain D01 review ownership and D02 reservation; no promotion until review handoff/approval. No shared index, primary source, assets, code, merge or deploy. Global board not certified reconciled."
+      "note": "Scoped draft only; global workboard status unchanged. D01 review tracked in history and PR."
     },
     {
       "agentSessionId": "chatgpt-civic-npc-20261129-0234Z",
@@ -6757,6 +6756,50 @@
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/540",
       "lastCheckedUtc": "2026-11-29T03:10:54.714Z",
       "note": "One isolated candidate document committed; no canonical edits, merge or deployment. S16 review ownership retained, S17 reserved only. Owner acceptance, actor/phase, receipt mapping and implementation gates pending."
+    },
+    {
+      "agentSessionId": "chatgpt-d01-d20-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "hidden-perspective-D01-D20",
+      "taskId": "D01",
+      "stage": "D01 documentation draft submitted; separate owner/terrain review outstanding",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-d01-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/528",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D01_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R61/R66/R111/R123/R77/FOCUS/R69/R139 and S43 read only; terrain, reward, runtime and chronology decisions require separate approval"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:11:00.329Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "R47/FOCUS2/R123/R77 read only; actual original phase and utility remain unapproved"
+      ],
+      "blockers": [
+        "No authorization to implement or mount terrain, runtime, rewards or canon; draft only"
+      ],
+      "evidence": [
+        "Owner D01-D20 assignment and continuation; verified dedicated automation exclusion with schedule/prior instructions preserved; last run completed",
+        "15 open PR file lists checked; both proposed paths absent at pinned main; D01/D02 branch search empty; active/reserved paths checked",
+        "Prior 50 isolated/synthetic assertions; MAP06 issue #501 comment confirms D03 terrain ownership disjoint",
+        "Draft PR #528; head 17d32abcba66da291414ece490c0f1d01e82fd7a; file blob 7a4db91d6c5a172a27eaee873c364f1a2ecf2a84 fetched and verified; 37 lines. R139/R84/R66 source review incorporated. No new tests executed this pass."
+      ],
+      "note": "D01 draft work handed off via #528 comment 7249887917; review follow-up remains with this session on that PR, no source edits during D02 active slot. Not owner acceptance or production completion.",
+      "nextIntendedTaskId": "D02"
     }
   ],
   "requiredChecks": [
