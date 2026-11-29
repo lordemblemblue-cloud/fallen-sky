@@ -211,7 +211,10 @@ export default function WorldChatPanel({ userId, suppressed = false, showDock = 
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onInputKey}
             onKeyUp={(e) => e.stopPropagation()}
-            onBlur={() => { if (!draft.trim()) setTyping(false); }}
+            // Typing lasts only while this field has the keyboard (owner 2026-11-29: the controls lock-up). What was
+            // typed is kept for the next Enter. Left in typing mode with text in it, the chat took the keyboard back by
+            // itself whenever a menu closed (the effect above), and Enter no longer opened it.
+            onBlur={() => setTyping(false)}
             placeholder={`Message ${style.label.toLowerCase()} chat`}
             className="w-full rounded bg-black/30 px-2 py-1 text-[11px] text-white placeholder:text-white/30 focus:outline-none"
           />

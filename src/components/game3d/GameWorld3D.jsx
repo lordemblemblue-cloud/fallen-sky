@@ -227,6 +227,7 @@ import { PlayerCameraSystem } from './player/PlayerCameraSystem'; import { OTS_A
 import { holdsFacing, travelAngle, createStrafeDirection, faceYaw, cameraForwardYaw } from './player/strafeLocomotion.mjs';
 import { createHover, jumpMoveBlocked } from './player/jumpHover.mjs';
 import { airBlinkFlight, planAirBlink } from './player/airBlinkDodge.mjs';
+import { TEXT_FIELD_SELECTOR, createGameKeyboardFocus } from './player/gameKeyboardFocus.mjs';
 import { createGame3DWorldEntryCamera } from './player/Game3DWorldEntryCamera.mjs';
 import { createEntryBackdropHold } from './player/game3dEntryBackdropHold.mjs';
 import { nextWorldBuild } from './player/game3dWorldBuildKey.mjs';
@@ -2893,10 +2894,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     };
 
     const altCursorHeld = { current: false };
+    // Who has the keyboard (player/gameKeyboardFocus.mjs, owner 2026-11-29: the controls lock-up). Enter gives it to
+    // the world chat; a press on the game view takes it back, a text field taking it lets go of the held keys (their
+    // key-ups go to the field), and a lone Alt does not hand it to the browser's own menu.
+    const keyboardFocus = createGameKeyboardFocus({ getActiveElement: () => document.activeElement, releaseHeldKeys: () => onInputBlur() });
     const onKeyDown = (e) => {
       // Alt temporarily frees the cursor from the 3D pointer lock so the
       // player can choose an actor without accidentally swinging a weapon.
       if (e.key === 'Alt') {
+        keyboardFocus.onKey(e);
         if (!entryModeRef.current) {
           altCursorHeld.current = true;
           drag.current.active = false;
@@ -2908,7 +2914,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (entryModeRef.current || entryCamera.isActive() || window.__axeHudEditMode) return; // no movement/combat while arranging UI
       if (window.__axeTileInspectionEditing) return;
       if (window.__axeUiModalOpen || window.__axeServiceModeOpen || window.__axeWorldMapOpen || window.__axePauseMenuOpen || window.__axeDialogueOpen) return;
-      if(e.isComposing || e.target?.matches?.('input, textarea, select, [contenteditable="true"]')) return;
+      if(e.isComposing || e.target?.matches?.(TEXT_FIELD_SELECTOR)) return;
       const k = game3dInputKey(e); if (k === 'v' && !e.repeat && otsAim.current.aiming) otsAim.current.toggleShoulder(); // shoulder swap
       if (e.code === 'F1') {
         e.preventDefault();
@@ -3180,8 +3186,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       drag.current.active = false;
       rightDragMoved.current = false;
     };
+    // A text field took the keyboard (the chat on Enter): the keys held for the game are let go, like a lost window.
+    const onFieldFocus = (e) => { keyboardFocus.onFocusIn(e.target); };
     const onKeyUp = (e) => {
-      if (e.key === 'Alt') { altCursorHeld.current = false; return; }
+      if (e.key === 'Alt') { keyboardFocus.onKey(e); altCursorHeld.current = false; return; }
       const k = game3dInputKey(e);
       keys.current[k] = false;
       dodgeTaps.keyUp(k);
@@ -3252,6 +3260,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const onMouseDown = (e) => {
       if (entryModeRef.current || entryCamera.isActive()) return;
       if (window.__axeUiModalOpen || window.__axeServiceModeOpen || window.__axeWorldMapOpen || window.__axePauseMenuOpen || window.__axeDialogueOpen) return;
+      // A press on the game view takes the keyboard back from a text field (the chat keeps what was typed). The
+      // preventDefault calls below also cancel the browser's own change of focus, so without this the keys stayed there.
+      keyboardFocus.onGamePress();
       // Left click = attack, middle click = Lock-On, right click = camera drag (+ block if no drag)
       if (e.button === 0) {
         if (altCursorHeld.current) {
@@ -3550,6 +3561,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onInputBlur);
+    window.addEventListener('focusin', onFieldFocus);
     renderer.domElement.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
     window.addEventListener('mousemove', onMouseMove);
@@ -6430,6 +6442,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       window.removeEventListener('axePauseMenuOpened', clearWorldMapMovement);
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur',onInputBlur);
+      window.removeEventListener('focusin',onFieldFocus);
       if (document.pointerLockElement === renderer.domElement)
         document.exitPointerLock?.();
       window.removeEventListener('mouseup', onMouseUp); window.removeEventListener('mousemove', onMouseMove); window.removeEventListener('resize', handleResize);
