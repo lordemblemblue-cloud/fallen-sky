@@ -1226,6 +1226,42 @@
         "No native Node/CI/lint/build/live/terrain/security tests; no gameplay changes"
       ],
       "note": "History only. D41 intended, D42 intended next; no claim or reservation. Re-fetch and verify ownership before any source edits."
+    },
+    {
+      "agentSessionId": "chatgpt-optional-terrain-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "optional-terrain-MAP21-MAP34",
+      "taskId": "MAP21",
+      "state": "BLOCKED",
+      "stage": "isolated local topology test evidence; ownership clearance pending",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/509#issuecomment-7249560919",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:39:00Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Claude terrain ownership and unregistered current/reserved scopes unresolved; board not reconciled",
+        "PR #44 overlaps Wolfveil cave geometry; discovery/quest seams and surveyed anchors not verified"
+      ],
+      "evidence": [
+        "14/14 local synthetic Python graph tests passed; not geometry, renderer or production quest tests",
+        "Codex Wolfveil branch 0 ahead / 3090 behind main, no diff; PR #44/#320/#3 paths inspected",
+        "Issue #509 continuation comment 7249560919; no new geometry or runtime integration"
+      ],
+      "note": "History only; no claim or next reservation; MAP22 still intended after MAP21 handoff. No main edits or merge/deploy."
     }
   ],
   "requiredChecks": [
