@@ -923,46 +923,45 @@
       "agentSessionId": "chatgpt-quest-runtime-SYS01-SYS12-20261129-0235Z",
       "agentLabel": "ChatGPT",
       "promptId": "quest-runtime-SYS01-SYS12",
-      "taskId": "SYS03",
-      "stage": "SYS03 isolated opening acceptance dossier draft PR; production implementation gated",
-      "state": "REVIEW",
+      "taskId": "SYS04",
+      "stage": "Isolated middle/late campaign acceptance review only",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-sys03-opening-acceptance",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/570",
+      "branch": "docs/fallen-sky-sys04-campaign-acceptance",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/512",
       "exclusivePaths": [
-        "docs/project-record/quest-runtime/SYS03_OPENING_QUEST_ACCEPTANCE.md"
+        "docs/project-record/quest-runtime/SYS04_MIDDLE_LATE_QUEST_ACCEPTANCE.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "Phase45–53 and R130–R137 read-only; M01/M02 narrative drafts and terrain interfaces read-only; R136 T00, genuine evidence, durable save, runtime ownership pending"
+        "Phase54–75 manifests and finale fixture read-only; CAN01 approval record; CAN02/03 and runtime authorization pending"
       ],
-      "lastCheckedUtc": "2026-11-29T03:21:53.388Z",
+      "lastCheckedUtc": "2026-11-29T03:24:05.573Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "SYS04",
+      "nextTaskId": "SYS05",
       "nextTaskPaths": [
-        "docs/project-record/quest-runtime/SYS04_MIDDLE_LATE_QUEST_ACCEPTANCE.md"
+        "docs/project-record/quest-runtime/SYS05_OPTIONAL_QUEST_ACCEPTANCE.md"
       ],
       "nextDependencies": [
-        "M07–M20 source graphs, Phase75 finale fixture and chapter drafts read-only; no activation"
+        "R61/R66/Phase70–72 optional contracts read-only; no activation or reward policy decisions"
       ],
       "blockers": [
-        "Production authorization, explicit shared runtime handoff, survey, actual evidence and save authority unresolved"
+        "Production authorization, shared runtime handoff, actual evidence and durable ending authority unresolved"
       ],
       "evidence": [
-        "SYS02 #556 handed to owner for review comment 7249977299; no production acceptance",
-        "Exact paths absent main; branch searches empty; new PR file scopes checked 544–564 and prior open PR scopes reviewed; no overlapping current/reserved claim",
-        "Prior #512 129/129 actual scenario bodies and 32/32 unified host events; nested snapshot boundary report 7249922370",
-        "Draft #570 exact single new document, commit 2a114560617fce8c7d2509bd648b7d36942cbea7, blob ff14890b751c2e704fd50355dc70fb608715e1dd; prior 129/129 and 32/32 fixture results consolidated; ten production gates NOT RUN, no new test execution"
+        "SYS03 #570 handoff comment 7250020885",
+        "Exact docs paths absent main; branch searches empty; prior PR scopes and new #565–578 paths checked; board no overlap",
+        "Prior Phase75 450/450 isolated scenario assertions; CAN01 reported approved in #512 comment 7250010346"
       ],
-      "note": "Only novel docs paths; no shared code, schemas or registry/index edits; global board remains unreconciled."
+      "note": "Novel documentation paths only; global board remains unreconciled; no shared code, schema, registry or canon change."
     },
     {
       "agentSessionId": "chatgpt-optional-terrain-20261129-0234Z",
@@ -10086,6 +10085,51 @@
       ],
       "note": "Handoff #571 comment 7250020981; review follow-up stays on PR, no source edits during D05 active slot. Not owner acceptance.",
       "nextIntendedTaskId": "D05"
+    },
+    {
+      "agentSessionId": "chatgpt-quest-runtime-SYS01-SYS12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "quest-runtime-SYS01-SYS12",
+      "taskId": "SYS03",
+      "stage": "Documentation delivered to repository owner for review; production blocked",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-sys03-opening-acceptance",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/570",
+      "exclusivePaths": [
+        "docs/project-record/quest-runtime/SYS03_OPENING_QUEST_ACCEPTANCE.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Phase45–53 and R130–R137 read-only; M01/M02 narrative drafts and terrain interfaces read-only; R136 T00, genuine evidence, durable save, runtime ownership pending"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:24:05.573Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS04",
+      "nextTaskPaths": [
+        "docs/project-record/quest-runtime/SYS04_MIDDLE_LATE_QUEST_ACCEPTANCE.md"
+      ],
+      "nextDependencies": [
+        "M07–M20 source graphs, Phase75 finale fixture and chapter drafts read-only; no activation"
+      ],
+      "blockers": [
+        "Production authorization, explicit shared runtime handoff, survey, actual evidence and save authority unresolved"
+      ],
+      "evidence": [
+        "SYS02 #556 handed to owner for review comment 7249977299; no production acceptance",
+        "Exact paths absent main; branch searches empty; new PR file scopes checked 544–564 and prior open PR scopes reviewed; no overlapping current/reserved claim",
+        "Prior #512 129/129 actual scenario bodies and 32/32 unified host events; nested snapshot boundary report 7249922370",
+        "Draft #570 exact single new document, commit 2a114560617fce8c7d2509bd648b7d36942cbea7, blob ff14890b751c2e704fd50355dc70fb608715e1dd; prior 129/129 and 32/32 fixture results consolidated; ten production gates NOT RUN, no new test execution"
+      ],
+      "note": "Draft #570 retained for owner review; edits require exact path reclaim. No production acceptance. Handoff 7250020885."
     }
   ],
   "requiredChecks": [
