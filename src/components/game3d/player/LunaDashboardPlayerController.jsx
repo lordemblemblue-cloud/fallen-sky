@@ -238,6 +238,7 @@ export function createLunaDashboardPlayerController({
   const GRAVITY=JUMP.gravity;
   const JUMP_SPEED=jumpTakeoffSpeed();
   let jumpTakeoffY=null; // the ground the jump left (the world's reach rule measures from it)
+  let jumpLandedAt=-Infinity; // when the jump last landed (the world's landing report then is about that landing)
   // The hover (player/jumpHover.mjs): GameWorld3D runs one for the jump and for a fall from a ledge (setHover); while it
   // holds, the weapon's own upper body plays over the hover's legs.
   let hover=null;
@@ -1302,6 +1303,7 @@ export function createLunaDashboardPlayerController({
         playState('fallLoop',{force:true,fade:.3});
       if(jumpVelocity<=0 && jumpOffset===0){
         jumpPhase='landing';
+        jumpLandedAt=now();
         wasHovering=false;
         jumpPhaseSeconds=ONE_SHOT_DURATION[STATES.JUMP_LAND];
         if(UPPER_BODY_STATES.has(currentState)){
@@ -1559,6 +1561,9 @@ export function createLunaDashboardPlayerController({
 
   const setAirborneState = ({ grounded = true, justLanded = false } = {}) => {
     if (isDead || isMounted || jumpPhase) return false;
+    // the world's report of the landing the jump has just made itself: the jump played its own landing, or under a draw,
+    // a shot or a swing let that play on; no second landing over it
+    if (justLanded && grounded && !externallyAirborne && now() - jumpLandedAt < 0.25) return false;
     const wasAirborne = externallyAirborne;
     externallyAirborne = !grounded;
     if (externallyAirborne) {

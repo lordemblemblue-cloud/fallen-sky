@@ -403,9 +403,13 @@ for (const [rigId, bodyName] of BODIES) {
     const pose = new THREE.Quaternion().fromArray(track.createInterpolant().evaluate(0.5 % clip.duration)).normalize();
     assert.ok(quatDeg(thigh.quaternion, pose) < 6, `the thigh is the airborne loop's (${quatDeg(thigh.quaternion, pose).toFixed(1)} deg)`);
     assert.equal(ctl.requestBlink(0.2), false, 'no blink in the jump\'s air');
-    let landed = false;
-    step(1.5, () => { if (holder.position.y === 0) landed = true; });
+    let landed = false, report = null;
+    // the world reports the landing as it sees it (GameWorld3D -> CoreAnimationController -> setAirborneState)
+    step(1.5, () => {
+      if (!landed && holder.position.y === 0) { landed = true; report = ctl.setAirborneState({ grounded: true, justLanded: true }); }
+    });
     assert.ok(landed, 'lands');
+    assert.equal(report, false, 'the world\'s landing report is the jump\'s own: no second landing over the draw');
     assert.match(ctl.getCurrent(), /^bow(Draw|Hold)$/, 'still drawn after landing');
     assert.equal(ctl.getDebugState().jumpPhase, null);
     assert.equal(ctl.getDebugState().isBusy, false, 'not busy: the next shot is not refused');
