@@ -3361,6 +3361,48 @@
         "44/44 hardened synthetic resolver tests passed; executable proposal recorded in #505 comment 7249795586, distinct arrival IDs, cooldown, safe host intents, actor/reality/clock guards; no native/live tests"
       ],
       "note": "Scope acknowledgments are not owner/hub clearance. Explicit path exclusion request in #505. No exclusive claim, reservation, branch, production edit, task promotion or approved NPC."
+    },
+    {
+      "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-environments-MAP18-MAP20",
+      "taskId": "MAP18",
+      "state": "BLOCKED",
+      "stage": "pass 6 streaming implementation audit and resource lifetime fixture; no terrain claim",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507#issuecomment-7249795467",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Claude terrain survey and disjoint ownership handoff",
+        "SYS13 #516 destination registry and collision readiness",
+        "WebGPU owner resource lifecycle and performance baseline",
+        "R111/R65 actor/access/save gates"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:02:02.753Z",
+      "checkMarkers": {
+        "latestMainRead": false,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP19",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Ledger unreconciled; legacy story scope still broad; no terrain clearance",
+        "Existing Wolfveil loader visual readiness does not stream collision; no surveyed/approved destination"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507#issuecomment-7249795467",
+        "WolfveilAreaLoader.mjs 79a5e82e static audit, collisionStreaming:false",
+        "Node v22.16.0 executed synthetic fixture: 17 pass, 0 fail, 134.099286ms; no live GPU/collision test"
+      ],
+      "note": "History only; no current claim or next reservation; no product edits, merge, deploy."
     }
   ],
   "requiredChecks": [
