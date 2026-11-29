@@ -2849,6 +2849,44 @@
         "Existing source confirms directional gait selection restricted to lock/draw, cadence cap causes high speed glide"
       ],
       "note": "History only. No claim/reservation, no source edits, no spend or release."
+    },
+    {
+      "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
+      "promptId": "technical-infrastructure-SYS33-SYS42",
+      "agentLabel": "ChatGPT",
+      "taskId": "SYS33",
+      "state": "BLOCKED",
+      "stage": "fourth-pass local real WebSocket client fixture validation; candidate unchanged",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/298#issuecomment-7249783696",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:00:41.601Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS34",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board unreconciled; no exclusive ownership or next reservation",
+        "Actual Node relay ws dependency unavailable; npm registry DNS EAI_AGAIN",
+        "Production relay, browser, replacement-world scene registry and host validation outstanding"
+      ],
+      "evidence": [
+        "Mock socket regression rerun 8/8; native WebSocket loopback fixture candidate 1/1 vs baseline 0/1",
+        "Candidate unchanged 1ae4dfc562d92de27c7e20e9fb5980901fe9ecfb; fixture db4ecb7e2081e529a6cb0763707a0c60b79cd971; wire test c13fe0b2331a76b81019f5229a86baa7684229a1",
+        "Node 22.16.0 and Python websockets 16.0; no actual relay or live test",
+        "Issue #298 comment 7249783696"
+      ],
+      "note": "History only; no claim or reservation. No source push, merge or deploy. SYS34 intent only."
     }
   ],
   "requiredChecks": [
