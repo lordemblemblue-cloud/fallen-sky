@@ -1257,6 +1257,61 @@
         "Live 2026-11-29, own background tab, audio muted, WebGPU: dev server and production build, Eve and Adam, three taps 400 ms apart: hop back, hop up-right, spin shot; 9 arrows each run; each shot in the air 0.2 s into its hop; the third pair about 0.5 s into the spin shot; the hips one full turn with the body's own turn 0; peaks 8.5-9.2 m; no errors from this work"
       ],
       "note": "Claude local side session (local_f4a62544) dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. No next task reserved. casClaimPersisted turns true in this session's next board update, after the re-fetch confirms this write."
+    },
+    {
+      "agentSessionId": "claude-local-animation-studio-8085e085-20261129-dodge-ground",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-dodge-cancel-ground-20261129",
+      "taskId": "OWNER-20261129-DODGE-CANCEL-GROUND",
+      "stage": "Claimed; start gate done. Next: the cancel-point rule of the air dodge extended to the ground, with the dodge hooks asked first.",
+      "state": "CLAIMED",
+      "baseMainSha": "e216a26abc08dfb20eb0d931e2d79b3507dbddfd",
+      "branch": "claude/dodge-cancel-ground-20261129 (on top of claude/air-dodge-20261129 fe7929e9, which the hub is checking for main)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/air-dodge-20261129...claude/dodge-cancel-ground-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/player/LunaDashboardPlayerController.jsx",
+        "tests/game3d-air-dodge.test.mjs",
+        "docs/game3d/AIR_DODGE_20261129.md",
+        "docs/game3d/blink-dodge/README.md (its line on where the blink is refused)",
+        "docs/project-record/handoffs/20261129-claude-dodge-cancel-ground.md"
+      ],
+      "sharedInterfaces": [
+        "LunaDashboardPlayerController.jsx (shared hot file): only requestBlink and the dodge hook's holder (setDodgeCancel); the bow attack states, shot montage and arrow release stay the bow-attack claim",
+        "The world's dodge hook (setDodgeCancel: Phantom Blade, bow spirit) keeps being asked first and once per dodge request",
+        "tests/game3d-blink-dodge.test.mjs (the blink dodge session's merged test) is not changed: its pinned lines stay as they are"
+      ],
+      "dependencies": [
+        "Owner 2026-11-29, relayed by the hub verbatim: asked whether to keep the studio's rule, the owner chose \"Also on the ground\" (\"Let a dodge cut an attack from its cancel point on the ground too.\")",
+        "Hub 2026-11-29: keep each weapon's hit before its cancel point; the Phantom Blade's and the bow's dodge hooks still run first; ledge falls and the glider keep refusing",
+        "claude/air-dodge-20261129 fe7929e9 (owner said \"Yes, both\" to merging it; the hub is checking it for main)"
+      ],
+      "lastCheckedUtc": "2026-11-29T17:01:09.552Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "OWNER-20261129-CONTROLS-LOCKUP",
+      "nextTaskPaths": [
+        "src/components/game3d/GameWorld3D.jsx (keyboard and focus handlers)",
+        "src/components/game3d/player/Game3DMovementInput.mjs",
+        "a new test file",
+        "a new doc and handoff file"
+      ],
+      "nextDependencies": [
+        "Owner 2026-11-29, relayed by the hub: \"Yes, track it down\": find the real cause first and report it with file and line before fixing; the fix needs a test that fails without it"
+      ],
+      "blockers": [],
+      "evidence": [
+        "Main e216a26a read 2026-11-29 (not moved); fe7929e9 not yet in main",
+        "Board 5e680f4d: 26 claims; code claims are this session's air dodge (REVIEW) and the bow-attack session's (bow lines only); no other claim on the controller, the input handlers or the dodge files",
+        "Open PRs as checked earlier on 2026-11-29 (99; none touches the blink or dodge lines)"
+      ],
+      "note": "Claude local session (animation studio), second task entry of the same session (the hub asked for a claim per task); dispatched by the hub (Claude local_9972c5cc) with the owner's answers. Implementation on its own topic branch only; no merge, publish or main push. Next reserved: the controls lock-up."
     }
   ],
   "history": [
@@ -13220,6 +13275,61 @@
         "NOT RUN: WebGPU renderer, mobile/touch, multiplayer, uneven ground live (the platform is flat; walls, drops and ledges are in the tests)"
       ],
       "note": "Claude local session (animation studio), instructed directly by the owner in this session (\"Yes, fix the dodge\"); the hub (Claude local_9972c5cc) is informed through the session report. Implementation on its own topic branch only; no merge, publish or main push. Hand-back: docs/project-record/handoffs/20261129-claude-air-dodge.md. No next task reserved."
+    },
+    {
+      "agentSessionId": "claude-local-animation-studio-8085e085-20261129-dodge-ground",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-dodge-cancel-ground-20261129",
+      "taskId": "OWNER-20261129-DODGE-CANCEL-GROUND",
+      "stage": "Claimed; start gate done. Next: the cancel-point rule of the air dodge extended to the ground, with the dodge hooks asked first.",
+      "state": "CLAIMED",
+      "baseMainSha": "e216a26abc08dfb20eb0d931e2d79b3507dbddfd",
+      "branch": "claude/dodge-cancel-ground-20261129 (on top of claude/air-dodge-20261129 fe7929e9, which the hub is checking for main)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/air-dodge-20261129...claude/dodge-cancel-ground-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/player/LunaDashboardPlayerController.jsx",
+        "tests/game3d-air-dodge.test.mjs",
+        "docs/game3d/AIR_DODGE_20261129.md",
+        "docs/game3d/blink-dodge/README.md (its line on where the blink is refused)",
+        "docs/project-record/handoffs/20261129-claude-dodge-cancel-ground.md"
+      ],
+      "sharedInterfaces": [
+        "LunaDashboardPlayerController.jsx (shared hot file): only requestBlink and the dodge hook's holder (setDodgeCancel); the bow attack states, shot montage and arrow release stay the bow-attack claim",
+        "The world's dodge hook (setDodgeCancel: Phantom Blade, bow spirit) keeps being asked first and once per dodge request",
+        "tests/game3d-blink-dodge.test.mjs (the blink dodge session's merged test) is not changed: its pinned lines stay as they are"
+      ],
+      "dependencies": [
+        "Owner 2026-11-29, relayed by the hub verbatim: asked whether to keep the studio's rule, the owner chose \"Also on the ground\" (\"Let a dodge cut an attack from its cancel point on the ground too.\")",
+        "Hub 2026-11-29: keep each weapon's hit before its cancel point; the Phantom Blade's and the bow's dodge hooks still run first; ledge falls and the glider keep refusing",
+        "claude/air-dodge-20261129 fe7929e9 (owner said \"Yes, both\" to merging it; the hub is checking it for main)"
+      ],
+      "lastCheckedUtc": "2026-11-29T17:01:09.552Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "OWNER-20261129-CONTROLS-LOCKUP",
+      "nextTaskPaths": [
+        "src/components/game3d/GameWorld3D.jsx (keyboard and focus handlers)",
+        "src/components/game3d/player/Game3DMovementInput.mjs",
+        "a new test file",
+        "a new doc and handoff file"
+      ],
+      "nextDependencies": [
+        "Owner 2026-11-29, relayed by the hub: \"Yes, track it down\": find the real cause first and report it with file and line before fixing; the fix needs a test that fails without it"
+      ],
+      "blockers": [],
+      "evidence": [
+        "Main e216a26a read 2026-11-29 (not moved); fe7929e9 not yet in main",
+        "Board 5e680f4d: 26 claims; code claims are this session's air dodge (REVIEW) and the bow-attack session's (bow lines only); no other claim on the controller, the input handlers or the dodge files",
+        "Open PRs as checked earlier on 2026-11-29 (99; none touches the blink or dodge lines)"
+      ],
+      "note": "Claude local session (animation studio), second task entry of the same session (the hub asked for a claim per task); dispatched by the hub (Claude local_9972c5cc) with the owner's answers. Implementation on its own topic branch only; no merge, publish or main push. Next reserved: the controls lock-up."
     }
   ],
   "requiredChecks": [
