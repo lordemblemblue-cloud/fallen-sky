@@ -4250,6 +4250,42 @@
         "NPC-only scope #504 acknowledged as disjoint; requested isolated CAN scope release; no other agent ownership change"
       ],
       "note": "History only; CAN16 draft not a claim or reservation; formal next CAN13, subsequent read-only CAN17. No primary source, shared index, manuscript, runtime, asset changes, merge or deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-art-asset-intake-20261129-pass5",
+      "agentLabel": "ChatGPT",
+      "promptId": "visual-assets-ART01-ART12",
+      "taskId": "ART01",
+      "state": "BLOCKED",
+      "stage": "Pass 5 offline CPU skin deformation and hotspot inspection",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/515#issuecomment-7249820339",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:04:29.429Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "ART02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board unreconciled; NPC dossier exclusion comment is not an ART01 or ART02 release; P01/ART13 scopes remain unverified",
+        "Approved age-specific identity, rights, actual loader/grip/visual deformation, dual-actor and device tests pending"
+      ],
+      "evidence": [
+        "Issue #515 comment 7249820339; actual CPU skinning 57 clips, 285 sampled clip poses, 495 mesh primitive poses, 10853710 vertex-pose evaluations; all finite",
+        "176 exploratory severe-edge flagged poses; two nearzero rest triangles and zero new nearzero events at sampled poses; four maximum stretch hotspots localized to hip/upper-leg influences",
+        "Two local Python commands exit 0; original files unchanged; no renderer/visual/weapon fit claims, generation or spend"
+      ],
+      "note": "History only. No exclusive current assignment or reservation. No production/source asset mutation. Preserve other claims/history."
     }
   ],
   "requiredChecks": [
