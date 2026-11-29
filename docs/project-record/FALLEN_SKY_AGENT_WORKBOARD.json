@@ -2425,6 +2425,44 @@
         "No handoff response or scope clearance, legacy automation still 404; no fresh native tests, code or assets"
       ],
       "note": "Prototype is local/ephemeral and proposal in issue only. No exclusive claim, reservation, branch, source edits or task promotion."
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d41-d50-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-discoveries-D41-D50",
+      "taskId": "D41",
+      "state": "BLOCKED",
+      "stage": "pass 4 read-only safe-egress journal capacity diagnostic",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/499#issuecomment-7249633540",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:46:15.465Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "D42",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Ledger unreconciled; automation get 404; no explicit current or reserved scope handoff",
+        "Fixture journal capacity can reject exit while occupied; review SYS02 capacity/egress contract before runtime integration",
+        "D41 reward and survey approval, D46 diving/air authority, D49 actual flight and reach, R111/D50 genuine historical access unresolved"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/499#issuecomment-7249633540",
+        "SYS02 coordination issue #512 comment 7249633832",
+        "Exact model blob 3714746de8576b085dc5d0902d4f807b6f7f7936; isolated V8, 10/10 capacity reproductions and 20/20 normal closure/receipt controls",
+        "No live mount, production tests, source edits, new accepted gates or promotion"
+      ],
+      "note": "History only; D41 current intended, D42 next intended but not reserved."
     }
   ],
   "requiredChecks": [
