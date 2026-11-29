@@ -111,3 +111,22 @@ Previously executed on pinned source (issue #493): Phase47 29/29, Phase53 22/22,
 ## Handoff status
 
 Draft narrative production packet ready for review. No new canon or shared-index change; index owner may link after coordination. R136 scope, surveyed forest/controller, approved cast/assets, trusted cue host and durable recovery, safe actual M02 transition, device and owner acceptance remain open. Zero new accepted production gates; overall completion percentage unverified. M01 stays current until gates satisfied or explicit handoff; M02 — The Broken Seal reserved, not started. No merge, deployment or activation.
+
+## Session 005 — Integration acceptance review and return-route evidence
+
+PR #532 head b4e7b1c704f0702b8f2442bc26e0f1e5178e31a0: GitHub Actions run [46219018767](https://github.com/lordemblemblue-cloud/fallen-sky/actions/runs/46219018767) succeeded. Job 141209402142, Models, contracts and Vite build: lockfile installation, clone-town paving/house clearance/rear mountain grade, exact Adam/Eve assets, character entry contracts, facial rigs/creator UI, inventory/Blacksmith guards and full Game 3D build all succeeded. This is evidence for the previous draft head, not the new document head or physical P01 acceptance. No review submission or owner acceptance observed.
+
+### Clarified merchant return and detours
+
+A warning delivered through proximity is still E01; later return to the merchant may offer actual strap assistance without needing a new warning receipt. The bridge accepts STRAP_HELP after the proximity warning, including after the fracture observation, while M01 remains active. This is factual optional goodwill only. If help is offered after the fracture, require genuine merchant availability at the surveyed safe cart anchor; no actor teleport, no repeat E01, no repair success from merely opening conversation. Following actual completion, new M01 callbacks reject; exact retry of previously accepted events remains idempotent. Later S01/S30 and other actor interactions remain separately owned. Streamside detour may be physically walked before warning without recording a flag; after warning, both optional detours may be recorded in either order once their actual prerequisites are met (homeward requires fragment observation). Detour tracking cannot gate arrival.
+
+### Executed source-level diagnostics (additional)
+
+Pinned main c52d877e117df0965f332f36c966c197b1e6fe45; exact adapter 410eeb9e2f9c2ef4a48bcb3bcaa57b0419badd4b, M01 e446cfda42fd72ca5f86965289cdf113a989ed91, M02 3a362a935eadfe8cc6d8952fd1ad3243249fd9fc, manifest 758f354ed9b6db5b59189665b4eeea5a10af0cdd. Isolated V8 execution of fetched modules with fixture-only enabled definitions. 140/140 combinations: proximity warning × seven cue-mode/anchor variants × help/no help after cue × five detour sequences (none, streamside, homeward, both orders) × two arrival forms. Each event encoded/decoded before the next. All complete M01 and permit M02 bridge creation; optional facts preserved. 17/17 additional checks: seven exact retries after completion, five new callbacks denied after completion, three foreign scope denials, late actual help accepted, second warning rejected while genuine help remains possible. Total 157/157 additional checks, zero failures; cumulative prior and current isolated counts 398/398 (not unique coverage, not live evidence). No native opening-specific suite, physical controller, device or actual durable save test executed here.
+
+### Outstanding integration gate owners
+
+- Terrain/P01: R136 EV01–EV10 remain unaccepted; Claude T00 owner scope record, isolated entry, actual transforms and safe routes must be returned before presentation integration. Do not interpret legacy clone-town CI as a forest survey.
+- NPC/animation: actual merchant role and lifetime, cart hold/availability, animal, birds and hero rig/audio/caption assets remain unapproved; coordinate #505 and ART13 #536 without editing their files.
+- Backend/UI: #512 retains trusted E03 occurrence versus E04 witness, durable atomic checkpoint, actual safe transition and once-only progression. Availability is not activation. No reward or schema proposal is approved here.
+- Owner: explicit R136 scoped review and actual acceptance evidence required. A01–A10 physical/device/authority criteria remain pending. M01 stays current under the owner's chapter-order instruction; M02 remains reserved, not promoted. No merge/deploy/activation.
