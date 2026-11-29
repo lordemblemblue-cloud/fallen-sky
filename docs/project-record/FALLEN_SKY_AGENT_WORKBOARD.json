@@ -160,6 +160,43 @@
         "S41 read-only draft: current-life record plus actual original registry observation in either order; private comparison consent and voluntary resolution required; no forced public disclosure, legal rename, reincarnation, cross-reality document transfer or S29 upload. Keep proposed XP/trust once; exact tuning unresolved. Planned consent, phase, save, replay, privacy and device tests; none executed."
       ],
       "note": "History entry only; no claimed task, reserved next task, branch, narrative file changes, runtime test or merge. Next intended S42 only after verified S41 completion or explicit handoff. Preserve other claims/history."
+    },
+    {
+      "agentSessionId": "chatgpt-imperial-side-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "imperial-border-S26-S40",
+      "taskId": "S26",
+      "state": "BLOCKED",
+      "stage": "read-only source and ownership intake; no claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/498",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:33:36Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "S27",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy hourly story automation current and reserved scope unavailable; board unreconciled",
+        "Shared story index and unregistered agent ownership not confirmed",
+        "R66 early S27 receipt eligibility for S29 pending approval; MI-FS-S3"
+      ],
+      "evidence": [
+        "Issue #498",
+        "R36 S26 primary source and R125/R79/R101 intake; no direct open S26 PR identified",
+        "No tests executed; no new accepted gate"
+      ],
+      "note": "History only, not an exclusive claim or next reservation. No other agent status changed."
     }
   ],
   "requiredChecks": [
