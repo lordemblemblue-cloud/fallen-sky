@@ -422,13 +422,30 @@ air shots". The player controller now plays it for every bow shot in the air, a 
   shots (its arrow flies at once, as before), because the take-off's end plays the airborne loop over whatever is on.
   `bowShotOverJump` in the controller's `requestWeaponCombo`. Bow shots only, after the take-off; the jump's other
   busy rules are as they were.
+- **Long frames:** the carry-on into the aerial release also runs in the controller's cue poll, after the mixer. A
+  live check showed why: one 440 ms frame carried a quick shot past its release frame and its busy time at once. The
+  next frame's busy reset then cut the shot before it carried on, and the arrow was lost. A ground quick shot sends its
+  cue in that same poll, so the shot in the air now does too.
 - **The hop combo and the hover:** in the default hop combo a click in the air is a hop, which already plays its clips.
   The hover takes shots: the studio's legs logic keeps the hover's calm legs under the aerial release.
+- **Live, on the dev server (WebGPU), both bodies, 2026-11-29**, with the manifestation switched off so the arrows are
+  plain ones from the body:
+  - a tap in a plain jump's air played the quick shot, which carried on into the aerial release 201–202 ms later,
+    its arrow with it (about 3.2 m up on Eve and on Adam);
+  - a held draw in the hover loosed with the aerial release.
+  - A first try, before the cue-poll fix, lost the plain jump's arrow to one 440 ms frame (see "Long frames").
+  - No errors from this work.
 - **Tests:** `tests/game3d-bow-hop-clips.test.mjs` on both bodies covers:
   - a tap and a skill's three arrows in the hover;
   - a held draw released in the hover;
   - a plain jump's shot in the air, and the take-off still refusing one;
   - a quick shot that lands before its release frame.
+
+**The body's visibility on a dodge (2026-11-29).** The studio's air dodge (`claude/air-dodge-20261129`) runs the bow's
+dodge hook during hops. The runtime's `setHidden(false)` made the body visible even when the combo had never hidden
+it, and a sequence ending on a dodge (`finishAll`) ran it one frame into the blink. The hero was then briefly seen
+sliding instead of vanishing (found by the studio, relayed by the hub). Now only a body the runtime hid itself (the
+2026-11-28 spirit mode) is shown again. A test in `game3d-bow-spirit` fails on the old line.
 
 ## Not in this branch
 

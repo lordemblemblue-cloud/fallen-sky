@@ -40,7 +40,10 @@ Completed:                    - 03494785: the spirit manifestation (2026-11-28 a
                                 or looses as on the ground if the hero lands first. A plain jump's shot now takes over
                                 from the airborne pose (bowShotOverJump; the take-off still refuses it); before, the
                                 controller refused it and the arrow flew with no shot. One switch,
-                                BOW_AERIAL_RELEASE_IN_AIR in the controller; the Halo flight is left out.
+                                BOW_AERIAL_RELEASE_IN_AIR in the controller; the Halo flight is left out. The carry-on
+                                also runs in the cue poll, so one long frame cannot lose the arrow (1c475a23).
+                              - 60318b36: the combo shows again only a body it hid itself (the studio found the body
+                                briefly seen one frame into a blink; relayed by the hub).
 Approved:                     Owner 2026-11-28: "Around the target", "3 shots", "About 3.5 m", "All spirits fire at
                               once", "Jade like the ink", "Manifestation sequence". Owner 2026-11-29: MI-FS-BOW-04 (a)
                               "From me (Recommended)", (b) "Ring toward crosshair (Recommended)", (c) "Ahead of me
@@ -78,7 +81,12 @@ Assets required:              None more: the studio's five clips for both fused 
 Unresolved dependencies:      None. The studio's branch (claude/high-jump-hover-20261129, 056cb25c) is merged in and in
                               main as PR 608.
 Tests performed:              Windows 11, Node v26.13.0. node --test --test-reporter=tap tests/ server/game3d/tests/
-                              (2026-11-29, the clips): the branch (93187a41 + main e216a26a merged in) 5284 tests, 5023
+                              (2026-11-29, the head 60318b36): 5292 tests, 5031 pass, 210 fail; main e216a26a 5275 /
+                              210; the failing names are identical. With the studio's dodge branches
+                              (claude/dodge-cancel-ground-20261129 d23fcd63, which holds claude/air-dodge-20261129
+                              fe7929e9): a clean merge, and in a local merge (never pushed) the air dodge, hover, bow
+                              and Phantom Blade tests pass 145/145.
+                              (Earlier, the clips): the branch (93187a41 + main e216a26a merged in) 5284 tests, 5023
                               pass, 210 fail; main e216a26a 5275 tests, 5014 pass, 210 fail; the failing names are
                               identical (none new). The 9 new tests (game3d-bow-hop-clips 8, the runtime's clip choice
                               in game3d-bow-spirit 1) pass. ESLint on the changed files: 0 errors (the 35 warnings in
@@ -92,6 +100,9 @@ Live / visual checks:         /gameview in the desktop app's browser pane, own b
                               shot, the hips turning one full turn with the body's own turn at 0°, peaks 8.5-9.2 m, no
                               errors from this work. One long frame (114-192 ms) per run at a press, cause not found.
                               Tables in the doc.
+                              Every air shot (2026-11-29, dev server, WebGPU, both bodies, plain arrows): a tap in a
+                              plain jump's air carried on into the aerial release about 0.2 s in, its arrow with it; a
+                              held draw in the hover loosed with it; no errors from this work.
 Remaining problems:           Main's Eve dodge clips never load (dodgeMoves.js clones the body; bodySprings' userData is
                               circular): not this work. Bow pins already failing on main stay as they were (stale
                               patterns in game3d-bow-feedback-contract and game3d-bow-camera-aim-spirit-bird).
