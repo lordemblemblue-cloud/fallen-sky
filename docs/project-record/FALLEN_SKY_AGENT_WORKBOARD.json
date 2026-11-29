@@ -772,48 +772,44 @@
       "agentSessionId": "chatgpt-ending-traversal-systems-20261129-0235Z",
       "agentLabel": "ChatGPT",
       "promptId": "ending-traversal-encounter-SYS13-SYS20",
-      "taskId": "SYS13",
-      "stage": "pass 7: achievement qualifier corrected and concurrent local SQLite diagnostics added; review pending",
-      "state": "REVIEW",
+      "taskId": "SYS14",
+      "stage": "isolated NG+ transaction and progression review only",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/sys13-ending-transaction-review-20261129",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/538",
+      "branch": "docs/sys14-ngplus-review-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/516",
       "exclusivePaths": [
-        "docs/project-record/systems-reviews/SYS13_ENDING_TRANSACTION_REVIEW.md"
+        "docs/project-record/systems-reviews/SYS14_NEW_GAME_PLUS_REVIEW.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "R65/R121/R139/R84 source review; no runtime authority or schema edits"
+        "R84/R139; SYS13 #538 read-only; no production authority"
       ],
-      "lastCheckedUtc": "2026-11-29T03:23:57.390Z",
+      "lastCheckedUtc": "2026-11-29T03:26:34.567Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "SYS14",
+      "nextTaskId": "SYS15",
       "nextTaskPaths": [
-        "docs/project-record/systems-reviews/SYS14_NEW_GAME_PLUS_REVIEW.md"
+        "docs/project-record/systems-reviews/SYS15_GLIDING_ACCEPTANCE.md"
       ],
       "nextDependencies": [
-        "Review-only NG+ contract; no save, reward, tuning or runtime changes"
+        "Review-only glide acceptance; no shared runtime edits"
       ],
       "blockers": [
-        "Production implementation remains blocked: R111/MI-FS-S2/R139 and shared save/terrain/WebGPU authority; board globally unreconciled"
+        "Production cycle persistence, actual authoritative XP/receipt storage, approved enemy scaling and cap remain unresolved; no runtime handoff"
       ],
       "evidence": [
-        "Exact new docs paths absent on main; SYS13/SYS14 branch searches empty; inspected listed open PR paths, active/reserved claims, finale/MAP18 and SYS01 handoffs; automation scopes do not own these new isolated review paths",
-        "Re-executed 26/26 local reference tests; no production storage evidence",
-        "Draft PR #538 head 0800fa0c6c8e60c8c7088fe214ffa8b307df785c, exactly one isolated doc",
-        "26 prior tests rerun + 6 new local SQLite conditional update tests; no production authority or actual simultaneous clients",
-        "PR #538 new head f2167f7ea461b965f7f2662ed07e363267106a65; 3/3 concurrent SQLite Worker cases; prior head GitHub Models, contracts and Vite build passed; new head checks not yet verified",
-        "Finale #497 comment 7250021704 resolves wording: according to approved contracts; no assumed achievement policy; M19/M20 seam clarified"
+        "SYS13 #538 handed to owner for review via comment 7250043911; exact-head build check passed",
+        "Checked previous open PR file scopes plus PRs 539–580; current and next proposed files absent on pinned main; branch searches SYS14/SYS15 empty; no active/reserved overlap"
       ],
-      "note": "Owner-assigned SYS13–20 queue; narrow documentation/decision task under parallel rule 5 only. No runtime ownership claim, no approval of unresolved contracts, no index edits. SYS14 next reservation equally restricted."
+      "note": "Documentation-only isolated scope, not an authorization to implement runtime; preserve current legacy automation boundaries. SYS15 reservation review only."
     },
     {
       "agentSessionId": "chatgpt-remote-maps-20261129-0234Z",
@@ -11188,6 +11184,54 @@
       ],
       "note": "Owner directed continuation; release documentation claim to owner review, not implementation approval. Draft remains open.",
       "reviewOwner": "repository owner / hub"
+    },
+    {
+      "agentSessionId": "chatgpt-ending-traversal-systems-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-traversal-encounter-SYS13-SYS20",
+      "taskId": "SYS13",
+      "stage": "Documentation delivered to repository owner for review; production remains blocked",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/sys13-ending-transaction-review-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/538",
+      "exclusivePaths": [
+        "docs/project-record/systems-reviews/SYS13_ENDING_TRANSACTION_REVIEW.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R65/R121/R139/R84 source review; no runtime authority or schema edits"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:26:34.567Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS14",
+      "nextTaskPaths": [
+        "docs/project-record/systems-reviews/SYS14_NEW_GAME_PLUS_REVIEW.md"
+      ],
+      "nextDependencies": [
+        "Review-only NG+ contract; no save, reward, tuning or runtime changes"
+      ],
+      "blockers": [
+        "Production implementation remains blocked: R111/MI-FS-S2/R139 and shared save/terrain/WebGPU authority; board globally unreconciled"
+      ],
+      "evidence": [
+        "Exact new docs paths absent on main; SYS13/SYS14 branch searches empty; inspected listed open PR paths, active/reserved claims, finale/MAP18 and SYS01 handoffs; automation scopes do not own these new isolated review paths",
+        "Re-executed 26/26 local reference tests; no production storage evidence",
+        "Draft PR #538 head 0800fa0c6c8e60c8c7088fe214ffa8b307df785c, exactly one isolated doc",
+        "26 prior tests rerun + 6 new local SQLite conditional update tests; no production authority or actual simultaneous clients",
+        "PR #538 new head f2167f7ea461b965f7f2662ed07e363267106a65; 3/3 concurrent SQLite Worker cases; prior head GitHub Models, contracts and Vite build passed; new head checks not yet verified",
+        "Finale #497 comment 7250021704 resolves wording: according to approved contracts; no assumed achievement policy; M19/M20 seam clarified",
+        "PR #538 exact head f2167f7ea461b965f7f2662ed07e363267106a65 GitHub build check success; mergeable draft, no reviews; owner review handoff comment 7250043911"
+      ],
+      "note": "SYS13 draft retained for repository owner review. Any later edit requires reclaim or owner assignment; no production acceptance. Continued queue at owner's request; no shared runtime transferred."
     }
   ],
   "requiredChecks": [
