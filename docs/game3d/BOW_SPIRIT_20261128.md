@@ -64,7 +64,8 @@ What a player sees, click by click (`hop.enabled: true`, the default):
 Arrows per three-click sequence: 2 + 2 + 2, then 3 together (9; each a basic arrow through the existing authority, a
 spirit's uncharged).
 
-**The rising part waits for the studio's hook.** Each hop rises a full high jump (the owner's "Full high jump", "About
+**The rising part comes from the studio's hook** (on its branch since `a624fd89`; checked live merged with this one, see
+the results below). Each hop rises a full high jump (the owner's "Full high jump", "About
 3.2 m per hop (the new 4x jump)": 3.24 m, `hop.riseMeters`, which the owner may tune after playing). Three quick hops
 can climb about 3 × 3.24 m. The ceiling checks are the jump physics' own, and the camera follows the body up. The owner
 chose no fall damage ("No, keep none"), so the high finish needs nothing beyond the hover. Until the studio's clips land,
@@ -273,6 +274,23 @@ both bodies) gave 9 arrows each time. The third hop turned the body one full tur
 Each spin ended on the aim facing, 5.4° off the camera line, which is the shoulder offset, as before the spin. There
 were no trace lines, no release streaks and no console errors. The 3.24 m rise is not seen yet: it waits for the
 studio's hook.
+
+**With the studio's hook, live (2026-11-29).** The studio's branch (`claude/high-jump-hover-20261129` at `a624fd89`) added
+`playerAnim.launchBowHop({ rise })` and the air state. In a throwaway local merge of this branch with it (a clean
+merge, never pushed), the same three taps on the dev server (WebGPU) gave this on each body:
+
+| | Eve | Adam |
+|---|---|---|
+| Arrows (pairs, then the volley), and their height | 9: 1.4 m, 4.0 m, 6.9 m, then 8.6 m | 9: 1.0 m, 3.7 m, 6.6 m, then 8.3 m |
+| Highest point | 8.87 m at 1.45 s | 8.53 m at 1.45 s |
+| Landed | at 2.48 s | at 2.44 s |
+| The spin (third hop, in the air) | 872–1158 ms | 867–1154 ms |
+| Camera above / behind the hero | 1.7–3.0 m / 3.0–4.2 m | 1.7–3.0 m / 3.3–4.2 m |
+| The finisher's spirits | at the hero's height (7.9 m) | at the hero's height (7.6 m) |
+| Console errors | none | none |
+
+The climb is the owner's "very high very fast": about three full jumps (8.5–8.9 m), each pair of arrows loosed
+higher than the last. The studio's air state reported the phases rising and falling.
 
 **A refused shot never hops.** One production load had the known first-load fault (the bow never came out). It showed
 that a shot the controller could not play still hopped, a free 3.5 m move. A refused shot now ends its hop at once
