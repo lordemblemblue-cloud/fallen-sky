@@ -1846,6 +1846,44 @@
         "Python 3.13.5 synthetic topology: 16 tests, 0 failures/errors, 0.002s; no production integration or physical tests"
       ],
       "note": "History only, no active claim or reservation; no source edits, no merge/deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d41-d50-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-discoveries-D41-D50",
+      "taskId": "D41",
+      "state": "BLOCKED",
+      "stage": "pass 3 read-only reward delivery boundary diagnostics and explicit inter-agent handoff requests",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/499#issuecomment-7249601541",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:43:28.774Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "D42",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled board; hourly story automation lookup 404; historical R37/R38/R73/R110/R127/FOCUS6 work is not exclusive handoff",
+        "D41 approved collar definition/slot/visual utility and authoritative reward delivery unresolved; material projection diagnostics reproduced",
+        "D46 verified swim/air volumes, D49 actual flight eligibility/reach, D50 precommit actual original visit, surveyed terrain and R111 still pending"
+      ],
+      "evidence": [
+        "Issue #499 comment 7249601541: 7 isolated controlled tests of exact applyDiscoveryResult source blob 52049bdf; three ordinary/replay controls, four boundary diagnostics; full/null insertion records claim then TypeError",
+        "R37/R103/R110/R138/R139 and current equipment, loot, material discovery and vault code inspected; no collar slot, existing necklace/accessory/chest candidates not approved",
+        "Explicit coordination requests #512 comment 7249604043, #514 7249604307, #516 7249604547, #510 7249604812",
+        "No source edits, native CI/live tests, new accepted gates, branch, merge or deployment"
+      ],
+      "note": "History only, no claim or reservation. D41 intended first and D42 next only; continue after verified exclusive handoff."
     }
   ],
   "requiredChecks": [
