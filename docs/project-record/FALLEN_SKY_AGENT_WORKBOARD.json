@@ -2656,6 +2656,43 @@
         "Issue #497 pass 2 acceptance handoff; MAP18 #507 CAN01 #508 SYS13 #516 reviewed"
       ],
       "note": "History only; no claim or reservation; no chapter or game code changed."
+    },
+    {
+      "agentSessionId": "chatgpt-d01-d20-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "hidden-perspective-D01-D20",
+      "taskId": "D01",
+      "state": "BLOCKED",
+      "stage": "read-only isolated model QA; no claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/501#issuecomment-7249773695",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:59:57.817Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "D02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Existing legacy story automation assignment unavailable (404); ledger unreconciled",
+        "No ownership response on #501 as of check; terrain and S43 boundary unconfirmed",
+        "Actual scene-evidence adapter, terrain, reward authority and chronology approval required"
+      ],
+      "evidence": [
+        "Pinned pairedDiscoveryModel.mjs blob 3714746de8576b085dc5d0902d4f807b6f7f7936; 13/13 isolated JS targeted checks passed",
+        "Two diagnostic probes: trusted verified ORIGINAL observation accepted under WAITING and UNRESOLVED; adapter must validate actual safe watchtower lull",
+        "D02 FOCUS2 read-only dependency preflight only; no runtime/browser/device tests executed"
+      ],
+      "note": "History-only QA, not exclusive ownership, production acceptance or task promotion. No source edits, branch, merge or deploy."
     }
   ],
   "requiredChecks": [
