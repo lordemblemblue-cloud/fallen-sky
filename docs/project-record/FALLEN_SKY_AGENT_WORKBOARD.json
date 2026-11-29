@@ -1170,7 +1170,7 @@
       "agentLabel": "Claude",
       "promptId": "hub-owner-bow-spirit-combo-20261129",
       "taskId": "OWNER-20261129-BOW-SPIRIT-COMBO",
-      "stage": "spirit manifestation built and pushed (03494785); the owner direction of 2026-11-29 (hero hops around the enemy, air shots incl. hover, unique animations, red bow line and white bow effect removed) starts on the same topic branch",
+      "stage": "piece 1 committed (3f3c3c5a): red bow line and white release streak off for players, re-pick test, owner answers to MI-FS-BOW-04 a/b recorded; next: the hop combo (seam with the studio proposed to the hub)",
       "state": "IN_PROGRESS",
       "baseMainSha": "e24d5cf5a53e5fd4a0c0ace2769d8994f426b6d7",
       "branch": "claude/bow-spirit-manifestation-20261128",
@@ -1191,7 +1191,9 @@
         "tests/game3d-bow-directional.test.mjs",
         "docs/game3d/BOW_SPIRIT_20261128.md",
         "docs/game3d/BOW_CINEMATIC_20261128.md",
-        "docs/project-record/handoffs/20261129-claude-bow-spirit-combo.md"
+        "docs/project-record/handoffs/20261129-claude-bow-spirit-combo.md",
+        "tests/game3d-bow-shot-visuals.test.mjs",
+        "tests/game3d-bow-camera-aim-spirit-bird.test.mjs"
       ],
       "sharedInterfaces": [
         "GameWorld3D.jsx (shared hot file): this claim covers only its bow lines: the basic bow attack branch (planShot, aimBowFrom, landStrike arrow origin and re-pick, the finisher volley), the bowSpirit/bowSpiritVfx create, bind, update and dispose lines, and four small touches the hub approved 2026-11-29 (setDodgeCancel || chain, model-visibility condition, ink cue ownsInk gate, the hop combo calls). Its jump, fall, ceiling, reach and hover lines are the studio claim OWNER-20261129-HIGH-JUMP-HOVER.",
@@ -1206,14 +1208,14 @@
         "Owner answers 2026-11-29: MI-FS-BOW-04 (a) \"From me (Recommended)\", (b) \"Ring toward crosshair (Recommended)\"; earlier: Jade, 3 shots, 3.5 m, finisher \"All spirits fire at once\"",
         "Rising hops and air shots need the studio jump/hover branch (claude/high-jump-hover-20261129): its read-only air state and a requested hook to launch a hop; until then the hops stay on the ground"
       ],
-      "lastCheckedUtc": "2026-11-29T05:54:36Z",
+      "lastCheckedUtc": "2026-11-29T06:04:13Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": null,
@@ -1227,7 +1229,10 @@
         "Main e24d5cf5 fetched 2026-11-29T05:54:36Z; AGENTS.md, AGENT_HANDOFF_PROTOCOL.md, project-record README read in full; FALLEN_SKY_RECORD, BACKLOG, WORK_PACKAGES and MISSING_INFORMATION searched for bow/archer/combat/jump/hover rows (combat core implemented; AN-01, AN-05 animation rows; no row for this request)",
         "Board 07417d70: 25 claims; 24 ChatGPT single-document claims (none on these paths); the studio claim OWNER-20261129-HIGH-JUMP-HOVER shares GameWorld3D.jsx and LunaDashboardPlayerController.jsx by region (its jump, fall, ceiling, reach and hover lines) and names this session for the read-only air state",
         "Open PRs (public API, 99): docs-only drafts incl. #569 SYS22 bow acceptance, #558 SYS21, #580 ART14, #583 SYS23, #536 ART13 (one document each, no overlap); #73 (2026-11-18 weapon summon) touches GameWorld3D.jsx outside the bow lines; every claude/*-20261128 branch is already in main e24d5cf5; claude/high-jump-hover-20261129 not yet on the remote",
-        "This branch at 03494785 (from e24d5cf5): spirit manifestation; full suite = main's 210 failing names; ESLint 0 errors; live on both bodies on the dev server (WebGPU), the WebGL fallback and a production build"
+        "This branch at 03494785 (from e24d5cf5): spirit manifestation; full suite = main's 210 failing names; ESLint 0 errors; live on both bodies on the dev server (WebGPU), the WebGL fallback and a production build",
+        "Claim 6ba86a91 re-fetched 2026-11-29T05:56Z: persisted, no exclusive-path clash; board and main unchanged at 2026-11-29T06:04Z (board 6ba86a91, main e24d5cf5)",
+        "3f3c3c5a: blink, Phantom Blade and sumi-ink test files pass on the branch (124/124); re-pick test 3/3; bow shot visuals 3/3; bow camera-aim/spirit-bird 17/19 with the 2 failing = main's known stale pins; ESLint 0 errors on the changed files",
+        "Scope added: tests/game3d-bow-shot-visuals.test.mjs (new) and tests/game3d-bow-camera-aim-spirit-bird.test.mjs (three trace tests pass showTrace: true); no other claim names them"
       ],
       "note": "Claude local side session (local_f4a62544) dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. No next task reserved. casClaimPersisted turns true in this session's next board update, after the re-fetch confirms this write."
     }
@@ -12161,6 +12166,77 @@
         "Board 07417d70: 25 claims; 24 ChatGPT single-document claims (none on these paths); the studio claim OWNER-20261129-HIGH-JUMP-HOVER shares GameWorld3D.jsx and LunaDashboardPlayerController.jsx by region (its jump, fall, ceiling, reach and hover lines) and names this session for the read-only air state",
         "Open PRs (public API, 99): docs-only drafts incl. #569 SYS22 bow acceptance, #558 SYS21, #580 ART14, #583 SYS23, #536 ART13 (one document each, no overlap); #73 (2026-11-18 weapon summon) touches GameWorld3D.jsx outside the bow lines; every claude/*-20261128 branch is already in main e24d5cf5; claude/high-jump-hover-20261129 not yet on the remote",
         "This branch at 03494785 (from e24d5cf5): spirit manifestation; full suite = main's 210 failing names; ESLint 0 errors; live on both bodies on the dev server (WebGPU), the WebGL fallback and a production build"
+      ],
+      "note": "Claude local side session (local_f4a62544) dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. No next task reserved. casClaimPersisted turns true in this session's next board update, after the re-fetch confirms this write."
+    },
+    {
+      "agentSessionId": "claude-local-bow-spirit-f4a62544-20261129",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-bow-spirit-combo-20261129",
+      "taskId": "OWNER-20261129-BOW-SPIRIT-COMBO",
+      "stage": "piece 1 committed (3f3c3c5a): red bow line and white release streak off for players, re-pick test, owner answers to MI-FS-BOW-04 a/b recorded; next: the hop combo (seam with the studio proposed to the hub)",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "e24d5cf5a53e5fd4a0c0ace2769d8994f426b6d7",
+      "branch": "claude/bow-spirit-manifestation-20261128",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/bow-spirit-manifestation-20261128 (draft PR to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/combat/BowCinematicRules.mjs",
+        "src/components/game3d/combat/bowManifestation.mjs",
+        "src/components/game3d/combat/bowHopCombo.mjs",
+        "src/components/game3d/player/bowManifestationRuntime.mjs",
+        "src/components/game3d/player/bowCinematicCamera.mjs",
+        "src/components/game3d/vfx/Game3DBowSpiritVfx.mjs",
+        "src/components/game3d/vfx/Game3DBowSpiritBird.mjs",
+        "tests/game3d-bow-spirit.test.mjs",
+        "tests/game3d-bow-hop-combo.test.mjs",
+        "tests/game3d-bow-release-repick.test.mjs",
+        "tests/game3d-bow-cinematic-rules.test.mjs",
+        "tests/game3d-bow-cinematic-camera.test.mjs",
+        "tests/game3d-bow-directional.test.mjs",
+        "docs/game3d/BOW_SPIRIT_20261128.md",
+        "docs/game3d/BOW_CINEMATIC_20261128.md",
+        "docs/project-record/handoffs/20261129-claude-bow-spirit-combo.md",
+        "tests/game3d-bow-shot-visuals.test.mjs",
+        "tests/game3d-bow-camera-aim-spirit-bird.test.mjs"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx (shared hot file): this claim covers only its bow lines: the basic bow attack branch (planShot, aimBowFrom, landStrike arrow origin and re-pick, the finisher volley), the bowSpirit/bowSpiritVfx create, bind, update and dispose lines, and four small touches the hub approved 2026-11-29 (setDodgeCancel || chain, model-visibility condition, ink cue ownsInk gate, the hop combo calls). Its jump, fall, ceiling, reach and hover lines are the studio claim OWNER-20261129-HIGH-JUMP-HOVER.",
+        "LunaDashboardPlayerController.jsx (shared hot file): only the bow attack states, shot montage and arrow release (as in PR 604); its jump, fall and hover lines are the studio claim. A hook to put the hero into the air for a rising hop is requested from the studio through the hub, not written here.",
+        "Read-only airborne/hover state from claude/high-jump-hover-20261129 (studio, claude-local-animation-studio-8085e085-20261129)",
+        "vfx/Game3DBlinkDodgeVfx.mjs: two additive exports (createBlinkAfterimageMaterial, isBlinkGhostable), hub-approved",
+        "Pattern-only widening in tests/game3d-phantom-blade.test.mjs, tests/game3d-hold-charge.test.mjs and tests/game3d-sumi-ink-hooks.test.mjs for those lines, hub-approved",
+        "Animation clips for the hops, aerial and spin shots: from the animation pipeline (playerAnimationLibrary.jsx and public/models/animations/mocap/ are the studio claim); requested through the hub, not written here"
+      ],
+      "dependencies": [
+        "Owner direction 2026-11-29 relayed by the hub (local_9972c5cc): the basic bow combo moves the hero in about 3.5 m hops around the enemy (right, left, back-right, back-left), rising like climbing a ladder backwards, spirits appearing along the way and shooting too, camera following the hero; air shots incl. hover; unique animations; remove the red bow line and white bow effect",
+        "Owner answers 2026-11-29: MI-FS-BOW-04 (a) \"From me (Recommended)\", (b) \"Ring toward crosshair (Recommended)\"; earlier: Jade, 3 shots, 3.5 m, finisher \"All spirits fire at once\"",
+        "Rising hops and air shots need the studio jump/hover branch (claude/high-jump-hover-20261129): its read-only air state and a requested hook to launch a hop; until then the hops stay on the ground"
+      ],
+      "lastCheckedUtc": "2026-11-29T06:04:13Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Owner details for the hop combo not yet given (rise per hop, order and count of hops, what \"a 360\" is, where the spirits appear along the way): to be filed as MI-FS-BOW-06 with configurable defaults",
+        "Rising hops and shots while hovering wait for the studio air-state seam (agreed through the hub)"
+      ],
+      "evidence": [
+        "Main e24d5cf5 fetched 2026-11-29T05:54:36Z; AGENTS.md, AGENT_HANDOFF_PROTOCOL.md, project-record README read in full; FALLEN_SKY_RECORD, BACKLOG, WORK_PACKAGES and MISSING_INFORMATION searched for bow/archer/combat/jump/hover rows (combat core implemented; AN-01, AN-05 animation rows; no row for this request)",
+        "Board 07417d70: 25 claims; 24 ChatGPT single-document claims (none on these paths); the studio claim OWNER-20261129-HIGH-JUMP-HOVER shares GameWorld3D.jsx and LunaDashboardPlayerController.jsx by region (its jump, fall, ceiling, reach and hover lines) and names this session for the read-only air state",
+        "Open PRs (public API, 99): docs-only drafts incl. #569 SYS22 bow acceptance, #558 SYS21, #580 ART14, #583 SYS23, #536 ART13 (one document each, no overlap); #73 (2026-11-18 weapon summon) touches GameWorld3D.jsx outside the bow lines; every claude/*-20261128 branch is already in main e24d5cf5; claude/high-jump-hover-20261129 not yet on the remote",
+        "This branch at 03494785 (from e24d5cf5): spirit manifestation; full suite = main's 210 failing names; ESLint 0 errors; live on both bodies on the dev server (WebGPU), the WebGL fallback and a production build",
+        "Claim 6ba86a91 re-fetched 2026-11-29T05:56Z: persisted, no exclusive-path clash; board and main unchanged at 2026-11-29T06:04Z (board 6ba86a91, main e24d5cf5)",
+        "3f3c3c5a: blink, Phantom Blade and sumi-ink test files pass on the branch (124/124); re-pick test 3/3; bow shot visuals 3/3; bow camera-aim/spirit-bird 17/19 with the 2 failing = main's known stale pins; ESLint 0 errors on the changed files",
+        "Scope added: tests/game3d-bow-shot-visuals.test.mjs (new) and tests/game3d-bow-camera-aim-spirit-bird.test.mjs (three trace tests pass showTrace: true); no other claim names them"
       ],
       "note": "Claude local side session (local_f4a62544) dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. No next task reserved. casClaimPersisted turns true in this session's next board update, after the re-fetch confirms this write."
     }
