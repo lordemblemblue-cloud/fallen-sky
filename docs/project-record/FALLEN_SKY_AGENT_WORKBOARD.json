@@ -604,11 +604,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "middle-late-environments-MAP06-MAP17",
       "taskId": "MAP06",
-      "stage": "isolated construction review documentation only",
-      "state": "CLAIMED",
+      "stage": "standalone construction review draft completed; review and terrain handoff pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-map06-construction-review",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/506",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/531",
       "exclusivePaths": [
         "docs/project-record/terrain-reviews/MAP06_WEST_ROOT_CONSTRUCTION_REVIEW.md"
       ],
@@ -616,14 +616,14 @@
       "dependencies": [
         "R115/R123/S02/S03/D03/R87/R87B read-only; Claude retains survey, terrain and preview implementation; R111/MI-FS-S1/S6/W1 unresolved for runtime"
       ],
-      "lastCheckedUtc": "2026-11-29T03:06:55.317Z",
+      "lastCheckedUtc": "2026-11-29T03:09:07.904Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "MAP07",
@@ -640,9 +640,11 @@
         "Both isolated file paths absent at main, MAP06/MAP07 targeted branch searches empty; 17 open PR filename lists checked with zero path overlaps",
         "Legacy automation verified completed latest run and write scope limited to docs/game3d/threads-of-our-pain; no terrain implementation; proposed review files outside that scope",
         "Scope notice issue #506 comment 7249845184; M07 agent scope notice excludes terrain; latest current and next claims checked",
-        "65 historical local fixture checks; no native runtime tests"
+        "65 historical local fixture checks; no native runtime tests",
+        "Commit 4e3581d1a0280c64952f60cb1adf5b8e68869052; exact content readback verified, blob 6edb05a4b01b10ddcfd5b7b11e54823ccb165f82; draft PR #531 has one claimed file",
+        "T00–T08, 13 anchor groups and 8 acceptance areas documented; no new runtime tests"
       ],
-      "note": "Documentation exception only, exact new paths. No actual terrain ownership, preview assets, shared files, global workboard reconciliation, canon approval, merge or deploy. Stop if new overlap; no next task until review/handoff."
+      "note": "MAP06 review packet draft written, not approved, physical terrain remains with Claude. MAP07 documentation reservation retained; no promotion until explicit review/handoff. No merge/deploy."
     },
     {
       "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
