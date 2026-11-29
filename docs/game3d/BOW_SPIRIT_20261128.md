@@ -132,7 +132,7 @@ The order of events for one three-shot sequence:
   - Target selection (`selectCameraBowTarget` from the spirit's spot: range and line of fire from there), the hit,
     crit, defense and damage resolution, kills and XP are the same code as a basic arrow.
   - The finisher's arrows are uncharged basic arrows, three of them. They cost no stamina, and their damage is three
-    basic arrows' worth (see MI-FS-BOW-05).
+    normal arrows' worth (owner, MI-FS-BOW-05: "Three arrows' worth").
 - **The owner's rapid-fire interval** (250–350 ms, 300 used) now applies, to manifestation shots only. The next spirit
   shot comes no sooner than 300 ms after the previous one, through the attack cooldown. Outside a sequence the bow's
   0.2 s cooldown is unchanged.
@@ -145,10 +145,10 @@ The order of events for one three-shot sequence:
 |---|---|---|
 | Shots before the finisher | 3 | owner |
 | Distance | 3.5 m | owner (the blink dodge's `BLINK_DODGE.distance`) |
-| Sides, shot by shot | left, right, ahead (90°, −90°, 0° from the line to the target) | the owner's "left, right, backwards, forward"; which three and their order: **default, MI-FS-BOW-04 (c)** |
-| What the ring circles | the hero | **default, MI-FS-BOW-04 (a)** |
-| No target | the ring turns to the reticle's aim point | **default, MI-FS-BOW-04 (b)** |
-| Finisher | every spirit around the hero, one volley | owner |
+| Sides, shot by shot (the 2026-11-28 mode) | left, right, ahead (90°, −90°, 0° from the line to the target) | owner, MI-FS-BOW-04 (c): "Ahead of me (Recommended)" |
+| What the ring circles | the hero | owner, MI-FS-BOW-04 (a): "From me (Recommended)" |
+| No target | the ring turns to the reticle's aim point | owner, MI-FS-BOW-04 (b): "Ring toward crosshair (Recommended)" |
+| Finisher | every spirit around the hero, one volley, three normal arrows' worth | owner; MI-FS-BOW-05: "Three arrows' worth" |
 | Spiritual disappearance / displacement / return | 80 / 150 / 125 ms | owner's ranges (middle) |
 | Rapid-fire interval | 300 ms | owner's range (middle) |
 | Window, camera pullback / recovery, lean | 700 ms, 15 % over 215 ms / 250 ms, 20 % at most 0.75 m | as merged |
@@ -310,11 +310,11 @@ that a shot the controller could not play still hopped, a free 3.5 m move. A ref
 
 ## Not in this branch
 
-- **Aerial manifestations.** The owner's answers place the spirits on the ground (`BOW_MANIFESTATION_SPEC.aerial` is
-  still null). The camera's aerial lift is ready if a spirit stands above the body, for example on a step.
-- **Other players** do not see the spirits. They see the hero at the body's spot, which is where the hitbox is.
+- **The unique clips** (Bow_Hop_Back, Bow_Hop_UpRight, Bow_Hop_UpLeft, Bow_Air_Release, Bow_Spin_Shot, both bodies)
+  come from the studio as a separate update, on the contract confirmed through the hub. The jump clips stand in until
+  then (the owner approved merging with them). When the spin shot lands, the procedural spin switches off.
+- **Other players** do not see the spirits. They see the hero's own body and its hops, which is where the hitbox is.
   Sending the spirits over the network is not asked for.
-- **The finisher's damage** is three basic arrows (MI-FS-BOW-05).
 - **Seen on main, not this work:** cloning Eve's body for the dodge clips fails (`player/dodgeMoves.js` clones the
   body, whose `userData.axeFemaleBodySprings` from `onboarding/bodySprings.js` is circular). The game then logs
   "Dodge moves unavailable" and keeps its generated dodges.
@@ -323,10 +323,15 @@ that a shot the controller could not play still hopped, a free 3.5 m move. A ref
 
 ### MI-FS-BOW-04 Where the spirits stand
 
-**Status, 2026-11-29: (a) and (b) answered, owner-approved** (relayed by the hub): "From me (Recommended)" and "Ring
-toward crosshair (Recommended)", both as built (the table above). **(c) stays open.** The option chosen for (a) described
-the sides as "left, then right, then behind", while the build's third side is ahead (behind stands on the camera). The
-owner's direction of 2026-11-29 then moved the hero itself, which changes where the spirits stand (MI-FS-BOW-06).
+**Status, 2026-11-29: answered, owner-approved** (relayed by the hub, verbatim), all three as built:
+- (a) **"From me (Recommended)"** and (b) **"Ring toward crosshair (Recommended)"** (the table above).
+- (c) Asked "you said the spirits go 'left, then right, then behind'. The build puts the third spirit ahead of you,
+  because behind you is right where the camera sits. Which do you want?": **"Ahead of me (Recommended)"**, whose option
+  read "The third spirit stands in front of you, so it stays in view."
+
+The owner's direction of 2026-11-29 then moved the hero itself (MI-FS-BOW-06); these places stay the 2026-11-28 mode's.
+
+The request as it was asked:
 
 - **Project:** Fallen Sky.
 - **Feature or section:** the bow's spirit manifestation, the spirits' places.
@@ -392,6 +397,12 @@ The request as it was asked:
 - **Work that can continue without this information:** all of it, with the defaults.
 
 ### MI-FS-BOW-05 The finisher's damage
+
+**Status, 2026-11-29: answered, owner-approved** (relayed by the hub, verbatim). Asked "How strong should the finisher
+volley be, where all the spirits fire at once?": **"Three arrows' worth"**, whose option read "The volley does the damage
+of three normal arrows, one per spirit." As built.
+
+The request as it was asked:
 
 - **Project:** Fallen Sky.
 - **Feature or section:** the finisher ("All spirits fire at once").

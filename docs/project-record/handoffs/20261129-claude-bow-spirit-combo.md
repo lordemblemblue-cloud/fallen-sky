@@ -39,8 +39,11 @@ Left incomplete:              - The rise ("climbing a ladder backwards"): waits 
                               - Unique animations (aerial shot, rising hops, a spin if wanted): from the animation
                                 pipeline, asked of the studio through the hub.
                               - Shots while hovering: the studio's hover branch (its read-only air state).
-                              - Still open: MI-FS-BOW-04 (c) and MI-FS-BOW-05 (built as defaults); the spin's 300 ms
-                                and the hops' zero stamina cost are defaults, each one value in BOW_CINEMATIC.
+                              - The owner answered the last two on 2026-11-29: MI-FS-BOW-04 (c) "Ahead of me
+                                (Recommended)" and MI-FS-BOW-05 "Three arrows' worth", both as built. Defaults left: the
+                                spin's 300 ms and direction (toward the travel side), the hops' zero stamina cost.
+                              - The owner said "Yes, check and merge" for a4788eda with the stand-in jump clips; the
+                                studio's clips follow as a separate update.
 Next step:                    When the studio's branch provides launchBowHop and the air state, check the rising hops
                               and air shots live on its branch; swap in the pipeline clips; apply the owner's answers.
 Files changed:                src/components/game3d/combat/{BowCinematicRules,bowManifestation,bowHopCombo}.mjs,
@@ -74,5 +77,6 @@ Remaining problems:           Until the lift hook and clips exist, a hop reads a
                               patterns in game3d-bow-feedback-contract and game3d-bow-camera-aim-spirit-bird).
                               Multiplayer: other players see the hero's own hops (the body moves) but not the
                               spirits, which are local presentation.
-Missing information filed:    MI-FS-BOW-04 (c), MI-FS-BOW-05, MI-FS-BOW-06 in docs/game3d/BOW_SPIRIT_20261128.md.
+Missing information filed:    MI-FS-BOW-04, MI-FS-BOW-05 and MI-FS-BOW-06 in docs/game3d/BOW_SPIRIT_20261128.md:
+                              all answered by the owner on 2026-11-29.
 ```
