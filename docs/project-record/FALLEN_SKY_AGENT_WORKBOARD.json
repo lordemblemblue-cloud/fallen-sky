@@ -56,11 +56,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "imperial-border-S26-S40",
       "taskId": "S30",
-      "stage": "isolated narrative production candidate",
-      "state": "CLAIMED",
+      "stage": "S30 standalone production draft delivered; owner review pending, S31 reserved",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-s30-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/498",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/599",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/OPTIONAL_S30_PRODUCTION_SCRIPT.md"
       ],
@@ -68,14 +68,14 @@
       "dependencies": [
         "D23_S30/R79/R101/R125/R109 read-only; no D23 entitlement changes, no actor binding, no M15 runtime change"
       ],
-      "lastCheckedUtc": "2026-11-29T03:25:00.232Z",
+      "lastCheckedUtc": "2026-11-29T03:28:20.687Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "S31",
@@ -86,14 +86,16 @@
         "S31 R57 source read-only; separate S07 and S27, no invented contamination or repair credit"
       ],
       "blockers": [
-        "Actor/route/phase/survey/reward and runtime approval pending; draft only"
+        "Owner review, actual actor/route/phase/survey, manifest and reward authority, runtime integration outstanding"
       ],
       "evidence": [
         "S29 handback #577 comment 7250029867; prior review contact preserved",
         "Main unchanged; 15 latest PR file lists checked, older PRs previously checked; both target files absent at main, branch searches empty",
-        "Legacy automation exclusion verified; 23 other current and reserved scopes checked; D23 #561 and Aldren #524 disjoint"
+        "Legacy automation exclusion verified; 23 other current and reserved scopes checked; D23 #561 and Aldren #524 disjoint",
+        "Draft PR #599 exact single file; head 84e911e979f9c889cafcbbd5d45a6266eab8f4be, blob 38c05f86c42f7a2e5802766891a19415cabf4f0c; exact remote readback, 3026 whitespace-separated words, 17/17 markers, 7/7 source links",
+        "16384 illustrative Boolean combinations, 81920 assertions, zero failures; not runtime/security/physical escort tests; native/build/device NOT RUN"
       ],
-      "note": "One active task S30, S31 reservation only. Shared sources/index, terrain, NPC dossiers and runtime untouched."
+      "note": "S26–S29 handed back for review; S30 draft review contact this session. S31 reserved only until S30 handback. Shared index deferred; no runtime approval."
     },
     {
       "agentSessionId": "chatgpt-optional-s01-s15-20261129-0231Z",
