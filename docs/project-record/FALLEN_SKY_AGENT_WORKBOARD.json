@@ -3868,6 +3868,43 @@
         "Cumulative 60 unique binary checks; 20 archer joins; no live run"
       ],
       "note": "History only; no claim/reservation, no implementation change or spend, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d21-d40-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "imperial-ancient-spiritual-D21-D40",
+      "taskId": "D21",
+      "state": "BLOCKED",
+      "stage": "read-only D22 candidate scene and D23 preflight, targeted replay and isolation checks",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/500#issuecomment-7249810469",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:03:27.908Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "D22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "No explicit legacy story/terrain/equipment disjoint ownership handoff; board unreconciled",
+        "Side quest boundary confirmation requested via #498 comment 7249801415, not received at intake",
+        "Survey, reward catalog and runtime authority, original chronology unresolved"
+      ],
+      "evidence": [
+        "D22 source 848e56ba85ffb91775e9996aecc39b78bd983bd6; D23 9b0b6e524788f33d2f294a0f9bc98e2b75e3bcbe; R125/R79/FOCUS4/R138 reviewed",
+        "26/26 new isolated JS model assertions on D22/D23 prior-cycle entitlement, closure, scope and exit; 0 fail; not live or Node runner",
+        "20/20 existing documented; 0/20 new accepted or live verified"
+      ],
+      "note": "History only; D21 remains formal intended item, D22 next intended not reserved, D23 source preflight not promotion. No source edits or merge/deploy."
     }
   ],
   "requiredChecks": [
