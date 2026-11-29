@@ -278,11 +278,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "opening-main-campaign-M01-M06",
       "taskId": "M03",
-      "stage": "isolated narrative production draft only",
-      "state": "CLAIMED",
+      "stage": "isolated M03 narrative draft committed and readback verified; owner and physical review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-m03-narrative-production",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/493",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/585",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/M03_NARRATIVE_PRODUCTION_PASS.md"
       ],
@@ -290,14 +290,14 @@
       "dependencies": [
         "M01/M02 actual acceptance, R136, actual combat/terrain/asset/authority/reward approvals required for gameplay. Draft only."
       ],
-      "lastCheckedUtc": "2026-11-29T03:23:39.178Z",
+      "lastCheckedUtc": "2026-11-29T03:26:12.460Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "M04",
@@ -313,9 +313,12 @@
       "evidence": [
         "M02 handback #493 7250017832; owner review #563 retained",
         "Verified automation exclusion and completed run; M03/M04 files absent main, branch searches empty; previous PR lists plus #562–577 inspected; no overlap",
-        "M03/R51/R95/R106/Phase49 read pinned main"
+        "M03/R51/R95/R106/Phase49 read pinned main",
+        "M03 commit 4d9fb22c9b3cf19ba371a29436fdfa33e22b27ec, draft PR #585, blob b671d1451d6de4c858d453d76ad1ce895781c199; exact readback and sole file diff verified",
+        "39/39 existing Phase49 isolated scenarios (84 assertions) and 240/240 new model combinations; no failures; physical/durable/native CI evidence not verified for M03 at submission",
+        "New PR lists through #582 checked before branch creation; M04 reservation retained; no new accepted production gates"
       ],
-      "note": "Documentation-only. Global board unreconciled; no gameplay advancement."
+      "note": "M01 and M02 review handed to owner via #532 and #563, not completed; M03 documentation only in review, M04 reserved. No production authorization, merge, deployment or activation."
     },
     {
       "agentSessionId": "chatgpt-legacy-reconciliation-20261129-0236Z",
@@ -11095,6 +11098,53 @@
         "PR #567 handback comment 7250042572; user directed continuation"
       ],
       "note": "Owner review remains in #567; release drafting only; no canon, merge or implementation approval."
+    },
+    {
+      "agentSessionId": "chatgpt-opening-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "opening-main-campaign-M01-M06",
+      "taskId": "M03",
+      "stage": "isolated M03 narrative draft committed and readback verified; owner and physical review pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m03-narrative-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/585",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/M03_NARRATIVE_PRODUCTION_PASS.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "M01/M02 actual acceptance, R136, actual combat/terrain/asset/authority/reward approvals required for gameplay. Draft only."
+      ],
+      "lastCheckedUtc": "2026-11-29T03:26:12.460Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "M04",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/M04_NARRATIVE_PRODUCTION_PASS.md"
+      ],
+      "nextDependencies": [
+        "M03 draft handback or acceptance; M04 runtime gated"
+      ],
+      "blockers": [
+        "Physical P01, owner approval, phase/terminal arbitration, reward and safe M04 preflight remain pending; no runtime authorization"
+      ],
+      "evidence": [
+        "M02 handback #493 7250017832; owner review #563 retained",
+        "Verified automation exclusion and completed run; M03/M04 files absent main, branch searches empty; previous PR lists plus #562–577 inspected; no overlap",
+        "M03/R51/R95/R106/Phase49 read pinned main",
+        "M03 commit 4d9fb22c9b3cf19ba371a29436fdfa33e22b27ec, draft PR #585, blob b671d1451d6de4c858d453d76ad1ce895781c199; exact readback and sole file diff verified",
+        "39/39 existing Phase49 isolated scenarios (84 assertions) and 240/240 new model combinations; no failures; physical/durable/native CI evidence not verified for M03 at submission",
+        "New PR lists through #582 checked before branch creation; M04 reservation retained; no new accepted production gates"
+      ],
+      "note": "M01 and M02 review handed to owner via #532 and #563, not completed; M03 documentation only in review, M04 reserved. No production authorization, merge, deployment or activation."
     }
   ],
   "requiredChecks": [
