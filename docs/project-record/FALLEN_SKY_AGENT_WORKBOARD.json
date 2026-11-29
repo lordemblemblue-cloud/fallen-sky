@@ -643,6 +643,52 @@
         "65 historical local fixture checks; no native runtime tests"
       ],
       "note": "Documentation exception only, exact new paths. No actual terrain ownership, preview assets, shared files, global workboard reconciliation, canon approval, merge or deploy. Stop if new overlap; no next task until review/handoff."
+    },
+    {
+      "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "technical-infrastructure-SYS33-SYS42",
+      "taskId": "SYS33",
+      "state": "CLAIMED",
+      "stage": "isolated documentation-only validation dossier; runtime repair remains blocked",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/sys33-guest-presence-validation-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/298#issuecomment-7249847089",
+      "exclusivePaths": [
+        "docs/project-record/infrastructure/SYS33_GUEST_PRESENCE_VALIDATION.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Runtime handoff and ws dependency required for actual relay test and code integration; replacement-world scene registry/host approval outstanding. Not blockers to documenting existing evidence."
+      ],
+      "lastCheckedUtc": "2026-11-29T03:07:11.981Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS34",
+      "nextTaskPaths": [
+        "docs/project-record/infrastructure/SYS34_PVP_AUTHORITY_VALIDATION.md"
+      ],
+      "nextDependencies": [
+        "Documentation-only proposed actor/receipt contract; gameplay identity, event-time consent and persistence approval remain outstanding for runtime."
+      ],
+      "blockers": [
+        "Legacy automation lookup 404; no claim of globally reconciled ownership; exact new documentation paths only, no shared runtime files",
+        "Actual Node relay ws dependency unavailable; no browser, hardware, deployment or Base44 clearance"
+      ],
+      "evidence": [
+        "17 open PR full file lists checked; neither exact new dossier path present; both paths return 404 on main; SYS33/SYS34 branch searches empty, existing presence and PvP branches identified",
+        "Current and next ledger entries checked by ID, path prefixes and branch; no conflict found for dossier-only scope",
+        "Scope notices #298 comment 7249847089 and merged #335 comment 7249847374; no runtime handoff assumed",
+        "Prior isolated evidence: SYS33 mock 8/8 vs 3/8, local substitute relay 1/1 vs 0/1; SYS34 reference candidate 13/13 vs 5/13"
+      ],
+      "note": "Claim scope only new isolated documentation; no source, tests, assets, shared indexes, interface, CI or deploy changes; exact external automation scope not verified for runtime. Global board status unchanged. Stop if overlap appears."
     }
   ],
   "history": [
