@@ -4,6 +4,7 @@
 // in the air. These checks hold the values (player/jumpHover.mjs), the hover's rules, a fall from a ledge
 // (player/playerGlide.mjs), the world's wiring (GameWorld3D), the new Hover_Loop clip, and drive the real player
 // controller on both fused bodies through the jump, a ceiling and the hover under a weapon's own upper body.
+/* global URL, console */ // node globals (eslint.config.js gives them to .js/.jsx only)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
