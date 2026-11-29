@@ -597,6 +597,51 @@
         "Prior 46+40+26 isolated JS assertions passed, no live or native tests"
       ],
       "note": "Narrow new-file claim only; no global reconciliation, shared index/source, runtime, terrain, equipment or assets transfer. Stop on overlap."
+    },
+    {
+      "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-late-environments-MAP06-MAP17",
+      "taskId": "MAP06",
+      "stage": "isolated construction review documentation only",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-map06-construction-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/506",
+      "exclusivePaths": [
+        "docs/project-record/terrain-reviews/MAP06_WEST_ROOT_CONSTRUCTION_REVIEW.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R115/R123/S02/S03/D03/R87/R87B read-only; Claude retains survey, terrain and preview implementation; R111/MI-FS-S1/S6/W1 unresolved for runtime"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:06:55.317Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "MAP07",
+      "nextTaskPaths": [
+        "docs/project-record/terrain-reviews/MAP07_ARCHIVE_CONSTRUCTION_REVIEW.md"
+      ],
+      "nextDependencies": [
+        "documentation-only review after MAP06 draft review/handoff; M08/R115 primary sources read only"
+      ],
+      "blockers": [
+        "Actual terrain and model ownership not released; physical survey and runtime integration not authorized"
+      ],
+      "evidence": [
+        "Both isolated file paths absent at main, MAP06/MAP07 targeted branch searches empty; 17 open PR filename lists checked with zero path overlaps",
+        "Legacy automation verified completed latest run and write scope limited to docs/game3d/threads-of-our-pain; no terrain implementation; proposed review files outside that scope",
+        "Scope notice issue #506 comment 7249845184; M07 agent scope notice excludes terrain; latest current and next claims checked",
+        "65 historical local fixture checks; no native runtime tests"
+      ],
+      "note": "Documentation exception only, exact new paths. No actual terrain ownership, preview assets, shared files, global workboard reconciliation, canon approval, merge or deploy. Stop if new overlap; no next task until review/handoff."
     }
   ],
   "history": [
