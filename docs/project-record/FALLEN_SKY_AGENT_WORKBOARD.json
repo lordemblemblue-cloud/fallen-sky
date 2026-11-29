@@ -1000,6 +1000,41 @@
         "Five-anchor survey worksheet and seven-step test sequence recorded; no tests executed"
       ],
       "note": "History only; not a claim or reservation. No source or geometry edited; MAP19 next intent only and MAP20 proposal only."
+    },
+    {
+      "agentSessionId": "chatgpt-legacy-reconciliation-20261129-0236Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "legacy-quests-01-27",
+      "taskId": "q1_first_blood",
+      "state": "BLOCKED",
+      "stage": "read-only source audit; optional training recommendation; no claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/517",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:38:12Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "q2_clearing_path",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled legacy agents; story automation lookup NOT_FOUND/404; CAN20, quest engine, NPC, reward and terrain scope not cleared",
+        "FS-S-D9 / FS-S15 owner decision pending"
+      ],
+      "evidence": [
+        "Issue #517: First Blood source, q11 prerequisite, reward and save risks, optional training proposal, seven Echo IDs and test plan",
+        "14 open PRs inspected; no tests executed; 0/27 owner-approved reconciliations"
+      ],
+      "note": "History only, not exclusive ownership or a reservation. No runtime, story, asset or main changes. Preserve all other claims/history."
     }
   ],
   "requiredChecks": [
