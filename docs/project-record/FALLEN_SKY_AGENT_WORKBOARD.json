@@ -3714,6 +3714,49 @@
         "14 open PR titles rechecked; no live/full repository tests"
       ],
       "note": "History only; no implementation, exclusive claim, reservation or task promotion. Local diagnostics outside repo."
+    },
+    {
+      "agentSessionId": "chatgpt-civic-npc-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "civic-wilderness-refuge-NPC011-020",
+      "taskId": "FS_NPC_011",
+      "state": "BLOCKED",
+      "stage": "Pass 5 read-only Neris character review and Selene preliminary intake",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/503#issuecomment-7249803734",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "MI-FS-S5 actor/model mapping",
+        "R83 actor lifetime and ending gates",
+        "S06/S29/S37 and M14–M16 narrative handoff"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:02:46.332Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "FS_NPC_012",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy automation peek retrieved broad active instructions and last completed run; explicit disjoint transfer still absent; board unreconciled",
+        "Actor mapping, lifetime, asset/voice/map/quest approval and handoffs pending"
+      ],
+      "evidence": [
+        "Issue #503 comment 7249803734 exact readback verified",
+        "Phase42, D09/S11, D29/S44, M09, recovered M17, R78/R81/R100/R129 reviewed; source actor mapping and reward separation retained",
+        "D10/S12 and S46 preliminary intake; shrine keeper not spectral guardian",
+        "Legacy task still enabled with overlapping broad scope; last result supports avoiding duplication but no explicit ownership release",
+        "4 candidate outlines; 0/10 accepted; no new tests"
+      ],
+      "note": "Blocked history only. No active claim or reservation, source changes or activation. Current intended FS_NPC_011; next intended FS_NPC_012. Neris and Selene review-only, not promoted."
     }
   ],
   "requiredChecks": [
