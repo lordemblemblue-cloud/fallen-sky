@@ -4197,11 +4197,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           if (blinkStep.done) model.visible = true;
         }
         // The bow combo's hop in flight (player/bowManifestationRuntime.mjs): the hero carried along the line their own
-        // collision cleared. Lifted or already in the air, the jump physics keeps the height: x and z only.
+        // collision cleared, through the world's own mover. moveWorldActor applies the walls, rails and ground edges
+        // every frame, and in the jump's air the reach rule (player/jumpHover.mjs jumpMoveBlocked), so a high hop never
+        // lands on a roof, a bridge or a ledge the game keeps out of reach: such a move is taken back. Lifted or already
+        // in the air, the jump physics keeps the height; a ground hop follows the ground its sweep found.
         const hopStep = bowSpirit.stepHop(delta);
         if (hopStep) {
-          model.position.x = hopStep.x; model.position.z = hopStep.z;
-          if (!hopStep.lifted) model.position.y = hopStep.y;
+          const hopMoved = moveWorldActor(model, hopStep.x - model.position.x, hopStep.z - model.position.z);
+          if (hopMoved && !hopStep.lifted) model.position.y = hopStep.y;
         }
         // One camera-yaw movement basis for ALL WASD states. A lock controls
         // facing/skill selection, not a separate W/S axis that fights the camera.

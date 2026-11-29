@@ -49,6 +49,9 @@ What a player sees, click by click (`hop.enabled: true`, the default):
      air. It is also kept out of enemy bodies.
    - Input movement waits during a hop, as during a blink. The body stays visible and keeps its one hitbox, which moves
      with it. The camera follows (the 15 % pullback still applies; there is no lean toward a spirit).
+   - Each frame of a hop moves the hero through the world's own mover (`moveWorldActor`). That applies the walls, rails
+     and ground edges, and in the jump's air the studio's reach rule (`player/jumpHover.mjs` `jumpMoveBlocked`), so three
+     full-height hops never land on a roof, a bridge or a ledge the game keeps out of reach; such a move is taken back.
 2. **A Jade spirit stays where the hop started**, in the hero's live pose, so it draws and looses with them. On the shot's
    release frame two arrows leave: the hero's from the hero, and the spirit's from the spirit, with its Jade flick. Each
    re-picks its target from where it leaves. Then that spirit lets go.

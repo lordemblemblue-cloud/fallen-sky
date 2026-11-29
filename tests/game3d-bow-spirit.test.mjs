@@ -527,8 +527,13 @@ test('the world: the shot is planned before the cooldown, arrows leave from the 
   assert.match(world, /if \(bowSpiritShot\) bowSpirit\.setVolley\(\(from\) => landStrike\(1, \{ origin: from, spirit: true \}\)\);/);
   // the spirit along a hop: one more arrow through the same strike, at the end of the hero's
   assert.match(world, /if \(!spirit && bowSpiritShot\?\.hop && bowSpiritShot\.spot\) landStrike\(1, \{ origin: bowSpiritShot\.spot, spirit: true \}\);\s*\};/);
-  // the hop in flight, in the movement step after the blink's; input movement waits for it; the lift is the studio's hook
-  assert.match(world, /const hopStep = bowSpirit\.stepHop\(delta\);\s*if \(hopStep\) \{\s*model\.position\.x = hopStep\.x; model\.position\.z = hopStep\.z;\s*if \(!hopStep\.lifted\) model\.position\.y = hopStep\.y;/);
+  // the hop in flight, in the movement step after the blink's, through the world's own mover (its collision, and in
+  // the jump's air the reach rule: player/jumpHover.mjs jumpMoveBlocked); input movement waits for it; the lift is the
+  // studio's hook
+  assert.match(world, /const hopStep = bowSpirit\.stepHop\(delta\);\s*if \(hopStep\) \{\s*const hopMoved = moveWorldActor\(model, hopStep\.x - model\.position\.x, hopStep\.z - model\.position\.z\);\s*if \(hopMoved && !hopStep\.lifted\) model\.position\.y = hopStep\.y;/);
+  const mover = world.slice(world.indexOf('const moveWorldActor=(actor,dx,dz,mounted=false)=>{'), world.indexOf('const hopStep = bowSpirit.stepHop(delta);'));
+  assert.match(mover, /if\(jumpMoveBlocked\(\{aheadGroundY:ahead,takeoffY:jumpReach\.takeoffY,feetY:model\.position\.y\}\)\)\{\s*model\.position\.x=fromX;model\.position\.z=fromZ;/,
+    'the mover takes back a move onto ground beyond the jump\'s reach');
   assert.match(world, /!blinkDodge\.isActive\(\) && !bowSpirit\.hopping\(\) &&/);
   // no free repositioning: a shot the controller refuses ends the hop before it moves the hero
   assert.match(world, /if \(bowSpiritShot\?\.hop && !swingAccepted\) bowSpirit\.cancel\(\);/);
