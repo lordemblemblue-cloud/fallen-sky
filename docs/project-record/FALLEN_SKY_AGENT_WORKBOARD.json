@@ -877,11 +877,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "side-adventures-S16-S25",
       "taskId": "S18",
-      "stage": "isolated review-only production-script candidate",
-      "state": "CLAIMED",
+      "stage": "isolated production-script draft PR opened; owner acceptance pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-optional-s18-production",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/502",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/573",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/OPTIONAL_S18_PRODUCTION_SCRIPT.md"
       ],
@@ -889,14 +889,14 @@
       "dependencies": [
         "D15/S18, R78/R100/R124 read-only; exact O18 phase/actors, safe escort and reward authority unresolved, draft only"
       ],
-      "lastCheckedUtc": "2026-11-29T03:20:05.696Z",
+      "lastCheckedUtc": "2026-11-29T03:22:09.993Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "S19",
@@ -913,7 +913,8 @@
         "S17 handback #557 comment 7249979634, workflow success, no submitted approval; owner requested next step",
         "64 PR file lists checked including new PRs; S18/S19 branch queries empty and main paths 404; no current/reserved overlap",
         "Hourly story automation S16–S25 isolated packet exclusion confirmed, last run completed",
-        "Primary D15/S18 and R124 reread; prior source review in #502"
+        "Primary D15/S18 and R124 reread; prior source review in #502",
+        "S18 promotion CAS 109455bc7710789aef6ec4bdd5d9a4a463d59044; persisted claim and reservation verified; commit 640e6db3516b4f483dff39b4eacc2e3d87e5ed7e, exact content readback 10/10 document checks, draft PR #573 sole changed path verified. Mergeability initially false/not verified; no runtime tests."
       ],
       "note": "Exclusive review-only new document; no shared index, primary source, discovery, NPC, terrain, runtime, reward or canon authority. S19 reserved only."
     },
