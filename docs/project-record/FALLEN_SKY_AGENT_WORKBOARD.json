@@ -94,6 +94,51 @@
         "Bilateral NPC/discovery scopes disjoint; board checked all current/reserved paths; 96/96 isolated gate tests from previous pass"
       ],
       "note": "Scoped claim for novel draft files only, no global reconciliation or shared index clearance. Stop on new conflict."
+    },
+    {
+      "agentSessionId": "chatgpt-optional-s01-s15-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "optional-adventures-S01-S15",
+      "taskId": "S01",
+      "stage": "isolated narrative production draft only",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-optional-s01-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/496",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S01_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Read-only R47/R61/R77/R123/SIDE1; NPC/map/runtime/reward approvals remain required for integration; no shared index edit"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:03:58.585Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "S02",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S02_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "Read-only S02/R123/R77; only after S01 draft completion and review handoff"
+      ],
+      "blockers": [
+        "Actual actor binding, survey, reward authority, encounter tuning, runtime approval remain unresolved; documentation-only proposal"
+      ],
+      "evidence": [
+        "Owner assigned S01–S15 and requested continued execution",
+        "Verified enabled legacy automation excludes exact S01–S15 packet scope; last run completed",
+        "14 open PR file lists checked, no relevant paths; both proposed files absent on main; no matching topic branch",
+        "NPC #505 scope acknowledgement; active NPC dossier paths disjoint; issue #496 pass 3"
+      ],
+      "note": "Exact isolated draft scope only; no global board reconciliation asserted; no shared index, source, interface or code edits. Stop on conflicting handoff."
     }
   ],
   "history": [
