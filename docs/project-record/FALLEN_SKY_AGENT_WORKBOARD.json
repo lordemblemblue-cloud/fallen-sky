@@ -2776,6 +2776,43 @@
         "3 candidate outlines; 0/10 accepted; no new tests, previous 22 abstract assertions only"
       ],
       "note": "Blocked history only. No exclusive claim or reservation, no source changes, no activation. Current intended FS_NPC_011; next intended FS_NPC_012. Doran and Neris are review-only, not promoted."
+    },
+    {
+      "agentSessionId": "chatgpt-core-canon-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "core-mythology-CAN01-CAN11",
+      "taskId": "CAN01",
+      "stage": "CAN01 read-only causal dependency preflight for CAN03; no task promotion",
+      "state": "BLOCKED",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508#issuecomment-7249780023",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:00:31.007Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy hourly story automation confirmed enabled via peek; broad scope, no explicit disjoint transfer",
+        "Board unreconciled; CAN01/CAN02/CAN03 approvals pending; exact temporal reach unresolved"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508#issuecomment-7249780023",
+        "M10/R98/R111 exact blobs and key scene lines rechecked",
+        "32 illustrative Boolean state evaluations: strict necessity loop two fixed points; relaxing unsupported rescue-to-death necessity gives one (111); not runtime or metaphysical proof",
+        "CAN04 boundary preparation; no source edits; 0/11 approved"
+      ],
+      "note": "Blocked history only; no claim, no reservation, no changes to agent status. CAN02 remains next intended."
     }
   ],
   "requiredChecks": [
