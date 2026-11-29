@@ -306,6 +306,42 @@
         "20/20 existing documentation; 0/20 new accepted refinements; no tests run"
       ],
       "note": "Coordination history only, no claim. Request disjoint scope and verified handoff before edits."
+    },
+    {
+      "agentSessionId": "chatgpt-d01-d20-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "hidden-perspective-D01-D20",
+      "taskId": "D01",
+      "state": "BLOCKED",
+      "stage": "read-only source intake and ownership handoff; no claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/501",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:34:00Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "D02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation assignment unavailable (404); existing work not reconciled",
+        "Terrain and S43 interface need disjoint handoff",
+        "R111 chronology and reward authority not approved for live integration"
+      ],
+      "evidence": [
+        "Issue #501: D01 acceptance draft and ownership request",
+        "PR #443 disabled model; no newly executed tests"
+      ],
+      "note": "History-only blocker; no exclusive claim or reserved task. D02 intent only."
     }
   ],
   "requiredChecks": [
