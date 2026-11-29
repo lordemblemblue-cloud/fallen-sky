@@ -330,11 +330,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "opening-main-campaign-M01-M06",
       "taskId": "M01",
-      "stage": "isolated narrative-only production draft",
+      "stage": "M01 narrative production draft committed; review pending; production acceptance blocked",
       "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-m01-narrative-production",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/493",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/532",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/M01_NARRATIVE_PRODUCTION_PASS.md"
       ],
@@ -342,14 +342,14 @@
       "dependencies": [
         "R136 approval, terrain/actor/animation and trusted quest/reward/save integration pending; documentation-only proposal does not require production authorization"
       ],
-      "lastCheckedUtc": "2026-11-29T03:04:50.976Z",
+      "lastCheckedUtc": "2026-11-29T03:09:11.051Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "M02",
@@ -360,13 +360,15 @@
         "M01 chapter acceptance or explicit handoff; reservation is not permission to start M02"
       ],
       "blockers": [
-        "Production integration and acceptance remain blocked; shared index update deferred to its owner"
+        "R136 scope and owner approval pending; terrain, actor/animation, trusted occurrence/witness, durable checkpoint, safe M02 activation and device acceptance outstanding",
+        "Shared index update deferred to its owner"
       ],
       "evidence": [
         "Owner assigned M01–M06 and directed continuation; saved and verified exact production-pass exclusion in legacy story automation without schedule change; last run completed",
         "All returned open PR file lists checked; no path overlap; both candidate paths absent on main; M01 branch search empty; Claude P01 branch T00 return only",
         "NPC #505 and backend #512 scope separation; #493 comment 7249817740; board claims checked exact task/path/branch including next reservations",
-        "Previous 241/241 isolated diagnostics; no production gates accepted"
+        "Previous 241/241 isolated diagnostics; no production gates accepted",
+        "Draft PR #532, commit b4e7b1c704f0702b8f2442bc26e0f1e5178e31a0, sole new documentation file blob 99653bc82fbeb6e97ae5c0edacf827c1df1ac24c; 10/10 structural and diff checks, no new runtime checks; 0 new accepted production gates"
       ],
       "note": "Only new isolated documentation path claimed. No authority over primary scripts, shared index, terrain, actor/animation, runtime, reward or save. Global board remains unreconciled. No M02 work until M01 accepted or explicitly handed off."
     },
@@ -6136,6 +6138,53 @@
         "25 open PR titles/URLs observed, new NPC/story scopes documentation only; no production asset changes, credits or merge"
       ],
       "note": "History only. No exclusive current assignment or reservation; do not infer acceptance or transfer. Preserve concurrent work."
+    },
+    {
+      "agentSessionId": "chatgpt-opening-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "opening-main-campaign-M01-M06",
+      "taskId": "M01",
+      "stage": "M01 narrative production draft committed; review pending; production acceptance blocked",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m01-narrative-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/532",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/M01_NARRATIVE_PRODUCTION_PASS.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R136 approval, terrain/actor/animation and trusted quest/reward/save integration pending; documentation-only proposal does not require production authorization"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:09:11.051Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "M02",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/M02_NARRATIVE_PRODUCTION_PASS.md"
+      ],
+      "nextDependencies": [
+        "M01 chapter acceptance or explicit handoff; reservation is not permission to start M02"
+      ],
+      "blockers": [
+        "R136 scope and owner approval pending; terrain, actor/animation, trusted occurrence/witness, durable checkpoint, safe M02 activation and device acceptance outstanding",
+        "Shared index update deferred to its owner"
+      ],
+      "evidence": [
+        "Owner assigned M01–M06 and directed continuation; saved and verified exact production-pass exclusion in legacy story automation without schedule change; last run completed",
+        "All returned open PR file lists checked; no path overlap; both candidate paths absent on main; M01 branch search empty; Claude P01 branch T00 return only",
+        "NPC #505 and backend #512 scope separation; #493 comment 7249817740; board claims checked exact task/path/branch including next reservations",
+        "Previous 241/241 isolated diagnostics; no production gates accepted",
+        "Draft PR #532, commit b4e7b1c704f0702b8f2442bc26e0f1e5178e31a0, sole new documentation file blob 99653bc82fbeb6e97ae5c0edacf827c1df1ac24c; 10/10 structural and diff checks, no new runtime checks; 0 new accepted production gates"
+      ],
+      "note": "Session 004: verified documentation-only M01 claim and M02 reservation; draft PR #532; M01 remains current. No merge, deployment, activation, shared edits or task promotion."
     }
   ],
   "requiredChecks": [
