@@ -83,9 +83,8 @@ ground. A hop that starts in the air (after a jump) keeps the hero's height.
 **The studio's clips are wired** (2026-11-29, see "The studio's clips" below): in the air each hop plays the hop of its
 side and then its shot in the air, and the last hop plays the spin shot, which turns the body itself.
 
-**Not built:** shots in the air outside the hop combo (a plain jump, the hover, a skill) still play the ground shots
-over the airborne legs. The studio's record expects the aerial release for every release in the air; that waits for a
-decision (see "The studio's clips").
+**Every shot in the air** plays the aerial release too (owner 2026-11-29, "Yes, all air shots"), not only the combo's:
+see "Every shot in the air" below.
 
 The 2026-11-28 spirit manifestation is one value away (`hop.enabled: false`) and is described next.
 
@@ -404,12 +403,35 @@ Each production run had one long frame at the second press (124 ms on Eve, 192 m
 at the third. The clips, the arrows and their timing were unaffected. The cause was not found; these runs pump the
 frames of a background tab by hand, so their frame timing is rougher than a shown tab's.
 
+## Every shot in the air (owner 2026-11-29)
+
+Asked whether plain shots in the air outside the combo should also use the aerial release, the owner answered "Yes, all
+air shots". The player controller now plays it for every bow shot in the air, a skill's arrows included:
+- **In the air** means the jump's own air (a jump or a bow hop), the hover, a ledge fall, or a lift the world owns (a
+  tornado, a boss's fall). The Halo flight is left out: its wings own the body's poses.
+- **A release from the held draw** (`bowRelease`) becomes the aerial release, and its arrow leaves on its first frame,
+  as before.
+- **A tap's quick shot** (`bowQuick`) draws as before and carries on into the aerial release at its own release frame,
+  as one swing. Its arrow leaves when the quick shot's would have (0.2 s). If the hero lands before that frame, the
+  quick shot looses as on the ground.
+- **A skill's arrows** in the air each play their own quick shot and aerial release, in press order.
+- **One switch:** `BOW_AERIAL_RELEASE_IN_AIR` in `LunaDashboardPlayerController.jsx`. Set to false, only the hop
+  combo's shots use the aerial release.
+- **A plain jump's shot** now takes over from the jump's airborne pose. Before, the jump kept the controller busy:
+  it refused the shot, and the world loosed the arrow at once with no shot on screen. The take-off still refuses
+  shots (its arrow flies at once, as before), because the take-off's end plays the airborne loop over whatever is on.
+  `bowShotOverJump` in the controller's `requestWeaponCombo`. Bow shots only, after the take-off; the jump's other
+  busy rules are as they were.
+- **The hop combo and the hover:** in the default hop combo a click in the air is a hop, which already plays its clips.
+  The hover takes shots: the studio's legs logic keeps the hover's calm legs under the aerial release.
+- **Tests:** `tests/game3d-bow-hop-clips.test.mjs` on both bodies covers:
+  - a tap and a skill's three arrows in the hover;
+  - a held draw released in the hover;
+  - a plain jump's shot in the air, and the take-off still refusing one;
+  - a quick shot that lands before its release frame.
+
 ## Not in this branch
 
-- **Shots in the air outside the hop combo** play the ground shots over the airborne legs. The studio's record says the
-  bow session plays the aerial release for every release in the air, hovering included. This branch does it for the hop
-  combo's shots only: whether plain shots in the air (a jump, the hover, a skill) should use it too is a decision for the
-  hub or the owner.
 - **Other players** do not see the spirits. They see the hero's own body and its hops, which is where the hitbox is.
   Sending the spirits over the network is not asked for.
 - **Seen on main, not this work:** cloning Eve's body for the dodge clips fails (`player/dodgeMoves.js` clones the

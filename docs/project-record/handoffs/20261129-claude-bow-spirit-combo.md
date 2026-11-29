@@ -34,18 +34,23 @@ Completed:                    - 03494785: the spirit manifestation (2026-11-28 a
                                 and the power shot. weapons/weaponComboClips.js, combat/bowHopCombo.mjs bowHopClip, the
                                 controller's bow lines. The weapon pack test's hit check exempts the hops (adjusted, no
                                 hit invented: nothing is loosed in a hop).
+                              - Every bow shot in the air plays the aerial release (owner "Yes, all air shots"): the
+                                hover, a ledge fall, the air after a hop, a skill's arrows. A held draw's release becomes
+                                it; a quick shot carries on into it at its own release frame (the arrow keeps its time),
+                                or looses as on the ground if the hero lands first. A plain jump's shot now takes over
+                                from the airborne pose (bowShotOverJump; the take-off still refuses it); before, the
+                                controller refused it and the arrow flew with no shot. One switch,
+                                BOW_AERIAL_RELEASE_IN_AIR in the controller; the Halo flight is left out.
 Approved:                     Owner 2026-11-28: "Around the target", "3 shots", "About 3.5 m", "All spirits fire at
                               once", "Jade like the ink", "Manifestation sequence". Owner 2026-11-29: MI-FS-BOW-04 (a)
                               "From me (Recommended)", (b) "Ring toward crosshair (Recommended)", (c) "Ahead of me
                               (Recommended)"; MI-FS-BOW-05 "Three arrows' worth"; the hop direction (quoted in the doc)
                               and "Me and my spirits"; MI-FS-BOW-06 "Back, up-right, up-left (Recommended)", "Full high
                               jump", "Spin on the last hop", "Spirits shoot too (Recommended)"; fall damage "No, keep
-                              none"; "Yes, check and merge" for a4788eda. The hub approved the four small touches in
-                              other sessions' code (2026-11-29) and asked for the clip wiring (2026-11-29).
-Left incomplete:              - Shots in the air outside the hop combo (a plain jump, the hover, a skill) still play the
-                                ground shots over the airborne legs. The studio's record expects the aerial release for
-                                every release in the air: a decision for the hub or the owner.
-                              - Defaults, not the owner's: the spin's direction (toward the travel side) and the code's
+                              none"; "Yes, check and merge" for a4788eda; "Yes, all air shots" (asked in this session
+                              whether plain shots in the air should use the aerial release). The hub approved the four
+                              small touches in other sessions' code (2026-11-29) and asked for the clip wiring.
+Left incomplete:              - Defaults, not the owner's: the spin's direction (toward the travel side) and the code's
                                 own spin time (300 ms, used only without the spin shot clip), the hops' zero stamina
                                 cost, hop.releaseAfterMs 200 (the quick shot's release frame, so the arrows keep the
                                 approved timing).

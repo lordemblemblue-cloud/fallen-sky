@@ -42,6 +42,10 @@ const BOW_SHOT_KINDS = new Set(['bowRelease', 'bowQuick']);
 const BOW_HOP_STATE_SET = new Set(BOW_HOP_STATES);
 const BOW_AIR_SHOT = 'bowAirRelease';
 const BOW_SPIN_SHOT = 'bowSpinShot';
+// Every bow shot in the air plays the aerial release (owner 2026-11-29, "Yes, all air shots"): a jump, the hover, a
+// ledge fall, a skill's shots. A release from the held draw looses with it at once; a quick shot draws as before and
+// carries on into it at its own release frame, so the arrow keeps its time. false: only the hop combo's shots do.
+export const BOW_AERIAL_RELEASE_IN_AIR = true;
 const UPPER_BODY_STATES = new Set([...WEAPON_COMBO_STATE_SET, BOW_DRAW, BOW_HOLD]);
 const FAST_GAITS = new Set(['run', 'sprint', 'runBack', 'runLeft', 'runRight', 'bowRun', 'bowRunBack', 'bowRunLeft', 'bowRunRight']);
 // The bow's own locomotion from the owner's Pro Longbow Pack (mobility clip pack, owner 2026-11-28: "fix the bow idle,
@@ -313,7 +317,15 @@ export function createLunaDashboardPlayerController({
     const clip = actions[state]?.getClip();
     return clip ? clip.userData?.cancel ?? clip.duration : 0;
   };
+  // A bow shot in the air (BOW_AERIAL_RELEASE_IN_AIR): the jump's own air (a jump or a bow hop), the hover, a ledge fall,
+  // or a lift the world owns (a tornado, a boss's fall); not the Halo flight, whose poses are its own.
+  const shotInAir = () => !isAirWalkInFlight(airWalk) && (jumpAir() || !!hover?.isHovering() || isFalling || externallyAirborne);
   const startWeaponCombo = (kind, config, at, serial = ++swingSerial) => {
+    // a bow shot in the air plays the aerial release: the held draw's release becomes it, a quick shot carries on into it
+    // at its own release frame (continueWeaponCombo)
+    const airShot = BOW_AERIAL_RELEASE_IN_AIR && BOW_SHOT_KINDS.has(kind) && hasAction(BOW_AIR_SHOT) && shotInAir();
+    if (airShot && kind === 'bowRelease') kind = BOW_AIR_SHOT;
+    const airQuick = airShot && kind === 'bowQuick';
     const states = WEAPON_COMBO_STATES[kind];
     const hitIndex = config.hitIndex;
     const explicit = hitIndex !== undefined && hitIndex !== null && Number.isFinite(Number(hitIndex));
@@ -337,8 +349,12 @@ export function createLunaDashboardPlayerController({
     const hop = BOW_HOP_STATE_SET.has(state);
     const cancel = comboCancelAt(state);
     const releaseAt = typeof config.releaseAt === 'number' && config.releaseAt >= 0 ? Math.min(cancel, config.releaseAt) : cancel;
-    activeCombo = { state, kind, index, sweepSent: false, hitSent: false, serial, speed, noContact: hop,
-      then: hop ? { kind: BOW_AIR_SHOT, at: releaseAt } : null };
+    // a quick shot in the air: no cue of its own; it carries on into the aerial release at its own release frame (air:
+    // unless the hero has landed by then)
+    const quickHit = actions[state]?.getClip().userData?.hit;
+    activeCombo = { state, kind, index, sweepSent: false, hitSent: false, serial, speed, noContact: hop || airQuick,
+      then: hop ? { kind: BOW_AIR_SHOT, at: releaseAt }
+        : airQuick ? { kind: BOW_AIR_SHOT, at: Number.isFinite(quickHit) ? quickHit : cancel, air: true } : null };
     lastSwingSerial = serial;
     // a press still held: the swing may become a charge (only basic swings with a charge move of their own)
     hold = config.hold && hasAction(CHARGE_STATE_FOR_KIND[kind]) && Number.isFinite(actions[state].getClip().userData?.windUp)
@@ -348,13 +364,15 @@ export function createLunaDashboardPlayerController({
     if (hold && hold.releasedAt !== null) { noteSwingCharge(serial, (hold.releasedAt - hold.pressedAt) * 1000, false); hold = null; }
     return true;
   };
-  // Once a frame, before the queue: a bow hop that has reached its release point carries on into its shot in the air,
-  // as the same swing (its number: the arrow waiting for that press leaves on the shot's release frame). A press made
-  // during the hop then waits behind the shot. True when it carried on.
+  // Once a frame, before the queue: a bow hop (or a quick shot in the air) that has reached its release point carries on
+  // into the aerial release, as the same swing (its number: the arrow waiting for that press leaves on the shot's
+  // release frame). A press made meanwhile then waits behind the shot. True when it carried on.
   const continueWeaponCombo = () => {
     const swing = comboAction();
     const then = activeCombo?.then;
     if (!swing || !then || swing.time < then.at) return false;
+    // landed before a quick shot's release: it looses on its own frame, as on the ground
+    if (then.air && !shotInAir()) { activeCombo.then = null; activeCombo.noContact = false; return false; }
     const { serial, speed } = activeCombo;
     activeCombo.then = null;
     const waiting = queuedCombo;
@@ -448,10 +466,16 @@ export function createLunaDashboardPlayerController({
         lastSwingSerial = queuedCombo.serial;
         return true;
       }
-      if (!swing && currentState !== STATES.RUN_STOP && !(config.combo && ATTACK_STATES.has(currentState))) return false;
+      if (!swing && currentState !== STATES.RUN_STOP && !(config.combo && ATTACK_STATES.has(currentState))
+        && !bowShotOverJump(kind)) return false;
     }
     return startWeaponCombo(kind, config, at);
   };
+  // A bow shot in the jump's own air takes over from its airborne pose and plays the aerial release (owner 2026-11-29,
+  // "Yes, all air shots"), as a bow hop does (launchBowHop); before, the controller refused it and the arrow flew with no
+  // shot. Not in the take-off, whose end plays the airborne loop over whatever is on.
+  const bowShotOverJump = (kind) => BOW_AERIAL_RELEASE_IN_AIR && BOW_SHOT_KINDS.has(kind) && hasAction(BOW_AIR_SHOT)
+    && jumpPhase === 'airborne' && !externallyAirborne && (currentState === STATES.JUMP_LOOP || currentState === 'fallLoop');
   // Starts a buffered press once the current swing reaches its cancel point (or ends).
   const pumpWeaponCombo = () => {
     if (!queuedCombo) return false;
@@ -529,6 +553,9 @@ export function createLunaDashboardPlayerController({
   // Presentation cues of the swing in progress, each once: 'sweep' when the blade starts its cutting arc
   // (seconds = how long it lasts at the current speed) and 'hit' at the strike / arrow release.
   const pollComboEvents = () => {
+    // a hop or a quick shot in the air past its release point carries on here too, after the mixer, so the aerial
+    // release's cue goes out in this very frame: one long frame can carry a clip past its release and its busy time at once
+    continueWeaponCombo();
     const action = comboAction();
     if (!action) return [];
     const events = [];
