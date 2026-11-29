@@ -1075,6 +1075,46 @@
         "One-way maintenance egress proposed, not approved; MAP07 intended only"
       ],
       "note": "Blocked history only; local draft QA does not confer ownership or production readiness. No code or geometry pushed. The latch test covers direct S02 access excluding independent S03; not a global gameplay gate. No reservation or other agent status change."
+    },
+    {
+      "agentSessionId": "chatgpt-npc-001-010-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "NPC-001-010",
+      "taskId": "FS_NPC_001",
+      "state": "BLOCKED",
+      "stage": "second read-only pass: actual M01 bridge source audited; explicit handoff requests sent",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/505",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:38:38.852Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "FS_NPC_002",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy hourly story automation scope lookup returned 404; board unreconciled",
+        "M01 P01 Claude ownership and S01/S30 quest writer boundaries require explicit reconciliation",
+        "MI-FS-S5 actor mapping, asset/voice, lifetime and runtime prerequisites unresolved"
+      ],
+      "evidence": [
+        "Issue #505 records proposed NPC personality, routine, dialogue, actor/quest/ending guards and planned acceptance",
+        "Registry, AGENTS, project records, R61/R62/R66/R67/R68/R83/R129, M01, S01, S30 and Phase72 inspected; 14 open PR results and NPC branches reviewed",
+        "0/10 newly verified NPCs; no tests executed",
+        "PR #408 and its five source/fixture/test/handoff blobs on main checked; 29 historical isolated cases, no fresh tests",
+        "Posted explicit scope requests to #493, #496, #498; no response at time of review",
+        "Issue #505 comment 7249555084 records proposed read-only actor presentation boundary and next acceptance cases"
+      ],
+      "note": "Blocked history only; no claim, no next reservation, no branch or runtime edits. Preserve other agents' records."
     }
   ],
   "requiredChecks": [
