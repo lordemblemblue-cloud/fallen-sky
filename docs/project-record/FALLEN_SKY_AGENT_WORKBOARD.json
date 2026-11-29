@@ -1922,6 +1922,49 @@
         "Issue #298 comment 7249611646"
       ],
       "note": "History only. Proposed client module plus existing presence tests after explicit clearance. No production source edits, merge, deploy or SYS34 promotion."
+    },
+    {
+      "agentSessionId": "chatgpt-npc-001-010-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "NPC-001-010",
+      "taskId": "FS_NPC_001",
+      "state": "BLOCKED",
+      "stage": "third read-only pass: current M01 bridge and extra isolation checks executed",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/505",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:44:03.020Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "FS_NPC_002",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy hourly story automation scope lookup returned 404; board unreconciled",
+        "M01 P01 Claude ownership and S01/S30 quest writer boundaries require explicit reconciliation",
+        "MI-FS-S5 actor mapping, asset/voice, lifetime and runtime prerequisites unresolved"
+      ],
+      "evidence": [
+        "Issue #505 records proposed NPC personality, routine, dialogue, actor/quest/ending guards and planned acceptance",
+        "Registry, AGENTS, project records, R61/R62/R66/R67/R68/R83/R129, M01, S01, S30 and Phase72 inspected; 14 open PR results and NPC branches reviewed",
+        "0/10 newly verified NPCs; no tests executed",
+        "PR #408 and its five source/fixture/test/handoff blobs on main checked; 29 historical isolated cases, no fresh tests",
+        "Posted explicit scope requests to #493, #496, #498; no response at time of review",
+        "Issue #505 comment 7249555084 records proposed read-only actor presentation boundary and next acceptance cases",
+        "Issue #505 comment 7249611204: existing 29/29 cases (42 assertions) plus 13/13 targeted cases passed on fetched current source in isolated JS",
+        "Native git checkout unavailable (DNS); full Node/CI/build/lint/live not run",
+        "Handoff issues still contain no confirmation; automation scope lookup remains 404"
+      ],
+      "note": "Read-only verification, not implementation or ownership clearance. No claim, no next reservation, no code or asset changes. Kael remains intended only."
     }
   ],
   "requiredChecks": [
