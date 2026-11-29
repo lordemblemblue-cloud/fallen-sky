@@ -3673,6 +3673,47 @@
         "CAN05 historical third-reality conflict checked against R64A/R65 precedence; 0/11 approvals"
       ],
       "note": "Blocked history only; no claim or next reservation; CAN02 remains next intended. No source changes."
+    },
+    {
+      "agentSessionId": "chatgpt-ending-traversal-systems-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-traversal-encounter-SYS13-SYS20",
+      "taskId": "SYS13",
+      "state": "BLOCKED",
+      "stage": "pass 4 read-only encounter verification and cross-agent contract handoffs; no claim/reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/516#issuecomment-7249800302",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "MI-FS-S2, R111, R139 save/reward authority",
+        "SYS01–12, M19/M20, MAP18–20, terrain and WebGPU handoff"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:02:14Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS14",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board unreconciled; alternate automation lookup confirms both legacy tasks enabled but no disjoint exact ownership handoff; P01 ownership remains",
+        "SYS13 actor/phase and transaction authority approvals outstanding; SYS14 cycle and tuning unresolved"
+      ],
+      "evidence": [
+        "Pinned M03 model blob a204472f4d1f4e935280d360d312ddd5b8166516 verified by git hash-object; Node v22.16.0 local node --test encounter-audit.test.mjs: 10 pass, 0 fail",
+        "Trusted-host boundary reproduced: valid BOSS_DAMAGE hpAfter 0 accepted in isolated fixture; not live exploit",
+        "Cross-agent issue comments #499 7249802068, #497 7249802326, #512 7249802602; no new schemas or authority",
+        "14 open PR titles rechecked; no live/full repository tests"
+      ],
+      "note": "History only; no implementation, exclusive claim, reservation or task promotion. Local diagnostics outside repo."
     }
   ],
   "requiredChecks": [
