@@ -5536,6 +5536,43 @@
         "Fresh board conflict check after CAS race; review ownership retained"
       ],
       "note": "Review ownership retained pending acceptance/handoff. Elias reserved not started. No shared files or game writes."
+    },
+    {
+      "agentSessionId": "chatgpt-can12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remaining-narrative-policies-CAN12-CAN25",
+      "taskId": "CAN12",
+      "state": "BLOCKED",
+      "stage": "CAN17 read-only guardian, symbol and identity continuity decision preflight",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/511#issuecomment-7249856141",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:07:49.697Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN13",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy hourly story automation excludes numerous specialized production queues, no verified CAN12–25 release; workboard unreconciled",
+        "D31 record/echo selection, D26 crest identity and S20 name require approval; D48 and S36 origins intentionally unestablished"
+      ],
+      "evidence": [
+        "Primary D31/S46/D26/M08/D48/S36/S20 and R66/R100–104/R129 inspected at pinned main",
+        "Issue comment 7249856141 recommends quiet record after rest, distinct crest families, unresolved carving/letter origins and verified local remembrance",
+        "160 hypothetical state combinations evaluated (64 D31,64 S36,32 S20), no modeled active rested testimony or single-lane S36 completion; no game/runtime tests",
+        "Other agents' claims preserved; no concurrent automation prompt replacement"
+      ],
+      "note": "History only; CAN17 draft not a claim or reservation; formal next CAN13; subsequent read-only dependency CAN18. No primary files, manuscript, runtime, assets, merge or deployment."
     }
   ],
   "requiredChecks": [
