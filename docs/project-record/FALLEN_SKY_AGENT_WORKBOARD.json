@@ -913,6 +913,51 @@
         "Scope notices on #510/#506/#507/#509/#500/#518/#516; no current/reserved ledger path overlap"
       ],
       "note": "Claim and next reservation apply only to isolated new documentation files, not physical MAP35 or MAP36 completion or Claude's terrain ownership. Global reconciliation not asserted. Owner assignment and continued work authorize proposal writing, not implementation."
+    },
+    {
+      "agentSessionId": "chatgpt-refugee-remembrance-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "side-adventures-S16-S25",
+      "taskId": "S16",
+      "stage": "isolated narrative production-script candidate only",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-optional-s16-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/502",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S16_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R111 chronology, exact actor/phase and M11 receipt mapping require approval before runtime; primary D13/S16 and R78/R100/R124 read-only; Claude terrain ownership retained"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:08:15.701Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "S17",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S17_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "D14/S17 and M12 read-only; child identity/phase unresolved for runtime, isolated draft only"
+      ],
+      "blockers": [
+        "No production approval; exact O18 phase, actor mapping, M11 receipt authority, terrain and runtime QA unresolved"
+      ],
+      "evidence": [
+        "Owner assigned S16–S25, repeated continuation and mandated coordination; hourly legacy story task completed its prior run and exact S16–S25 isolated packet exclusion saved and re-fetched, previous prompt and schedule preserved",
+        "All 25 open PR changed-path lists checked, S16/S17 exact branch searches empty, both proposed paths absent on main",
+        "Issue #502 five continuation drafts, 90 text assertions and 85 synthetic cases across queue; no runtime tests",
+        "Other registered active/reserved IDs and path prefixes checked; no overlap; global board remains unreconciled for unrelated scopes"
+      ],
+      "note": "Exclusive review-only new document; shared primary sources/index, discovery scripts, NPC dossiers, terrain, runtime, rewards and canon remain untouched. Marker prerequisites applies to isolated draft only. Next reservation S17 not authority to write it."
     }
   ],
   "history": [
