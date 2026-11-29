@@ -957,11 +957,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "optional-terrain-MAP21-MAP34",
       "taskId": "MAP23",
-      "stage": "isolated documentation-only Sunken Temple construction review",
-      "state": "CLAIMED",
+      "stage": "MAP23 standalone construction documentation committed, read back and draft PR opened; owner and Claude review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": null,
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/509",
+      "branch": "docs/map23-sunken-temple-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/593",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/maps/MAP23_SUNKEN_TEMPLE_LAKE_ENVIRONMENT_DRAFT.md"
       ],
@@ -969,7 +969,7 @@
       "dependencies": [
         "D09_S11 primary, R123 §11, R124 §13, R77/R78/R129 read-only; Claude retains physical terrain"
       ],
-      "lastCheckedUtc": "2026-11-29T03:25:07.877Z",
+      "lastCheckedUtc": "2026-11-29T03:27:39.260Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -987,14 +987,17 @@
         "D10/S12 and D11/S14 source review, no assumed shrine/meadow adjacency"
       ],
       "blockers": [
-        "Actual terrain survey, phase/actor authority, physical preview, reward/save and renderer acceptance pending; docs-only"
+        "No terrain handoff, actual survey, original phase/actor approval, optional swim authority, checkpoint/runtime/reward authority or physical/renderer testing",
+        "S11 actual inspection/clapper/outlet evidence and authored return access require quest owner verification"
       ],
       "evidence": [
         "MAP22 one-file draft #578 and handoff comment 7250030239",
         "74 open PRs on intake: 12 new changed-file lists checked and 62 previously inspected; main unchanged; both target paths 404 on main, branch searches empty",
-        "Legacy automation MAP21–34 document boundary verified; current and reserved claim paths checked"
+        "Legacy automation MAP21–34 document boundary verified; current and reserved claim paths checked",
+        "Commit e4ad93cc82926f29ee89bb111ced80517ca3ef2c; blob f5e5ae1e42b2a9b14e6d18255af95d3b313ac432; exact readback, compare 105 additions/0 deletions; draft PR #593 exactly one file",
+        "16 construction stages, 18 grouped anchor rows, 29 planned acceptance cases; no MAP23 physical or runtime tests run"
       ],
-      "note": "One active documentation assignment; MAP24 reserved only. Global ledger unreconciled; no terrain, merge or deployment authorization."
+      "note": "MAP23 documentation REVIEW; MAP24 reservation retained. MAP22 handed off to owner/hub and Claude. No physical geometry or acceptance, no merge/deploy."
     },
     {
       "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
@@ -11474,6 +11477,53 @@
         "Both revised drafts remain isolated; no stage changes or production approval"
       ],
       "note": "Both drafts returned; no active assignment or reservation; no merge/activation."
+    },
+    {
+      "agentSessionId": "chatgpt-optional-terrain-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "optional-terrain-MAP21-MAP34",
+      "taskId": "MAP23",
+      "stage": "MAP23 standalone construction documentation committed, read back and draft PR opened; owner and Claude review pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/map23-sunken-temple-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/593",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/maps/MAP23_SUNKEN_TEMPLE_LAKE_ENVIRONMENT_DRAFT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "D09_S11 primary, R123 §11, R124 §13, R77/R78/R129 read-only; Claude retains physical terrain"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:27:39.260Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "MAP24",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/maps/MAP24_WOODLAND_SHRINE_RIVER_MEADOW_ENVIRONMENT_DRAFT.md"
+      ],
+      "nextDependencies": [
+        "D10/S12 and D11/S14 source review, no assumed shrine/meadow adjacency"
+      ],
+      "blockers": [
+        "No terrain handoff, actual survey, original phase/actor approval, optional swim authority, checkpoint/runtime/reward authority or physical/renderer testing",
+        "S11 actual inspection/clapper/outlet evidence and authored return access require quest owner verification"
+      ],
+      "evidence": [
+        "MAP22 one-file draft #578 and handoff comment 7250030239",
+        "74 open PRs on intake: 12 new changed-file lists checked and 62 previously inspected; main unchanged; both target paths 404 on main, branch searches empty",
+        "Legacy automation MAP21–34 document boundary verified; current and reserved claim paths checked",
+        "Commit e4ad93cc82926f29ee89bb111ced80517ca3ef2c; blob f5e5ae1e42b2a9b14e6d18255af95d3b313ac432; exact readback, compare 105 additions/0 deletions; draft PR #593 exactly one file",
+        "16 construction stages, 18 grouped anchor rows, 29 planned acceptance cases; no MAP23 physical or runtime tests run"
+      ],
+      "note": "MAP23 documentation REVIEW; MAP24 reservation retained. MAP22 handed off to owner/hub and Claude. No physical geometry or acceptance, no merge/deploy."
     }
   ],
   "requiredChecks": [
