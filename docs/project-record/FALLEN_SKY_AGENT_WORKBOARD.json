@@ -269,6 +269,43 @@
         "14 open PR titles and discovery-related branches inspected; no fresh runtime tests"
       ],
       "note": "History only; no claim, reservation, new scene, branch or implementation; D42 intended only after D41 completion and fresh clearance."
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d21-d40-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "imperial-ancient-spiritual-D21-D40",
+      "taskId": "D21",
+      "state": "BLOCKED",
+      "stage": "read-only canon intake; no exclusive claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/500",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:32:00Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "D22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation current scope unavailable (action not found)",
+        "Terrain/equipment current ownership unconfirmed; D21/S27 and D22/S28 shared primary files",
+        "R111 original chronology and reward authority not approved for live work"
+      ],
+      "evidence": [
+        "Issue #500; primary D21 blob 83c2af07f834a4167faeb14a93d3655a53c38d3a",
+        "R61/R66/R125/R126/R79/R80/FOCUS intake; open PR and partial branch searches",
+        "20/20 existing documentation; 0/20 new accepted refinements; no tests run"
+      ],
+      "note": "Coordination history only, no claim. Request disjoint scope and verified handoff before edits."
     }
   ],
   "requiredChecks": [
