@@ -458,6 +458,43 @@
         "No new tests executed; 0/10 newly accepted"
       ],
       "note": "History only; no active claim or reservation. No story files, assets, branch, merge or deployment changed. Next intended only after current task completion and verified ownership."
+    },
+    {
+      "agentSessionId": "chatgpt-npc-001-010-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "NPC-001-010",
+      "taskId": "FS_NPC_001",
+      "state": "BLOCKED",
+      "stage": "read-only NPC source intake and character proposal; no exclusive claim or reservation",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/505",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:35:37Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "FS_NPC_002",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy hourly story automation scope lookup returned 404; board unreconciled",
+        "M01 P01 Claude ownership and S01/S30 quest writer boundaries require explicit reconciliation",
+        "MI-FS-S5 actor mapping, asset/voice, lifetime and runtime prerequisites unresolved"
+      ],
+      "evidence": [
+        "Issue #505 records proposed NPC personality, routine, dialogue, actor/quest/ending guards and planned acceptance",
+        "Registry, AGENTS, project records, R61/R62/R66/R67/R68/R83/R129, M01, S01, S30 and Phase72 inspected; 14 open PR results and NPC branches reviewed",
+        "0/10 newly verified NPCs; no tests executed"
+      ],
+      "note": "History only, not an active claim. Kael intended, not reserved. No narrative/runtime/registry edits, no other agent state changed."
     }
   ],
   "requiredChecks": [
