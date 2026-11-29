@@ -1152,6 +1152,42 @@
         "CAN01 A recommended; CAN02 A1 conditional; 0/11 approved; no runtime tests or source changes"
       ],
       "note": "Follow-up history only. No claim, no reservation; no owner-specific chronology approval or legacy story handoff verified."
+    },
+    {
+      "agentSessionId": "chatgpt-final-npcs-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-npcs-021-030",
+      "taskId": "FS_NPC_021",
+      "state": "BLOCKED",
+      "stage": "read-only candidate character worksheet and coordination follow-up, no source edits",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/504#issuecomment-7249557427",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:38:56.805Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "FS_NPC_022",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy agent current/reserved scope not reconciled; automation retry 404; no explicit handoff",
+        "Actor/model, arc, schedule, placement, quest ownership, voice/animation, rewards, live acceptance pending"
+      ],
+      "evidence": [
+        "Issue #504 follow-up comment 7249557427 contains noncanonical character worksheet, candidate dialogue and schedule, visual/terrain constraints and planned acceptance tests",
+        "S19 source and R124 section 21, R62 family distinction cross-checked",
+        "No new runtime/CI/device tests; no new accepted gates"
+      ],
+      "note": "History only; no claimed or reserved task. Preserve all other claims/history. No narrative, asset, code, merge or deployment changes."
     }
   ],
   "requiredChecks": [
