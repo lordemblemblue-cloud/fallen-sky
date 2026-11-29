@@ -2038,6 +2038,42 @@
         "Eight documentary boundary examples; no new runtime tests; 0/11 approved"
       ],
       "note": "Blocked history only; no source edits, exclusive claim or next reservation. CAN02 intended; CAN03 causal decision not promoted."
+    },
+    {
+      "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "systems-SYS21-SYS32",
+      "taskId": "SYS21",
+      "state": "BLOCKED",
+      "stage": "pass 3 SYS23 read-only movement analysis; no promotion",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/514#issuecomment-7249613605",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:44:26.792Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "No explicit release from #73 or local animation studio; board still unreconciled",
+        "Full engine checkout and device verification unavailable"
+      ],
+      "evidence": [
+        "96/96 executable exact-function input/basis combinations (custom isolated harness), 13/13 targeted observations, 16/18 old regex assertions match",
+        "SYS23 root-cause candidate GameWorld3D L4216–22, L4252–56, L4430–38: unlocked forward gait/travel-facing and competing bow yaw",
+        "Issue #514 comment 7249613605; ART13 #513 comment 7249616966"
+      ],
+      "note": "History only, SYS23 read-only examination is not ownership or promotion; no runtime files, flags, numerical balance, merge or deploy changed."
     }
   ],
   "requiredChecks": [
