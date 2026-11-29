@@ -592,48 +592,45 @@
       "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
       "agentLabel": "ChatGPT",
       "promptId": "middle-late-environments-MAP06-MAP17",
-      "taskId": "MAP06",
-      "stage": "standalone construction review draft completed; review and terrain handoff pending",
-      "state": "REVIEW",
+      "taskId": "MAP07",
+      "stage": "isolated archive construction review documentation only",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-map06-construction-review",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/531",
+      "branch": "docs/fallen-sky-map07-construction-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/506",
       "exclusivePaths": [
-        "docs/project-record/terrain-reviews/MAP06_WEST_ROOT_CONSTRUCTION_REVIEW.md"
+        "docs/project-record/terrain-reviews/MAP07_ARCHIVE_CONSTRUCTION_REVIEW.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "R115/R123/S02/S03/D03/R87/R87B read-only; Claude retains survey, terrain and preview implementation; R111/MI-FS-S1/S6/W1 unresolved for runtime"
+        "M08/R115/R122 read-only; M07 public crest and M06 town seam; Claude retains actual survey and terrain ownership; R111 chronology blocks O18 shipping; MAP06 physical construction unfinished, no physical advancement"
       ],
-      "lastCheckedUtc": "2026-11-29T03:09:07.904Z",
+      "lastCheckedUtc": "2026-11-29T03:11:55.866Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "MAP07",
+      "nextTaskId": "MAP08",
       "nextTaskPaths": [
-        "docs/project-record/terrain-reviews/MAP07_ARCHIVE_CONSTRUCTION_REVIEW.md"
+        "docs/project-record/terrain-reviews/MAP08_SANCTUARY_CONSTRUCTION_REVIEW.md"
       ],
       "nextDependencies": [
-        "documentation-only review after MAP06 draft review/handoff; M08/R115 primary sources read only"
+        "Documentation only after MAP07 review/handoff; M09/M10 and R116 source read-only; no physical overlap construction"
       ],
       "blockers": [
-        "Actual terrain and model ownership not released; physical survey and runtime integration not authorized"
+        "Actual terrain ownership not released; actual MAP06 terrain unfinished; no physical MAP07 construction authorization"
       ],
       "evidence": [
-        "Both isolated file paths absent at main, MAP06/MAP07 targeted branch searches empty; 17 open PR filename lists checked with zero path overlaps",
-        "Legacy automation verified completed latest run and write scope limited to docs/game3d/threads-of-our-pain; no terrain implementation; proposed review files outside that scope",
-        "Scope notice issue #506 comment 7249845184; M07 agent scope notice excludes terrain; latest current and next claims checked",
-        "65 historical local fixture checks; no native runtime tests",
-        "Commit 4e3581d1a0280c64952f60cb1adf5b8e68869052; exact content readback verified, blob 6edb05a4b01b10ddcfd5b7b11e54823ccb165f82; draft PR #531 has one claimed file",
-        "T00–T08, 13 anchor groups and 8 acceptance areas documented; no new runtime tests"
+        "MAP06 explicit documentation handback #531 comment 7249888269; issue #506 comment 7249888553; not accepted region",
+        "38 returned open PR file lists checked across calls, no MAP07/MAP08 path collision; both paths absent at pinned main, targeted branches empty",
+        "Existing story automation repository scope separate; M08 narrative claim read-only; latest board checked"
       ],
-      "note": "MAP06 review packet draft written, not approved, physical terrain remains with Claude. MAP07 documentation reservation retained; no promotion until explicit review/handoff. No merge/deploy."
+      "note": "Document exception only. MAP07 planning is not advancing physical terrain; physical sequence remains MAP06 first. No shared files, model, runtime, merge or deployment."
     },
     {
       "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
@@ -7102,6 +7099,53 @@
         "Issue #514 comment 7249896168"
       ],
       "note": "Append-only history, no claim/reservation/promotion. Initial read-only audit complete; prioritize ownership clearance before implementation."
+    },
+    {
+      "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-late-environments-MAP06-MAP17",
+      "taskId": "MAP06",
+      "stage": "MAP06 documentation writing complete; review explicitly handed back to project owner/hub, physical T00 to Claude",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-map06-construction-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/531",
+      "exclusivePaths": [
+        "docs/project-record/terrain-reviews/MAP06_WEST_ROOT_CONSTRUCTION_REVIEW.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R115/R123/S02/S03/D03/R87/R87B read-only; Claude retains survey, terrain and preview implementation; R111/MI-FS-S1/S6/W1 unresolved for runtime"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:11:55.865Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "documentation-only review after MAP06 draft review/handoff; M08/R115 primary sources read only"
+      ],
+      "blockers": [
+        "Actual terrain and model ownership not released; physical survey and runtime integration not authorized"
+      ],
+      "evidence": [
+        "Both isolated file paths absent at main, MAP06/MAP07 targeted branch searches empty; 17 open PR filename lists checked with zero path overlaps",
+        "Legacy automation verified completed latest run and write scope limited to docs/game3d/threads-of-our-pain; no terrain implementation; proposed review files outside that scope",
+        "Scope notice issue #506 comment 7249845184; M07 agent scope notice excludes terrain; latest current and next claims checked",
+        "65 historical local fixture checks; no native runtime tests",
+        "Commit 4e3581d1a0280c64952f60cb1adf5b8e68869052; exact content readback verified, blob 6edb05a4b01b10ddcfd5b7b11e54823ccb165f82; draft PR #531 has one claimed file",
+        "T00–T08, 13 anchor groups and 8 acceptance areas documented; no new runtime tests",
+        "PR #531 handback comment 7249888269 and issue #506 comment 7249888553; draft still open, no acceptance; physical MAP06 remains incomplete"
+      ],
+      "note": "Handback only, not region completion or terrain transfer. Retain MAP06 review with owner/hub; future edits need fresh assignment.",
+      "reviewOwner": "Project owner/hub (requested review; acceptance not received)"
     }
   ],
   "requiredChecks": [
