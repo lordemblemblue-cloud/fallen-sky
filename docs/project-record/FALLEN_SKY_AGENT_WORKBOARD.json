@@ -4000,6 +4000,43 @@
         "NPC dossier exclusion reported on #518 but no S41–S55 release; automation get retry 404, open PR refresh 14 titles."
       ],
       "note": "History only; S41 formal first, S42 intended but not reserved; S44 read-only review not promotion. S45 next read-only intake if blocked. No active claim, source edits, branch, PR, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-d01-d20-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "hidden-perspective-D01-D20",
+      "taskId": "D01",
+      "state": "BLOCKED",
+      "stage": "read-only synthetic camera and second-vista QA; no claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/501#issuecomment-7249814013",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:03:48.585Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "D02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation inaccessible (404); workboard unreconciled",
+        "Actual terrain, camera geometry, S43 and runtime ownership unverified",
+        "Approved phase and reward authority integration pending"
+      ],
+      "evidence": [
+        "22/22 synthetic pinhole projection and second vista assertions passed; fixture parameters only",
+        "Prior 13 model and 15 synthetic traversal assertions distinct; 50/50 total isolated assertions",
+        "Actual engine, device, raycast, streaming and reward tests not run"
+      ],
+      "note": "History only. No exclusive claim, next reservation, source change, production acceptance or promotion. Next read-only reward authority review."
     }
   ],
   "requiredChecks": [
