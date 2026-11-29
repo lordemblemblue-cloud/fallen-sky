@@ -88,6 +88,7 @@ import { shouldUseBowAimingLocomotion } from './player/BowMovementRules.mjs';
 import { createGame3DBowAimVisuals, BOW_SHOT_VISUALS } from './vfx/Game3DBowSpiritBird.mjs';
 import { createBowCinematic } from './player/bowCinematicCamera.mjs';
 import { createBowManifestationRuntime } from './player/bowManifestationRuntime.mjs';
+import { bowDanceInput } from './combat/bowHopCombo.mjs';
 import { createBowSpiritVfx } from './vfx/Game3DBowSpiritVfx.mjs';
 import { tickActiveEffects, disposeActiveEffects } from './vfx/activeEffects.mjs';
 import { createEffectLightPool } from './vfx/effectLightPool.mjs';
@@ -5423,10 +5424,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // The spirit manifestation (player/bowManifestationRuntime.mjs, owner 2026-11-28): a basic bow shot on foot is
             // loosed by a spirit of the hero on a new side of the target (a lock-on, or what the reticle covers); the body
             // and its one hitbox stay at the original combo position. null: a plain arrow from the body.
+            const bowDanceBasis = activeWeaponPath === 'ranged' && !isSkillStrike
+              ? getPlanarBasisFromYaw(orbit.current.yaw) : null;
             const bowSpiritShot = activeWeaponPath === 'ranged' && !isSkillStrike
               ? bowSpirit.planShot({ nowMs: performance.now(),
-                target: lockOnTargetRef.current?.group?.position || bowAimTarget?.point || null,
-                aimPoint: cameraBowImpactPoint(camera, otsCameraColliders(), BOW_PVE_RANGE) }) : null;
+                target: bowAimTarget?.target?.group?.position || null,
+                aimPoint: cameraBowImpactPoint(camera, otsCameraColliders(), BOW_PVE_RANGE),
+                aimDirection: bowDanceBasis?.forward,
+                steer: bowDanceInput(keys.current, bowDanceBasis) }) : null;
             // Basic swings use attack-speed timing. Timed skill combo hits
             // have their own scheduled spacing and bypass this basic cooldown.
             if (!isSkillStrike) playerAttackCooldown.current = basicAttackCooldown(getAXEAttackSpeedMult(getPlayerHUD().derived));
