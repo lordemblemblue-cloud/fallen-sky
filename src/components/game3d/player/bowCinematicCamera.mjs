@@ -13,7 +13,9 @@
 //
 // PlayerCameraSystem reads sample() each frame. No angle changes, no cuts: stronger camera work is the owner's for
 // special abilities, ultimates and executions. Maths and state only: no three.js, no DOM.
-import { BOW_CINEMATIC, createBowAttackSequence, resolveBowCinematicConfig } from '../combat/BowCinematicRules.mjs';
+import {
+  BOW_CINEMATIC, BOW_MANIFESTATION_SPEC, bowManifestationGaps, createBowAttackSequence, resolveBowCinematicConfig,
+} from '../combat/BowCinematicRules.mjs';
 
 const ZERO = Object.freeze({ x: 0, y: 0, z: 0 });
 const smooth01 = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
@@ -128,16 +130,25 @@ export function createBowCinematicCamera(getConfig = () => BOW_CINEMATIC) {
  *   update(nowMs, input)             once a frame, before the camera: the sequence's update() input
  *   sample()                         the camera's, for PlayerCameraSystem
  *   dodgeOrigin()                    where a dodge from the active manifestation starts (null: from the player)
+ *   onSequenceEvent(listener)        the manifestation presenter's hook: listener(event, nowMs) for every moment of
+ *                                    the sequence (begin, advance, dissolve, return, commit, complete, finisher, end);
+ *                                    returns its remover. Nothing presents manifestations yet (the spec is missing).
  *   setTuning(overrides) / config()  playtest values over the table (resolveBowCinematicConfig)
- *   describe()                       a plain summary for QA (window.__fallenSkyBowCinematic.describe())
+ *   describe()                       a plain summary for QA (window.__fallenSkyBowCinematic.describe()), with the
+ *                                    manifestation details still missing (bowManifestationGaps)
  */
 export function createBowCinematic({ overrides = null, enabled = true } = {}) {
   let current = resolveBowCinematicConfig({ ...(overrides || {}), ...(enabled === false ? { enabled: false } : {}) });
   const sequence = createBowAttackSequence(() => current);
   const camera = createBowCinematicCamera(() => current);
   const recent = []; // the latest moments, for QA
+  const listeners = new Set();
   const note = (nowMs, events) => {
-    for (const event of events) recent.push({ at: Math.round(nowMs), ...event });
+    for (const event of events) {
+      recent.push({ at: Math.round(nowMs), ...event });
+      // a presenter's error never breaks the attack or the camera
+      for (const listener of listeners) { try { listener({ ...event }, nowMs); } catch { /* ignored */ } }
+    }
     while (recent.length > 12) recent.shift();
     return events;
   };
@@ -151,9 +162,15 @@ export function createBowCinematic({ overrides = null, enabled = true } = {}) {
     sample: () => camera.sample(),
     dodgeOrigin: () => sequence.dodgeOrigin(),
     setManifestation: (position) => sequence.setManifestation(position),
+    onSequenceEvent(listener) {
+      if (typeof listener !== 'function') return () => false;
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     setTuning(next = {}) { current = resolveBowCinematicConfig(next, current); return current; },
     config: () => current,
-    describe: () => ({ ...sequence.frame(), camera: camera.sample(), recent: recent.map((e) => ({ ...e })), enabled: current.enabled }),
+    describe: () => ({ ...sequence.frame(), camera: camera.sample(), recent: recent.map((e) => ({ ...e })), enabled: current.enabled,
+      manifestationGaps: bowManifestationGaps(BOW_MANIFESTATION_SPEC, current) }),
     reset() { sequence.cancel(); camera.reset(); recent.length = 0; },
   };
 }

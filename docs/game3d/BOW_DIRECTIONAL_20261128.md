@@ -1,8 +1,12 @@
 # Bow attacks in every direction, and the bow's combinations (2026-11-28)
 
 This is the owner's priority fix, sections 3 and 4: the omnidirectional bow attack system and the bow's attack
-combinations. Sections 1 and 2, eight-way locomotion that keeps the body facing forward, belong to the animation
-studio. This branch changes only the bow's attack side and the one seam it shares with the legs.
+combinations. The work is split between two branches; the seam was settled through the hub on 2026-11-28.
+
+| Part | Owner | Branch |
+|---|---|---|
+| The body's facing and the legs' direction: `GameWorld3D.jsx` lines 4221, 4256 and 4436, and a new facing step beside 4428–4431; the gaits, the diagonal blend, turning on the spot | the animation studio (sections 1 and 2: eight-way locomotion, body facing forward) | `claude/eight-way-locomotion-20261128` |
+| The bow's attack states, the shot montage over the legs, the arrow's release, the manifestation sequence's hooks | this branch | `claude/bow-directional-combos-20261128` |
 
 ## What existed, and what the player could reach
 
@@ -10,29 +14,32 @@ studio. This branch changes only the bow's attack side and the one seam it share
 |---|---|---|
 | Tap: quick shot (`bowQuick`) | owner 2026-11-19; `weaponComboClips.js` `BOW_SHOTS`, pack clips for both bodies | **Yes**: a left-click tap |
 | Hold: draw (`bowDraw`), then hold at full draw (`bowHold`), then release (`bowRelease`) | owner 2026-11-19; charge 50 % at 0.7 s, 100 % at 1.2 s (`ArcheryChargeRules.mjs`) | **Yes**: hold the left button (or the right button to aim) |
-| Three-shot combo `bowCombo1–3` (quick shot, sidestep-lean shot, overdrawn power shot) | made 2026-11-16 (`claude/weapon-combo-animations`) | **No, by design.** Since the owner's 2026-11-19 request ("draw while held, the shot on release, one shot per arrow"), `LunaDashboardPlayerController.jsx` `requestAttack` (line 1010 on main `c52d877e`) sends every bow press to one shot. Only other players' avatars still play this combo. |
-| Basic-attack sequence and its 700 ms continuation window | owner 2026-11-28; `BowCinematicRules.mjs` (merged) | **Yes**, but it only drives the camera. Its spiritual manifestations wait for the earlier spec (MI-FS-BOW-01). |
+| Three-shot combo `bowCombo1–3` (quick shot, sidestep-lean shot, overdrawn power shot) | made 2026-11-16 | **No, and it stays so.** Since the owner's 2026-11-19 "one shot per arrow", `LunaDashboardPlayerController.jsx` `requestAttack` (line 1010) sends every bow press to one shot. Only other players' avatars play it. The owner did not choose it (below). |
+| The spiritual manifestation sequence | camera, 700 ms window, dodge cancellation and timing table merged (`BowCinematicRules.mjs`) | The sequence runs and drives the camera; **its manifestations wait for the earlier spec** (MI-FS-BOW-01) |
 | Bow skills (multi-shot and others) | skill strikes; each arrow plays `bowQuick` | Yes, from the skill keys |
 
-No other bow combination exists in the repository, in any of its branches or in the session notes. The owner's
-"previously designed bow attack combinations" are therefore either `bowCombo1–3`, the manifestation sequence, or a
-design that never reached the repository. The owner is asked which one (Q1 below). None is invented here.
+**The owner's answer, 2026-11-28:** asked which bow combinations they meant (`bowCombo1–3`, the manifestation
+sequence, or something else), the owner answered "Manifestation sequence". So the bow's combinations are the
+spiritual manifestation sequence, and `bowCombo1–3` is not revived. Its content is the missing earlier
+"spiritual manifestation archery specification". The hub has asked the owner to paste it again.
 
 ## Root causes (file and line on main `c52d877e`)
 
 ### 1. Moving with a bow: two rules fought over the body, and the legs were told "forward"
 
-`GameWorld3D.jsx` 4428–4431 turns the body toward the camera whenever a bow is in hand ("even when RMB is not
-held"). Three other lines still treated a bow that is not being drawn as free movement:
+This is fixed by the studio's branch, because the lines are its own. `GameWorld3D.jsx` 4428–4431 turns the body
+toward the camera whenever a bow is in hand ("even when RMB is not held"). Three other lines still treated a bow
+that is not being drawn as free movement:
 
 | Line | What it did with a bow in hand and the bow not drawn |
 |---|---|
 | 4221 | `animationDirection = combatLocked \|\| bowDrawAiming ? moveDirection : 'forward'`: the legs were always told `forward` |
 | 4256 | the body was turned toward the travel direction at 12/s, against the camera turn at 14/s |
-| 4436 | no `moveAngle`, so the studio's diagonal blend had nothing to work with |
+| 4436 | no `moveAngle`, so the diagonal blend had nothing to work with |
 
-A held draw (`bowDrawAiming`) switched all three to the right behaviour, but the mouse-up ends the draw. So every
-shot's release and recovery fell back mid-shot.
+A held draw switched all three to the right behaviour, but the mouse-up ends the draw. So every shot's release and
+recovery fell back mid-shot. A lock-on did the same to an aimed bow: `updateLockOnRotation` turned the body toward
+the target while the reticle (the camera) owns where a bow's arrow goes.
 
 Measured live on Adam (WebGPU, main `c52d877e`, A held to strafe left):
 
@@ -43,10 +50,21 @@ Measured live on Adam (WebGPU, main `c52d877e`, A held to strafe left):
 | After the release (the shot and its recovery) | 37–44° off | −95° | `bowQuick` → `bowWalk` / forward |
 | Backpedalling (S), bow not drawn | 81–83° off | 175° | `bowWalk` / forward |
 
-A lock-on did the same to an aimed bow. `updateLockOnRotation` turned the body toward the target while the reticle
-(the camera) owns where a bow's arrow goes.
+**Proof that the rule works.** This branch's first commit `6a70aaea` applied the rule to those four lines (bow in
+hand on foot: keep the camera facing, legs take the travel, drawn or not). It was then withdrawn in favour of the
+studio's version. Live on both bodies, on the dev server and on a production build:
+- the body stayed on the camera line (a steady −5.4°, which is the follow camera's shoulder offset);
+- the legs played `bowWalkLeft`, `bowWalkBack` and `bowWalkRight` with the move angle for diagonals, including with
+  the camera turning;
+- a tap, or a draw and release, while strafing or backpedalling kept those legs through the shot, with no flip.
 
-### 2. A tap's arrow left before the string hand opened
+The studio's rule must give the same results. The three bow conditions were passed to it through the hub:
+1. A bow counts as "out" even when it has been put away (dismissed) while still equipped. `applyOTSAimFacing` turns
+   the body whenever `otsAim.current.bowEquipped` is true.
+2. With a bow, the body faces the camera, never the lock-on target.
+3. Strafe mode holds through the draw, the release and the recovery, with `moveAngle` set.
+
+### 2. A tap's arrow left before the string hand opened (fixed here)
 
 The basic bow strike resolved at the mouse-up, firing its projectile then. A tap plays `bowQuick`, which draws first:
 its string hand opens 0.2 s into the clip. So the arrow flew up to about 0.17 s before the release, while the nocked
@@ -55,80 +73,55 @@ arrow was still on the string. The owner's studio spec asks that "the arrow laun
 ### 3. Why the owner may not see changes at all
 
 Base44 (Preview and Live) does not currently receive GitHub main: its sync is stuck, as recorded on 2026-11-28. Work
-that is in main can therefore be missing from what the owner plays there. Every check below was done on a local
-build of this branch.
+that is in main can therefore be missing from what the owner plays there. Every check here was done on a local build.
 
-## What changed
+## What this branch changes
 
-- **`player/BowMovementRules.mjs` `bowKeepsCameraFacing()`.** One rule: on foot with a bow in hand (not riding,
-  swimming or gliding), the body keeps the camera's facing and the legs take the travel direction, drawn or not.
-  - `GameWorld3D.jsx` uses it at the four places above: the leg direction, the turn toward travel, the lock-on turn
-    and the move angle.
-  - Nothing in the controller's gait code (`gaitState`, `blendDiagonal`, `turnOnTheSpot`) is touched: the legs are
-    the studio's.
 - **`combat/ArcheryChargeRules.mjs`.**
-  - `BOW_ARROW_ON_RELEASE_FRAME` (true) and `bowReleaseContactIndex()`: a basic arrow now leaves on its shot clip's
+  - `BOW_ARROW_ON_RELEASE_FRAME` (true) and `bowReleaseContactIndex()`: a basic arrow leaves on its shot clip's
     release frame (the controller's `hit` cue).
-  - It reuses the melee swing's existing contact queue (`pendingMeleeContacts`), so there is no second combat system.
+  - It reuses the melee swing's existing contact queue (`pendingMeleeContacts` in `GameWorld3D.jsx`), so there is no
+    second combat system.
   - The aim and charge are still the ones at the mouse-up. A shot cut short before its release (a dodge, a hit)
     looses nothing, like a melee swing.
   - Skills and duels keep their own timing.
-  - The 700 ms window (`bowCinematic.release`) now starts at the real release too.
-- **Tests.**
-  - `tests/game3d-bow-directional.test.mjs` (6) covers the rule, the release matching, the world's wiring, and the
-    real controller: a tap's release cue about 0.17 s after the press, a full draw's on the first frame, and the
-    strafe kept under a shot.
-  - Three older source-pattern tests were updated for the intended change:
-    - `game3d-weapon-feel` (the contact queue);
-    - `game3d-dodge-flight-moments` (the turn toward travel);
-    - `game3d-clone-bow-movement-during-charge` (the leg rule; its two `no-regex-spaces` lint errors from main were
-      fixed too).
-- **Undo.** Set `BOW_ARROW_ON_RELEASE_FRAME` to false, or make `bowKeepsCameraFacing` return false.
+  - The 700 ms window now starts at the real release too.
+  - To undo, set `BOW_ARROW_ON_RELEASE_FRAME` to false.
+- **Manifestation integration points** (`combat/BowCinematicRules.mjs`, `player/bowCinematicCamera.mjs`). None of
+  them invents content.
+  - `BOW_MANIFESTATION_SPEC`: one empty slot (null) for each missing piece: `form`, `placements`, `aerial`,
+    `finisher` and `displaces`.
+    - The table's `sequence.standardLength` and `sequence.displacementMeters` are null too.
+    - `bowManifestationGaps()` lists all seven; `window.__fallenSkyBowCinematic.describe().manifestationGaps` shows
+      them live.
+  - `bowCinematic.onSequenceEvent(listener)` is the hook a manifestation presenter will subscribe to. Every moment of
+    the sequence (begin, advance, dissolve, return, commit, complete, finisher, end) reaches it; it returns its
+    remover, and a broken listener never breaks the attack.
+  - Already in main: `setManifestation(position)` (where the active manifestation stands, once validated),
+    `dodgeOrigin()` (where a dodge from it starts) and the dodge cancellation on the next update.
+- **`tests/game3d-bow-directional.test.mjs` (6 tests).** It covers:
+  - the release matching and the world's wiring;
+  - the manifestation hooks;
+  - the real controller: a tap's release cue about 0.17 s after the press, a full draw's on the first frame, and the
+    strafe kept under a shot that never stops the player.
+- **`tests/game3d-weapon-feel.test.mjs`** pins the contact push, now with the `bow` field.
 
-## Live check of this branch (dev server, WebGPU, both bodies)
+## Live check of this branch (dev server, WebGPU)
 
 - **Setup.**
   - Own Vite server; the browser pane was hidden, so the game ran on a MessageChannel frame pump at about 57 fps;
     audio was muted.
-  - Local characters BowCineAdam (`fused-male-v1`) and BowCineEve (`fused-female-v1`), with the bow equipped.
-  - Synthetic keys and mouse input; the camera turned during the diagonal.
-- **Results.** Identical on both bodies. The body sits at a steady −5.4° against the camera's view, which is the
-  follow camera's shoulder offset: the body is on the orbit line.
-
-| Movement, bow in hand | Body vs camera | Legs under it |
-|---|---|---|
-| Strafe left | −5.4° | `bowWalkLeft` / left |
-| Tap while strafing | −5.4° | `bowQuick` / left → `bowWalkLeft` / left |
-| Draw, then release, while strafing | −5.4° | `bowDraw` / left → `bowQuick` / left → `bowWalkLeft` / left |
-| Backpedal, and a tap while backpedalling | −5.4° | `bowWalkBack` / backward, `bowQuick` / backward |
-| Diagonal W+D, with the camera turning | −7° to −10.5° (following the camera) | `bowWalkRight` / right, move angle 45° for the diagonal blend |
-| Quick change to W+A, and a tap | −5.4° | `bowWalkLeft` / left, `bowQuick` / left |
-
-| Arrow after the mouse-up | Adam | Eve |
-|---|---|---|
-| Tap (60 ms press), four times | 187–197 ms | 180–196 ms |
-| Draw held 0.8 s (a partial draw) | 68 ms | 75 ms |
-
-Before this branch the arrow left at the mouse-up whatever the animation was doing.
-
-**Production build.**
-- `vite build` (2.3 s, no errors) then `vite preview` on the same origin, WebGPU, the same two characters.
-- Strafe left, a tap while strafing, a draw and release while strafing, backpedal, and a tap while backpedalling.
-- Results:
-  - The body was at −5.4° against the camera throughout, on both bodies.
-  - Arrows left 188–191 ms (Eve) and 185 ms (Adam) after a tap's mouse-up, and 71–72 ms after the partial draw.
-  - The camera's sequence ran `active` then `returning`.
+  - Local character BowCineAdam with the bow summoned.
+- **Results.**
+  - Two taps: their arrows left 203 ms and 186 ms after the mouse-up, on the shot's release frame. Before this
+    branch they left at the mouse-up.
+  - A subscribed presenter received `begin`, `advance`, `dissolve`, `return`, `end`.
+  - `describe()` listed the seven missing details.
   - No page errors.
-- The production build has no debug handle on the controller, so the legs' state names were read on the dev server
-  only.
-
-**Not covered live:**
-- **Lock-on.** The 24 m test platform has no enemies to lock on to. The lock-on line is covered by the source test
-  only.
-- **Gamepad and touch input.** They reach the same attack path, but were not driven.
-
-**Unchanged from main:** while swimming or gliding with a bow in hand, the body is still pulled between the travel
-and the camera. The bow cannot attack there, and the rule leaves those states to their own systems.
+- **Arrow timing on both bodies.** The same release code was measured with `6a70aaea` (dev server and production
+  build):
+  - a tap: 180–197 ms (Eve), 185–197 ms (Adam);
+  - a partial draw held 0.8 s: 68–75 ms.
 
 ## Tests and lint
 
@@ -141,24 +134,19 @@ and the camera. The bow cannot attack there, and the rule leaves those states to
 
 - **ESLint** (default formatter) on the changed files: 0 errors. The 35 warnings are main's own, in `GameWorld3D.jsx`.
 
-## Combinations: the owner's answer is needed
+## The owner's §6 checks: what is playable
 
-**Q1.** Which bow combinations do you mean?
-- **(a)** Bring back `bowCombo1–3` on repeated left clicks: quick shot, then a fast shot with a sidestep lean, then
-  an overdrawn power shot. This would replace "one shot per arrow" (your 2026-11-19 request) for basic clicks.
-- **(b)** The spiritual manifestation sequence, which needs the earlier spec you are asked to paste (MI-FS-BOW-01).
-- **(c)** Something else: please paste it or say which conversation it is in.
+| Check | On this branch alone | Once the studio's eight-way branch is in as well |
+|---|---|---|
+| Standing still: tap, charge, release | Works, arrow on the release frame | The same |
+| Moving forward: tap, charge, release | Works: upper-body shot over the walking legs, no stop | The same |
+| Moving backward, strafing left or right, diagonals | Shots fire without stopping, but the legs and facing are main's (the fight above) | The body faces the camera, the legs travel eight ways, the shot plays over them: the result `6a70aaea` measured |
+| Rapid direction changes | As main | The legs follow the travel. The shot never flips them, because the controller keeps the direction it is told under a shot (tested). |
+| Camera rotation while moving and shooting | The aim follows the camera; the body as main | The body follows the camera within a few degrees (measured with `6a70aaea`) |
+| Lock-on | As main: the body is pulled toward the target | Needs the studio's facing step to keep an archer on the camera (condition 2). Not checked live: the test platform has no enemies. |
+| Combinations (the manifestation sequence) | The sequence, its 700 ms window, dodge cancellation, camera and hooks run; manifestations wait for the spec | The same |
 
-Until then the playable bow set is the tap, the charged hold and release, and the bow skills. Each has its input,
-its clip on both bodies, its release frame, its projectile, the existing hit and damage, its recovery, and its
-hand-back to directional legs while moving.
+## Open, in the owner's request format
 
-## Seam with the animation studio
-
-The proposal was sent to the hub on 2026-11-28 and awaits confirmation:
-- the studio owns the legs, the gaits, the eight-way blending and turning on the spot;
-- this branch owns the bow's attack states and the upper body over the legs;
-- the shared rule is `bowKeepsCameraFacing()`.
-
-If the studio's eight-way branch (`claude/eight-way-locomotion-20261128`) takes over the four `GameWorld3D` lines,
-this branch's copy of them is dropped in favour of the studio's.
+The gaps are recorded as MI-FS-BOW-01 in `docs/game3d/BOW_CINEMATIC_20261128.md`, now updated with the owner's
+answer. The seven missing details are listed by `bowManifestationGaps()`.

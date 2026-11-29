@@ -18,17 +18,6 @@ export function shouldBlendBowFootwork({
     elapsedSeconds >= BOW_RELEASE_FOOTWORK_BLEND_SECONDS;
 }
 
-// On foot with a bow in hand, the body keeps the camera's facing and the legs take the travel direction, drawn or
-// not: before a shot, under it and through its recovery. The centre reticle owns the aim (applyOTSAimFacing turns the
-// body so), so a lock-on does not turn the body to its target either. Until 2026-11-28 only a held draw did this: at a
-// shot's release the legs flipped back to a forward walk while the body was pulled between the travel and the camera
-// (docs/game3d/BOW_DIRECTIONAL_20261128.md). Riding, swimming and gliding keep their own rules.
-export function bowKeepsCameraFacing({
-  bowEquipped = false, mounted = false, swimming = false, gliding = false,
-} = {}) {
-  return !!bowEquipped && !mounted && !swimming && !gliding;
-}
-
 // Hold-to-draw is independent of locomotion; only genuine world/menu restrictions
 // can cancel a draw. This is for gamepad/keyboard as well as mouse users.
 export function shouldUseBowAimingLocomotion({

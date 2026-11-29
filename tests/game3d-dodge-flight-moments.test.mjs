@@ -448,8 +448,7 @@ test('GameWorld3D routes double taps, Space-while-riding, flight, skill casts an
   // free camera only (the movement code's own turn condition): the body is put back as it stood before the taps
   assert.match(world, /const keysTurnBody = !getCombatAxes\(\) && !otsAim\.current\.aiming && !heldBow\.active;/);
   assert.match(world, /if \(keysTurnBody\) model\.quaternion\.setFromAxisAngle\(DODGE_FACING_AXIS, facingYaw\);/);
-  // 2026-11-28: a bow in hand on foot keeps the camera facing too, drawn or not (player/BowMovementRules.mjs)
-  assert.match(world, /if \(!combatAxes && !otsAim\.current\.aiming && !heldBow\.active && !bowFacing\) \{\s*const angle = Math\.atan2\(move\.x, move\.z\);/);
+  assert.match(world, /if \(!combatAxes && !otsAim\.current\.aiming && !heldBow\.active\) \{\s*const angle = Math\.atan2\(move\.x, move\.z\);/);
   assert.match(world, /dodgeTaps\.keyUp\(k\)/);
   assert.match(world, /dodgeTaps\.reset\(\)/);
   assert.doesNotMatch(world, /lastDirectionTap|DOUBLE_TAP_MS = 280/);

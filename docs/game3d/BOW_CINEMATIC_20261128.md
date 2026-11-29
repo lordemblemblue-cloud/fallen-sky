@@ -123,8 +123,19 @@ Written in the owner directive's format (as in `docs/project-record/MISSING_INFO
 
 ### MI-FS-BOW-01 The earlier spiritual manifestation archery specification
 
+**Update, 2026-11-28.** Asked which bow combinations they meant, the owner answered "Manifestation sequence".
+- The bow's combinations are therefore this sequence, and the older `bowCombo1–3` stays retired.
+- The spec is still missing, and the hub has asked for it again.
+- The integration points are ready, with no invented content
+  (`docs/game3d/BOW_DIRECTIONAL_20261128.md`, branch `claude/bow-directional-combos-20261128`):
+  - empty slots in `BOW_MANIFESTATION_SPEC` for `form`, `placements`, `aerial`, `finisher` and `displaces`;
+  - `bowManifestationGaps()`;
+  - the presenter hook `onSequenceEvent`;
+  - the existing `setManifestation` and `dodgeOrigin`.
+
 - **Project:** Fallen Sky.
-- **Feature or section:** basic bow attack (left click): spiritual manifestations.
+- **Feature or section:** basic bow attack (left click): spiritual manifestations, which are the bow's combinations
+  (owner, 2026-11-28).
 - **What has already been completed:**
   - this branch: the camera anchor, pullback and recovery, the 700 ms window, stopping, dodge cancellation, the
     finisher rule, and the table of values;

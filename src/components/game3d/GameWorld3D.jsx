@@ -84,7 +84,7 @@ import { getBowChargeStatus, applyBowImpactDamage, BOW_ARROW_ON_RELEASE_FRAME, b
 import { holdChargeMultiplier, holdChargeStatus, isChargePassiveMaxed } from './combat/HoldChargeRules.mjs';
 import { getWeaponLevel } from './progression/weaponMasteryStore';
 import { MASTERY_MAX_LEVEL } from './progression/weaponSynergyData';
-import { shouldUseBowAimingLocomotion, bowKeepsCameraFacing } from './player/BowMovementRules.mjs';
+import { shouldUseBowAimingLocomotion } from './player/BowMovementRules.mjs';
 import { createGame3DBowAimVisuals } from './vfx/Game3DBowSpiritBird.mjs';
 import { createBowCinematic } from './player/bowCinematicCamera.mjs';
 import { tickActiveEffects, disposeActiveEffects } from './vfx/activeEffects.mjs';
@@ -4219,13 +4219,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const moveDirection = clickSteer && combatAxes ? directionRelativeToFacing(clickSteer, combatAxes.forward)
           : keys.current['s'] ? 'backward' : keys.current['a'] ? 'left' : keys.current['d'] ? 'right' : 'forward';
         const combatLocked = !!combatAxes;
-        // A bow in hand on foot: the body keeps the camera's facing and the legs take the travel, drawn or not, through
-        // every shot and its recovery (player/BowMovementRules.mjs). Without it a release turned the legs forward.
-        const bowFacing = bowKeepsCameraFacing({ bowEquipped: getActiveWeaponPath()==='ranged', mounted,
-          swimming: swimmingNow, gliding: glidingNow });
         // Free movement turns the body toward travel. Side/back clips apply
-        // only while the facing is held (lock-on, a bow in hand); otherwise use its forward gait.
-        const animationDirection = combatLocked || bowDrawAiming || bowFacing ? moveDirection : 'forward';
+        // only while lock-on holds its facing; otherwise use its forward gait.
+        const animationDirection = combatLocked || bowDrawAiming ? moveDirection : 'forward';
         const isCrouching = !!playerAnim?.getIsCrouching?.();
         const movementOverridden = !!playerAnim?.isMovementOverridden?.();
         // Shift is the sole run input; preserve its existing run upgrade.
@@ -4260,7 +4256,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             tickAXEMountRideActivity(delta,{moving:true,distanceMeters:
               Math.hypot(model.position.x-fromX,model.position.z-fromZ)});
           }
-          if (!combatAxes && !otsAim.current.aiming && !heldBow.active && !bowFacing) {
+          if (!combatAxes && !otsAim.current.aiming && !heldBow.active) {
             const angle = Math.atan2(move.x, move.z);
             const targetQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), angle);
             // Luna dashboard turn rate (12/s, frame-rate independent).
@@ -4435,14 +4431,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Keep the active bow's centre reticle and player facing aligned to
         // mouse-controlled camera direction, even when RMB is not held.
         otsAim.current.bowEquipped=getActiveWeaponPath()==='ranged'&&!isMountedRef.current;
-        // With a bow the reticle owns the aim: a lock-on keeps its target, but does not turn the body away from the camera.
-        if (!bowFacing) updateLockOnRotation(delta);
-        applyOTSAimFacing(model, orbit.current.yaw, otsAim.current, delta);
+        updateLockOnRotation(delta); applyOTSAimFacing(model, orbit.current.yaw, otsAim.current, delta);
 
         // While the body keeps its facing (lock-on, the drawn bow), the travel's angle from that facing (0 ahead, + to
         // its left): the player controller blends the two nearest directional gaits by it, so W+A runs a true diagonal.
         let moveAngle = null;
-        if (isMoving && (combatLocked || bowDrawAiming || bowFacing)) {
+        if (isMoving && (combatLocked || bowDrawAiming)) {
           const f = model.getWorldDirection(moveFacing);
           moveAngle = Math.atan2(move.x * f.z - move.z * f.x, move.x * f.x + move.z * f.z);
         }

@@ -1,5 +1,7 @@
-// The bow in every movement direction and its arrow on the release frame (owner priority 2026-11-28;
-// docs/game3d/BOW_DIRECTIONAL_20261128.md).
+// The bow's attack side of the owner's priority fix (2026-11-28; docs/game3d/BOW_DIRECTIONAL_20261128.md): a basic
+// arrow on its shot's release frame, shots that keep the legs' direction under them, and the hooks the spiritual
+// manifestation sequence will plug into (the owner's combinations; its spec is still missing). The body's facing and
+// the legs' direction are the animation studio's (claude/eight-way-locomotion-20261128).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,26 +10,19 @@ import { URL } from 'node:url';
 import { buildSync } from 'esbuild';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { bowKeepsCameraFacing, shouldUseBowAimingLocomotion } from '../src/components/game3d/player/BowMovementRules.mjs';
 import {
   BOW_ARROW_ON_RELEASE_FRAME, BOW_RELEASE_CUE_KINDS, bowReleaseContactIndex,
 } from '../src/components/game3d/combat/ArcheryChargeRules.mjs';
+import {
+  BOW_CINEMATIC, BOW_MANIFESTATION_SPEC, bowManifestationGaps, resolveBowCinematicConfig,
+} from '../src/components/game3d/combat/BowCinematicRules.mjs';
+import { createBowCinematic } from '../src/components/game3d/player/bowCinematicCamera.mjs';
 import { BOW_SHOTS } from '../src/components/game3d/weapons/weaponComboClips.js';
 import { createPlayerMovementFallbackClips } from '../src/components/game3d/player/playerMovementFallbackClips.js';
 import { nativePlayerAnimationClips } from '../src/components/game3d/player/playerNativeAnimationClips.js';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-
-test('a bow in hand on foot keeps the camera facing, drawn or not; riding, swimming and gliding do not', () => {
-  assert.equal(bowKeepsCameraFacing({ bowEquipped: true }), true, 'not drawn: the shot, its recovery, plain movement');
-  assert.equal(bowKeepsCameraFacing({ bowEquipped: false }), false, 'no bow: free movement turns toward travel');
-  assert.equal(bowKeepsCameraFacing({ bowEquipped: true, mounted: true }), false);
-  assert.equal(bowKeepsCameraFacing({ bowEquipped: true, swimming: true }), false);
-  assert.equal(bowKeepsCameraFacing({ bowEquipped: true, gliding: true }), false);
-  // the drawn-bow rule it widens is unchanged: a held draw or the right-button aim
-  assert.equal(shouldUseBowAimingLocomotion({ drawn: true, bowEquipped: true }), true);
-  assert.equal(shouldUseBowAimingLocomotion({ drawn: false, bowEquipped: true }), false);
-});
+const at = (x = 0, y = 0, z = 0) => ({ x, y, z });
 
 test('a release cue looses the oldest waiting basic arrow pressed no later than its shot, one per release', () => {
   assert.equal(BOW_ARROW_ON_RELEASE_FRAME, true);
@@ -43,18 +38,39 @@ test('a release cue looses the oldest waiting basic arrow pressed no later than 
   assert.equal(bowReleaseContactIndex(null, { type: 'hit', kind: 'bowQuick', serial: 9 }), -1);
 });
 
-test('the world gives the bow-facing rule to the legs, the turn, the lock-on and the move angle, and waits for the release', () => {
+test('the world holds a basic arrow for its release frame, and the camera sequence starts there', () => {
   const world = read('src/components/game3d/GameWorld3D.jsx');
-  assert.match(world, /const bowFacing = bowKeepsCameraFacing\(\{ bowEquipped: getActiveWeaponPath\(\)==='ranged', mounted,\s*swimming: swimmingNow, gliding: glidingNow \}\);/);
-  assert.match(world, /const animationDirection = combatLocked \|\| bowDrawAiming \|\| bowFacing \? moveDirection : 'forward';/);
-  assert.match(world, /if \(!combatAxes && !otsAim\.current\.aiming && !heldBow\.active && !bowFacing\) \{\s*const angle = Math\.atan2\(move\.x, move\.z\);/);
-  assert.match(world, /if \(!bowFacing\) updateLockOnRotation\(delta\);\s*applyOTSAimFacing\(model, orbit\.current\.yaw, otsAim\.current, delta\);/);
-  assert.match(world, /if \(isMoving && \(combatLocked \|\| bowDrawAiming \|\| bowFacing\)\) \{/);
   assert.match(world, /const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && comboKind === 'bowCombo';/);
+  assert.match(world, /if \(contactSerial\) pendingMeleeContacts\.push\(\{ serial: contactSerial, at: performance\.now\(\), land: landStrike, bow: bowShotWaits \}\);/);
   assert.match(world, /const releasedArrow = bowReleaseContactIndex\(pendingMeleeContacts, cue\);\s*if \(releasedArrow >= 0\) pendingMeleeContacts\.splice\(releasedArrow, 1\)\[0\]\.land\(1\);/);
   // the camera's sequence window starts where the arrow really leaves (inside landStrike)
   const landStrike = world.slice(world.indexOf('const landStrike = (charge = 1) => {'), world.indexOf('const bowShotWaits'));
   assert.match(landStrike, /if\(!isSkillStrike\)bowCinematic\.release\(performance\.now\(\),model\.position\)/);
+});
+
+test('the manifestation hooks: every sequence moment reaches a subscribed presenter, and the missing details are listed', () => {
+  // nothing of the earlier spec is invented: every slot is still empty
+  assert.ok(Object.isFrozen(BOW_MANIFESTATION_SPEC));
+  for (const value of Object.values(BOW_MANIFESTATION_SPEC)) assert.equal(value, null);
+  assert.deepEqual(bowManifestationGaps(), ['form', 'placements', 'aerial', 'finisher', 'displaces', 'standardLength', 'displacementMeters']);
+  assert.deepEqual(bowManifestationGaps(BOW_MANIFESTATION_SPEC, resolveBowCinematicConfig({ sequence: { standardLength: 4 } })).slice(-1),
+    ['displacementMeters'], 'a value supplied leaves the list');
+  const cine = createBowCinematic();
+  const seen = [];
+  const stop = cine.onSequenceEvent((event, nowMs) => seen.push([event.type, Math.round(nowMs)]));
+  cine.onSequenceEvent(() => { throw new Error('a broken presenter'); }); // never breaks the sequence
+  cine.update(0, { dodgeSerial: 0, physical: at() });
+  cine.release(10, at());
+  cine.release(400, at());
+  cine.update(1101, { dodgeSerial: 0, physical: at() });
+  cine.update(1300, { dodgeSerial: 0, physical: at() });
+  assert.deepEqual(seen.map(([type]) => type), ['begin', 'advance', 'dissolve', 'return', 'end']);
+  assert.deepEqual(seen[0], ['begin', 10]);
+  assert.deepEqual(cine.describe().manifestationGaps, bowManifestationGaps());
+  assert.equal(stop(), true, 'the remover');
+  cine.release(2000, at());
+  assert.equal(seen.length, 5, 'removed: no more moments');
+  assert.equal(BOW_CINEMATIC.timing.continuationWindowMs, 700);
 });
 
 // The real controller, bundled as the game ships it, on Adam's fused body with bow shots carrying the owner's
@@ -142,7 +158,7 @@ test('a full draw: the release shot looses at once, so its arrow is not held bac
   assert.ok(released && released.t <= 16, 'the release cue on the first frame');
 });
 
-test('a shot asked for while moving sideways keeps the strafe under it (the controller is told the direction)', async () => {
+test('a shot asked for while moving sideways keeps the strafe under it and never stops the player', async () => {
   const { anim, frame } = await archer();
   anim.updateActionState({ moving: true, running: false, direction: 'left', moveAngle: Math.PI / 2, aiming: false });
   for (let i = 0; i < 10; i++) frame();
