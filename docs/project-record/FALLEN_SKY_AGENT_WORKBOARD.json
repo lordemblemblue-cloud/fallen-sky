@@ -1069,11 +1069,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "visual-assets-ART01-ART12",
       "taskId": "ART01",
-      "state": "CLAIMED",
-      "stage": "standalone review-only asset intake dossier; no asset production authority",
+      "state": "REVIEW",
+      "stage": "standalone ART01 intake dossier committed, exact readback and draft PR verified; production blocked",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-art01-p15-intake",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/515",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/566",
       "exclusivePaths": [
         "docs/project-record/handoffs/art01-p15-asset-intake.md"
       ],
@@ -1081,14 +1081,14 @@
       "dependencies": [
         "R134 P01 role-only cue contract and R129 dual actor acceptance; existing model binaries, art and runtime read-only; canonical source/license approval pending for implementation"
       ],
-      "lastCheckedUtc": "2026-11-29T03:17:16.903Z",
+      "lastCheckedUtc": "2026-11-29T03:19:17.593Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "ART02",
@@ -1099,13 +1099,15 @@
         "Review or explicit handoff of ART01 dossier; no physical asset generation or model identity inference"
       ],
       "blockers": [
-        "Physical P01 and animation ownership, exact canonical source identity and rights, actual renderer/weapon/dual-actor acceptance remain unresolved; not prerequisites to isolated review dossier"
+        "Physical P01 and animation ownership, exact canonical source identity and rights, actual renderer/weapon/dual-actor acceptance remain unresolved; not prerequisites to isolated review dossier",
+        "Owner/character/animation review pending; PR creation returned mergeable=false, reason unverified; no merge authorization"
       ],
       "evidence": [
         "54 open PR filename lists checked across batches, no exact path/prefix overlaps; both planned paths absent from pinned main; ART01/02/P15/P18 branch queries clear of intended scope",
         "Story automation peek succeeded; last run completed; saved scope is story writing, no ART01/02 or handoff path assignments; no automation edit",
         "Exact documentation scope notices #493 #513 #515 comments 7249950398/7249950698/7249951030; ART13 #536 isolated path disjoint; M01 cue request explicitly no physical transfer",
-        "Prior six read-only passes; actual GLB binary/rig/animation/CPU skin evidence documented in #515"
+        "Prior six read-only passes; actual GLB binary/rig/animation/CPU skin evidence documented in #515",
+        "Draft PR #566 head f8acf6989acc4929f312c7e451d387b8d2de2f6b, blob 961c03ff6c878d40f08a82891de3cc9377d2d406; exact content readback and exactly one changed file verified; 9 acceptance gates and literal embedded clip coverage documented"
       ],
       "note": "Only exact new review document claim; global board status unchanged. No shared index/registry, primary sources, model binary, rig/clip, texture, terrain or code changes. Stop if overlapping ownership appears."
     }
