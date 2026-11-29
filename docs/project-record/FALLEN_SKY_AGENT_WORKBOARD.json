@@ -7063,6 +7063,43 @@
         "PR #527 handback comment 7249891358; owner directed next step"
       ],
       "note": "Owner review remains in #527; release D41 drafting only; no canon or merge approval."
+    },
+    {
+      "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "systems-SYS21-SYS32",
+      "taskId": "SYS21",
+      "stage": "pass 7 complete initial read-only queue coverage",
+      "state": "BLOCKED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/514#issuecomment-7249896168",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:11:41.015Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy production overlap and #73 handoff unresolved; ART13 documentation scope not runtime release",
+        "Pet debit rollback and legacy character isolation; spirituality balance and device QA; achievements MI-FS-P3 approval"
+      ],
+      "evidence": [
+        "1082/1082 isolated companion XP checks; failed feed mock consumes two materials in memory",
+        "4102/4102 isolated Chosen set eligibility checks; no genuine item authority verification",
+        "12/12 initially examined, 0/12 fully accepted",
+        "Issue #514 comment 7249896168"
+      ],
+      "note": "Append-only history, no claim/reservation/promotion. Initial read-only audit complete; prioritize ownership clearance before implementation."
     }
   ],
   "requiredChecks": [
