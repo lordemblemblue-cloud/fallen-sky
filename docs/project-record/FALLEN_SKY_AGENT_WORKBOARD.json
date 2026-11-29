@@ -4555,6 +4555,46 @@
         "Issue #298 comment 7249827377"
       ],
       "note": "History only; preserve all claims. SYS33 blocked; SYS34 read-only draft, not claimed or reserved. No merge/deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-late-environments-MAP06-MAP17",
+      "taskId": "MAP06",
+      "state": "BLOCKED",
+      "stage": "pass 5 detached dimensional feasibility and bilateral outreach",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/506#issuecomment-7249824580",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Claude terrain ownership and explicit regional handoff",
+        "R111, MI-FS-S1/S6/W1; surveyed region and preview authority"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:05:00.673Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP07",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Workboard not reconciled; Claude terrain ownership and exact active/reserved terrain scope not released",
+        "Story automation status recovered via peek; active with narrative exclusions but no terrain release; R111 chronology, actual survey and preview authority unresolved"
+      ],
+      "evidence": [
+        "13/13 new local dimensional tests PASS; prior 52 synthetic tests historical, not rerun",
+        "Candidate 20m descent, 36m ascent, 16.042m return, flat 30m egress within independent 30x36m envelope; 12.5% grade assumption, not physical validation",
+        "Coordination requests #494 comment 7249819081 and #501 comment 7249819438, no verified replies"
+      ],
+      "note": "History only; local centerline candidates not assembled geometry, actual room packing, turns, collision, headroom, external seams and navmesh unverified. No claim, reservation, branch, game edits, merge or deployment. MAP07 intended only."
     }
   ],
   "requiredChecks": [
