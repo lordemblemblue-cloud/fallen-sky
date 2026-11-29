@@ -156,7 +156,7 @@ The order of events for one three-shot sequence:
 | A hop's length and time | 3.5 m in 150 ms | "about 3.5 m steps from you"; the owner's directional displacement |
 | Hops, one by one | back, up-right, up-left (180°, −90°, 90° from the line to the target) | owner, MI-FS-BOW-06 (a): "Back, up-right, up-left (Recommended)" |
 | A hop's rise | 3.24 m (a full high jump), through the studio's hook | owner, MI-FS-BOW-06 (b): "Full high jump" |
-| The last hop's spin | one full turn (360°, toward the left) over 300 ms | owner, MI-FS-BOW-06 (c): "Spin on the last hop"; **the 300 ms is a default** (the rapid-fire interval) |
+| The last hop's spin | one full turn (360°) over 300 ms, toward the side the last hop travels (up-left: left, counter-clockwise seen from above; a straight hop turns left) | owner, MI-FS-BOW-06 (c): "Spin on the last hop"; **the 300 ms and the direction are defaults** (the direction is the hub's suggestion; `spinDeg: -360` turns against the travel side) |
 | A spirit along each hop, shooting with the hero | on; each arrow one basic arrow's damage | owner, MI-FS-BOW-06 (d) and (e): "Spirits shoot too (Recommended)" |
 | A hop's cost | none, like the basic shot | default, MI-FS-BOW-06 (f) (not asked) |
 
@@ -294,6 +294,15 @@ merge, never pushed), the same three taps on the dev server (WebGPU) gave this o
 
 The climb is the owner's "very high very fast": about three full jumps (8.5–8.9 m), each pair of arrows loosed
 higher than the last. The studio's air state reported the phases rising and falling.
+
+**The hook merged into this branch (2026-11-29).** The studio's branch at `1490a007` (the hook in `a624fd89` and
+`d23f4779`) is merged into this one, as the hub asked; the owner merges both to main later. With the hops moving
+through `moveWorldActor`, Eve on the dev server:
+- three taps went back, right and left (3.5 m each) and climbed to 8.61 m at 1.45 s, landing at 2.47 s;
+- 9 arrows left at 1.2, 3.7 and 6.7 m, then the volley at 8.3 m;
+- the up-left hop turned the body a full turn to the left;
+- the camera stayed 1.7–3.0 m above the hero, the finisher's spirits floated at the hero's height, and there were no
+  errors.
 
 **A refused shot never hops.** One production load had the known first-load fault (the bow never came out). It showed
 that a shot the controller could not play still hopped, a free 3.5 m move. A refused shot now ends its hop at once

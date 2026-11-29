@@ -388,6 +388,23 @@ test('the last hop spins the body once around, on top of the world\'s facing, an
   near(turn(yawOf(r.model.quaternion) - 0.4), 0, 1e-6, 'and the facing is never left turned');
 });
 
+test('the spin turns toward the side the last hop travels; a negative spinDeg turns against it', () => {
+  const yawAfterHalf = (tuning) => {
+    const r = rig({ hop: true });
+    r.cinematic.setTuning({ hop: tuning });
+    r.tick(0);
+    for (const [t, rel] of [[0, 190], [500, 690]]) { r.runtime.planShot({ nowMs: t, target: at(0, 1, 10) }); r.cinematic.release(rel, r.model.position); }
+    r.runtime.planShot({ nowMs: 1000, target: at(0, 1, 10) });
+    r.runtime.update(1100, 0.016); // a third of the way round
+    const f = new THREE.Vector3(0, 0, 1).applyQuaternion(r.model.quaternion);
+    return Math.atan2(f.x, f.z); // + is toward the left (+X is the left of +Z)
+  };
+  assert.ok(yawAfterHalf({}) > 0.5, 'the default last hop goes up-left: the body turns left');
+  assert.ok(yawAfterHalf({ bearingsDeg: [180, 90, -90] }) < -0.5, 'a last hop to the right turns right');
+  assert.ok(yawAfterHalf({ spinDeg: -360 }) < -0.5, 'negative: against the travel side');
+  assert.ok(yawAfterHalf({ bearingsDeg: [180, 90, 180] }) > 0.5, 'a straight hop turns left');
+});
+
 test('a dodge in the middle of the spin puts the body back on its facing at once', () => {
   const r = rig({ hop: true });
   r.tick(0);

@@ -195,7 +195,8 @@ export function createBowManifestationRuntime({
     // the last hop of the standard sequence spins the body once around, before the finisher
     const length = Math.trunc(Number(cfg.sequence.standardLength) || 0); // null: an open sequence has no last hop
     const last = length > 0 && index === length - 1;
-    const spinDeg = Number(cfg.hop.spinDeg) || 0;
+    // toward the side this hop travels (+90 left, -90 right; a straight hop turns left); a negative spinDeg turns against it
+    const spinDeg = (Number(cfg.hop.spinDeg) || 0) * (Math.sign(Number(plan.bearingDeg) || 0) || 1);
     if (last && spinDeg !== 0) { unspin(); spin = { startMs: nowMs, ms: Math.max(0, Number(cfg.hop.spinMs) || 0), deg: spinDeg, base: null, applied: false }; }
     return { index, hop: true, spot: spirit ? { ...spirit.spot } : null, to, face: plan.face, origin: from,
       blocked: land.blocked ?? null, spins: last && spinDeg !== 0 };

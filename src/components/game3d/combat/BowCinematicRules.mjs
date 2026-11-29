@@ -105,7 +105,8 @@ export const BOW_CINEMATIC = Object.freeze({
     // (Recommended)": 2 arrows per click, each a normal arrow's damage)
     spiritsAlongTheWay: true,
     // the last hop of the standard sequence turns the body once around (owner: "Spin on the last hop", "One full body
-    // spin during the final hop, before the finisher"); + turns toward the left. 0: no spin
+    // spin during the final hop, before the finisher"), toward the side that hop travels: up-left turns left, seen from
+    // above counter-clockwise (the hub's default; a straight hop turns left). Negative: against it. 0: no spin
     spinDeg: 360,
     // the spin's time: the rapid-fire interval, so it ends about as the finisher begins (default; the owner gave none)
     spinMs: 300,
