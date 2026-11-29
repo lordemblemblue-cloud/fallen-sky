@@ -1965,6 +1965,42 @@
         "Handoff issues still contain no confirmation; automation scope lookup remains 404"
       ],
       "note": "Read-only verification, not implementation or ownership clearance. No claim, no next reservation, no code or asset changes. Kael remains intended only."
+    },
+    {
+      "agentSessionId": "chatgpt-final-npcs-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-npcs-021-030",
+      "taskId": "FS_NPC_021",
+      "stage": "read-only S19 documentary contract checks and NPC interaction review; Garrick dependency preflight only",
+      "state": "BLOCKED",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/504#issuecomment-7249611288",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:44:05.338Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "FS_NPC_022",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation retrieved via alternative status lookup, enabled and broad standing prompt; no explicit path release or disjoint handoff",
+        "Actor mapping, quest agent interfaces, schedule, visual and terrain acceptance unresolved"
+      ],
+      "evidence": [
+        "Issue #504 follow-up comment 7249611288",
+        "13/13 source-text assertions after correcting one matcher; runtime/CI/device tests NOT RUN",
+        "S21 original smith and S32 preserved Akitsu fletcher identities remain distinct from Garrick pending approval"
+      ],
+      "note": "History-only record, no claim, reservation, new canon, source edits or deployment; preserve all other agent history. 0/10 newly accepted."
     }
   ],
   "requiredChecks": [
