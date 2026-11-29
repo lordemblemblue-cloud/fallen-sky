@@ -674,7 +674,8 @@ export function createLunaDashboardPlayerController({
     isBusy = false;
     bowAttackAllowsMovement = false;
     busyResetAt = 0;
-    jumpPhase=null;
+    // the landing ends here; a jump still in the air flies on (a swing or a shot that ends while hovering) and lands
+    if(jumpPhase==='landing')jumpPhase=null;
     specialMoveTimer=0;
     specialMoveVelocity=null;
     travelMove = null;

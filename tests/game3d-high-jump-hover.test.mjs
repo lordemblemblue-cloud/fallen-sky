@@ -309,6 +309,11 @@ for (const [rigId, bodyName] of BODIES) {
     const pose = new THREE.Quaternion().fromArray(track.createInterpolant().evaluate(ctl.getAirState().hoverSeconds % clip.duration)).normalize();
     assert.ok(quatDeg(thigh.quaternion, pose) < 6, `the thigh is the hover's (${quatDeg(thigh.quaternion, pose).toFixed(1)} deg)`);
     assert.ok(close(y0 - holder.position.y, HOVER.descentSpeed, 0.08), `1 s of hover: ${(y0 - holder.position.y).toFixed(3)} m down`);
+    // a swing in the air that ends while hovering: the jump flies on and still lands (only a landing ends on a busy reset)
+    assert.ok(ctl.HandleCombat('swordCombo', { speed: 1 }), 'a sword swing while hovering');
+    step(0.9);
+    assert.equal(ctl.getAirState().jumping, true, 'still in the jump after the swing ended');
+    assert.ok(ctl.getJumpOffset() > 0.5, 'still well up');
     // the bow drawn while hovering: the draw on the upper body, the legs still the hover's
     ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
     ctl.setAiming(true);
@@ -324,5 +329,7 @@ for (const [rigId, bodyName] of BODIES) {
     assert.ok(landed, 'lands');
     step(0.5);
     assert.equal(ctl.getAirState().hoverAvailable, true, 'ready again on the ground');
+    assert.equal(ctl.getJumpOffset(), 0, 'no height left over');
+    assert.equal(ctl.getDebugState().jumpPhase, null, 'the jump over');
   });
 }
