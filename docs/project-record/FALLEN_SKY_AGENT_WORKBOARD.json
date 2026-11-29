@@ -4595,6 +4595,43 @@
         "Coordination requests #494 comment 7249819081 and #501 comment 7249819438, no verified replies"
       ],
       "note": "History only; local centerline candidates not assembled geometry, actual room packing, turns, collision, headroom, external seams and navmesh unverified. No claim, reservation, branch, game edits, merge or deployment. MAP07 intended only."
+    },
+    {
+      "agentSessionId": "chatgpt-optional-terrain-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "optional-terrain-MAP21-MAP34",
+      "taskId": "MAP21",
+      "state": "BLOCKED",
+      "stage": "pass 5 analytical corridor clearance and direct terrain handoff request; no exclusive claim",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/509#issuecomment-7249828633",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:10:00Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled terrain ownership; PR #44 direct handoff requested, no response verified",
+        "D05 entry vestibule separation and physical survey/headroom not proven; D06 external far-bank route unresolved",
+        "No approved isolated preview or actual game integration"
+      ],
+      "evidence": [
+        "15/15 analytical corridor tests passed; D05 public/egress crossings 3→0; mixed width flags 8→2",
+        "Original D05 well-point route separation improved; D06 unchanged",
+        "Issue #509 comment 7249828633; PR #44 direct request 7249826116; #504 disjoint dossier boundary acknowledged"
+      ],
+      "note": "History only; no exclusive claim or next reservation. MAP22 intended after MAP21 clearance. No main edits, merge or deployment."
     }
   ],
   "requiredChecks": [
