@@ -597,46 +597,45 @@
       "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
       "agentLabel": "ChatGPT",
       "promptId": "technical-infrastructure-SYS33-SYS42",
-      "taskId": "SYS34",
-      "stage": "SYS34 isolated documentation dossier drafted; authority and datastore decisions pending",
-      "state": "REVIEW",
+      "taskId": "SYS36",
+      "state": "CLAIMED",
+      "stage": "isolated model-byte cache validation dossier only",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/sys34-pvp-authority-validation-20261129",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/552",
+      "branch": "docs/sys36-model-cache-streaming-validation-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/290#issuecomment-7250033297",
       "exclusivePaths": [
-        "docs/project-record/infrastructure/SYS34_PVP_AUTHORITY_VALIDATION.md"
+        "docs/project-record/infrastructure/SYS36_MODEL_CACHE_STREAMING_VALIDATION.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "SYS33 runtime remains blocked; trusted actor, event-time consent, durable ledger and replacement-world zone policy unapproved; no implementation changes"
+        "Merged low-poly part 2 032897d9; no old-map restoration; runtime/cache/renderer ownership not claimed"
       ],
-      "lastCheckedUtc": "2026-11-29T03:13:43.659Z",
+      "lastCheckedUtc": "2026-11-29T03:25:25.805Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": null,
-      "nextIntendedTaskId": "SYS35",
-      "nextTaskPaths": [],
+      "nextTaskId": "SYS37",
+      "nextTaskPaths": [
+        "docs/project-record/infrastructure/SYS37_RESOURCE_DISPOSAL_VALIDATION.md"
+      ],
       "nextDependencies": [
-        "SYS35 active WebGPU automation scope unverified; no next reservation until coordinated."
+        "R161 merged effects reference; documentation-only scope; no effects runtime changes; physical world checks pending"
       ],
       "blockers": [
-        "Global board unreconciled; production authority and integration not approved; SYS35 automation unavailable in prior lookup"
+        "Global board unreconciled; runtime ownership and approved replacement-world route not established; native browser/three tests not run"
       ],
       "evidence": [
-        "SYS34 reserved in prior verified claim; fresh ledger checked IDs and path prefixes",
-        "36 open PRs; 9 new PR file lists checked since last pass; SYS34 branch search empty and dossier absent main",
-        "SYS34 prior isolated source checks 7/7 expected safeguards plus 3 diagnostic observations; strict schema candidate 13/13 vs 5/13",
-        "Draft PR #552 exact one file verified; head c287722acc2a8eb59a0c8ad930a743bdbce0cb35; document blob 900e5a980ea22a103dca94156caa589ec92a3199; 9/9 readback markers",
-        "Fresh isolated reference evaluation original 9/15 vs refined 15/15; separate authorities accept same receipt 2/2 and reconstructed authority 1/1; not actual replicas/restart or live datastore"
+        "New PR paths 544–578 inspected; previously checked <=543; no overlap with two new dossier paths; both absent main; branch searches sys36/sys37 empty",
+        "Scope notice to merged low-poly PR #290 comment 7250033297 and WebGPU #238 comment 7250032990; no runtime handoff assumed",
+        "Model cache source 26049708282822e28dd77a0b7a2dbb8777ebc397: 9 expected behavior assertions plus 3 diagnostic observations matched in isolated JS using fake Cache"
       ],
-      "note": "Documentation only; review ownership retained. SYS35 intended not reserved because active WebGPU agent scope unresolved. No implementation, merge or deploy."
+      "note": "Only two isolated documentation paths claimed/reserved. Preserve legacy runtime ownership and global status. SYS35 blocked, not completed. No source changes, merge or deploy."
     },
     {
       "agentSessionId": "chatgpt-final-optionals-S41-S55-20261129-0232Z",
@@ -10573,6 +10572,87 @@
         "10 planned acceptance groups, no runtime or new design tests executed"
       ],
       "note": "Retain review ownership; Neris reserved only. No canon approval, shared source/registry/index, runtime, asset, merge or deployment change."
+    },
+    {
+      "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "technical-infrastructure-SYS33-SYS42",
+      "taskId": "SYS34",
+      "stage": "SYS34 draft completed; owner/hub review custody; runtime blocked",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/sys34-pvp-authority-validation-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/552",
+      "exclusivePaths": [
+        "docs/project-record/infrastructure/SYS34_PVP_AUTHORITY_VALIDATION.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "SYS33 runtime remains blocked; trusted actor, event-time consent, durable ledger and replacement-world zone policy unapproved; no implementation changes"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:25:25.805Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS35",
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "SYS35 active WebGPU automation scope unverified; no next reservation until coordinated."
+      ],
+      "blockers": [
+        "Global board unreconciled; production authority and integration not approved; SYS35 automation unavailable in prior lookup"
+      ],
+      "evidence": [
+        "SYS34 reserved in prior verified claim; fresh ledger checked IDs and path prefixes",
+        "36 open PRs; 9 new PR file lists checked since last pass; SYS34 branch search empty and dossier absent main",
+        "SYS34 prior isolated source checks 7/7 expected safeguards plus 3 diagnostic observations; strict schema candidate 13/13 vs 5/13",
+        "Draft PR #552 exact one file verified; head c287722acc2a8eb59a0c8ad930a743bdbce0cb35; document blob 900e5a980ea22a103dca94156caa589ec92a3199; 9/9 readback markers",
+        "Fresh isolated reference evaluation original 9/15 vs refined 15/15; separate authorities accept same receipt 2/2 and reconstructed authority 1/1; not actual replicas/restart or live datastore",
+        "Fresh exact-head readback 9/9 markers, open draft mergeable, one file, no review",
+        "Handoff https://github.com/lordemblemblue-cloud/fallen-sky/pull/552#issuecomment-7250032727"
+      ],
+      "note": "Owner continuation interpreted as documentary review handoff only; no approval or merge.",
+      "reviewOwner": "repository owner/hub via PR #552; author correction contact after renewed claim"
+    },
+    {
+      "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
+      "promptId": "technical-infrastructure-SYS33-SYS42",
+      "taskId": "SYS35",
+      "state": "BLOCKED",
+      "stage": "Existing WebGPU migration owner retained; no duplicate implementation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/238#issuecomment-7250032990",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS36",
+      "lastCheckedUtc": "2026-11-29T03:25:25.805Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "blockers": [
+        "Active WebGPU migration automation get returned 404; exact current/next scope unknown",
+        "Physical GPU and deployment verification pending"
+      ],
+      "evidence": [
+        "Read docs/webgpu/AGENT_HANDOFF.md; #238 merged, no runtime ownership transfer",
+        "Scope notice #238 comment 7250032990"
+      ],
+      "note": "History only; no SYS35 claim/reservation. Select distinct eligible documentation-only SYS36."
     }
   ],
   "requiredChecks": [
