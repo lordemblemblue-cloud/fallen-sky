@@ -11,11 +11,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "final-npcs-021-030",
       "taskId": "FS_NPC_022",
-      "stage": "isolated character dossier drafting only",
-      "state": "CLAIMED",
+      "stage": "isolated Garrick dossier written and readback verified; review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-npc-022-garrick-dossier",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/504",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/542",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/npc/FS_NPC_022_GARRICK_IRONHEART.md"
       ],
@@ -23,14 +23,14 @@
       "dependencies": [
         "D17_S21, S32, R125/R126, Phase42 read-only; original smith, preserved Akitsu fletcher and Garrick separate; production actor/gear approval pending"
       ],
-      "lastCheckedUtc": "2026-11-29T03:08:05.026Z",
+      "lastCheckedUtc": "2026-11-29T03:11:14.933Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "FS_NPC_023",
@@ -46,9 +46,10 @@
       "evidence": [
         "PR #519 documented handoff to owner, no approval inferred",
         "17 returned open PR file lists clear for both target paths; both absent main; targeted branch searches empty",
-        "Legacy automation exclusion for NPC 021–030 re-read verified; other board active/reserved paths checked fresh"
+        "Legacy automation exclusion for NPC 021–030 re-read verified; other board active/reserved paths checked fresh",
+        "Draft PR #542, head b8433afe27760ec64c1d537e848113cd929f1bcb, blob b658f0021011a9ee5fe0a007af597ab0860c86a8, 19,406 characters, 12/12 readback and structure assertions; exactly one file, mergeable true on recheck; no runtime tests"
       ],
-      "note": "Narrow dossier-only scope. Shared source, index, registry, runtime, terrain, assets remain outside claim. Global board remains unreconciled. Stop if actual conflict appears."
+      "note": "Scoped dossier draft complete for review. Next Aster reserved only. Production approvals remain outstanding; no shared index, game code, terrain, assets, merge or deployment. Global board unchanged. Stop if conflicting handoff appears."
     },
     {
       "agentSessionId": "chatgpt-imperial-side-20261129-0232Z",
