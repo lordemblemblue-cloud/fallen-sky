@@ -5,6 +5,25 @@ export const BOW_HALF_CHARGE_MS = 700;
 export const BOW_CHARGE_MAX_MULTIPLIER = 2;
 export const BOW_HEADSHOT_MULTIPLIER = 2;
 
+// When a basic (left click) arrow leaves the bow: on its shot clip's release frame (the controller's 'hit' cue of
+// bowQuick / bowRelease), as the owner's studio spec asks ("the arrow launches when the hand releases"), not at the
+// mouse-up. A tap's quick shot draws first, so before 2026-11-28 its arrow flew up to ~0.17 s before the string hand
+// opened. The aim and the charge are still the ones at the mouse-up; a shot cut short before its release (a dodge,
+// a hit) looses nothing, like a melee swing cut short. Skills and duels keep their own timing.
+// docs/game3d/BOW_DIRECTIONAL_20261128.md. false: the arrow leaves at the mouse-up again.
+export const BOW_ARROW_ON_RELEASE_FRAME = true;
+export const BOW_RELEASE_CUE_KINDS = Object.freeze(new Set(['bowQuick', 'bowRelease']));
+
+// Which waiting basic arrow a shot's release cue looses: the oldest bow contact whose press came no later than this
+// shot (its swing number is not above the cue's), one per release; -1 for none. Matching "no later" rather than the
+// exact number keeps an arrow whose press was folded into a later shot (the controller's queue renumbers those).
+export function bowReleaseContactIndex(pending = [], cue = null) {
+  if (!cue || cue.type !== 'hit' || !BOW_RELEASE_CUE_KINDS.has(cue.kind) || !Number.isFinite(cue.serial)) return -1;
+  return Array.isArray(pending)
+    ? pending.findIndex((contact) => !!contact?.bow && Number.isFinite(contact.serial) && contact.serial <= cue.serial)
+    : -1;
+}
+
 // The owner explicitly specified 0.7s ~= 50%, 1.2s = 100%.
 // Two linear segments honor those anchors without charge jumping on release.
 export function getBowChargeStatus(heldMs=0) {

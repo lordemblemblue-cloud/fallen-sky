@@ -264,7 +264,8 @@ test('GameWorld3D: the bow alone begins the aim hold; the stance slows walking; 
   assert.match(world, /!stance\.wasActive && action !== RIGHT_CLICK\.ATTACK\) \{/);
   assert.match(world, /twoHand: swordStanceActive/);
   assert.match(world, /if \(cue\.type === 'hit' && BASIC_MELEE_COMBOS\.has\(cue\.kind\)\) \{/);
-  assert.match(world, /if \(contactSerial\) pendingMeleeContacts\.push\(\{ serial: contactSerial, at: performance\.now\(\), land: landStrike \}\);\s*else landStrike\(\);/);
+  // a basic bow shot waits for its release frame the same way (2026-11-28, combat/ArcheryChargeRules.mjs)
+  assert.match(world, /if \(contactSerial\) pendingMeleeContacts\.push\(\{ serial: contactSerial, at: performance\.now\(\), land: landStrike, bow: bowShotWaits \}\);\s*else landStrike\(\);/);
   // daggers swing their own combo instead of the old 'damage'/'melee' path check (they are the defense role)
   assert.ok(!world.includes(`['damage', 'melee'].includes(activeWeaponPath)`));
 });

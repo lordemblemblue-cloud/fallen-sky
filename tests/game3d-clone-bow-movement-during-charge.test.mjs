@@ -44,7 +44,8 @@ test('the real 3D world retains collision-checked WASD and does not gate it on h
   const world=read('src/components/game3d/GameWorld3D.jsx');
   assert.match(world,/const bowDrawAiming = shouldUseBowAimingLocomotion\(\{/);
   assert.match(world,/drawn:heldBow\.active, bowEquipped:getActiveWeaponPath\(\)==='ranged'/);
-  assert.match(world,/const animationDirection = combatLocked \|\| bowDrawAiming \? moveDirection : 'forward'/);
+  // 2026-11-28: a bow in hand on foot holds the facing too, drawn or not (player/BowMovementRules.mjs bowKeepsCameraFacing)
+  assert.match(world,/const animationDirection = combatLocked \|\| bowDrawAiming \|\| bowFacing \? moveDirection : 'forward'/);
   assert.match(world,/const canMove = isMoving && !window\.__axeTileInspectionEditing && !dedicatedMode && !movementOverridden/);
   assert.match(world,/moveWorldActor\(model,move\.x\*speed\*delta,move\.z\*speed\*delta,mounted\)/);
   assert.match(world,/!combatAxes && !otsAim\.current\.aiming && !heldBow\.active/);
@@ -59,8 +60,8 @@ test('bow action animation is a movement-exempt busy state only for actual bow a
   assert.match(ctrl,/moving, elapsedSeconds: now\(\) - lastAttackAt/);
   assert.match(ctrl,/playState\(footwork, \{ fade:0\.12 \}\)/);
   assert.match(ctrl,/bowAttackAllowsMovement = false;/);
-  assert.match(ctrl,/bowAttackAllowsMovement = false;\n    busyResetAt = 0;/);
-  assert.match(ctrl,/bowAttackAllowsMovement=false;\n    busyResetAt=0;/);
+  assert.match(ctrl,/bowAttackAllowsMovement = false;\n {4}busyResetAt = 0;/);
+  assert.match(ctrl,/bowAttackAllowsMovement=false;\n {4}busyResetAt=0;/);
 });
 
 test('opening a menu or losing focus cancels draw without disabling WASD for normal play',()=>{
