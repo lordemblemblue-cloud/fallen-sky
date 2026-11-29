@@ -75,9 +75,24 @@ rotate 180 degrees and walk forward."
   - the game's own swords against the body in the swords' gaits.
 - **Other tests:** the bow and dagger locomotion tests, blink dodge, dodge flight moments.
 - **The full suite against main c52d877e, by failing test name.**
-- **ESLint** on every changed file.
-- **Live, in the game,** on the dev server and on a production build in `vite preview`: see the hub hand-over note for
-  the tables.
+  - Main fails 120 tests in 67 files (the old map's, the caves', the blacksmith's and others).
+  - The branch fails exactly the same 120. Its 2 new files pass.
+- **ESLint** on every changed file: no errors. GameWorld3D keeps main's 35 warnings.
+- **Live, in the game.** The probe held the keys and measured the body's yaw, its travel and the controller's states.
+  - Adam, dev server, final code: daggers, sword, bow and empty hands in combat, the eight directions walking and
+    running.
+    - All 64 right: each direction's own gait, the diagonals half and half, and the body never turning.
+    - Travel is at the key's angle, at one speed on diagonals.
+  - Adam, production build in `vite preview`: the sword, all 16 right. With the sword put away, exploration still turns
+    the body.
+  - Eve, dev server, before the swords' gaits and the smoothness fixes:
+    - the same checks for the daggers, the sword, the bow and empty hands in combat, plus the bow drawn, held and loosed
+      in all eight directions: all right;
+    - camera swings while moving: the body follows the camera; the legs keep their direction;
+    - turning on the spot steps the legs;
+    - a new key pair every 150 ms: the body never turned and never stopped;
+    - lock-on, with a stand-in target placed in the page (the staging platform has no enemies): the body faces the
+      target, and S walks straight back from it.
 
 ## Limits
 
