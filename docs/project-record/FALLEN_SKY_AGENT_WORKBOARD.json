@@ -3068,6 +3068,52 @@
         "Initial diagnostic broadcast error corrected; both reruns exit 0. No actual engine or visual tests, no assets changed"
       ],
       "note": "History only, no exclusive claim or next reservation; no production changes, generation credits, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-quest-runtime-SYS01-SYS12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "quest-runtime-SYS01-SYS12",
+      "taskId": "SYS01",
+      "stage": "Continuation: full campaign graph and save isolation read-only verification",
+      "state": "BLOCKED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/512#issuecomment-7249786568",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "WP-FS-S1",
+        "WP-FS-07",
+        "R136 T00",
+        "shared runtime and legacy automation handoff"
+      ],
+      "lastCheckedUtc": null,
+      "checkMarkers": {
+        "latestMainRead": false,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board unreconciled; no exclusive handoff",
+        "R136 authorization and prior PR #320 overlap unresolved",
+        "Legacy quest save scope isolation defect; actual durable authority and safe egress requirements open"
+      ],
+      "evidence": [
+        "Issue #512 follow-up 7249786568",
+        "Phase75 exact scenario body and pinned manifests: 450/450 assertions, 356 omission checks; both draft ending graphs pass without optional IDs",
+        "Exact characterStorage + quest-store load slice: 3/3 fresh slots inherit unscoped legacy fixture state across two owners; existing scoped control passes",
+        "WorldCheckpoint exact module: 9/9 checks pass",
+        "Coordinated legacy #517 comment 7249788379 and discoveries #499 comment 7249788643; no duplicate patch",
+        "Isolated V8 only; native runner/build/lint/live NOT RUN; 0/12 newly accepted"
+      ],
+      "note": "History only; no claim or reservation. SYS04/SYS11/SYS12 read-only review not promotion. No source edits, activation, merge or deployment."
     }
   ],
   "requiredChecks": [
