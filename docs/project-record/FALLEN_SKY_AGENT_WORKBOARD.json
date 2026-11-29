@@ -11,11 +11,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "final-npcs-021-030",
       "taskId": "FS_NPC_023",
-      "stage": "isolated character dossier drafting only",
-      "state": "CLAIMED",
+      "stage": "isolated Aster dossier written and readback verified; review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-npc-023-aster-dossier",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/504",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/589",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/npc/FS_NPC_023_ASTER_WINDCREST.md"
       ],
@@ -23,14 +23,14 @@
       "dependencies": [
         "D18_S22, R38 S43, S50, R79/R81/R127, Phase42 read-only; existing explorer, ridge explorer and builder roles separate; no traversal/reward authority"
       ],
-      "lastCheckedUtc": "2026-11-29T03:23:46.102Z",
+      "lastCheckedUtc": "2026-11-29T03:26:54.077Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "FS_NPC_024",
@@ -46,9 +46,10 @@
       "evidence": [
         "PR #542 documented handoff to owner, no approval inferred",
         "71 returned open PR file lists checked for both exact paths; no overlap; both absent main; four targeted branch searches empty",
-        "Legacy automation exclusion for NPC 021–030 re-read verified; other board active/reserved paths checked fresh; S43 specialist reserved path disjoint"
+        "Legacy automation exclusion for NPC 021–030 re-read verified; other board active/reserved paths checked fresh; S43 specialist reserved path disjoint",
+        "Draft PR #589, head a0086f283cb07d888847c747bacfc62f284ccb07, blob a7024fe62805f64399d48cd24f72476c8e45399a, 21,722 characters, 15/15 readback and structure assertions; exactly one file, mergeable true on recheck; no runtime tests"
       ],
-      "note": "Narrow dossier-only scope. Shared source, index, registry, runtime, terrain, assets remain outside claim. Global board remains unreconciled. Stop if actual conflict appears."
+      "note": "Scoped dossier draft complete for review. Next Cassian reserved only. Production approvals remain outstanding; no shared index, game code, terrain, assets, merge or deployment. Global board unchanged. Stop if conflicting handoff appears."
     },
     {
       "agentSessionId": "chatgpt-imperial-side-20261129-0232Z",
