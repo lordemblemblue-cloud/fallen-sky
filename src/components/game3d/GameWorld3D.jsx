@@ -4290,9 +4290,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             model.quaternion.slerp(targetQ, Math.min(1, delta * 12));
           }
         }
-        // Phantom Blade (combat/phantomBlade): the passage carries the unseen phantom through the enemy (the keys do not
-        // steer it), and the continuation window materializes a hero who stopped attacking where they stand.
-        phantomBlade.update();
         // The hover (player/jumpHover.mjs): in the air (the jump, or a fall from a ledge) with the right button held. An
         // open glider, the Halo Wings, water, a mount or death own the air instead.
         {
@@ -4302,6 +4299,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             vy: fallingNow ? playerGlide.verticalSpeed() : (air?.vy ?? 0),
             blocked: !!mounted || playerGlide.isGliding() || haloWingsFlying() || playerSwim.isSwimming() || getPlayerHUD().hp <= 0 });
         }
+        // Phantom Blade (combat/phantomBlade): the passage carries the unseen phantom through the enemy (the keys do not
+        // steer it), and the continuation window materializes a hero who stopped attacking where they stand.
+        phantomBlade.update();
         // Glue player feet to terrain, then let the manual controller add jump/roll offsets.
         // Skip during the boss pattern's forced fall — the controller owns Y until landing.
         if (mapReady && !bossFallActive) {
