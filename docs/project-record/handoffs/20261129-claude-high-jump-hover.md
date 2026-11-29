@@ -28,6 +28,12 @@ Completed:                    - The jump: top 0.81 m -> 3.24 m. Take-off 10.8 m/
                               - No dodge or blink in the jump's air.
                               - The Halo flight is kept out of the jump's reach rule, hover and hops.
                               - The world's landing report no longer plays a second landing over a drawn bow.
+                              - The bow hop combo's clips, both bodies, in the weapon pack (2cd744b3): bowHopBack,
+                                bowHopUpRight, bowHopUpLeft (0.6 s), bowAirRelease (0.5 s) and bowSpinShot (0.6 s).
+                                The spin is one turn counter-clockwise from above over 0.5 s; the arrow leaves at
+                                0.5 s, the end of the turn, as the bow session asked (a2f7110f). They are keyed in the
+                                Animation Studio's bow-hops package and marked airborne, so they keep their own legs
+                                in the air, except under the hover. They await the bow session's states and timing.
                               Values: src/components/game3d/player/jumpHover.mjs.
                               Feature record: docs/game3d/HIGH_JUMP_HOVER_20261129.md.
 Approved:                     The owner's request and answers, relayed by the hub on 2026-11-29:
@@ -40,10 +46,9 @@ Left incomplete:              - Ledge falls and ceilings were not seen live (the
                               - The reach for higher ledges stays at 1.9 m above the take-off. This is an owner
                                 decision (JUMP.ledgeReach).
 Next step:                    - The owner opens the draft PR and reviews it.
-                              - The hop hook is done on this branch. Next, on the hub's order of 2026-11-29: the bow hop
-                                clips from the Animation Studio, for both bodies: rising hops back, up-right and
-                                up-left with the bow ready; an aerial bow release; a spin shot on the last hop. This
-                                widens this claim; it is recorded on the board (50966f72).
+                              - The hop hook and the bow hop clips are done on this branch (the hub widened this claim
+                                on 2026-11-29; board 50966f72).
+                              - The bow-attack session merges this branch and wires the clips as its combo states.
 Files changed:                src/components/game3d/player/jumpHover.mjs (new)
                               src/components/game3d/player/LunaDashboardPlayerController.jsx
                               src/components/game3d/player/playerGlide.mjs
@@ -51,6 +56,10 @@ Files changed:                src/components/game3d/player/jumpHover.mjs (new)
                               src/components/game3d/GameWorld3D.jsx (jump, fall, hover, reach lines only)
                               public/models/animations/mocap/Hover_Loop.glb, female/Hover_Loop.glb, manifest.json
                               tests/game3d-high-jump-hover.test.mjs (new), tests/game3d-dodge-flight-moments.test.mjs
+                              public/models/animations/weapons/{,female/}bow{HopBack,HopUpRight,HopUpLeft,AirRelease,
+                                SpinShot}.glb and manifest.json (entries added, nothing else changed)
+                              src/components/game3d/weapons/weaponClipPack.mjs (the airborne flag)
+                              tests/game3d-weapon-clip-pack.test.mjs (the five listed as awaiting wiring)
                               docs/game3d/HIGH_JUMP_HOVER_20261129.md (new), this file
 Decisions to preserve:        - No fall damage: the owner, 2026-11-29, "No, keep none".
                               - Hover: 1.08 m/s, 3.5 s at most, once per airborne period. Held while rising, it waits
@@ -62,11 +71,18 @@ Assets required:              Hover_Loop.glb for both bodies.
                               - Keyed in the owner's Animation Studio (C:\Users\marcu\AtomXEveAnimationStudio,
                                 package locomotion, Blender headless with per-frame IK).
                               - No outside source, no capture, no other game's animation.
+                              The bow hop clips, for both bodies:
+                              - Made in the same studio, package bow-hops (Blender 5.2, the studio's own scripts),
+                                from its bow-game and locomotion clips.
+                              - Licence trail in the package; shippable; no non-commercial tool touched them.
 Unresolved dependencies:      None for the jump and the hover. The bow-attack session (Claude local_f4a62544) depends on
                               getAirState (in place) and launchBowHop (next).
 Tests performed:              Windows 11, Node, this worktree. Raw counts:
                               - node --test tests/game3d-high-jump-hover.test.mjs: 14 tests, 14 pass, 0 fail (the jump
-                                and hover). With the hop hook: 21 tests, 21 pass, 0 fail.
+                                and hover). With the hop hook: 21 tests, 21 pass. With the clips: 28 tests, 28 pass.
+                              - The weapon, bow, pack, clip, montage, archer and combo tests (38 files): the same failing
+                                names as main once the five clips were listed as awaiting wiring.
+                              - Studio QA (qa/bow-hops/male.json, female.json): every check passes on both bodies.
                               - node --test tests/game3d-phantom-blade.test.mjs tests/game3d-high-jump-hover.test.mjs:
                                 46 pass, 0 fail.
                               - Full suite, each tests/*.test.mjs on its own with node --test (240 s cap), compared by

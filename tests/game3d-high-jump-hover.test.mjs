@@ -7,7 +7,7 @@
 /* global URL, console */ // node globals (eslint.config.js gives them to .js/.jsx only)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { buildSync } from 'esbuild';
 import * as THREE from 'three';
@@ -18,6 +18,7 @@ import { createPlayerGlide } from '../src/components/game3d/player/playerGlide.m
 import { mobilityClipPackEntries, clipBindsToActor } from '../src/components/game3d/player/mobilityClipPack.mjs';
 import { createPlayerMovementFallbackClips } from '../src/components/game3d/player/playerMovementFallbackClips.js';
 import { createWeaponComboBinder } from '../src/components/game3d/weapons/weaponComboBinder.js';
+import { weaponClipUserData } from '../src/components/game3d/weapons/weaponClipPack.mjs';
 
 globalThis.self ??= globalThis;
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -454,5 +455,119 @@ for (const [rigId, bodyName] of BODIES) {
     assert.equal(ctl.getAirState().jumping, false);
     assert.equal(ctl.getJumpReach(), null, 'the reach rule is the jump\'s, not the flight\'s');
     assert.equal(ctl.launchBowHop(), false, 'no hop in Halo flight');
+  });
+}
+
+// ---------------------------------------------------------------------------------------------- the bow hop clips
+// The bow hop combo's clips (hub 2026-11-29, for the bow-attack session): keyed in the Animation Studio (package
+// bow-hops, Blender), installed in the weapon pack for both bodies. The bow session adds their states and timing.
+const packManifest = JSON.parse(read('public/models/animations/weapons/manifest.json'));
+const HOP_CLIPS = { bowHopBack: 0.6, bowHopUpRight: 0.6, bowHopUpLeft: 0.6, bowAirRelease: 0.5, bowSpinShot: 0.6 };
+
+test('the weapon pack lists the five bow hop clips for both bodies, made for the air', () => {
+  for (const rig of ['fused-male-v1', 'fused-female-v1']) {
+    const clips = packManifest.bodies[rig].clips;
+    for (const [state, seconds] of Object.entries(HOP_CLIPS)) {
+      const entry = clips[state];
+      assert.ok(entry, `${rig} ${state}`);
+      assert.equal(entry.duration, seconds);
+      assert.equal(entry.airborne, true);
+      assert.ok(existsSync(new URL(`../public/models/animations/weapons/${entry.file}`, import.meta.url)), entry.file);
+      assert.equal(weaponClipUserData(entry).airborne, true, 'the pack carries the flag into the clip');
+    }
+  }
+  assert.equal(weaponClipUserData({ file: 'bowQuick.glb' }).airborne, undefined, 'and only for those');
+  // the spin shot looses at the end of its turn, and can be cancelled after that (bow session via the hub, 2026-11-29)
+  for (const rig of ['fused-male-v1', 'fused-female-v1']) {
+    const spin = packManifest.bodies[rig].clips.bowSpinShot;
+    assert.equal(spin.full, 0.5); assert.equal(spin.hit, 0.5);
+    assert.ok(spin.nock < spin.full && spin.cancel > spin.hit && spin.cancel <= spin.duration, JSON.stringify(spin));
+  }
+});
+
+for (const [rigId, bodyName] of BODIES) {
+  test(`${bodyName}: the bow hop clips bind and stay in place; the spin turns the body once round, counter-clockwise from above, and ends where it started`, async () => {
+    const model = await loadBody(bodyName, rigId);
+    const dir = packManifest.bodies[rigId].dir;
+    for (const [state, seconds] of Object.entries(HOP_CLIPS)) {
+      const clip = (await parse(`public/models/animations/weapons/${dir}${state}.glb`)).animations[0];
+      assert.ok(clipBindsToActor(clip, model), `${state} binds`);
+      assert.ok(close(clip.duration, seconds, 0.01), `${state}: ${clip.duration} s`);
+      const hips = clip.tracks.find((t) => /Hips\.position$/.test(t.name));
+      for (let i = 0; i < hips.times.length; i++) {
+        assert.ok(Math.hypot(hips.values[i * 3] - hips.values[0], hips.values[i * 3 + 2] - hips.values[2]) < 0.01, `${state} in place`);
+      }
+    }
+    const clip = (await parse(`public/models/animations/weapons/${dir}bowSpinShot.glb`)).animations[0];
+    const mixer = new THREE.AnimationMixer(model);
+    mixer.clipAction(clip).play();
+    const hipsBone = model.getObjectByName('mixamorigHips');
+    const q = new THREE.Quaternion(), first = new THREE.Quaternion(), x = new THREE.Vector3();
+    let total = 0, prev = null;
+    const n = 36;
+    for (let i = 0; i <= n; i++) {
+      mixer.setTime((clip.duration * i) / n);
+      model.updateMatrixWorld(true);
+      hipsBone.getWorldQuaternion(q);
+      if (i === 0) first.copy(q);
+      x.set(1, 0, 0).applyQuaternion(q);
+      const yaw = Math.atan2(-x.z, x.x); // about +Y: positive is counter-clockwise seen from above
+      if (prev !== null) total += ((yaw - prev + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+      prev = yaw;
+    }
+    const turned = (total * 180) / Math.PI;
+    assert.ok(close(turned, 360, 3), `one turn, counter-clockwise from above: ${turned.toFixed(1)} deg`);
+    assert.ok(quatDeg(first, q) < 2, `ends facing where it started (${quatDeg(first, q).toFixed(2)} deg)`);
+    // the turn is over when the arrow leaves (hit 0.5 s): the body faces where it started
+    mixer.setTime(packManifest.bodies[rigId].clips.bowSpinShot.hit);
+    model.updateMatrixWorld(true);
+    hipsBone.getWorldQuaternion(q);
+    assert.ok(quatDeg(first, q) < 2, `facing forward at the release (${quatDeg(first, q).toFixed(2)} deg)`);
+  });
+
+  test(`${bodyName}: under the hover the hover's legs stay, even under a clip made for the air (the aerial release)`, async () => {
+    const { ctl, model, hover, step, hold } = await liveController(rigId, bodyName);
+    ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
+    step(0.6);
+    const marked = ['bowDraw', 'bowHold'].map((s) => ctl.actions[s].getClip());
+    for (const c of marked) c.userData.airborne = true;
+    try {
+      hold(true);
+      assert.ok(ctl.requestJump());
+      step(0.8);
+      assert.equal(hover.isHovering(), true, 'hovering at the top');
+      ctl.setAiming(true);
+      step(0.6);
+      assert.match(ctl.getCurrent(), /^bow(Draw|Hold)$/, 'drawn while hovering');
+      const thigh = model.getObjectByName('mixamorigLeftUpLeg');
+      const clip = ctl.actions.hoverLoop.getClip();
+      const track = clip.tracks.find((t) => t.name === `${thigh.name}.quaternion`);
+      const pose = new THREE.Quaternion().fromArray(track.createInterpolant().evaluate(ctl.getAirState().hoverSeconds % clip.duration)).normalize();
+      assert.ok(quatDeg(thigh.quaternion, pose) < 6, `the thigh is the hover's (${quatDeg(thigh.quaternion, pose).toFixed(1)} deg)`);
+    } finally {
+      for (const c of marked) delete c.userData.airborne;
+    }
+  });
+
+  test(`${bodyName}: in the air a clip made for the air keeps its own legs (the airborne legs leave it alone)`, async () => {
+    const { ctl, model, step } = await liveController(rigId, bodyName);
+    ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
+    ctl.setAiming(true);
+    step(0.8);
+    const marked = ['bowDraw', 'bowHold'].map((s) => ctl.actions[s].getClip());
+    for (const c of marked) c.userData.airborne = true;
+    try {
+      assert.equal(ctl.launchBowHop(), true);
+      step(0.5);
+      const state = ctl.getCurrent();
+      assert.match(state, /^bow(Draw|Hold)$/);
+      const thigh = model.getObjectByName('mixamorigLeftUpLeg');
+      const action = ctl.actions[state];
+      const track = action.getClip().tracks.find((t) => t.name === `${thigh.name}.quaternion`);
+      const own = new THREE.Quaternion().fromArray(track.createInterpolant().evaluate(action.time)).normalize();
+      assert.ok(quatDeg(thigh.quaternion, own) < 3, `the thigh is the clip's own (${quatDeg(thigh.quaternion, own).toFixed(1)} deg)`);
+    } finally {
+      for (const c of marked) delete c.userData.airborne;
+    }
   });
 }

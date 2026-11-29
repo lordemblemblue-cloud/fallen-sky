@@ -35,6 +35,9 @@ export function weaponClipUserData(entry = {}) {
     out.hits = entry.hits.slice().sort((a, b) => a - b);
   }
   if (entry.loop === true) out.loop = true;
+  // a whole-body clip made for the air (the bow hop combo's): it keeps its own legs there (the player controller's air
+  // legs leave it alone)
+  if (entry.airborne === true) out.airborne = true;
   return out;
 }
 
