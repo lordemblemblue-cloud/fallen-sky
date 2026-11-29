@@ -10,7 +10,7 @@
 // Positions are { x, y, z } (y up, metres); directions on the ground { x, z }; + bearings turn toward the left (the
 // conventions of combat/bowManifestation.mjs, whose ring maths these reuse).
 import { BOW_CINEMATIC } from './BowCinematicRules.mjs';
-import { manifestationRing, turnDirection, yawFacing } from './bowManifestation.mjs';
+import { manifestationRing, turnDirection, yawFacing, groundDirection } from './bowManifestation.mjs';
 
 const finitePoint = (p) => !!p && Number.isFinite(p.x) && Number.isFinite(p.z);
 const copy = (p) => ({ x: Number(p?.x) || 0, y: Number.isFinite(p?.y) ? p.y : 0, z: Number(p?.z) || 0 });
@@ -36,6 +36,68 @@ export function planBowHop({ origin, target = null, aimPoint = null, aimDirectio
   const distance = Math.max(0, Number(config.hop.distanceMeters) || 0);
   const desired = { x: from.x + direction.x * distance, y: from.y, z: from.z + direction.z * distance };
   return { desired, direction, distance, bearingDeg, face: ring.face, yaw: yawFacing(desired, ring.face) };
+}
+
+// Owner-approved dance: a diagonal retreat followed by two continuous flank arcs.
+// WASD overrides automatic movement in camera space; no attack changes vertical velocity.
+export function bowDanceInput(keys = {}, basis = {}) {
+  const forward = Number(!!keys.w) - Number(!!keys.s);
+  const right = Number(!!keys.d) - Number(!!keys.a);
+  const x = forward * (basis.forward?.x || 0) + right * (basis.right?.x || 0);
+  const z = forward * (basis.forward?.z || 0) + right * (basis.right?.z || 0);
+  const length = Math.hypot(x, z);
+  return length > 1e-6 ? { x: x / length, z: z / length } : null;
+}
+
+export function planBowDance({ origin, target = null, aimPoint = null, aimDirection = null, steer = null,
+  index = 0, config = BOW_CINEMATIC } = {}) {
+  const from = copy(origin);
+  const ring = manifestationRing({ origin: from, target, aimPoint, aimDirection, config, around: 'hero' });
+  const max = Math.min(3.5, Math.max(0, Number(config.hop.distanceMeters) || 0));
+  const automatic = hopBearing(index, config);
+  const side = Math.sign(hopBearing(1, config)) || 1;
+  const controlled = groundDirection({ x: 0, z: 0 }, steer);
+  const first = index % Math.max(1, config.sequence.standardLength || 3) === 0;
+  const orbit = !controlled && !first && finitePoint(target) && Math.abs(automatic) === 90;
+  const bearing = first && Math.abs(automatic) === 180 ? side * 135 : orbit ? side * 90 : automatic;
+  const direction = controlled || turnDirection(ring.reference, bearing);
+  const bearingDeg = Math.atan2(direction.x * ring.reference.z - direction.z * ring.reference.x,
+    direction.x * ring.reference.x + direction.z * ring.reference.z) * 180 / Math.PI;
+  const points = [];
+  const radius = finitePoint(target) ? Math.hypot(from.x - target.x, from.z - target.z) : 0;
+  const count = Math.max(1, Math.ceil(max / 0.25));
+  // An orbit preserves radius and is limited by arc length, not just its endpoint chord.
+  const curved = orbit && radius >= 0.75;
+  const sweepDeg = curved ? -side * Math.min(75, max / radius * 180 / Math.PI) : 0;
+  for (let i = 1; i <= count; i++) {
+    const u = i / count;
+    const radial = curved ? turnDirection({ x: from.x - target.x, z: from.z - target.z }, sweepDeg * u) : null;
+    points.push(curved ? { x: target.x + radial.x, y: from.y, z: target.z + radial.z }
+      : { x: from.x + direction.x * max * u, y: from.y, z: from.z + direction.z * max * u });
+  }
+  return { points, desired: points.at(-1), bearingDeg, spinBearing: controlled ? bearingDeg : automatic,
+    face: ring.face, distance: max, curved, controlled: !!controlled };
+}
+
+// Sweep the actual polyline, never only its destination. Stop at the first blocked
+// segment or enemy boundary; do not redirect through a wall or spend extra reach.
+export function validateBowDancePath({ from, plan, sweep, clear = () => true } = {}) {
+  const points = [copy(from)];
+  let blocked = null, travelled = 0;
+  for (const goal of plan.points) {
+    const prev = points.at(-1);
+    const dir = groundDirection(prev, goal);
+    const distance = Math.min(Math.hypot(goal.x - prev.x, goal.z - prev.z), plan.distance - travelled);
+    if (!dir || distance <= 1e-6) continue;
+    const next = sweep?.(prev, dir, distance);
+    if (!next || !finitePoint(next) || !Number.isFinite(next.y)) { blocked = 'wall'; break; }
+    const length = Math.hypot(next.x - prev.x, next.z - prev.z);
+    if (length > plan.distance - travelled + 1e-6) { blocked = 'reach'; break; }
+    if (!clear(next)) { blocked = 'body'; break; }
+    if (length > 1e-6) { points.push(copy(next)); travelled += length; }
+    if (next.blocked || length < distance * 0.95) { blocked = next.blocked || 'wall'; break; }
+  }
+  return { points, end: points.at(-1), blocked, travelled };
 }
 
 // The studio's clips for the hops (weapons/weaponComboClips.js; made for both bodies on 2026-11-29): a hop of each side,
@@ -76,9 +138,11 @@ export function hopTravelShare(elapsed, seconds) {
 export function createBowHopFlight() {
   let move = null; // { from, to, seconds, elapsed, lifted }
   return {
-    start({ from, to, seconds = 0.15, lifted = false } = {}) {
+    start({ from, to, path = null, seconds = 0.15, lifted = false } = {}) {
       if (!finitePoint(from) || !finitePoint(to)) { move = null; return false; }
-      move = { from: copy(from), to: copy(to), seconds: Math.max(0, Number(seconds) || 0), elapsed: 0, lifted: !!lifted };
+      const points = Array.isArray(path) && path.length > 1 ? path.map(copy) : [copy(from), copy(to)];
+      const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.z - points[i].z));
+      move = { points, lengths, total: lengths.reduce((a, b) => a + b, 0), from: copy(from), to: copy(to), seconds: Math.max(0, Number(seconds) || 0), elapsed: 0, lifted: !!lifted };
       return true;
     },
     update(dt) {
@@ -86,10 +150,16 @@ export function createBowHopFlight() {
       move.elapsed += Number.isFinite(dt) ? Math.max(0, dt) : 0;
       const share = hopTravelShare(move.elapsed, move.seconds);
       const done = move.elapsed >= move.seconds;
-      const { from, to, lifted } = move;
-      const at = done ? { ...to } : {
-        x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share, z: from.z + (to.z - from.z) * share,
-      };
+      const { from, to, lifted, points, lengths, total } = move;
+      let at = { ...to };
+      if (!done && total > 1e-6) {
+        let remaining = total * share;
+        let i = 0;
+        while (i < lengths.length - 1 && remaining > lengths[i]) remaining -= lengths[i++];
+        const a = points[i], b = points[i + 1];
+        const u = lengths[i] > 1e-6 ? Math.min(1, remaining / lengths[i]) : 0;
+        at = { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z + (b.z - a.z) * u };
+      } else if (!done) at = { ...from };
       if (done) move = null;
       return { ...at, lifted, done };
     },
