@@ -89,6 +89,7 @@ import { createGame3DBowAimVisuals, BOW_SHOT_VISUALS } from './vfx/Game3DBowSpir
 import { createBowCinematic } from './player/bowCinematicCamera.mjs';
 import { createBowManifestationRuntime } from './player/bowManifestationRuntime.mjs';
 import { bowDanceInput } from './combat/bowHopCombo.mjs';
+import { BOW_PRACTICE_DEFAULTS, bowPracticeTuning, createBowPracticeDummy } from './combat/bowPractice.mjs';
 import { createBowSpiritVfx } from './vfx/Game3DBowSpiritVfx.mjs';
 import { tickActiveEffects, disposeActiveEffects } from './vfx/activeEffects.mjs';
 import { createEffectLightPool } from './vfx/effectLightPool.mjs';
@@ -366,6 +367,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     return () => window.removeEventListener('game3dArtisanShopOpen', open);
   }, []);
   const flatPlatform=isPlatformRegion(region);
+  const [bowPractice,setBowPractice]=useState(BOW_PRACTICE_DEFAULTS);
+  const bowPracticeRef=useRef(BOW_PRACTICE_DEFAULTS);
+  const [bowPracticeStats,setBowPracticeStats]=useState({hits:0,misses:0,damage:0});
+  const toggleBowPractice=(key)=>{
+    const next={...bowPracticeRef.current,[key]:!bowPracticeRef.current[key]};
+    bowPracticeRef.current=next;setBowPractice(next);
+  };
   const [enemyCount, setEnemyCount] = useState(flatPlatform||region==='wolfveil'?0:region===LUNAR_CAVE_REGION?LUNAR_CAVE_TRAINING_SPAWNS.length:region===ASTRAL_DUNGEON_REGION?ASTRAL_MONSTER_SPAWNS.length:ENEMY_SPAWNS.length);
   const [score, setScore] = useState(0);
   const [playerLevel, setPlayerLevel] = useState(1);
@@ -2099,6 +2107,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // player/bowCinematicCamera.mjs; values in combat/BowCinematicRules.mjs). `?bowCinematic=0` turns it off.
     const bowCinematic=createBowCinematic({enabled:new URLSearchParams(window.location.search).get('bowCinematic')!=='0'});
     playerCameraSystem.bowCinematic=bowCinematic;
+    const bowPracticeBase=bowCinematic.config();
+    // Temporary platform is the isolated staging map. Never add the dummy to the normal enemy or reward arrays.
+    const bowPracticeDummy=flatPlatform ? createBowPracticeDummy(THREE,scene,getAXEEnemyStats(1,'normal'),{x:0,y:sampleGroundY(0,5)??0,z:5}) : null;
+    const practiceAvailable=()=>!!bowPracticeDummy&&!entryModeRef.current&&!window.__activeDuel&&!dedicatedMode;
+    const practiceTargets=()=>practiceAvailable()?[bowPracticeDummy]:[];
     window.__fallenSkyBowCinematic=bowCinematic; // QA and playtests: describe(), setTuning({ camera: { ... } })
     const onBowVerifiedHit=(event)=>{
       bowVisuals.confirmHit(event?.detail?.damage);
@@ -3817,7 +3830,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       ink: sumiInk,
       stepTo: blinkStepTo, // the blink's probe: the hero's own collision and the ground under the feet
       maxStepUp: WOLFVEIL_FLOOR_STEP_UP, maxStepDown: WOLFVEIL_FLOOR_STEP_UP,
-      getEnemies: () => [...enemies, ...bossEntities, ...(window.__gw3dRogues || [])],
+      getEnemies: () => [...enemies, ...bossEntities, ...(window.__gw3dRogues || []), ...practiceTargets()],
       getController: () => playerAnim,
       isEnabled: () => getActiveWeaponPath() === 'ranged' && !isMountedRef.current && !window.__activeDuel && !dedicatedMode
         && !playerSwim.isSwimming() && !playerGlide.isGliding() && getPlayerHUD().hp > 0,
@@ -5400,6 +5413,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             playerAttackCooldown.current = basicAttackCooldown(getAXEAttackSpeedMult(getPlayerHUD().derived));
             phantomBlade.started(phantomPress);
           } else {
+            const practiceBow=practiceAvailable()&&activeWeaponPath==='ranged'&&!isSkillStrike;
+            const practiceTuning=practiceBow?bowPracticeTuning(bowPracticeBase,bowPracticeRef.current):null;
+            if(practiceTuning)bowCinematic.setTuning(practiceTuning.overrides);
             const bowAimStartedAt=activeWeaponPath==='ranged'?performance.now():0;
             const aimedSkillTarget=isSkillStrike&&pendingSkillStrike?.targetId
               ?[...enemies,...bossEntities,...(window.__gw3dRogues||[])].find(enemy=>
@@ -5412,7 +5428,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                   maxRange:BOW_PVE_RANGE})
                 :selectCameraBowTarget({
                   camera,origin:model.position,
-                  enemies:[...enemies,...(window.__gw3dRogues||[])],bosses:bossEntities,
+                  enemies:practiceBow?practiceTargets():[...enemies,...(window.__gw3dRogues||[])],bosses:practiceBow?[]:bossEntities,
                   maxRange:BOW_PVE_RANGE,
                   lockedEnemyId:lockOnTargetRef.current?.id,
                   groundMeshes:otsCameraColliders(),
@@ -5434,7 +5450,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 steer: bowDanceInput(keys.current, bowDanceBasis) }) : null;
             // Basic swings use attack-speed timing. Timed skill combo hits
             // have their own scheduled spacing and bypass this basic cooldown.
-            if (!isSkillStrike) playerAttackCooldown.current = basicAttackCooldown(getAXEAttackSpeedMult(getPlayerHUD().derived));
+            if (!isSkillStrike) playerAttackCooldown.current = basicAttackCooldown(getAXEAttackSpeedMult(getPlayerHUD().derived)) / (practiceTuning?.attack || 1);
             // the spirits' rapid-fire interval: the next manifestation shot no sooner than this
             if (bowSpiritShot) playerAttackCooldown.current = Math.max(playerAttackCooldown.current, bowSpirit.rapidFireCooldownSeconds());
             // Attack montage is manually gated by the animation state machine.
@@ -5451,7 +5467,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             if (playerAnim?.HandleCombat) {
               // a Phantom Blade cut swings its own segment (the studio's daggerPhantom set, or the dagger's hooks)
               swingAccepted = playerAnim.HandleCombat(phantomCut?.kind || montage, {
-                combo: isSkillStrike, speed: getAXEAttackSpeedMult(getPlayerHUD().derived),
+                combo: isSkillStrike, speed: practiceTuning?.animation ?? getAXEAttackSpeedMult(getPlayerHUD().derived),
                 hitIndex: comboKind && !isSkillStrike ? undefined : pendingSkillStrike?.hitIndex ?? 0,
                 heavy: /heavy_strike|crushing_blow/.test(pendingSkillStrike?.skillId || ''),
                 // a Phantom Blade cut (combat/phantomBlade): its own segment, at its fitted speed
@@ -5487,8 +5503,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // release frame, the finisher). The target picked at the press may have died since; a spirit's arrow is uncharged.
             const aimBowFrom = (from, uncharged) => {
               const picked = selectCameraBowTarget({ camera, origin: from,
-                enemies: [...enemies, ...(window.__gw3dRogues || [])], bosses: bossEntities, maxRange: BOW_PVE_RANGE,
-                lockedEnemyId: lockOnTargetRef.current?.id, groundMeshes: otsCameraColliders() });
+                enemies: practiceBow ? practiceTargets() : [...enemies, ...(window.__gw3dRogues || [])], bosses: practiceBow ? [] : bossEntities, maxRange: BOW_PVE_RANGE,
+                lockedEnemyId: practiceBow ? null : lockOnTargetRef.current?.id, groundMeshes: otsCameraColliders() });
               return picked ? { ...picked, chargeMultiplier: uncharged ? 1 : bowShot?.multiplier || 1 } : null;
             };
             // origin / spirit: a spirit loosing an arrow, the finisher's or the one along a hop (player/bowManifestationRuntime.mjs)
@@ -5507,6 +5523,24 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               if(!isSkillStrike&&!spirit)bowCinematic.release(performance.now(),model.position); // a basic arrow: the sequence's window
               // The hit event arrives synchronously and colors the just-fired
               // arrow. The bridge must never do its own separate target test.
+              // Practice arrows are local only, even if a duel starts before a delayed release.
+              if(practiceBow){
+                if(!practiceAvailable())return;
+                const hit=bowAimTarget?.target===bowPracticeDummy;
+                const practiceStrike=hit?resolveAXEHeroStrike(getPlayerHUD().derived||playerDerivedRef.current,bowPracticeDummy.derived,{
+                  skillMultiplier:strikeMultiplier,targetHp:bowPracticeDummy.maxHp,targetMaxHp:bowPracticeDummy.maxHp,
+                  tier:'normal',distance:bowAimTarget.distance,isRangedAttack:true,isSkillStrike:false,
+                }):null;
+                const damage=practiceStrike?.kind==='hit'?applyBowImpactDamage(practiceStrike.damage,{
+                  chargeMultiplier:spirit?1:bowShot?.multiplier||1,headshot:!!bowAimTarget?.headshot,pve:true,
+                }):0;
+                if(damage>0){bowVisuals.confirmHit(damage);if(bowAimTarget.headshot)bowVisuals.showHeadshot?.(damage);}
+                else bowVisuals.confirmMiss('MISS');
+                setBowPracticeStats(prev=>({hits:prev.hits+(damage>0?1:0),misses:prev.misses+(damage>0?0:1),damage:prev.damage+damage}));
+                // No HP mutation, mastery/XP, kill, loot, lifesteal, shield, or network event.
+                if(!spirit&&bowSpiritShot?.hop&&bowSpiritShot.spot)landStrike(1,{origin:bowSpiritShot.spot,spirit:true});
+                return;
+              }
               attackConsumedByPriorityTarget=dispatchRogueAttack(playerDerivedRef,strikeMultiplier,bowAimTarget);
             }
             // PvE bow target range matches the actual reticle trace. Duel
@@ -5767,9 +5801,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             const contactSerial = swingAccepted && !isSkillStrike && comboKind && (comboKind === basicMeleeKind || bowShotWaits) &&
               playerAnim?.getComboState?.() ? playerAnim.getLastSwingSerial?.() : null;
             if (contactSerial) pendingMeleeContacts.push({ serial: contactSerial, at: performance.now(), land: landStrike, bow: bowShotWaits });
-            else landStrike();
+            else if (!practiceBow || swingAccepted) landStrike();
             // the finisher's spirits loose their arrows through this shot's strike, each from its own spot
-            if (bowSpiritShot) bowSpirit.setVolley((from) => landStrike(1, { origin: from, spirit: true }));
+            if (bowSpiritShot && (!practiceBow || swingAccepted)) bowSpirit.setVolley((from) => landStrike(1, { origin: from, spirit: true }));
+            if(practiceBow&&!swingAccepted){bowSpirit.cancel();bowCinematic.reset();}
         }
       }
     }
@@ -6503,6 +6538,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       effectLightPool.dispose();
       blinkDodgeVfx.dispose(); // the blink dodge's ghosts, strokes, materials and assets
       bowSpirit.dispose(); bowSpiritVfx.dispose(); // the bow's spirits and their ghosts
+      bowPracticeDummy?.dispose();
       if (window.__fallenSkyBowSpirit === bowSpirit) window.__fallenSkyBowSpirit = null;
       if (window.__gw3dBlinkDodgeVfx === blinkDodgeVfx) window.__gw3dBlinkDodgeVfx = null;
       heldAOEKeys.clear();
@@ -6601,6 +6637,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
   return (
     <div className="relative w-full h-full">
       <div ref={containerRef} className="w-full h-full" />
+      {!entryMode && !loading && flatPlatform && (
+        <section aria-label="Bow training controls" className="absolute top-28 right-3 z-[70] w-[min(245px,80vw)] rounded-xl bg-slate-950/85 border border-amber-300/40 p-3 text-xs text-amber-100" onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>
+          <h2 className="font-semibold tracking-wider mb-2">BOW TRAINING</h2>
+          <p className="mb-2 text-white/70">Immortal dummy · no rewards · ALT for cursor</p>
+          {[['fastAnimation','Animation and effects',bowPractice.fastAnimation?'2×':'1×'],['fastAttack','Attack cooldown',bowPractice.fastAttack?'2×':'1×'],['stationary','Combo movement',bowPractice.stationary?'Stationary':'Dance']].map(([key,label,value])=>(
+            <button key={key} type="button" aria-pressed={bowPractice[key]} className="flex w-full justify-between items-center gap-2 rounded-md border border-white/20 px-2 py-2 mb-1 hover:bg-white/10 focus-visible:outline focus-visible:outline-2" onClick={()=>toggleBowPractice(key)}><span>{label}</span><strong>{value}</strong></button>
+          ))}
+          <p className="mt-2 text-white/80">Hits {bowPracticeStats.hits} · Misses {bowPracticeStats.misses} · Damage {Math.round(bowPracticeStats.damage)}</p>
+          <button type="button" className="mt-2 text-amber-200 underline" onClick={()=>setBowPracticeStats({hits:0,misses:0,damage:0})}>Reset counters</button>
+        </section>
+      )}
       {/* Download links are presented in a separate modal after capture;
           each needs a real user click to satisfy browser download policy. */}
       {!entryMode && !loading && import.meta.env.DEV && (
