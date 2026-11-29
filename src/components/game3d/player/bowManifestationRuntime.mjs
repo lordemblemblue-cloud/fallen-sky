@@ -7,9 +7,10 @@
 //
 // Two modes (BOW_CINEMATIC.hop.enabled):
 //   the hop combo (owner, 2026-11-29: "Me and my spirits")   each basic shot is a hop of the hero, about 3.5 m around
-//       the enemy and up (the jump physics lifts them, through the studio's hook); a spirit stays where the hop
-//       started and looses its arrow with the hero's; the camera follows the hero; after the last arrow every spirit
-//       reappears around the hero and they release together. Nothing returns anywhere.
+//       the enemy and up a full high jump (the jump physics lifts them, through the studio's hook); a spirit stays
+//       where the hop started and looses its arrow with the hero's; the last hop spins the body once around; the
+//       camera follows the hero; after the last arrow every spirit reappears around the hero and they release
+//       together. Nothing returns anywhere.
 //   the spirit manifestation (2026-11-28)   the hero stays: the body vanishes, a spirit on a new side looses the arrow,
 //       the hero returns at the end; the camera stays anchored at the body's spot.
 //
@@ -69,6 +70,24 @@ export function createBowManifestationRuntime({
   let showAt = null; // the body shows again at this time (the 2026-11-28 return)
   let finisher = null; // { fireAt, endAt, spots, fired }
   let hopMode = false; // the running sequence is a hop combo
+  // The last hop's body spin (owner: "Spin on the last hop"): { startMs, ms, deg, base, applied }. The world's facing
+  // step turns the body toward the aim every frame (a slerp), so the spin is laid on after it (update) and taken off
+  // before the next one (stepHop): the facing never sees it, and a whole turn ends where it began.
+  let spin = null;
+  const unspin = () => {
+    if (!spin?.applied) return;
+    getModel?.()?.quaternion?.copy(spin.base);
+    spin.applied = false;
+  };
+  const applySpin = (nowMs) => {
+    if (!spin) return;
+    const model = getModel?.();
+    const u = spin.ms > 0 ? Math.min(1, Math.max(0, (nowMs - spin.startMs) / spin.ms)) : 1;
+    if (!model || u >= 1) { spin = null; return; }
+    spin.base = spin.base ? spin.base.copy(model.quaternion) : model.quaternion.clone();
+    model.rotateY((spin.deg * Math.PI / 180) * u * u * (3 - 2 * u)); // eased: it gathers, whirls and settles
+    spin.applied = true;
+  };
 
   const bodies = () => (getEnemies() || []).filter(alive).map((e) => ({ id: e.id, x: e.group.position.x,
     z: e.group.position.z, radius: enemyBodyRadius(e) }));
@@ -99,6 +118,8 @@ export function createBowManifestationRuntime({
     finisher = null;
     showAt = null;
     hop.cancel();
+    unspin();
+    spin = null;
     setHidden(false);
   };
 
@@ -171,8 +192,13 @@ export function createBowManifestationRuntime({
     }
     current = spirit;
     lastFace = plan.face;
+    // the last hop of the standard sequence spins the body once around, before the finisher
+    const length = Math.trunc(Number(cfg.sequence.standardLength) || 0); // null: an open sequence has no last hop
+    const last = length > 0 && index === length - 1;
+    const spinDeg = Number(cfg.hop.spinDeg) || 0;
+    if (last && spinDeg !== 0) { unspin(); spin = { startMs: nowMs, ms: Math.max(0, Number(cfg.hop.spinMs) || 0), deg: spinDeg, base: null, applied: false }; }
     return { index, hop: true, spot: spirit ? { ...spirit.spot } : null, to, face: plan.face, origin: from,
-      blocked: land.blocked ?? null };
+      blocked: land.blocked ?? null, spins: last && spinDeg !== 0 };
   };
 
   // The 2026-11-28 mode's shot: the hero stays, the body vanishes, a spirit on a new side looses the arrow.
@@ -238,12 +264,14 @@ export function createBowManifestationRuntime({
       finisher.endAt = nowMs + ms('spiritualDisappearanceMs');
     }
     if (finisher && finisher.fired && nowMs >= finisher.endAt) finisher = null;
+    applySpin(nowMs); // after the world's facing step (see spin)
     spirits?.update?.(dt);
   };
 
   return {
     planShot,
-    stepHop: (dt) => hop.update(dt),
+    // the movement step, before the world's facing step: last frame's spin comes off first
+    stepHop: (dt) => { unspin(); return hop.update(dt); },
     hopping: () => hop.isActive(),
     setVolley(fn) { volley = typeof fn === 'function' ? fn : null; },
     arrowLoosed,
@@ -271,7 +299,7 @@ export function createBowManifestationRuntime({
     // the owner's rapid-fire interval: the shortest time from one combo shot to the next (0: not applied)
     rapidFireCooldownSeconds: () => (config().manifestation.applyRapidFire ? ms('rapidFireIntervalMs') / 1000 : 0),
     cancel() { finishAll(); },
-    describe: () => ({ mode: hopMode ? 'hop' : 'spirit', hidden, hopping: hop.isActive(), origin, current,
+    describe: () => ({ mode: hopMode ? 'hop' : 'spirit', hidden, hopping: hop.isActive(), spinning: !!spin, origin, current,
       finisher: finisher ? { fired: finisher.fired, spots: finisher.spots.length } : null,
       spirits: spirits?.describe?.() || null }),
     dispose() { unsubscribe(); finishAll(); volley = null; },

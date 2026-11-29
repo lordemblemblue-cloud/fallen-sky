@@ -90,19 +90,25 @@ export const BOW_CINEMATIC = Object.freeze({
   // you appear along the way and shoot too" ("Me and my spirits"); the camera follows the hero. For this combo it
   // replaces the revision spec's anchored camera and the return to the original combo position. A hop travels in
   // timing.directionalDisplacementMs. Off: the spirit manifestation of 2026-11-28 (the hero stays, a spirit shoots
-  // from a new side). The values marked "default" wait for the owner (MI-FS-BOW-06).
+  // from a new side). The owner answered MI-FS-BOW-06 on 2026-11-29; only the spin's time is a default.
   hop: Object.freeze({
     enabled: true,
     // "about 3.5 m steps from you" (the blink dodge's distance)
     distanceMeters: 3.5,
-    // hop by hop, its direction in degrees from the line toward the target (+ to its left): back, right, left, the
-    // owner's own "back, upper right, left" (default, MI-FS-BOW-06 a)
+    // hop by hop, its direction in degrees from the line toward the target (+ to its left): back, up-right, up-left
+    // (owner: "Back, up-right, up-left (Recommended)", "climbing like a ladder backwards")
     bearingsDeg: Object.freeze([180, -90, 90]),
-    // how much each hop lifts the hero: one normal jump's height before the 4x jump (default, MI-FS-BOW-06 b); the
-    // jump physics carries it (the studio's hook); 0, or without the hook, the hops stay on the ground
-    riseMeters: 0.81,
-    // a spirit stays where each hop started and looses its arrow with the hero's (default, MI-FS-BOW-06 d)
+    // how much each hop lifts the hero (owner: "Full high jump", "About 3.2 m per hop (the new 4x jump)"). The jump
+    // physics carries it, with its own ceiling checks (the studio's hook); without the hook the hops stay low
+    riseMeters: 3.24,
+    // a spirit stays where each hop started and looses its arrow with the hero's (owner: "Spirits shoot too
+    // (Recommended)": 2 arrows per click, each a normal arrow's damage)
     spiritsAlongTheWay: true,
+    // the last hop of the standard sequence turns the body once around (owner: "Spin on the last hop", "One full body
+    // spin during the final hop, before the finisher"); + turns toward the left. 0: no spin
+    spinDeg: 360,
+    // the spin's time: the rapid-fire interval, so it ends about as the finisher begins (default; the owner gave none)
+    spinMs: 300,
   }),
 });
 const AROUND = new Set(['hero', 'target']);
@@ -180,9 +186,11 @@ function resolveHop(given, base) {
   const merged = { ...base };
   const g = given && typeof given === 'object' ? given : {};
   for (const key of ['enabled', 'spiritsAlongTheWay']) if (typeof g[key] === 'boolean') merged[key] = g[key];
-  for (const key of ['distanceMeters', 'riseMeters']) {
+  for (const key of ['distanceMeters', 'riseMeters', 'spinMs', 'spinDeg']) {
     const number = Number(g[key]);
-    if (g[key] !== null && g[key] !== '' && g[key] !== undefined && Number.isFinite(number) && number >= 0) merged[key] = number;
+    // the spin's degrees may be negative (a turn toward the right); every other value is >= 0
+    if (g[key] !== null && g[key] !== '' && g[key] !== undefined && Number.isFinite(number) && (number >= 0 || key === 'spinDeg'))
+      merged[key] = number;
   }
   if (Array.isArray(g.bearingsDeg) && g.bearingsDeg.length && g.bearingsDeg.every((d) => Number.isFinite(Number(d))))
     merged.bearingsDeg = Object.freeze(g.bearingsDeg.map(Number));

@@ -213,15 +213,19 @@ const sideOf = (from, to, target) => {
   return { ahead: d.x * m.x + d.z * m.z, left: m.x * d.z - m.z * d.x };
 };
 
-test('the hop combo defaults: on, 3.5 m, back then right then left, one normal jump of rise, a spirit along the way', () => {
+test("the hop combo, the owner's answers (MI-FS-BOW-06): back, up-right, up-left; a full high jump each; a spin on the last", () => {
   assert.deepEqual({ ...BOW_CINEMATIC.hop, bearingsDeg: [...BOW_CINEMATIC.hop.bearingsDeg] },
-    { enabled: true, distanceMeters: 3.5, bearingsDeg: [180, -90, 90], riseMeters: 0.81, spiritsAlongTheWay: true });
+    { enabled: true, distanceMeters: 3.5, bearingsDeg: [180, -90, 90], riseMeters: 3.24, spiritsAlongTheWay: true,
+      spinDeg: 360, spinMs: 300 });
   near(BOW_CINEMATIC.hop.distanceMeters, BLINK_DODGE.distance, 1e-12, 'the blink dodge distance');
-  const tuned = resolveBowCinematicConfig({ hop: { enabled: false, riseMeters: '1.5', bearingsDeg: [90], spiritsAlongTheWay: false } });
-  assert.deepEqual([tuned.hop.enabled, tuned.hop.riseMeters, [...tuned.hop.bearingsDeg], tuned.hop.spiritsAlongTheWay], [false, 1.5, [90], false]);
-  const refused = resolveBowCinematicConfig({ hop: { enabled: 'yes', distanceMeters: -2, riseMeters: null, bearingsDeg: ['x'] } });
-  assert.deepEqual([refused.hop.enabled, refused.hop.distanceMeters, refused.hop.riseMeters, [...refused.hop.bearingsDeg]],
-    [true, 3.5, 0.81, [180, -90, 90]]);
+  near(BOW_CINEMATIC.hop.spinMs, BOW_CINEMATIC.timing.rapidFireIntervalMs, 1e-12, 'the spin ends about as the finisher begins');
+  const tuned = resolveBowCinematicConfig({ hop: { enabled: false, riseMeters: '1.5', bearingsDeg: [90], spiritsAlongTheWay: false,
+    spinDeg: -360, spinMs: 450 } });
+  assert.deepEqual([tuned.hop.enabled, tuned.hop.riseMeters, [...tuned.hop.bearingsDeg], tuned.hop.spiritsAlongTheWay, tuned.hop.spinDeg, tuned.hop.spinMs],
+    [false, 1.5, [90], false, -360, 450], 'a spin may turn right');
+  const refused = resolveBowCinematicConfig({ hop: { enabled: 'yes', distanceMeters: -2, riseMeters: null, bearingsDeg: ['x'], spinMs: -1, spinDeg: 'x' } });
+  assert.deepEqual([refused.hop.enabled, refused.hop.distanceMeters, refused.hop.riseMeters, [...refused.hop.bearingsDeg], refused.hop.spinMs, refused.hop.spinDeg],
+    [true, 3.5, 3.24, [180, -90, 90], 300, 360]);
   const plan = planBowHop({ origin: at(2, 0.5, 2), target: at(2, 1, 12), index: 0 });
   nearPoint(plan.desired, { x: 2, z: -1.5 }, 1e-9, 'back: away from the target');
   assert.equal(hopBearing(3), 180, 'a fourth hop (another sequence) starts over');
@@ -286,7 +290,7 @@ test("a hop's lift is the jump physics' (the studio's hook); without it, or with
   const lifted = rig({ hop: true, launchHop: ({ rise }) => { lifts.push(rise); return true; } });
   lifted.tick(0);
   lifted.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
-  assert.deepEqual(lifts, [0.81], 'one normal jump of rise, asked once');
+  assert.deepEqual(lifts, [3.24], 'a full high jump of rise (the owner), asked once');
   const step = lifted.runtime.stepHop(0.05);
   assert.equal(step.lifted, true, 'x and z only: the jump physics owns the height');
   const ground = rig({ hop: true });
@@ -346,6 +350,55 @@ test('stopping in the hop combo: the spirit dissolves after 700 ms, the hero sta
   nearPoint(r.model.position, shot.to, 1e-9);
   assert.equal(r.model.visible, true);
   assert.equal(r.calls.trail.length, 1, 'only the hop\'s own stroke');
+});
+
+test('the last hop spins the body once around, on top of the world\'s facing, and ends where it began', () => {
+  const r = rig({ hop: true });
+  const facing = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.4); // where the aim turns the body
+  const yawOf = (q) => { const f = new THREE.Vector3(0, 0, 1).applyQuaternion(q); return Math.atan2(f.x, f.z); };
+  const turn = (a) => ((a % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; // to -pi..pi
+  // one world frame: the hop step (movement), the facing step (a slerp toward the aim), then the runtime's update
+  const frame = (nowMs) => {
+    r.runtime.stepHop(0.016);
+    r.model.quaternion.slerp(facing, 0.2);
+    r.cinematic.update(nowMs, { dodgeSerial: 0, physical: r.model.position });
+    r.runtime.update(nowMs, 0.016);
+  };
+  r.model.quaternion.copy(facing);
+  r.tick(0);
+  for (const [t, rel] of [[0, 190], [500, 690]]) {
+    const shot = r.runtime.planShot({ nowMs: t, target: at(0, 1, 10) });
+    assert.equal(shot.spins, false, 'no spin on the first two hops');
+    r.cinematic.release(rel, r.model.position);
+  }
+  frame(900);
+  near(turn(yawOf(r.model.quaternion) - 0.4), 0, 1e-9, 'untouched before the last hop');
+  const last = r.runtime.planShot({ nowMs: 1000, target: at(0, 1, 10) });
+  assert.equal(last.spins, true);
+  // eased over 300 ms, toward the left (+), on top of the facing the world gave the body that frame
+  const ease = (u) => u * u * (3 - 2 * u);
+  for (let t = 1000; t <= 1320; t += 16) {
+    frame(t);
+    const u = Math.min(1, (t - 1000) / 300);
+    near(turn(yawOf(r.model.quaternion) - 0.4), u >= 1 ? 0 : turn(2 * Math.PI * ease(u)), 1e-6, `at ${t - 1000} ms`);
+  }
+  near(turn(yawOf(r.model.quaternion) - 0.4), 0, 1e-6, 'a whole turn ends on the facing it began from');
+  frame(1400);
+  assert.equal(r.runtime.describe().spinning, false);
+  near(turn(yawOf(r.model.quaternion) - 0.4), 0, 1e-6, 'and the facing is never left turned');
+});
+
+test('a dodge in the middle of the spin puts the body back on its facing at once', () => {
+  const r = rig({ hop: true });
+  r.tick(0);
+  for (const [t, rel] of [[0, 190], [500, 690]]) { r.runtime.planShot({ nowMs: t, target: at(0, 1, 10) }); r.cinematic.release(rel, r.model.position); }
+  r.runtime.planShot({ nowMs: 1000, target: at(0, 1, 10) });
+  r.runtime.update(1150, 0.016); // half way round
+  assert.equal(r.runtime.describe().spinning, true);
+  assert.ok(Math.abs(r.model.quaternion.y) > 0.5, 'turned');
+  assert.equal(r.runtime.cancelForDodge(), true);
+  assert.deepEqual([r.model.quaternion.x, r.model.quaternion.y, r.model.quaternion.z, r.model.quaternion.w], [0, 0, 0, 1], 'back on its facing');
+  assert.equal(r.runtime.describe().spinning, false);
 });
 
 test('the finisher around a hero in the air: the spirits float at the hero\'s height', () => {

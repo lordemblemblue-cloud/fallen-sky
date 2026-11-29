@@ -2437,9 +2437,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         spendAirWalkRun:seconds=>spendCombatResource('air_walk_run',{seconds}),
         spendAirWalkFinisher:()=>spendCombatResource('air_walk_finisher'),
       });
-      // A dodge first ends a Phantom Blade attack where the hero is (combat/phantomBlade, owner spec §9), or a bow's
-      // spirit manifestation: the hero materializes at the spirit's validated spot (player/bowManifestationRuntime.mjs).
-      playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge());
+      // A dodge first ends a Phantom Blade attack where the hero is (combat/phantomBlade, owner spec §9).
+      playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge());
       // Native clips are ready with the GLB. Optional admin FBXs must never
       // hold the playable actor in its bind pose while a request is pending.
       playerAnim.bindClips(initialPlayerAnimationClips(fbx));
@@ -2470,6 +2469,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       window.__game3dWeaponEnchantVfx = weaponEnchantVfx; // QA: __game3dWeaponEnchantVfx.describe()
       blinkDodgeVfx.bind(fbx); // the blink's afterimage is drawn from this body's own meshes
       bowSpiritVfx.bind(fbx); // and so are the bow's spirits (made and warmed now, before the first shot)
+      // The bow's combo joins the dodge's cancel (player/bowManifestationRuntime.mjs; this replaces the Phantom Blade
+      // hook set above): a dodge first ends a Phantom Blade attack, else a bow hop or spirit, where the hero is.
+      playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge());
       if (import.meta.env?.DEV) window.__gw3dWeaponDebug = { model: fbx, runtime: weaponRuntime, summon: weaponSummon, combos: weaponCombos, anim: playerAnim };
       coreAnimationController = new CoreAnimationController({ legacyController: playerAnim });
 

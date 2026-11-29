@@ -52,17 +52,24 @@ What a player sees, click by click (`hop.enabled: true`, the default):
 2. **A Jade spirit stays where the hop started**, in the hero's live pose, so it draws and looses with them. On the shot's
    release frame two arrows leave: the hero's from the hero, and the spirit's from the spirit, with its Jade flick. Each
    re-picks its target from where it leaves. Then that spirit lets go.
-3. **After the third arrow** every spirit reappears around the hero, wherever the hops took them (floating at the hero's
+3. **The third hop spins the body once around** (the owner's "Spin on the last hop": "One full body spin during the final
+   hop, before the finisher"), eased over 300 ms, toward the left. The spin is laid on top of the world's aim facing each
+   frame and taken off before the next facing step, so it ends exactly on the facing it began from.
+4. **After the third arrow** every spirit reappears around the hero, wherever the hops took them (floating at the hero's
    height in the air), and after 150 ms they loose together: the finisher.
-4. **No click for 700 ms**: the last spirit dissolves; the hero stays where they are (nothing returns).
-5. **A dodge during the combo** stops a hop in flight where the hero is, cuts the shot, lets the spirits go, and dodges
-   from there.
+5. **No click for 700 ms**: the last spirit dissolves; the hero stays where they are (nothing returns).
+6. **A dodge during the combo** stops a hop in flight where the hero is, ends a spin on the body's facing, cuts the shot,
+   lets the spirits go, and dodges from there.
 
 Arrows per three-click sequence: 2 + 2 + 2, then 3 together (9; each a basic arrow through the existing authority, a
 spirit's uncharged).
 
-**The rising part waits for the studio's hook.** "Rising like climbing a ladder backwards" needs the jump physics to lift
-the hero. The controller writes the hero's height every frame (`ground + jumpOffset`), and `requestJump` refuses in the
+**The rising part waits for the studio's hook.** Each hop rises a full high jump (the owner's "Full high jump", "About
+3.2 m per hop (the new 4x jump)": 3.24 m, `hop.riseMeters`, which the owner may tune after playing). Three quick hops
+can climb about 3 × 3.24 m. The ceiling checks are the jump physics' own, and the camera follows the body up. The owner
+chose no fall damage ("No, keep none"), so the high finish needs nothing beyond the hover. Until the studio's clips land,
+the hub's placeholders are the AN-05 jump clips, which the jump physics plays under the bow shot once it lifts the
+hero. "Rising like climbing a ladder backwards" needs the jump physics to lift the hero. The controller writes the hero's height every frame (`ground + jumpOffset`), and `requestJump` refuses in the
 air, so the bow code cannot lift them itself. The hook asked of the studio through the hub is
 `playerAnim.launchBowHop({ rise })`: the airborne phase from the ground or mid-air, rising `rise` metres under the
 jump's own gravity and ceiling checks, with no take-off clip over a bow shot. The read-only air state it offered also
@@ -143,9 +150,11 @@ The order of events for one three-shot sequence:
 | Window, camera pullback / recovery, lean | 700 ms, 15 % over 215 ms / 250 ms, 20 % at most 0.75 m | as merged |
 | The hop combo (`hop`) | on | owner, 2026-11-29 |
 | A hop's length and time | 3.5 m in 150 ms | "about 3.5 m steps from you"; the owner's directional displacement |
-| Hops, one by one | back, right, left (180°, −90°, 90° from the line to the target) | **default, MI-FS-BOW-06 (a)**: the owner's "back, upper right, left" |
-| A hop's rise | 0.81 m (one normal jump), through the studio's hook | **default, MI-FS-BOW-06 (b)** |
-| A spirit along each hop, shooting with the hero | on | **default, MI-FS-BOW-06 (d)** |
+| Hops, one by one | back, up-right, up-left (180°, −90°, 90° from the line to the target) | owner, MI-FS-BOW-06 (a): "Back, up-right, up-left (Recommended)" |
+| A hop's rise | 3.24 m (a full high jump), through the studio's hook | owner, MI-FS-BOW-06 (b): "Full high jump" |
+| The last hop's spin | one full turn (360°, toward the left) over 300 ms | owner, MI-FS-BOW-06 (c): "Spin on the last hop"; **the 300 ms is a default** (the rapid-fire interval) |
+| A spirit along each hop, shooting with the hero | on; each arrow one basic arrow's damage | owner, MI-FS-BOW-06 (d) and (e): "Spirits shoot too (Recommended)" |
+| A hop's cost | none, like the basic shot | default, MI-FS-BOW-06 (f) (not asked) |
 
 **Why ahead and not behind.** 3.5 m straight behind the hero is where the shoulder camera stands. Measured live, that
 spirit was 0.6–1.0 m from the lens: a blur across the corner of the view, never a spirit loosing an arrow. Straight
@@ -297,6 +306,20 @@ owner's direction of 2026-11-29 then moved the hero itself, which changes where 
 - **Work that can continue without this information:** all of it.
 
 ### MI-FS-BOW-06 The hop combo's details
+
+**Status, 2026-11-29: answered, owner-approved** (relayed by the hub, verbatim):
+- (a) **"Back, up-right, up-left (Recommended)"**: "3 hops as you described, climbing like a ladder backwards, then the
+  finisher where all spirits fire at once." As built.
+- (b) **"Full high jump"**: "About 3.2 m per hop (the new 4x jump), which goes very high very fast." Built: 3.24 m
+  (`hop.riseMeters`; the owner may tune it after playing).
+- (c) **"Spin on the last hop"**: "One full body spin during the final hop, before the finisher." Built: 360° over
+  300 ms (`hop.spinDeg`, `hop.spinMs`); the time is a default.
+- (d) **"Spirits shoot too (Recommended)"**: "A spirit stays where each hop started and shoots with you: 2 arrows per
+  click, each a normal arrow's damage. The finisher gathers them for one volley." As built. That also answers (e).
+- (f) Not asked: the hops cost no stamina (the default, which the hub will tell the owner).
+- Fall damage: the owner chose "No, keep none", so the high finish needs no landing protection beyond the hover.
+
+The request as it was asked:
 
 - **Project:** Fallen Sky.
 - **Feature or section:** the basic bow combo's hops (the owner's direction of 2026-11-29).
