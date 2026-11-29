@@ -9,8 +9,9 @@ import {
 
 const at = (x = 0, y = 0, z = 0) => ({ x, y, z });
 const types = (events) => events.map((e) => e.type);
-// a fixture length: the owner's standard sequence length is still missing (BOW_CINEMATIC.sequence.standardLength)
+// a fixture length (the table's own is the owner's 3); null: a sequence that never completes
 const withLength = (standardLength) => resolveBowCinematicConfig({ sequence: { standardLength } });
+const openEnded = withLength(null);
 
 test("every starting value sits inside the owner's targets, and the spec's fixed values are exact", () => {
   assert.deepEqual(bowCinematicOutsideTargets(BOW_CINEMATIC), []);
@@ -23,9 +24,9 @@ test("every starting value sits inside the owner's targets, and the spec's fixed
   assert.deepEqual(BOW_CINEMATIC_TARGETS.returnDisplacementMs, { min: 100, max: 150 });
   assert.deepEqual(BOW_CINEMATIC_TARGETS.directionalDisplacementMs, { min: 120, max: 180 });
   assert.deepEqual(BOW_CINEMATIC_TARGETS.rapidFireIntervalMs, { min: 250, max: 350 });
-  // what only the missing earlier spec can say stays empty
-  assert.equal(BOW_CINEMATIC.sequence.standardLength, null);
-  assert.equal(BOW_CINEMATIC.sequence.displacementMeters, null);
+  // the owner's answers of 2026-11-28: "3 shots", "About 3.5 m" (the blink dodge's distance)
+  assert.equal(BOW_CINEMATIC.sequence.standardLength, 3);
+  assert.equal(BOW_CINEMATIC.sequence.displacementMeters, 3.5);
 });
 
 test("the manifestations are Jade like the bow's ink (owner 2026-11-28), not the spec's crimson", () => {
@@ -54,7 +55,7 @@ test('playtest overrides change one value at a time and refuse what is not a num
 });
 
 test('continue: an arrow inside the 700 ms window advances to the next manifestation', () => {
-  const seq = createBowAttackSequence();
+  const seq = createBowAttackSequence(() => openEnded); // the owner's 3 would complete on the third arrow
   assert.deepEqual(types(seq.release(1000, { position: at(2, 0, 3) })), ['begin']);
   assert.equal(seq.frame().active, true);
   assert.deepEqual(seq.frame().origin, at(2, 0, 3), 'the original combo position');
@@ -152,9 +153,41 @@ test('finisher: completing the standard sequence returns to the combo position, 
   assert.deepEqual(seq.update(700, {}), []);
   assert.deepEqual(seq.update(725, {}), [{ type: 'finisher', position: at(4, 0, 4) }, { type: 'end', reason: 'finisher' }]);
   assert.equal(seq.frame().phase, 'idle');
-  // with the table's own length (missing: null) no sequence ever completes
-  const open = createBowAttackSequence();
+  // with no length (null) no sequence ever completes; the table's own is the owner's 3
+  const open = createBowAttackSequence(() => openEnded);
   for (let i = 0; i < 12; i++) assert.equal(types(open.release(i * 300, { position: at() })).includes('complete'), false);
+  const owners = createBowAttackSequence();
+  assert.deepEqual([0, 300, 600].map((t) => types(owners.release(t, { position: at() })).includes('complete')), [false, false, true]);
+});
+
+test("shot(): the spirit's step begins before its arrow; the arrow opens the window; the third arrow completes", () => {
+  const seq = createBowAttackSequence();
+  assert.deepEqual(seq.shot(0, { position: at(1, 0, 1) }), [{ type: 'begin', index: 0, origin: at(1, 0, 1) }]);
+  assert.equal(seq.frame().pendingShots, 1);
+  assert.deepEqual(seq.update(650, {}), [], 'the shot holds the sequence until its arrow');
+  assert.deepEqual(seq.release(190, { position: at(1, 0, 1) }), [], 'its arrow: no second step');
+  assert.equal(seq.frame().windowEndsAt, 890, 'the window follows the arrow');
+  assert.deepEqual(seq.shot(500, { position: at(1, 0, 1) }), [{ type: 'advance', index: 1 }]);
+  assert.deepEqual(seq.release(690, { position: at(1, 0, 1) }), []);
+  assert.deepEqual(seq.shot(1000, { position: at(1, 0, 1) }), [{ type: 'advance', index: 2 }]);
+  assert.deepEqual(types(seq.release(1190, { position: at(1, 0, 1) })), ['complete', 'dissolve', 'return'], 'the third arrow');
+  assert.deepEqual(seq.shot(1200, { position: at(1, 0, 1) }), [], 'no step during the finisher\'s return');
+  assert.deepEqual(types(seq.update(1316, {})), ['finisher', 'end']);
+});
+
+test('shot(): two shots before an arrow do not skip a step, and a shot cut short stops holding the sequence', () => {
+  const seq = createBowAttackSequence(() => openEnded);
+  seq.shot(0, { position: at() });
+  seq.shot(100, { position: at() });
+  assert.equal(seq.frame().index, 1);
+  seq.release(190, { position: at() });
+  seq.release(290, { position: at() });
+  assert.equal(seq.frame().index, 1, 'each arrow belongs to a shot already counted');
+  assert.equal(seq.frame().released, 2);
+  const cut = createBowAttackSequence();
+  cut.shot(0, { position: at() }); // its arrow never comes (a hit reaction cut the shot)
+  assert.deepEqual(cut.update(600, {}), [], 'held while the shot may still loose');
+  assert.deepEqual(types(cut.update(701, {})), ['dissolve', 'return'], 'then the window runs out');
 });
 
 test('interrupted (death, riding, swimming, gliding, no bow): the sequence ends at once', () => {

@@ -247,6 +247,10 @@ function ghostable(o) {
     || material.depthWrite === false || !(material.opacity >= 0.6)) return false;
   return !!o.geometry?.attributes?.position;
 }
+// For other effects that draw the hero's own meshes in this same ink and glass (the bow's spirit manifestations,
+// vfx/Game3DBowSpiritVfx.mjs): the afterimage's material (with its WebGPU twin; uniforms as above) and the meshes it copies.
+export const createBlinkAfterimageMaterial = (ink, palette = BLINK_DODGE_VFX.palette) => afterimageMaterial(ink, palette);
+export const isBlinkGhostable = (o) => ghostable(o);
 const isUnder = (o, root) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
 // drawn now: every node from the mesh up to (not counting) the source is visible; the source's own `visible` is the
 // blink's to switch

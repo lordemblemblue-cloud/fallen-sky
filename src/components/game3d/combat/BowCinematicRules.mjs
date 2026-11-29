@@ -33,8 +33,10 @@ export const BOW_CINEMATIC = Object.freeze({
   enabled: true,
   timing: Object.freeze({
     spiritualDisappearanceMs: 80, // the manifestation dissolving (owner: 80 ms)
-    directionalDisplacementMs: 150, // a displacement to a manifestation (owner: 120–180 ms); kept for the missing spec
-    rapidFireIntervalMs: 300, // owner: 250–350 ms; NOT applied: the bow's own 0.2 s cooldown still rules (doc, Q4)
+    directionalDisplacementMs: 150, // the spirit's displacement to its side (owner: 120–180 ms)
+    // owner: 250–350 ms between the spirits' shots: a manifestation shot comes no sooner than this after the one before
+    // (manifestation.applyRapidFire); outside a manifestation the bow's own 0.2 s cooldown rules as before
+    rapidFireIntervalMs: 300,
     continuationWindowMs: 700, // after each arrow's release, a further attack continues the sequence (owner: 700 ms)
     returnDisplacementMs: 125, // back to the original combo position (owner: 100–150 ms)
     dodgeCancelDelayMs: 0, // owner: "next available simulation update": the first update after the dodge starts
@@ -55,13 +57,64 @@ export const BOW_CINEMATIC = Object.freeze({
     aerialLiftMaxMeters: 1,
   }),
   sequence: Object.freeze({
-    // shots in the standard attack sequence; completing them returns and plays the finishing attack. The earlier
-    // spec's (missing): null = no sequence completes, so no finisher plays.
-    standardLength: null,
-    // how far from the anchor a manifestation appears (missing): null = no displacement
-    displacementMeters: null,
+    // shots in the standard attack sequence; completing them returns and plays the finishing attack (owner 2026-11-28:
+    // "3 shots"). null: no sequence completes.
+    standardLength: 3,
+    // how far a spirit appears (owner 2026-11-28: "About 3.5 m", the blink dodge's distance). null: no displacement.
+    displacementMeters: 3.5,
+  }),
+  // The spirit manifestation (owner 2026-11-28, docs/game3d/BOW_SPIRIT_20261128.md). Two choices below are defaults
+  // until the owner confirms them (MI-FS-BOW-04): `around` and `noTarget`.
+  manifestation: Object.freeze({
+    // the whole spirit attack (PvE, on foot); off: the camera's sequence alone, as before it existed
+    enabled: true,
+    // what the 3.5 m ring circles. Owner: "Around the target" ("It circles the target, appearing on a new side each
+    // shot") and "About 3.5 m" from your body. Default 'hero': the ring around the hero, its sides taken from the line
+    // to the target; 'target': a ring around the target itself (MI-FS-BOW-04 a).
+    around: 'hero',
+    // shot by shot, the side the spirit takes, in degrees from the line toward the target (+ to its left): left, right,
+    // forward (the owner's first words: "appear left, right, backwards, forward"; which three and their order are a
+    // default, MI-FS-BOW-04 c). 180 (straight back) is one value away, but 3.5 m behind the hero is where the shoulder
+    // camera stands: measured live, that spirit was 0.6-1.0 m from the lens, a blur across the corner of the view.
+    bearingsDeg: Object.freeze([90, -90, 0]),
+    // no lock-on and nothing under the reticle: 'aim', the ring turns to where the reticle points and the arrows fly to
+    // its aim point (default, MI-FS-BOW-04 b)
+    noTarget: 'aim',
+    // the next spirit's shot no sooner than timing.rapidFireIntervalMs after the one before
+    applyRapidFire: true,
+    // owner: "All spirits fire at once" ("Every spirit reappears around you and they all release together")
+    finisher: 'volley',
+  }),
+  // The basic combo moves the hero (owner, 2026-11-29; docs/game3d/BOW_SPIRIT_20261128.md "The hop combo"). Each shot
+  // is a hop of about 3.5 m around the enemy, rising "like you climbing up a ladder backwards", and "spirit versions of
+  // you appear along the way and shoot too" ("Me and my spirits"); the camera follows the hero. For this combo it
+  // replaces the revision spec's anchored camera and the return to the original combo position. A hop travels in
+  // timing.directionalDisplacementMs. Off: the spirit manifestation of 2026-11-28 (the hero stays, a spirit shoots
+  // from a new side). The owner answered MI-FS-BOW-06 on 2026-11-29; only the spin's time is a default.
+  hop: Object.freeze({
+    enabled: true,
+    // "about 3.5 m steps from you" (the blink dodge's distance)
+    distanceMeters: 3.5,
+    // hop by hop, its direction in degrees from the line toward the target (+ to its left): back, up-right, up-left
+    // (owner: "Back, up-right, up-left (Recommended)", "climbing like a ladder backwards")
+    bearingsDeg: Object.freeze([180, -90, 90]),
+    // how much each hop lifts the hero (owner: "Full high jump", "About 3.2 m per hop (the new 4x jump)"). The jump
+    // physics carries it, with its own ceiling checks (the studio's hook); without the hook the hops stay low
+    riseMeters: 3.24,
+    // a spirit stays where each hop started and looses its arrow with the hero's (owner: "Spirits shoot too
+    // (Recommended)": 2 arrows per click, each a normal arrow's damage)
+    spiritsAlongTheWay: true,
+    // the last hop of the standard sequence turns the body once around (owner: "Spin on the last hop", "One full body
+    // spin during the final hop, before the finisher"), toward the side that hop travels: up-left turns left, seen from
+    // above counter-clockwise (the hub's default; a straight hop turns left). Negative: against it. 0: no spin
+    spinDeg: 360,
+    // the spin's time: the rapid-fire interval, so it ends about as the finisher begins (default; the owner gave none)
+    spinMs: 300,
   }),
 });
+const AROUND = new Set(['hero', 'target']);
+const NO_TARGET = new Set(['aim']);
+const FINISHERS = new Set(['volley']);
 
 // The manifestations' look, as far as the owner has decided it. Asked "Crimson, or Jade like the bow ink?" on
 // 2026-11-28, the owner answered "Jade like the ink": the bow's Jade from the ink effects (vfx/sumiInk, the ink
@@ -76,16 +129,21 @@ export const BOW_MANIFESTATION_ART = Object.freeze({
 });
 
 // The bow's combinations are the spiritual manifestation sequence (owner, 2026-11-28: "Manifestation sequence"; the
-// older bowCombo1-3 stays retired). What the earlier "spiritual manifestation archery specification" defines is still
-// missing, so each slot below stays null until the owner supplies it, and nothing reads them yet. With the table's
-// `sequence` values they are the whole list of gaps (bowManifestationGaps). docs/game3d/BOW_CINEMATIC_20261128.md,
-// MI-FS-BOW-01: the question numbers below are its.
+// older bowCombo1-3 stays retired). The owner defined it on 2026-11-28 ("attack, vanish, create the virtual effect to
+// have a spiritual version of yourself appear left, right, backwards, forward") and answered four questions; a slot
+// still null is a gap (bowManifestationGaps). docs/game3d/BOW_CINEMATIC_20261128.md MI-FS-BOW-01 (question numbers),
+// docs/game3d/BOW_SPIRIT_20261128.md.
 export const BOW_MANIFESTATION_SPEC = Object.freeze({
-  form: null, // what a spiritual manifestation is (Q1)
-  placements: null, // where each manifestation appears, shot by shot, from the original combo position (Q3)
-  aerial: null, // when a manifestation is aerial, and how it gets there (Q4)
-  finisher: null, // the finishing attack after a completed standard sequence (Q5)
-  displaces: null, // what "directional displacement" moves: the spirit, the visible body or both (Q6)
+  form: 'spirit-self', // Q1: "a spiritual version of yourself", a Jade spirit of the hero's own body
+  placements: 'around-target', // Q3: "Around the target", a new side each shot (manifestation.around, bearingsDeg)
+  // Q4: when a manifestation is aerial, and how it gets there. Owner, 2026-11-29: the hops rise "like you climbing up
+  // a ladder backwards" (upper right, upper left), and the bow shoots in the air, hovering too (hop.riseMeters)
+  aerial: 'rising-hops',
+  finisher: 'volley', // Q5: "All spirits fire at once": every spirit reappears around the hero and they release together
+  // Q6: what the displacement moves. 2026-11-28 (the hub's reading of the revision spec): the spirit only. Owner,
+  // 2026-11-29, asked who moves: "Me and my spirits" ("You move around and up the enemy, and spirit versions of you
+  // appear along the way and shoot too"): the hero hops with the one hitbox (hop.enabled)
+  displaces: 'hero-and-spirits',
 });
 
 /** The manifestation details still missing: the spec's null slots, then the table's null sequence values. */
@@ -119,7 +177,39 @@ export function resolveBowCinematicConfig(overrides = {}, base = BOW_CINEMATIC) 
     }
     out[section] = Object.freeze(merged);
   }
+  out.manifestation = resolveManifestation(source.manifestation, base.manifestation || BOW_CINEMATIC.manifestation);
+  out.hop = resolveHop(source.hop, base.hop || BOW_CINEMATIC.hop);
   return Object.freeze(out);
+}
+
+// The hop section: switches stay booleans, distances finite and >= 0, the bearings a list of finite degrees.
+function resolveHop(given, base) {
+  const merged = { ...base };
+  const g = given && typeof given === 'object' ? given : {};
+  for (const key of ['enabled', 'spiritsAlongTheWay']) if (typeof g[key] === 'boolean') merged[key] = g[key];
+  for (const key of ['distanceMeters', 'riseMeters', 'spinMs', 'spinDeg']) {
+    const number = Number(g[key]);
+    // the spin's degrees may be negative (a turn toward the right); every other value is >= 0
+    if (g[key] !== null && g[key] !== '' && g[key] !== undefined && Number.isFinite(number) && (number >= 0 || key === 'spinDeg'))
+      merged[key] = number;
+  }
+  if (Array.isArray(g.bearingsDeg) && g.bearingsDeg.length && g.bearingsDeg.every((d) => Number.isFinite(Number(d))))
+    merged.bearingsDeg = Object.freeze(g.bearingsDeg.map(Number));
+  return Object.freeze(merged);
+}
+
+// The manifestation section: switches stay booleans, choices stay within their sets, the bearings a list of finite
+// degrees (at least one). Anything else keeps the table's value.
+function resolveManifestation(given, base) {
+  const merged = { ...base };
+  const g = given && typeof given === 'object' ? given : {};
+  for (const key of ['enabled', 'applyRapidFire']) if (typeof g[key] === 'boolean') merged[key] = g[key];
+  if (AROUND.has(g.around)) merged.around = g.around;
+  if (NO_TARGET.has(g.noTarget)) merged.noTarget = g.noTarget;
+  if (FINISHERS.has(g.finisher)) merged.finisher = g.finisher;
+  if (Array.isArray(g.bearingsDeg) && g.bearingsDeg.length && g.bearingsDeg.every((d) => Number.isFinite(Number(d))))
+    merged.bearingsDeg = Object.freeze(g.bearingsDeg.map(Number));
+  return Object.freeze(merged);
 }
 
 /** Which values of a config lie outside the owner's targets: [{ key, value, min, max }]. */
@@ -146,9 +236,12 @@ const finiteOr = (value, fallback) => (Number.isFinite(value) ? value : fallback
  * One basic bow attack sequence: the arrows the player keeps loosing, each inside the continuation window of the one
  * before. `getConfig` is read on every call, so a playtest change applies at once.
  *
- *   release(nowMs, { position })   a basic arrow was loosed (never a skill's); position: the player's physical spot.
- *                                  The first one begins a sequence there (the original combo position); each further
- *                                  one inside the window advances to the next manifestation.
+ *   shot(nowMs, { position })      a basic bow shot begins (before its arrow): the first begins a sequence at the
+ *                                  player's physical spot (the original combo position), each further one advances to
+ *                                  the next manifestation; the sequence holds until that shot's arrow is loosed.
+ *   release(nowMs, { position })   a basic arrow was loosed (never a skill's): it opens the continuation window, and the
+ *                                  standard sequence completes on its last arrow. Without a shot() before it (the
+ *                                  camera's sequence alone), it begins and advances as shot() does.
  *   update(nowMs, { attackHeldSince, dodgeSerial, physical, interrupted })   once per simulation update:
  *       attackHeldSince  when the attack button now held went down (null: not held). A press that went down inside
  *                        the window continues the sequence: while it is held (drawing) the window cannot run out.
@@ -183,10 +276,22 @@ export function createBowAttackSequence(getConfig = () => BOW_CINEMATIC) {
   let finisherPending = false;
   let lastDodgeSerial = null;
   let pendingDodgeAt = null;
+  let released = 0; // arrows loosed in this sequence: the standard sequence completes on its last one
+  let pendingShots = 0; // shots begun (shot()) whose arrow is not loosed yet
+  let pendingUntil = -Infinity; // a pending shot whose arrow never comes (cut short) stops holding the sequence here
 
   const reset = () => {
     phase = 'idle'; index = -1; manifestation = null; windowEndsAt = -Infinity; held = false;
     returnEndsAt = -Infinity; finisherPending = false; pendingDodgeAt = null;
+    released = 0; pendingShots = 0; pendingUntil = -Infinity;
+  };
+  const begin = (spot, events) => {
+    reset();
+    phase = 'active';
+    index = 0;
+    origin = spot;
+    anchor = spot;
+    events.push({ type: 'begin', index, origin: spot ? { ...spot } : null });
   };
   const startReturn = (nowMs, events) => {
     const { timing } = config();
@@ -199,28 +304,48 @@ export function createBowAttackSequence(getConfig = () => BOW_CINEMATIC) {
     returnEndsAt = nowMs + timing.returnDisplacementMs;
   };
 
+  // A basic bow shot begins (the spirit manifestation places its spirit now, before the arrow): the first one begins a
+  // sequence at `position` (the original combo position), each further one advances to the next manifestation. Until
+  // its arrow is loosed the sequence holds.
+  const shot = (nowMs, { position = null } = {}) => {
+    const cfg = config();
+    if (!cfg.enabled || !Number.isFinite(nowMs)) return [];
+    const events = [];
+    if (phase === 'returning' && finisherPending) return events; // the finisher's return is under way
+    const spot = copyPoint(position);
+    if (phase === 'active') {
+      index += 1;
+      events.push({ type: 'advance', index });
+    } else {
+      begin(spot, events);
+    }
+    if (spot) anchor = spot;
+    pendingShots += 1;
+    pendingUntil = nowMs + cfg.timing.continuationWindowMs;
+    windowEndsAt = Math.max(windowEndsAt, pendingUntil);
+    return events;
+  };
+
   const release = (nowMs, { position = null } = {}) => {
     const cfg = config();
     if (!cfg.enabled || !Number.isFinite(nowMs)) return [];
     const events = [];
     if (phase === 'returning' && finisherPending) return events; // the finisher's return is under way (doc, Q3)
     const spot = copyPoint(position);
-    if (phase === 'active') {
+    if (phase === 'active' && pendingShots > 0) {
+      pendingShots -= 1; // the arrow of a shot already counted by shot(): the window only
+    } else if (phase === 'active') {
       index += 1;
       events.push({ type: 'advance', index });
     } else {
-      reset();
-      phase = 'active';
-      index = 0;
-      origin = spot;
-      anchor = spot;
-      events.push({ type: 'begin', index, origin: spot ? { ...spot } : null });
+      begin(spot, events);
     }
     if (spot) anchor = spot;
+    released += 1;
     windowEndsAt = nowMs + cfg.timing.continuationWindowMs;
     held = false;
     const length = cfg.sequence.standardLength;
-    if (Number.isInteger(length) && length > 0 && index + 1 >= length) {
+    if (Number.isInteger(length) && length > 0 && released >= length) {
       events.push({ type: 'complete', index });
       finisherPending = true;
       startReturn(nowMs, events);
@@ -255,7 +380,8 @@ export function createBowAttackSequence(getConfig = () => BOW_CINEMATIC) {
       return events;
     }
     if (phase === 'active') {
-      held = Number.isFinite(attackHeldSince) && attackHeldSince <= windowEndsAt;
+      if (pendingShots > 0 && nowMs > pendingUntil) pendingShots = 0; // a shot cut short: its arrow never came
+      held = pendingShots > 0 || (Number.isFinite(attackHeldSince) && attackHeldSince <= windowEndsAt);
       if (!held && nowMs > windowEndsAt && pendingDodgeAt === null) startReturn(nowMs, events);
     }
     if (phase === 'returning' && nowMs >= returnEndsAt) {
@@ -268,6 +394,7 @@ export function createBowAttackSequence(getConfig = () => BOW_CINEMATIC) {
   };
 
   return {
+    shot,
     release,
     update,
     setManifestation(position) {
@@ -280,7 +407,7 @@ export function createBowAttackSequence(getConfig = () => BOW_CINEMATIC) {
       origin: origin ? { ...origin } : null,
       anchor: anchor ? { ...anchor } : null,
       manifestation: manifestation ? { ...manifestation } : null,
-      windowEndsAt, held,
+      windowEndsAt, held, released, pendingShots, finisherPending,
     }),
     cancel: () => { reset(); },
   };

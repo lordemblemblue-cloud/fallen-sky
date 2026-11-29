@@ -591,7 +591,8 @@ test('GameWorld3D: one runtime, PvE dagger left clicks only, held presses, the w
   assert.match(src, /const phantomHoldsPress = attackPressed\.current && phantomBlade\.holdsPress\(\);/);
   assert.match(src, /phantomBlade\.noteCue\(cue\);/);
   assert.match(src, /phantomBlade\.update\(\);\s*\n\s*\/\/ Glue player feet to terrain/, 'after the walk, before the feet are glued');
-  assert.match(src, /if \(!dodgeVanish\.active && !phantomBlade\.hidesModel\(\)\) model\.visible = true;/);
+  // (the bow's spirit manifestation shares the visibility line since 2026-11-28: player/bowManifestationRuntime.mjs)
+  assert.match(src, /if \(!dodgeVanish\.active && !phantomBlade\.hidesModel\(\)( && !bowSpirit\.hidesModel\(\))?\) model\.visible = true;/);
   assert.match(src, /playerAnim\.setDodgeCancel\?\.\(\(\) => phantomBlade\.cancelForDodge\(\)\);/);
   assert.match(src, /phantomBlade\.cancel\('death'\);/);
   assert.match(src, /phantomBlade\.dispose\(\);/);

@@ -65,21 +65,50 @@ All the values are in one place: `src/components/game3d/player/jumpHover.mjs`.
     none".
   - The hover's purpose is to slow the fall and to let the player shoot in the air.
 
-## For the bow-attack session (read only)
+## For the bow-attack session: the air state and the hop hook
 
-`playerAnim.getAirState()` returns:
-- `airborne`, `jumping`, `falling`;
-- `phase` (`'rising' | 'falling' | 'hovering' | null`);
-- `vy`, `airSeconds`;
+Agreed through the hub on 2026-11-29 with the bow-attack session (OWNER-20261129-BOW-SPIRIT-COMBO). The owner chose a
+full high jump for each hop.
+
+**`playerAnim.getAirState()`** (read only) returns:
+- `airborne`, `jumping`, `falling`, `vy`, `airSeconds`;
+- `phase`: `'rising' | 'falling' | 'hovering' | 'flying' | null`, where `'flying'` is the Halo Air Walk or wings;
+- `velocityY`: m/s, positive up. In a ledge fall it is the speed the world last gave; 0 on the ground; null in Halo
+  flight.
+- `heightAboveGround`: the jump's height; null in a ledge fall or in flight;
 - `hovering`, `hoverSeconds`, `hoverSecondsLeft`, `hoverAvailable`.
 
-The bow's states already play over the hover's legs.
+**`playerAnim.launchBowHop({ rise = 3.24 })`** returns true when the hop starts.
+- **Height:** the body rises `rise` metres above where it is, under the jump's own gravity, terminal fall, ceiling and
+  landing.
+- **From the ground** there is no take-off clip. **In the air** a hop is more of the same airborne period, so the reach
+  rule still measures from the ground the chain left.
+- **The hover:** a hop ends it, and it stays spent until landing.
+- **Poses:** a drawn bow or a shot plays on over the airborne legs; otherwise the airborne loop shows. A hop doesn't touch
+  the busy flag under a shot; it clears the jump's own busy when it takes over from the jump's pose.
+- **Refused** when dead, mounted, swimming, gliding, in a ledge fall, in Halo flight, or busy with something else (a hit,
+  a dodge).
+- **x/z is the bow code's.** Move through `moveWorldActor`, which applies the reach rule, or test `jumpMoveBlocked` with
+  `getJumpReach().takeoffY`. Three full hops reach 9.72 m.
 
-## A bug found on the way
+**Holding the right button through a hop** (the bow's aim) is also the hover: at the top of the first hop the hover
+takes over, and the next hop ends it.
 
-`resetBusy()`, which runs when any swing or shot ends, cleared the jump's phase but not its height. Before the hover
-nothing could end mid-air, because a jump kept the body busy. With the hover, a strike ended in the air, and the hero was
-left floating at that height. Now it ends only a landing.
+**In the jump's air** (a jump or a hop):
+- under a shot, a draw or a swing, the legs are the airborne loop's while rising and the fall's while falling;
+- a drawn bow stays drawn;
+- there is no dodge or blink, as before the hover, when the jump kept the body busy.
+
+## Bugs found on the way
+
+- **Floating after a mid-air strike.** `resetBusy()`, which runs when any swing or shot ends, cleared the jump's phase but
+  not its height. Before the hover nothing could end mid-air, because a jump kept the body busy. With the hover, a strike
+  ended in the air, and the hero was left floating at that height. Now it ends only a landing.
+- **The Halo flight was treated as the jump.** The Air Walk and the wings set the jump's phase too. The reach rule would
+  have blocked Air Walk flight over high ground, and the hover could have engaged during flight. The jump's rules now
+  stay out of the Halo flight.
+- **A second landing.** The world reports each landing the frame after the jump lands. A landing under a drawn bow played
+  the landing clip over the draw (seen live). The report is now ignored for 0.25 s after the jump's own landing.
 
 ## Evidence
 
@@ -112,6 +141,13 @@ left floating at that height. Now it ends only a landing.
   - with empty hands, daggers (a Phantom Blade cut in the air), sword (a strike and the two-hand stance) and bow (drawn,
     loosed and drawn again);
   - no height left over after any landing.
+- **The hop hook:**
+  - `tests/game3d-high-jump-hover.test.mjs`, 21 tests, all pass: three hops reaching 3.24, 6.48 and 9.72 m on both
+    bodies; a drawn bow over the airborne legs; a hop out of a hover; a ceiling; the refusals; Halo flight.
+  - Live on the dev server, called through the debug handle: three hops reached 3.239, 6.479 and 9.718 m (Eve) and
+    3.239, 6.478 and 9.715 m (Adam). They landed at 2.85 and 2.86 s, not busy.
+  - With the bow drawn by the right button, on both bodies: the draw held through the rise, the hover took over at the
+    top, a second hop ended it, and the hero landed still drawn (no landing clip, after the fix above).
 
 ## Limits
 

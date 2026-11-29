@@ -21,6 +21,13 @@ Completed:                    - The jump: top 0.81 m -> 3.24 m. Take-off 10.8 m/
                                 bow draw and shots, sword and dagger strikes).
                               - A read-only air state for the bow-attack session: playerAnim.getAirState().
                               - A fix: a swing or shot ending in the air no longer leaves the hero floating (resetBusy).
+                              - The bow-attack session's hop hook (hub 2026-11-29), playerAnim.launchBowHop({ rise }):
+                                a full high jump above where the body is; no take-off clip; it ends a hover; shots and
+                                draws play on over the airborne legs. getAirState() adds heightAboveGround, velocityY
+                                and phase 'flying'.
+                              - No dodge or blink in the jump's air.
+                              - The Halo flight is kept out of the jump's reach rule, hover and hops.
+                              - The world's landing report no longer plays a second landing over a drawn bow.
                               Values: src/components/game3d/player/jumpHover.mjs.
                               Feature record: docs/game3d/HIGH_JUMP_HOVER_20261129.md.
 Approved:                     The owner's request and answers, relayed by the hub on 2026-11-29:
@@ -33,9 +40,10 @@ Left incomplete:              - Ledge falls and ceilings were not seen live (the
                               - The reach for higher ledges stays at 1.9 m above the take-off. This is an owner
                                 decision (JUMP.ledgeReach).
 Next step:                    - The owner opens the draft PR and reviews it.
-                              - Then, on the hub's order of 2026-11-29: the bow-attack session's hop hook
-                                (playerAnim.launchBowHop) and extra air-state fields, then the bow hop clips. This
-                                widens this claim; it is recorded on the board.
+                              - The hop hook is done on this branch. Next, on the hub's order of 2026-11-29: the bow hop
+                                clips from the Animation Studio, for both bodies: rising hops back, up-right and
+                                up-left with the bow ready; an aerial bow release; a spin shot on the last hop. This
+                                widens this claim; it is recorded on the board (50966f72).
 Files changed:                src/components/game3d/player/jumpHover.mjs (new)
                               src/components/game3d/player/LunaDashboardPlayerController.jsx
                               src/components/game3d/player/playerGlide.mjs
@@ -57,7 +65,8 @@ Assets required:              Hover_Loop.glb for both bodies.
 Unresolved dependencies:      None for the jump and the hover. The bow-attack session (Claude local_f4a62544) depends on
                               getAirState (in place) and launchBowHop (next).
 Tests performed:              Windows 11, Node, this worktree. Raw counts:
-                              - node --test tests/game3d-high-jump-hover.test.mjs: 14 tests, 14 pass, 0 fail.
+                              - node --test tests/game3d-high-jump-hover.test.mjs: 14 tests, 14 pass, 0 fail (the jump
+                                and hover). With the hop hook: 21 tests, 21 pass, 0 fail.
                               - node --test tests/game3d-phantom-blade.test.mjs tests/game3d-high-jump-hover.test.mjs:
                                 46 pass, 0 fail.
                               - Full suite, each tests/*.test.mjs on its own with node --test (240 s cap), compared by
@@ -83,7 +92,13 @@ Live / visual checks:         Both runs: /gameview?renderer=webgl in the Claude 
                                 - hover, both bodies: top 3.243 m, then 1.078 m/s down, landing at 3.80 s;
                                 - let go at 1.6 s: gravity again, landing 0.46 s later; pressing again did not bring
                                   the hover back.
-                              NOT RUN: WebGPU renderer, mobile/touch, multiplayer, a live ledge fall or ceiling.
+                              - The hop hook, dev server, both bodies, called through the debug handle:
+                                - three hops: 3.239, 6.479 and 9.718 m (Eve); 3.239, 6.478 and 9.715 m (Adam);
+                                  landing at 2.85 and 2.86 s, not busy;
+                                - bow drawn: the draw held through the rise, the hover took over at the top, a second
+                                  hop ended it, and the hero landed still drawn.
+                              NOT RUN: WebGPU renderer, mobile/touch, multiplayer, a live ledge fall or ceiling, the
+                              hops driven by the bow combo itself (that wiring is the bow session's).
 Remaining problems:           - Multiplayer: other players see the higher jump through position sync; not tested
                                 with two clients.
                               - In-world duels: the jump and the hover are not switched off there. That changes PvP;
