@@ -1,5 +1,7 @@
 # The bow's spirit manifestation attack (2026-11-28)
 
+> **Owner correction, 2026-11-29 (later voice request):** bow attacks must no longer launch the hero upwards. This fix branch removes the runtime call to the vertical jump hook and forces legacy `hop.riseMeters` tuning to zero. The horizontal displacement, camera following, collision checks, spirit shots and finisher remain. A player-initiated jump/hover can still accompany a shot, with normal air physics; ground shots use existing quick-shot/spin fallback. The descriptions of repeated 3.24 m rising hops and their prior QA below are historical, not the corrected behavior. Grounded dance-specific clips and visual polish still require testing and studio review. Regression coverage added; full tests and live device checks not run in this session.
+
 This is the basic bow attack (left click) as the owner defined it, built on the merged camera, 700 ms window, dodge
 cancellation and timing table (`docs/game3d/BOW_CINEMATIC_20261128.md`) and on the bow fixes in
 `docs/game3d/BOW_DIRECTIONAL_20261128.md`.
