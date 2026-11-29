@@ -192,48 +192,45 @@
       "agentSessionId": "chatgpt-middle-campaign-20261129-0230Z",
       "agentLabel": "ChatGPT",
       "promptId": "middle-main-campaign-M07-M13",
-      "taskId": "M09",
-      "state": "REVIEW",
-      "stage": "M09 standalone production script committed and verified; owner review pending",
+      "taskId": "M10",
+      "state": "CLAIMED",
+      "stage": "isolated M10 production-script draft only",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-m09-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/559",
+      "branch": "docs/fallen-sky-m10-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/494",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/MAIN_M09_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/MAIN_M10_PRODUCTION_SCRIPT.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "M09/M10/R116/Phase56 read-only; M08 approach conditional; R111 chronology, terrain and actor approvals remain blocked"
+        "M09/M10/M11/R116/Phase57 read-only; M09 pre-strike conditional; R111, rig, terrain, combat authority blocked"
       ],
-      "lastCheckedUtc": "2026-11-29T03:17:08.080Z",
+      "lastCheckedUtc": "2026-11-29T03:19:00.459Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "M10",
+      "nextTaskId": "M11",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/MAIN_M10_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/MAIN_M11_PRODUCTION_SCRIPT.md"
       ],
       "nextDependencies": [
-        "M09 draft hand-back or approval; actual interception reserved M10; documentation only"
+        "M10 draft hand-back or approval; M11 original mining refuge only; documentation"
       ],
       "blockers": [
-        "Owner selection and R111 chronology, survey/physical rigs, trusted runtime/save authority; no implementation",
-        "Final owner review; M10 reservation remains pending explicit M09 hand-back; no merge authorization"
+        "Owner approval, R111, terrain/rigs, combat tuning, runtime/save/security authority; no implementation"
       ],
       "evidence": [
-        "M08 PR #544 hand-back comment 7249924839; 12/12 readback checks; open draft no reviews",
-        "Main c52d877e unchanged; all 22 newly opened PR #530–551 exact file lists inspected, prior PRs checked earlier; no overlap; M09/M10 branch searches old intakes only, both paths absent main",
-        "Verified automation exclusion and completed last run; MAP07/MAP08, CAN01 and SYS02 scopes are distinct documentation paths; all claims/reservations checked",
-        "Draft PR #559 head cecc016fd29da84281b568c8cb54c140311fbb5c; single exclusive file verified, blob ccfa8626d3cdefd1edb98d53b620d3f1d639bacf, 2480 words, 25/25 fresh document/source checks; PR mergeable=true",
-        "3/7 standalone drafts submitted (42.9% writing coverage); 0/7 accepted; native/lint/build/gameplay/device NOT RUN"
+        "M09 PR #559 hand-back comment 7249970486; 12/12 readback seam checks; draft no reviews",
+        "Main unchanged; #552–561 new PR exact paths checked, prior lists inspected; M10/M11 branches historical intakes only, both paths absent main",
+        "Automation exclusion verified enabled, last run completed; MAP08, CAN01, SYS02, SYS21, ART scopes distinct; all claims/reservations checked"
       ],
-      "note": "Global board unreconciled; scope only new script; prior drafts awaiting owner review; M10 reserved only. M09 draft delivered, retain review ownership pending explicit hand-back; no shared files changed."
+      "note": "Global board unreconciled; isolated writing only; prior drafts awaiting owner review; M11 reservation only."
     },
     {
       "agentSessionId": "chatgpt-discoveries-d41-d50-20261129-0232Z",
@@ -8713,6 +8710,56 @@
       ],
       "note": "Review ownership remains with session pending handoff; S04 reserved only. S01 #520 and S02 #546 owner reviews pending. Global board remains unreconciled; no shared edits or merge.",
       "recordType": "review checkpoint"
+    },
+    {
+      "agentSessionId": "chatgpt-middle-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-main-campaign-M07-M13",
+      "taskId": "M09",
+      "state": "HANDED_OFF",
+      "stage": "M09 isolated writing complete; owner/hub review hand-back, final approval pending",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m09-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/559",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/MAIN_M09_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "M09/M10/R116/Phase56 read-only; M08 approach conditional; R111 chronology, terrain and actor approvals remain blocked"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:19:00.459Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "M10",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/MAIN_M10_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "M09 draft hand-back or approval; actual interception reserved M10; documentation only"
+      ],
+      "blockers": [
+        "Owner selection and R111 chronology, survey/physical rigs, trusted runtime/save authority; no implementation",
+        "Final owner review; M10 reservation remains pending explicit M09 hand-back; no merge authorization"
+      ],
+      "evidence": [
+        "M08 PR #544 hand-back comment 7249924839; 12/12 readback checks; open draft no reviews",
+        "Main c52d877e unchanged; all 22 newly opened PR #530–551 exact file lists inspected, prior PRs checked earlier; no overlap; M09/M10 branch searches old intakes only, both paths absent main",
+        "Verified automation exclusion and completed last run; MAP07/MAP08, CAN01 and SYS02 scopes are distinct documentation paths; all claims/reservations checked",
+        "Draft PR #559 head cecc016fd29da84281b568c8cb54c140311fbb5c; single exclusive file verified, blob ccfa8626d3cdefd1edb98d53b620d3f1d639bacf, 2480 words, 25/25 fresh document/source checks; PR mergeable=true",
+        "3/7 standalone drafts submitted (42.9% writing coverage); 0/7 accepted; native/lint/build/gameplay/device NOT RUN",
+        "12/12 additional seam checks passed; no owner review"
+      ],
+      "note": "Not VERIFIED; no merge. Reclaim before corrections.",
+      "reviewOwner": "project owner/hub; author correction contact",
+      "handoff": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/559#issuecomment-7249970486"
     }
   ],
   "requiredChecks": [
