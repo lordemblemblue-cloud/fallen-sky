@@ -165,7 +165,7 @@ for (const [rigId, bodyName] of [['fused-male-v1', 'Male'], ['fused-female-v1', 
     // the combat-ready walks, runs and turns (owner 2026-11-28, eight directions: the Pro Magic Pack)
     const READY = ['Ready_Run', 'Ready_Run_Back', 'Ready_Run_Left', 'Ready_Run_Right', 'Ready_Turn_Left', 'Ready_Turn_Right',
       'Ready_Walk', 'Ready_Walk_Back', 'Ready_Walk_Left', 'Ready_Walk_Right'];
-    assert.deepEqual(names.sort(), [...BOW, ...DAGGER, ...READY, 'Back_Roll', 'Dodge_Forward', 'Fall_Loop', 'Glide_Hang', 'Jump_Land', 'Jump_Loop', 'Jump_Start', 'Sprint', 'Swim_Forward', 'Swim_Idle'].sort());
+    assert.deepEqual(names.sort(), [...BOW, ...DAGGER, ...READY, 'Back_Roll', 'Dodge_Forward', 'Fall_Loop', 'Glide_Hang', 'Hover_Loop', 'Jump_Land', 'Jump_Loop', 'Jump_Start', 'Sprint', 'Swim_Forward', 'Swim_Idle'].sort());
     const pack = {};
     for (const name of names) {
       const clip = await packClip(rigId, name);
