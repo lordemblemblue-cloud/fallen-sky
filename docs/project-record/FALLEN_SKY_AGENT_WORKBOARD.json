@@ -819,11 +819,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "remote-environments-MAP35-MAP45",
       "taskId": "MAP37",
-      "stage": "standalone eastern marsh and desert escarpment review only",
-      "state": "CLAIMED",
+      "stage": "MAP37 standalone environment review drafted, exact readback and one-file draft PR verified; owner and Claude review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-map37-marsh-desert-review",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/510",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/591",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/maps/MAP37_EASTERN_MARSH_DESERT_ESCARPMENT_ENVIRONMENT_DRAFT.md"
       ],
@@ -831,14 +831,14 @@
       "dependencies": [
         "D39/D40 R35–R38 and R126 §§11–12; D45 distinct; progression authority and physical ownership unchanged"
       ],
-      "lastCheckedUtc": "2026-11-29T03:25:28.906Z",
+      "lastCheckedUtc": "2026-11-29T03:27:17.299Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "MAP38",
@@ -854,7 +854,8 @@
       "evidence": [
         "MAP36 #565 one-file diff and no comments checked; handed off for review",
         "New PRs #558–579 changed-file lists inspected, no overlap; earlier open PR paths checked in previous passes",
-        "MAP37/38 paths absent on pinned main and focused branch searches empty; story automation boundary verified; current and reserved paths checked"
+        "MAP37/38 paths absent on pinned main and focused branch searches empty; story automation boundary verified; current and reserved paths checked",
+        "Commit 0a221b8dc815d4df9b3950e66c87491b13218893; exact readback SHA 7b3a3925db22f3cdaa866aa0efba004aa12cf434; PR #591 one file, 69 lines; 16 survey groups and 18 planned acceptance cases; no runtime tests."
       ],
       "note": "Standalone review drafting only; not terrain ownership, acceptance or approval."
     },
