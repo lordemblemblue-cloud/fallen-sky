@@ -2001,6 +2001,43 @@
         "S21 original smith and S32 preserved Akitsu fletcher identities remain distinct from Garrick pending approval"
       ],
       "note": "History-only record, no claim, reservation, new canon, source edits or deployment; preserve all other agent history. 0/10 newly accepted."
+    },
+    {
+      "agentSessionId": "chatgpt-core-canon-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "core-mythology-CAN01-CAN11",
+      "taskId": "CAN01",
+      "stage": "CAN01 read-only dependency extension; conditional CAN02 distinction and causal constraints",
+      "state": "BLOCKED",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508#issuecomment-7249611629",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:44:08.842Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "No owner-specific CAN01 approval or CAN02 handoff; board unreconciled",
+        "Automation get 404; #511 documents last run no new commit but saved scope overlaps and no explicit release",
+        "A1 preexisting relation alone does not establish consistency of M05/P06 and M10 cross-reality causal loop"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508#issuecomment-7249611629",
+        "M05 39–65, M06 14–29, R35–R38 1580–1645, R111 §1–4, R64A, D28_S42 61–65 and D38_S54 57–67 rechecked",
+        "Eight documentary boundary examples; no new runtime tests; 0/11 approved"
+      ],
+      "note": "Blocked history only; no source edits, exclusive claim or next reservation. CAN02 intended; CAN03 causal decision not promoted."
     }
   ],
   "requiredChecks": [
