@@ -1118,32 +1118,35 @@
       "agentLabel": "Claude",
       "promptId": "hub-owner-high-jump-hover-20261129",
       "taskId": "OWNER-20261129-HIGH-JUMP-HOVER",
-      "stage": "implementation started on the topic branch; claim verified persisted at 2d42a227",
+      "stage": "Jump and hover complete at eeec7163 (awaiting the owner's review). Widened by the hub 2026-11-29: now the bow-hop hook playerAnim.launchBowHop and the extra air-state fields, then the bow hop clips.",
       "state": "IN_PROGRESS",
       "baseMainSha": "e24d5cf5a53e5fd4a0c0ace2769d8994f426b6d7",
       "branch": "claude/high-jump-hover-20261129",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/high-jump-hover-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
       "exclusivePaths": [
-        "src/components/game3d/player/playerHover.mjs",
+        "src/components/game3d/player/jumpHover.mjs",
         "src/components/game3d/player/playerGlide.mjs",
         "src/components/game3d/player/LunaDashboardPlayerController.jsx",
         "src/components/game3d/GameWorld3D.jsx",
         "public/models/animations/mocap/",
         "src/components/game3d/player/playerAnimationLibrary.jsx",
         "tests/game3d-high-jump-hover.test.mjs",
+        "tests/game3d-dodge-flight-moments.test.mjs",
         "docs/game3d/HIGH_JUMP_HOVER_20261129.md",
         "docs/project-record/handoffs/20261129-claude-high-jump-hover.md"
       ],
       "sharedInterfaces": [
-        "Read-only airborne/hover state for the bow-attack session (Claude, local_f4a62544; it owns bow attacks in the air and the bow combo hops): airborne, hovering, hover seconds left",
-        "GameWorld3D.jsx and LunaDashboardPlayerController.jsx are shared hot files: this claim covers only their jump, fall, ceiling, reach and hover lines; the seam with the bow-attack session is agreed through the hub (Claude, local_9972c5cc)"
+        "For the bow-attack session (OWNER-20261129-BOW-SPIRIT-COMBO, claim 6ba86a91; it owns bow attacks in the air and the hop combo): read-only playerAnim.getAirState() (airborne, phase, hovering, hoverSecondsLeft, heightAboveGround, velocityY) and the write hook playerAnim.launchBowHop({ rise }), agreed through the hub 2026-11-29",
+        "GameWorld3D.jsx and LunaDashboardPlayerController.jsx are shared hot files: this claim covers only their jump, fall, ceiling, reach, hover and hop-hook lines; the bow lines are the bow-attack claim; the seam is agreed through the hub (Claude, local_9972c5cc)",
+        "Bow hop clips (rising hops back, up-right, up-left with the bow ready; an aerial bow release; a spin shot on the last hop) from the Animation Studio into public/models/animations/mocap/ and playerAnimationLibrary.jsx, for the bow-attack session to play"
       ],
       "dependencies": [
         "Owner request 2026-11-29 relayed by the hub: jump apex about 4x (0.81 m -> 3.24 m), right-click hover in the air falling 80% slower for 3-4 s, every weapon, once per jump",
-        "Hub 2026-11-29: no fall damage to be added (the game has none; owner being asked)",
+        "Decision, owner 2026-11-29 (relayed by the hub), asked whether to add fall damage: \"No, keep none\". The hover slows the fall and lets the player shoot in the air",
+        "Hub 2026-11-29: widened to the bow session's hop hook, then its clips, both bodies, keyed or retargeted, no dodge clips; owner chose \"Full high jump\" for each hop and \"Spin on the last hop\"",
         "AN-05 jump and fall clips (merged) reused"
       ],
-      "lastCheckedUtc": "2026-11-29T05:50:18.995Z",
+      "lastCheckedUtc": "2026-11-29T13:29:17.020Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1159,11 +1162,11 @@
       "blockers": [],
       "evidence": [
         "Main e24d5cf5 read 2026-11-29T05:47Z (includes PR #605 eight-way locomotion and #604 bow directional)",
-        "Start gate: AGENTS.md and AGENT_HANDOFF_PROTOCOL.md read in full; README, FALLEN_SKY_RECORD, BACKLOG, WORK_PACKAGES and MISSING_INFORMATION searched for jump/fall/hover/glide/locomotion (AN-05 merged; no row for this request)",
-        "Board 88a604b3 (2026-11-29T05:55Z): 24 claims, all ChatGPT documentation; no path, asset or interface overlap",
-        "Open PRs 2026-11-29T05:55Z: 99; 85 docs/* drafts; 14 code PRs: Duelist PRs (other game), #357 and #44 and #3 (none of these paths), #320 (11-23, Three Roads admin teleport) and #73 (11-18, weapon summon) touch GameWorld3D.jsx/the controller but not the jump, fall or hover code"
+        "Board 88a604b3 (2026-11-29T05:55Z) and open PRs checked at the claim; bow-attack claim 6ba86a91 read 2026-11-29 (bow lines only, hook requested from this claim)",
+        "Jump and hover complete at eeec7163 (code e1e5cc70): tests/game3d-high-jump-hover.test.mjs 14/14; full suite by failing-test name vs main e24d5cf5: 120 = 120, same names; ESLint 0 errors, 35 warnings = main; npm run build exit 0",
+        "Live, dev and production (npm run build + vite preview, WebGL), Adam and Eve: top 3.24 m, 1.2 s in the air; hover 1.078 m/s from the top, landing 3.80 s; let go -> gravity, no second hover in the same air"
       ],
-      "note": "Claude local session dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. No next task reserved."
+      "note": "Claude local session dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. Hand-back: docs/project-record/handoffs/20261129-claude-high-jump-hover.md. No next task reserved; the hook and the clips widen this claim (hub 2026-11-29)."
     },
     {
       "agentSessionId": "claude-local-bow-spirit-f4a62544-20261129",
@@ -12316,6 +12319,61 @@
         "Live 2026-11-29 (own background tab): dev server WebGPU Eve and Adam, production build WebGPU Adam and Eve: hops back/right/left 3.5 m, 9 arrows per 3-click sequence, camera follows, no trace line or release streak, no console errors; handoff docs/project-record/handoffs/20261129-claude-bow-spirit-combo.md"
       ],
       "note": "Claude local side session (local_f4a62544) dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. No next task reserved. casClaimPersisted turns true in this session's next board update, after the re-fetch confirms this write."
+    },
+    {
+      "agentSessionId": "claude-local-animation-studio-8085e085-20261129",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-high-jump-hover-20261129",
+      "taskId": "OWNER-20261129-HIGH-JUMP-HOVER",
+      "stage": "Jump and hover complete at eeec7163 (awaiting the owner's review). Widened by the hub 2026-11-29: now the bow-hop hook playerAnim.launchBowHop and the extra air-state fields, then the bow hop clips.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "e24d5cf5a53e5fd4a0c0ace2769d8994f426b6d7",
+      "branch": "claude/high-jump-hover-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/high-jump-hover-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/player/jumpHover.mjs",
+        "src/components/game3d/player/playerGlide.mjs",
+        "src/components/game3d/player/LunaDashboardPlayerController.jsx",
+        "src/components/game3d/GameWorld3D.jsx",
+        "public/models/animations/mocap/",
+        "src/components/game3d/player/playerAnimationLibrary.jsx",
+        "tests/game3d-high-jump-hover.test.mjs",
+        "tests/game3d-dodge-flight-moments.test.mjs",
+        "docs/game3d/HIGH_JUMP_HOVER_20261129.md",
+        "docs/project-record/handoffs/20261129-claude-high-jump-hover.md"
+      ],
+      "sharedInterfaces": [
+        "For the bow-attack session (OWNER-20261129-BOW-SPIRIT-COMBO, claim 6ba86a91; it owns bow attacks in the air and the hop combo): read-only playerAnim.getAirState() (airborne, phase, hovering, hoverSecondsLeft, heightAboveGround, velocityY) and the write hook playerAnim.launchBowHop({ rise }), agreed through the hub 2026-11-29",
+        "GameWorld3D.jsx and LunaDashboardPlayerController.jsx are shared hot files: this claim covers only their jump, fall, ceiling, reach, hover and hop-hook lines; the bow lines are the bow-attack claim; the seam is agreed through the hub (Claude, local_9972c5cc)",
+        "Bow hop clips (rising hops back, up-right, up-left with the bow ready; an aerial bow release; a spin shot on the last hop) from the Animation Studio into public/models/animations/mocap/ and playerAnimationLibrary.jsx, for the bow-attack session to play"
+      ],
+      "dependencies": [
+        "Owner request 2026-11-29 relayed by the hub: jump apex about 4x (0.81 m -> 3.24 m), right-click hover in the air falling 80% slower for 3-4 s, every weapon, once per jump",
+        "Decision, owner 2026-11-29 (relayed by the hub), asked whether to add fall damage: \"No, keep none\". The hover slows the fall and lets the player shoot in the air",
+        "Hub 2026-11-29: widened to the bow session's hop hook, then its clips, both bodies, keyed or retargeted, no dodge clips; owner chose \"Full high jump\" for each hop and \"Spin on the last hop\"",
+        "AN-05 jump and fall clips (merged) reused"
+      ],
+      "lastCheckedUtc": "2026-11-29T13:29:17.020Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main e24d5cf5 read 2026-11-29T05:47Z (includes PR #605 eight-way locomotion and #604 bow directional)",
+        "Board 88a604b3 (2026-11-29T05:55Z) and open PRs checked at the claim; bow-attack claim 6ba86a91 read 2026-11-29 (bow lines only, hook requested from this claim)",
+        "Jump and hover complete at eeec7163 (code e1e5cc70): tests/game3d-high-jump-hover.test.mjs 14/14; full suite by failing-test name vs main e24d5cf5: 120 = 120, same names; ESLint 0 errors, 35 warnings = main; npm run build exit 0",
+        "Live, dev and production (npm run build + vite preview, WebGL), Adam and Eve: top 3.24 m, 1.2 s in the air; hover 1.078 m/s from the top, landing 3.80 s; let go -> gravity, no second hover in the same air"
+      ],
+      "note": "Claude local session dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. Hand-back: docs/project-record/handoffs/20261129-claude-high-jump-hover.md. No next task reserved; the hook and the clips widen this claim (hub 2026-11-29)."
     }
   ],
   "requiredChecks": [
