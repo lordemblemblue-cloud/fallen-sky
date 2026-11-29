@@ -34,9 +34,9 @@
 // hop combo the hero's own hops move the body; every hop is the hero's own collision walked toward its end.
 import { BOW_CINEMATIC } from '../combat/BowCinematicRules.mjs';
 import { manifestationSpot, finisherSpots, validateSpiritSpot, groundDirection } from '../combat/bowManifestation.mjs';
-import { planBowHop, createBowHopFlight, bowHopClip, BOW_HOP_CLIPS } from '../combat/bowHopCombo.mjs';
+import { planBowDance, validateBowDancePath, createBowHopFlight, bowHopClip, BOW_HOP_CLIPS } from '../combat/bowHopCombo.mjs';
 import { planBlinkDestination, BLINK_DODGE } from './game3dBlinkDodge.mjs';
-import { enemyBodyRadius, resolveClearSpot } from '../combat/phantomBlade/phantomBladePositioning.mjs';
+import { enemyBodyRadius, resolveClearSpot, clearOfBodies } from '../combat/phantomBlade/phantomBladePositioning.mjs';
 
 // the shots whose release looses an arrow (the hop combo's shot in the air and its spin shot included)
 const BOW_RELEASE_CUES = new Set(['bowQuick', 'bowRelease', BOW_HOP_CLIPS.shot, BOW_HOP_CLIPS.spin]);
@@ -169,22 +169,29 @@ export function createBowManifestationRuntime({
   };
 
   // The hop combo's shot: the hero hops, a spirit stays where they took off.
-  const planHop = ({ nowMs, target, aimPoint, aimDirection, starts, index, cfg, model }) => {
+  const planHop = ({ nowMs, target, aimPoint, aimDirection, steer, starts, index, cfg, model }) => {
     const from = point(model.position);
-    const plan = planBowHop({ origin: from, target, aimPoint, aimDirection, index, config: cfg });
-    const land = validated(from, plan.desired);
+    const ground = groundUnder(from);
+    const base = ground === null ? from : { ...from, y: ground };
+    const plan = planBowDance({ origin: from, target, aimPoint, aimDirection, steer, index, config: cfg });
+    const occupied = bodies();
+    const path = validateBowDancePath({ from: base, plan, sweep, clear: (p) => clearOfBodies(p, occupied) });
+    const land = path.end;
     cinematic.shot(nowMs, from);
     cinematic.setManifestation(null); // the camera follows the hero: no lean toward a spirit
     if (starts) origin = from;
-    const ground = groundUnder(from);
-    const airborne = ground !== null && from.y - ground > AIRBORNE_ABOVE;
+    const airborne = !!getController?.()?.getAirState?.()?.airborne || (ground !== null && from.y - ground > AIRBORNE_ABOVE);
     // Owner correction: the attack is a directional displacement, not a jump.
     // Never call the jump launch hook, even with stale tuning. An existing jump/hover retains its own physics.
     const seconds = ms('directionalDisplacementMs') / 1000;
     const to = { x: land.x, y: land.y, z: land.z };
     // In the air the jump physics keeps ownership of height; a ground step follows validated terrain.
-    hop.start({ from, to, seconds, lifted: airborne });
-    blinkVfx?.trail?.({ from, to: { x: to.x, y: airborne ? from.y : to.y, z: to.z }, seconds });
+    hop.start({ from, to, path: path.points, seconds, lifted: airborne });
+    const trailEnd = { x: to.x, y: airborne ? from.y : to.y, z: to.z };
+    if (path.travelled > 1e-6) {
+      blinkVfx?.afterimage?.({ source: model, at: from, toward: trailEnd });
+      blinkVfx?.trail?.({ from, to: trailEnd, seconds });
+    }
     let spirit = null;
     if (cfg.hop.spiritsAlongTheWay) {
       if (current) spirits?.dissolve?.(current.slot, ms('spiritualDisappearanceMs') / 1000);
@@ -199,7 +206,7 @@ export function createBowManifestationRuntime({
     const length = Math.trunc(Number(cfg.sequence.standardLength) || 0); // null: an open sequence has no last hop
     const last = length > 0 && index === length - 1;
     // toward the side this hop travels (+90 left, -90 right; a straight hop turns left); a negative spinDeg turns against it
-    const spinDeg = (Number(cfg.hop.spinDeg) || 0) * (Math.sign(Number(plan.bearingDeg) || 0) || 1);
+    const spinDeg = (Number(cfg.hop.spinDeg) || 0) * (Math.sign(Number(plan.spinBearing) || 0) || 1);
     // the studio's clips (combat/bowHopCombo.mjs bowHopClip): the hop of its side, then its shot in the air; the spin shot
     // turns the body itself, so the code's own turn stays off then
     const clip = bowHopClip({ bearingDeg: plan.bearingDeg, spinDeg: last ? spinDeg : 0, aloft: airborne,
@@ -208,7 +215,7 @@ export function createBowManifestationRuntime({
     if (last && spinDeg !== 0 && !spinShot) { unspin(); spin = { startMs: nowMs, ms: Math.max(0, Number(cfg.hop.spinMs) || 0), deg: spinDeg, base: null, applied: false }; }
     lastClip = clip;
     return { index, hop: true, spot: spirit ? { ...spirit.spot } : null, to, face: plan.face, origin: from,
-      blocked: land.blocked ?? null, spins: last && spinDeg !== 0, clip,
+      blocked: path.blocked ?? null, curved: plan.curved, controlled: plan.controlled, spins: last && spinDeg !== 0, clip,
       // when the hop's shot in the air begins (clip seconds at normal speed); the spin shot looses at its own frame
       releaseAt: clip && !spinShot ? Math.max(0, Number(cfg.hop.releaseAfterMs) || 0) / 1000 : null };
   };
@@ -238,7 +245,7 @@ export function createBowManifestationRuntime({
     return { index, hop: false, spot: current.spot, face: plan.face, origin: from };
   };
 
-  const planShot = ({ nowMs, target = null, aimPoint = null, aimDirection = null } = {}) => {
+  const planShot = ({ nowMs, target = null, aimPoint = null, aimDirection = null, steer = null } = {}) => {
     const cfg = config();
     const model = getModel?.();
     if (!cfg.enabled || !cfg.manifestation.enabled || !model || !cinematic || !isEnabled()) return null;
@@ -247,7 +254,7 @@ export function createBowManifestationRuntime({
     const starts = !frame.active;
     const index = starts ? 0 : frame.index + 1;
     if (starts) hopMode = !!cfg.hop?.enabled;
-    const args = { nowMs, target, aimPoint, aimDirection, starts, index, cfg, model, frame };
+    const args = { nowMs, target, aimPoint, aimDirection, steer, starts, index, cfg, model, frame };
     return hopMode ? planHop(args) : planSpirit(args);
   };
 
