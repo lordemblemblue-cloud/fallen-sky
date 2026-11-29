@@ -4795,6 +4795,46 @@
         "0/11 approvals; NPC021/022 current/reserved isolated paths checked"
       ],
       "note": "Blocked history only; no claim or next reservation; CAN02 remains next intended. No source edits."
+    },
+    {
+      "agentSessionId": "chatgpt-ending-traversal-systems-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-traversal-encounter-SYS13-SYS20",
+      "taskId": "SYS13",
+      "state": "BLOCKED",
+      "stage": "pass 5 local noncanonical ending transaction reference verification; no exclusive claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/516#issuecomment-7249836265",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "MI-FS-S2, R111, R139 save/reward authority",
+        "SYS01–12, M19/M20, MAP18–20, terrain and WebGPU handoff"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:05:42Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS14",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board unreconciled; story finale packet exclusions do not transfer runtime/save ownership; WebGPU shared authority active",
+        "SYS13 actor/phase and transaction authority approvals outstanding; SYS14 cycle and tuning unresolved"
+      ],
+      "evidence": [
+        "Issue #516 comment 7249836265: new local noncanonical in-memory reference model; Node v22.16.0 node --test ending-reference.test.mjs: 26 pass, 0 fail; includes new-generation authorized reconnect",
+        "R65/R121/R139/R84 source clauses reread; 14 open PR titles checked; existing active claims preserved",
+        "No production storage, concurrent client, renderer, terrain or live/visual tests"
+      ],
+      "note": "History only. No active claim, next reservation, repo source edits, acceptance or task promotion; local prototype not a schema or production guarantee."
     }
   ],
   "requiredChecks": [
