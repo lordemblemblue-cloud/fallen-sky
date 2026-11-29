@@ -1318,34 +1318,34 @@
       "agentLabel": "Claude",
       "promptId": "hub-owner-controls-lockup-20261129",
       "taskId": "OWNER-20261129-CONTROLS-LOCKUP",
-      "stage": "Claimed; start gate done. Investigation first: reproduce the lock-up, find the cause, report it with file and line to the hub before any fix.",
-      "state": "CLAIMED",
+      "stage": "Cause found and reproduced with real key presses (reported to the hub with file and line): Enter gives the keyboard to the world chat, and a click on the game never takes it back (onMouseDown prevents the default focus change); a key held at that moment stays down for the game. Fix in progress: the game view takes the keyboard back on a press, releases held keys when a text field takes the keyboard, and prevents Alt's browser default.",
+      "state": "IN_PROGRESS",
       "baseMainSha": "e216a26abc08dfb20eb0d931e2d79b3507dbddfd",
       "branch": "claude/controls-lockup-20261129 (on top of claude/dodge-cancel-ground-20261129 6f7c3aa1, so the three merge in order)",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/dodge-cancel-ground-20261129...claude/controls-lockup-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
       "exclusivePaths": [
-        "src/components/game3d/GameWorld3D.jsx (keyboard, mouse and focus handlers; the movement gate)",
-        "src/components/game3d/player/Game3DMovementInput.mjs",
-        "tests/game3d-controls-lockup.test.mjs",
-        "docs/game3d/CONTROLS_LOCKUP_20261129.md",
-        "docs/project-record/handoffs/20261129-claude-controls-lockup.md"
+        "src/components/game3d/player/gameKeyboardFocus.mjs (new)",
+        "src/components/game3d/GameWorld3D.jsx (onMouseDown, the Alt lines of onKeyDown and onKeyUp, one focus listener)",
+        "tests/game3d-controls-lockup.test.mjs (new)",
+        "docs/game3d/CONTROLS_LOCKUP_20261129.md (new)",
+        "docs/project-record/handoffs/20261129-claude-controls-lockup.md (new)"
       ],
       "sharedInterfaces": [
-        "GameWorld3D.jsx (shared hot file): only the input and focus handlers and the movement gate, as the cause turns out; the bow lines stay the bow-attack claim",
-        "The planned paths are a first guess: they are reconciled on the board when the cause is known, before any fix is written"
+        "GameWorld3D.jsx (shared hot file): only onMouseDown's first lines, the Alt lines of onKeyDown and onKeyUp, and one focusin listener beside the blur listener; the bow lines stay the bow-attack claim",
+        "src/components/game3d/social/WorldChatPanel.jsx is read, not changed: Enter still opens the chat, and typed keys still stay in it"
       ],
       "dependencies": [
         "Owner 2026-11-29, relayed by the hub: asked whether someone should track down the controls locking up until the map or another menu is clicked, the owner chose \"Yes, track it down\"",
         "Hub 2026-11-29: find the real cause first (reproduce it, follow the leads: a state the map click clears, the Alt key handlers without preventDefault) and report the cause with file and line before fixing; the fix needs a test that fails without it"
       ],
-      "lastCheckedUtc": "2026-11-29T18:37:56.320Z",
+      "lastCheckedUtc": "2026-11-29T18:45:27.009Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": null,
@@ -1355,7 +1355,10 @@
       "evidence": [
         "Main e216a26a read 2026-11-29",
         "Board 7ebc4821: the code claims are this session's (air dodge REVIEW, ground rule REVIEW) and the bow-attack session's (bow lines only); no other claim on the input handlers",
-        "Open PRs as checked earlier on 2026-11-29 (99; #73 and #320 touch GameWorld3D.jsx, both older than the blink and with no input-handler lines in common checked at the fix)"
+        "Open PRs as checked earlier on 2026-11-29 (99; #73 and #320 touch GameWorld3D.jsx, both older than the blink and with no input-handler lines in common checked at the fix)",
+        "CAS claim 0ca8a1cc verified persisted before the branch was created",
+        "Reproduced 2026-11-29 on the dev server with trusted key presses and clicks: Enter focuses the chat (WorldChatPanel.jsx:133/130/143); 12 presses of W are typed into it and the hero does not move (:175, :213; GameWorld3D.jsx:2911); left and right clicks on the game shoot but focus stays on the chat field (GameWorld3D.jsx:3252, preventDefault at :3295 and :3340); clicking the compass moves focus and the keys work again; with W held, the hero keeps walking after its key-up went to the chat field (GameWorld3D.jsx:3186 never runs)",
+        "Not reproducible with the pane's tools: Alt handing the keyboard to the browser's own menu on Windows (GameWorld3D.jsx:2899 and :3184 have no preventDefault)"
       ],
       "note": "Claude local session (animation studio), third task entry of the same session (the hub asked for a claim per task). Investigation and fix on its own topic branch only; no merge, publish or main push. No next task reserved."
     }
@@ -13622,6 +13625,55 @@
         "Live 2026-11-29, dev server, WebGPU, own background tab, audio muted, Eve and Adam, plain arrows: a tap in a plain jump carried on into the aerial release about 0.2 s in with its arrow; a held draw in the hover loosed with it; no errors from this work. Combined with claude/dodge-cancel-ground-20261129 d23fcd63 (holds air-dodge fe7929e9) in a local merge, never pushed: air dodge, hover, bow and Phantom Blade tests 145/145"
       ],
       "note": "Claude local side session (local_f4a62544) dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. No next task reserved. casClaimPersisted turns true in this session's next board update, after the re-fetch confirms this write."
+    },
+    {
+      "agentSessionId": "claude-local-animation-studio-8085e085-20261129-controls-lockup",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-controls-lockup-20261129",
+      "taskId": "OWNER-20261129-CONTROLS-LOCKUP",
+      "stage": "Cause found and reproduced with real key presses (reported to the hub with file and line): Enter gives the keyboard to the world chat, and a click on the game never takes it back (onMouseDown prevents the default focus change); a key held at that moment stays down for the game. Fix in progress: the game view takes the keyboard back on a press, releases held keys when a text field takes the keyboard, and prevents Alt's browser default.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "e216a26abc08dfb20eb0d931e2d79b3507dbddfd",
+      "branch": "claude/controls-lockup-20261129 (on top of claude/dodge-cancel-ground-20261129 6f7c3aa1, so the three merge in order)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/dodge-cancel-ground-20261129...claude/controls-lockup-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/player/gameKeyboardFocus.mjs (new)",
+        "src/components/game3d/GameWorld3D.jsx (onMouseDown, the Alt lines of onKeyDown and onKeyUp, one focus listener)",
+        "tests/game3d-controls-lockup.test.mjs (new)",
+        "docs/game3d/CONTROLS_LOCKUP_20261129.md (new)",
+        "docs/project-record/handoffs/20261129-claude-controls-lockup.md (new)"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx (shared hot file): only onMouseDown's first lines, the Alt lines of onKeyDown and onKeyUp, and one focusin listener beside the blur listener; the bow lines stay the bow-attack claim",
+        "src/components/game3d/social/WorldChatPanel.jsx is read, not changed: Enter still opens the chat, and typed keys still stay in it"
+      ],
+      "dependencies": [
+        "Owner 2026-11-29, relayed by the hub: asked whether someone should track down the controls locking up until the map or another menu is clicked, the owner chose \"Yes, track it down\"",
+        "Hub 2026-11-29: find the real cause first (reproduce it, follow the leads: a state the map click clears, the Alt key handlers without preventDefault) and report the cause with file and line before fixing; the fix needs a test that fails without it"
+      ],
+      "lastCheckedUtc": "2026-11-29T18:45:27.009Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main e216a26a read 2026-11-29",
+        "Board 7ebc4821: the code claims are this session's (air dodge REVIEW, ground rule REVIEW) and the bow-attack session's (bow lines only); no other claim on the input handlers",
+        "Open PRs as checked earlier on 2026-11-29 (99; #73 and #320 touch GameWorld3D.jsx, both older than the blink and with no input-handler lines in common checked at the fix)",
+        "CAS claim 0ca8a1cc verified persisted before the branch was created",
+        "Reproduced 2026-11-29 on the dev server with trusted key presses and clicks: Enter focuses the chat (WorldChatPanel.jsx:133/130/143); 12 presses of W are typed into it and the hero does not move (:175, :213; GameWorld3D.jsx:2911); left and right clicks on the game shoot but focus stays on the chat field (GameWorld3D.jsx:3252, preventDefault at :3295 and :3340); clicking the compass moves focus and the keys work again; with W held, the hero keeps walking after its key-up went to the chat field (GameWorld3D.jsx:3186 never runs)",
+        "Not reproducible with the pane's tools: Alt handing the keyboard to the browser's own menu on Windows (GameWorld3D.jsx:2899 and :3184 have no preventDefault)"
+      ],
+      "note": "Claude local session (animation studio), third task entry of the same session (the hub asked for a claim per task). Investigation and fix on its own topic branch only; no merge, publish or main push. No next task reserved."
     }
   ],
   "requiredChecks": [
