@@ -55,47 +55,45 @@
       "agentSessionId": "chatgpt-imperial-side-20261129-0232Z",
       "agentLabel": "ChatGPT",
       "promptId": "imperial-border-S26-S40",
-      "taskId": "S28",
-      "stage": "S28 standalone production draft delivered; owner review pending, S29 reserved",
-      "state": "REVIEW",
+      "taskId": "S29",
+      "stage": "isolated narrative production candidate",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-s28-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/560",
+      "branch": "docs/fallen-sky-s29-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/498",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/OPTIONAL_S28_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S29_PRODUCTION_SCRIPT.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "R25 D22_S28, R79/R101/R125/R109 read-only; actor/report authority and terrain pending; original rescue optional"
+        "R35/R66/R79/R101/R125/R109 read-only; CAN13 policy pending, no source activation; Sable/clerk actor and actual O18 opportunity pending"
       ],
-      "lastCheckedUtc": "2026-11-29T03:17:25.004Z",
+      "lastCheckedUtc": "2026-11-29T03:19:20.783Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "S29",
+      "nextTaskId": "S30",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/OPTIONAL_S29_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S30_PRODUCTION_SCRIPT.md"
       ],
       "nextDependencies": [
-        "R35 and R66 read-only; S27 adapter policy CAN13 unresolved; draft conditional only"
+        "D23_S30 source read-only; independent actual caravan arrivals and actor/route consent pending"
       ],
       "blockers": [
-        "Owner review, actor/phase/survey, report and reward authority, runtime integration and R66 CAN13 policy outstanding"
+        "Policy, actor/phase/survey/reward and runtime approval pending; draft only"
       ],
       "evidence": [
-        "S27 draft handoff #543 comment 7249922486",
-        "Main unchanged; 23 new PR file lists checked against current/reserved paths; both targets absent main and branch searches empty",
-        "Legacy automation exclusion verified; D22 PR #545 disjoint; S29 policy and NPC interfaces read-only",
-        "Draft PR #560 exact single file; head 21a03f0369277e1fc3ffbf5f7531f9f515ada53f, blob 1c3aabb80be0a1473b354b780010055c1dc84a4c; exact remote readback, 2539 whitespace-separated words, 17/17 markers and 7/7 source links",
-        "1024 illustrative combinations, 6144 assertions, zero failures; not runtime/security tests; native/build/device NOT RUN"
+        "S28 draft handback #560 comment 7249973032; prior review contact preserved",
+        "Main unchanged; 4 latest PR file lists checked, older PRs previously checked; both target files absent at main, branch searches empty",
+        "Legacy automation exclusion verified; 23 other current and reserved scopes examined; D23 #561 path disjoint"
       ],
-      "note": "Draft only; S26 and S27 handed back for owner review in history. S29 reserved only until S28 drafting handoff. Shared index deferred; no runtime approval."
+      "note": "One active task S29, S30 reservation only. Shared sources and index, terrain, NPC dossiers and runtime untouched."
     },
     {
       "agentSessionId": "chatgpt-optional-s01-s15-20261129-0231Z",
@@ -8763,6 +8761,51 @@
       "note": "Not VERIFIED; no merge. Reclaim before corrections.",
       "reviewOwner": "project owner/hub; author correction contact",
       "handoff": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/559#issuecomment-7249970486"
+    },
+    {
+      "agentSessionId": "chatgpt-imperial-side-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "imperial-border-S26-S40",
+      "taskId": "S28",
+      "stage": "S28 standalone drafting complete; owner review remains pending",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-s28-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/560",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S28_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R25 D22_S28, R79/R101/R125/R109 read-only; actor/report authority and terrain pending; original rescue optional"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:19:20.783Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "R35 and R66 read-only; S27 adapter policy CAN13 unresolved; draft conditional only"
+      ],
+      "blockers": [
+        "Owner review, actor/phase/survey, report and reward authority, runtime integration and R66 CAN13 policy outstanding"
+      ],
+      "evidence": [
+        "S27 draft handoff #543 comment 7249922486",
+        "Main unchanged; 23 new PR file lists checked against current/reserved paths; both targets absent main and branch searches empty",
+        "Legacy automation exclusion verified; D22 PR #545 disjoint; S29 policy and NPC interfaces read-only",
+        "Draft PR #560 exact single file; head 21a03f0369277e1fc3ffbf5f7531f9f515ada53f, blob 1c3aabb80be0a1473b354b780010055c1dc84a4c; exact remote readback, 2539 whitespace-separated words, 17/17 markers and 7/7 source links",
+        "1024 illustrative combinations, 6144 assertions, zero failures; not runtime/security tests; native/build/device NOT RUN"
+      ],
+      "note": "Draft handback PR #560 comment 7249973032. No owner approval or runtime acceptance inferred. Reacquire before revisions.",
+      "reviewOwner": "Project owner (acceptance); original session review contact only"
     }
   ],
   "requiredChecks": [
