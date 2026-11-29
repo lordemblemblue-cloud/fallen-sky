@@ -191,7 +191,7 @@
       "promptId": "middle-main-campaign-M07-M13",
       "taskId": "M07",
       "stage": "isolated documentation-only production script proposal",
-      "state": "CLAIMED",
+      "state": "IN_PROGRESS",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-m07-production-script",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/494",
@@ -202,14 +202,14 @@
       "dependencies": [
         "Primary M07/R52/R96/R106/R115/Phase54 read-only; R111 chronology unresolved; terrain and runtime excluded"
       ],
-      "lastCheckedUtc": "2026-11-29T03:04:25.566Z",
+      "lastCheckedUtc": "2026-11-29T03:04:44.954Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "M08",
