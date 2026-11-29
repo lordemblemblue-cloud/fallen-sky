@@ -59,6 +59,9 @@ test('the lock-up, replayed: Enter gives the chat the keyboard, and a press on t
   p.doc.active = p.chat;
   assert.equal(focus.onFocusIn(p.chat), true, 'a text field took the keyboard');
   assert.equal(released, 1, 'every held key is let go: its key-up will go to the field, not to the game');
+  // typing on: focus stays in the field, nothing more to let go
+  assert.equal(focus.onFocusIn(p.canvas), false);
+  assert.equal(released, 1);
   // the player clicks the game to shoot: the game takes the keyboard back
   assert.equal(focus.onGamePress(), true);
   assert.equal(p.chat.blurred, 1, 'the chat field is left');
@@ -108,8 +111,8 @@ test('Alt keeps the keyboard in the game: its browser default is prevented, exce
 test('GameWorld3D: a press on the game view takes the keyboard back, a text field\'s focus lets go of the held keys, Alt is kept', () => {
   const world = read('src/components/game3d/GameWorld3D.jsx');
   assert.match(world, /import \{ TEXT_FIELD_SELECTOR, createGameKeyboardFocus \} from '\.\/player\/gameKeyboardFocus\.mjs';/);
-  // one focus keeper, letting go of the keys the way a lost window does
-  assert.match(world, /const keyboardFocus = createGameKeyboardFocus\(\{ getActiveElement: \(\) => document\.activeElement, releaseHeldKeys: \(\) => onInputBlur\(\) \}\);/);
+  // one focus keeper
+  assert.match(world, /const keyboardFocus = createGameKeyboardFocus\(\{ getActiveElement: \(\) => document\.activeElement, releaseHeldKeys: \(\) => releaseHeldKeys\(\) \}\);/);
   // the press: after the guards that mean the game is not taking input, before anything else
   const press = world.slice(world.indexOf('const onMouseDown = (e) => {'), world.indexOf('const onMouseDown = (e) => {') + 900);
   assert.match(press, /window\.__axeDialogueOpen\) return;\s*(?:\/\/[^\n]*\n\s*)*keyboardFocus\.onGamePress\(\);/);
@@ -121,11 +124,35 @@ test('GameWorld3D: a press on the game view takes the keyboard back, a text fiel
   const down = world.slice(world.indexOf('const onKeyDown = (e) => {'), world.indexOf('const onKeyDown = (e) => {') + 700);
   assert.match(down, /if \(e\.key === 'Alt'\) \{\s*keyboardFocus\.onKey\(e\);/);
   assert.match(world, /if \(e\.key === 'Alt'\) \{ keyboardFocus\.onKey\(e\); altCursorHeld\.current = false; return; \}/);
-  // what the held keys' release does is the lost window's: the keys, the taps, the held charges
-  const blur = world.slice(world.indexOf('const onInputBlur = () => {'), world.indexOf('const onKeyUp = (e) => {'));
-  assert.match(blur, /dodgeTaps\.reset\(\);/);
+});
+
+test('GameWorld3D: a text field taking the keyboard lets go of the held keys, and of nothing that the mouse holds', () => {
+  const world = read('src/components/game3d/GameWorld3D.jsx');
+  const start = world.indexOf('const releaseHeldKeys = () => {');
+  assert.ok(start > 0, 'the release exists');
+  const release = world.slice(start, world.indexOf('const onFieldFocus = (e) => {', start));
+  // everything a key-up clears: the key itself, a half-made double tap, a held Space, the crouch key, a skill being
+  // charged, an area skill being channelled; and Alt, whose key-up frees nothing once it goes to the field
+  const keyUp = world.slice(world.indexOf('const onKeyUp = (e) => {'), world.indexOf('const rightDragMoved = { current: false };'));
+  for (const cleared of [/keys\.current\[k\] = false;/, /dodgeTaps\.keyUp\(k\);/, /setAirWalkHeld\?\.\(false\)/, /crouchTogglePressed\.current = false;/, /heldAOEKeys\.delete\(k\);/, /chargedKeys\.delete\(k\);/, /altCursorHeld\.current = false;/]) {
+    assert.match(keyUp, cleared, `the key-up handler still clears ${cleared}`);
+  }
+  for (const let_go of [/altCursorHeld\.current = false;/, /dodgeTaps\.reset\(\);/, /playerAnim\?\.setAirWalkHeld\?\.\(false\);/, /crouchTogglePressed\.current = false;/, /keys\.current = \{\};/, /chargedKeys\.clear\(\);/, /hideSkillCharge\(\);/, /heldAOEKeys\.clear\(\);/]) {
+    assert.match(release, let_go, `the release lets go of ${let_go}`);
+  }
+  // a held skill is dropped, never cast: a channel is stopped, and one still queued is unqueued
+  assert.match(release, /abilityKeyPressed\.current = -1;\s*castInputMeta\.current = null;/);
+  assert.match(release, /new CustomEvent\('axeAoeChannelStop', \{ detail: \{ token: held\.token \} \}\)/);
+  assert.doesNotMatch(release, /abilityKeyPressed\.current = held\.slotIndex/);
+  // keys only: the captured look, the mouse's holds and a fight's short states are the lost window's to drop
+  for (const kept of [/exitPointerLock/, /rightButtonHeld/, /drag\.current/, /rightDragMoved/, /cancelBowCharge/, /killFlowCounter/, /pendingAbilityApproach/, /clearWorldMapMovement/, /onInputBlur/]) {
+    assert.doesNotMatch(release, kept, `the release leaves ${kept} alone`);
+  }
+  // the lost window still drops all of it
+  const blur = world.slice(world.indexOf('const onInputBlur = () => {'), start);
+  assert.match(blur, /rightButtonHeld = false;/);
   assert.match(blur, /clearWorldMapMovement\(\);/);
-  assert.match(world, /const clearWorldMapMovement = \(\) => \{[\s\S]{0,300}keys\.current = \{\};/);
+  assert.match(world, /const clearWorldMapMovement = \(\) => \{[\s\S]{0,900}document\.exitPointerLock\?\.\(\);\s*\};/);
 });
 
 test('the chat still takes the keyboard on Enter and keeps typed keys to itself; it is in typing mode only while its field has the keyboard', () => {

@@ -2897,7 +2897,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Who has the keyboard (player/gameKeyboardFocus.mjs, owner 2026-11-29: the controls lock-up). Enter gives it to
     // the world chat; a press on the game view takes it back, a text field taking it lets go of the held keys (their
     // key-ups go to the field), and a lone Alt does not hand it to the browser's own menu.
-    const keyboardFocus = createGameKeyboardFocus({ getActiveElement: () => document.activeElement, releaseHeldKeys: () => onInputBlur() });
+    const keyboardFocus = createGameKeyboardFocus({ getActiveElement: () => document.activeElement, releaseHeldKeys: () => releaseHeldKeys() });
     const onKeyDown = (e) => {
       // Alt temporarily frees the cursor from the 3D pointer lock so the
       // player can choose an actor without accidentally swinging a weapon.
@@ -3186,7 +3186,29 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       drag.current.active = false;
       rightDragMoved.current = false;
     };
-    // A text field took the keyboard (the chat on Enter): the keys held for the game are let go, like a lost window.
+    // A text field took the keyboard (the chat on Enter). Every key held for the game is let go, because its key-up
+    // will go to the field: what each key-up below would have done, with a held skill dropped rather than cast, as
+    // when a menu opens. Keys only: the mouse keeps its holds, its drag and its captured look, so mouse-look goes on
+    // while typing and after it. (A lost window, onInputBlur above, drops those too.)
+    const releaseHeldKeys = () => {
+      altCursorHeld.current = false;
+      dodgeTaps.reset();
+      playerAnim?.setAirWalkHeld?.(false);
+      lastAirKickTapMs = 0;
+      crouchTogglePressed.current = false;
+      keys.current = {};
+      chargedKeys.clear();
+      hideSkillCharge();
+      for (const held of heldAOEKeys.values()) {
+        // a channel queued but not yet cast must never start after its key is let go
+        if (abilityKeyPressed.current === held.slotIndex && castInputMeta.current?.channelToken === held.token) {
+          abilityKeyPressed.current = -1;
+          castInputMeta.current = null;
+        }
+        window.dispatchEvent(new CustomEvent('axeAoeChannelStop', { detail: { token: held.token } }));
+      }
+      heldAOEKeys.clear();
+    };
     const onFieldFocus = (e) => { keyboardFocus.onFocusIn(e.target); };
     const onKeyUp = (e) => {
       if (e.key === 'Alt') { keyboardFocus.onKey(e); altCursorHeld.current = false; return; }

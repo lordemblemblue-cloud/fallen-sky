@@ -11,7 +11,8 @@
 //
 // The rules:
 //   - a press on the game view takes the keyboard back from a text field (the field keeps what was typed);
-//   - when a text field takes the keyboard, the game lets go of every held key, as when its window loses focus;
+//   - when a text field takes the keyboard, the game lets go of every held key. The keys only: the mouse keeps its
+//     holds and its captured look, so mouse-look goes on while typing and after it;
 //   - a lone Alt keeps its browser default prevented. On Windows, Chrome and Edge hand the keyboard to their own menu
 //     on a lone Alt, until the page is clicked; the game uses Alt to free the cursor. (That one could not be reproduced
 //     through the test pane, where the browser's own interface is out of reach; it is prevented on that knowledge.)
@@ -30,7 +31,7 @@ export function isTextField(element) {
 /**
  * The game's hold on the keyboard.
  *   getActiveElement()   the element that has the keyboard now (document.activeElement)
- *   releaseHeldKeys()    lets go of every key, tap and held charge, as a lost window does
+ *   releaseHeldKeys()    lets go of every held key: what each key-up would have done, a held skill dropped
  * Returns:
  *   onGamePress()        a mouse press on the game view: leaves a text field that has the keyboard. True when it did
  *   onFocusIn(target)    the keyboard moved to `target`: a text field lets go of the game's held keys. True when it did
