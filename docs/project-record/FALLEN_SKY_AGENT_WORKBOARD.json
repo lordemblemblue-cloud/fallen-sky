@@ -2813,6 +2813,42 @@
         "CAN04 boundary preparation; no source edits; 0/11 approved"
       ],
       "note": "Blocked history only; no claim, no reservation, no changes to agent status. CAN02 remains next intended."
+    },
+    {
+      "agentSessionId": "chatgpt-fs-animation-presentation-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ART13-ART21-animation-presentation",
+      "taskId": "ART13",
+      "state": "BLOCKED",
+      "stage": "Pass 4 read-only directional bow asset QA and SYS23 scope coordination",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/513#issuecomment-7249779755",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:00:32.907Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "ART14",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Studio handoff unverified, board unreconciled; SYS23 proposed separate world-yaw scope not approved",
+        "Live ledge, bow physical corrections, full gameplay tests and speed-appropriate gait production pending"
+      ],
+      "evidence": [
+        "Issue #513 comment 7249779755: 16/16 main directional bow GLBs; SYS23 response #514 comment 7249780006",
+        "All 16 GLBs have correct axes, finite ordered keys, closed rotations, source and phase metadata; cumulative 44 binary checks and 20 archer joins",
+        "Existing source confirms directional gait selection restricted to lock/draw, cadence cap causes high speed glide"
+      ],
+      "note": "History only. No claim/reservation, no source edits, no spend or release."
     }
   ],
   "requiredChecks": [
