@@ -10,46 +10,45 @@
       "agentSessionId": "chatgpt-final-npcs-20261129-0233Z",
       "agentLabel": "ChatGPT",
       "promptId": "final-npcs-021-030",
-      "taskId": "FS_NPC_022",
-      "stage": "isolated Garrick dossier written and readback verified; review pending",
-      "state": "REVIEW",
+      "taskId": "FS_NPC_023",
+      "stage": "isolated character dossier drafting only",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-npc-022-garrick-dossier",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/542",
+      "branch": "docs/fallen-sky-npc-023-aster-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/504",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/npc/FS_NPC_022_GARRICK_IRONHEART.md"
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_023_ASTER_WINDCREST.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "D17_S21, S32, R125/R126, Phase42 read-only; original smith, preserved Akitsu fletcher and Garrick separate; production actor/gear approval pending"
+        "D18_S22, R38 S43, S50, R79/R81/R127, Phase42 read-only; existing explorer, ridge explorer and builder roles separate; no traversal/reward authority"
       ],
-      "lastCheckedUtc": "2026-11-29T03:11:14.933Z",
+      "lastCheckedUtc": "2026-11-29T03:23:46.102Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "FS_NPC_023",
+      "nextTaskId": "FS_NPC_024",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/npc/FS_NPC_023_ASTER_WINDCREST.md"
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_024_CASSIAN_VALEWARD.md"
       ],
       "nextDependencies": [
-        "S22/S43/S50 read-only; separate explorer and guide roles until identity approval; only after Garrick draft handoff"
+        "S34 and M15 read-only; captain/commander binding and lifetime unresolved; only after Aster draft handoff"
       ],
       "blockers": [
-        "Production actor mapping, lifetime, model, terrain, runtime and reward authority unresolved; no implementation approved"
+        "Production actor mapping, lifetime, terrain/route, model, voice, movement and reward authority unresolved; no implementation approved"
       ],
       "evidence": [
-        "PR #519 documented handoff to owner, no approval inferred",
-        "17 returned open PR file lists clear for both target paths; both absent main; targeted branch searches empty",
-        "Legacy automation exclusion for NPC 021–030 re-read verified; other board active/reserved paths checked fresh",
-        "Draft PR #542, head b8433afe27760ec64c1d537e848113cd929f1bcb, blob b658f0021011a9ee5fe0a007af597ab0860c86a8, 19,406 characters, 12/12 readback and structure assertions; exactly one file, mergeable true on recheck; no runtime tests"
+        "PR #542 documented handoff to owner, no approval inferred",
+        "71 returned open PR file lists checked for both exact paths; no overlap; both absent main; four targeted branch searches empty",
+        "Legacy automation exclusion for NPC 021–030 re-read verified; other board active/reserved paths checked fresh; S43 specialist reserved path disjoint"
       ],
-      "note": "Scoped dossier draft complete for review. Next Aster reserved only. Production approvals remain outstanding; no shared index, game code, terrain, assets, merge or deployment. Global board unchanged. Stop if conflicting handoff appears."
+      "note": "Narrow dossier-only scope. Shared source, index, registry, runtime, terrain, assets remain outside claim. Global board remains unreconciled. Stop if actual conflict appears."
     },
     {
       "agentSessionId": "chatgpt-imperial-side-20261129-0232Z",
@@ -9907,6 +9906,49 @@
         "D01 draft #528 checked read-only, no shared discovery writes; fresh ledger path/reservation overlap check"
       ],
       "note": "Scoped documentation-only promotion; no primary, index, D01 or D29, runtime, assets, merge or deployment. S44 reserved only."
+    },
+    {
+      "agentSessionId": "chatgpt-final-npcs-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-npcs-021-030",
+      "taskId": "FS_NPC_022",
+      "stage": "completed isolated documentation draft, owner review custody via PR #542; production pending",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-npc-022-garrick-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/542",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_022_GARRICK_IRONHEART.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "D17_S21, S32, R125/R126, Phase42 read-only; original smith, preserved Akitsu fletcher and Garrick separate; production actor/gear approval pending"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:23:46.102Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Production actor mapping, lifetime, model, terrain, runtime and reward authority unresolved; no implementation approved"
+      ],
+      "evidence": [
+        "PR #519 documented handoff to owner, no approval inferred",
+        "17 returned open PR file lists clear for both target paths; both absent main; targeted branch searches empty",
+        "Legacy automation exclusion for NPC 021–030 re-read verified; other board active/reserved paths checked fresh",
+        "Draft PR #542, head b8433afe27760ec64c1d537e848113cd929f1bcb, blob b658f0021011a9ee5fe0a007af597ab0860c86a8, 19,406 characters, 12/12 readback and structure assertions; exactly one file, mergeable true on recheck; no runtime tests",
+        "Fresh PR #542 mergeable=true, draft/open, one exact path; handoff comment #7250017515"
+      ],
+      "note": "Draft writing complete; owner-directed continuation interpreted as review handoff, not canon or production acceptance. Frozen prior dossier; no further edits without explicit reassignment.",
+      "reviewOwner": "repository owner via PR #542; no acceptance or merge authorization"
     }
   ],
   "requiredChecks": [
