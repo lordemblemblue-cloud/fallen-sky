@@ -499,47 +499,45 @@
       "agentSessionId": "chatgpt-discoveries-d21-d40-20261129-0232Z",
       "agentLabel": "ChatGPT",
       "promptId": "imperial-ancient-spiritual-D21-D40",
-      "taskId": "D24",
-      "stage": "D24 standalone narrative production draft committed and open for review; no integration",
-      "state": "REVIEW",
+      "taskId": "D25",
+      "stage": "Standalone narrative-only production draft",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-d24-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/574",
+      "branch": "docs/fallen-sky-d25-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/500",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/DISCOVERY_D24_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D25_PRODUCTION_SCRIPT.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "D24_S33 primary, R66/R79/R125/FOCUS4 read-only; Emergency Recovery registry/cooldown, terrain survey, original phase and actor gates pending for live"
+        "INITIAL_DISCOVERY_BRIEFS D25, R66/R79/R125/FOCUS01 read-only; bridge lease, shield entitlement, survey, actor/phase approval pending"
       ],
-      "lastCheckedUtc": "2026-11-29T03:22:16.555Z",
+      "lastCheckedUtc": "2026-11-29T03:25:50.449Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "D25",
+      "nextTaskId": "D26",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/DISCOVERY_D25_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D26_PRODUCTION_SCRIPT.md"
       ],
       "nextDependencies": [
-        "D25 primary/R66/R125/FOCUS01 read-only; D24 review handoff before promotion; safe bridge lease and shield entitlement pending"
+        "D26_S37/R125/FOCUS4 read-only; D25 handoff before promotion; signature and keepsake authority pending"
       ],
       "blockers": [
-        "Production chronology, terrain, actor and ability/reward integration approvals unresolved; standalone draft only"
+        "Production terrain, bridge safety, chronology, actors, shield authority unresolved; documentation only"
       ],
       "evidence": [
-        "D23 review handoff #561; 64 open PR file lists checked, no exact/prefix overlap; paths absent main, D24/D25 branch searches empty",
-        "D21–D40 automation exclusion verified and last run completed; S33/S34 side adventure owner separate OPTIONAL files",
-        "Fresh board checked current/reserved paths; prior 112 isolated checks passed, no live verification",
-        "PR #574 draft, head b40eb038fec653cf7cd8700800445e8f113d5d9d, blob 67cb36532980e74e8d7a138dcfc466fe6711b490; 85 lines; read-back 9/9 content checks",
-        "4/20 standalone drafts submitted (20%); 0/20 newly accepted/live verified; D24-specific site/ability/device tests NOT RUN"
+        "D24 #574 open/draft head b40eb038fec653cf7cd8700800445e8f113d5d9d; 74+ open PR file lists checked including newly opened PRs, no overlap; both paths absent main, D25/D26 branches absent",
+        "D21–D40 automation exclusion verified; S34/S37 separate optional files; latest board checked all current and reserved paths",
+        "112 prior isolated checks; no live verification"
       ],
-      "note": "D24 draft review pending owner; D25 next reserved. D21–D23 review handoffs preserved in history; no primary/index/runtime/asset edits or merge/deploy."
+      "note": "One new D25 draft file only; D26 reservation only. Global board remains unreconciled. No source/asset/runtime authority."
     },
     {
       "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
@@ -10825,6 +10823,48 @@
       "note": "Owner directed continuation; no approval or merge. Fresh claim required for correction.",
       "reviewOwner": "Project owner/hub; original author correction contact",
       "handoff": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/568#issuecomment-7250034985"
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d21-d40-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "imperial-ancient-spiritual-D21-D40",
+      "taskId": "D24",
+      "stage": "D24 draft handed off to owner review; editing claim released to promote D25",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-d24-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/574",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D24_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "D24_S33 primary, R66/R79/R125/FOCUS4 read-only; Emergency Recovery registry/cooldown, terrain survey, original phase and actor gates pending for live"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:25:50.449Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Production chronology, terrain, actor and ability/reward integration approvals unresolved; standalone draft only"
+      ],
+      "evidence": [
+        "D23 review handoff #561; 64 open PR file lists checked, no exact/prefix overlap; paths absent main, D24/D25 branch searches empty",
+        "D21–D40 automation exclusion verified and last run completed; S33/S34 side adventure owner separate OPTIONAL files",
+        "Fresh board checked current/reserved paths; prior 112 isolated checks passed, no live verification",
+        "PR #574 draft, head b40eb038fec653cf7cd8700800445e8f113d5d9d, blob 67cb36532980e74e8d7a138dcfc466fe6711b490; 85 lines; read-back 9/9 content checks",
+        "4/20 standalone drafts submitted (20%); 0/20 newly accepted/live verified; D24-specific site/ability/device tests NOT RUN"
+      ],
+      "note": "PR #574 remains open/draft, unmerged; approval pending; no further D24 edits under this claim."
     }
   ],
   "requiredChecks": [
