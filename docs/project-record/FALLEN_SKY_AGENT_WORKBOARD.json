@@ -2621,6 +2621,41 @@
         "Related issues #502/#511 report broad automation avoidance intent but no precise handoff."
       ],
       "note": "History only. S41 remains blocked, S42 intended only; no active claim, reservation, source edits, runtime tests or task promotion. Owner/legacy narrative agent asked to reconcile exact scope via #518."
+    },
+    {
+      "agentSessionId": "chatgpt-finale-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "finale-M19-M20",
+      "taskId": "M19",
+      "stage": "pass 2 read-only fixture diagnostic; no exclusive claim",
+      "state": "BLOCKED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/497#issuecomment-7249766337",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:59:11.358Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "M20",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation enabled and broad scope confirmed via alternate status lookup; no explicit disjoint ownership handoff",
+        "R111 chronology, approved actor/access and branch save authority, surveyed anchors and runtime tests outstanding"
+      ],
+      "evidence": [
+        "43/43 independent graph fixture checks, not production tests",
+        "Issue #497 pass 2 acceptance handoff; MAP18 #507 CAN01 #508 SYS13 #516 reviewed"
+      ],
+      "note": "History only; no claim or reservation; no chapter or game code changed."
     }
   ],
   "requiredChecks": [
