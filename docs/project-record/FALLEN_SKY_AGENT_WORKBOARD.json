@@ -959,6 +959,47 @@
         "Prior documented glide 12/12, swim 11/11, death 3/3 and nearby 5/5; no newly executed tests or visual checks"
       ],
       "note": "History only; no active claim, no reservation, no source edits. Next intended SYS14 only after completion or explicit transfer and fresh clearance."
+    },
+    {
+      "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-environments-MAP18-MAP20",
+      "taskId": "MAP18",
+      "state": "BLOCKED",
+      "stage": "pass 2 survey and acceptance worksheet; no exclusive ownership",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507#issuecomment-7249549552",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Claude terrain ownership and surveyed anchor handoff",
+        "M19/M20 finale #497",
+        "R111 chronology, A exploration scope, actor and save gates"
+      ],
+      "lastCheckedUtc": "2026-11-29T02:38:12.923Z",
+      "checkMarkers": {
+        "latestMainRead": false,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP19",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Ledger remains unreconciled; no reply on #507 before pass 2, exact external scopes unknown",
+        "Survey, actor and runtime approvals pending; code search returned no results"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507#issuecomment-7249549552",
+        "R65 A1/A2, R121 groups 10/11/14 and planned acceptance cases; R84 read",
+        "Five-anchor survey worksheet and seven-step test sequence recorded; no tests executed"
+      ],
+      "note": "History only; not a claim or reservation. No source or geometry edited; MAP19 next intent only and MAP20 proposal only."
     }
   ],
   "requiredChecks": [
