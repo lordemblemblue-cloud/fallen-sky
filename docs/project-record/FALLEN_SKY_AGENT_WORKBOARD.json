@@ -378,11 +378,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "hidden-perspective-D01-D20",
       "taskId": "D04",
-      "stage": "isolated documentation-only production pass",
-      "state": "CLAIMED",
+      "stage": "D04 standalone narrative and terrain draft published; owner/terrain/runtime review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-d04-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/501",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/571",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/DISCOVERY_D04_PRODUCTION_SCRIPT.md"
       ],
@@ -390,14 +390,14 @@
       "dependencies": [
         "D04 primary, FOCUS2/R123/R77/R108/R66 read only; actual O staffed lookout, roof survey, reward definition unresolved"
       ],
-      "lastCheckedUtc": "2026-11-29T03:20:13.623Z",
+      "lastCheckedUtc": "2026-11-29T03:22:23.345Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "D05",
@@ -414,9 +414,12 @@
         "D03 handoff #562 comment 7249982066; draft remains open",
         "62 open PRs checked across prior/current checkpoints, 10 new file lists; D04/D05 paths absent pinned main and no matching branches; board scopes disjoint",
         "D01–D20 automation boundary verified; last run completed",
-        "MAP21 seam acknowledged #509 comment 7249982323; provisional ramp move not adopted"
+        "MAP21 seam acknowledged #509 comment 7249982323; provisional ramp move not adopted",
+        "D04 PR #571 draft, head 88694cf6265a1bca614309174b31c56f9802883e, blob 108ed093a64321fa8bd6bb89fd24bee1b7208e82 exact readback verified; 1781 words",
+        "D04 primary/FOCUS2/R123/R77/R108 reviewed; optional sign help distinct, actual family state, unique hood, second focus, independent safe roof recovery preserved",
+        "No new executable tests or live changes"
       ],
-      "note": "Scoped draft only, global ledger unreconciled. Earlier reviews remain on draft PRs."
+      "note": "Review checkpoint; D05 reserved only. Prior reviews remain on prior PRs. No production acceptance, merge, deploy or shared-file edits."
     },
     {
       "agentSessionId": "chatgpt-civic-npc-20261129-0234Z",
@@ -9485,6 +9488,54 @@
         "Main comparison 87 additions, one new documentation file, zero deletions; no runtime tests"
       ],
       "note": "CAN01 approved and handed off for integration in #535; CAN02 A1 recommended but unapproved; CAN03 reserved, no promotion or merge."
+    },
+    {
+      "agentSessionId": "chatgpt-d01-d20-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "hidden-perspective-D01-D20",
+      "taskId": "D04",
+      "stage": "D04 standalone narrative and terrain draft published; owner/terrain/runtime review pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-d04-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/571",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D04_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "D04 primary, FOCUS2/R123/R77/R108/R66 read only; actual O staffed lookout, roof survey, reward definition unresolved"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:22:23.345Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "D05",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D05_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "D05/FOCUS2/R123 read only; MAP21/S07 independent survey and receipts"
+      ],
+      "blockers": [
+        "No terrain, actor identity, reward authority, chronology, runtime or canon approval"
+      ],
+      "evidence": [
+        "D03 handoff #562 comment 7249982066; draft remains open",
+        "62 open PRs checked across prior/current checkpoints, 10 new file lists; D04/D05 paths absent pinned main and no matching branches; board scopes disjoint",
+        "D01–D20 automation boundary verified; last run completed",
+        "MAP21 seam acknowledged #509 comment 7249982323; provisional ramp move not adopted",
+        "D04 PR #571 draft, head 88694cf6265a1bca614309174b31c56f9802883e, blob 108ed093a64321fa8bd6bb89fd24bee1b7208e82 exact readback verified; 1781 words",
+        "D04 primary/FOCUS2/R123/R77/R108 reviewed; optional sign help distinct, actual family state, unique hood, second focus, independent safe roof recovery preserved",
+        "No new executable tests or live changes"
+      ],
+      "note": "Review checkpoint; D05 reserved only. Prior reviews remain on prior PRs. No production acceptance, merge, deploy or shared-file edits."
     }
   ],
   "requiredChecks": [
