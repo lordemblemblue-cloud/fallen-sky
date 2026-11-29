@@ -195,11 +195,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "middle-main-campaign-M07-M13",
       "taskId": "M07",
-      "stage": "isolated documentation-only production script proposal",
-      "state": "IN_PROGRESS",
+      "stage": "M07 standalone production draft committed; owner review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-m07-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/494",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/523",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/MAIN_M07_PRODUCTION_SCRIPT.md"
       ],
@@ -207,7 +207,7 @@
       "dependencies": [
         "Primary M07/R52/R96/R106/R115/Phase54 read-only; R111 chronology unresolved; terrain and runtime excluded"
       ],
-      "lastCheckedUtc": "2026-11-29T03:04:44.954Z",
+      "lastCheckedUtc": "2026-11-29T03:06:50.343Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -225,13 +225,16 @@
         "M07 draft completion and verified handoff; M08 source read-only; R111 shipping blocked"
       ],
       "blockers": [
-        "Owner approval, chronology, terrain, runtime actor binding, shared index and deployment remain blocked for integration, not isolated draft"
+        "Owner review of dialogue and crest seam; R111 chronology; survey and actor bindings; integration/test authority; shared index coordination",
+        "Keep review ownership; M08 reserved, not active until M07 completion or explicit handoff"
       ],
       "evidence": [
         "Verified automation prompt exclusion for M07–M13 standalone paths; schedule unchanged and enabled",
         "14 open PR file lists checked; no story/project-record paths; M07/M08 branch search found only old intake branches; both new files absent on main",
         "Scope notices #494 #493 #506 #508 #511 #504 #505; current claims checked for path/ID overlap",
-        "Prior 69 offline checks across two sessions; no runtime tests"
+        "Prior 69 offline checks across two sessions; no runtime tests",
+        "Draft PR #523, head dade119f53f77dd9a11cacaf41618336db1b3ef9; one new 118-line file; remote readback identical, 15/15 document structural checks",
+        "Prior 69/69 offline checks; 0/7 accepted chapters, 1/7 standalone drafts submitted (14.3% draft coverage only); runtime/lint/build/device NOT RUN"
       ],
       "note": "Scoped claim only; global board still unreconciled. Existing source, shared index, terrain, runtime and assets not transferred. No canon approval. Stop if new overlap appears."
     },
@@ -5115,6 +5118,54 @@
         "Base44 provider atomic guarantees not demonstrated; no deployed tests or production writes; 0/12 newly accepted"
       ],
       "note": "History only; no current claim or reservation, no promotion. Preserve concurrent claims. No source edit, activation, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-middle-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-main-campaign-M07-M13",
+      "taskId": "M07",
+      "stage": "M07 standalone production draft committed; owner review pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m07-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/523",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/MAIN_M07_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Primary M07/R52/R96/R106/R115/Phase54 read-only; R111 chronology unresolved; terrain and runtime excluded"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:06:50.343Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "M08",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/MAIN_M08_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "M07 draft completion and verified handoff; M08 source read-only; R111 shipping blocked"
+      ],
+      "blockers": [
+        "Owner review of dialogue and crest seam; R111 chronology; survey and actor bindings; integration/test authority; shared index coordination",
+        "Keep review ownership; M08 reserved, not active until M07 completion or explicit handoff"
+      ],
+      "evidence": [
+        "Verified automation prompt exclusion for M07–M13 standalone paths; schedule unchanged and enabled",
+        "14 open PR file lists checked; no story/project-record paths; M07/M08 branch search found only old intake branches; both new files absent on main",
+        "Scope notices #494 #493 #506 #508 #511 #504 #505; current claims checked for path/ID overlap",
+        "Prior 69 offline checks across two sessions; no runtime tests",
+        "Draft PR #523, head dade119f53f77dd9a11cacaf41618336db1b3ef9; one new 118-line file; remote readback identical, 15/15 document structural checks",
+        "Prior 69/69 offline checks; 0/7 accepted chapters, 1/7 standalone drafts submitted (14.3% draft coverage only); runtime/lint/build/device NOT RUN"
+      ],
+      "note": "Completed isolated draft writing; review pending; no production approval or merge, M08 reservation retained; not a claim of chapter completion."
     }
   ],
   "requiredChecks": [
