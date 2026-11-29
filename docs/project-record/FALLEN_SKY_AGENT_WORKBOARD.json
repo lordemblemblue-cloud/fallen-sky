@@ -982,11 +982,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "quest-runtime-SYS01-SYS12",
       "taskId": "SYS02",
-      "stage": "Isolated dispatcher acceptance review only",
-      "state": "CLAIMED",
+      "stage": "SYS02 isolated dispatcher acceptance dossier draft PR; production implementation gated",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-sys02-dispatch-acceptance",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/512",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/556",
       "exclusivePaths": [
         "docs/project-record/quest-runtime/SYS02_STORY_DISPATCH_ACCEPTANCE.md"
       ],
@@ -994,14 +994,14 @@
       "dependencies": [
         "Phase45/53/73 gate and adapter read-only; no mount; R136 and shared runtime ownership pending"
       ],
-      "lastCheckedUtc": "2026-11-29T03:13:19.853Z",
+      "lastCheckedUtc": "2026-11-29T03:15:24.600Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "SYS03",
@@ -1017,7 +1017,8 @@
       "evidence": [
         "SYS01 draft #541 handed off for owner review, comment 7249910401; no production acceptance",
         "Current and next isolated paths absent main, sys02/sys03 branch searches empty; all known open PR scopes checked or previously inspected, no new overlap",
-        "Prior gate 14/14 isolated native checks, Phase53 host and opening graph evidence in #512"
+        "Prior gate 14/14 isolated native checks, Phase53 host and opening graph evidence in #512",
+        "Draft #556 exact single new document, commit c0bd4c19ac65a12035e2889a2c132d6679348848, blob b0372e6f40f7e82579789008ff807916db9655c6; 51/51 actual Phase73 scenario bodies isolated V8; all 125 IDs classified 14 supported, 111 unsupported; native/live NOT RUN"
       ],
       "note": "Only novel docs paths; no shared code, schemas or registry/index edits; global board remains unreconciled."
     },
@@ -7975,6 +7976,51 @@
         "Issue #499 comment 7249927304; no production tests or accepted gates"
       ],
       "note": "D42 review pending; D43 reservation only until formal handback. D41 owner review #527. Global board not reconciled; no shared source, runtime, asset, terrain edits, merge or deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-quest-runtime-SYS01-SYS12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "quest-runtime-SYS01-SYS12",
+      "taskId": "SYS02",
+      "stage": "SYS02 isolated dispatcher acceptance dossier draft PR; production implementation gated",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-sys02-dispatch-acceptance",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/556",
+      "exclusivePaths": [
+        "docs/project-record/quest-runtime/SYS02_STORY_DISPATCH_ACCEPTANCE.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Phase45/53/73 gate and adapter read-only; no mount; R136 and shared runtime ownership pending"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:15:24.600Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS03",
+      "nextTaskPaths": [
+        "docs/project-record/quest-runtime/SYS03_OPENING_QUEST_ACCEPTANCE.md"
+      ],
+      "nextDependencies": [
+        "Phase46–53 and M01–M06 source read-only; standalone acceptance review only"
+      ],
+      "blockers": [
+        "Production authorization, explicit shared runtime handoff, actual evidence and save authority unresolved"
+      ],
+      "evidence": [
+        "SYS01 draft #541 handed off for owner review, comment 7249910401; no production acceptance",
+        "Current and next isolated paths absent main, sys02/sys03 branch searches empty; all known open PR scopes checked or previously inspected, no new overlap",
+        "Prior gate 14/14 isolated native checks, Phase53 host and opening graph evidence in #512",
+        "Draft #556 exact single new document, commit c0bd4c19ac65a12035e2889a2c132d6679348848, blob b0372e6f40f7e82579789008ff807916db9655c6; 51/51 actual Phase73 scenario bodies isolated V8; all 125 IDs classified 14 supported, 111 unsupported; native/live NOT RUN"
+      ],
+      "note": "Review ownership retained; SYS03 reserved but not started; no runtime or production acceptance."
     }
   ],
   "requiredChecks": [
