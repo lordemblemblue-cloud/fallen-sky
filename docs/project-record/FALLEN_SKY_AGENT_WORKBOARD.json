@@ -833,46 +833,45 @@
       "agentSessionId": "chatgpt-remote-maps-20261129-0234Z",
       "agentLabel": "ChatGPT",
       "promptId": "remote-environments-MAP35-MAP45",
-      "taskId": "MAP35",
-      "stage": "MAP35 standalone review draft committed and readback verified; owner/terrain review pending",
-      "state": "REVIEW",
+      "taskId": "MAP36",
+      "stage": "standalone twin sanctuaries construction review only",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-map35-frontier-review",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/537",
+      "branch": "docs/fallen-sky-map36-sanctuaries-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/510",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/maps/MAP35_FRONTIER_DEPOT_ENVIRONMENT_DRAFT.md"
+        "docs/game3d/threads-of-our-pain/maps/MAP36_TWIN_WRITING_SANCTUARIES_ENVIRONMENT_DRAFT.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "D37/S53, R126/R128 read-only; physical terrain remains Claude-owned, survey and R111/MI-FS-W1 unresolved; no runtime or asset changes"
+        "D38/S54, R126 §10, R128 §06, R111 read-only; M09/M13/S36 separate; actual terrain remains Claude-owned"
       ],
-      "lastCheckedUtc": "2026-11-29T03:09:50.751Z",
+      "lastCheckedUtc": "2026-11-29T03:17:29.347Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "MAP36",
+      "nextTaskId": "MAP37",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/maps/MAP36_TWIN_WRITING_SANCTUARIES_ENVIRONMENT_DRAFT.md"
+        "docs/game3d/threads-of-our-pain/maps/MAP37_EASTERN_MARSH_DESERT_ESCARPMENT_ENVIRONMENT_DRAFT.md"
       ],
       "nextDependencies": [
-        "D38/S54 sources read-only; review document only; physical placement pending"
+        "D39/D40 R126 §11–12, independent eastern marsh and desert sites; review only"
       ],
       "blockers": [
-        "Physical terrain, asset and runtime implementation not authorized; exact local coordinates not surveyed; global board unreconciled"
+        "Physical terrain and runtime unapproved; actual survey, chronology, correspondence authority pending"
       ],
       "evidence": [
-        "Both proposed paths absent on pinned main; four focused branch searches empty; all 15 previously listed open PR patches checked; additional PRs checked if present",
-        "Story automation exact MAP35–45 review packet exclusion verified, prior prompt preserved and schedule unchanged; WebGPU automation latest completed result reviewed",
-        "Scope notices on #510/#506/#507/#509/#500/#518/#516; no current/reserved ledger path overlap",
-        "Commit 5da51bf64c290438c9e8d6130872650599fc7a45; exact file readback verified; draft PR https://github.com/lordemblemblue-cloud/fallen-sky/pull/537; 11 survey groups/14 physical checks planned, no new execution"
+        "MAP35 PR #537 one-file diff checked; no review comments; owner/Claude review retained, not accepted",
+        "All 37 new PRs #520–557 excluding #537 inspected by path, #537 inspected separately; prior open PR paths checked in previous pass; no overlap with proposed paths",
+        "MAP36/MAP37 absent on pinned main; branch searches empty; story automation MAP35–45 exclusion confirmed; exact other active and reserved paths checked"
       ],
-      "note": "Claim and next reservation apply only to isolated new documentation files, not physical MAP35 or MAP36 completion or Claude's terrain ownership. Global reconciliation not asserted. Owner assignment and continued work authorize proposal writing, not implementation."
+      "note": "Owner continuation interpreted as handoff of completed standalone draft to owner/Claude reviewers, not approval. Only new MAP36 document and MAP37 reservation; no implementation."
     },
     {
       "agentSessionId": "chatgpt-refugee-remembrance-20261129-0231Z",
@@ -8469,6 +8468,50 @@
         "3/7 standalone drafts submitted (42.9% writing coverage); 0/7 accepted; native/lint/build/gameplay/device NOT RUN"
       ],
       "note": "Global board unreconciled; scope only new script; prior drafts awaiting owner review; M10 reserved only. M09 draft delivered, retain review ownership pending explicit hand-back; no shared files changed."
+    },
+    {
+      "agentSessionId": "chatgpt-remote-maps-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remote-environments-MAP35-MAP45",
+      "taskId": "MAP35",
+      "stage": "Standalone MAP35 draft delivered to owner/Claude review; not accepted or merged",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-map35-frontier-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/537",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/maps/MAP35_FRONTIER_DEPOT_ENVIRONMENT_DRAFT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "D37/S53, R126/R128 read-only; physical terrain remains Claude-owned, survey and R111/MI-FS-W1 unresolved; no runtime or asset changes"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:17:29.347Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "D38/S54 sources read-only; review document only; physical placement pending"
+      ],
+      "blockers": [
+        "Physical terrain, asset and runtime implementation not authorized; exact local coordinates not surveyed; global board unreconciled"
+      ],
+      "evidence": [
+        "Both proposed paths absent on pinned main; four focused branch searches empty; all 15 previously listed open PR patches checked; additional PRs checked if present",
+        "Story automation exact MAP35–45 review packet exclusion verified, prior prompt preserved and schedule unchanged; WebGPU automation latest completed result reviewed",
+        "Scope notices on #510/#506/#507/#509/#500/#518/#516; no current/reserved ledger path overlap",
+        "Commit 5da51bf64c290438c9e8d6130872650599fc7a45; exact file readback verified; draft PR https://github.com/lordemblemblue-cloud/fallen-sky/pull/537; 11 survey groups/14 physical checks planned, no new execution"
+      ],
+      "note": "User directed continuation. Review ownership remains with project owner and Claude terrain reviewer via draft PR #537; no further edits by this session until review requested; physical terrain unbuilt. No acceptance asserted.",
+      "nextIntendedTaskId": "MAP36"
     }
   ],
   "requiredChecks": [
