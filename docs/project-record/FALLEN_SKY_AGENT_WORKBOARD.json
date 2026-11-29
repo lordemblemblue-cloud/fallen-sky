@@ -8021,6 +8021,43 @@
         "Draft #556 exact single new document, commit c0bd4c19ac65a12035e2889a2c132d6679348848, blob b0372e6f40f7e82579789008ff807916db9655c6; 51/51 actual Phase73 scenario bodies isolated V8; all 125 IDs classified 14 supported, 111 unsupported; native/live NOT RUN"
       ],
       "note": "Review ownership retained; SYS03 reserved but not started; no runtime or production acceptance."
+    },
+    {
+      "agentSessionId": "chatgpt-can12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remaining-narrative-policies-CAN12-CAN25",
+      "taskId": "CAN12",
+      "state": "BLOCKED",
+      "stage": "CAN19 read-only combat and XP policy preflight; current source discrepancy identified",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/511#issuecomment-7249934634",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:15:29.090Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN13",
+      "nextTaskPaths": [],
+      "blockers": [
+        "No verified CAN12–25 exclusive policy scope release from legacy automation; workboard unreconciled",
+        "MI-FS-S4/P1, exact encounter tuning, permanent NG+ cap, reward authority and live zero-optional combat/XP validation pending"
+      ],
+      "evidence": [
+        "Pinned actual weaponSkillPoints.mjs cap now derives from AXE_LEVEL_CAP=155, contradicts older project record 100; arithmetic 502/606/994 at levels 100/113/155; no runtime claim",
+        "R76C/E, R84, M03/M10, R134/R139 and zero-optional data test inspected; no optional combat gate, no goddess kill, enemy XP only 2x",
+        "64 illustrative XP policy combinations checked; 0 modeled duplicate or non-enemy doubled payments; runtime NOT RUN",
+        "Issue comment 7249934634 preserves systems ownership and open balance decisions"
+      ],
+      "note": "History only; CAN19 proposed, not a claim or reservation; formal next CAN13; subsequent read-only CAN20. No source, manuscript, code, flags, assets, merge or deploy."
     }
   ],
   "requiredChecks": [
