@@ -1188,6 +1188,44 @@
         "No new runtime/CI/device tests; no new accepted gates"
       ],
       "note": "History only; no claimed or reserved task. Preserve all other claims/history. No narrative, asset, code, merge or deployment changes."
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d41-d50-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-discoveries-D41-D50",
+      "taskId": "D41",
+      "state": "BLOCKED",
+      "stage": "read-only fixture verification and per-ID dependency audit; no exclusive claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/499",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:37:00Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "D42",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy hourly story automation lookup remains unavailable (404); no explicit disjoint handoff; ledger unreconciled",
+        "D41 terrain, equipment and reward authority not verified; R111 chronology/access and survey approval unresolved",
+        "D45 cross-ID entitlement, D49 actual flight unlock/reach and D50 actual precommit historical visit are external predicates, not fixture proof"
+      ],
+      "evidence": [
+        "Issue #499 comment 7249559118",
+        "Pinned main c52d877e117df0965f332f36c966c197b1e6fe45; model blob 3714746de8576b085dc5d0902d4f807b6f7f7936; test blob e732c0ae89ce988ff8d22ca5b16b162e2c547f1a",
+        "Existing 46-case regression group passed in isolated JS; 400/400 new assertions across D41-D50; 3 boundary probes confirm generic fixture lacks production-specific predicate authority",
+        "No native Node/CI/lint/build/live/terrain/security tests; no gameplay changes"
+      ],
+      "note": "History only. D41 intended, D42 intended next; no claim or reservation. Re-fetch and verify ownership before any source edits."
     }
   ],
   "requiredChecks": [
