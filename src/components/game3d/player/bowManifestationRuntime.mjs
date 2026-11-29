@@ -17,7 +17,8 @@
 // GameWorld3D calls it from a few places:
 //   planShot({ nowMs, target, aimPoint, aimDirection })   a basic bow shot is about to be processed (PvE): null for a
 //       plain arrow, else { index, hop, spot, to, face, origin }. hop: the hero's arrow leaves from the hero, and a
-//       spirit's from `spot` (null: no spirit). Not hop: the one arrow leaves from the spirit at `spot`.
+//       spirit's from `spot` (null: no spirit). Not hop: the one arrow leaves from the spirit at `spot`. A hop also
+//       names `clip`, the studio's clip for the controller (HandleCombat's bowHop; null: the plain shot), and `releaseAt`.
 //   stepHop(dt)              every frame in the movement step: null, else { x, y, z, lifted, done } (lifted: the jump
 //                            physics owns the height, so set x and z only)
 //   hopping()                a hop is in flight: input movement waits
@@ -33,11 +34,12 @@
 // hop combo the hero's own hops move the body; every hop is the hero's own collision walked toward its end.
 import { BOW_CINEMATIC } from '../combat/BowCinematicRules.mjs';
 import { manifestationSpot, finisherSpots, validateSpiritSpot, groundDirection } from '../combat/bowManifestation.mjs';
-import { planBowHop, createBowHopFlight } from '../combat/bowHopCombo.mjs';
+import { planBowHop, createBowHopFlight, bowHopClip, BOW_HOP_CLIPS } from '../combat/bowHopCombo.mjs';
 import { planBlinkDestination, BLINK_DODGE } from './game3dBlinkDodge.mjs';
 import { enemyBodyRadius, resolveClearSpot } from '../combat/phantomBlade/phantomBladePositioning.mjs';
 
-const BOW_RELEASE_CUES = new Set(['bowQuick', 'bowRelease']);
+// the shots whose release looses an arrow (the hop combo's shot in the air and its spin shot included)
+const BOW_RELEASE_CUES = new Set(['bowQuick', 'bowRelease', BOW_HOP_CLIPS.shot, BOW_HOP_CLIPS.spin]);
 const AIRBORNE_ABOVE = 0.1; // metres above the ground under the hero that count as in the air
 const point = (p) => (p ? { x: p.x, y: p.y, z: p.z } : null);
 const alive = (enemy) => !!enemy?.alive && !enemy.dying && !enemy.defeated && enemy.group?.visible !== false
@@ -56,6 +58,9 @@ export function createBowManifestationRuntime({
   // The studio's hook (claude/high-jump-hover-20261129, agreed through the hub): ({ rise }) -> true when the jump
   // physics has taken the hero up by `rise` metres from where they are. Without it the hops stay on the ground.
   launchHop = null,
+  // (state) -> true when the hero's body has that combo clip (the studio's hop clips, combat/bowHopCombo.mjs bowHopClip);
+  // without it the hops play the plain shot and the turn is the code's own
+  hasClip = null,
   maxStepUp = BLINK_DODGE.maxStepUp,
   maxStepDown = BLINK_DODGE.maxStepDown,
 } = {}) {
@@ -74,6 +79,7 @@ export function createBowManifestationRuntime({
   // step turns the body toward the aim every frame (a slerp), so the spin is laid on after it (update) and taken off
   // before the next one (stepHop): the facing never sees it, and a whole turn ends where it began.
   let spin = null;
+  let lastClip = null; // the studio's clip the latest hop played (null: the plain shot)
   const unspin = () => {
     if (!spin?.applied) return;
     getModel?.()?.quaternion?.copy(spin.base);
@@ -197,9 +203,17 @@ export function createBowManifestationRuntime({
     const last = length > 0 && index === length - 1;
     // toward the side this hop travels (+90 left, -90 right; a straight hop turns left); a negative spinDeg turns against it
     const spinDeg = (Number(cfg.hop.spinDeg) || 0) * (Math.sign(Number(plan.bearingDeg) || 0) || 1);
-    if (last && spinDeg !== 0) { unspin(); spin = { startMs: nowMs, ms: Math.max(0, Number(cfg.hop.spinMs) || 0), deg: spinDeg, base: null, applied: false }; }
+    // the studio's clips (combat/bowHopCombo.mjs bowHopClip): the hop of its side, then its shot in the air; the spin shot
+    // turns the body itself, so the code's own turn stays off then
+    const clip = bowHopClip({ bearingDeg: plan.bearingDeg, spinDeg: last ? spinDeg : 0, aloft: lifted || airborne,
+      hasClip: typeof hasClip === 'function' ? hasClip : () => false, config: cfg });
+    const spinShot = clip === BOW_HOP_CLIPS.spin;
+    if (last && spinDeg !== 0 && !spinShot) { unspin(); spin = { startMs: nowMs, ms: Math.max(0, Number(cfg.hop.spinMs) || 0), deg: spinDeg, base: null, applied: false }; }
+    lastClip = clip;
     return { index, hop: true, spot: spirit ? { ...spirit.spot } : null, to, face: plan.face, origin: from,
-      blocked: land.blocked ?? null, spins: last && spinDeg !== 0 };
+      blocked: land.blocked ?? null, spins: last && spinDeg !== 0, clip,
+      // when the hop's shot in the air begins (clip seconds at normal speed); the spin shot looses at its own frame
+      releaseAt: clip && !spinShot ? Math.max(0, Number(cfg.hop.releaseAfterMs) || 0) / 1000 : null };
   };
 
   // The 2026-11-28 mode's shot: the hero stays, the body vanishes, a spirit on a new side looses the arrow.
@@ -300,7 +314,7 @@ export function createBowManifestationRuntime({
     // the owner's rapid-fire interval: the shortest time from one combo shot to the next (0: not applied)
     rapidFireCooldownSeconds: () => (config().manifestation.applyRapidFire ? ms('rapidFireIntervalMs') / 1000 : 0),
     cancel() { finishAll(); },
-    describe: () => ({ mode: hopMode ? 'hop' : 'spirit', hidden, hopping: hop.isActive(), spinning: !!spin, origin, current,
+    describe: () => ({ mode: hopMode ? 'hop' : 'spirit', hidden, hopping: hop.isActive(), spinning: !!spin, lastClip, origin, current,
       finisher: finisher ? { fired: finisher.fired, spots: finisher.spots.length } : null,
       spirits: spirits?.describe?.() || null }),
     dispose() { unsubscribe(); finishAll(); volley = null; },

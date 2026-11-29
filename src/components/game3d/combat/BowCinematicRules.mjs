@@ -108,6 +108,14 @@ export const BOW_CINEMATIC = Object.freeze({
     spinDeg: 360,
     // the spin's time: the rapid-fire interval, so it ends about as the finisher begins (default; the owner gave none)
     spinMs: 300,
+    // the studio's clips (weapons/weaponComboClips.js, made for both bodies on 2026-11-29 at the hub's request): in the
+    // air a hop plays its side's hop, then its shot in the air; the last hop, turning a full turn left, plays the spin
+    // shot instead of the turn above (its arrow leaves at the end of the turn). Off, or a body without them: the quick
+    // shot and the turn above, as before the clips
+    clips: true,
+    // when a hop's shot in the air begins, in milliseconds into the hop (at normal attack speed): the quick shot's release
+    // frame, so each hop's arrow leaves when it did in the build the owner approved (bowQuick hit 0.2 s; a default)
+    releaseAfterMs: 200,
   }),
 });
 const AROUND = new Set(['hero', 'target']);
@@ -184,8 +192,8 @@ export function resolveBowCinematicConfig(overrides = {}, base = BOW_CINEMATIC) 
 function resolveHop(given, base) {
   const merged = { ...base };
   const g = given && typeof given === 'object' ? given : {};
-  for (const key of ['enabled', 'spiritsAlongTheWay']) if (typeof g[key] === 'boolean') merged[key] = g[key];
-  for (const key of ['distanceMeters', 'riseMeters', 'spinMs', 'spinDeg']) {
+  for (const key of ['enabled', 'spiritsAlongTheWay', 'clips']) if (typeof g[key] === 'boolean') merged[key] = g[key];
+  for (const key of ['distanceMeters', 'riseMeters', 'spinMs', 'spinDeg', 'releaseAfterMs']) {
     const number = Number(g[key]);
     // the spin's degrees may be negative (a turn toward the right); every other value is >= 0
     if (g[key] !== null && g[key] !== '' && g[key] !== undefined && Number.isFinite(number) && (number >= 0 || key === 'spinDeg'))

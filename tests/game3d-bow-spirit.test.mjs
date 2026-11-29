@@ -83,7 +83,7 @@ test("a spirit's spot is the hero's own collision walked toward it, and is kept 
 
 // ------------------------------------------------------------------------------------------------- the runtime
 // hop: the hop combo (owner 2026-11-29, the default); false: the 2026-11-28 spirit manifestation
-function rig({ stepTo = (from, to) => ({ x: to.x, z: to.z, y: 0 }), enabled = true, hop = false, launchHop = null } = {}) {
+function rig({ stepTo = (from, to) => ({ x: to.x, z: to.z, y: 0 }), enabled = true, hop = false, launchHop = null, hasClip = null } = {}) {
   const model = new THREE.Object3D();
   const cinematic = createBowCinematic({ overrides: { hop: { enabled: hop } } });
   const calls = { show: [], dissolve: [], hideAll: 0, capture: 0, afterimage: [], trail: [], flick: [], volley: [], interrupts: 0 };
@@ -96,7 +96,7 @@ function rig({ stepTo = (from, to) => ({ x: to.x, z: to.z, y: 0 }), enabled = tr
   const ink = { flickAt: (o) => calls.flick.push(o) };
   const controller = { interruptWeaponCombo: () => { calls.interrupts += 1; } };
   const runtime = createBowManifestationRuntime({ getModel: () => model, cinematic, spirits, blinkVfx, ink, stepTo,
-    getController: () => controller, isEnabled: () => enabled, launchHop });
+    getController: () => controller, isEnabled: () => enabled, launchHop, hasClip });
   runtime.setVolley((from) => calls.volley.push({ ...from }));
   const tick = (nowMs) => { cinematic.update(nowMs, { dodgeSerial: 0, physical: model.position }); runtime.update(nowMs, 0.016); };
   return { model, cinematic, runtime, calls, tick };
@@ -216,7 +216,7 @@ const sideOf = (from, to, target) => {
 test("the hop combo, the owner's answers (MI-FS-BOW-06): back, up-right, up-left; a full high jump each; a spin on the last", () => {
   assert.deepEqual({ ...BOW_CINEMATIC.hop, bearingsDeg: [...BOW_CINEMATIC.hop.bearingsDeg] },
     { enabled: true, distanceMeters: 3.5, bearingsDeg: [180, -90, 90], riseMeters: 3.24, spiritsAlongTheWay: true,
-      spinDeg: 360, spinMs: 300 });
+      spinDeg: 360, spinMs: 300, clips: true, releaseAfterMs: 200 });
   near(BOW_CINEMATIC.hop.distanceMeters, BLINK_DODGE.distance, 1e-12, 'the blink dodge distance');
   near(BOW_CINEMATIC.hop.spinMs, BOW_CINEMATIC.timing.rapidFireIntervalMs, 1e-12, 'the spin ends about as the finisher begins');
   const tuned = resolveBowCinematicConfig({ hop: { enabled: false, riseMeters: '1.5', bearingsDeg: [90], spiritsAlongTheWay: false,
@@ -403,6 +403,42 @@ test('the spin turns toward the side the last hop travels; a negative spinDeg tu
   assert.ok(yawAfterHalf({ bearingsDeg: [180, 90, -90] }) < -0.5, 'a last hop to the right turns right');
   assert.ok(yawAfterHalf({ spinDeg: -360 }) < -0.5, 'negative: against the travel side');
   assert.ok(yawAfterHalf({ bearingsDeg: [180, 90, 180] }) > 0.5, 'a straight hop turns left');
+});
+
+test("the studio's clips: in the air each hop names its side's clip and when its shot begins; the spin shot turns the body itself", () => {
+  const CLIPS = new Set(['bowHopBack', 'bowHopUpRight', 'bowHopUpLeft', 'bowAirRelease', 'bowSpinShot']);
+  const sequence = ({ tuning = {}, hasClip = (state) => CLIPS.has(state), launchHop = () => true } = {}) => {
+    const r = rig({ hop: true, launchHop, hasClip });
+    r.cinematic.setTuning({ hop: tuning });
+    r.tick(0);
+    const shots = [];
+    for (const [t, rel] of [[0, 190], [500, 690]]) { shots.push(r.runtime.planShot({ nowMs: t, target: at(0, 1, 10) })); r.cinematic.release(rel, r.model.position); }
+    shots.push(r.runtime.planShot({ nowMs: 1000, target: at(0, 1, 10) }));
+    r.runtime.update(1100, 0.016);
+    return { shots, r, turned: Math.abs(r.model.quaternion.y) > 0.3 };
+  };
+  const lifted = sequence();
+  assert.deepEqual(lifted.shots.map((s) => [s.clip, s.releaseAt]), [['bowHopBack', 0.2], ['bowHopUpRight', 0.2], ['bowSpinShot', null]],
+    'back, up-right (each with its shot in the air 0.2 s in: the quick shot\'s release), then the spin shot (its own release)');
+  assert.equal(lifted.shots[2].spins, true);
+  assert.equal(lifted.r.runtime.describe().spinning, false, "the clip turns the body: the code's own turn stays off");
+  assert.equal(lifted.turned, false);
+  assert.equal(lifted.r.runtime.describe().lastClip, 'bowSpinShot');
+  // a turn to the right (or none, or half of one): the clip turns a full turn left only, so the last hop is a hop
+  const right = sequence({ tuning: { spinDeg: -360 } });
+  assert.equal(right.shots[2].clip, 'bowHopUpLeft');
+  assert.equal(right.turned, true, "and the code's own turn, toward the right");
+  assert.equal(sequence({ tuning: { spinDeg: 0 } }).shots[2].clip, 'bowHopUpLeft');
+  assert.equal(sequence({ tuning: { spinDeg: 180 } }).shots[2].clip, 'bowHopUpLeft');
+  // no clips: switched off, a body without them, or on the ground (no lift): the plain shot, and the code's own turn
+  for (const [why, options] of [['switched off', { tuning: { clips: false } }], ['no clips', { hasClip: () => false }],
+    ['no shot in the air', { hasClip: (s) => s !== 'bowAirRelease' && s !== 'bowSpinShot' }], ['on the ground', { launchHop: null }]]) {
+    const plain = sequence(options);
+    assert.deepEqual(plain.shots.map((s) => s.clip), [null, null, null], why);
+    assert.equal(plain.turned, true, `${why}: the code's own turn`);
+  }
+  const later = sequence({ tuning: { releaseAfterMs: 350 } });
+  assert.equal(later.shots[0].releaseAt, 0.35, 'one value: hop.releaseAfterMs');
 });
 
 test('a dodge in the middle of the spin puts the body back on its facing at once', () => {

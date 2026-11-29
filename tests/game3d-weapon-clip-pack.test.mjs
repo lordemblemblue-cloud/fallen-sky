@@ -15,7 +15,7 @@ import {
   weaponClipUserData,
 } from '../src/components/game3d/weapons/weaponClipPack.mjs';
 import { createWeaponComboBinder, weaponMoveVariant } from '../src/components/game3d/weapons/weaponComboBinder.js';
-import { WEAPON_COMBO_STATES, WEAPON_IDLE_STATES, BOW_POSE_STATES } from '../src/components/game3d/weapons/weaponComboClips.js';
+import { WEAPON_COMBO_STATES, WEAPON_IDLE_STATES, BOW_POSE_STATES, BOW_HOP_STATES } from '../src/components/game3d/weapons/weaponComboClips.js';
 import { solveFallbackGrip } from '../src/components/game3d/weapons/playerWeaponRuntime.js';
 import { createPlayerMovementFallbackClips } from '../src/components/game3d/player/playerMovementFallbackClips.js';
 import {
@@ -263,11 +263,10 @@ test('the shipped pack (public/models/animations/weapons): every clip binds to i
   // The Phantom Blade dagger segments (tests/game3d-phantom-blade-clip-pack.test.mjs) are in the pack before their states
   // are: the Phantom Blade session adds them to its combo and authorable state lists. Until then the loader skips them;
   // once added they are loaded and checked here like every other clip.
+  // (The bow hop combo's five clips, the Animation Studio's bow-hops package of 2026-11-29, are wired: the bow-attack
+  // session added their states to WEAPON_COMBO_STATES, so they are loaded and checked here.)
   const AWAITING_WIRING = new Set(['pbCutLeftToRight', 'pbCutRightToLeft', 'pbCutRising', 'pbCutFalling', 'pbCrossStrike',
-    'pbThrustsAlternating', 'pbAerialSlash', 'pbSpin',
-    // The bow hop combo's clips (the Animation Studio's bow-hops package, hub 2026-11-29): in the pack before the bow-attack
-    // session adds their states and timing to its combo (WEAPON_COMBO_STATES, weaponComboClips.js).
-    'bowHopBack', 'bowHopUpRight', 'bowHopUpLeft', 'bowAirRelease', 'bowSpinShot']);
+    'pbThrustsAlternating', 'pbAerialSlash', 'pbSpin']);
   for (const [rigId, entry] of Object.entries(manifest.bodies)) {
     assert.ok(byRig[rigId], `${rigId} is a fused body`);
     const listed = weaponClipPackEntries(manifest, rigId);
@@ -283,9 +282,13 @@ test('the shipped pack (public/models/animations/weapons): every clip binds to i
     for (const [state, clip] of Object.entries(clips)) {
       const u = clip.userData;
       const end = clip.duration + 1e-3;
-      assert.ok(Number.isFinite(u.hit) && u.hit >= 0 && u.hit <= end, `${state}: hit inside the clip`);
+      // a bow hop looses nothing, so it has no contact frame (weaponComboClips.js BOW_HOP_STATES: the shot in the air that
+      // follows it has the hit); its cancel stays inside the clip. Every other clip strikes or looses at its hit.
+      const hop = BOW_HOP_STATES.includes(state);
+      if (hop) assert.ok(u.hit === undefined && Number.isFinite(u.cancel) && u.cancel > 0 && u.cancel <= end, `${state}: no hit, cancel inside the clip`);
+      else assert.ok(Number.isFinite(u.hit) && u.hit >= 0 && u.hit <= end, `${state}: hit inside the clip`);
       if (Number.isFinite(u.windUp)) assert.ok(u.windUp <= u.hit, `${state}: wind-up before the hit`);
-      if (Number.isFinite(u.cancel)) assert.ok(u.cancel >= u.hit && u.cancel <= end, `${state}: cancel after the hit`);
+      if (Number.isFinite(u.cancel) && !hop) assert.ok(u.cancel >= u.hit && u.cancel <= end, `${state}: cancel after the hit`);
       if (u.sweep) assert.ok(u.sweep[0] <= u.hit && u.hit <= u.sweep[1] && u.sweep[1] <= end, `${state}: the sweep holds the hit`);
       for (const track of clip.tracks) assert.ok(track.values.every(Number.isFinite), `${state} ${track.name}`);
     }

@@ -38,6 +38,29 @@ export function planBowHop({ origin, target = null, aimPoint = null, aimDirectio
   return { desired, direction, distance, bearingDeg, face: ring.face, yaw: yawFacing(desired, ring.face) };
 }
 
+// The studio's clips for the hops (weapons/weaponComboClips.js; made for both bodies on 2026-11-29): a hop of each side,
+// the shot in the air that follows a hop, and the spin shot. The spin shot turns the body once round to the left
+// (counter-clockwise seen from above), so it stands in only for a full turn to the left.
+export const BOW_HOP_CLIPS = Object.freeze({ back: 'bowHopBack', right: 'bowHopUpRight', left: 'bowHopUpLeft',
+  shot: 'bowAirRelease', spin: 'bowSpinShot' });
+export const BOW_SPIN_SHOT_DEG = 360;
+
+/**
+ * The clip a hop plays, or null for the plain shot (the quick shot, as before the clips):
+ * - the spin shot, when this hop's turn (`spinDeg`, signed: + to the left) is the clip's own full turn to the left;
+ * - else the hop of its side, by its bearing (+ to the left, any turn): back from 135° either way, right from -45° to
+ *   -135°, left from 45° to 135°; a hop straight ahead has none. It needs the shot in the air that follows it.
+ * Only with config.hop.clips, only in the air (`aloft`: the jump lifted the hero, or they were already up: on the ground
+ * the airborne clips do not fit), and only when `hasClip(state)` says the body has every clip that takes.
+ */
+export function bowHopClip({ bearingDeg = 0, spinDeg = 0, aloft = false, hasClip = () => false, config = BOW_CINEMATIC } = {}) {
+  if (!config.hop?.clips || !aloft || typeof hasClip !== 'function') return null;
+  if (Number(spinDeg) === BOW_SPIN_SHOT_DEG && hasClip(BOW_HOP_CLIPS.spin)) return BOW_HOP_CLIPS.spin;
+  const b = ((((Number(bearingDeg) || 0) % 360) + 540) % 360) - 180; // -180 .. 180
+  const side = Math.abs(b) >= 135 ? BOW_HOP_CLIPS.back : b <= -45 ? BOW_HOP_CLIPS.right : b >= 45 ? BOW_HOP_CLIPS.left : null;
+  return side && hasClip(side) && hasClip(BOW_HOP_CLIPS.shot) ? side : null;
+}
+
 /** How far along its hop the hero is after `elapsed` of `seconds`: a smoothstep, as the blink's travel. */
 export function hopTravelShare(elapsed, seconds) {
   if (!(seconds > 0)) return 1;
