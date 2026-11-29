@@ -695,11 +695,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "final-optional-adventures-S41-S55",
       "taskId": "S42",
-      "stage": "S42 standalone narrative production draft only",
-      "state": "CLAIMED",
+      "stage": "S42 standalone narrative candidate committed, exact readback and draft PR verified; owner review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-s42-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/518",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/551",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/OPTIONAL_S42_PRODUCTION_SCRIPT.md"
       ],
@@ -707,7 +707,7 @@
       "dependencies": [
         "D28_S42/R127 §14/R81 primary sources read only; R111 exact phase and actor/terrain/reward approval pending"
       ],
-      "lastCheckedUtc": "2026-11-29T03:11:08.306Z",
+      "lastCheckedUtc": "2026-11-29T03:13:24.897Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -731,9 +731,11 @@
         "S41 draft PR #533 handed back for owner review https://github.com/lordemblemblue-cloud/fallen-sky/pull/533#issuecomment-7249889718",
         "Legacy story S41–S55 exclusion reverified, completed last run; schedule unchanged",
         "35 open PR file lists checked, no S42/S43 path overlap; target files absent on main, branch searches empty; main c52d877e117df0965f332f36c966c197b1e6fe45",
-        "All current and reserved ledger paths checked in fresh CAS"
+        "All current and reserved ledger paths checked in fresh CAS",
+        "S42 commit 2f83f559c3f2e29d6a127420ba9db24b710b10cf, blob 0cec3648bf5180de30cb62dcb18001d3ad59a251; 13,864 characters; exact readback plus 10/10 documentary checks.",
+        "Draft PR #551 verified exactly one path, 18 planned acceptance scenarios; actual runtime/CI/device/terrain NOT RUN."
       ],
-      "note": "Scoped documentation-only promotion; no primary, index, D28 or D01, runtime, assets, merge or deployment. S43 reserved only."
+      "note": "S42 review ownership retained, S43 reserved only. S41 owner review pending via #533. No canon approval, integration, merge or deployment; hand back review explicitly before next promotion."
     },
     {
       "agentSessionId": "chatgpt-core-canon-20261129-0235Z",
@@ -7488,6 +7490,53 @@
         "Draft #541 verified open, exact single new document, commit 3904ea3729e17653aba3ed938127c27beaa66c5f, blob 61e142857a081b1c83e799ebaf580fb39b1fb9ab; review submissions 0; no new native/live test claimed"
       ],
       "note": "Draft #541 retained for owner review; session responds to feedback only after reclaiming exact path. No production acceptance. Handoff comment 7249910401."
+    },
+    {
+      "agentSessionId": "chatgpt-final-optionals-S41-S55-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-optional-adventures-S41-S55",
+      "taskId": "S42",
+      "stage": "S42 standalone narrative candidate committed, exact readback and draft PR verified; owner review pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-s42-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/551",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S42_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "D28_S42/R127 §14/R81 primary sources read only; R111 exact phase and actor/terrain/reward approval pending"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:13:24.897Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "S43",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S43_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "Read-only D01 entitlement/vista receipts; independent route note; no D01 writes"
+      ],
+      "blockers": [
+        "No runtime, surveyed terrain, actor mapping, actual original chronology, reward authority or final approval"
+      ],
+      "evidence": [
+        "S41 draft PR #533 handed back for owner review https://github.com/lordemblemblue-cloud/fallen-sky/pull/533#issuecomment-7249889718",
+        "Legacy story S41–S55 exclusion reverified, completed last run; schedule unchanged",
+        "35 open PR file lists checked, no S42/S43 path overlap; target files absent on main, branch searches empty; main c52d877e117df0965f332f36c966c197b1e6fe45",
+        "All current and reserved ledger paths checked in fresh CAS",
+        "S42 commit 2f83f559c3f2e29d6a127420ba9db24b710b10cf, blob 0cec3648bf5180de30cb62dcb18001d3ad59a251; 13,864 characters; exact readback plus 10/10 documentary checks.",
+        "Draft PR #551 verified exactly one path, 18 planned acceptance scenarios; actual runtime/CI/device/terrain NOT RUN."
+      ],
+      "note": "S42 review ownership retained, S43 reserved only. S41 owner review pending via #533. No canon approval, integration, merge or deployment; hand back review explicitly before next promotion."
     }
   ],
   "requiredChecks": [
