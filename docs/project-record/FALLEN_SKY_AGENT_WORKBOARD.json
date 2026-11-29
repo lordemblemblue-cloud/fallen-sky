@@ -1617,6 +1617,42 @@
         "No full checkout, integration, build, lint or live tests; 0/12 newly accepted"
       ],
       "note": "History only, no exclusive claim or next reservation. No production source or branch edits. SYS02 read-only testing is not task promotion."
+    },
+    {
+      "agentSessionId": "chatgpt-can12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remaining-narrative-policies-CAN12-CAN25",
+      "taskId": "CAN12",
+      "state": "BLOCKED",
+      "stage": "CAN13 dependency decision preflight, no task promotion",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/511#issuecomment-7249590509",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:42:08.995Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN13",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy automation still enabled; no explicit disjoint handoff in issue #511",
+        "CAN12 R111 chronology and CAN13 R66 gate-pending receipt extension require approval"
+      ],
+      "evidence": [
+        "Re-read primary S26–S29 source ranges and R66; three options, precise source eligibility and exclusions in issue comment",
+        "32 hypothetical Boolean policy combinations enumerated; 6 intended expansions, 0 eligibility regressions, 0 modeled premature S27 completions, 0 unverified receipt differences; not runtime tests",
+        "No source/manuscript edits, no new canon approval or reservation"
+      ],
+      "note": "History only; read-only dependency preflight, CAN12 remains blocked, CAN13 not promoted. Preserve other agents' claims and history."
     }
   ],
   "requiredChecks": [
