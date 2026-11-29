@@ -139,6 +139,51 @@
         "NPC #505 scope acknowledgement; active NPC dossier paths disjoint; issue #496 pass 3"
       ],
       "note": "Exact isolated draft scope only; no global board reconciliation asserted; no shared index, source, interface or code edits. Stop on conflicting handoff."
+    },
+    {
+      "agentSessionId": "chatgpt-npc-001-010-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "NPC-001-010",
+      "taskId": "FS_NPC_001",
+      "stage": "isolated NPC character dossier only",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-npc-001-aldren-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/505",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_001_ALDREN.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "MI-FS-S5 identity/lifetime/host approval for integration; M01/S01/S30 read only"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:04:05.598Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "FS_NPC_002",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_002_KAEL.md"
+      ],
+      "nextDependencies": [
+        "S02/M06 read only; actor and reward mapping proposed"
+      ],
+      "blockers": [
+        "Production identity, terrain, animation, voice, receipt authority and lifetime approval remain unresolved"
+      ],
+      "evidence": [
+        "Owner assigned first ten NPCs; verified hourly story automation exclusion, unchanged schedule and prior boundaries",
+        "M01/S01/S30 scope acknowledgments in #505 comments 7249763008/7249756162/7249762741",
+        "14 open PR file lists checked; no dossier overlap; branch searches and pagination complete; both paths absent main; latest board checked after CAS conflict",
+        "42 actual source cases and 88 synthetic scenario executions; no native/live acceptance"
+      ],
+      "note": "Scoped docs-only claim; no global reconciliation or production approval. Shared index, scripts, registry, code, terrain and assets excluded."
     }
   ],
   "history": [
