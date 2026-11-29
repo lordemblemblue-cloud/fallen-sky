@@ -4168,6 +4168,43 @@
         "Independent JavaScript data/graph diagnostic executed: 35 pass, 0 fail; no physical or integration tests"
       ],
       "note": "History only; no current claim or next reservation; no product edits, merge, deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-can12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remaining-narrative-policies-CAN12-CAN25",
+      "taskId": "CAN12",
+      "state": "BLOCKED",
+      "stage": "CAN16 read-only retrospective evidence decision preflight; no promotion",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/511#issuecomment-7249818304",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:04:16.760Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN13",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation excludes NPC021–030 and S01–15 isolated packets but no CAN12–25 policy scope release; workboard unreconciled",
+        "S34 receipt-backed late finalization and S09 provisional completion policy require approval; actual phase and actor access unresolved"
+      ],
+      "evidence": [
+        "S34/S09/D07/D25 primary source and R77/R80/R99/R102/R104/R108/R109/R123/R126/R129 reviewed",
+        "Issue comment 7249818304: recommend S34 actual order+repair+handoff receipt-backed late acknowledgement, S09 three-peg provisional report and evidence-backed confirmed upgrade, no duplicate reward",
+        "384 hypothetical logical combinations checked; S34 56 record-only unsafe states rejected, S09 6 provisional and 2 confirmed states, no modeled false completion; runtime NOT RUN",
+        "NPC-only scope #504 acknowledged as disjoint; requested isolated CAN scope release; no other agent ownership change"
+      ],
+      "note": "History only; CAN16 draft not a claim or reservation; formal next CAN13, subsequent read-only CAN17. No primary source, shared index, manuscript, runtime, asset changes, merge or deploy."
     }
   ],
   "requiredChecks": [
