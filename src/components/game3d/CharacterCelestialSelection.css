@@ -338,3 +338,44 @@
 @media(prefers-reduced-motion:reduce) {
   .axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-crossline-slot {transition:none}
 }
+
+/* Owner 2026-11-29: both side panels are open overlays on selection and creation.
+ * Keep the roster, text, scroll regions, input controls and focus affordances; remove only the glass surfaces.
+ * Last in this sheet so desktop, short landscape and portrait use the same treatment. */
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-stats-panel.axe-login-info-rail,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-character-panel.axe-login-xross-roster,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-celestial-identity,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-celestial-identity .axe-login-selected-identity,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-info-scroll,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-chronicle-tabs,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-chronicle-content,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-info-section,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-crossline-track,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-crossline-footer,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="creator"] .axe-login-creator-inworld .creator-panel,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="creator"] .axe-login-creator-inworld .creator-rail {
+  background:transparent;
+  background-image:none;
+  border:0;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-stats-panel.axe-login-info-rail::before,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-stats-panel.axe-login-info-rail::after,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-character-panel.axe-login-xross-roster::before,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-character-panel.axe-login-xross-roster::after,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="creator"] .axe-login-creator-inworld .creator-panel::before,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="creator"] .axe-login-creator-inworld .creator-panel::after,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="creator"] .axe-login-creator-inworld .creator-rail::before,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="creator"] .axe-login-creator-inworld .creator-rail::after,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="creator"] .axe-login-creator-inworld .creator-panel-sheen {
+  content:none;
+  display:none;
+}
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-info-rail,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-xross-roster,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="creator"] .axe-login-creator-inworld .creator-panel,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="creator"] .axe-login-creator-inworld .creator-rail {
+  text-shadow:0 1px 4px #020611,0 1px 9px #020611;
+}
