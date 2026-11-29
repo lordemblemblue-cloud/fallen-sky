@@ -3152,6 +3152,54 @@
         "No source writes, native CI/live tests, new accepted gates or promotion"
       ],
       "note": "History only; D41 intended; D42 not reserved."
+    },
+    {
+      "agentSessionId": "chatgpt-final-optionals-S41-S55-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-optional-adventures-S41-S55",
+      "taskId": "S41",
+      "state": "BLOCKED",
+      "stage": "S43 read-only D01 entitlement boundary and local predicate verification; S41 remains blocked",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/518#issuecomment-7249791613",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R37/R61/R66/R81/R103/R110/R111/R127/R129",
+        "MI-FS-S3, MI-FS-S5 and exact O phase/actor/ending access"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:01:36.675Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "S42",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board explicitly not reconciled with legacy agents; active hourly Fallen Sky story agent status lookup returned NOT_FOUND. No safe exclusive ownership assertion for S41 or any subsequent ID.",
+        "S41 exact original access, actor identity and ending eligibility unapproved; R111 chronology unresolved.",
+        "S53 and S55 completion policies remain pending; do not implement or resolve."
+      ],
+      "evidence": [
+        "Current main c52d877e117df0965f332f36c966c197b1e6fe45",
+        "AGENTS, board rules, project records and relevant R-series fetched; S41 source R37 lines 1429–1550, R127 §13, R81 and R110 inspected.",
+        "Open PR search and side branch search performed, not exhaustive legacy ownership verification.",
+        "S41 read-only draft: current-life record plus actual original registry observation in either order; private comparison consent and voluntary resolution required; no forced public disclosure, legal rename, reincarnation, cross-reality document transfer or S29 upload. Keep proposed XP/trust once; exact tuning unresolved. Planned consent, phase, save, replay, privacy and device tests; none executed.",
+        "Issue #518 filed with exact proposed isolated document paths, consent scope distinctions, S42 rescue receipts and safe escort gates.",
+        "D28_S42.md blob 3b0f3cca91d4e36758ee205abb4af4ac871a00ec; R127 §14 and R81 refreshed; 14 open PR titles rechecked.",
+        "Related issues #502/#511 report broad automation avoidance intent but no precise handoff.",
+        "S43 primary R38, R66, R81, R127 §15 and D01 FOCUS reviewed; D01 issue #501 current diagnostic read.",
+        "14/14 ephemeral proposed completion-predicate truth table assertions passed; not repository code, authority, persistence or gameplay verification.",
+        "#518 no handoff reply; open PR refresh 14 titles, no exclusive clearance."
+      ],
+      "note": "History only. S41 formal first, S42 intended but not reserved, S43 read-only review not promotion. No exclusive claim, source edits, product branch, PR, merge or deployment. S44 subsequent read-only intake only if blocked."
     }
   ],
   "requiredChecks": [
