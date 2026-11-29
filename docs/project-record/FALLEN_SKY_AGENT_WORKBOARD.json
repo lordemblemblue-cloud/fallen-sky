@@ -2190,6 +2190,42 @@
         "No native repo runner, live check, lint/build or production acceptance; 0/12 newly accepted"
       ],
       "note": "History only; no active claim/reservation. SYS03 read-only verification not promotion. No code edits, activation, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-legacy-reconciliation-20261129-0236Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "legacy-quests-01-27",
+      "taskId": "q1_first_blood",
+      "state": "BLOCKED",
+      "stage": "read-only migration risk trace and isolated reducer characterization; no exclusive claim",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/517#issuecomment-7249618160",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:44:44.086Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "q2_clearing_path",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled legacy agents; story automation lookup NOT_FOUND/404; CAN20, quest engine, NPC, reward and terrain scope not cleared",
+        "FS-S-D9 / FS-S15 owner decision pending"
+      ],
+      "evidence": [
+        "Issue #517 follow-up comment 7249618160: exact world reward and generic event paths, scoped versus unscoped migration risk",
+        "Node v22.16.0 scratch tests 9/9; reducer blob hash matches main de22bbc571422cecea16ddee318420a3851cc0ca; full store/lint/live NOT RUN",
+        "q2 source dependency preflight only; 0/27 approved reconciliations"
+      ],
+      "note": "History only, no promotion, claim, reservation, runtime changes, merge or deploy. Preserve other claims and history."
     }
   ],
   "requiredChecks": [
