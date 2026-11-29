@@ -63,6 +63,7 @@ export function glideLandingY(groundY, surfaceY, swimDepth = GLIDE.swimDepth) {
  *   jumping       the controller's own jump is in the air
  *   allowed       false riding, swimming, dead, in a boss fall, with the Halo Wings flying...: back to the ground code
  *   groundAt      (x, z, y) => the ground the glue would find at x, z from height y: an open glider samples ahead
+ *   hover         player/jumpHover.mjs: while it holds, a fall sinks at its slow, steady descent instead of gravity
  * and get { mode, y, x, z, changed, landed, heading, speed, bank, velocity, wall }: y is the height to put the hero
  * at, or null to keep what the ground code set; x, z (else null) take back a move into a wall; velocity is the
  * glider's travel on the ground plane (m/s), along a face or nothing when held; wall is 'clear', 'slide' or 'held'.
@@ -118,6 +119,7 @@ export function createPlayerGlide({ glide = GLIDE } = {}) {
     isGliding: () => mode === 'glide',
     isAirborne: () => mode !== 'ground',
     velocity: () => ({ ...velocity }),
+    verticalSpeed: () => (mode === 'ground' ? 0 : vy), // m/s, + up: a fall's or a glide's
     travelSpeed: () => Math.hypot(velocity.x, velocity.z), // what the world moves the hero by: less along a face
     wall: () => wall,
     speed: () => speed,
@@ -150,7 +152,7 @@ export function createPlayerGlide({ glide = GLIDE } = {}) {
     },
 
     update({ dt = 0, x = null, z = null, groundY = null, surfaceY = null, heroY = null, steer = null, dive = false,
-      jumping = false, allowed = true, groundAt = null } = {}) {
+      jumping = false, allowed = true, groundAt = null, hover = null } = {}) {
       // The frame's whole time: the world moves the hero by all of it (its frame time isn't capped), so the air is
       // worked through all of it too, in short steps; a slow frame then glides and sinks as a fast one would.
       const frame = Math.max(0, Math.min(glide.maxFrameSeconds, Number(dt) || 0));
@@ -192,7 +194,8 @@ export function createPlayerGlide({ glide = GLIDE } = {}) {
       }
       const fly = (step) => {
         if (mode === 'fall') {
-          vy = Math.max(-glide.terminalFall, vy - glide.gravity * step);
+          // hovering (player/jumpHover.mjs, owner 2026-11-29): the slow, steady descent instead of gravity
+          vy = hover?.isHovering() ? hover.ease(vy, step) : Math.max(-glide.terminalFall, vy - glide.gravity * step);
           y += vy * step;
           return;
         }

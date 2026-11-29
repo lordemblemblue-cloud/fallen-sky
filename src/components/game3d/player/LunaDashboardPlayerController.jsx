@@ -16,6 +16,7 @@ import {
   advanceAirWalk,releaseAirWalkGlide,isAirWalkInFlight,
 } from './AirWalkTraversal.mjs';
 import {HALO_FLIGHT_RULES,paidGlideSeconds} from './haloWingFlightRules.mjs';
+import { JUMP, HOVER, jumpTakeoffSpeed } from './jumpHover.mjs';
 
 // 3-hit weapon combos (weapons/weaponComboClips.js, baked per held weapon). A press inside the chain window
 // continues the chain; a press during a swing is buffered and starts the next hit at that swing's cancel point.
@@ -232,8 +233,16 @@ export function createLunaDashboardPlayerController({
     airWalk=createAirWalkState();lastAirWorldY=null;lastAirGroundY=null;
     airDashDirection=null;
   };
-  const GRAVITY=18;
-  const JUMP_SPEED=5.4;
+  // The jump (owner 2026-11-29, player/jumpHover.mjs): about 4 times the height it had (0.81 m -> 3.24 m) at the same
+  // gravity, so it takes off at twice the speed (10.8 m/s) and stays up twice as long (1.2 s on flat ground).
+  const GRAVITY=JUMP.gravity;
+  const JUMP_SPEED=jumpTakeoffSpeed();
+  let jumpTakeoffY=null; // the ground the jump left (the world's reach rule measures from it)
+  // The hover (player/jumpHover.mjs): GameWorld3D runs one for the jump and for a fall from a ledge (setHover); while it
+  // holds, the weapon's own upper body plays over the hover's legs.
+  let hover=null;
+  let wasHovering=false;
+  const hoverPose={weight:0,time:0};
   const extraClips = {}; // weapon combo clips: kept across bindClips
   let comboChain = { kind: null, index: -1, until: -Infinity };
   let activeCombo = null; // { state, kind, index, sweepSent, hitSent, serial }
@@ -625,6 +634,17 @@ export function createLunaDashboardPlayerController({
     : hasAction(SWIM_STATES.idle) ? SWIM_STATES.idle : null);
   const movementStateFor = ({ moving, running, sprinting, direction, aiming, blocking, strafe }) => {
     if (isSwimming) { const swim = swimmingState(moving); if (swim) return swim; }
+    // Hovering (player/jumpHover.mjs): the weapon's own upper body, standing (its stance, the bow's draw and hold);
+    // lateUpdate lays the hover's legs under it.
+    if (hover?.isHovering() && !isGliding) {
+      if ((aiming || bowLowering()) && bowStatesReady()) return bowDrawn ? BOW_HOLD : BOW_DRAW;
+      if (blocking && hasAction('block')) return 'block';
+      return standingIdle();
+    }
+    // The jump in the air with nothing else on (after a hover, or a shot that ended there): the airborne pose.
+    if (jumpPhase === 'takeoff' || jumpPhase === 'airborne') {
+      return jumpVelocity < -JUMP.fallPoseSpeed && hasAction('fallLoop') ? 'fallLoop' : STATES.JUMP_LOOP;
+    }
     if (isGliding && hasAction('glideHang')) return 'glideHang';
     if (isFalling) { if (hasAction('fallLoop')) return 'fallLoop'; if (hasAction(STATES.JUMP_LOOP)) return STATES.JUMP_LOOP; }
     if (blocking && hasAction('block')) return 'block';
@@ -654,7 +674,8 @@ export function createLunaDashboardPlayerController({
     isBusy = false;
     bowAttackAllowsMovement = false;
     busyResetAt = 0;
-    jumpPhase=null;
+    // the landing ends here; a jump still in the air flies on (a swing or a shot that ends while hovering) and lands
+    if(jumpPhase==='landing')jumpPhase=null;
     specialMoveTimer=0;
     specialMoveVelocity=null;
     travelMove = null;
@@ -699,7 +720,7 @@ export function createLunaDashboardPlayerController({
     if (moving || aiming || blocking) idleStartedAt = null;
     else if (idleStartedAt === null) idleStartedAt = now();
     const runStop = equipment.equipped && equipment.family === 'bow' && hasAction(BOW_RUN_STOP) ? BOW_RUN_STOP : STATES.RUN_STOP;
-    if (previousMoving && wasRunning && !moving && hasAction(runStop) && !aiming && !blocking) {
+    if (previousMoving && wasRunning && !moving && hasAction(runStop) && !aiming && !blocking && !jumpPhase && !isFalling) {
       previousMoving = false;
       isBusy = true;
       busyResetAt = now() + Math.min(RUN_STOP_BUSY_MAX, durationFor(runStop));
@@ -934,8 +955,10 @@ export function createLunaDashboardPlayerController({
     if(isDead || isMounted || isSwimming || isGliding || isFalling || isBusy || jumpPhase || jumpOffset>0 || !hasAction(STATES.JUMP_START))return false;
     jumpOffset=0;
     jumpVelocity=JUMP_SPEED;
+    jumpTakeoffY=Number.isFinite(lastAirGroundY)?lastAirGroundY:null;
     jumpPhase='takeoff';
-    jumpPhaseSeconds=ONE_SHOT_DURATION[STATES.JUMP_START];
+    // the take-off lasts as long as its clip (never held on its last pose before the airborne loop takes over)
+    jumpPhaseSeconds=Math.min(ONE_SHOT_DURATION[STATES.JUMP_START],actions[STATES.JUMP_START]?.getClip()?.duration||Infinity);
     isBusy=true;
     bowAttackAllowsMovement=false;
     busyResetAt=0;
@@ -1192,18 +1215,58 @@ export function createLunaDashboardPlayerController({
       return;
     }
     if(jumpPhase==='takeoff' || jumpPhase==='airborne'){
-      jumpOffset=Math.max(0,jumpOffset+jumpVelocity*dt-.5*GRAVITY*dt*dt);
-      jumpVelocity-=GRAVITY*dt;
+      // Ground rising under the body in the air (a step, a slope, a box it moves over) does not lift it: it keeps its
+      // height and lands when its feet meet that ground (GameWorld3D takes back a move into ground out of reach).
+      if(Number.isFinite(lastAirGroundY) && correctedGroundY>lastAirGroundY)jumpOffset-=correctedGroundY-lastAirGroundY;
+      const hovering=!!hover?.isHovering();
+      if(hovering){
+        // hovering: a slow, steady descent instead of gravity (eased in, so the rise stops without a jolt)
+        jumpVelocity=hover.ease(jumpVelocity,dt);
+        jumpOffset+=jumpVelocity*dt;
+      }else{
+        jumpOffset+=jumpVelocity*dt-.5*GRAVITY*dt*dt;
+        jumpVelocity=Math.max(-JUMP.terminalFall,jumpVelocity-GRAVITY*dt);
+      }
+      // A ceiling over the jump stops the rise with the head under it (the same ray as the Air Walk's).
+      const ceilingY=typeof resolveCeilingY==='function'?resolveCeilingY(correctedGroundY+Math.max(0,jumpOffset)):null;
+      if(Number.isFinite(ceilingY)){
+        const top=ceilingY-JUMP.headClearance-correctedGroundY;
+        if(jumpOffset>top){jumpOffset=top;jumpVelocity=Math.min(0,jumpVelocity);}
+      }
+      jumpOffset=Math.max(0,jumpOffset);
       jumpPhaseSeconds=Math.max(0,jumpPhaseSeconds-dt);
       if(jumpPhase==='takeoff' && jumpPhaseSeconds===0){
         jumpPhase='airborne';
-        if(hasAction(STATES.JUMP_LOOP))playState(STATES.JUMP_LOOP,{force:true,fade:.06});
+        if(!hovering&&hasAction(STATES.JUMP_LOOP))playState(STATES.JUMP_LOOP,{force:true,fade:.06});
       }
+      if(hovering!==wasHovering){
+        wasHovering=hovering;
+        if(hovering){
+          // the hover: the state machine runs again, so the weapon's own upper body (stance, draw, shots) plays
+          isBusy=false;busyResetAt=0;
+          if(oneShotRef)oneShotRef.current=false;
+          handleMovement(lastMovement);
+        }else if(!UPPER_BODY_STATES.has(currentState)){
+          // the hover over (let go, or its time spent): falling on, the fall's whole-body pose
+          isBusy=true;busyResetAt=0;
+          playState(movementStateFor(lastMovement),{force:true,fade:.25});
+        }
+      }
+      // past the top, the airborne pose turns into the fall's
+      if(jumpPhase==='airborne'&&!hovering&&currentState===STATES.JUMP_LOOP&&jumpVelocity<-JUMP.fallPoseSpeed&&hasAction('fallLoop'))
+        playState('fallLoop',{force:true,fade:.3});
       if(jumpVelocity<=0 && jumpOffset===0){
         jumpPhase='landing';
+        wasHovering=false;
         jumpPhaseSeconds=ONE_SHOT_DURATION[STATES.JUMP_LAND];
-        if(hasAction(STATES.JUMP_LAND))playState(STATES.JUMP_LAND,{force:true,fade:.07});
-        busyResetAt=now()+jumpPhaseSeconds;
+        if(UPPER_BODY_STATES.has(currentState)){
+          // landing under a draw, a shot or a swing: it plays on (its own feet are standing ones)
+          jumpPhase=null;jumpPhaseSeconds=0;
+        }else{
+          isBusy=true;
+          if(hasAction(STATES.JUMP_LAND))playState(STATES.JUMP_LAND,{force:true,fade:.07});
+          busyResetAt=now()+jumpPhaseSeconds;
+        }
       }
     }else if(jumpPhase==='landing'){
       jumpPhaseSeconds=Math.max(0,jumpPhaseSeconds-dt);
@@ -1280,7 +1343,19 @@ export function createLunaDashboardPlayerController({
     blendDiagonal(dt, moving, upper);
     const yawRate = trackBodyYaw(dt);
     turnOnTheSpot(dt, moving, yawRate);
+    hoverLegs(dt);
     leanIntoTurn(dt, moving, yawRate);
+  };
+
+  // Hovering (player/jumpHover.mjs): the hover's legs laid under whatever the upper body shows (the weapon's stance, a
+  // draw, a shot or a swing), eased in and out, the loop's own slow sway running on.
+  const hoverLegs = (dt) => {
+    const clip = actions.hoverLoop?.getClip();
+    const on = !!hover?.isHovering() && !isDead && !isSwimming && !isGliding && !!clip;
+    hoverPose.weight = approach(hoverPose.weight, on ? 1 : 0, dt / HOVER.poseBlendSeconds);
+    if (!clip || hoverPose.weight <= 1e-3) { hoverPose.time = 0; return; }
+    hoverPose.time = (hoverPose.time + dt) % clip.duration;
+    underlay.blendPose(clip, hoverPose.time / clip.duration, hoverPose.weight, { legsOnly: true });
   };
 
   // Turning on the spot (TURN_STEP): the turn's legs laid over the stance (or under the draw / hold) by its weight.
@@ -1640,6 +1715,28 @@ export function createLunaDashboardPlayerController({
     getIsBlocking: () => isBlocking,
     getIsCrouching: () => false,
     getJumpOffset:()=>jumpOffset,
+    // The hover (player/jumpHover.mjs) the world runs for the jump and a fall from a ledge.
+    setHover:(h)=>{hover=h||null;},
+    // While the jump is in the air: the ground it took off from (the world's reach rule), else null.
+    getJumpReach:()=>(jumpPhase==='takeoff'||jumpPhase==='airborne')?{takeoffY:jumpTakeoffY}:null,
+    // Read-only, for the bow-attack session and the HUD: in the air (the jump, or a fall from a ledge), rising, falling
+    // or hovering, for how long, and how much hover is left.
+    getAirState:()=>{
+      const h=hover?.state?.();
+      const jumping=jumpPhase==='takeoff'||jumpPhase==='airborne';
+      return Object.freeze({
+        airborne:jumping||isFalling||!!h?.airborne,
+        jumping,
+        falling:isFalling,
+        phase:h?.hovering?'hovering':jumping?(jumpVelocity>0?'rising':'falling'):isFalling?'falling':null,
+        vy:jumping?jumpVelocity:null,
+        airSeconds:h?.airSeconds??0,
+        hovering:!!h?.hovering,
+        hoverSeconds:h?.hoverSeconds??0,
+        hoverSecondsLeft:h?.hoverSecondsLeft??0,
+        hoverAvailable:h?.hoverAvailable??true,
+      });
+    },
     // a swing or a shot is a montage over locomotion: the player keeps moving through it
     isMovementOverridden: () => blocksBowMovement({busy:isBusy,dead:isDead,bowAttackActive:bowAttackAllowsMovement || (isBusy && !!comboAction())}),
     has: hasAction,
