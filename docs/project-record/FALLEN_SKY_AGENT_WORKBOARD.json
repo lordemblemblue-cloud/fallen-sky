@@ -244,11 +244,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "final-discoveries-D41-D50",
       "taskId": "D41",
-      "stage": "isolated documentation-only production script candidate",
-      "state": "CLAIMED",
+      "stage": "isolated D41 production script submitted for review; no implementation",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-d41-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/499",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/527",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/DISCOVERY_D41_PRODUCTION_SCRIPT.md"
       ],
@@ -256,14 +256,14 @@
       "dependencies": [
         "R37, R66/R84/R81/R127/FOCUS6 read-only; MAP38 survey and SYS reward/egress authority pending; no shared index or runtime edits"
       ],
-      "lastCheckedUtc": "2026-11-29T03:04:34.497Z",
+      "lastCheckedUtc": "2026-11-29T03:07:33.257Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "D42",
@@ -280,9 +280,10 @@
         "Verified active hourly automation exclusion D41-D50 dedicated production packets, prior boundaries and schedule retained; last run completed",
         "14 open PR file lists examined, zero overlaps, both paths absent at main, direct D41/D42 PR/branch searches empty",
         "Exact paths disjoint from current/reserved board entries; MAP35-44, SYS, equipment and NPC boundaries reviewed; no global reconciliation",
-        "120/120 local proposal assertions incl legacy-full recovery still blocked; documentation only"
+        "120/120 local proposal assertions incl legacy-full recovery still blocked; documentation only",
+        "Draft PR #527, commit 06e1b4d21f60837e8bd77047405327096bab7339, verified sole added path and 2,640 words; issue #499 comment 7249853979; SYS02 comment 7249854258"
       ],
-      "note": "Narrow new-file ownership only; no claim of shared index, existing sources, terrain, assets, runtime or global ownership. Draft requires review; D42 reserved, not authorized to edit before handoff."
+      "note": "D41 review ownership retained until explicit handoff or approved release; D42 reserved only. Shared index and runtime remain outside scope. No merge/deploy."
     },
     {
       "agentSessionId": "chatgpt-finale-20261129-0231Z",
