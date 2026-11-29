@@ -844,6 +844,44 @@
         "0/12 newly accepted systems; full integration/lint/build/browser NOT RUN"
       ],
       "note": "History only; no exclusive claim, reservation, source changes, merge, or deployment. Reconcile ownership before any implementation."
+    },
+    {
+      "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "systems-SYS21-SYS32",
+      "taskId": "SYS21",
+      "stage": "read-only source reconciliation; no exclusive claim",
+      "state": "BLOCKED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/514",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:37:23Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled legacy agent ownership; automation get returned 404",
+        "Open PR #73 touches controller and inventory; bow/dagger locomotion and weapon-charge branches need handoff",
+        "SYS22 charge policy FS-D7 and current animation scope not cleared"
+      ],
+      "evidence": [
+        "Issue #514",
+        "Main weaponSkillPoints.mjs now WEAPON_SKILL_CAP = AXE_LEVEL_CAP = 155; Part B stale",
+        "Inventory V5 migration and EMPTY_ROLE draw verified by source inspection; role selector policy needs reconciliation",
+        "14 open PRs and relevant branch heads inspected; no fresh tests"
+      ],
+      "note": "History only; no claim or reservation, no source edits, no merge/deploy. Next intended SYS22 after eligible SYS21 completion and explicit clearance."
     }
   ],
   "requiredChecks": [
