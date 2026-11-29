@@ -652,11 +652,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "technical-infrastructure-SYS33-SYS42",
       "taskId": "SYS34",
-      "stage": "standalone PvP authority validation and decision dossier only",
-      "state": "CLAIMED",
+      "stage": "SYS34 isolated documentation dossier drafted; authority and datastore decisions pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/sys34-pvp-authority-validation-20261129",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/298",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/552",
       "exclusivePaths": [
         "docs/project-record/infrastructure/SYS34_PVP_AUTHORITY_VALIDATION.md"
       ],
@@ -664,14 +664,14 @@
       "dependencies": [
         "SYS33 runtime remains blocked; trusted actor, event-time consent, durable ledger and replacement-world zone policy unapproved; no implementation changes"
       ],
-      "lastCheckedUtc": "2026-11-29T03:11:19.992Z",
+      "lastCheckedUtc": "2026-11-29T03:13:43.659Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": null,
@@ -686,9 +686,11 @@
       "evidence": [
         "SYS34 reserved in prior verified claim; fresh ledger checked IDs and path prefixes",
         "36 open PRs; 9 new PR file lists checked since last pass; SYS34 branch search empty and dossier absent main",
-        "SYS34 prior isolated source checks 7/7 expected safeguards plus 3 diagnostic observations; strict schema candidate 13/13 vs 5/13"
+        "SYS34 prior isolated source checks 7/7 expected safeguards plus 3 diagnostic observations; strict schema candidate 13/13 vs 5/13",
+        "Draft PR #552 exact one file verified; head c287722acc2a8eb59a0c8ad930a743bdbce0cb35; document blob 900e5a980ea22a103dca94156caa589ec92a3199; 9/9 readback markers",
+        "Fresh isolated reference evaluation original 9/15 vs refined 15/15; separate authorities accept same receipt 2/2 and reconstructed authority 1/1; not actual replicas/restart or live datastore"
       ],
-      "note": "Promoted reserved documentation only; no runtime or shared-file edits. SYS35 intended only; next reservation explicitly none because active legacy automation scope remains unknown."
+      "note": "Documentation only; review ownership retained. SYS35 intended not reserved because active WebGPU agent scope unresolved. No implementation, merge or deploy."
     },
     {
       "agentSessionId": "chatgpt-final-optionals-S41-S55-20261129-0232Z",
@@ -7537,6 +7539,51 @@
         "Draft PR #551 verified exactly one path, 18 planned acceptance scenarios; actual runtime/CI/device/terrain NOT RUN."
       ],
       "note": "S42 review ownership retained, S43 reserved only. S41 owner review pending via #533. No canon approval, integration, merge or deployment; hand back review explicitly before next promotion."
+    },
+    {
+      "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "technical-infrastructure-SYS33-SYS42",
+      "taskId": "SYS34",
+      "stage": "SYS34 draft PR created; exact path and validation markers verified; review pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/sys34-pvp-authority-validation-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/552",
+      "exclusivePaths": [
+        "docs/project-record/infrastructure/SYS34_PVP_AUTHORITY_VALIDATION.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "SYS33 runtime remains blocked; trusted actor, event-time consent, durable ledger and replacement-world zone policy unapproved; no implementation changes"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:13:43.659Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS35",
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "SYS35 active WebGPU automation scope unverified; no next reservation until coordinated."
+      ],
+      "blockers": [
+        "Global board unreconciled; production authority and integration not approved; SYS35 automation unavailable in prior lookup"
+      ],
+      "evidence": [
+        "SYS34 reserved in prior verified claim; fresh ledger checked IDs and path prefixes",
+        "36 open PRs; 9 new PR file lists checked since last pass; SYS34 branch search empty and dossier absent main",
+        "SYS34 prior isolated source checks 7/7 expected safeguards plus 3 diagnostic observations; strict schema candidate 13/13 vs 5/13",
+        "Draft PR #552 exact one file verified; head c287722acc2a8eb59a0c8ad930a743bdbce0cb35; document blob 900e5a980ea22a103dca94156caa589ec92a3199; 9/9 readback markers",
+        "Fresh isolated reference evaluation original 9/15 vs refined 15/15; separate authorities accept same receipt 2/2 and reconstructed authority 1/1; not actual replicas/restart or live datastore"
+      ],
+      "note": "Documentation only; review ownership retained. SYS35 intended not reserved because active WebGPU agent scope unresolved. No implementation, merge or deploy."
     }
   ],
   "requiredChecks": [
