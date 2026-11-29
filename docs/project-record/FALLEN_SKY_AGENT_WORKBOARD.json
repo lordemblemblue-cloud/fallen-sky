@@ -890,47 +890,46 @@
       "agentSessionId": "chatgpt-refugee-remembrance-20261129-0231Z",
       "agentLabel": "ChatGPT",
       "promptId": "side-adventures-S16-S25",
-      "taskId": "S17",
-      "stage": "isolated production-script draft PR opened; owner acceptance pending",
-      "state": "REVIEW",
+      "taskId": "S18",
+      "stage": "isolated review-only production-script candidate",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-optional-s17-production",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/557",
+      "branch": "docs/fallen-sky-optional-s18-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/502",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/OPTIONAL_S17_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S18_PRODUCTION_SCRIPT.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "D14/S17, R78/R100/R124, Phase 59 M12 read-only; exact child identity and O18 phase unresolved, draft only"
+        "D15/S18, R78/R100/R124 read-only; exact O18 phase/actors, safe escort and reward authority unresolved, draft only"
       ],
-      "lastCheckedUtc": "2026-11-29T03:15:59.308Z",
+      "lastCheckedUtc": "2026-11-29T03:20:05.696Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "S18",
+      "nextTaskId": "S19",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/OPTIONAL_S18_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S19_PRODUCTION_SCRIPT.md"
       ],
       "nextDependencies": [
-        "D15/S18, R78/R100/R124 read-only; actual escort and phase gate unresolved, draft only"
+        "Recovered R39–R41 S19, R78/R100/R124 read-only; two-lane evidence and payment authority unresolved, draft only"
       ],
       "blockers": [
-        "Canon/actor lifetime, O18 opening/closure, terrain, runtime reward authority and actual QA pending"
+        "Canon/actor lifetime, O18 opening/closure, terrain/navmesh, runtime escort/reward authority and actual QA pending"
       ],
       "evidence": [
-        "S16 handback #540 comment 7249916646, workflow success, no submitted approval; owner requested next step",
-        "49 open PR file lists checked including new PRs; S17/S18 branch queries empty and main paths 404; no current/reserved overlap",
+        "S17 handback #557 comment 7249979634, workflow success, no submitted approval; owner requested next step",
+        "64 PR file lists checked including new PRs; S18/S19 branch queries empty and main paths 404; no current/reserved overlap",
         "Hourly story automation S16–S25 isolated packet exclusion confirmed, last run completed",
-        "Primary D14/S17 and Phase 59 reread; prior source review in #502",
-        "S17 promotion CAS c7f4829fef4e7c097ec9088810cfdaa089fc1a97; persisted claim/reservation re-fetched, no conflict; commit 9b969ded10724650cb02ac4189479f6b56c72981, exact content readback 10/10 document checks, draft PR #557 sole changed path verified. Mergeability initially false/not verified; no runtime tests."
+        "Primary D15/S18 and R124 reread; prior source review in #502"
       ],
-      "note": "Exclusive review-only new document; no shared index, primary source, discovery, NPC, terrain, runtime, reward or canon authority. S18 reserved only."
+      "note": "Exclusive review-only new document; no shared index, primary source, discovery, NPC, terrain, runtime, reward or canon authority. S19 reserved only."
     },
     {
       "agentSessionId": "chatgpt-quest-runtime-SYS01-SYS12-20261129-0235Z",
@@ -8994,6 +8993,52 @@
         "14/14 structural checks after correcting literal assertion mismatch; issue #499 comment 7249982036; no production tests or gates accepted"
       ],
       "note": "D43 review pending; D44 reservation only until formal handback. D42 owner review #555. Global board not reconciled; no shared source, runtime, asset, terrain edits, merge or deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-refugee-remembrance-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "side-adventures-S16-S25",
+      "taskId": "S17",
+      "stage": "S17 isolated draft handed back to project owner/hub, approval pending",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-optional-s17-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/557",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S17_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "D14/S17, R78/R100/R124, Phase 59 M12 read-only; exact child identity and O18 phase unresolved, draft only"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:20:05.696Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "D15/S18, R78/R100/R124 read-only; actual escort and phase gate unresolved, draft only"
+      ],
+      "blockers": [
+        "Canon/actor lifetime, O18 opening/closure, terrain, runtime reward authority and actual QA pending"
+      ],
+      "evidence": [
+        "S16 handback #540 comment 7249916646, workflow success, no submitted approval; owner requested next step",
+        "49 open PR file lists checked including new PRs; S17/S18 branch queries empty and main paths 404; no current/reserved overlap",
+        "Hourly story automation S16–S25 isolated packet exclusion confirmed, last run completed",
+        "Primary D14/S17 and Phase 59 reread; prior source review in #502",
+        "S17 promotion CAS c7f4829fef4e7c097ec9088810cfdaa089fc1a97; persisted claim/reservation re-fetched, no conflict; commit 9b969ded10724650cb02ac4189479f6b56c72981, exact content readback 10/10 document checks, draft PR #557 sole changed path verified. Mergeability initially false/not verified; no runtime tests.",
+        "PR #557 handback comment 7249979634; unchanged head, mergeable draft, Game 3D avatar and world-entry verification success; no submitted reviews"
+      ],
+      "note": "Drafting handback only, not approved or implemented. Review remains in #557; future edits require fresh coordination.",
+      "reviewOwner": "Project owner/hub; review requested in PR #557"
     }
   ],
   "requiredChecks": [
