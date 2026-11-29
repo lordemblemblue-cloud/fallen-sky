@@ -2463,6 +2463,44 @@
         "No live mount, production tests, source edits, new accepted gates or promotion"
       ],
       "note": "History only; D41 current intended, D42 next intended but not reserved."
+    },
+    {
+      "agentSessionId": "chatgpt-optional-s01-s15-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "optional-adventures-S01-S15",
+      "taskId": "S01",
+      "stage": "pass 2 read-only seam audit and NPC scope acknowledgement",
+      "state": "BLOCKED",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/496#issuecomment-7249761978",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:58:43.936Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "S02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation peek succeeded; enabled broad saved instructions, no explicit S01–S15 path handoff",
+        "NPC #505 proposed dossier-only scope acknowledged; terrain and broader agent reconciliation still incomplete",
+        "Runtime terrain, actor and reward authority gates unresolved"
+      ],
+      "evidence": [
+        "Issue #496 pass 2",
+        "NPC #505 comment 7249756162",
+        "R47/S02/S03/Phase42/R139A read-only seam audit; tests NOT RUN",
+        "0/15 new refinements accepted"
+      ],
+      "note": "No active claim/reservation; bilateral NPC scope acknowledgment is not an exclusive ledger claim."
     }
   ],
   "requiredChecks": [
