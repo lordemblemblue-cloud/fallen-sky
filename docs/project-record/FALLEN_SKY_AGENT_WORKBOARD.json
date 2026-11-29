@@ -560,11 +560,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "imperial-ancient-spiritual-D21-D40",
       "taskId": "D21",
-      "stage": "isolated documentation-only production script",
-      "state": "IN_PROGRESS",
+      "stage": "D21 standalone narrative production draft committed and open for review; no integration",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-d21-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/500",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/529",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/DISCOVERY_D21_PRODUCTION_SCRIPT.md"
       ],
@@ -572,7 +572,7 @@
       "dependencies": [
         "Primary D21_S27, R61/R66/R79/R125/FOCUS4 read-only; terrain survey, phase/actor gates and reward authority pending for implementation"
       ],
-      "lastCheckedUtc": "2026-11-29T03:06:15.639Z",
+      "lastCheckedUtc": "2026-11-29T03:08:25.905Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -596,9 +596,11 @@
         "Owner assignment and continuation; verified legacy automation D21–D40 exclusion with prior prompt/schedule preserved and completed last run",
         "15 open PR file lists checked; no exact/prefix overlap; candidate paths absent main; D21/D22 branch search empty",
         "Bilateral S26–S40 scope agreement #500 comment 7249794016 and confirmation 7249833805; current/reserved paths checked",
-        "Prior 46+40+26 isolated JS assertions passed, no live or native tests"
+        "Prior 46+40+26 isolated JS assertions passed, no live or native tests",
+        "Draft PR #529; commit 612d3ff419c3dbceb4e0145a45174998aae3d218; fetched blob fe90cde2f611cd3129d5c453d3ae3caa31056cf2; exactly one new Markdown file, 86 additions",
+        "1/20 standalone production drafts submitted; 0/20 accepted/live; all site-specific tests not run"
       ],
-      "note": "Narrow new-file claim only; no global reconciliation, shared index/source, runtime, terrain, equipment or assets transfer. Stop on overlap."
+      "note": "Review ownership retained by this session; D22 remains next reserved, not yet promoted. No shared writes, merge, terrain/gear approval or deployment. Global board remains unreconciled."
     },
     {
       "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
@@ -5836,6 +5838,53 @@
       ],
       "note": "Owner directed next step; draft handback posted PR #522 comment 7249860925. No owner acceptance or runtime approval inferred. S26 branch remains draft, no merge. Reacquire before any revision.",
       "reviewOwner": "Project owner (acceptance); original session is review contact, no S26 edit without fresh claim"
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d21-d40-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "imperial-ancient-spiritual-D21-D40",
+      "taskId": "D21",
+      "stage": "D21 standalone narrative production draft committed and open for review; no integration",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-d21-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/529",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D21_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Primary D21_S27, R61/R66/R79/R125/FOCUS4 read-only; terrain survey, phase/actor gates and reward authority pending for implementation"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:08:25.905Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "D22",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D22_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "D22_S28 and R125/FOCUS4 read-only; review handoff D21; terrain/gear authority pending"
+      ],
+      "blockers": [
+        "Production phase, terrain, reward, actor and live integration approvals remain unresolved; isolated draft only"
+      ],
+      "evidence": [
+        "Owner assignment and continuation; verified legacy automation D21–D40 exclusion with prior prompt/schedule preserved and completed last run",
+        "15 open PR file lists checked; no exact/prefix overlap; candidate paths absent main; D21/D22 branch search empty",
+        "Bilateral S26–S40 scope agreement #500 comment 7249794016 and confirmation 7249833805; current/reserved paths checked",
+        "Prior 46+40+26 isolated JS assertions passed, no live or native tests",
+        "Draft PR #529; commit 612d3ff419c3dbceb4e0145a45174998aae3d218; fetched blob fe90cde2f611cd3129d5c453d3ae3caa31056cf2; exactly one new Markdown file, 86 additions",
+        "1/20 standalone production drafts submitted; 0/20 accepted/live; all site-specific tests not run"
+      ],
+      "note": "Review ownership retained by this session; D22 remains next reserved, not yet promoted. No shared writes, merge, terrain/gear approval or deployment. Global board remains unreconciled."
     }
   ],
   "requiredChecks": [
