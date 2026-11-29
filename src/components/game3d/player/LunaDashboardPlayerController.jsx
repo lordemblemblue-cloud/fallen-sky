@@ -249,6 +249,10 @@ export function createLunaDashboardPlayerController({
   const jumpAir=()=>(jumpPhase==='takeoff'||jumpPhase==='airborne')&&!externallyAirborne;
   // the jump's own whole-body poses (a hop may take over from them)
   const JUMP_POSES=new Set([STATES.JUMP_START,STATES.JUMP_LOOP,'fallLoop',STATES.JUMP_LAND]);
+  // ...and the Halo air jump's take-off: the poses a jump keeps the body busy with. They are no strike, so that busy
+  // does not refuse a dodge (requestBlink).
+  const JUMP_BUSY_POSES=new Set([...JUMP_POSES,'airJump']);
+  let blinkBusyUntil=-Infinity; // a blink's own busy lasts until then (it is not the jump's: no second blink inside one)
   const extraClips = {}; // weapon combo clips: kept across bindClips
   let comboChain = { kind: null, index: -1, until: -Infinity };
   let activeCombo = null; // { state, kind, index, sweepSent, hitSent, serial }
@@ -871,7 +875,8 @@ export function createLunaDashboardPlayerController({
   };
 
   const startSpecialMove = (state, directionVector, speed, duration = ONE_SHOT_DURATION[state]) => {
-    // no dodge in the jump's air (a jump kept the body busy; the hover and the bow's hops do not)
+    // The roll and the eight-way dodge clips are ground moves: not in the jump's air. (The dodge the game plays, the
+    // blink, is granted there: requestBlink.)
     if (jumpAir()) return false;
     // a dodge cancels a swing whose button is still held (a charge, or a press waiting at its wind-up): it lands nothing
     if (isBusy && hold && hold.releasedAt === null && comboAction() && hasAction(state) && !isDead && !isMounted) {
@@ -938,22 +943,30 @@ export function createLunaDashboardPlayerController({
   // The blink dodge (game3dBlinkDodge.mjs): the hero is unseen while the world carries them to the landing spot, so
   // no clip plays and they reappear in their stance or stride. Granted and refused like the dodges above; for
   // `seconds` nothing else starts and the keys do not walk the hero.
+  // In the jump's air too (owner 2026-11-29: dodging while jumping; player/airBlinkDodge.mjs): in a jump, a hover or one
+  // of the bow's hops the world carries the hero across at their own height, the jump flies on, and they reappear in
+  // its airborne pose (or under the hover, a drawn bow). A shot or a swing in the air is cut or kept as on the ground.
   const requestBlink = (seconds = 0) => {
-    if (jumpAir()) return false; // no blink in the jump's air (a jump kept the body busy; the hover and hops do not)
     yieldRunStop();
     // a dodge cancels a swing whose button is still held (a charge, or a press waiting at its wind-up): it lands nothing
     const cutsHeldSwing = isBusy && hold && hold.releasedAt === null && comboAction() && !isDead && !isMounted;
     if (cutsHeldSwing) {
       hold = null; activeCombo = null; queuedCombo = null; isBusy = false; busyResetAt = 0;
     }
+    // The jump's own pose (its take-off, its airborne loop, the fall's pose, its landing) keeps the body busy but is no
+    // strike: that busy does not refuse a dodge.
+    const fromJump = isBusy && now() >= blinkBusyUntil && (jumpAir() || jumpPhase === 'landing') && JUMP_BUSY_POSES.has(currentState);
+    if (fromJump) { isBusy = false; busyResetAt = 0; }
     // ...and a Phantom Blade attack, at any stage (owner spec §9), as startSpecialMove does on every dodge request:
     // the world ends it where the hero is and materializes them first, and the blink then starts from that spot
     if (dodgeCancel && !isDead && !isMounted) dodgeCancel();
     if (isDead || isMounted || isSwimming || isGliding || isFalling || isBusy) return false;
     if (cutsHeldSwing) handleMovement(lastMovement); // out of the swing's pose before the hero is seen again
+    if (jumpPhase === 'landing') { jumpPhase = null; jumpPhaseSeconds = 0; } // the landing's recovery ends in the blink
     isBusy = true;
     bowAttackAllowsMovement = false;
     busyResetAt = now() + Math.max(0, Number(seconds) || 0);
+    blinkBusyUntil = busyResetAt;
     if (oneShotRef) oneShotRef.current = true;
     travelMove = null;
     specialMoveVelocity = null;
@@ -1281,7 +1294,8 @@ export function createLunaDashboardPlayerController({
       jumpPhaseSeconds=Math.max(0,jumpPhaseSeconds-dt);
       if(jumpPhase==='takeoff' && jumpPhaseSeconds===0){
         jumpPhase='airborne';
-        if(!hovering&&hasAction(STATES.JUMP_LOOP))playState(STATES.JUMP_LOOP,{force:true,fade:.06});
+        // (a draw or a shot on screen by then, after a blink out of the take-off, plays on over the airborne legs)
+        if(!hovering&&!UPPER_BODY_STATES.has(currentState)&&hasAction(STATES.JUMP_LOOP))playState(STATES.JUMP_LOOP,{force:true,fade:.06});
       }
       if(hovering!==wasHovering){
         wasHovering=hovering;

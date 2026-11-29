@@ -388,7 +388,7 @@ for (const [rigId, bodyName] of BODIES) {
     assert.equal(ctl.getJumpOffset(), 0, 'no height left over');
   });
 
-  test(`${bodyName}: a hop under a drawn bow: the draw plays on over the airborne loop's legs, no blink in the air, and it lands drawn and not busy`, async () => {
+  test(`${bodyName}: a hop under a drawn bow: the draw plays on over the airborne loop's legs, a blink in the air leaves it drawn, and it lands drawn and not busy`, async () => {
     const { ctl, model, holder, step } = await liveController(rigId, bodyName);
     ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
     ctl.setAiming(true);
@@ -403,7 +403,12 @@ for (const [rigId, bodyName] of BODIES) {
     const track = clip.tracks.find((t) => t.name === `${thigh.name}.quaternion`);
     const pose = new THREE.Quaternion().fromArray(track.createInterpolant().evaluate(0.5 % clip.duration)).normalize();
     assert.ok(quatDeg(thigh.quaternion, pose) < 6, `the thigh is the airborne loop's (${quatDeg(thigh.quaternion, pose).toFixed(1)} deg)`);
-    assert.equal(ctl.requestBlink(0.2), false, 'no blink in the jump\'s air');
+    // a blink in the jump's air (owner 2026-11-29; tests/game3d-air-dodge.test.mjs): granted, the jump flies on, the bow
+    // is still drawn when the hero is seen again
+    assert.equal(ctl.requestBlink(0.14), true, 'a blink in the jump\'s air');
+    step(0.2);
+    assert.equal(ctl.getAirState().jumping, true, 'still in the jump after the blink');
+    assert.match(ctl.getCurrent(), /^bow(Draw|Hold)$/, `still drawn after the blink (${ctl.getCurrent()})`);
     let landed = false, report = null;
     // the world reports the landing as it sees it (GameWorld3D -> CoreAnimationController -> setAirborneState)
     step(1.5, () => {
