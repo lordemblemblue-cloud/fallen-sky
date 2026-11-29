@@ -495,6 +495,46 @@
         "0/10 newly verified NPCs; no tests executed"
       ],
       "note": "History only, not an active claim. Kael intended, not reserved. No narrative/runtime/registry edits, no other agent state changed."
+    },
+    {
+      "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-late-environments-MAP06-MAP17",
+      "taskId": "MAP06",
+      "state": "BLOCKED",
+      "stage": "read-only source and terrain ownership intake; no claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/506",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Claude terrain ownership and explicit regional handoff",
+        "R111, MI-FS-S1/S6/W1; surveyed region and preview authority"
+      ],
+      "lastCheckedUtc": "2026-11-29T02:34:00Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP07",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board not reconciled; Claude terrain scope and legacy automation current/reserved scope unverified (404)",
+        "R111 chronology, region layout and preview authority unresolved"
+      ],
+      "evidence": [
+        "Issue #506: source-based MAP06 topology and planned checks",
+        "14 open PR titles; terrain and west branch searches, not exhaustive",
+        "S02/S03/D03, R123, R115 and R122/R129 source intake; no geometry or tests"
+      ],
+      "note": "Blocked history only; not an exclusive claim or reservation. Preserve other agents and do not modify map or runtime files."
     }
   ],
   "requiredChecks": [
