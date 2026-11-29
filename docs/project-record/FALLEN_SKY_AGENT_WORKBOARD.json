@@ -1378,6 +1378,48 @@
         "Explicit disjoint handoff requested in issue #511 follow-up; no runtime tests, no source or manuscript edits"
       ],
       "note": "History-only follow-up, not an exclusive claim or reservation. No other agent state changed."
+    },
+    {
+      "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-environments-MAP18-MAP20",
+      "taskId": "MAP18",
+      "state": "BLOCKED",
+      "stage": "pass 3 actual checkpoint compatibility audit; no exclusive ownership",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507#issuecomment-7249570496",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Claude terrain survey and ownership handoff",
+        "SYS13 #516 destination checkpoint migration",
+        "R111 and R65 actor/access/save gates"
+      ],
+      "lastCheckedUtc": "2026-11-29T02:40:20.549Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP19",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Ledger unreconciled and no explicit external handoff",
+        "Current checkpoint v1 rejects unregistered destinations; temporary platform enabled",
+        "Surveyed anchors, actor/access and transition authority pending"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507#issuecomment-7249570496",
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/516#issuecomment-7249571952",
+        "Node v22.16.0 local exact-blob audit: 18 pass, 0 fail; collision/render/live not run"
+      ],
+      "note": "History only, no active claim or reservation; no source edits, no merge/deploy."
     }
   ],
   "requiredChecks": [
