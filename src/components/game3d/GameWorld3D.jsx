@@ -226,6 +226,7 @@ import { CoreAnimationController } from './player/CoreAnimationController';
 import { PlayerCameraSystem } from './player/PlayerCameraSystem'; import { OTS_AIM, createOTSAimState, applyOTSAimFacing } from './player/otsAim.mjs'; import { createOTSCameraColliders } from './player/otsCameraColliders.mjs'; import { updateOTSAimFrame } from './player/otsAimRuntime'; import OTSAimReticle from './hud/OTSAimReticle';
 import { holdsFacing, travelAngle, createStrafeDirection, faceYaw, cameraForwardYaw } from './player/strafeLocomotion.mjs';
 import { createHover, jumpMoveBlocked } from './player/jumpHover.mjs';
+import { airBlinkFlight, planAirBlink } from './player/airBlinkDodge.mjs';
 import { createGame3DWorldEntryCamera } from './player/Game3DWorldEntryCamera.mjs';
 import { createEntryBackdropHold } from './player/game3dEntryBackdropHold.mjs';
 import { nextWorldBuild } from './player/game3dWorldBuildKey.mjs';
@@ -2815,6 +2816,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       return { x: blinkProbe.position.x, z: blinkProbe.position.z,
         y: mapReady ? blinkGroundAt(blinkProbe.position) : from.y };
     };
+    // In the jump's air (player/airBlinkDodge.mjs, owner 2026-11-29: dodging while jumping) the probe walks the line at
+    // the feet's own height through the same mover: walls, rails and bounds stop it as on the ground, a drop does not,
+    // and ground the jump may not land on ends it (the reach rule in moveWorldActor).
+    const blinkAirProbe = (from, to) => {
+      blinkProbe.position.set(from.x, from.y, from.z);
+      moveWorldActor(blinkProbe, to.x - from.x, to.z - from.z, false);
+      return { x: blinkProbe.position.x, z: blinkProbe.position.z,
+        ground: mapReady ? blinkGroundAt(blinkProbe.position) : from.y };
+    };
     const startBlinkDodge = (tap) => {
       if (!model || blinkDodge.isActive()) return false;
       if (!canSpendCombatResource('dodge').ok) { showCombatNotice('Not enough stamina to dodge'); return false; }
@@ -2826,9 +2836,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const keysTurnBody = !playerHoldsFacing;
       const facingYaw = keysTurnBody ? tap.facingYaw : bodyFacingYaw();
       const from = { x: model.position.x, y: model.position.y, z: model.position.z };
-      const landing = planBlinkDestination({ from, dir: blinkDirectionVector(facingYaw, tap.direction),
-        distance: blinkTravelLocked ? 0 : BLINK_DODGE.distance,
-        maxStepUp: WOLFVEIL_FLOOR_STEP_UP, maxStepDown: WOLFVEIL_FLOOR_STEP_UP, stepTo: blinkStepTo });
+      // In a jump, a hover or one of the bow's hops the hero is carried across at their own height and the jump flies
+      // on (its height step below keeps the body's height); about to touch down, the blink is the ground's.
+      const flight = airBlinkFlight(playerAnim?.getAirState?.(), from, BLINK_DODGE.vanishSeconds);
+      const landing = flight
+        ? planAirBlink({ from, dir: blinkDirectionVector(facingYaw, tap.direction),
+          distance: blinkTravelLocked ? 0 : BLINK_DODGE.distance, heights: flight, probe: blinkAirProbe })
+        : planBlinkDestination({ from, dir: blinkDirectionVector(facingYaw, tap.direction),
+          distance: blinkTravelLocked ? 0 : BLINK_DODGE.distance,
+          maxStepUp: WOLFVEIL_FLOOR_STEP_UP, maxStepDown: WOLFVEIL_FLOOR_STEP_UP, stepTo: blinkStepTo });
       spendCombatResource('dodge');
       window.dispatchEvent(new CustomEvent('playerSkillCastCancel'));
       startDodgeVanish();
@@ -4195,6 +4211,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (blinkStep) {
           model.position.set(blinkStep.x, blinkStep.y, blinkStep.z);
           if (blinkStep.done) model.visible = true;
+          // unseen for the whole travel, whatever else shows the body meanwhile (the bow combo's sequence ends on a dodge
+          // and its runtime then shows the body it may have hidden)
+          else model.visible = false;
         }
         // The bow combo's hop in flight (player/bowManifestationRuntime.mjs): the hero carried along the line their own
         // collision cleared, through the world's own mover. moveWorldActor applies the walls, rails and ground edges
