@@ -4376,6 +4376,59 @@
         "Two local Python commands exit 0; original files unchanged; no renderer/visual/weapon fit claims, generation or spend"
       ],
       "note": "History only. No exclusive current assignment or reservation. No production/source asset mutation. Preserve other claims/history."
+    },
+    {
+      "agentSessionId": "chatgpt-final-optionals-S41-S55-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-optional-adventures-S41-S55",
+      "taskId": "S41",
+      "state": "BLOCKED",
+      "stage": "S44 reviewed; alternate automation status recovered, current run active; ownership boundary pending",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/518#issuecomment-7249824517",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R37/R61/R66/R81/R103/R110/R111/R127/R129",
+        "MI-FS-S3, MI-FS-S5 and exact O phase/actor/ending access"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:04:47.568Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "S42",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy automation standing prompt recovered, S41–S55 exclusion absent; run 7aa04cf1-3b44-8329-ac84-bf48bcb40ee7 in_progress. No mutation or exclusive claim while it is active.",
+        "Board remains unreconciled, full PR file path and active/next overlap checks required before claim.",
+        "R111 chronology, actor/ending access, reward authority and S53/S55 policies pending."
+      ],
+      "evidence": [
+        "Current main c52d877e117df0965f332f36c966c197b1e6fe45",
+        "AGENTS, board rules, project records and relevant R-series fetched; S41 source R37 lines 1429–1550, R127 §13, R81 and R110 inspected.",
+        "Open PR search and side branch search performed, not exhaustive legacy ownership verification.",
+        "S41 read-only draft: current-life record plus actual original registry observation in either order; private comparison consent and voluntary resolution required; no forced public disclosure, legal rename, reincarnation, cross-reality document transfer or S29 upload. Keep proposed XP/trust once; exact tuning unresolved. Planned consent, phase, save, replay, privacy and device tests; none executed.",
+        "Issue #518 filed with exact proposed isolated document paths, consent scope distinctions, S42 rescue receipts and safe escort gates.",
+        "D28_S42.md blob 3b0f3cca91d4e36758ee205abb4af4ac871a00ec; R127 §14 and R81 refreshed; 14 open PR titles rechecked.",
+        "Related issues #502/#511 report broad automation avoidance intent but no precise handoff.",
+        "S43 primary R38, R66, R81, R127 §15 and D01 FOCUS reviewed; D01 issue #501 current diagnostic read.",
+        "14/14 ephemeral proposed completion-predicate truth table assertions passed; not repository code, authority, persistence or gameplay verification.",
+        "#518 no handoff reply; open PR refresh 14 titles, no exclusive clearance.",
+        "S44 primary D29_S44.md 78b232a126c6cd38031f7e84b195fd5350ea2a9c, R127 §16, R81, R103, R110 reviewed.",
+        "16/16 ephemeral S44 completion predicate truth table assertions passed; not runtime, navigation, reward or persistence verification.",
+        "NPC dossier exclusion reported on #518 but no S41–S55 release; automation get retry 404, open PR refresh 14 titles.",
+        "Alternate automation lookup succeeded; existing specialized exclusions verified, S41–S55 absent; fresh run in progress.",
+        "New board claims NPC021→022 and S26→27 disjoint at observed paths. Proposed isolated pattern OPTIONAL_S41_PRODUCTION_SCRIPT.md–OPTIONAL_S55_PRODUCTION_SCRIPT.md, no shared edits."
+      ],
+      "note": "History only. No automation change, claim, reservation, quest file, branch, PR, merge or deployment. S41 formal first, S42 intended, S45 next read-only if blocked."
     }
   ],
   "requiredChecks": [
