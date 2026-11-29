@@ -842,11 +842,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "remote-environments-MAP35-MAP45",
       "taskId": "MAP36",
-      "stage": "standalone twin sanctuaries construction review only",
-      "state": "CLAIMED",
+      "stage": "MAP36 standalone environment review drafted, exact readback and one-file draft PR verified; owner and Claude review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-map36-sanctuaries-review",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/510",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/565",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/maps/MAP36_TWIN_WRITING_SANCTUARIES_ENVIRONMENT_DRAFT.md"
       ],
@@ -854,14 +854,14 @@
       "dependencies": [
         "D38/S54, R126 §10, R128 §06, R111 read-only; M09/M13/S36 separate; actual terrain remains Claude-owned"
       ],
-      "lastCheckedUtc": "2026-11-29T03:17:29.347Z",
+      "lastCheckedUtc": "2026-11-29T03:19:06.032Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "MAP37",
@@ -877,7 +877,8 @@
       "evidence": [
         "MAP35 PR #537 one-file diff checked; no review comments; owner/Claude review retained, not accepted",
         "All 37 new PRs #520–557 excluding #537 inspected by path, #537 inspected separately; prior open PR paths checked in previous pass; no overlap with proposed paths",
-        "MAP36/MAP37 absent on pinned main; branch searches empty; story automation MAP35–45 exclusion confirmed; exact other active and reserved paths checked"
+        "MAP36/MAP37 absent on pinned main; branch searches empty; story automation MAP35–45 exclusion confirmed; exact other active and reserved paths checked",
+        "Commit bcfec44185645d35caf1c9c56d3794db55aaaaef; exact readback SHA 50ad3b63d4462c752baa44aefe3df6b06687b427; PR #565 one file, 57 lines; 12 survey groups and 15 planned acceptance cases; no runtime tests."
       ],
       "note": "Owner continuation interpreted as handoff of completed standalone draft to owner/Claude reviewers, not approval. Only new MAP36 document and MAP37 reservation; no implementation."
     },
