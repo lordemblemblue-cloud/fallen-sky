@@ -176,7 +176,9 @@ export function createBowManifestationRuntime({
     const plan = planBowDance({ origin: from, target, aimPoint, aimDirection, steer, index, config: cfg });
     const occupied = bodies();
     const path = validateBowDancePath({ from: base, plan, sweep, clear: (p) => clearOfBodies(p, occupied) });
-    const land = path.end;
+    // Zero travel is a presentation-only combo: preserve exact physical XYZ, including on slopes or in an existing jump.
+    const stationary = Number(cfg.hop.distanceMeters) === 0;
+    const land = stationary ? from : path.end;
     cinematic.shot(nowMs, from);
     cinematic.setManifestation(null); // the camera follows the hero: no lean toward a spirit
     if (starts) origin = from;
@@ -186,7 +188,8 @@ export function createBowManifestationRuntime({
     const seconds = ms('directionalDisplacementMs') / 1000;
     const to = { x: land.x, y: land.y, z: land.z };
     // In the air the jump physics keeps ownership of height; a ground step follows validated terrain.
-    hop.start({ from, to, path: path.points, seconds, lifted: airborne });
+    if (stationary) hop.cancel();
+    else hop.start({ from, to, path: path.points, seconds, lifted: airborne });
     const trailEnd = { x: to.x, y: airborne ? from.y : to.y, z: to.z };
     if (path.travelled > 1e-6) {
       blinkVfx?.afterimage?.({ source: model, at: from, toward: trailEnd });
@@ -209,7 +212,7 @@ export function createBowManifestationRuntime({
     const spinDeg = (Number(cfg.hop.spinDeg) || 0) * (Math.sign(Number(plan.spinBearing) || 0) || 1);
     // the studio's clips (combat/bowHopCombo.mjs bowHopClip): the hop of its side, then its shot in the air; the spin shot
     // turns the body itself, so the code's own turn stays off then
-    const clip = bowHopClip({ bearingDeg: plan.bearingDeg, spinDeg: last ? spinDeg : 0, aloft: airborne,
+    const clip = bowHopClip({ bearingDeg: plan.bearingDeg, spinDeg: last ? spinDeg : 0, aloft: airborne || cfg.hop.visualHop === true || stationary,
       hasClip: typeof hasClip === 'function' ? hasClip : () => false, config: cfg });
     const spinShot = clip === BOW_HOP_CLIPS.spin;
     if (last && spinDeg !== 0 && !spinShot) { unspin(); spin = { startMs: nowMs, ms: Math.max(0, Number(cfg.hop.spinMs) || 0), deg: spinDeg, base: null, applied: false }; }
