@@ -1063,6 +1063,50 @@
         "Draft PR #553; latest 17/17 vestibule tests rerun; 23 planned physical tests not run"
       ],
       "note": "Review ownership remains with this session; owner/hub and Claude review requested. MAP22 reserved for documentation only, not promoted. No physical build approval, no merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "systems-SYS21-SYS32",
+      "taskId": "SYS21",
+      "stage": "isolated documentation-only acceptance and correction specification",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-sys21-combat-acceptance",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/514",
+      "exclusivePaths": [
+        "docs/project-record/systems-reviews/SYS21_WEAPON_COMBAT_ACCEPTANCE.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Production #73 and legacy scope remain blocked; runtime/asset/test/authority files read only; no shared index edits"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:14:23.201Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS22",
+      "nextTaskPaths": [
+        "docs/project-record/systems-reviews/SYS22_BOW_COMBAT_ACCEPTANCE.md"
+      ],
+      "nextDependencies": [
+        "Bow acceptance documentation only; no code or art ownership"
+      ],
+      "blockers": [
+        "Production source ownership not transferred; full suite, provider and device tests pending"
+      ],
+      "evidence": [
+        "46 open PR file lists checked, exact paths absent on main; four relevant branch searches returned none",
+        "Active automation scopes checked via peek; no dedicated SYS21/SYS22 documentation path assigned",
+        "Scope notices #514 7249922453, #73 7249922714, #513 7249923014"
+      ],
+      "note": "User continuation and parallel rules §5 permit narrow documentation-only review; no global reconciliation claimed; all markers apply only to these isolated paths. Existing runtime ownership remains untouched; stop on overlap."
     }
   ],
   "history": [
