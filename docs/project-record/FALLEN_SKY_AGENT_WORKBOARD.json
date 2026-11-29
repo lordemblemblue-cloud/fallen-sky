@@ -56,11 +56,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "imperial-border-S26-S40",
       "taskId": "S28",
-      "stage": "isolated production narrative draft",
-      "state": "CLAIMED",
+      "stage": "S28 standalone production draft delivered; owner review pending, S29 reserved",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-s28-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/498",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/560",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/OPTIONAL_S28_PRODUCTION_SCRIPT.md"
       ],
@@ -68,14 +68,14 @@
       "dependencies": [
         "R25 D22_S28, R79/R101/R125/R109 read-only; actor/report authority and terrain pending; original rescue optional"
       ],
-      "lastCheckedUtc": "2026-11-29T03:14:20.013Z",
+      "lastCheckedUtc": "2026-11-29T03:17:25.004Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "S29",
@@ -86,14 +86,16 @@
         "R35 and R66 read-only; S27 adapter policy CAN13 unresolved; draft conditional only"
       ],
       "blockers": [
-        "No runtime activation, actor/survey/reward or evidence authority; documentation draft only"
+        "Owner review, actor/phase/survey, report and reward authority, runtime integration and R66 CAN13 policy outstanding"
       ],
       "evidence": [
         "S27 draft handoff #543 comment 7249922486",
         "Main unchanged; 23 new PR file lists checked against current/reserved paths; both targets absent main and branch searches empty",
-        "Legacy automation exclusion verified; D22 PR #545 disjoint; S29 policy and NPC interfaces read-only"
+        "Legacy automation exclusion verified; D22 PR #545 disjoint; S29 policy and NPC interfaces read-only",
+        "Draft PR #560 exact single file; head 21a03f0369277e1fc3ffbf5f7531f9f515ada53f, blob 1c3aabb80be0a1473b354b780010055c1dc84a4c; exact remote readback, 2539 whitespace-separated words, 17/17 markers and 7/7 source links",
+        "1024 illustrative combinations, 6144 assertions, zero failures; not runtime/security tests; native/build/device NOT RUN"
       ],
-      "note": "One active S28; S29 reserved only. Shared sources/index, D22, terrain and runtime untouched. Owner directed continuation, not approval."
+      "note": "Draft only; S26 and S27 handed back for owner review in history. S29 reserved only until S28 drafting handoff. Shared index deferred; no runtime approval."
     },
     {
       "agentSessionId": "chatgpt-optional-s01-s15-20261129-0231Z",
