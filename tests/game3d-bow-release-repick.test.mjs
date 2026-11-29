@@ -57,9 +57,9 @@ test('the world: every delayed or spirit arrow re-picks before its strike, and t
   const world = read('src/components/game3d/GameWorld3D.jsx');
   const strike = world.slice(world.indexOf('const landStrike = (charge = 1'), world.indexOf('if (closestEnemy.hp <= 0) {'));
   assert.ok(strike.length > 0, 'the strike runs before its kill block');
-  // delayed basic arrows (the release frame), a spirit's arrow and a finisher arrow all ask again
+  // delayed basic arrows (the release frame), the combo's arrows and every spirit's arrow all ask again
   assert.match(world, /const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && comboKind === 'bowCombo';/);
-  assert.match(strike, /if\(!isSkillStrike && \(finisher \|\| bowSpiritShot \|\| bowShotWaits\)\) bowAimTarget = aimBowFrom\(arrowFrom, finisher\);/);
+  assert.match(strike, /if\(!isSkillStrike && \(spirit \|\| bowSpiritShot \|\| bowShotWaits\)\) bowAimTarget = aimBowFrom\(arrowFrom, spirit\);/);
   assert.match(world, /const aimBowFrom = \(from, uncharged\) => \{\s*const picked = selectCameraBowTarget\(\{ camera, origin: from,/);
   // a single bow arrow strikes exactly the re-picked target (nothing when it found none)
   assert.match(strike, /activeWeaponPath==='ranged' && aoeRadius===0\s*\?\(bowAimTarget\?\[\{target:bowAimTarget\.target,/);

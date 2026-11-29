@@ -190,8 +190,8 @@ test('switched off (?bowCinematic=0) the camera never moves for a shot', () => {
 
 test('the world feeds only basic arrows to the sequence and updates it just before the camera', () => {
   const world = read('src/components/game3d/GameWorld3D.jsx');
-  // the PvE and the duel bow paths, never a skill (nor a finisher spirit's extra arrow, 2026-11-28)
-  assert.equal((world.match(/if\(!isSkillStrike&&!finisher\)bowCinematic\.release\(performance\.now\(\),model\.position\)/g) || []).length, 1);
+  // the PvE and the duel bow paths, never a skill (nor a spirit's extra arrow: the finisher's or one along a hop)
+  assert.equal((world.match(/if\(!isSkillStrike&&!spirit\)bowCinematic\.release\(performance\.now\(\),model\.position\)/g) || []).length, 1);
   assert.equal((world.match(/if\(!isSkillStrike\)bowCinematic\.release\(performance\.now\(\),model\.position\)/g) || []).length, 1);
   // the sequence's update, then the spirits (player/bowManifestationRuntime.mjs), then the camera
   assert.match(world, /bowCinematic\.update\(performance\.now\(\),\{attackHeldSince:heldBow\.active\?heldBow\.startedAt:null,\s*dodgeSerial:playerDodgeSequence,physical:model\.position,[\s\S]{0,260}?\}\);\s*bowSpirit\.update\(performance\.now\(\), delta\);[^\n]*\n\s*\/\/ Smooth camera system[^\n]*\n\s*playerCameraSystem\.update\(/);

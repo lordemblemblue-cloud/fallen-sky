@@ -11,6 +11,7 @@ import {
 } from '../src/components/game3d/combat/bowManifestation.mjs';
 import { createBowCinematic } from '../src/components/game3d/player/bowCinematicCamera.mjs';
 import { createBowManifestationRuntime } from '../src/components/game3d/player/bowManifestationRuntime.mjs';
+import { planBowHop, hopBearing, createBowHopFlight, hopTravelShare } from '../src/components/game3d/combat/bowHopCombo.mjs';
 import { createBowSpiritVfx } from '../src/components/game3d/vfx/Game3DBowSpiritVfx.mjs';
 import { BLINK_DODGE } from '../src/components/game3d/player/game3dBlinkDodge.mjs';
 
@@ -18,6 +19,7 @@ const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const at = (x = 0, y = 0, z = 0) => ({ x, y, z });
 const near = (a, b, eps = 1e-9, m = '') => assert.ok(Math.abs(a - b) <= eps, `${m} ${a} vs ${b}`);
 const nearPoint = (p, q, eps = 1e-9, m = '') => { near(p.x, q.x, eps, m + ' x'); near(p.z, q.z, eps, m + ' z'); };
+const point3 = (v) => ({ x: v.x, y: v.y, z: v.z });
 
 test("the owner's values: 3 shots, 3.5 m (the blink's distance), left, right, forward; the open choices are defaults", () => {
   assert.equal(BOW_CINEMATIC.sequence.standardLength, 3);
@@ -80,9 +82,10 @@ test("a spirit's spot is the hero's own collision walked toward it, and is kept 
 });
 
 // ------------------------------------------------------------------------------------------------- the runtime
-function rig({ stepTo = (from, to) => ({ x: to.x, z: to.z, y: 0 }), enabled = true } = {}) {
+// hop: the hop combo (owner 2026-11-29, the default); false: the 2026-11-28 spirit manifestation
+function rig({ stepTo = (from, to) => ({ x: to.x, z: to.z, y: 0 }), enabled = true, hop = false, launchHop = null } = {}) {
   const model = new THREE.Object3D();
-  const cinematic = createBowCinematic();
+  const cinematic = createBowCinematic({ overrides: { hop: { enabled: hop } } });
   const calls = { show: [], dissolve: [], hideAll: 0, capture: 0, afterimage: [], trail: [], flick: [], volley: [], interrupts: 0 };
   const spirits = {
     show: (slot, o) => calls.show.push({ slot, ...o }), dissolve: (slot, s) => calls.dissolve.push({ slot, s }),
@@ -93,13 +96,13 @@ function rig({ stepTo = (from, to) => ({ x: to.x, z: to.z, y: 0 }), enabled = tr
   const ink = { flickAt: (o) => calls.flick.push(o) };
   const controller = { interruptWeaponCombo: () => { calls.interrupts += 1; } };
   const runtime = createBowManifestationRuntime({ getModel: () => model, cinematic, spirits, blinkVfx, ink, stepTo,
-    getController: () => controller, isEnabled: () => enabled });
+    getController: () => controller, isEnabled: () => enabled, launchHop });
   runtime.setVolley((from) => calls.volley.push({ ...from }));
   const tick = (nowMs) => { cinematic.update(nowMs, { dodgeSerial: 0, physical: model.position }); runtime.update(nowMs, 0.016); };
   return { model, cinematic, runtime, calls, tick };
 }
 
-test('three shots: the body vanishes, a spirit on a new side each shot looses its arrow, then all three fire at once', () => {
+test('2026-11-28 mode, three shots: the body vanishes, a spirit on a new side each shot looses its arrow, then all three fire at once', () => {
   const { model, cinematic, runtime, calls, tick } = rig();
   const target = at(0, 1, 10);
   tick(0);
@@ -188,10 +191,172 @@ test("a dodge from a spirit: the hero materializes at its validated spot, the sh
 
 test('no spirit when it does not apply: duels, riding, another weapon, switched off', () => {
   assert.equal(rig({ enabled: false }).runtime.planShot({ nowMs: 0, target: at(0, 0, 5) }), null);
+  assert.equal(rig({ enabled: false, hop: true }).runtime.planShot({ nowMs: 0, target: at(0, 0, 5) }), null);
   const off = rig();
   off.cinematic.setTuning({ manifestation: { enabled: false } });
   assert.equal(off.runtime.planShot({ nowMs: 0, target: at(0, 0, 5) }), null);
   assert.equal(off.model.visible, true);
+});
+
+// ------------------------------------------------------------------------------------------------- the hop combo
+// the world's movement step: the hop in flight carries the hero (x and z; y too when nothing lifted them)
+const fly = (r) => {
+  let step;
+  do {
+    step = r.runtime.stepHop(0.05);
+    if (step) { r.model.position.x = step.x; r.model.position.z = step.z; if (!step.lifted) r.model.position.y = step.y; }
+  } while (step && !step.done);
+};
+// where `to` lies from `from`, measured against the line toward `target`: { ahead, left } (unit cosines)
+const sideOf = (from, to, target) => {
+  const d = groundDirection(from, target), m = groundDirection(from, to);
+  return { ahead: d.x * m.x + d.z * m.z, left: m.x * d.z - m.z * d.x };
+};
+
+test('the hop combo defaults: on, 3.5 m, back then right then left, one normal jump of rise, a spirit along the way', () => {
+  assert.deepEqual({ ...BOW_CINEMATIC.hop, bearingsDeg: [...BOW_CINEMATIC.hop.bearingsDeg] },
+    { enabled: true, distanceMeters: 3.5, bearingsDeg: [180, -90, 90], riseMeters: 0.81, spiritsAlongTheWay: true });
+  near(BOW_CINEMATIC.hop.distanceMeters, BLINK_DODGE.distance, 1e-12, 'the blink dodge distance');
+  const tuned = resolveBowCinematicConfig({ hop: { enabled: false, riseMeters: '1.5', bearingsDeg: [90], spiritsAlongTheWay: false } });
+  assert.deepEqual([tuned.hop.enabled, tuned.hop.riseMeters, [...tuned.hop.bearingsDeg], tuned.hop.spiritsAlongTheWay], [false, 1.5, [90], false]);
+  const refused = resolveBowCinematicConfig({ hop: { enabled: 'yes', distanceMeters: -2, riseMeters: null, bearingsDeg: ['x'] } });
+  assert.deepEqual([refused.hop.enabled, refused.hop.distanceMeters, refused.hop.riseMeters, [...refused.hop.bearingsDeg]],
+    [true, 3.5, 0.81, [180, -90, 90]]);
+  const plan = planBowHop({ origin: at(2, 0.5, 2), target: at(2, 1, 12), index: 0 });
+  nearPoint(plan.desired, { x: 2, z: -1.5 }, 1e-9, 'back: away from the target');
+  assert.equal(hopBearing(3), 180, 'a fourth hop (another sequence) starts over');
+  // the flight: eased like the blink's, over its time, then done at the end it was given
+  const flight = createBowHopFlight();
+  assert.equal(flight.update(0.1), null, 'idle');
+  flight.start({ from: at(), to: at(0, 0, -3.5), seconds: 0.15 });
+  near(flight.update(0.075).z, -3.5 * hopTravelShare(0.075, 0.15), 1e-12, 'half the time, half the way');
+  const end = flight.update(0.1);
+  assert.deepEqual([end.z, end.done, flight.isActive()], [-3.5, true, false]);
+});
+
+test('hop combo: each shot the hero hops 3.5 m (back, right, left), a spirit stays where they took off and shoots with them', () => {
+  const r = rig({ hop: true });
+  const { model, cinematic, runtime, calls, tick } = r;
+  const target = at(0, 1, 10);
+  tick(0);
+  const first = runtime.planShot({ nowMs: 0, target });
+  assert.equal(first.hop, true);
+  assert.deepEqual(first.spot, at(), 'the spirit stays where the hero took off');
+  nearPoint(first.to, { x: 0, z: -3.5 }, 1e-9, 'back');
+  assert.equal(runtime.hopping(), true);
+  assert.equal(runtime.hidesModel(), false, 'the hero never vanishes: they move');
+  assert.equal(model.visible, true);
+  assert.equal(calls.afterimage.length, 0, 'no vanishing into ink');
+  assert.equal(cinematic.frame().manifestation, null, 'no lean: the camera follows the hero');
+  assert.deepEqual([calls.show[0].slot, calls.show[0].pose], [0, 'live'], 'the spirit draws and looses with the hero');
+  assert.equal(calls.trail.length, 1, 'the hop leaves its stroke');
+  fly(r);
+  nearPoint(model.position, { x: 0, z: -3.5 }, 1e-9, 'the hero is where the hop ended');
+  assert.equal(runtime.hopping(), false);
+  // the release frame: the hero's arrow (no flick from the combo: the bow's own ink) and the spirit's (its Jade flick)
+  runtime.arrowLoosed({ from: point3(model.position), toward: target, spirit: false });
+  assert.equal(calls.flick.length, 0);
+  runtime.arrowLoosed({ from: first.spot, toward: target, spirit: true });
+  assert.equal(calls.flick.length, 1);
+  assert.deepEqual(calls.dissolve.at(-1), { slot: 0, s: 0.08 }, 'the spirit lets go once it has shot');
+  cinematic.release(190, model.position);
+  tick(300);
+  const second = runtime.planShot({ nowMs: 500, target });
+  const s2 = sideOf(second.origin, second.to, target);
+  near(s2.ahead, 0, 1e-9); near(s2.left, -1, 1e-9, 'right of the line to the target');
+  near(Math.hypot(second.to.x - second.origin.x, second.to.z - second.origin.z), 3.5, 1e-9);
+  fly(r);
+  cinematic.release(690, model.position);
+  const third = runtime.planShot({ nowMs: 1000, target });
+  const s3 = sideOf(third.origin, third.to, target);
+  near(s3.ahead, 0, 1e-9); near(s3.left, 1, 1e-9, 'left of it');
+  fly(r);
+  cinematic.release(1190, model.position);
+  const where = point3(model.position);
+  tick(1300); tick(1316); // the return time passes; nothing returns: the finisher around the hero where they are
+  nearPoint(model.position, where, 1e-12, 'the hero stays');
+  assert.equal(calls.trail.length, 3, 'no stroke back to an origin');
+  tick(1466);
+  assert.equal(calls.volley.length, 3, '"All spirits fire at once"');
+  for (const v of calls.volley) near(Math.hypot(v.x - where.x, v.z - where.z), 3.5, 1e-9, 'around the hero');
+});
+
+test("a hop's lift is the jump physics' (the studio's hook); without it, or with no rise, the hop follows the ground", () => {
+  const lifts = [];
+  const lifted = rig({ hop: true, launchHop: ({ rise }) => { lifts.push(rise); return true; } });
+  lifted.tick(0);
+  lifted.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
+  assert.deepEqual(lifts, [0.81], 'one normal jump of rise, asked once');
+  const step = lifted.runtime.stepHop(0.05);
+  assert.equal(step.lifted, true, 'x and z only: the jump physics owns the height');
+  const ground = rig({ hop: true });
+  ground.tick(0);
+  ground.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
+  assert.equal(ground.runtime.stepHop(0.05).lifted, false, 'no hook: a ground hop');
+  const flat = rig({ hop: true, launchHop: () => { throw new Error('not asked for'); } });
+  flat.cinematic.setTuning({ hop: { riseMeters: 0 } });
+  flat.tick(0);
+  flat.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
+  assert.equal(flat.runtime.stepHop(0.05).lifted, false, 'no rise: the hook is not asked');
+  const aloft = rig({ hop: true });
+  aloft.model.position.y = 2; // already in the air (a jump), ground at 0
+  aloft.tick(0);
+  aloft.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
+  assert.equal(aloft.runtime.stepHop(0.05).lifted, true, 'in the air the height is kept, never snapped to the ground');
+});
+
+test("a hop never goes through a wall: the hero's own collision walked toward its end, on the ground under them", () => {
+  const wall = (from, to) => (to.z < -2 ? null : { x: to.x, z: to.z, y: 0 }); // a wall at z = -2, behind the hero
+  const r = rig({ hop: true, stepTo: wall });
+  r.tick(0);
+  const shot = r.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
+  assert.ok(shot.to.z >= -2 - 1e-9 && shot.to.z < -1.5, `the hop stops at the wall (${shot.to.z})`);
+  assert.equal(shot.blocked, 'wall');
+  const high = rig({ hop: true, stepTo: wall });
+  high.model.position.y = 3; // in the air: the sweep still runs on the ground under the hero, not "off a ledge"
+  high.tick(0);
+  const fromAir = high.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
+  assert.ok(fromAir.to.z < -1.5, `the hop from the air travels (${fromAir.to.z})`);
+});
+
+test('a dodge in the hop combo stops the hop where the hero is, cuts the shot and lets the spirits go', () => {
+  const r = rig({ hop: true });
+  r.tick(0);
+  r.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
+  const step = r.runtime.stepHop(0.05);
+  r.model.position.set(step.x, step.y, step.z);
+  const there = point3(r.model.position);
+  assert.equal(r.runtime.cancelForDodge(), true);
+  assert.equal(r.runtime.hopping(), false, 'the hop stops');
+  assert.deepEqual(point3(r.model.position), there, 'nothing to materialize: the dodge starts where the hero is');
+  assert.equal(r.calls.interrupts, 1, 'the shot under way is cut, so the dodge is granted at once');
+  assert.ok(r.calls.hideAll > 0, 'the spirits let go');
+  assert.equal(r.runtime.cancelForDodge(), false, 'nothing to cancel any more');
+});
+
+test('stopping in the hop combo: the spirit dissolves after 700 ms, the hero stays where the hops took them', () => {
+  const r = rig({ hop: true });
+  r.tick(0);
+  const shot = r.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
+  fly(r);
+  r.cinematic.release(190, r.model.position);
+  r.tick(891);
+  assert.deepEqual(r.calls.dissolve.at(-1), { slot: 0, s: 0.08 });
+  r.tick(1100);
+  nearPoint(r.model.position, shot.to, 1e-9);
+  assert.equal(r.model.visible, true);
+  assert.equal(r.calls.trail.length, 1, 'only the hop\'s own stroke');
+});
+
+test('the finisher around a hero in the air: the spirits float at the hero\'s height', () => {
+  const r = rig({ hop: true });
+  r.tick(0);
+  for (const [t, rel] of [[0, 190], [500, 690], [1000, 1190]]) { r.runtime.planShot({ nowMs: t, target: at(0, 1, 10) }); fly(r); r.cinematic.release(rel, r.model.position); }
+  r.model.position.y = 2.2; // the hops climbed (the jump physics, in the game)
+  r.tick(1300); r.tick(1316);
+  const shows = r.calls.show.slice(-3);
+  assert.deepEqual(shows.map((s) => s.slot), [0, 1, 2]);
+  for (const s of shows) near(s.at.y, 2.2, 1e-9, 'at the hero\'s height');
 });
 
 // ------------------------------------------------------------------------------------------------- the ghosts
@@ -295,16 +460,24 @@ test("the spirits are the hero's own meshes posed at their spots, facing the tar
   vfx.dispose();
 });
 
-test('the world: the spirit is planned before the cooldown, the arrow leaves from it and re-aims, the finisher uses the strike', () => {
+test('the world: the shot is planned before the cooldown, arrows leave from the hero or a spirit and re-aim, spirits use the strike', () => {
   const world = read('src/components/game3d/GameWorld3D.jsx');
   assert.match(world, /const bowSpiritShot = activeWeaponPath === 'ranged' && !isSkillStrike\s*\? bowSpirit\.planShot\(\{/);
   assert.match(world, /if \(bowSpiritShot\) playerAttackCooldown\.current = Math\.max\(playerAttackCooldown\.current, bowSpirit\.rapidFireCooldownSeconds\(\)\);/);
-  assert.match(world, /const landStrike = \(charge = 1, \{ origin = null, finisher = false \} = \{\}\) => \{/);
-  assert.match(world, /const arrowFrom = origin \|\| bowSpiritShot\?\.spot \|\| model\.position;/);
-  assert.match(world, /if\(!isSkillStrike && \(finisher \|\| bowSpiritShot \|\| bowShotWaits\)\) bowAimTarget = aimBowFrom\(arrowFrom, finisher\);/);
+  assert.match(world, /const landStrike = \(charge = 1, \{ origin = null, spirit = false \} = \{\}\) => \{/);
+  // the hop combo: the hero's arrow leaves from the hero; the 2026-11-28 mode: from the spirit that shoots for the body
+  assert.match(world, /const arrowFrom = origin \|\| \(bowSpiritShot && !bowSpiritShot\.hop \? bowSpiritShot\.spot : null\) \|\| model\.position;/);
+  assert.match(world, /if\(!isSkillStrike && \(spirit \|\| bowSpiritShot \|\| bowShotWaits\)\) bowAimTarget = aimBowFrom\(arrowFrom, spirit\);/);
   assert.match(world, /bowVisuals\.fire\(\{origin:arrowFrom,target:arrowTo\}\);/);
-  assert.match(world, /chargeMultiplier:!isSkillStrike&&!finisher\?bowShot\?\.multiplier\|\|1:1/);
-  assert.match(world, /if \(bowSpiritShot\) bowSpirit\.setVolley\(\(from\) => landStrike\(1, \{ origin: from, finisher: true \}\)\);/);
+  assert.match(world, /bowSpirit\.arrowLoosed\(\{ from: arrowFrom, toward: arrowTo, spirit: spirit \|\| !bowSpiritShot\.hop \}\);/);
+  assert.match(world, /chargeMultiplier:!isSkillStrike&&!spirit\?bowShot\?\.multiplier\|\|1:1/);
+  assert.match(world, /if \(bowSpiritShot\) bowSpirit\.setVolley\(\(from\) => landStrike\(1, \{ origin: from, spirit: true \}\)\);/);
+  // the spirit along a hop: one more arrow through the same strike, at the end of the hero's
+  assert.match(world, /if \(!spirit && bowSpiritShot\?\.hop && bowSpiritShot\.spot\) landStrike\(1, \{ origin: bowSpiritShot\.spot, spirit: true \}\);\s*\};/);
+  // the hop in flight, in the movement step after the blink's; input movement waits for it; the lift is the studio's hook
+  assert.match(world, /const hopStep = bowSpirit\.stepHop\(delta\);\s*if \(hopStep\) \{\s*model\.position\.x = hopStep\.x; model\.position\.z = hopStep\.z;\s*if \(!hopStep\.lifted\) model\.position\.y = hopStep\.y;/);
+  assert.match(world, /!blinkDodge\.isActive\(\) && !bowSpirit\.hopping\(\) &&/);
+  assert.match(world, /launchHop: \(options\) => playerAnim\?\.launchBowHop\?\.\(options\) === true,/);
   assert.match(world, /playerAnim\.setDodgeCancel\?\.\(\(\) => phantomBlade\.cancelForDodge\(\) \|\| bowSpirit\.cancelForDodge\(\)\);/);
   assert.match(world, /!phantomBlade\.hidesModel\(\) && !bowSpirit\.hidesModel\(\)\) model\.visible = true;/);
   assert.match(world, /const inked = bowSpirit\.ownsInk\(cue\) \|\| sumiInk\.onCue\(/);

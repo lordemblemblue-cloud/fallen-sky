@@ -85,6 +85,25 @@ export const BOW_CINEMATIC = Object.freeze({
     // owner: "All spirits fire at once" ("Every spirit reappears around you and they all release together")
     finisher: 'volley',
   }),
+  // The basic combo moves the hero (owner, 2026-11-29; docs/game3d/BOW_SPIRIT_20261128.md "The hop combo"). Each shot
+  // is a hop of about 3.5 m around the enemy, rising "like you climbing up a ladder backwards", and "spirit versions of
+  // you appear along the way and shoot too" ("Me and my spirits"); the camera follows the hero. For this combo it
+  // replaces the revision spec's anchored camera and the return to the original combo position. A hop travels in
+  // timing.directionalDisplacementMs. Off: the spirit manifestation of 2026-11-28 (the hero stays, a spirit shoots
+  // from a new side). The values marked "default" wait for the owner (MI-FS-BOW-06).
+  hop: Object.freeze({
+    enabled: true,
+    // "about 3.5 m steps from you" (the blink dodge's distance)
+    distanceMeters: 3.5,
+    // hop by hop, its direction in degrees from the line toward the target (+ to its left): back, right, left, the
+    // owner's own "back, upper right, left" (default, MI-FS-BOW-06 a)
+    bearingsDeg: Object.freeze([180, -90, 90]),
+    // how much each hop lifts the hero: one normal jump's height before the 4x jump (default, MI-FS-BOW-06 b); the
+    // jump physics carries it (the studio's hook); 0, or without the hook, the hops stay on the ground
+    riseMeters: 0.81,
+    // a spirit stays where each hop started and looses its arrow with the hero's (default, MI-FS-BOW-06 d)
+    spiritsAlongTheWay: true,
+  }),
 });
 const AROUND = new Set(['hero', 'target']);
 const NO_TARGET = new Set(['aim']);
@@ -110,11 +129,14 @@ export const BOW_MANIFESTATION_ART = Object.freeze({
 export const BOW_MANIFESTATION_SPEC = Object.freeze({
   form: 'spirit-self', // Q1: "a spiritual version of yourself", a Jade spirit of the hero's own body
   placements: 'around-target', // Q3: "Around the target", a new side each shot (manifestation.around, bearingsDeg)
-  aerial: null, // Q4: when a manifestation is aerial, and how it gets there: not given (the spirits stand on the ground)
+  // Q4: when a manifestation is aerial, and how it gets there. Owner, 2026-11-29: the hops rise "like you climbing up
+  // a ladder backwards" (upper right, upper left), and the bow shoots in the air, hovering too (hop.riseMeters)
+  aerial: 'rising-hops',
   finisher: 'volley', // Q5: "All spirits fire at once": every spirit reappears around the hero and they release together
-  // Q6: what the displacement moves: the spirit (the hub's reading of the revision spec: the body and its one hitbox
-  // stay at the original combo position; a dodge alone moves the hero, to the spirit's validated spot)
-  displaces: 'spirit',
+  // Q6: what the displacement moves. 2026-11-28 (the hub's reading of the revision spec): the spirit only. Owner,
+  // 2026-11-29, asked who moves: "Me and my spirits" ("You move around and up the enemy, and spirit versions of you
+  // appear along the way and shoot too"): the hero hops with the one hitbox (hop.enabled)
+  displaces: 'hero-and-spirits',
 });
 
 /** The manifestation details still missing: the spec's null slots, then the table's null sequence values. */
@@ -149,7 +171,22 @@ export function resolveBowCinematicConfig(overrides = {}, base = BOW_CINEMATIC) 
     out[section] = Object.freeze(merged);
   }
   out.manifestation = resolveManifestation(source.manifestation, base.manifestation || BOW_CINEMATIC.manifestation);
+  out.hop = resolveHop(source.hop, base.hop || BOW_CINEMATIC.hop);
   return Object.freeze(out);
+}
+
+// The hop section: switches stay booleans, distances finite and >= 0, the bearings a list of finite degrees.
+function resolveHop(given, base) {
+  const merged = { ...base };
+  const g = given && typeof given === 'object' ? given : {};
+  for (const key of ['enabled', 'spiritsAlongTheWay']) if (typeof g[key] === 'boolean') merged[key] = g[key];
+  for (const key of ['distanceMeters', 'riseMeters']) {
+    const number = Number(g[key]);
+    if (g[key] !== null && g[key] !== '' && g[key] !== undefined && Number.isFinite(number) && number >= 0) merged[key] = number;
+  }
+  if (Array.isArray(g.bearingsDeg) && g.bearingsDeg.length && g.bearingsDeg.every((d) => Number.isFinite(Number(d))))
+    merged.bearingsDeg = Object.freeze(g.bearingsDeg.map(Number));
+  return Object.freeze(merged);
 }
 
 // The manifestation section: switches stay booleans, choices stay within their sets, the bearings a list of finite

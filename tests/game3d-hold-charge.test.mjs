@@ -293,8 +293,8 @@ test('GameWorld3D: the held left button charges a basic swing and the charge lan
   assert.match(world, /const cancelBowCharge=\(\)=>\{[\s\S]{0,140}releaseMeleeHold\(\);/);
   assert.match(world, /\? \{ hold: true, pressedAt: meleeHold\.at \/ 1000 \} : \{\}\),/);
   assert.match(world, /pendingMeleeContacts\.splice\(waiting, 1\)\[0\]\.land\(meleeChargeMultiplier\(cue\.serial\)\);/);
-  // (since 2026-11-28 a bow's re-aim helper sits between them, and a finisher spirit's arrow passes origin / finisher)
-  assert.match(world, /const swingMultiplier = strikeMultiplier;[\s\S]{0,1400}?const landStrike = \(charge = 1(, \{ origin = null, finisher = false \} = \{\})?\) => \{\s*const strikeMultiplier = swingMultiplier \* Math\.max\(1, Number\(charge\) \|\| 1\);/);
+  // (since 2026-11-28 a bow's re-aim helper sits between them, and a spirit's arrow passes origin / spirit)
+  assert.match(world, /const swingMultiplier = strikeMultiplier;[\s\S]{0,1400}?const landStrike = \(charge = 1(, \{ origin = null, spirit = false \} = \{\})?\) => \{\s*const strikeMultiplier = swingMultiplier \* Math\.max\(1, Number\(charge\) \|\| 1\);/);
   // inside landStrike the rogue/boss bridge and the PvE strike resolution keep main's call sites and get the charge
   const landed = world.slice(world.indexOf('const landStrike = (charge = 1'), world.indexOf('if (contactSerial) pendingMeleeContacts.push'));
   assert.equal(landed.split('skillMultiplier: strikeMultiplier, targetHp').length - 1, 1, 'the PvE strike carries it');

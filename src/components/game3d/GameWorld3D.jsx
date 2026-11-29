@@ -3737,6 +3737,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       getController: () => playerAnim,
       isEnabled: () => getActiveWeaponPath() === 'ranged' && !isMountedRef.current && !window.__activeDuel && !dedicatedMode
         && !playerSwim.isSwimming() && !playerGlide.isGliding() && getPlayerHUD().hp > 0,
+      // a hop's lift: the jump physics' own hook (the studio's jump and hover branch); without it the hops stay low
+      launchHop: (options) => playerAnim?.launchBowHop?.(options) === true,
     });
     window.__fallenSkyBowSpirit = bowSpirit; // QA and playtests: describe()
 
@@ -4172,6 +4174,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           model.position.set(blinkStep.x, blinkStep.y, blinkStep.z);
           if (blinkStep.done) model.visible = true;
         }
+        // The bow combo's hop in flight (player/bowManifestationRuntime.mjs): the hero carried along the line their own
+        // collision cleared. Lifted or already in the air, the jump physics keeps the height: x and z only.
+        const hopStep = bowSpirit.stepHop(delta);
+        if (hopStep) {
+          model.position.x = hopStep.x; model.position.z = hopStep.z;
+          if (!hopStep.lifted) model.position.y = hopStep.y;
+        }
         // One camera-yaw movement basis for ALL WASD states. A lock controls
         // facing/skill selection, not a separate W/S axis that fights the camera.
         const { forward, right } = getPlanarBasisFromYaw(yaw);
@@ -4265,7 +4274,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           speedMult * getWeaponMoveSpeedMult() *
           (swordStanceActive ? SWORD_STANCE.moveSpeedMultiplier : 1) *
           (skillApproaching ? 2.2 : 1);
-        const canMove = isMoving && airMode!=='dash' && !blinkDodge.isActive() &&
+        const canMove = isMoving && airMode!=='dash' && !blinkDodge.isActive() && !bowSpirit.hopping() &&
           !window.__axeTileInspectionEditing && !dedicatedMode && !movementOverridden &&
           !tornadoRes.lockMovement && !bossSpecialLock;
         if(dedicatedMode)clickToMove.cancel('dedicated');
@@ -5366,26 +5375,27 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // strike only, so inside landStrike strikeMultiplier is the swing's multiplier times its charge
             const swingMultiplier = strikeMultiplier;
             // A bow arrow picked again from where and when it leaves: from a spirit, or later than its press (its shot's
-            // release frame, the finisher). The target picked at the press may have died since; an uncharged finisher arrow.
+            // release frame, the finisher). The target picked at the press may have died since; a spirit's arrow is uncharged.
             const aimBowFrom = (from, uncharged) => {
               const picked = selectCameraBowTarget({ camera, origin: from,
                 enemies: [...enemies, ...(window.__gw3dRogues || [])], bosses: bossEntities, maxRange: BOW_PVE_RANGE,
                 lockedEnemyId: lockOnTargetRef.current?.id, groundMeshes: otsCameraColliders() });
               return picked ? { ...picked, chargeMultiplier: uncharged ? 1 : bowShot?.multiplier || 1 } : null;
             };
-            // origin / finisher: one of the finisher's spirits loosing its arrow (player/bowManifestationRuntime.mjs)
-            const landStrike = (charge = 1, { origin = null, finisher = false } = {}) => {
+            // origin / spirit: a spirit loosing an arrow, the finisher's or the one along a hop (player/bowManifestationRuntime.mjs)
+            const landStrike = (charge = 1, { origin = null, spirit = false } = {}) => {
             const strikeMultiplier = swingMultiplier * Math.max(1, Number(charge) || 1);
             let attackConsumedByPriorityTarget = activeWeaponPath==='ranged'
               ? false : dispatchRogueAttack(playerDerivedRef, strikeMultiplier, bowAimTarget);
             if(activeWeaponPath==='ranged'){
-              // where this arrow leaves: a finisher's spirit, this shot's spirit, or the body
-              const arrowFrom = origin || bowSpiritShot?.spot || model.position;
-              if(!isSkillStrike && (finisher || bowSpiritShot || bowShotWaits)) bowAimTarget = aimBowFrom(arrowFrom, finisher);
+              // where this arrow leaves: a spirit, the 2026-11-28 spirit that shoots for the unseen body, or the hero
+              const arrowFrom = origin || (bowSpiritShot && !bowSpiritShot.hop ? bowSpiritShot.spot : null) || model.position;
+              if(!isSkillStrike && (spirit || bowSpiritShot || bowShotWaits)) bowAimTarget = aimBowFrom(arrowFrom, spirit);
               const arrowTo = bowAimTarget?.point||cameraBowImpactPoint(camera,otsCameraColliders(),BOW_PVE_RANGE);
               bowVisuals.fire({origin:arrowFrom,target:arrowTo});
-              if(bowSpiritShot || finisher) bowSpirit.arrowLoosed({ from: arrowFrom, toward: arrowTo }); // the Jade flick there
-              if(!isSkillStrike&&!finisher)bowCinematic.release(performance.now(),model.position); // a basic arrow: the sequence's window
+              // the finisher's pose, and a spirit's Jade flick at its bow (the hero's own flick is the ink's usual one)
+              if(bowSpiritShot || spirit) bowSpirit.arrowLoosed({ from: arrowFrom, toward: arrowTo, spirit: spirit || !bowSpiritShot.hop });
+              if(!isSkillStrike&&!spirit)bowCinematic.release(performance.now(),model.position); // a basic arrow: the sequence's window
               // The hit event arrives synchronously and colors the just-fired
               // arrow. The bridge must never do its own separate target test.
               attackConsumedByPriorityTarget=dispatchRogueAttack(playerDerivedRef,strikeMultiplier,bowAimTarget);
@@ -5453,7 +5463,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // archery's post-hit charge/headshot multiplier applies.
             const dmg=activeWeaponPath==='ranged'&&aoeRadius===0
               ?applyBowImpactDamage(strike.damage,{
-                  chargeMultiplier:!isSkillStrike&&!finisher?bowShot?.multiplier||1:1, // a finisher arrow is uncharged
+                  chargeMultiplier:!isSkillStrike&&!spirit?bowShot?.multiplier||1:1, // a spirit's arrow is uncharged
                   headshot:!!bowAimTarget?.headshot,pve:true,
                 })
               :strike.damage;
@@ -5638,6 +5648,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             }
           }
             } // each forward target (one for basic/single; many only for AoE)
+            // the spirit along a hop looses its arrow with the hero's: one more basic arrow, from where the hop began
+            if (!spirit && bowSpiritShot?.hop && bowSpiritShot.spot) landStrike(1, { origin: bowSpiritShot.spot, spirit: true });
             };
             // A basic melee swing lands at its clip's contact frame: the controller's 'hit' cue carrying this
             // swing's number. A basic bow shot looses its arrow on its shot clip's release frame the same way
@@ -5648,7 +5660,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             if (contactSerial) pendingMeleeContacts.push({ serial: contactSerial, at: performance.now(), land: landStrike, bow: bowShotWaits });
             else landStrike();
             // the finisher's spirits loose their arrows through this shot's strike, each from its own spot
-            if (bowSpiritShot) bowSpirit.setVolley((from) => landStrike(1, { origin: from, finisher: true }));
+            if (bowSpiritShot) bowSpirit.setVolley((from) => landStrike(1, { origin: from, spirit: true }));
         }
       }
     }

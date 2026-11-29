@@ -22,9 +22,61 @@ spiritual version of yourself appear left, right, backwards, forward, etc.?"
 | MI-FS-BOW-04 (b), 2026-11-29: "what should happen when there's no target (nothing locked on, nothing under the crosshair)?" | **"Ring toward crosshair (Recommended)"**, whose option read: "The same ring of spirits around you, turned to face where your crosshair points, with arrows flying to the crosshair's aim point." Owner-approved; it matches the build (`noTarget: 'aim'`). |
 
 The owner's revision spec still applies as written (camera, 700 ms window, dodge cancellation, timing targets,
-fairness).
+fairness), except where the hop combo below replaces it.
 
-## What the player sees
+## The hop combo (owner, 2026-11-29): the default
+
+The owner's words (relayed by the hub; the jump and hover parts went to the studio): "we need to add way more to it
+because it's too bland. It's just simply dodging, it's just using dodge animations to compensate for the combo. We need
+to add more to it, like for example, a 360. So we got up, right, up, left, etc. ... if the person can jump, and let's
+say they'll end up at a 90 degrees angle from the right or left, back right or left. I'll say back, upper right, left,
+like you climbing up a ladder backwards or something like that. It's kind of like a combo that can go around the enemy
+doing lots of damage, but the camera will follow you as well. So it's not a true 360, it's just pretty much you move
+around the enemy, and it makes it feel high pace and high speed combat. So I want you to integrate that to the actual
+basic combo process as well." Asked who moves: **"Me and my spirits"**, "You move around and up the enemy, and spirit
+versions of you appear along the way and shoot too."
+
+The latest instruction wins, and the compatible earlier answers stay: Jade, about 3.5 m steps from you, the ring toward
+the crosshair with no target, and the finisher where all spirits fire at once. **For this combo, the revision spec's
+anchored camera and its return to the original combo position are replaced: the hero moves and the camera follows.**
+
+What a player sees, click by click (`hop.enabled: true`, the default):
+
+1. **Each left click inside the 700 ms window** hops the hero about 3.5 m: first back, then right, then left of the line
+   toward the target (a lock-on or what the reticle covers; with no target, toward the crosshair's aim point).
+   - A hop takes the owner's directional displacement time (150 ms). Its path is the hero's own collision walked toward
+     its end (the blink's sweep: walls, the map's edge, ledges), on the ground under the hero even when they are in the
+     air. It is also kept out of enemy bodies.
+   - Input movement waits during a hop, as during a blink. The body stays visible and keeps its one hitbox, which moves
+     with it. The camera follows (the 15 % pullback still applies; there is no lean toward a spirit).
+2. **A Jade spirit stays where the hop started**, in the hero's live pose, so it draws and looses with them. On the shot's
+   release frame two arrows leave: the hero's from the hero, and the spirit's from the spirit, with its Jade flick. Each
+   re-picks its target from where it leaves. Then that spirit lets go.
+3. **After the third arrow** every spirit reappears around the hero, wherever the hops took them (floating at the hero's
+   height in the air), and after 150 ms they loose together: the finisher.
+4. **No click for 700 ms**: the last spirit dissolves; the hero stays where they are (nothing returns).
+5. **A dodge during the combo** stops a hop in flight where the hero is, cuts the shot, lets the spirits go, and dodges
+   from there.
+
+Arrows per three-click sequence: 2 + 2 + 2, then 3 together (9; each a basic arrow through the existing authority, a
+spirit's uncharged).
+
+**The rising part waits for the studio's hook.** "Rising like climbing a ladder backwards" needs the jump physics to lift
+the hero. The controller writes the hero's height every frame (`ground + jumpOffset`), and `requestJump` refuses in the
+air, so the bow code cannot lift them itself. The hook asked of the studio through the hub is
+`playerAnim.launchBowHop({ rise })`: the airborne phase from the ground or mid-air, rising `rise` metres under the
+jump's own gravity and ceiling checks, with no take-off clip over a bow shot. The read-only air state it offered also
+helps. The world calls the hook when it exists, and the hop then carries x and z only. Until then the hops stay on the
+ground. A hop that starts in the air (after a jump) keeps the hero's height.
+
+**Not built yet:**
+- unique animations: the aerial shot, the rising hops and a spin, from the animation pipeline (asked of the studio
+  through the hub); the hop plays the bow shot over the hero's current pose;
+- shots while hovering: the studio's hover state and the bow's air shots meet on its branch.
+
+The 2026-11-28 spirit manifestation is one value away (`hop.enabled: false`) and is described next.
+
+## The spirit manifestation (2026-11-28; `hop.enabled: false`)
 
 The order of events for one three-shot sequence:
 
@@ -50,14 +102,17 @@ The order of events for one three-shot sequence:
 
 ## Fairness, as the revision spec requires
 
-- **One combat entity.**
-  - The body, its one authoritative hitbox and what other players see all stay at the original combo position.
-  - Enemies attack it there, other players see the hero standing and shooting there, and the network position never
-    moves.
+- **One combat entity.** The body carries the one authoritative hitbox, and what other players see is the body.
+  - The hop combo: the body itself hops (the owner's "Me and my spirits"), with its hitbox, on paths its own collision
+    allows. It is never hidden and never invulnerable during a hop.
+  - The 2026-11-28 mode: the body stays at the original combo position, where enemies attack it and other players see
+    it, and the network position never moves.
 - **The spirits are cosmetic.** They have no hitbox, no collider and no raycast target, and grant no invulnerability.
-  The body is only unseen locally.
-- **No free repositioning.** Only a committed dodge moves the hero, using the dodge's own stamina, lock and
-  invulnerability. Its start (the spirit's spot) is validated, and so is its landing (the blink's own sweep).
+  In the 2026-11-28 mode the body is only unseen locally.
+- **No free repositioning.** The hop combo moves the hero only along its own validated hops, at most 3.5 m a shot, no
+  faster than the rapid-fire interval. In the 2026-11-28 mode only a committed dodge moves the hero, using the dodge's
+  own stamina, lock and invulnerability. Its start (the spirit's spot) is validated, and so is its landing (the blink's
+  own sweep).
 - **Every spirit spot is validated.**
   - The hero's own collision is walked from the body toward the spot (`planBlinkDestination` with the world's
     `blinkStepTo`: walls, trunks, rails, ledges and the ground's edge).
@@ -86,6 +141,11 @@ The order of events for one three-shot sequence:
 | Spiritual disappearance / displacement / return | 80 / 150 / 125 ms | owner's ranges (middle) |
 | Rapid-fire interval | 300 ms | owner's range (middle) |
 | Window, camera pullback / recovery, lean | 700 ms, 15 % over 215 ms / 250 ms, 20 % at most 0.75 m | as merged |
+| The hop combo (`hop`) | on | owner, 2026-11-29 |
+| A hop's length and time | 3.5 m in 150 ms | "about 3.5 m steps from you"; the owner's directional displacement |
+| Hops, one by one | back, right, left (180°, −90°, 90° from the line to the target) | **default, MI-FS-BOW-06 (a)**: the owner's "back, upper right, left" |
+| A hop's rise | 0.81 m (one normal jump), through the studio's hook | **default, MI-FS-BOW-06 (b)** |
+| A spirit along each hop, shooting with the hero | on | **default, MI-FS-BOW-06 (d)** |
 
 **Why ahead and not behind.** 3.5 m straight behind the hero is where the shoulder camera stands. Measured live, that
 spirit was 0.6–1.0 m from the lens: a blur across the corner of the view, never a spirit loosing an arrow. Straight
@@ -102,8 +162,10 @@ Every value can be changed live in the browser console, for example
   - The sequence's new `shot()`: a step begins with the shot, before its arrow; completion counts arrows loosed, so
     overlapping shots never skip a step; a shot cut short stops holding the sequence after the window.
 - **`combat/bowManifestation.mjs`:** where each spirit stands, and their validation through injected probes (pure).
-- **`player/bowManifestationRuntime.mjs`:** the runtime (planShot, the vanish and return, the finisher's volley, the
-  dodge cancel, the ink).
+- **`combat/bowHopCombo.mjs`:** where each hop of the hero ends (`planBowHop`) and the hop in flight
+  (`createBowHopFlight`, eased like the blink's) (pure).
+- **`player/bowManifestationRuntime.mjs`:** the runtime for both modes: planShot, the hops and the spirit along each,
+  the 2026-11-28 vanish and return, the finisher's volley, the dodge cancel, the ink.
 - **`vfx/Game3DBowSpiritVfx.mjs`:** the spirits.
   - Ghosts share the hero's geometry and use their own skeletons, whose bone matrices are the hero's moved to the
     spot.
@@ -115,13 +177,19 @@ Every value can be changed live in the browser console, for example
   - the spirit planned for each basic PvE bow shot before the cooldown;
   - the arrow's origin and the re-aim inside the strike, and the finisher's volley through the same strike;
   - bind, release, update and dispose.
-- **Touch points in other sessions' code** (sent to the hub before the edits):
+- **Touch points in other sessions' code** (approved by the hub, 2026-11-29):
   - the blink VFX module: two exports, `createBlinkAfterimageMaterial` and `isBlinkGhostable`;
   - Phantom Blade's dodge-cancel line, now `phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge()`;
   - the model-visibility line;
   - the ink cue line: while a spirit looses, its flick is drawn at the spirit.
   - The tests that pin those lines were widened accordingly: `game3d-phantom-blade`, `game3d-hold-charge` and
     `game3d-sumi-ink-hooks` (one optional group in its `const inked = …` pattern).
+- **The hop combo's lines in `GameWorld3D.jsx`'s movement step** (bow lines; the studio's claim covers only the jump,
+  fall, ceiling, reach and hover lines):
+  - right after the blink's step, the hop's step (`bowSpirit.stepHop(delta)`: x and z, y only for a ground hop);
+  - `!bowSpirit.hopping()` in `canMove`, beside `!blinkDodge.isActive()`;
+  - the runtime's `launchHop` calls `playerAnim.launchBowHop` when the studio's branch provides it.
+- **The release streak's two emit lines** (both attack paths) ask `BOW_SHOT_VISUALS.releaseStreak` for a bow.
 
 **A fix to the merged release-frame arrow (PR 604).** A delayed bow arrow now re-picks its target from where and when
 it leaves. A target picked at the press could have died before the release frame, and the kill block (it runs on
@@ -166,6 +234,25 @@ explicitly (`showTrace: true`).
   figure with the blue cutting wind.
 - **The console** had nothing from this work: no shader or WGSL errors, no uncaught errors.
 
+### The hop combo and the cleanup, live (2026-11-29)
+
+Run in my own background tab, never the one the owner used. Each run: three taps 400 ms apart, one tap left alone,
+and one tap followed by a double-tapped A.
+
+| | Dev server, WebGPU, Eve | Dev server, WebGPU, Adam | Production build, WebGPU, Adam | Production build, WebGPU, Eve |
+|---|---|---|---|---|
+| Hops (each 3.5 m) | back, right, left | back, right, left | back, right, left | back, right, left |
+| Arrows | +2, +2, +2, +3 = 9 | 9 | 9 | 9 |
+| Camera to hero | 3.13–4.14 m (follows) | 3.25–4.14 m | 3.32–4.15 m | 3.12–4.14 m |
+| Body hidden | never | never | never | never |
+| Stop | spirit gone, hero stays at the hop's end | same | same | same |
+| Dodge mid-hop | hop cut, blink from there (3.66 m) | — | 3.63 m | 3.63 m |
+| Trace lines / release streaks drawn | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Console errors | none | none | none | none |
+
+Without the studio's lift hook the hops stayed on the ground (rise 0), as designed. During a hop the controller played
+bowDraw, then bowQuick, over the hero's standing pose: it reads as a fast glide until the lift and the new clips exist.
+
 ## Not in this branch
 
 - **Aerial manifestations.** The owner's answers place the spirits on the ground (`BOW_MANIFESTATION_SPEC.aerial` is
@@ -208,6 +295,32 @@ owner's direction of 2026-11-29 then moved the hero itself, which changes where 
 - **Required files or assets:** none.
 - **Other systems affected:** the camera (its 10–20 % pullback and its lean decide how much of the ring is seen).
 - **Work that can continue without this information:** all of it.
+
+### MI-FS-BOW-06 The hop combo's details
+
+- **Project:** Fallen Sky.
+- **Feature or section:** the basic bow combo's hops (the owner's direction of 2026-11-29).
+- **What has already been completed:** the hops (back, right, left; 3.5 m; the hero's own collision), the spirit along
+  each hop and its arrow, the camera following, the finisher around the hero, the dodge and the stop. Every value is in
+  `BOW_CINEMATIC.hop`.
+- **What information is missing:** six details the direction does not give.
+- **Why this information is required:** each one changes what the combo looks like or how strong it is.
+- **Specific questions that must be answered** (the default is what is built):
+  - **(a) Hop order and count.** Default: the owner's own "back, upper right, left", that is hop 1 back, hop 2 right,
+    hop 3 left, then the finisher (3 hops, as the earlier "3 shots"). Alternative: four hops (right, left, back-right,
+    back-left).
+  - **(b) Height per hop.** Default: one normal jump (0.81 m, the jump before the 4× change), so quick shots climb like
+    ladder rungs. Alternative: the full 4× jump (3.24 m). It waits for the studio's hook either way.
+  - **(c) "A 360".** Default: the movement around and up the enemy only, no body spin, since "it's not a true 360".
+    Alternative: one full spin of the body during a hop (which one?).
+  - **(d) Spirits along the way.** Default: a spirit stays where each hop started and looses its arrow with yours, so
+    each click is 2 arrows; the finisher gathers them around you for one volley.
+  - **(e) A spirit's arrow** does one basic arrow's damage (as in MI-FS-BOW-05).
+  - **(f) Cost.** The hops cost no stamina, like the basic shot.
+- **Required files or assets:** the unique clips (aerial shot, rising hop, a spin if (c) wants one), from the animation
+  pipeline.
+- **Other systems affected:** the studio's jump physics (the lift hook) and hover; the camera (it follows the hero).
+- **Work that can continue without this information:** all of it, with the defaults.
 
 ### MI-FS-BOW-05 The finisher's damage
 
