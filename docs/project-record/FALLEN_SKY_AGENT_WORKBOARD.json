@@ -5885,6 +5885,42 @@
         "1/20 standalone production drafts submitted; 0/20 accepted/live; all site-specific tests not run"
       ],
       "note": "Review ownership retained by this session; D22 remains next reserved, not yet promoted. No shared writes, merge, terrain/gear approval or deployment. Global board remains unreconciled."
+    },
+    {
+      "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "systems-SYS21-SYS32",
+      "taskId": "SYS21",
+      "stage": "pass 6 SYS28/SYS29 enhancement and reward audit, no promotion",
+      "state": "BLOCKED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/514#issuecomment-7249862623",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:08:28.433Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy ownership and #73 not released",
+        "Ascension balance reconciliation; checked reward projection, cross-character and provider transaction tests pending"
+      ],
+      "evidence": [
+        "3138/3138 isolated enhancement checks; 858/858 isolated sequential cost selection",
+        "Exact discovery projection body with mock dependencies reproduces duplicate event, duplicate receipt unit and null failure after claim",
+        "Issue #514 comment 7249862623"
+      ],
+      "note": "History only; SYS28/SYS29 read-only; no task promotion, source edits, merge or deployment. Preserve all existing claims/reservations."
     }
   ],
   "requiredChecks": [
