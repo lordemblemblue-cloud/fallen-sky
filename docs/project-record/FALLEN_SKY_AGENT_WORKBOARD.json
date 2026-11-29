@@ -3480,6 +3480,43 @@
         "Backend handoff #512 comment 7249797114 distinguishes E03/E04 and M02 available/activation; no shared schema edit"
       ],
       "note": "History only; no exclusive claim, next reservation, chapter file change, implementation promotion or accepted production gates. M02 next intended only; no merge/deploy/activation."
+    },
+    {
+      "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "systems-SYS21-SYS32",
+      "taskId": "SYS21",
+      "stage": "pass 4 SYS24/SYS25 isolated source verification, no promotion",
+      "state": "BLOCKED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/514#issuecomment-7249797218",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:02:12.266Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board unreconciled, #73 and art/animation ownership not released",
+        "Starter sword auto-equip and duplicate natural role policy need reconciliation; two-phase equipment storage durability needs scoped QA",
+        "Canonical character asset binding/UI verification, deployed vault and reward authority unverified"
+      ],
+      "evidence": [
+        "SYS25 exact-function 180/180; PRs #462/#465 merged, no XP payout",
+        "SYS24 exact-function 18/18; two same-role weapons allowed; split role/equip transaction candidate",
+        "Issue #514 comment 7249797218 and #499 D41 dependency comment 7249797484"
+      ],
+      "note": "History only; SYS24/SYS25 read-only, no claims/reservation, no runtime modifications, no merge/deploy; next read-only SYS26/SYS27."
     }
   ],
   "requiredChecks": [
