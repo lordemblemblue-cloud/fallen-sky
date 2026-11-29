@@ -113,10 +113,13 @@ export function createBowManifestationRuntime({
     const base = ground === null ? from : { x: from.x, y: ground, z: from.z };
     return validateSpiritSpot({ origin: base, desired, sweep, clear });
   };
+  // Only a body this runtime hid is shown again: ending a sequence (a dodge's finishAll, the finisher) never makes visible
+  // a body something else hides, such as the blink's vanish one frame into a dodge.
   const setHidden = (value) => {
+    const wasHidden = hidden;
     hidden = !!value;
     const model = getModel?.();
-    if (model) model.visible = !hidden;
+    if (model && (hidden || wasHidden)) model.visible = !hidden;
   };
   const finishAll = () => {
     spirits?.hideAll?.();

@@ -441,6 +441,26 @@ test("the studio's clips: in the air each hop names its side's clip and when its
   assert.equal(later.shots[0].releaseAt, 0.35, 'one value: hop.releaseAfterMs');
 });
 
+test("ending a sequence never shows a body the combo did not hide (a dodge's blink hides the hero one frame in)", () => {
+  // the hop combo never hides the body: a dodge mid-hop ends the combo while the blink has the hero unseen
+  const r = rig({ hop: true });
+  r.tick(0);
+  r.runtime.planShot({ nowMs: 0, target: at(0, 0, 10) });
+  r.model.visible = false; // the blink's vanish
+  assert.equal(r.runtime.cancelForDodge(), true);
+  assert.equal(r.model.visible, false, 'still unseen: the blink shows it again, not the combo');
+  r.runtime.cancel();
+  r.tick(2000);
+  assert.equal(r.model.visible, false, 'nor later');
+  // the 2026-11-28 mode hides the body itself, and shows it again when it ends
+  const s = rig();
+  s.tick(0);
+  s.runtime.planShot({ nowMs: 0, target: at(0, 1, 10) });
+  assert.equal(s.model.visible, false, 'the combo hid it');
+  assert.equal(s.runtime.cancelForDodge(), true);
+  assert.equal(s.model.visible, true, 'the body it hid comes back');
+});
+
 test('a dodge in the middle of the spin puts the body back on its facing at once', () => {
   const r = rig({ hop: true });
   r.tick(0);
