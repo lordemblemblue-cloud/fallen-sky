@@ -81,6 +81,43 @@
         "0 newly accepted chapter gates; overall percentage not verified"
       ],
       "note": "History only; no active claim, no reserved next task, no chapter edits. M07 remains first; M08 intended only after M07 completion and fresh clearance."
+    },
+    {
+      "agentSessionId": "chatgpt-optional-s01-s15-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "optional-adventures-S01-S15",
+      "taskId": "S01",
+      "stage": "read-only source intake; ownership reconciliation pending",
+      "state": "BLOCKED",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/496",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:33:05Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "S02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Active legacy story automation assignment unavailable (404); explicit nonoverlap unconfirmed",
+        "NPC and map handoffs not reconciled",
+        "Runtime terrain, actor and reward authority gates unresolved"
+      ],
+      "evidence": [
+        "Issue #496",
+        "R61/R123/R124/R77/R78/SIDE1 and R47 S01 source intake",
+        "0/15 new refinements accepted; no tests run"
+      ],
+      "note": "Blocked history only; no active claim or reservation. Proposed S01/S02 dedicated narrative paths in issue."
     }
   ],
   "requiredChecks": [
