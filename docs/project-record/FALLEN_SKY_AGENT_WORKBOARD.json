@@ -6983,6 +6983,43 @@
       ],
       "note": "Owner directed continuation. Handoff of draft documentation only, no runtime or merge acceptance. No edits without reacquiring scope.",
       "reviewOwner": "repository owner/hub via draft PR #534; original agent correction contact only after fresh claim"
+    },
+    {
+      "agentSessionId": "chatgpt-can12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remaining-narrative-policies-CAN12-CAN25",
+      "taskId": "CAN12",
+      "state": "BLOCKED",
+      "stage": "CAN18 read-only bounded communication policy preflight",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/511#issuecomment-7249892834",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:11:23.369Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN13",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation still lacks verified CAN12–25 policy-only exclusion; board unreconciled",
+        "R111 P0/P1 chronology, causal reach and correspondence mechanism pending approval; actual phase and actor access unknown"
+      ],
+      "evidence": [
+        "Primary D28/S42 and D38/S54, R111, R103/104, R81/82, R110/R129 reviewed",
+        "Issue comment 7249892834: bounded local voice and authored reply/acknowledgment, actual action required, independent D28/D38, no general communication or world transfer",
+        "384 Boolean state combinations plus 10 choice/order cases modeled, no S42 completion lacking clearance or S54 false ack-based completion; runtime NOT RUN",
+        "CAN01 #535 and S42 reservation checked; other agents' claims preserved"
+      ],
+      "note": "History only; CAN18 draft not a claim or reservation; formal next CAN13; subsequent read-only CAN19. No primary files, manuscript, runtime, assets, merge or deployment."
     }
   ],
   "requiredChecks": [
