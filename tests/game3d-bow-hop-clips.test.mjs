@@ -21,6 +21,7 @@ import { inkEffectForCue } from '../src/components/game3d/vfx/sumiInk/sumiInkTim
 import { bowHopClip, BOW_HOP_CLIPS, BOW_SPIN_SHOT_DEG } from '../src/components/game3d/combat/bowHopCombo.mjs';
 import { BOW_CINEMATIC, resolveBowCinematicConfig } from '../src/components/game3d/combat/BowCinematicRules.mjs';
 import { createPlayerMovementFallbackClips } from '../src/components/game3d/player/playerMovementFallbackClips.js';
+import { createHover } from '../src/components/game3d/player/jumpHover.mjs';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const BODIES = [['fused-male-v1', 'Male'], ['fused-female-v1', 'Female']];
@@ -151,10 +152,13 @@ async function liveController(rigId, bodyName, { pack = true } = {}) {
   const binder = createWeaponComboBinder({ model, controller: ctl });
   if (pack) assert.equal(binder.setAuthoredClips(await packClips(model)), true, 'the pack is in the controller');
   ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
+  const hover = createHover();
+  ctl.setHover(hover);
+  const input = { held: false, aiming: false }; // the right button (the hover) and the aim (the bow's draw)
   const cues = [];
   const states = [];
   const drawing = [];
-  // as GameWorld3D a frame: the animation, the mixer, the late layers, the swing's cues, then the body's height
+  // as GameWorld3D a frame: the animation, the mixer, the late layers, the swing's cues, then the hover and the body's height
   const step = (seconds) => {
     for (let t = 0; t < seconds - 1e-9; t += 1 / 60) {
       clock.seconds += 1 / 60;
@@ -166,11 +170,13 @@ async function liveController(rigId, bodyName, { pack = true } = {}) {
       const state = ctl.getCurrent();
       if (states.at(-1)?.state !== state) states.push({ state, at: clock.seconds });
       drawing.push({ state, at: clock.seconds, drawn: ctl.getBowDrawing() });
+      const air = ctl.getAirState();
+      hover.update({ dt: 1 / 60, held: input.held, airborne: air.jumping, vy: air.vy ?? 0 });
       ctl.updateMotion(holder, 1 / 60, 0);
-      ctl.updateActionState({ moving: false, running: false, direction: 'forward', aiming: false, strafe: true });
+      ctl.updateActionState({ moving: false, running: false, direction: 'forward', aiming: input.aiming, strafe: true });
     }
   };
-  return { ctl, holder, step, cues, states, drawing, clock };
+  return { ctl, holder, step, cues, states, drawing, clock, hover, input, exports: runtime.exports };
 }
 
 for (const [rigId, bodyName] of BODIES) {
@@ -234,3 +240,102 @@ test('without the clips (a body without the pack): the hop\'s press plays the qu
   assert.equal(states.some((s) => ALL.includes(s.state)), false);
   assert.deepEqual(cues.filter((c) => c.type === 'hit').map((c) => c.kind), ['bowQuick']);
 });
+
+// ---------------------------------------------------------------------------------------------- every shot in the air
+// Owner 2026-11-29, asked whether plain shots in the air outside the combo should use the aerial release: "Yes, all air
+// shots". A plain jump keeps the controller busy (no shot then, as before); the hover, a ledge fall and the air after a
+// hop take shots, and so do a skill's arrows there.
+
+for (const [rigId, bodyName] of BODIES) {
+  test(`${bodyName}: in the hover a tap's quick shot carries on into the aerial release at its own release frame, and a skill's three arrows each loose with it`, async () => {
+    const { ctl, step, cues, states, clock, hover, input, exports } = await liveController(rigId, bodyName);
+    assert.equal(exports.BOW_AERIAL_RELEASE_IN_AIR, true, 'one switch');
+    const hits = () => cues.filter((c) => c.type === 'hit');
+    step(0.5);
+    // on the ground: the quick shot, as always
+    assert.equal(ctl.HandleCombat('bowCombo', { speed: 1 }), true);
+    step(0.6);
+    assert.deepEqual(hits().map((c) => c.kind), ['bowQuick'], 'on the ground nothing changes');
+    // held through the jump: the hover takes over at the top
+    input.held = true;
+    assert.equal(ctl.requestJump(), true);
+    step(0.75);
+    assert.equal(hover.isHovering(), true, 'hovering');
+    const tapAt = clock.seconds;
+    assert.equal(ctl.HandleCombat('bowCombo', { speed: 1 }), true);
+    assert.equal(ctl.getCurrent(), 'bowQuick', 'the quick shot draws first');
+    step(0.6);
+    const tap = hits().at(-1);
+    assert.equal(tap.kind, 'bowAirRelease');
+    assert.ok(tap.at - tapAt > 0.19 && tap.at - tapAt < 0.24, `its arrow ${(tap.at - tapAt).toFixed(3)} s after the press, as the quick shot's`);
+    assert.equal(hits().filter((c) => c.kind === 'bowQuick').length, 1, 'no second cue from the quick shot');
+    const tapStates = states.filter((s) => s.at >= tapAt).map((s) => s.state);
+    assert.deepEqual(tapStates.slice(0, 2), ['bowQuick', 'bowAirRelease']);
+    // a skill's three arrows in the hover: each its own shot, each loosed with the aerial release
+    const before = hits().length;
+    const skillAt = clock.seconds;
+    for (let i = 0; i < 3; i++) { assert.equal(ctl.HandleCombat('bowCombo', { speed: 1, combo: true, hitIndex: 0 }), true, `arrow ${i + 1}`); step(0.05); }
+    step(1.2);
+    assert.equal(hover.isHovering(), true, 'still hovering');
+    const skill = hits().slice(before);
+    assert.deepEqual(skill.map((c) => c.kind), ['bowAirRelease', 'bowAirRelease', 'bowAirRelease'], `the skill's arrows: ${skill.map((c) => `${c.kind}@${(c.at - skillAt).toFixed(2)}`).join(', ')}`);
+    for (let i = 1; i < skill.length; i++) assert.ok(skill[i].serial >= skill[i - 1].serial, 'in press order');
+  });
+
+  test(`${bodyName}: in the hover a held draw's release is the aerial release at once`, async () => {
+    const { ctl, step, cues, clock, hover, input } = await liveController(rigId, bodyName);
+    step(0.5);
+    input.held = true;
+    assert.equal(ctl.requestJump(), true);
+    step(0.75);
+    assert.equal(hover.isHovering(), true);
+    input.aiming = true;
+    step(1.5);
+    assert.equal(ctl.getCurrent(), 'bowHold', 'fully drawn in the hover');
+    input.aiming = false;
+    const at = clock.seconds;
+    assert.equal(ctl.HandleCombat('bowCombo', { speed: 1 }), true);
+    assert.equal(ctl.getCurrent(), 'bowAirRelease', 'loosed from the held draw');
+    step(0.3);
+    const hit = cues.filter((c) => c.type === 'hit').at(-1);
+    assert.equal(hit.kind, 'bowAirRelease');
+    assert.ok(hit.at - at < 0.04, `the arrow on its first frame (${(hit.at - at).toFixed(3)} s)`);
+  });
+}
+
+test('a quick shot whose hero lands before its release frame looses as on the ground', async () => {
+  const { ctl, step, cues, states, holder } = await liveController('fused-male-v1', 'Male');
+  step(0.5);
+  // a tiny lift (5 cm: about 0.15 s in the air), then a plain tap: in the air at the press, landed by the release
+  assert.equal(ctl.launchBowHop({ rise: 0.05 }), true);
+  assert.equal(ctl.HandleCombat('bowCombo', { speed: 1 }), true);
+  assert.equal(ctl.getCurrent(), 'bowQuick');
+  step(0.6);
+  assert.ok(holder.position.y < 1e-6, 'landed');
+  assert.deepEqual(cues.filter((c) => c.type === 'hit').map((c) => c.kind), ['bowQuick'], 'its own release, on the ground');
+  assert.equal(states.some((s) => s.state === 'bowAirRelease'), false);
+});
+
+for (const [rigId, bodyName] of BODIES) {
+  test(`${bodyName}: a plain jump's shot takes over from the airborne pose and looses with the aerial release; not in the take-off`, async () => {
+    const { ctl, step, cues, states, clock, holder } = await liveController(rigId, bodyName);
+    step(0.5);
+    assert.equal(ctl.requestJump(), true);
+    step(0.05);
+    assert.equal(ctl.getCurrent(), 'jumpStart');
+    assert.equal(ctl.HandleCombat('bowCombo', { speed: 1 }), false, 'the take-off still refuses it (its end plays the airborne loop)');
+    step(0.45);
+    assert.equal(ctl.getCurrent(), 'jumpLoop', 'airborne');
+    const at = clock.seconds;
+    assert.equal(ctl.HandleCombat('bowCombo', { speed: 1 }), true, 'taken in the air');
+    assert.equal(ctl.getCurrent(), 'bowQuick');
+    step(0.6);
+    const hits = cues.filter((c) => c.type === 'hit');
+    assert.deepEqual(hits.map((c) => c.kind), ['bowAirRelease']);
+    assert.ok(hits[0].at - at > 0.19 && hits[0].at - at < 0.24, `the arrow ${(hits[0].at - at).toFixed(3)} s after the press`);
+    step(1.2);
+    assert.ok(holder.position.y < 1e-6, 'and the jump lands');
+    const after = states.filter((s) => s.at >= at).map((s) => s.state);
+    assert.deepEqual(after.slice(0, 2), ['bowQuick', 'bowAirRelease'], after.join(' > '));
+  });
+}
