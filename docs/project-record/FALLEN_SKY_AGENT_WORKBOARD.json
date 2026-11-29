@@ -1010,11 +1010,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "systems-SYS21-SYS32",
       "taskId": "SYS22",
-      "stage": "isolated bow acceptance specification",
-      "state": "CLAIMED",
+      "stage": "bow acceptance documentation submitted, production remains blocked",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-sys22-bow-combat-acceptance",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/514",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/569",
       "exclusivePaths": [
         "docs/project-record/systems-reviews/SYS22_BOW_COMBAT_ACCEPTANCE.md"
       ],
@@ -1022,14 +1022,14 @@
       "dependencies": [
         "No runtime ownership; #73, AN-01 and ART14 protected; SYS34 authority read only"
       ],
-      "lastCheckedUtc": "2026-11-29T03:19:25.637Z",
+      "lastCheckedUtc": "2026-11-29T03:21:38.844Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "SYS23",
@@ -1045,9 +1045,10 @@
       "evidence": [
         "Main unchanged; 60 open PRs at review, 14 new file lists checked vs previous 46",
         "Exact p2/p3 absent main; branch searches checked; ART13/14 notified #513 comment 7249974718",
-        "SYS21 handback #558 comment 7249974433"
+        "SYS21 handback #558 comment 7249974433",
+        "Draft #569 head d91a9134a0a7051e887de2958e80f8af7383b35f verified exact 1-file diff and fetched content; 12 acceptance cases; no new runtime tests"
       ],
-      "note": "Documentation only. No production claim or global reconciliation. Review SYS21 remains project owner responsibility."
+      "note": "Review remains pending; SYS23 documentation reserved only. No source ownership transferred, merge/deploy or balance change."
     },
     {
       "agentSessionId": "chatgpt-art-asset-intake-20261129-docs",
@@ -9292,6 +9293,51 @@
         "Approval commit 0d1e1bf1443a840050d7762e8af228ae0ce5ff8d; verified blob 4b4c1aea3613b71d09ffe1f4638cf8c41dcc6a95; compare one file 126 additions, no deletions"
       ],
       "note": "CAN01 canon approved only; unmerged draft PR #535 remains for owner/integration review. No code or runtime approval."
+    },
+    {
+      "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "systems-SYS21-SYS32",
+      "taskId": "SYS22",
+      "stage": "bow acceptance documentation submitted, production remains blocked",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-sys22-bow-combat-acceptance",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/569",
+      "exclusivePaths": [
+        "docs/project-record/systems-reviews/SYS22_BOW_COMBAT_ACCEPTANCE.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "No runtime ownership; #73, AN-01 and ART14 protected; SYS34 authority read only"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:21:38.844Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS23",
+      "nextTaskPaths": [
+        "docs/project-record/systems-reviews/SYS23_LOCOMOTION_ACCEPTANCE.md"
+      ],
+      "nextDependencies": [
+        "SYS23 gameplay facing document only; ART13 clips and acceptance untouched"
+      ],
+      "blockers": [
+        "Runtime handoff unresolved; no full suite or provider/device acceptance"
+      ],
+      "evidence": [
+        "Main unchanged; 60 open PRs at review, 14 new file lists checked vs previous 46",
+        "Exact p2/p3 absent main; branch searches checked; ART13/14 notified #513 comment 7249974718",
+        "SYS21 handback #558 comment 7249974433",
+        "Draft #569 head d91a9134a0a7051e887de2958e80f8af7383b35f verified exact 1-file diff and fetched content; 12 acceptance cases; no new runtime tests"
+      ],
+      "note": "Review remains pending; SYS23 documentation reserved only. No source ownership transferred, merge/deploy or balance change."
     }
   ],
   "requiredChecks": [
