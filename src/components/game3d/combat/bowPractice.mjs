@@ -15,8 +15,8 @@ export function bowPracticeTuning(base, settings) {
       rapidFireIntervalMs: base.timing.rapidFireIntervalMs / attack,
     },
     hop: { enabled: true, riseMeters: 0, distanceMeters: s.stationary ? 0 : base.hop.distanceMeters,
-      spinDeg: s.stationary ? 0 : base.hop.spinDeg, spinMs: base.hop.spinMs / animation,
-      clips: !s.stationary && base.hop.clips },
+      spinDeg: base.hop.spinDeg, spinMs: base.hop.spinMs / animation,
+      clips: base.hop.clips, visualHop: true },
   }};
 }
 // The dummy is separate from ordinary enemies, NPCs, quests and multiplayer.
