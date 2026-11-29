@@ -3757,6 +3757,44 @@
         "4 candidate outlines; 0/10 accepted; no new tests"
       ],
       "note": "Blocked history only. No active claim or reservation, source changes or activation. Current intended FS_NPC_011; next intended FS_NPC_012. Neris and Selene review-only, not promoted."
+    },
+    {
+      "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
+      "promptId": "technical-infrastructure-SYS33-SYS42",
+      "agentLabel": "ChatGPT",
+      "taskId": "SYS33",
+      "state": "BLOCKED",
+      "stage": "fifth-pass dependency recheck and SYS34 read-only authority diagnostics",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/298#issuecomment-7249806997",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:02:54.445Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS34",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled board; no verified exclusive ownership",
+        "Actual relay dependency ws still unavailable locally",
+        "SYS34 trusted actor schema, event-time consent, instance scope and durable ledger require approval; replacement-world zones not mapped"
+      ],
+      "evidence": [
+        "SYS33 candidate unchanged; previous 8 mock + 1 loopback fixture passes not reexecuted",
+        "SYS34 pinned source executed in isolated JS with actual dependency exports; 7 safety/readiness checks and 3 diagnostic assertions matched; not node:test or live",
+        "Diagnostics: missing alive accepted; instance switch retains opt-in; pending receipt verification permits commit after PvE toggle; latter two policy questions",
+        "Issue #298 comment 7249806997"
+      ],
+      "note": "History only; no claim/reservation, no source edits, SYS34 read-only not promoted. No merge/deploy."
     }
   ],
   "requiredChecks": [
