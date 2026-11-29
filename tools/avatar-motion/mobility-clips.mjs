@@ -70,6 +70,39 @@ export const LONGBOW_CLIPS = Object.freeze([
 
 // The owner's ActionForge pack (80 clips on the fused female rig, 2026-11-18; the Duelist bakes its own selection
 // from the same file). It is in the repository, so these clips rebuild without anything from Downloads.
+// The daggers' own locomotion (owner 2026-11-28: "We can use the idle for shield and sword for daggers. And the
+// locomotion and motion as well"), from the owner's 'Pro Sword and Shield Pack' download (30 fps; the plain 'Sword and
+// Shield Pack' holds the same files), onto the controller's dagger* states. The directions are each take's own measured
+// travel: 'strafe' walks right, '(2)' walks left, '(3)' runs left, '(4)' runs right; 'turn' turns right, '(2)' left.
+export const DEFAULT_SWORD_SHIELD_DIR = process.env.SWORD_SHIELD_PACK || 'C:/Users/marcu/Downloads/Pro Sword and Shield Pack';
+const daggerGait = (name, file, gait, axis) => ({ name, file, kind: 'gait', gait, axis });
+export const SWORD_SHIELD_CLIPS = Object.freeze([
+  { name: 'Dagger_Idle', file: 'sword and shield idle.fbx', kind: 'idle' },
+  daggerGait('Dagger_Walk', 'sword and shield walk.fbx', 'dagger-walk', 'forward'),
+  daggerGait('Dagger_Walk_Back', 'sword and shield walk (2).fbx', 'dagger-walk', 'back'),
+  daggerGait('Dagger_Walk_Left', 'sword and shield strafe (2).fbx', 'dagger-walk', 'left'),
+  daggerGait('Dagger_Walk_Right', 'sword and shield strafe.fbx', 'dagger-walk', 'right'),
+  daggerGait('Dagger_Run', 'sword and shield run.fbx', 'dagger-run', 'forward'),
+  daggerGait('Dagger_Run_Back', 'sword and shield run (2).fbx', 'dagger-run', 'back'),
+  daggerGait('Dagger_Run_Left', 'sword and shield strafe (3).fbx', 'dagger-run', 'left'),
+  daggerGait('Dagger_Run_Right', 'sword and shield strafe (4).fbx', 'dagger-run', 'right'),
+  { name: 'Dagger_Turn_Left', file: 'sword and shield turn (2).fbx', kind: 'turn' },
+  { name: 'Dagger_Turn_Right', file: 'sword and shield turn.fbx', kind: 'turn' },
+]);
+// Combat-ready locomotion for everything without its own (owner 2026-11-28, eight directions with the body facing
+// forward): while the body keeps its facing, empty hands in combat, the swords and the other weapons walk and run four
+// ways and step their turns on the spot with the owner's 'Pro Magic Pack' download, whose hands are empty (30 fps), onto
+// the controller's ready* states. Its idle is not used: each weapon keeps its own stance. `axis` is the direction each
+// take travels, checked by its measured speed along it.
+export const DEFAULT_MAGIC_DIR = process.env.MAGIC_PACK || 'C:/Users/marcu/Downloads/Pro Magic Pack';
+const READY_GAITS = [['Walk', 'walk'], ['Run', 'run']].flatMap(([Gait, gait]) => [['forward', '', 'Forward'], ['back', '_Back', 'Back'],
+  ['left', '_Left', 'Left'], ['right', '_Right', 'Right']].map(([axis, suffix, word]) => (
+  { name: `Ready_${Gait}${suffix}`, file: `Standing ${Gait} ${word}.fbx`, kind: 'gait', gait: `ready-${gait}`, axis })));
+export const MAGIC_CLIPS = Object.freeze([
+  ...READY_GAITS,
+  { name: 'Ready_Turn_Left', file: 'Standing Turn Left 90.fbx', kind: 'turn' },
+  { name: 'Ready_Turn_Right', file: 'Standing Turn Right 90.fbx', kind: 'turn' },
+]);
 export const OWNER_PACK_FILE = 'tools/duelist/source/actionforge-80.anim.glb';
 export const OWNER_PACK_CLIPS = Object.freeze([
   { name: 'Swim_Idle', clip: 'swim_idle_loop_fit', kind: 'swim', swim: 'idle' },
@@ -130,11 +163,15 @@ export function gltfSource(file, animName) {
   let s = 1; for (const c of chain) s *= (J.nodes[c].scale || [1, 1, 1])[0]; // armature scale (Mixamo FBX: 0.01)
   const joints = order.map((ni, k) => { const n = J.nodes[ni], r = restOf(n); if (!chain.includes(ni)) r.t.multiplyScalar(s); return { name: n.name, parent: k === 0 ? -1 : idx.get(parent[ni]), ...r }; });
   const times = readAccessor(g, anim.samplers[0].input).map((r) => r[0]);
-  const T = Math.max(...anim.samplers.map((sm) => { const t = readAccessor(g, sm.input); return t[t.length - 1][0]; }));
+  // Sample from the take's first key: Blender's FBX takes start at frame 1 (1/30 s), and sampling from 0 repeated the
+  // first pose, a frame where every bone held still (the mixer then skips writing it, and the diagonal blend laid over
+  // it compounded into a jump of the legs).
+  const start = Math.min(...anim.samplers.map((sm) => readAccessor(g, sm.input)[0][0]));
+  const T = Math.max(...anim.samplers.map((sm) => { const t = readAccessor(g, sm.input); return t[t.length - 1][0]; })) - start;
   const fps = Math.round((times.length - 1) / (times[times.length - 1] - times[0] || 1)) || 30;
   const nF = Math.round(T * fps) + 1, frames = [];
   for (let f = 0; f < nF; f++) {
-    const m = sampleAnimation(g, anim, f / fps);
+    const m = sampleAnimation(g, anim, start + f / fps);
     const rotations = order.map((ni, k) => (m.get(ni)?.rotation ? new THREE.Quaternion(...m.get(ni).rotation) : joints[k].r.clone()));
     const ht = m.get(hips)?.translation;
     frames.push({ rotations, rootPosition: ht ? new THREE.Vector3(...ht).multiplyScalar(s) : null });
@@ -330,6 +367,22 @@ export function alignCycleToLeftContact(rig, solved) {
     solved.hips.translations = out;
   }
   return { shiftFrames: best, contactFrames: bestLength };
+}
+
+/** Open an arm away from the body by `degrees` about the body's forward axis at every frame (turned in the world, kept
+ *  in the upper arm's local rotation): the daggers' reverse-grip blades then clear the thigh. */
+export function openArm(rig, solved, side, degrees) {
+  const arm = rig.bone(`${side}Arm`);
+  const bone = solved.bones.find((b) => b.node === arm);
+  if (!bone || !degrees) return 0;
+  const turn = new THREE.Quaternion().setFromAxisAngle(restBasis(rig).fwd, (side === 'Left' ? 1 : -1) * degrees * Math.PI / 180);
+  const parent = new THREE.Quaternion(), q = new THREE.Quaternion();
+  for (let f = 0; f < solved.times.length; f++) {
+    solvedFrameWorld(rig, solved, f).get(rig.parent[arm]).clone().decompose(new THREE.Vector3(), parent, new THREE.Vector3());
+    q.fromArray(bone.rotations, f * 4);
+    parent.clone().invert().multiply(turn).multiply(parent).multiply(q).normalize().toArray(bone.rotations, f * 4);
+  }
+  return degrees;
 }
 
 /** Take the hips' own turn out of a turn-on-the-spot take (the game turns the body itself): each frame the hips turn
@@ -531,7 +584,7 @@ export function writeManifest() {
 
 // ------------------------------------------------------------------------------------------------------ CLI
 
-export function buildPack({ packDir = DEFAULT_LONGBOW_DIR, body = 'both', only = null, authoredOnly = false, blender } = {}) {
+export function buildPack({ packDir = DEFAULT_LONGBOW_DIR, swordShieldDir = DEFAULT_SWORD_SHIELD_DIR, magicDir = DEFAULT_MAGIC_DIR, body = 'both', only = null, authoredOnly = false, blender } = {}) {
   const bodies = bodiesOf(body), report = [];
   const wanted = (name) => !only || only.includes(name);
   if (!authoredOnly) {
@@ -551,15 +604,25 @@ export function buildPack({ packDir = DEFAULT_LONGBOW_DIR, body = 'both', only =
         report.push({ clip: entry.name, body: b, seconds: out.seconds, frames: out.frames, bones: out.bones, speed: extras.speed, waterline: metrics.waterline, low: metrics.low, high: metrics.high, bytes: out.bytes });
       }
     }
-    for (const entry of LONGBOW_CLIPS) {
+    const MIXAMO_PACKS = [
+      { clips: LONGBOW_CLIPS, dir: packDir, sourcePack: 'Mixamo Pro Longbow Pack (owner, 60 fps download)' },
+      // the daggers: the left arm opened 13 deg so the reverse-grip left blade clears the left thigh (the game's own
+      // blades measured against the body: tests/game3d-dagger-locomotion-pack.test.mjs)
+      { clips: SWORD_SHIELD_CLIPS, dir: swordShieldDir, sourcePack: 'Mixamo Pro Sword and Shield Pack (owner)', armOpen: { Left: 13 } },
+      // the combat-ready walks, runs and turns for everything without its own (empty hands, swords, other weapons)
+      { clips: MAGIC_CLIPS, dir: magicDir, sourcePack: 'Mixamo Pro Magic Pack (owner)' },
+    ];
+    for (const pack of MIXAMO_PACKS) for (const entry of pack.clips) {
       if (!wanted(entry.name)) continue;
-      const file = path.join(packDir, entry.file);
+      const file = path.join(pack.dir, entry.file);
       if (!fs.existsSync(file)) { report.push({ clip: entry.name, error: `missing ${file}` }); continue; }
       const source = loadFbxSource(file, { blender });
       for (const b of bodies) {
         const { rig } = loadBody(b);
         const solved = retargetToRig(rig, source, { fps: 30, rootMotion: true });
-        const extras = { author: AUTHOR, sourceFile: entry.file, sourcePack: 'Mixamo Pro Longbow Pack (owner, 60 fps download)', kind: entry.kind,
+        const opened = Object.fromEntries(Object.entries(pack.armOpen || {}).map(([side, deg]) => [side, openArm(rig, solved, side, deg)]));
+        const extras = { author: AUTHOR, sourceFile: entry.file, sourcePack: pack.sourcePack, kind: entry.kind,
+          ...(Object.keys(opened).length ? { armOpenedDegrees: opened } : {}),
           licence: 'Mixamo (Adobe): use in games allowed; the FBX files stay out of the repository' };
         let cycle = null;
         if (entry.kind === 'gait') {

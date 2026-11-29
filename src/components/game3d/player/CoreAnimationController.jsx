@@ -53,6 +53,8 @@ export class CoreAnimationController {
       sprinting: stateSnapshot.locomotion === 'sprint',
       direction: movementIntent.direction,
       moveAngle: movementIntent.moveAngle ?? null,
+      // the body keeps its facing (player/strafeLocomotion.mjs): the legs walk the travel's direction
+      strafe: !!movementIntent.strafe,
       aiming: hasAimIntent ? !!movementIntent.aimHeld : combat === 'aim',
       blocking: hasAimIntent ? !!movementIntent.blockHeld : combat === 'block',
     });

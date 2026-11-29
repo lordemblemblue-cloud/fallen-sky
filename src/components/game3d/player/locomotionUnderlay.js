@@ -6,7 +6,13 @@
 // locomotion cycle the player is moving with, sampled at that cycle's own running phase, by `weight` (0
 // standing still: the montage's own planted stance; 1 moving), and turns the first spine bone so the chest
 // keeps the montage's facing however the walking hips sway (a mesh-space blend). Only bones that the
-// montage's own clip animates are written, so the mixer rewrites every one of them on the next frame.
+// montage's own clip animates are written.
+//
+// three.js's mixer writes a bone only when its value has changed since its own last write (PropertyMixer.apply), so a
+// bone the clip holds still for a frame (two equal keys, a held pose) would keep what was laid over it the frame
+// before, and the next overlay would compound on that (the legs jumped). Every write here first remembers the mixer's
+// value, and restore(), called before the next mixer update, puts those values back: each frame's overlays start from
+// the mixer's own pose.
 //
 // overlayArm lays one arm of a pose clip (the bow carried while running) over whatever the mixer posed.
 // Presentation only: no movement, collision, damage or network state lives here.
@@ -39,6 +45,14 @@ export function createLocomotionUnderlay(model, bones) {
   let phase = 0; // 0..1 through that clip
   let synced = false; // the phase was taken from the playing locomotion this frame
   let lastWeight = 0;
+  // the mixer's value of every node written since the last restore()
+  const saved = new Map(); // node -> { q, p, used }
+  const remember = (node) => {
+    if (!node) return;
+    let s = saved.get(node);
+    if (!s) { s = { q: new THREE.Quaternion(), p: new THREE.Vector3(), used: false }; saved.set(node, s); }
+    if (!s.used) { s.q.copy(node.quaternion); s.p.copy(node.position); s.used = true; }
+  };
 
   const samplersFor = (source) => {
     if (!source) return [];
@@ -124,11 +138,13 @@ export function createLocomotionUnderlay(model, bones) {
       for (const { node, prop, interpolant } of samplersFor(clip)) {
         if (!lower.has(node) || !written.has(node)) continue;
         const value = interpolant.evaluate(t);
+        remember(node);
         if (prop === 'quaternion') node.quaternion.slerp(q.fromArray(value).normalize(), lastWeight);
         else node.position.lerp(p.fromArray(value), lastWeight);
       }
       if (bones.spine && written.has(bones.spine)) {
         // the chest keeps the montage's own turn: undo (most of) what the new hips did to it
+        remember(bones.spine);
         q.copy(bones.hips.quaternion).invert().multiply(hipsBefore).multiply(bones.spine.quaternion);
         bones.spine.quaternion.slerp(q, 1 - CHEST_FOLLOWS_HIPS);
       }
@@ -145,10 +161,12 @@ export function createLocomotionUnderlay(model, bones) {
       for (const { node, prop, interpolant } of samplersFor(source)) {
         if (legsOnly && !lower.has(node)) continue;
         const value = interpolant.evaluate(t);
+        remember(node);
         if (prop === 'quaternion') node.quaternion.slerp(q.fromArray(value).normalize(), w);
         else node.position.lerp(p.fromArray(value), w);
       }
       if (legsOnly && bones.spine) {
+        remember(bones.spine);
         q.copy(bones.hips.quaternion).invert().multiply(hipsBefore).multiply(bones.spine.quaternion);
         bones.spine.quaternion.slerp(q, 1 - CHEST_FOLLOWS_HIPS);
       }
@@ -171,6 +189,7 @@ export function createLocomotionUnderlay(model, bones) {
       const fromHips = (local) => local.clone().sub(ref.hips).applyMatrix4(rotationScale.extractRotation(model.matrixWorld))
         .multiplyScalar(model.getWorldScale(p).x).add(hipsLive);
       const before = [arm, fore, hand].map((node) => node.quaternion.clone());
+      [arm, fore, hand].forEach(remember);
       if (!solveMountedLimb(arm, fore, hand, fromHips(ref.hand), fromHips(ref.elbow))) return false;
       const handWorld = model.getWorldQuaternion(new THREE.Quaternion()).multiply(ref.handQ);
       hand.quaternion.copy(fore.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(handWorld));
@@ -180,5 +199,11 @@ export function createLocomotionUnderlay(model, bones) {
     getPhase: () => phase,
     getClip: () => clip,
     getWeight: () => lastWeight,
+    // A node about to be written after the mixer (by the caller's own overlay, e.g. the lean): restore() undoes it too.
+    remember,
+    // Before the mixer's next update: every node written since the last restore() gets the mixer's value back.
+    restore() {
+      for (const [node, s] of saved) if (s.used) { node.quaternion.copy(s.q); node.position.copy(s.p); s.used = false; }
+    },
   };
 }
