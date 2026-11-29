@@ -25,9 +25,16 @@ rotate 180 degrees and walk forward."
    - Exploration (empty hands, out of combat, not locked on) still turns the body toward its travel. The hub left this
      rule to me; it is one line to change.
    - Riding, swimming, gliding, air moves and a skill's approach to its target turn toward the travel as before.
-2. **The facing.** Locked on: the target (unchanged). The bow: its camera facing (unchanged). Any other weapon, or in
-   combat: the camera's forward (new, `faceYaw`, at the same 14/s). It waits while a blink dodge, Phantom Blade's passage
-   or a move that holds the body owns the facing.
+2. **The facing, one owner a frame.**
+   - The bow, or a held aim: the camera's facing (`applyOTSAimFacing`, unchanged), even when locked on. An archer never
+     turns to the lock-on target: the reticle decides where the arrow goes. Before, the lock-on turned the body toward
+     the target and the aim turned it back, so it settled halfway.
+   - Locked on otherwise: the target (unchanged).
+   - Any other weapon, or in combat: the camera's forward (new, `faceYaw`, at the same 14/s). It waits while a blink
+     dodge, Phantom Blade's passage or a move that holds the body owns the facing.
+   - A bow put away (melted into the hand) still holds the facing, as the bow's camera facing still acts on it.
+   - The draw, the release and the shot's recovery never change the rule, so the legs do not flip to forward at the
+     release.
 3. **Movement** stays camera-relative, and the vector is normalised before it moves the hero: a diagonal is no faster.
 4. **The legs.** Every frame, the travel's angle from where the body actually faces (`travelAngle`) picks the nearest
    of four directional gaits. The choice holds 10 degrees past the diagonal, so a key pair on the 45-degree line does not
@@ -85,6 +92,13 @@ rotate 180 degrees and walk forward."
     - Travel is at the key's angle, at one speed on diagonals.
   - Adam, production build in `vite preview`: the sword, all 16 right. With the sword put away, exploration still turns
     the body.
+  - Adam, dev server, the bow and a lock-on (a stand-in target placed in the page, 40 degrees right of the camera):
+    - the body stayed on the camera, not the target; the sword in the same lock turned to the target, showing the lock
+      held;
+    - swinging the camera 65 degrees off the target, the body followed the camera;
+    - drawing and loosing while moving A, S and W+D, the body never left the camera, and the legs kept their direction
+      through the draw, the release and the recovery;
+    - with the bow put away (Space), S, A and W+D kept the facing on the combat-ready gaits.
   - Eve, dev server, before the swords' gaits and the smoothness fixes:
     - the same checks for the daggers, the sword, the bow and empty hands in combat, plus the bow drawn, held and loosed
       in all eight directions: all right;
