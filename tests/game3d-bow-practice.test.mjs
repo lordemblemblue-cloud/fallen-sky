@@ -110,3 +110,34 @@ test('missing ghost leaves original model visible and cancellation restores a re
     runtime.dispose();
   }
 });
+
+test('spectral replacement restores the body after a stopped combo or completed volley',()=>{
+  for(const completed of [false,true]){
+    const model={position:{x:0,y:0,z:0},visible:true};
+    const cinematic=createBowCinematic();
+    cinematic.setTuning(bowPracticeTuning(BOW_CINEMATIC,{stationary:true,spiritAvatar:true}).overrides);
+    const runtime=createBowManifestationRuntime({getModel:()=>model,cinematic,
+      stepTo:(from,to)=>({x:to.x,y:0,z:to.z}),
+      spirits:{showAvatar:()=>true,moveAvatar:()=>true,endAvatar:()=>{}}
+    });
+    let arrows=0;runtime.setVolley(()=>arrows++);
+    for(const t of completed?[0,500,1000]:[0]){
+      runtime.planShot({nowMs:t,target:{x:0,y:0,z:10}});
+      runtime.update(t+150,.15);
+      cinematic.release(t+190,model.position);
+      assert.equal(model.visible,false);
+    }
+    if(completed){
+      cinematic.update(1316,{physical:model.position});runtime.update(1316,.016);
+      assert.equal(model.visible,false);
+      runtime.update(1466,.15);
+      assert.equal(arrows,3);
+      runtime.update(1547,.081);
+    }else{
+      cinematic.update(891,{physical:model.position});runtime.update(891,.016);
+      cinematic.update(1020,{physical:model.position});runtime.update(1020,.016);
+    }
+    assert.equal(model.visible,true);
+    runtime.dispose();
+  }
+});
