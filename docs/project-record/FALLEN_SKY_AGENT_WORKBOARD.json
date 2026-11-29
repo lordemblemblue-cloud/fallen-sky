@@ -188,11 +188,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "middle-main-campaign-M07-M13",
       "taskId": "M11",
-      "state": "CLAIMED",
-      "stage": "isolated M11 production-script draft only",
+      "state": "REVIEW",
+      "stage": "M11 standalone production script committed and verified; owner review pending",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-m11-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/494",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/594",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/MAIN_M11_PRODUCTION_SCRIPT.md"
       ],
@@ -200,14 +200,14 @@
       "dependencies": [
         "M11/M12/Phase58/R117 read-only; M10 original refuge lead conditional; R111 and S16 receipt mapping, terrain/actors blocked"
       ],
-      "lastCheckedUtc": "2026-11-29T03:24:45.092Z",
+      "lastCheckedUtc": "2026-11-29T03:27:55.465Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "M12",
@@ -218,14 +218,18 @@
         "M11 draft hand-back or approval; M12 distinct family, shared melody and emblem; documentation only"
       ],
       "blockers": [
-        "Owner approval, R111/causal mechanism, survey, actor names/identity, S16 mapping, runtime/save authority; no implementation"
+        "Owner approval, R111/causal mechanism, survey, actor names/identity, S16 mapping, runtime/save authority; no implementation",
+        "Final owner review; M12 reserved pending explicit M11 hand-back; no merge authorization"
       ],
       "evidence": [
         "M10 PR #572 hand-back comment 7250028051; 12/12 additional seam checks; draft no reviews",
         "Main unchanged; #562–578 newly opened PR exact paths checked; prior lists inspected; M11/M12 historical intake branches only; both paths absent main",
-        "Automation exclusion verified enabled, last run completed; MAP08/MAP09, CAN02, SYS04, optional S18 and NPC scopes distinct; all claims/reservations checked"
+        "Automation exclusion verified enabled, last run completed; MAP08/MAP09, CAN02, SYS04, optional S18 and NPC scopes distinct; all claims/reservations checked",
+        "Draft PR #594 head 21053d09fd1e9a89493eecc4cf3e481cceaa70a8; single exclusive file verified, blob 979c1e42b62e0ce552589c25670c23188acec7af, 2584 words, 31/31 doc checks and 18/18 offline dependency graph probes; PR mergeable=true",
+        "5/7 standalone drafts submitted (71.4% writing coverage); 0/7 accepted; native/lint/build/gameplay/device NOT RUN",
+        "Claim promotion had CAS conflict; fresh read, overlap reconciliation and verification succeeded."
       ],
-      "note": "Global board unreconciled; isolated writing only; prior drafts awaiting owner review; M12 reserved only."
+      "note": "Global board unreconciled; isolated writing only; prior drafts awaiting owner review; M12 reserved only. M11 draft delivered; no shared files changed; retain review ownership pending explicit hand-back."
     },
     {
       "agentSessionId": "chatgpt-discoveries-d41-d50-20261129-0232Z",
@@ -11524,6 +11528,54 @@
         "16 construction stages, 18 grouped anchor rows, 29 planned acceptance cases; no MAP23 physical or runtime tests run"
       ],
       "note": "MAP23 documentation REVIEW; MAP24 reservation retained. MAP22 handed off to owner/hub and Claude. No physical geometry or acceptance, no merge/deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-middle-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-main-campaign-M07-M13",
+      "taskId": "M11",
+      "state": "REVIEW",
+      "stage": "M11 standalone production script committed and verified; owner review pending",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m11-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/594",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/MAIN_M11_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "M11/M12/Phase58/R117 read-only; M10 original refuge lead conditional; R111 and S16 receipt mapping, terrain/actors blocked"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:27:55.465Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "M12",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/MAIN_M12_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "M11 draft hand-back or approval; M12 distinct family, shared melody and emblem; documentation only"
+      ],
+      "blockers": [
+        "Owner approval, R111/causal mechanism, survey, actor names/identity, S16 mapping, runtime/save authority; no implementation",
+        "Final owner review; M12 reserved pending explicit M11 hand-back; no merge authorization"
+      ],
+      "evidence": [
+        "M10 PR #572 hand-back comment 7250028051; 12/12 additional seam checks; draft no reviews",
+        "Main unchanged; #562–578 newly opened PR exact paths checked; prior lists inspected; M11/M12 historical intake branches only; both paths absent main",
+        "Automation exclusion verified enabled, last run completed; MAP08/MAP09, CAN02, SYS04, optional S18 and NPC scopes distinct; all claims/reservations checked",
+        "Draft PR #594 head 21053d09fd1e9a89493eecc4cf3e481cceaa70a8; single exclusive file verified, blob 979c1e42b62e0ce552589c25670c23188acec7af, 2584 words, 31/31 doc checks and 18/18 offline dependency graph probes; PR mergeable=true",
+        "5/7 standalone drafts submitted (71.4% writing coverage); 0/7 accepted; native/lint/build/gameplay/device NOT RUN",
+        "Claim promotion had CAS conflict; fresh read, overlap reconciliation and verification succeeded."
+      ],
+      "note": "Global board unreconciled; isolated writing only; prior drafts awaiting owner review; M12 reserved only. M11 draft delivered; no shared files changed; retain review ownership pending explicit hand-back."
     }
   ],
   "requiredChecks": [
