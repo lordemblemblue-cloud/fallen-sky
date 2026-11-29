@@ -2924,6 +2924,42 @@
         "20/20 documented and model-exercised; 0/20 newly accepted refinements or verified gameplay"
       ],
       "note": "History only, no claim/reservation/promotion. D22 read-only next; no source edits, merge or deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-legacy-reconciliation-20261129-0236Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "legacy-quests-01-27",
+      "taskId": "q1_first_blood",
+      "state": "BLOCKED",
+      "stage": "read-only executable quest-store save characterization; four defects reproduced; no exclusive claim",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/517#issuecomment-7249784823",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:00:56.595Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "q2_clearing_path",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled legacy agents; story automation lookup NOT_FOUND/404; CAN20, quest engine, NPC, reward and terrain scope not cleared",
+        "FS-S-D9 / FS-S15 owner decision pending"
+      ],
+      "evidence": [
+        "Issue #517 phase 3 comment 7249784823: 12/12 actual source characterization assertions using synthetic Map-backed storage; four defect scenarios reproduced",
+        "Cross-character and cross-user unscoped fallback, persistence on mutation, scalar partial progress regression; proposed remediation pending owner/quest engine/save review",
+        "q2 preflight only; 0/27 approved reconciliations; no native browser/reward/lint/live tests"
+      ],
+      "note": "History only; no claim, reservation, source edit, promotion, merge or deploy. Preserve other agents' claims and history."
     }
   ],
   "requiredChecks": [
