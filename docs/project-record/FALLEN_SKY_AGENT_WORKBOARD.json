@@ -232,6 +232,43 @@
         "R121 tests planned, not executed"
       ],
       "note": "Blocked intake history only, not a claim or reservation; no chapter files changed."
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d41-d50-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-discoveries-D41-D50",
+      "taskId": "D41",
+      "state": "BLOCKED",
+      "stage": "read-only source intake; no exclusive claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/499",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:33:51Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "D42",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Existing hourly story automation current and reserved work unavailable (action 404); workboard unreconciled",
+        "Terrain, reward and shared narrative paths not cleared; R111 local chronology and production access unresolved",
+        "D49 actual authorized Fallen Sky flight and D50 actual precommit original observation required"
+      ],
+      "evidence": [
+        "Issue #499",
+        "AGENTS, R61/R66/R84/R127/R81/FOCUS6/R129 and D41 primary source inspected",
+        "14 open PR titles and discovery-related branches inspected; no fresh runtime tests"
+      ],
+      "note": "History only; no claim, reservation, new scene, branch or implementation; D42 intended only after D41 completion and fresh clearance."
     }
   ],
   "requiredChecks": [
