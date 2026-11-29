@@ -1653,6 +1653,44 @@
         "No source/manuscript edits, no new canon approval or reservation"
       ],
       "note": "History only; read-only dependency preflight, CAN12 remains blocked, CAN13 not promoted. Preserve other agents' claims and history."
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d41-d50-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-discoveries-D41-D50",
+      "taskId": "D41",
+      "state": "BLOCKED",
+      "stage": "read-only D41 equipment authority and D42 current blink-dodge compatibility audit",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/499#issuecomment-7249593632",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:42:27.399Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "D42",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation lookup 404; no explicit current/next disjoint ownership handoff; ledger unreconciled",
+        "D41 existing exploration catalog only material/skill rewards; approved equipment entitlement, capacity/recovery and actual terrain not verified",
+        "D42 baseline blink dodge now owner-approved; alternative discovery reward must not replace or modify it; owner/agent approval pending",
+        "R111 actual phase/access and historical vista predicates unresolved"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/499#issuecomment-7249593632",
+        "Pinned D41/D42 primary R37/R38, R127/FOCUS6, R111, R139A; exploration catalog blob 1918d8a20be5a0c7c6ae5f482881c5ba4688eca3; blink docs e5845950e8da4f972367efc4489ec10de4d81412 and rules 8b345956ffdc4843d2ca9dce8abac855b9f453cb",
+        "Proposed D41 equipment/optional assistance and D42 unchanged baseline acceptance cases; no tests executed this session"
+      ],
+      "note": "History only; no claim, reservation, code or source narrative changes. D42 reviewed only as dependency intake; do not advance before D41 clearance/completion."
     }
   ],
   "requiredChecks": [
