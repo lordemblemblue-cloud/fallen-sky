@@ -2887,6 +2887,43 @@
         "Issue #298 comment 7249783696"
       ],
       "note": "History only; no claim or reservation. No source push, merge or deploy. SYS34 intent only."
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d21-d40-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "imperial-ancient-spiritual-D21-D40",
+      "taskId": "D21",
+      "state": "BLOCKED",
+      "stage": "read-only D21 narrative acceptance candidate and generic model execution; D22 source intake",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/500#issuecomment-7249781810",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:00:45.046Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "D22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Story automation recovered: latest run intends nonduplication but no explicit D21/D22 handoff; board unreconciled",
+        "Terrain/equipment exact scopes and approved survey/entitlement unresolved; shared S27/S28 sources excluded",
+        "R111 chronology and actual runtime reward/egress/actor evidence unresolved"
+      ],
+      "evidence": [
+        "Issue #500 comment 7249781810: proposed D21 dialogue, terrain/gear acceptance and D22 source intake",
+        "Pinned model 3714746de8576b085dc5d0902d4f807b6f7f7936; original 46 scenario callbacks and 40 D21–D40 paired-order sequences passed isolated JS; 0 failed; not Node runner or live",
+        "20/20 documented and model-exercised; 0/20 newly accepted refinements or verified gameplay"
+      ],
+      "note": "History only, no claim/reservation/promotion. D22 read-only next; no source edits, merge or deploy."
     }
   ],
   "requiredChecks": [
