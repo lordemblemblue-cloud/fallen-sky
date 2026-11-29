@@ -16,7 +16,7 @@ import {
   advanceAirWalk,releaseAirWalkGlide,isAirWalkInFlight,
 } from './AirWalkTraversal.mjs';
 import {HALO_FLIGHT_RULES,paidGlideSeconds} from './haloWingFlightRules.mjs';
-import { JUMP, HOVER, jumpTakeoffSpeed } from './jumpHover.mjs';
+import { JUMP, HOVER, HOP, jumpTakeoffSpeed, jumpLaunchSpeed } from './jumpHover.mjs';
 
 // 3-hit weapon combos (weapons/weaponComboClips.js, baked per held weapon). A press inside the chain window
 // continues the chain; a press during a swing is buffered and starts the next hit at that swing's cancel point.
@@ -242,7 +242,12 @@ export function createLunaDashboardPlayerController({
   // holds, the weapon's own upper body plays over the hover's legs.
   let hover=null;
   let wasHovering=false;
-  const hoverPose={weight:0,time:0};
+  // the legs laid in the air under the upper body (airLegs): the hover's, the airborne loop's and the fall's
+  const airLegsPose={hoverLoop:{weight:0,time:0},[STATES.JUMP_LOOP]:{weight:0,time:0},fallLoop:{weight:0,time:0}};
+  // The jump's own air: a jump or one of the bow's hops (not the Halo flight, which owns its height and its rules).
+  const jumpAir=()=>(jumpPhase==='takeoff'||jumpPhase==='airborne')&&!externallyAirborne;
+  // the jump's own whole-body poses (a hop may take over from them)
+  const JUMP_POSES=new Set([STATES.JUMP_START,STATES.JUMP_LOOP,'fallLoop',STATES.JUMP_LAND]);
   const extraClips = {}; // weapon combo clips: kept across bindClips
   let comboChain = { kind: null, index: -1, until: -Infinity };
   let activeCombo = null; // { state, kind, index, sweepSent, hitSent, serial }
@@ -641,8 +646,10 @@ export function createLunaDashboardPlayerController({
       if (blocking && hasAction('block')) return 'block';
       return standingIdle();
     }
-    // The jump in the air with nothing else on (after a hover, or a shot that ended there): the airborne pose.
-    if (jumpPhase === 'takeoff' || jumpPhase === 'airborne') {
+    // The jump's air with nothing else on (after a hover, a shot that ended there, or one of the bow's hops): the bow
+    // drawn stays drawn over the airborne legs (airLegs); anything else shows the airborne pose.
+    if (jumpAir()) {
+      if ((aiming || bowLowering()) && bowStatesReady()) return bowDrawn ? BOW_HOLD : BOW_DRAW;
       return jumpVelocity < -JUMP.fallPoseSpeed && hasAction('fallLoop') ? 'fallLoop' : STATES.JUMP_LOOP;
     }
     if (isGliding && hasAction('glideHang')) return 'glideHang';
@@ -863,6 +870,8 @@ export function createLunaDashboardPlayerController({
   };
 
   const startSpecialMove = (state, directionVector, speed, duration = ONE_SHOT_DURATION[state]) => {
+    // no dodge in the jump's air (a jump kept the body busy; the hover and the bow's hops do not)
+    if (jumpAir()) return false;
     // a dodge cancels a swing whose button is still held (a charge, or a press waiting at its wind-up): it lands nothing
     if (isBusy && hold && hold.releasedAt === null && comboAction() && hasAction(state) && !isDead && !isMounted) {
       hold = null; activeCombo = null; queuedCombo = null; isBusy = false; busyResetAt = 0;
@@ -929,6 +938,7 @@ export function createLunaDashboardPlayerController({
   // no clip plays and they reappear in their stance or stride. Granted and refused like the dodges above; for
   // `seconds` nothing else starts and the keys do not walk the hero.
   const requestBlink = (seconds = 0) => {
+    if (jumpAir()) return false; // no blink in the jump's air (a jump kept the body busy; the hover and hops do not)
     yieldRunStop();
     // a dodge cancels a swing whose button is still held (a charge, or a press waiting at its wind-up): it lands nothing
     const cutsHeldSwing = isBusy && hold && hold.releasedAt === null && comboAction() && !isDead && !isMounted;
@@ -973,6 +983,39 @@ export function createLunaDashboardPlayerController({
       specialMoveTimer=HALO_FLIGHT_RULES.initialAirJumpSeconds;
     }
     return played;
+  };
+
+  // The bow-attack session's rising hops (OWNER-20261129-BOW-SPIRIT-COMBO, agreed through the hub 2026-11-29; owner:
+  // "Full high jump" for each hop). The body rises the given metres above where it is now, under the jump's own gravity,
+  // terminal fall, ceiling and landing.
+  // - From the ground there is no take-off clip. In the air, the hop is more of the same airborne period, so the reach
+  //   rule still measures from the ground the chain left.
+  // - It ends a hover, which stays spent until landing.
+  // - A shot or a draw on screen plays on over the airborne legs (airLegs); otherwise the airborne loop shows.
+  // - The bow code moves x/z itself.
+  // - Refused when dead, mounted, swimming, gliding, in a ledge fall, in Halo flight, or busy with something else
+  //   (a hit, a dodge).
+  const launchBowHop = ({ rise = HOP.riseMeters } = {}) => {
+    if (isDead || isMounted || isSwimming || isGliding || isFalling || externallyAirborne || isAirWalkInFlight(airWalk)) return false;
+    if (!(Number.isFinite(rise) && rise > 0)) return false;
+    if (isBusy && !UPPER_BODY_STATES.has(currentState) && !JUMP_POSES.has(currentState)) return false;
+    if (!jumpAir()) {
+      // from the ground (or a landing): a new airborne period, measured from the ground under the feet
+      jumpOffset = Math.max(0, jumpOffset);
+      jumpTakeoffY = Number.isFinite(lastAirGroundY) ? lastAirGroundY : null;
+    }
+    jumpPhase = 'airborne';
+    jumpPhaseSeconds = 0;
+    jumpVelocity = jumpLaunchSpeed(rise);
+    if (hover?.isHovering()) hover.end?.();
+    wasHovering = false;
+    if (!UPPER_BODY_STATES.has(currentState)) {
+      // the jump's own pose gives way to the airborne loop, and its busy goes with it (the bow's next shot is not refused)
+      isBusy = false; busyResetAt = 0;
+      if (oneShotRef) oneShotRef.current = false;
+      if (hasAction(STATES.JUMP_LOOP)) playState(STATES.JUMP_LOOP, { force: true, fade: 0.1 });
+    }
+    return true;
   };
 
   // Space: grounded Air Jump, midair wing glide, repeated upward Air Walk
@@ -1247,9 +1290,11 @@ export function createLunaDashboardPlayerController({
           if(oneShotRef)oneShotRef.current=false;
           handleMovement(lastMovement);
         }else if(!UPPER_BODY_STATES.has(currentState)){
-          // the hover over (let go, or its time spent): falling on, the fall's whole-body pose
-          isBusy=true;busyResetAt=0;
-          playState(movementStateFor(lastMovement),{force:true,fade:.25});
+          // the hover over (let go, or its time spent): falling on. The fall's whole-body pose keeps the jump's busy air;
+          // a drawn bow plays on over the airborne legs, not busy.
+          const next=movementStateFor(lastMovement);
+          if(!UPPER_BODY_STATES.has(next)){isBusy=true;busyResetAt=0;}
+          playState(next,{force:true,fade:.25});
         }
       }
       // past the top, the airborne pose turns into the fall's
@@ -1343,19 +1388,29 @@ export function createLunaDashboardPlayerController({
     blendDiagonal(dt, moving, upper);
     const yawRate = trackBodyYaw(dt);
     turnOnTheSpot(dt, moving, yawRate);
-    hoverLegs(dt);
+    airLegs(dt);
     leanIntoTurn(dt, moving, yawRate);
   };
 
-  // Hovering (player/jumpHover.mjs): the hover's legs laid under whatever the upper body shows (the weapon's stance, a
-  // draw, a shot or a swing), eased in and out, the loop's own slow sway running on.
-  const hoverLegs = (dt) => {
-    const clip = actions.hoverLoop?.getClip();
-    const on = !!hover?.isHovering() && !isDead && !isSwimming && !isGliding && !!clip;
-    hoverPose.weight = approach(hoverPose.weight, on ? 1 : 0, dt / HOVER.poseBlendSeconds);
-    if (!clip || hoverPose.weight <= 1e-3) { hoverPose.time = 0; return; }
-    hoverPose.time = (hoverPose.time + dt) % clip.duration;
-    underlay.blendPose(clip, hoverPose.time / clip.duration, hoverPose.weight, { legsOnly: true });
+  // In the air (player/jumpHover.mjs), legs only, under whatever the upper body shows (the weapon's stance, a draw, a shot
+  // or a swing):
+  // - while hovering, the hover's legs;
+  // - otherwise in the jump's air (a jump or one of the bow's hops) under an upper-body state, the airborne loop's legs
+  //   rising and the fall's falling.
+  // Each eases in and out, its loop running on.
+  const airLegs = (dt) => {
+    const free = !isDead && !isSwimming && !isGliding && !isMounted;
+    let want = null;
+    if (free && hover?.isHovering()) want = 'hoverLoop';
+    else if (free && jumpAir() && UPPER_BODY_STATES.has(currentState))
+      want = jumpVelocity < -JUMP.fallPoseSpeed && hasAction('fallLoop') ? 'fallLoop' : STATES.JUMP_LOOP;
+    for (const [key, pose] of Object.entries(airLegsPose)) {
+      const clip = actions[key]?.getClip();
+      pose.weight = approach(pose.weight, want === key && clip ? 1 : 0, dt / HOVER.poseBlendSeconds);
+      if (!clip || pose.weight <= 1e-3) { pose.time = 0; continue; }
+      pose.time = (pose.time + dt) % clip.duration;
+      underlay.blendPose(clip, pose.time / clip.duration, pose.weight, { legsOnly: true });
+    }
   };
 
   // Turning on the spot (TURN_STEP): the turn's legs laid over the stance (or under the draw / hold) by its weight.
@@ -1717,19 +1772,27 @@ export function createLunaDashboardPlayerController({
     getJumpOffset:()=>jumpOffset,
     // The hover (player/jumpHover.mjs) the world runs for the jump and a fall from a ledge.
     setHover:(h)=>{hover=h||null;},
+    // The bow-attack session's rising hops (see launchBowHop): true when the hop starts.
+    launchBowHop,
     // While the jump is in the air: the ground it took off from (the world's reach rule), else null.
-    getJumpReach:()=>(jumpPhase==='takeoff'||jumpPhase==='airborne')?{takeoffY:jumpTakeoffY}:null,
+    getJumpReach:()=>jumpAir()?{takeoffY:jumpTakeoffY}:null,
     // Read-only, for the bow-attack session and the HUD: in the air (the jump, or a fall from a ledge), rising, falling
     // or hovering, for how long, and how much hover is left.
     getAirState:()=>{
       const h=hover?.state?.();
-      const jumping=jumpPhase==='takeoff'||jumpPhase==='airborne';
+      const jumping=jumpAir();
+      // the Halo Air Walk or wings own the height: no hover, no hop and no reach rule there
+      const flying=externallyAirborne||isAirWalkInFlight(airWalk);
       return Object.freeze({
-        airborne:jumping||isFalling||!!h?.airborne,
+        airborne:jumping||isFalling||flying||!!h?.airborne,
         jumping,
         falling:isFalling,
-        phase:h?.hovering?'hovering':jumping?(jumpVelocity>0?'rising':'falling'):isFalling?'falling':null,
+        phase:h?.hovering?'hovering':jumping?(jumpVelocity>0?'rising':'falling'):isFalling?'falling':flying?'flying':null,
         vy:jumping?jumpVelocity:null,
+        // m/s, + up: the jump's, a ledge fall's (as the world last gave it), 0 on the ground, null in Halo flight
+        velocityY:jumping?jumpVelocity:isFalling?(h?.vy??null):flying?null:0,
+        // the height over the ground under the body: the jump's; null where the world owns the height (a ledge fall, flight)
+        heightAboveGround:jumping?jumpOffset:(isFalling||flying)?null:0,
         airSeconds:h?.airSeconds??0,
         hovering:!!h?.hovering,
         hoverSeconds:h?.hoverSeconds??0,

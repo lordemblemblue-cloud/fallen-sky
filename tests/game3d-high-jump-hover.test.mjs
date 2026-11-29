@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import { buildSync } from 'esbuild';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { JUMP, HOVER, createHover, jumpTakeoffSpeed, jumpAirSeconds, jumpAverageFallSpeed, jumpMoveBlocked }
+import { JUMP, HOVER, HOP, createHover, jumpTakeoffSpeed, jumpLaunchSpeed, jumpAirSeconds, jumpAverageFallSpeed, jumpMoveBlocked }
   from '../src/components/game3d/player/jumpHover.mjs';
 import { createPlayerGlide } from '../src/components/game3d/player/playerGlide.mjs';
 import { mobilityClipPackEntries, clipBindsToActor } from '../src/components/game3d/player/mobilityClipPack.mjs';
@@ -332,5 +332,123 @@ for (const [rigId, bodyName] of BODIES) {
     assert.equal(ctl.getAirState().hoverAvailable, true, 'ready again on the ground');
     assert.equal(ctl.getJumpOffset(), 0, 'no height left over');
     assert.equal(ctl.getDebugState().jumpPhase, null, 'the jump over');
+  });
+}
+
+// ---------------------------------------------------------------------------------------------- the bow's hops
+// The bow-attack session's rising hops (OWNER-20261129-BOW-SPIRIT-COMBO, agreed through the hub 2026-11-29; owner: "Full
+// high jump" for each hop): playerAnim.launchBowHop({ rise }) and the air state the bow code reads.
+
+test('a hop rises a full high jump above where it starts; a hop out of a hover ends it, spent until landing', () => {
+  assert.equal(HOP.riseMeters, JUMP.apexMeters);
+  assert.ok(close(jumpLaunchSpeed(HOP.riseMeters), jumpTakeoffSpeed(), 1e-9));
+  const hover = createHover();
+  hover.update({ dt: 1 / 60, held: true, airborne: true, vy: -2 });
+  assert.equal(hover.isHovering(), true);
+  assert.equal(hover.state().vy, -2, 'the air state can read a ledge fall\'s speed from the hover');
+  hover.end();
+  assert.equal(hover.isHovering(), false);
+  hover.update({ dt: 1 / 60, held: true, airborne: true, vy: -1 });
+  assert.equal(hover.isHovering(), false, 'spent: no second hover in the same air');
+  assert.equal(hover.state().hoverAvailable, false);
+  hover.update({ dt: 1 / 60, airborne: false });
+  assert.equal(hover.state().hoverAvailable, true, 'ready again on landing');
+  assert.equal(hover.state().vy, null);
+});
+
+for (const [rigId, bodyName] of BODIES) {
+  test(`${bodyName}: three hops in a row, each a full high jump above the last top, no take-off clip; the air state reads the height and the speed`, async () => {
+    const { ctl, holder, step } = await liveController(rigId, bodyName);
+    step(0.5);
+    const still = ctl.getAirState();
+    assert.equal(still.heightAboveGround, 0); assert.equal(still.velocityY, 0); assert.equal(still.phase, null);
+    assert.equal(ctl.launchBowHop(), true, 'the first hop, from the ground');
+    const tops = []; const seen = new Set(); let hops = 1, mid = null;
+    step(5, () => {
+      seen.add(ctl.getCurrent());
+      const air = ctl.getAirState();
+      if (!mid && hops === 2 && air.velocityY > 0) mid = { air, y: holder.position.y };
+      if (air.jumping && air.velocityY <= 0 && tops.length < hops) {
+        tops.push(holder.position.y);
+        if (hops < 3) { hops += 1; assert.equal(ctl.launchBowHop(), true, `hop ${hops}, from the top of the last`); }
+      }
+    });
+    console.log(`${bodyName}: hop tops ${tops.map((y) => y.toFixed(3)).join(', ')} m; poses ${[...seen].join(' > ')}`);
+    assert.equal(tops.length, 3);
+    tops.forEach((y, i) => assert.ok(close(y, (i + 1) * HOP.riseMeters, 0.08), `top ${i + 1}: ${y.toFixed(3)} m`));
+    assert.ok(mid && close(mid.air.heightAboveGround, mid.y, 1e-9), 'heightAboveGround is the height over the ground');
+    assert.ok(mid.air.velocityY === mid.air.vy && mid.air.phase === 'rising', 'velocityY is the jump\'s, rising');
+    assert.ok(!seen.has('jumpStart'), 'no take-off clip');
+    assert.ok(seen.has('jumpLoop') && seen.has('fallLoop'), 'the airborne loop, then the fall\'s pose');
+    assert.equal(holder.position.y, 0, 'landed');
+    step(1);
+    assert.equal(ctl.getDebugState().jumpPhase, null, 'the hops over');
+    assert.equal(ctl.getDebugState().isBusy, false, 'nothing left busy');
+    assert.equal(ctl.getJumpOffset(), 0, 'no height left over');
+  });
+
+  test(`${bodyName}: a hop under a drawn bow: the draw plays on over the airborne loop's legs, no blink in the air, and it lands drawn and not busy`, async () => {
+    const { ctl, model, holder, step } = await liveController(rigId, bodyName);
+    ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
+    ctl.setAiming(true);
+    step(0.8);
+    assert.match(ctl.getCurrent(), /^bow(Draw|Hold)$/, 'drawn on the ground');
+    assert.equal(ctl.launchBowHop(), true);
+    step(0.5);
+    assert.match(ctl.getCurrent(), /^bow(Draw|Hold)$/, `still drawn in the air, no take-off clip (${ctl.getCurrent()})`);
+    assert.ok(holder.position.y > 2.5, `well up (${holder.position.y.toFixed(2)} m)`);
+    const thigh = model.getObjectByName('mixamorigLeftUpLeg');
+    const clip = ctl.actions.jumpLoop.getClip();
+    const track = clip.tracks.find((t) => t.name === `${thigh.name}.quaternion`);
+    const pose = new THREE.Quaternion().fromArray(track.createInterpolant().evaluate(0.5 % clip.duration)).normalize();
+    assert.ok(quatDeg(thigh.quaternion, pose) < 6, `the thigh is the airborne loop's (${quatDeg(thigh.quaternion, pose).toFixed(1)} deg)`);
+    assert.equal(ctl.requestBlink(0.2), false, 'no blink in the jump\'s air');
+    let landed = false;
+    step(1.5, () => { if (holder.position.y === 0) landed = true; });
+    assert.ok(landed, 'lands');
+    assert.match(ctl.getCurrent(), /^bow(Draw|Hold)$/, 'still drawn after landing');
+    assert.equal(ctl.getDebugState().jumpPhase, null);
+    assert.equal(ctl.getDebugState().isBusy, false, 'not busy: the next shot is not refused');
+    assert.equal(ctl.requestBlink(0), true, 'the blink works again on the ground');
+  });
+
+  test(`${bodyName}: a hop out of a hover ends it (spent until landing); a ceiling caps the hop; refused mounted, swimming, gliding, in a ledge fall or in Halo flight`, async () => {
+    const ceilingY = 6;
+    const { ctl, holder, hover, step, hold } = await liveController(rigId, bodyName, { ceilingY });
+    step(0.5);
+    hold(true);
+    assert.ok(ctl.requestJump());
+    step(1);
+    assert.equal(hover.isHovering(), true, 'hovering at the top');
+    const y0 = holder.position.y;
+    assert.ok(y0 + HOP.riseMeters > ceilingY - JUMP.headClearance, 'a full hop from here would reach past the ceiling');
+    assert.equal(ctl.launchBowHop(), true, 'a hop out of the hover');
+    assert.equal(hover.isHovering(), false, 'the hover ends');
+    let top = 0, landed = false, backInAir = false, availableInAir = false;
+    step(3, () => {
+      if (!landed && holder.position.y === 0) landed = true;
+      if (landed) return;
+      top = Math.max(top, holder.position.y);
+      backInAir ||= hover.isHovering();
+      availableInAir ||= ctl.getAirState().hoverAvailable;
+    });
+    assert.ok(close(top, ceilingY - JUMP.headClearance, 0.02), `the head stays under the ceiling: the feet stop at ${top.toFixed(3)} m`);
+    assert.equal(backInAir, false, 'held all along, the hover does not come back in the same air');
+    assert.equal(availableInAir, false, 'spent until landing');
+    assert.ok(landed, 'lands');
+    step(1);
+    assert.equal(ctl.getAirState().hoverAvailable, true, 'ready again on the ground');
+    hold(false);
+    ctl.setMounted(true); assert.equal(ctl.launchBowHop(), false, 'mounted'); ctl.setMounted(false); step(0.3);
+    ctl.setSwimming(true); assert.equal(ctl.launchBowHop(), false, 'swimming'); ctl.setSwimming(false); step(0.3);
+    ctl.setGliding('fall'); assert.equal(ctl.launchBowHop(), false, 'a ledge fall: the world owns the height');
+    ctl.setGliding('glide'); assert.equal(ctl.launchBowHop(), false, 'gliding');
+    // Halo flight owns its own air: no hop, no reach rule
+    const wings = ctl.requestWingsFromGlide({ worldY: 12, floorY: 0, haloPercent: 100 });
+    assert.equal(wings.ok, true, `the wings open (${wings.reason})`);
+    assert.equal(ctl.getAirState().phase, 'flying');
+    assert.equal(ctl.getAirState().jumping, false);
+    assert.equal(ctl.getJumpReach(), null, 'the reach rule is the jump\'s, not the flight\'s');
+    assert.equal(ctl.launchBowHop(), false, 'no hop in Halo flight');
   });
 }

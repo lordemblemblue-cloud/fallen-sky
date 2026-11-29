@@ -14,6 +14,10 @@
 //
 // The controller (LunaDashboardPlayerController) owns the jump's physics; player/playerGlide.mjs owns a fall from a ledge;
 // GameWorld3D reads the right button and runs one hover for both, and the bow-attack session reads state() (read-only).
+//
+// The bow-attack session's rising hops (OWNER-20261129-BOW-SPIRIT-COMBO, agreed through the hub 2026-11-29; owner: "Full
+// high jump" for each hop): the controller's launchBowHop lifts the body HOP.riseMeters above where it is, under the
+// jump's own gravity, ceiling and landing.
 
 export const JUMP = Object.freeze({
   gravity: 18, // m/s², unchanged (playerGlide's fall uses the same)
@@ -50,6 +54,11 @@ export const jumpTakeoffSpeed = (jump = JUMP) => Math.sqrt(2 * jump.gravity * ju
 export const jumpAirSeconds = (jump = JUMP) => (2 * jumpTakeoffSpeed(jump)) / jump.gravity;
 /** The full jump's average falling speed from its top (m/s): the top over the time it takes to fall from it. 5.4 m/s. */
 export const jumpAverageFallSpeed = (jump = JUMP) => jump.apexMeters / Math.sqrt((2 * jump.apexMeters) / jump.gravity);
+/** The launch speed (m/s) that rises that many metres under the jump's gravity: sqrt(2 g rise). */
+export const jumpLaunchSpeed = (rise, jump = JUMP) => Math.sqrt(2 * jump.gravity * Math.max(0, rise));
+
+// The bow's hops: each rises this far above where the body is when it launches (a full high jump).
+export const HOP = Object.freeze({ riseMeters: JUMP.apexMeters });
 
 export const HOVER = Object.freeze({
   fallSpeedScale: 0.2, // "80% slower"
@@ -76,10 +85,11 @@ const finite = (v) => typeof v === 'number' && Number.isFinite(v);
  * The jump and the fall then ask isHovering() and, while it holds, move by ease(vy, dt) instead of gravity.
  */
 export function createHover(config = HOVER) {
-  let hovering = false, used = 0, seconds = 0, airSeconds = 0, airborne = false;
+  let hovering = false, used = 0, seconds = 0, airSeconds = 0, airborne = false, lastVy = null;
   const state = () => Object.freeze({
     airborne,
     airSeconds,
+    vy: lastVy, // the vertical speed it was last given (m/s, + up), null on the ground
     hovering,
     hoverSeconds: hovering ? seconds : 0,
     hoverSecondsLeft: hovering ? Math.max(0, config.maxSeconds - seconds) : (used < config.perAirborne ? config.maxSeconds : 0),
@@ -92,11 +102,12 @@ export function createHover(config = HOVER) {
       const step = Math.max(0, finite(dt) ? dt : 0);
       if (!inAir) {
         // landed (or never left): the hover is ready again
-        airborne = false; hovering = false; used = 0; seconds = 0; airSeconds = 0;
+        airborne = false; hovering = false; used = 0; seconds = 0; airSeconds = 0; lastVy = null;
         return state();
       }
       airborne = true;
       airSeconds += step;
+      lastVy = finite(vy) ? vy : null;
       if (hovering) {
         seconds += step;
         if (!held || blocked || seconds >= config.maxSeconds) hovering = false; // normal falling resumes
@@ -106,6 +117,8 @@ export function createHover(config = HOVER) {
       return state();
     },
     isHovering: () => hovering,
+    /** Ends a hover now (a hop out of it); it stays spent until landing. */
+    end() { hovering = false; },
     /** The vertical speed (m/s) after dt of hovering: eased from vy toward the steady descent. */
     ease(vy, dt) {
       const v = finite(vy) ? vy : 0;
@@ -113,6 +126,6 @@ export function createHover(config = HOVER) {
       return v + (-config.descentSpeed - v) * k;
     },
     state,
-    reset() { hovering = false; used = 0; seconds = 0; airSeconds = 0; airborne = false; },
+    reset() { hovering = false; used = 0; seconds = 0; airSeconds = 0; airborne = false; lastVy = null; },
   };
 }
