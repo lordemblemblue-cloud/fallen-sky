@@ -281,11 +281,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "opening-main-campaign-M01-M06",
       "taskId": "M02",
-      "stage": "isolated narrative production draft only",
-      "state": "CLAIMED",
+      "stage": "isolated M02 narrative draft committed and readback verified; owner and physical review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-m02-narrative-production",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/493",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/563",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/M02_NARRATIVE_PRODUCTION_PASS.md"
       ],
@@ -293,14 +293,14 @@
       "dependencies": [
         "M01 actual acceptance required before M02 runtime; R136/P01, actor/terrain, trusted observations and M03 preflight remain pending. Standalone draft only."
       ],
-      "lastCheckedUtc": "2026-11-29T03:16:10.646Z",
+      "lastCheckedUtc": "2026-11-29T03:18:38.476Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "M03",
@@ -317,9 +317,12 @@
       "evidence": [
         "M01 explicit handback #493 comment 7249941179; review retained by owner",
         "Legacy automation M01–M06 exclusion verified; completed last run; M02/M03 exact paths absent main, branch searches empty; previous PR lists and new #544–556 file lists inspected without overlap",
-        "M02 primary, R51/R95/R106, Phase48 handoff read on pinned main"
+        "M02 primary, R51/R95/R106, Phase48 handoff read on pinned main",
+        "M02 commit c5b90fadf4a3f36aa8c2b8ab6a3d69e7228d2ba3, draft PR #563, blob c1cae65253d98f8274982e472abcc55af71aa68b; exact readback and sole file diff verified",
+        "35/35 existing Phase48 isolated scenarios (56 assertions) and 288/288 new combinations using fetched actual modules; no failures; no physical/durable/native CI evidence for M02 at submission",
+        "New PR file lists through #561 checked before branch creation; M03 next reservation retained; no new accepted production gates"
       ],
-      "note": "Only documentation draft scope, not chapter acceptance or activation. Global ledger remains unreconciled. Next reservation M03 not permission to start."
+      "note": "M01 review handed to owner via #532, not completed; M02 documentation only in review, M03 reserved. No production authorization, merge, deployment or activation."
     },
     {
       "agentSessionId": "chatgpt-legacy-reconciliation-20261129-0236Z",
@@ -8560,6 +8563,54 @@
         "3/20 standalone drafts submitted (15%); 0/20 newly accepted/live verified; site-specific tests NOT RUN"
       ],
       "note": "D23 draft review pending owner; D24 next reserved. D21/D22 review handoffs preserved in history; no primary/index/runtime/asset edits or merge/deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-opening-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "opening-main-campaign-M01-M06",
+      "taskId": "M02",
+      "stage": "isolated M02 narrative draft committed and readback verified; owner and physical review pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m02-narrative-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/563",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/M02_NARRATIVE_PRODUCTION_PASS.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "M01 actual acceptance required before M02 runtime; R136/P01, actor/terrain, trusted observations and M03 preflight remain pending. Standalone draft only."
+      ],
+      "lastCheckedUtc": "2026-11-29T03:18:38.476Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "M03",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/M03_NARRATIVE_PRODUCTION_PASS.md"
+      ],
+      "nextDependencies": [
+        "M02 documentation handback or acceptance; actual M02/M03 integration remains gated"
+      ],
+      "blockers": [
+        "Owner review #532 and R136 actual forest/actor/authority/device evidence unresolved; no runtime authorization",
+        "M02 separate wolf observation/warning and shadow delivery policy, safe readiness and M03 preflight require integration review"
+      ],
+      "evidence": [
+        "M01 explicit handback #493 comment 7249941179; review retained by owner",
+        "Legacy automation M01–M06 exclusion verified; completed last run; M02/M03 exact paths absent main, branch searches empty; previous PR lists and new #544–556 file lists inspected without overlap",
+        "M02 primary, R51/R95/R106, Phase48 handoff read on pinned main",
+        "M02 commit c5b90fadf4a3f36aa8c2b8ab6a3d69e7228d2ba3, draft PR #563, blob c1cae65253d98f8274982e472abcc55af71aa68b; exact readback and sole file diff verified",
+        "35/35 existing Phase48 isolated scenarios (56 assertions) and 288/288 new combinations using fetched actual modules; no failures; no physical/durable/native CI evidence for M02 at submission",
+        "New PR file lists through #561 checked before branch creation; M03 next reservation retained; no new accepted production gates"
+      ],
+      "note": "M01 review handed to owner via #532, not completed; M02 documentation only in review, M03 reserved. No production authorization, merge, deployment or activation."
     }
   ],
   "requiredChecks": [
