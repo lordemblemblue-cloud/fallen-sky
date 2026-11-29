@@ -758,6 +758,48 @@
         "R61/R66/R76A/R84–86/R104/R111/R129/R136/R106–110 and R77–82 fetched; 14 open PR titles and partial story branch search; no tests run"
       ],
       "note": "History only; no exclusive claim, reservation, new canon, source edits or merge. CAN13 intended only after verified CAN12 handoff."
+    },
+    {
+      "agentSessionId": "chatgpt-fs-animation-presentation-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ART13-ART21-animation-presentation",
+      "taskId": "ART13",
+      "stage": "read-only audit and studio ownership reconciliation; no exclusive claim",
+      "state": "BLOCKED",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/513",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "AN-01/AN-05 local studio handoff",
+        "MI-FS-S8 voice/music approvals",
+        "R134 accepted Low blockout"
+      ],
+      "lastCheckedUtc": "2026-11-29T02:37:17Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "ART14",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Local animation studio AN-01 local_49f2a304 current/next clip ownership not registered; board unreconciled",
+        "Bow and dagger locomotion branches overlap shared mobility manifest and controller; exact local scope unknown",
+        "GEM-X setup and commercial Cascadeur licence not confirmed; voice/casting and story asset gates pending"
+      ],
+      "evidence": [
+        "Issue #513 requests explicit handoff and proposes ART13 fall acceptance slice",
+        "AGENTS, project records, audit/roadmap, R61/R129/R106–R110/R134 fetched; main manifest 26 names per body; dagger branch 37 names per body",
+        "Prior AN-05 4/4 + 40/40 tests documented; fall not seen live; no fresh tests or asset production"
+      ],
+      "note": "Blocked history only, not a claim or reservation. No source edits, merge, deployment or spend. ART14 intended only after explicit studio handoff and ART13 completion."
     }
   ],
   "requiredChecks": [
