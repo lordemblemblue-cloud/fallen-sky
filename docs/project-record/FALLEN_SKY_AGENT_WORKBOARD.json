@@ -1021,46 +1021,45 @@
       "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
       "agentLabel": "ChatGPT",
       "promptId": "systems-SYS21-SYS32",
-      "taskId": "SYS21",
-      "stage": "documentation-only correction specification submitted; production remains blocked",
-      "state": "REVIEW",
+      "taskId": "SYS22",
+      "stage": "isolated bow acceptance specification",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-sys21-combat-acceptance",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/558",
+      "branch": "docs/fallen-sky-sys22-bow-combat-acceptance",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/514",
       "exclusivePaths": [
-        "docs/project-record/systems-reviews/SYS21_WEAPON_COMBAT_ACCEPTANCE.md"
+        "docs/project-record/systems-reviews/SYS22_BOW_COMBAT_ACCEPTANCE.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "Production #73 and legacy scope remain blocked; runtime/asset/test/authority files read only; no shared index edits"
+        "No runtime ownership; #73, AN-01 and ART14 protected; SYS34 authority read only"
       ],
-      "lastCheckedUtc": "2026-11-29T03:16:26.550Z",
+      "lastCheckedUtc": "2026-11-29T03:19:25.637Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "SYS22",
+      "nextTaskId": "SYS23",
       "nextTaskPaths": [
-        "docs/project-record/systems-reviews/SYS22_BOW_COMBAT_ACCEPTANCE.md"
+        "docs/project-record/systems-reviews/SYS23_LOCOMOTION_ACCEPTANCE.md"
       ],
       "nextDependencies": [
-        "Bow acceptance documentation only; no code or art ownership"
+        "SYS23 gameplay facing document only; ART13 clips and acceptance untouched"
       ],
       "blockers": [
-        "Production source ownership not transferred; full suite, provider and device tests pending"
+        "Runtime handoff unresolved; no full suite or provider/device acceptance"
       ],
       "evidence": [
-        "46 open PR file lists checked, exact paths absent on main; four relevant branch searches returned none",
-        "Active automation scopes checked via peek; no dedicated SYS21/SYS22 documentation path assigned",
-        "Scope notices #514 7249922453, #73 7249922714, #513 7249923014",
-        "Draft #558 head da5b6b2dac540a46629a8fe4ea9454d9d70305a9: exact 1-file diff, fetched content matched, 10 scenario acceptance matrix, six documentary presence checks; no fresh runtime tests"
+        "Main unchanged; 60 open PRs at review, 14 new file lists checked vs previous 46",
+        "Exact p2/p3 absent main; branch searches checked; ART13/14 notified #513 comment 7249974718",
+        "SYS21 handback #558 comment 7249974433"
       ],
-      "note": "Retain review ownership and next SYS22 documentation reservation; no promotion until review handoff. No source ownership transferred. Main unchanged, no merge/deploy."
+      "note": "Documentation only. No production claim or global reconciliation. Review SYS21 remains project owner responsibility."
     },
     {
       "agentSessionId": "chatgpt-art-asset-intake-20261129-docs",
@@ -8806,6 +8805,51 @@
       ],
       "note": "Draft handback PR #560 comment 7249973032. No owner approval or runtime acceptance inferred. Reacquire before revisions.",
       "reviewOwner": "Project owner (acceptance); original session review contact only"
+    },
+    {
+      "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "systems-SYS21-SYS32",
+      "taskId": "SYS21",
+      "stage": "documentation delivered; review handed to project owner, production blocked",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-sys21-combat-acceptance",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/558",
+      "exclusivePaths": [
+        "docs/project-record/systems-reviews/SYS21_WEAPON_COMBAT_ACCEPTANCE.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Production #73 and legacy scope remain blocked; runtime/asset/test/authority files read only; no shared index edits"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:19:25.637Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS22",
+      "nextTaskPaths": [
+        "docs/project-record/systems-reviews/SYS22_BOW_COMBAT_ACCEPTANCE.md"
+      ],
+      "nextDependencies": [
+        "Bow acceptance documentation only; no code or art ownership"
+      ],
+      "blockers": [
+        "Production source ownership not transferred; full suite, provider and device tests pending"
+      ],
+      "evidence": [
+        "46 open PR file lists checked, exact paths absent on main; four relevant branch searches returned none",
+        "Active automation scopes checked via peek; no dedicated SYS21/SYS22 documentation path assigned",
+        "Scope notices #514 7249922453, #73 7249922714, #513 7249923014",
+        "Draft #558 head da5b6b2dac540a46629a8fe4ea9454d9d70305a9: exact 1-file diff, fetched content matched, 10 scenario acceptance matrix, six documentary presence checks; no fresh runtime tests"
+      ],
+      "note": "Owner directed continuation. Review recipient project owner through draft #558 comment 7249974433; no acceptance or code release. Fresh claim required for further SYS21 edits."
     }
   ],
   "requiredChecks": [
