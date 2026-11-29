@@ -1733,6 +1733,43 @@
         "1 Sable review packet + 1 Elias candidate outline, 0/10 accepted"
       ],
       "note": "Append-only blocked history; no exclusive claim, reservation, branch, source changes or activation. Elias candidate review is not task promotion. No automation changes."
+    },
+    {
+      "agentSessionId": "chatgpt-optional-terrain-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "optional-terrain-MAP21-MAP34",
+      "taskId": "MAP21",
+      "state": "BLOCKED",
+      "stage": "pass 3 pinned checkpoint compatibility tests and technical acceptance packet; no exclusive claim",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/509#issuecomment-7249599870",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:42:00Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled board; explicit Claude terrain and D05/D06/S07/S08 interface handoff absent",
+        "Current checkpoint v1 rejects unregistered regions and discards reality/cell/anchor; physical recovery interface and surveyed anchors not verified",
+        "Platform mode remains enabled; isolated preview approval and ownership pending"
+      ],
+      "evidence": [
+        "Exact Git blob 73f07ba515a8218e6e40dd18333d5196fb9818e1 checkpoint source copied and verified; 8/8 actual module compatibility tests passed",
+        "14/14 local graph tests rerun passed; 16-step acceptance worksheet prepared; no geometry or live tests",
+        "Issue #509 comment 7249599870; seven pinned technical sources reviewed"
+      ],
+      "note": "History only; no claim or next reservation. MAP22 intended after MAP21 clearance and handoff. No main edits, merge or deployment."
     }
   ],
   "requiredChecks": [
