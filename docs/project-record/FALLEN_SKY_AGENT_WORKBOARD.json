@@ -2074,6 +2074,42 @@
         "Issue #514 comment 7249613605; ART13 #513 comment 7249616966"
       ],
       "note": "History only, SYS23 read-only examination is not ownership or promotion; no runtime files, flags, numerical balance, merge or deploy changed."
+    },
+    {
+      "agentSessionId": "chatgpt-can12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remaining-narrative-policies-CAN12-CAN25",
+      "taskId": "CAN12",
+      "state": "BLOCKED",
+      "stage": "CAN14 read-only dependency decision preflight; no promotion",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/511#issuecomment-7249615900",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:44:33.424Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN13",
+      "nextTaskPaths": [],
+      "blockers": [
+        "No explicit disjoint legacy automation handoff; CAN12 not released",
+        "MI-FS-S3/S8 completion, motif, lyric and reward approval pending; R111 actual O18 opportunity windows unresolved"
+      ],
+      "evidence": [
+        "S39 primary R46 lines 624–818; R66/R72/R80/R102/R104/R109/R126/R129 and M11/M12/R107 checked",
+        "Issue comment: exchange core, distinct tune recommendation, consent and actual observation safeguards",
+        "64 hypothetical combinations evaluated: 16 additional core-eligible states vs dual lane, no modeled false completion/lore or unauthorized performance; runtime NOT RUN"
+      ],
+      "note": "History only. Formal next intended CAN13 remains unchanged. CAN15 is subsequent read-only dependency review, not a claim/reservation. No new canon, manuscript, source or asset changes."
     }
   ],
   "requiredChecks": [
