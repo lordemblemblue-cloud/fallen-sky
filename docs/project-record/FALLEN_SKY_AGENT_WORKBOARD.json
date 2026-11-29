@@ -498,6 +498,51 @@
         "Previous four review-only outlines and 22 local abstract tests, no runtime tests"
       ],
       "note": "Narrow scoped documentation only. Global ledger status unchanged; unrelated legacy ownership not certified. Stop before shared source or integration writes."
+    },
+    {
+      "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-environments-MAP18-MAP20",
+      "taskId": "MAP18",
+      "state": "CLAIMED",
+      "stage": "isolated documentation-only environment review packet",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-map18-restored-environment",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/maps/MAP18_RESTORED_WORLD_ENVIRONMENT_DRAFT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R64A/R65/R83/R84/R111/R121/Phase69 read only; Claude retains all terrain construction; actual transforms and actor/access/save gates required for integration"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:06:02.804Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "MAP19",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/maps/MAP19_FUSED_WORLD_ENVIRONMENT_DRAFT.md"
+      ],
+      "nextDependencies": [
+        "MAP18 review/handoff before promotion; separate coda and playable phase; owner decisions unresolved"
+      ],
+      "blockers": [
+        "Production geometry, surveyed anchors, exact actor/access and authority approvals remain blocked; documentation only"
+      ],
+      "evidence": [
+        "Owner assigned ending environment queue and requested continued work; exact independent new file paths absent on main; map18/map19/ending-environment branch searches empty; all 14 observed open PR file lists no maps-directory overlap",
+        "Legacy story automation enabled but scoped to per-quest/discovery narrative briefs; existing workboard-respect instructions; scope notice #511 comment 7249835252; no automation schedule or prompt change; no actual standalone map packet overlap observed",
+        "Finale #507 comment 7249819053 confirms disjoint M19/M20 paths; scope notices #507/#497/#516; Claude retains terrain, all existing files and interfaces read only",
+        "35 source graph checks in previous pass; physical tests not run"
+      ],
+      "note": "Scope-specific documentation claim only; no global reconciliation or production authorization. Existing story/terrain briefs, shared index, source code and assets explicitly excluded. Stop on overlapping handoff."
     }
   ],
   "history": [
