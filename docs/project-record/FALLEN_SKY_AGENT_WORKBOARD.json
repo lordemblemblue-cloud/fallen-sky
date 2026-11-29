@@ -277,47 +277,6 @@
       "note": "One active documentation task D43, D44 reserved; D42 owner review #555; no global reconciliation or shared edits."
     },
     {
-      "agentSessionId": "chatgpt-finale-20261129-0231Z",
-      "agentLabel": "ChatGPT",
-      "promptId": "finale-M19-M20",
-      "taskId": "M20",
-      "stage": "M20 standalone epilogue candidate committed and submitted for owner review",
-      "state": "REVIEW",
-      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-m20-postgame-epilogue",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/550",
-      "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/M20_POSTGAME_EPILOGUE_DRAFT.md"
-      ],
-      "sharedInterfaces": [],
-      "dependencies": [
-        "R65/R76/R84/R83/R121 and Phase69 source read only; M19 narrative draft handed off, not approved; chronology, survivor, map, save and postgame runtime gates unresolved"
-      ],
-      "lastCheckedUtc": "2026-11-29T03:13:16.641Z",
-      "checkMarkers": {
-        "latestMainRead": true,
-        "otherClaimsAndReservationsChecked": true,
-        "openPRsBranchesHandoffsChecked": true,
-        "pathAssetInterfaceOverlapClear": true,
-        "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
-        "nextReservationClear": true
-      },
-      "nextTaskId": null,
-      "nextTaskPaths": [],
-      "nextDependencies": [],
-      "blockers": [
-        "No additional assigned chapter after M20; runtime/canon approval and shared index ownership outstanding"
-      ],
-      "evidence": [
-        "M19 draft review handoff #525 comment 7249882627; 31/31 document checks",
-        "M20 exact target absent main; historical Phase69 branch separate; current/reserved paths checked and new PRs #519–536 disjoint",
-        "Legacy story automation M19/M20 isolated boundary verified; unchanged schedule",
-        "M20 PR #550 head 9872e17c9a81dca336a853ea921c54a4f1dacabd; exact readback blob 64947965490f14d668978c9e6cee968317376453; 26/26 documentary guards; one file verified; no native/runtime tests"
-      ],
-      "note": "Both assigned standalone writing packets delivered for owner review; M19 handed off in #525. M20 review ownership retained, no further assigned chapter. No acceptance, canon approval or runtime activation inferred."
-    },
-    {
       "agentSessionId": "chatgpt-opening-campaign-20261129-0230Z",
       "agentLabel": "ChatGPT",
       "promptId": "opening-main-campaign-M01-M06",
@@ -8325,6 +8284,50 @@
       ],
       "note": "Handoff #547 comment 7249945206; review follow-up stays on PR, no source edits during D03 active slot. Not owner acceptance.",
       "nextIntendedTaskId": "D03"
+    },
+    {
+      "agentSessionId": "chatgpt-finale-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "finale-M19-M20",
+      "taskId": "M20",
+      "stage": "M20 standalone documentation complete; handed to project owner for final review",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m20-postgame-epilogue",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/550#issuecomment-7249947343",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/M20_POSTGAME_EPILOGUE_DRAFT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R65/R76/R84/R83/R121 and Phase69 source read only; M19 narrative draft handed off, not approved; chronology, survivor, map, save and postgame runtime gates unresolved"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:16:37.874Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "No additional assigned chapter after M20; runtime/canon approval and shared index ownership outstanding"
+      ],
+      "evidence": [
+        "M19 draft review handoff #525 comment 7249882627; 31/31 document checks",
+        "M20 exact target absent main; historical Phase69 branch separate; current/reserved paths checked and new PRs #519–536 disjoint",
+        "Legacy story automation M19/M20 isolated boundary verified; unchanged schedule",
+        "M20 PR #550 head 9872e17c9a81dca336a853ea921c54a4f1dacabd; exact readback blob 64947965490f14d668978c9e6cee968317376453; 26/26 documentary guards; one file verified; no native/runtime tests",
+        "R66 manuscript A1/A2/B1/B2 compared; exact postcredits text not found and candidate remains withheld",
+        "56/56 new independent graph/projection checks; commit 82c470f176f4b06be86736aaa6eed058e6c7ff43 exact readback; PR #550 mergeable, draft, single file"
+      ],
+      "note": "Both M19 and M20 standalone documentation delivered and handed back for owner review. No next assigned task. No canon/runtime approval or activation.",
+      "reviewOwner": "project owner (acceptance pending; session reacquires exact path for review follow-ups)"
     }
   ],
   "requiredChecks": [
