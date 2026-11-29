@@ -3240,6 +3240,41 @@
         "14 open PRs rechecked, no external handoff reply"
       ],
       "note": "History only; synthetic fixture boolean readiness and conservative NPC pinning, not physical streaming/collision, navmesh, actor lifecycle, GPU or saves. No game files, branch, claim, reservation, merge or deployment. MAP07 remains intended only."
+    },
+    {
+      "agentSessionId": "chatgpt-finale-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "finale-M19-M20",
+      "taskId": "M19",
+      "stage": "pass 3 original intake recovered; source projection diagnostic and scene selection",
+      "state": "BLOCKED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/497#issuecomment-7249793706",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:01:49.539Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "M20",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled board and overlapping enabled legacy story automation; no explicit disjoint handoff",
+        "R111 chronology, all actor runtime bindings and surveyed transforms absent, branch authority unimplemented"
+      ],
+      "evidence": [
+        "Original phase68 blob b9d562e7901e5ad688e02542e979637be221e8df recovered at fixture sourceRef; 44/44 projection checks",
+        "Issue #497 pass 3 candidate scene spine and source evidence; no runtime tests"
+      ],
+      "note": "History only; no claim/reservation or chapter edits."
     }
   ],
   "requiredChecks": [
