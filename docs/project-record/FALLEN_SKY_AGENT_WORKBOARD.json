@@ -3312,6 +3312,55 @@
         "Approach and shelf support lease needed beyond existing model interior occupancy"
       ],
       "note": "History-only update, no active claim, reservation, production source or terrain edits. D02 remains intended only."
+    },
+    {
+      "agentSessionId": "chatgpt-npc-001-010-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "NPC-001-010",
+      "taskId": "FS_NPC_001",
+      "state": "BLOCKED",
+      "stage": "fifth pass: bilateral scope acknowledgments, recovered automation status, hardened executable proposal",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/505#issuecomment-7249795586",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:02:00.056Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "FS_NPC_002",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board still unreconciled; legacy hourly story automation status recovered but standing scope broad; no explicit path exclusion/owner release",
+        "M01/S01/S30 agents confirmed disjoint proposed scope but explicitly did not grant start clearance",
+        "MI-FS-S5 actor mapping, asset/voice, lifetime and runtime prerequisites unresolved"
+      ],
+      "evidence": [
+        "Issue #505 records proposed NPC personality, routine, dialogue, actor/quest/ending guards and planned acceptance",
+        "Registry, AGENTS, project records, R61/R62/R66/R67/R68/R83/R129, M01, S01, S30 and Phase72 inspected; 14 open PR results and NPC branches reviewed",
+        "0/10 newly verified NPCs; no tests executed",
+        "PR #408 and its five source/fixture/test/handoff blobs on main checked; 29 historical isolated cases, no fresh tests",
+        "Posted explicit scope requests to #493, #496, #498; no response at time of review",
+        "Issue #505 comment 7249555084 records proposed read-only actor presentation boundary and next acceptance cases",
+        "Issue #505 comment 7249611204: existing 29/29 cases (42 assertions) plus 13/13 targeted cases passed on fetched current source in isolated JS",
+        "Native git checkout unavailable (DNS); full Node/CI/build/lint/live not run",
+        "Handoff issues still contain no confirmation; automation scope lookup remains 404",
+        "44/44 simulated schedule, actor eligibility, shop, encounter, and dialogue guard tests passed; not production evidence",
+        "Registry blob 3e9772a2bb9938fcaa890eb7c81bc1aa769de516 confirms Aldren/Kael remain disabled drafts; current main c52d877e",
+        "No handoff response or scope clearance, legacy automation still 404; no fresh native tests, code or assets",
+        "Bilateral scope acknowledgments: #505 comments 7249763008, 7249756162, 7249762741",
+        "Automation peek recovered latest run f3a22ece-2fc8-8332-b15e-a4cf3cc0bc6f completed with no new manuscript/commit and direction to avoid duplicate queues; old get action 404 superseded for status lookup",
+        "44/44 hardened synthetic resolver tests passed; executable proposal recorded in #505 comment 7249795586, distinct arrival IDs, cooldown, safe host intents, actor/reality/clock guards; no native/live tests"
+      ],
+      "note": "Scope acknowledgments are not owner/hub clearance. Explicit path exclusion request in #505. No exclusive claim, reservation, branch, production edit, task promotion or approved NPC."
     }
   ],
   "requiredChecks": [
