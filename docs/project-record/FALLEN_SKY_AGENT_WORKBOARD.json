@@ -1057,11 +1057,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "visual-assets-ART01-ART12",
       "taskId": "ART02",
-      "state": "CLAIMED",
-      "stage": "standalone review-only P18 asset intake; no model or runtime authority",
+      "state": "REVIEW",
+      "stage": "ART02 standalone intake and dual-actor acceptance dossier submitted; owner review and production blocked",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-art02-p18-intake",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/515",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/597",
       "exclusivePaths": [
         "docs/project-record/handoffs/art02-p18-asset-intake.md"
       ],
@@ -1069,14 +1069,14 @@
       "dependencies": [
         "R129 M10 physical overlap and primary canon read-only; M10 #572 and CAN02 #575 proposals only; owner-approved source/license and actual runtime tests outstanding"
       ],
-      "lastCheckedUtc": "2026-11-29T03:25:56.966Z",
+      "lastCheckedUtc": "2026-11-29T03:28:11.355Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "ART03",
@@ -1087,12 +1087,15 @@
         "ART02 dossier review handoff; Moon Goddess approved reference/rights not established, documentation only"
       ],
       "blockers": [
-        "Canonical P18 source/rights, exact physical asset and clip ownership, actual dual rig and renderer tests not cleared; CAN02/03 and chronology decisions outside this scope"
+        "Canonical P18 source/rights, exact physical asset and clip ownership, actual dual rig and renderer tests not cleared; CAN02/03 and chronology decisions outside this scope",
+        "Owner/character/animation review and G0 physical approval pending; no merge authorized"
       ],
       "evidence": [
         "ART01 review handoff #566 comment 7250036678; #515 notice 7250037047; main unchanged, current and reserved scopes checked",
         "77 open PR filename lists checked across prior/current batches; ART02/ART03 paths absent at pinned main, targeted branches clear; automation peek last run completed and no ART02/03 scope matches",
-        "M10 #572 and CAN02 #575 proposals read-only; ART14 #580 separate path"
+        "M10 #572 and CAN02 #575 proposals read-only; ART14 #580 separate path",
+        "Draft #597 head bd4a1aa42b17c14fcfbf7af31986acc668cb7a7c, blob c4ca183ba6d24f9c3daee5e4137283b081c03e07; exact one-file scope and 5/5 documentary checks; 14 planned tests, 8 gates, 9 M10 beat mappings; no new physical tests",
+        "Fresh PR fetch mergeable=true, draft=true"
       ],
       "note": "Review-only new documents, no physical production or shared files; global board unreconciled. Stop if conflict appears."
     }
