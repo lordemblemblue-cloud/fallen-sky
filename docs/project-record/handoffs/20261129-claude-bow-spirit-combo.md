@@ -22,10 +22,16 @@ Completed:                    - 03494785: the spirit manifestation (2026-11-28 a
                                 follows; after the third arrow every spirit reappears around the hero for one volley;
                                 a dodge cuts a hop where the hero is; nothing returns. combat/bowHopCombo.mjs,
                                 player/bowManifestationRuntime.mjs, BowCinematicRules hop section, GameWorld3D bow lines.
+                              - The owner's answers to MI-FS-BOW-06: a full high jump of rise per hop (3.24 m, waiting
+                                for the studio's hook), one full body spin on the last hop (360° over 300 ms, on top of
+                                the world's aim facing), spirits shooting too. A refused shot never hops. The bow's
+                                dodge-cancel chain moved, so the studio's branch merges with this one cleanly.
 Approved:                     Owner 2026-11-28: "Around the target", "3 shots", "About 3.5 m", "All spirits fire at
                               once", "Jade like the ink", "Manifestation sequence". Owner 2026-11-29: MI-FS-BOW-04 (a)
                               "From me (Recommended)", (b) "Ring toward crosshair (Recommended)"; the hop direction
-                              (quoted in the doc) and "Me and my spirits". The hub approved the four small touches in
+                              (quoted in the doc) and "Me and my spirits"; MI-FS-BOW-06 "Back, up-right, up-left
+                              (Recommended)", "Full high jump", "Spin on the last hop", "Spirits shoot too
+                              (Recommended)"; fall damage "No, keep none". The hub approved the four small touches in
                               other sessions' code (2026-11-29).
 Left incomplete:              - The rise ("climbing a ladder backwards"): waits for the studio's hook
                                 playerAnim.launchBowHop({ rise }), asked through the hub (the controller writes the
@@ -33,8 +39,8 @@ Left incomplete:              - The rise ("climbing a ladder backwards"): waits 
                               - Unique animations (aerial shot, rising hops, a spin if wanted): from the animation
                                 pipeline, asked of the studio through the hub.
                               - Shots while hovering: the studio's hover branch (its read-only air state).
-                              - The owner's details MI-FS-BOW-06 (a)-(f), MI-FS-BOW-04 (c), MI-FS-BOW-05: built as
-                                defaults, each one value in BOW_CINEMATIC.
+                              - Still open: MI-FS-BOW-04 (c) and MI-FS-BOW-05 (built as defaults); the spin's 300 ms
+                                and the hops' zero stamina cost are defaults, each one value in BOW_CINEMATIC.
 Next step:                    When the studio's branch provides launchBowHop and the air state, check the rising hops
                               and air shots live on its branch; swap in the pipeline clips; apply the owner's answers.
 Files changed:                src/components/game3d/combat/{BowCinematicRules,bowManifestation,bowHopCombo}.mjs,

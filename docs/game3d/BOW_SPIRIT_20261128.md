@@ -188,7 +188,10 @@ Every value can be changed live in the browser console, for example
   - bind, release, update and dispose.
 - **Touch points in other sessions' code** (approved by the hub, 2026-11-29):
   - the blink VFX module: two exports, `createBlinkAfterimageMaterial` and `isBlinkGhostable`;
-  - Phantom Blade's dodge-cancel line, now `phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge()`;
+  - the dodge-cancel chain `phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge()`. It is registered after the
+    spirits are bound and replaces main's Phantom Blade line, which stays as it was. That way the studio's jump and
+    hover branch, which adds a line beside main's, merges with this one without a conflict (checked with
+    `git merge-tree`);
   - the model-visibility line;
   - the ink cue line: while a spirit looses, its flick is drawn at the spirit.
   - The tests that pin those lines were widened accordingly: `game3d-phantom-blade`, `game3d-hold-charge` and
@@ -261,6 +264,19 @@ and one tap followed by a double-tapped A.
 
 Without the studio's lift hook the hops stayed on the ground (rise 0), as designed. During a hop the controller played
 bowDraw, then bowQuick, over the hero's standing pose: it reads as a fast glide until the lift and the new clips exist.
+
+**The owner's answers, live (2026-11-29).** The same three taps on the dev server and on a production build (WebGPU,
+both bodies) gave 9 arrows each time. The third hop turned the body one full turn toward the left in about 290 ms:
+- dev Eve 875–1173 ms, dev Adam 866–1151 ms;
+- production Adam 865–1154 ms, production Eve 875–1160 ms.
+
+Each spin ended on the aim facing, 5.4° off the camera line, which is the shoulder offset, as before the spin. There
+were no trace lines, no release streaks and no console errors. The 3.24 m rise is not seen yet: it waits for the
+studio's hook.
+
+**A refused shot never hops.** One production load had the known first-load fault (the bow never came out). It showed
+that a shot the controller could not play still hopped, a free 3.5 m move. A refused shot now ends its hop at once
+(`if (bowSpiritShot?.hop && !swingAccepted) bowSpirit.cancel()`), before the hero moves.
 
 ## Not in this branch
 

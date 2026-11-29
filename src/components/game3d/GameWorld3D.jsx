@@ -5361,6 +5361,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               playOneShot(montage, 1.4);
             }
             if (phantomCut && swingAccepted) phantomBlade.started(phantomCut, playerAnim.getLastSwingSerial?.());
+            // no shot, no hop: a bow shot the controller refused never moves the hero (player/bowManifestationRuntime.mjs)
+            if (bowSpiritShot?.hop && !swingAccepted) bowSpirit.cancel();
             playSynchronizedSwing(activeWeaponPath, pendingSkillStrike?.skillId);
             // a bow shot draws no release streak at the hand (the owner's "white animation": BOW_SHOT_VISUALS)
             if ((activeWeaponPath !== 'ranged' || BOW_SHOT_VISUALS.releaseStreak)

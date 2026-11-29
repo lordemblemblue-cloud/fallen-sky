@@ -530,6 +530,12 @@ test('the world: the shot is planned before the cooldown, arrows leave from the 
   // the hop in flight, in the movement step after the blink's; input movement waits for it; the lift is the studio's hook
   assert.match(world, /const hopStep = bowSpirit\.stepHop\(delta\);\s*if \(hopStep\) \{\s*model\.position\.x = hopStep\.x; model\.position\.z = hopStep\.z;\s*if \(!hopStep\.lifted\) model\.position\.y = hopStep\.y;/);
   assert.match(world, /!blinkDodge\.isActive\(\) && !bowSpirit\.hopping\(\) &&/);
+  // no free repositioning: a shot the controller refuses ends the hop before it moves the hero
+  assert.match(world, /if \(bowSpiritShot\?\.hop && !swingAccepted\) bowSpirit\.cancel\(\);/);
+  assert.ok(world.indexOf('if (bowSpiritShot?.hop && !swingAccepted)') > world.indexOf('swingAccepted = playerAnim.HandleCombat('));
+  // the bow's dodge-cancel chain is registered after main's Phantom Blade line, which stays as it is
+  assert.match(world, /playerAnim\.setDodgeCancel\?\.\(\(\) => phantomBlade\.cancelForDodge\(\)\);/);
+  assert.ok(world.indexOf('phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge()') > world.indexOf('playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge());'));
   assert.match(world, /launchHop: \(options\) => playerAnim\?\.launchBowHop\?\.\(options\) === true,/);
   assert.match(world, /playerAnim\.setDodgeCancel\?\.\(\(\) => phantomBlade\.cancelForDodge\(\) \|\| bowSpirit\.cancelForDodge\(\)\);/);
   assert.match(world, /!phantomBlade\.hidesModel\(\) && !bowSpirit\.hidesModel\(\)\) model\.visible = true;/);
