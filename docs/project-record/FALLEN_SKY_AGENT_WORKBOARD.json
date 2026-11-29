@@ -50,6 +50,50 @@
         "Previous 13/13 S19 and 14/14 registry documentary checks; no runtime tests"
       ],
       "note": "Scoped documentation-only claim based on exact new file paths and verified legacy automation exclusion. Prerequisites marker applies only to draft documentation; no production approval. Global board status deliberately unchanged; outstanding unrelated legacy scope not certified. Shared index addition deferred to coordinated owner. Stop if conflicting handoff appears."
+    },
+    {
+      "agentSessionId": "chatgpt-imperial-side-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "imperial-border-S26-S40",
+      "taskId": "S26",
+      "stage": "standalone narrative production draft; no runtime or policy authorization",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-s26-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/498",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S26_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R36/R79/R125/R109 sources read only; actual actor/terrain/reward approval pending"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:03:37.012Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "S27",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S27_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "R66 early S27 receipt policy pending; shared D21 source read only"
+      ],
+      "blockers": [
+        "No live quest gate support, survey, phase/actor approval, rewards or runtime integration authorization; documentation only"
+      ],
+      "evidence": [
+        "Legacy story automation explicit S26–S40 exclusion appended and re-read; previous instructions and schedule preserved, last run completed",
+        "All 14 open PR file lists checked; both candidate paths absent on main; S26/S27 branch searches empty",
+        "Bilateral NPC/discovery scopes disjoint; board checked all current/reserved paths; 96/96 isolated gate tests from previous pass"
+      ],
+      "note": "Scoped claim for novel draft files only, no global reconciliation or shared index clearance. Stop on new conflict."
     }
   ],
   "history": [
