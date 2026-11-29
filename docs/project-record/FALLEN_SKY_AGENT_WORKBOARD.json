@@ -9168,6 +9168,43 @@
       ],
       "note": "Handback only; MAP06 physical construction remains first. Future MAP07 edits require coordination.",
       "reviewOwner": "Project owner/hub (review requested, not accepted)"
+    },
+    {
+      "agentSessionId": "chatgpt-can12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remaining-narrative-policies-CAN12-CAN25",
+      "taskId": "CAN12",
+      "state": "BLOCKED",
+      "stage": "CAN20 read-only legacy reuse policy; owner decision provenance reconciled",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/511#issuecomment-7249982206",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:20:20.446Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN13",
+      "nextTaskPaths": [],
+      "blockers": [
+        "No verified CAN12–25 policy-only ownership exclusion from legacy automation; board unreconciled",
+        "Individual actor/asset mappings, old-map helper dependencies, legacy quest disposition and runtime validation remain open"
+      ],
+      "evidence": [
+        "OWNER_REQUESTS final answer explicitly settles retirement and general tool/asset reuse, supersedes stale FS-D16/request 4 wording; README retirement section checked",
+        "Eight legacy models, four kits, retained registration tools, old Wolfveil dependencies and separate legacy quest ID namespaces reviewed",
+        "Pinned storyQuestGate default empty catalog and no legacy fallback, source only; no runtime tests",
+        "Issue #511 comment 7249982206 and #517 coordination comment 7249984201; q2 draft/next q3 ownership preserved"
+      ],
+      "note": "History only; CAN20 read-only policy packet, not claim or reservation; formal next CAN13; subsequent review CAN21. No manuscript, primary source, legacy dossiers, tools, assets, merge or deployment."
     }
   ],
   "requiredChecks": [
