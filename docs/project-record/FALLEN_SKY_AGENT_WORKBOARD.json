@@ -6,7 +6,45 @@
   "protocol": "docs/project-record/FALLEN_SKY_PARALLEL_WORK_RULES.md",
   "status": "INITIALIZED_EXISTING_WORK_NOT_YET_RECONCILED",
   "claims": [],
-  "history": [],
+  "history": [
+    {
+      "agentSessionId": "chatgpt-opening-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "opening-main-campaign-M01-M06",
+      "taskId": "M01",
+      "state": "BLOCKED",
+      "stage": "read-only ownership and source intake; no claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/493",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:31:42Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "M02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Existing P01 assignment to Claude local_cb70a7c5; no explicit disjoint narrative handoff",
+        "R136 owner scope unresolved",
+        "Legacy story automation current assignment not retrievable; other agents not reconciled"
+      ],
+      "evidence": [
+        "Issue #493",
+        "Phase 47–53 PRs #408/#410/#412/#413/#414/#415/#416 reviewed; no fresh tests",
+        "No new accepted gates; chapter percentage unverified"
+      ],
+      "note": "This history entry is not an exclusive claim; no implementation branch or reservation. No other agent status asserted."
+    }
+  ],
   "requiredChecks": [
     "Read current main AGENTS.md and project records",
     "Inspect current remote board, open PRs, branches, existing handoffs and active agents/automations for overlapping scope",
