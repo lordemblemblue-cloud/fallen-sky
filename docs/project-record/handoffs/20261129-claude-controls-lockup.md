@@ -4,18 +4,16 @@
 Project / feature:            Fallen Sky (Game 3D). The controls locking up until another part of the interface is
                               clicked; no chat on Enter in a fight; the HUD's buttons giving the keyboard back.
                               Board task OWNER-20261129-CONTROLS-LOCKUP. No backlog or work-package row existed.
-Branch / head commit / PR:    claude/controls-lockup-20261129, on main d1d0aa8b.
-                              - fe597597, the first fix: IN MAIN. The owner merged it as PR 611 on 2026-11-29 (main
-                                b14c743c).
-                              - 17d03a97, opening the chat lets go of the held keys only: pushed, NOT in main.
-                              - 6745e901, the first docs: pushed, not in main.
-                              - 67628e5d, no chat on Enter in a fight, and a HUD click gives the keyboard back: pushed,
-                                NOT in main.
-                              - The docs follow, ending with this file's commit: pushed, not in main.
-                              - What is left to merge:
+Branch / head commit / PR:    claude/controls-lockup-20261129, on main d1d0aa8b. ALL OF IT IS IN MAIN, merged by the
+                              owner on 2026-11-29:
+                              - fe597597, the first fix: PR 611 (main b14c743c).
+                              - 17d03a97, opening the chat lets go of the held keys only: PR 614 (main 2f0ad1b2).
+                              - 6745e901, the first docs: PR 614.
+                              - 67628e5d, no chat on Enter in a fight, and a HUD click gives the keyboard back: PR 614.
+                              - ac1603a6, the docs for those: PR 614.
+                              - Only the commit that corrects this note to say so came after PR 614. It is on the
+                                branch, docs only:
                                 https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/controls-lockup-20261129
-                              - A second pull request from the same branch, to be opened by the owner (no gh auth on
-                                this PC). The branch merges into main b14c743c without conflict.
 Completed:                    - The cause, reproduced with real key presses and reported to the hub with file and line
                                 before any change.
                               - A press on the game view takes the keyboard back from whatever control has it.
@@ -31,12 +29,11 @@ Approved:                     The owner, 2026-11-29, relayed by the hub verbatim
                               - asked whether someone should track down the controls locking up: "Yes, track it down";
                               - asked "Should Enter still open the chat in the middle of combat?": "Not during combat".
                               The hub, the same day: fix the HUD button and Enter on the same branch, and keep 17d03a97.
-                              The owner merged the first commit (PR 611). Nothing after it is approved to merge yet.
+                              The owner merged the first commit as PR 611 and the rest as PR 614.
 Left incomplete:              - Alt was not reproduced as a lock-up: the browser's own menu is out of the test pane's
                                 reach.
                               - A real captured pointer was not tested: the pane refuses the capture.
-Next step:                    The hub brings the remainder to the owner in one merge question. Until it merges, main
-                              has the first commit only (see Remaining problems).
+Next step:                    None for this task. Publishing the site is the owner's; this session did not publish.
 Files changed:                src/components/game3d/player/gameKeyboardFocus.mjs (new)
                               src/components/game3d/GameWorld3D.jsx (the mouse handler's first lines, the Alt lines of
                                 the key handlers, releaseHeldKeys, gameTakesInput, and three window listeners: focusin,
@@ -81,10 +78,11 @@ Live / visual checks:         The feature record has the tables. In short, with 
                                 chat;
                               - on main b14c743c, for comparison: the slot keeps the keyboard and Enter never opens the
                                 chat; after a click on Horizon Vision's checkbox the hero cannot move.
-Remaining problems:           - MAIN HAS THE FIRST COMMIT ONLY. There, opening the chat also frees the captured look
-                                (seen with a counter on main's dev server), a HUD button keeps the keyboard after a
-                                click, a HUD checkbox stops the hero moving until the game is clicked, and Enter opens
-                                the chat in a fight.
+Remaining problems:           - Between PR 611 and PR 614 main had the first commit only. There, opening the chat also
+                                freed the captured look (seen with a counter on main's dev server), a HUD button kept
+                                the keyboard after a click, a HUD checkbox stopped the hero moving until the game was
+                                clicked, and Enter opened the chat in a fight. A site published from main b14c743c has
+                                those; one published from 2f0ad1b2 or later does not.
                               - A sword swing at nothing counts as combat for 5 s by the game's own rule, so Enter does
                                 not open the chat in that time. Whether it should is the owner's call.
                               - Nothing tells the player why Enter did nothing in a fight.
@@ -102,9 +100,9 @@ Missing information filed:    None.
 
 - **Agent/session ID and prompt ID:** claude-local-animation-studio-8085e085-20261129-controls-lockup /
   hub-owner-controls-lockup-20261129
-- **Current task ID / stage / state:** OWNER-20261129-CONTROLS-LOCKUP. Complete, awaiting review of what is not in main.
-- **Main SHA / branch / PR or issue:** b14c743c when this was written (it holds PR 611) /
-  claude/controls-lockup-20261129 / the compare link above.
+- **Current task ID / stage / state:** OWNER-20261129-CONTROLS-LOCKUP. Complete and merged.
+- **Main SHA / branch / PR or issue:** 2f0ad1b2 (it holds PR 611 and PR 614). The suite and the live checks were run
+  against main b14c743c, before PR 614 / claude/controls-lockup-20261129 / PR 611 and PR 614.
 - **Exclusive paths, assets, shared interfaces:** as listed under Files changed. In `GameWorld3D.jsx`, only the lines
   named there; the bow lines stay the bow-attack claim. `combatMusicController.jsx` is read, not changed.
 - **Other agents checked:** the board at da923968 before reopening (no other claim on the input handlers, the chat
