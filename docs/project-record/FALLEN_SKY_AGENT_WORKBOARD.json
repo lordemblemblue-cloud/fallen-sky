@@ -465,11 +465,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "ending-environments-MAP18-MAP20",
       "taskId": "MAP20",
-      "state": "CLAIMED",
-      "stage": "third reality standalone proposal only; no canon placement/cast/playability selection",
+      "state": "REVIEW",
+      "stage": "MAP20 standalone proposal delivered; canon and project owner review pending",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-map20-third-reality-proposal",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/596",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/maps/MAP20_THIRD_REALITY_PROPOSAL.md"
       ],
@@ -477,14 +477,14 @@
       "dependencies": [
         "R111/R121/Phase69 no invasion history, unplaced/unselectable; CAN05 and remaining canon decisions external; MAP18/19 review handoffs; Claude retains terrain"
       ],
-      "lastCheckedUtc": "2026-11-29T03:25:32.037Z",
+      "lastCheckedUtc": "2026-11-29T03:28:01.651Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": null,
@@ -496,9 +496,10 @@
       "evidence": [
         "MAP19 draft #548 mergeable true, handoff requested; #507 comment 7250031639",
         "MAP20 exact path absent main; map20 branch search empty; 38 PR files #542–579 examined, prior #3–541 observed open files checked; current and reserved ledger paths disjoint",
-        "CAN01 owner approval #508 comment 7249982599; CAN02/CAN03/CAN05 and other decisions not transferred; R111/R121 read only"
+        "CAN01 owner approval #508 comment 7249982599; CAN02/CAN03/CAN05 and other decisions not transferred; R111/R121 read only",
+        "Draft PR #596; commit 09416b286ec0349d62e7bf3ceb0543a8feb7498e, blob c629a3a453a66b90af6980ee1f98e12c16893cf2; one added file, 94 lines; 12/12 documentary checks passed; new PRs #580–583 disjoint; no live tests"
       ],
-      "note": "Proposal-only path, no new canonical IDs, scene integration or assets. No further reservation: assigned queue ends at MAP20. Global ledger unreconciled."
+      "note": "Final assigned queue item; retain MAP20 review ownership, no next reservation. MAP18 and MAP19 draft handoffs recorded; all physical environments 0/3. CAN05 and owner decisions pending; no placement, cast, playability, assets, canon changes or runtime. Initial PR mergeable false not diagnosed. No merge/deploy."
     },
     {
       "agentSessionId": "chatgpt-discoveries-d21-d40-20261129-0232Z",
