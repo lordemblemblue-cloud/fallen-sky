@@ -193,7 +193,7 @@ function resolveHop(given, base) {
   const merged = { ...base };
   const g = given && typeof given === 'object' ? given : {};
   merged.riseMeters = 0; // old tuning overrides must not restore attack-driven ascent
-  for (const key of ['enabled', 'spiritsAlongTheWay', 'clips']) if (typeof g[key] === 'boolean') merged[key] = g[key];
+  for (const key of ['enabled', 'spiritsAlongTheWay', 'clips', 'visualHop']) if (typeof g[key] === 'boolean') merged[key] = g[key];
   for (const key of ['distanceMeters', 'spinMs', 'spinDeg', 'releaseAfterMs']) {
     const number = Number(g[key]);
     // the spin's degrees may be negative (a turn toward the right); every other value is >= 0
