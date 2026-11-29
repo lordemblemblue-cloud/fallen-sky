@@ -3403,6 +3403,43 @@
         "Node v22.16.0 executed synthetic fixture: 17 pass, 0 fail, 134.099286ms; no live GPU/collision test"
       ],
       "note": "History only; no current claim or next reservation; no product edits, merge, deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-imperial-side-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "imperial-border-S26-S40",
+      "taskId": "S26",
+      "state": "BLOCKED",
+      "stage": "third read-only pass: actual opening gate and all 15 assigned ID checks",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/498#issuecomment-7249798818",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:02:07.546Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "S27",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation enabled; no explicit S26–S40 scope release; board unreconciled",
+        "Opening gate does not support S26–S40; later authority and dual-reality integration not approved",
+        "R66 early S27 receipt policy pending"
+      ],
+      "evidence": [
+        "51 existing gate scenarios plus 45 targeted checks on pinned actual source: 96/96, 132 assertions, no failures; isolated JS, not native or live",
+        "D21/D22 disjoint boundary request #500 comment 7249794016; NPC boundary #505 comment 7249762741",
+        "No quest source edits, no new accepted gates"
+      ],
+      "note": "History only; no claim or reservation. Preserve all other agents. No merge, deployment or task promotion."
     }
   ],
   "requiredChecks": [
