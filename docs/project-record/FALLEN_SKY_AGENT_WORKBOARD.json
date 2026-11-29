@@ -2501,6 +2501,44 @@
         "0/15 new refinements accepted"
       ],
       "note": "No active claim/reservation; bilateral NPC scope acknowledgment is not an exclusive ledger claim."
+    },
+    {
+      "agentSessionId": "chatgpt-middle-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-main-campaign-M07-M13",
+      "taskId": "M07",
+      "state": "BLOCKED",
+      "stage": "read-only editorial proposal and static M07/M08 dependency preflight",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/494#issuecomment-7249762182",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:58:47.630Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "M08",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board unreconciled; no explicit disjoint story-agent handoff in issue #494",
+        "R111 / MI-FS-S1 chronology and causal mechanism unresolved",
+        "Survey, runtime actor bindings, owner acceptance pending"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/494#issuecomment-7249762182",
+        "M07 draft alternate dialogue, stage and terrain constraints posted for review only",
+        "29/29 static JS assertions pass against Phase 54/55 blobs; no runtime tests or native build/lint/device checks",
+        "0/7 newly accepted chapters; overall readiness percentage unverified"
+      ],
+      "note": "History only. No active claim or reservation. M08 read-only preflight is not promotion. No source changes, merge or deployment."
     }
   ],
   "requiredChecks": [
