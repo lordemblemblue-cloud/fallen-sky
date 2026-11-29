@@ -107,7 +107,8 @@ the branch at `67628e5d`.
   hero is in combat from a hit given or taken until 5 s after the last one.
 - **Only opening the chat by Enter is refused.** A chat that is already open when a fight starts stays usable: its
   field types, sends and closes as before. A click on a chat tab still opens the chat.
-- Nothing is shown when Enter is refused.
+- Nothing is shown when Enter is refused. The owner decided that on 2026-11-29: asked "Should the game show a short
+  hint when Enter is refused in combat?", they answered **"No hint"**.
 - **Worth knowing.** The game sends its hit event on every sword swing, also a swing at nothing. So for 5 s after any
   sword swing Enter does not open the chat. A bow shot at nothing does not count.
 
@@ -182,5 +183,5 @@ and the test pins both sides.
 
 ## Decisions that are the owner's
 
-- **Should a sword swing at nothing count as combat here?** It does today, by the game's own rule, for 5 s.
-- **Should the game say why Enter did nothing in a fight?** Nothing is shown today.
+- **Should a sword swing at nothing count as combat here?** It does today, by the game's own rule, for 5 s. Still open.
+- **Should the game say why Enter did nothing in a fight?** Decided on 2026-11-29: "No hint".

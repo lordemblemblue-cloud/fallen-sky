@@ -44,6 +44,9 @@ Files changed:                src/components/game3d/player/gameKeyboardFocus.mjs
                               tests/game3d-controls-lockup.test.mjs (new)
                               docs/game3d/CONTROLS_LOCKUP_20261129.md (new), this file
 Decisions to preserve:        - "Yes, track it down" and "Not during combat" (owner, 2026-11-29).
+                              - "No hint" (owner, 2026-11-29, directly in the animation-studio session, asked "Should
+                                the game show a short hint when Enter is refused in combat?"): nothing is shown when
+                                Enter is refused in a fight.
                               - Hub, 2026-11-29: find the real cause first and report it with file and line before
                                 fixing; each fix needs a test that fails without it; a chat already open when combat
                                 starts is left alone; keyboard navigation of menus must keep working.
@@ -85,7 +88,8 @@ Remaining problems:           - Between PR 611 and PR 614 main had the first com
                                 those; one published from 2f0ad1b2 or later does not.
                               - A sword swing at nothing counts as combat for 5 s by the game's own rule, so Enter does
                                 not open the chat in that time. Whether it should is the owner's call.
-                              - Nothing tells the player why Enter did nothing in a fight.
+                              - Nothing tells the player why Enter did nothing in a fight. That is the owner's choice
+                                ("No hint"), not a defect.
                               - Enter pressed in the 0.2 s while the Services menu is closing presses the tile that had
                                 the keyboard. Older than this branch; not changed. In the test pane's background tab
                                 that animation does not advance, which made the window endless there.
