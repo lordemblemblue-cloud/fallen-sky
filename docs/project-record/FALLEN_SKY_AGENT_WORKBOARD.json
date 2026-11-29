@@ -4669,6 +4669,43 @@
         "Issue #514 comment 7249828804; disjoint NPC claims preserved"
       ],
       "note": "History only. SYS26/SYS27 read-only, no claim/reservation, no runtime modifications or flag change, no merge/deployment; next read-only SYS28/SYS29."
+    },
+    {
+      "agentSessionId": "chatgpt-core-canon-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "core-mythology-CAN01-CAN11",
+      "taskId": "CAN01",
+      "stage": "CAN01 read-only CAN05 third-reality precedence and CAN06 preparation; no promotion",
+      "state": "BLOCKED",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508#issuecomment-7249829176",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:05:17.968Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation still enabled with exclusions for other queues, not CAN01–11; no explicit disjoint handoff; board unreconciled",
+        "CAN01 approval, third-reality origin/placement/access and ending actor lifetimes pending"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508#issuecomment-7249829176",
+        "R39/R40/R54 historical rebirth proposal compared to R64A/R65/R76/R84 and R83/R111 precedence",
+        "Three CAN05 alternatives, recommendation A; CAN06 dependencies classified; no new runtime or synthetic tests",
+        "0/11 approvals; NPC021/022 current/reserved isolated paths checked"
+      ],
+      "note": "Blocked history only; no claim or next reservation; CAN02 remains next intended. No source edits."
     }
   ],
   "requiredChecks": [
