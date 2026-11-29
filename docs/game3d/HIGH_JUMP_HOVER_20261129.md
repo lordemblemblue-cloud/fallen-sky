@@ -60,9 +60,10 @@ All the values are in one place: `src/components/game3d/player/jumpHover.mjs`.
   - The legs are a new Animation Studio clip, `Hover_Loop`: keyed in Blender with per-frame IK, both bodies, studio QA pass.
   - It is calm and suspended: the legs hang loose with the knees softly bent and the toes pointed, trading slowly over 1.6 s.
   - Only its legs are used.
-- **Fall damage.** The game has none (`playerGlide.mjs`: "landing does no damage (the game has no fall damage)"), and none
-  was added: the hub is asking the owner. Until then the hover slows the fall and gives time to shoot. If fall damage
-  comes, the landing speed it would read is the hover's 1.08 m/s.
+- **Fall damage.** The game has none (`playerGlide.mjs`: "landing does no damage (the game has no fall damage)").
+  - Owner decision, 2026-11-29, relayed by the hub. Asked whether to add fall damage, the owner answered: "No, keep
+    none".
+  - The hover's purpose is to slow the fall and to let the player shoot in the air.
 
 ## For the bow-attack session (read only)
 
@@ -98,7 +99,7 @@ left floating at that height. Now it ends only a landing.
     before the ground glue.
   - Fixed in e1e5cc70: the hover's update now runs just above it. `game3d-phantom-blade` and `game3d-high-jump-hover`
     pass 46/46.
-  - A rerun of the whole suite at the final head had not finished when this was written.
+  - Rerun at the final code: 120 failing names in 524 files, the same names as main, none new.
 - **Production build (`npm run build`, `vite preview`, WebGL, final code), both bodies:**
   - Adam: top 3.239 m at 0.59 s, landing at 1.20 s.
   - Eve: top 3.240 m at 0.60 s, landing at 1.21 s.
