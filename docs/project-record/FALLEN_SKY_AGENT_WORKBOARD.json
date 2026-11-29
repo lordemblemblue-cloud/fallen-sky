@@ -2308,6 +2308,41 @@
         "14 open PRs rechecked; no handoff reply"
       ],
       "note": "History only; no claim, reservation, game changes, merge or deployment. Proposed 3 m retreat or separate NPC holds, candidate safe floor policy and independent local preview checkpoints require actual survey and approval. MAP07 intended only."
+    },
+    {
+      "agentSessionId": "chatgpt-remote-maps-20261129-0234Z-pass3",
+      "agentLabel": "ChatGPT",
+      "promptId": "remote-environments-MAP35-MAP45",
+      "taskId": "MAP35",
+      "state": "BLOCKED",
+      "stage": "read-only isolated component tests; no exclusive claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/510#issuecomment-7249623647",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:45:16.079Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP36",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Claude terrain ownership and unreconciled external agent scope; no reply to #510 on refresh",
+        "No approved surveyed anchors, region registration, actual terrain or device evidence"
+      ],
+      "evidence": [
+        "23/23 custom Node component checks executed on four hash-verified source copies; exact results in issue comment 7249623647",
+        "0/11 newly accepted regions; full suite and physical/visual/runtime tests NOT RUN"
+      ],
+      "note": "History only. No claim or reservation; no runtime source changes, geometry, branch, PR, merge or deployment."
     }
   ],
   "requiredChecks": [
