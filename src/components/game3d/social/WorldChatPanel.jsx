@@ -6,14 +6,16 @@ import { listGame3DBlockedPlayers } from './game3dWorldInteractions';
 import {getGame3DCombatLog,subscribeGame3DCombatLog,describeGame3DCombatEvent}
   from '../combat/Game3DCombatLog.mjs';
 import {nextChatEnterState,isIncomingChatMessage} from './chatVisibilityModel.mjs';
+import { isInCombat } from '../combatMusicController';
 import './Game3DChatChannels.css';
 
 /**
  * WorldChatPanel — the world's chat box, docked above the left Jade HUD skill diamond.
  *
  * World chat reaches everyone in the world; party chat only the party. Enter opens the
- * input and sends; Esc closes it. While typing, keys never reach the game: the input
- * stops them, so WASD, skill numbers or F do nothing until the chat closes.
+ * input (not in the middle of a fight) and sends; Esc closes it. While typing, keys never
+ * reach the game: the input stops them, so WASD, skill numbers or F do nothing until the
+ * chat closes.
  * Messages go through worldChat (server rules); new ones arrive live.
  */
 const MAX_LINES = 80;
@@ -109,6 +111,8 @@ export default function WorldChatPanel({ userId, suppressed = false, showDock = 
   // Enter focuses the existing translucent dock on the first press. Run in
   // capture so gameplay's bubbling hotkeys cannot consume the activation.
   // Never hijack Enter when another text field or menu owns keyboard input.
+  // In a fight Enter does not open the chat (owner 2026-11-29: "Not during combat"). A chat that is already open
+  // stays usable: its field sends and closes by itself.
   useEffect(() => {
     const onKey = (event) => {
       if (event.key !== 'Enter') return;
@@ -121,6 +125,7 @@ export default function WorldChatPanel({ userId, suppressed = false, showDock = 
         ),
         composing:event.isComposing,
         repeat:event.repeat,
+        inCombat:isInCombat(),
       });
       if (!next) return;
       event.preventDefault();

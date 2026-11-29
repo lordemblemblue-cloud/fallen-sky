@@ -3210,6 +3210,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       heldAOEKeys.clear();
     };
     const onFieldFocus = (e) => { keyboardFocus.onFocusIn(e.target); };
+    // After a mouse click on the interface, the keyboard is the game's again (player/gameKeyboardFocus.mjs): a weapon
+    // slot left holding it made Enter press the slot again and never open the chat. Only while the game is taking
+    // input, which is when none of the things the handlers here give way to is open: a control inside a menu keeps
+    // the keyboard, and so does one pressed with the keyboard itself.
+    const gameTakesInput = () => !(entryModeRef.current || entryCamera.isActive() || window.__axeHudEditMode || window.__axeTileInspectionEditing
+      || window.__axeUiModalOpen || window.__axeServiceModeOpen || window.__axeWorldMapOpen || window.__axePauseMenuOpen || window.__axeDialogueOpen);
+    const onAnyPress = () => { keyboardFocus.onPress(gameTakesInput()); };
+    const onAnyClick = (e) => { keyboardFocus.onClick(e, gameTakesInput()); };
     const onKeyUp = (e) => {
       if (e.key === 'Alt') { keyboardFocus.onKey(e); altCursorHeld.current = false; return; }
       const k = game3dInputKey(e);
@@ -3282,8 +3290,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const onMouseDown = (e) => {
       if (entryModeRef.current || entryCamera.isActive()) return;
       if (window.__axeUiModalOpen || window.__axeServiceModeOpen || window.__axeWorldMapOpen || window.__axePauseMenuOpen || window.__axeDialogueOpen) return;
-      // A press on the game view takes the keyboard back from a text field (the chat keeps what was typed). The
-      // preventDefault calls below also cancel the browser's own change of focus, so without this the keys stayed there.
+      // A press on the game view takes the keyboard back from whatever control has it: a text field (the chat keeps
+      // what was typed) or a button. The preventDefault calls below also cancel the browser's own change of focus, so
+      // without this the keyboard stayed where it was.
       keyboardFocus.onGamePress();
       // Left click = attack, middle click = Lock-On, right click = camera drag (+ block if no drag)
       if (e.button === 0) {
@@ -3584,6 +3593,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onInputBlur);
     window.addEventListener('focusin', onFieldFocus);
+    window.addEventListener('pointerdown', onAnyPress, true);
+    window.addEventListener('click', onAnyClick);
     renderer.domElement.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
     window.addEventListener('mousemove', onMouseMove);
@@ -6465,6 +6476,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur',onInputBlur);
       window.removeEventListener('focusin',onFieldFocus);
+      window.removeEventListener('pointerdown',onAnyPress,true);
+      window.removeEventListener('click',onAnyClick);
       if (document.pointerLockElement === renderer.domElement)
         document.exitPointerLock?.();
       window.removeEventListener('mouseup', onMouseUp); window.removeEventListener('mousemove', onMouseMove); window.removeEventListener('resize', handleResize);
