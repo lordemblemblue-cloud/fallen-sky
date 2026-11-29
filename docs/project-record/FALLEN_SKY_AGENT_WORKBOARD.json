@@ -462,46 +462,41 @@
       "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
       "agentLabel": "ChatGPT",
       "promptId": "ending-environments-MAP18-MAP20",
-      "taskId": "MAP19",
-      "state": "REVIEW",
-      "stage": "standalone MAP19 fused world/coda environment draft delivered; terrain approval pending",
+      "taskId": "MAP20",
+      "state": "CLAIMED",
+      "stage": "third reality standalone proposal only; no canon placement/cast/playability selection",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-map19-fused-environment",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/548",
+      "branch": "docs/fallen-sky-map20-third-reality-proposal",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/maps/MAP19_FUSED_WORLD_ENVIRONMENT_DRAFT.md"
+        "docs/game3d/threads-of-our-pain/maps/MAP20_THIRD_REALITY_PROPOSAL.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "Read-only R64A/R65/R83/R84/R111/R121/Phase69; MAP18 draft handed off for review, not accepted; Claude retains physical terrain"
+        "R111/R121/Phase69 no invasion history, unplaced/unselectable; CAN05 and remaining canon decisions external; MAP18/19 review handoffs; Claude retains terrain"
       ],
-      "lastCheckedUtc": "2026-11-29T03:13:03.505Z",
+      "lastCheckedUtc": "2026-11-29T03:25:32.037Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "MAP20",
-      "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/maps/MAP20_THIRD_REALITY_PROPOSAL.md"
-      ],
-      "nextDependencies": [
-        "Proposal-only no-invasion third reality, no placement/cast/playability approval; only after MAP19 draft handoff"
-      ],
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
       "blockers": [
-        "Survey, mapped damage, actor lifetimes, exact playable start phase, save/chronology, physical/renderer evidence pending; documentation only"
+        "Placement, casting, access/playability, geographic correspondence, relation to O/P and endings unapproved; no build authority"
       ],
       "evidence": [
-        "MAP18 draft #530 handoff requested, mergeable true, no merge",
-        "Both MAP19/MAP20 candidate paths absent main; four branch queries empty; 33 open PR list including 15 newly checked file lists #523–537 disjoint; prior 18 lists disjoint; current board paths checked",
-        "Scope notices #507 comment 7249879084, #497/#516/#511 previous scope; no change to existing automation, source, runtime or terrain",
-        "Draft PR #548, commit 16e466b68f152c5758fa1cd141aaa02438999a21, blob ae5489dc69f16cbb7e989246735d87f4b6c35b48; main diff one added file, 111 lines; 11/11 documentary checks; fresh #538–541 disjoint, physical/live tests NOT RUN"
+        "MAP19 draft #548 mergeable true, handoff requested; #507 comment 7250031639",
+        "MAP20 exact path absent main; map20 branch search empty; 38 PR files #542–579 examined, prior #3–541 observed open files checked; current and reserved ledger paths disjoint",
+        "CAN01 owner approval #508 comment 7249982599; CAN02/CAN03/CAN05 and other decisions not transferred; R111/R121 read only"
       ],
-      "note": "Review ownership retained; MAP20 reserved proposal-only. Global board unreconciled; no shared index, geometry, assets, runtime, canon, merge or deployment. Initial PR mergeable false not diagnosed; no automatic promotion while MAP19 draft review/handoff pending."
+      "note": "Proposal-only path, no new canonical IDs, scene integration or assets. No further reservation: assigned queue ends at MAP20. Global ledger unreconciled."
     },
     {
       "agentSessionId": "chatgpt-discoveries-d21-d40-20261129-0232Z",
@@ -10696,6 +10691,52 @@
       ],
       "note": "Continued on owner direction; review remains with owner/Claude via #565. No physical implementation or acceptance.",
       "nextIntendedTaskId": "MAP37"
+    },
+    {
+      "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-environments-MAP18-MAP20",
+      "taskId": "MAP19",
+      "state": "HANDED_OFF",
+      "stage": "MAP19 documentation delivered; terrain/project owner review requested",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-map19-fused-environment",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/548",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/maps/MAP19_FUSED_WORLD_ENVIRONMENT_DRAFT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Read-only R64A/R65/R83/R84/R111/R121/Phase69; MAP18 draft handed off for review, not accepted; Claude retains physical terrain"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:25:32.037Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "Proposal-only no-invasion third reality, no placement/cast/playability approval; only after MAP19 draft handoff"
+      ],
+      "blockers": [
+        "Survey, mapped damage, actor lifetimes, exact playable start phase, save/chronology, physical/renderer evidence pending; documentation only"
+      ],
+      "evidence": [
+        "MAP18 draft #530 handoff requested, mergeable true, no merge",
+        "Both MAP19/MAP20 candidate paths absent main; four branch queries empty; 33 open PR list including 15 newly checked file lists #523–537 disjoint; prior 18 lists disjoint; current board paths checked",
+        "Scope notices #507 comment 7249879084, #497/#516/#511 previous scope; no change to existing automation, source, runtime or terrain",
+        "Draft PR #548, commit 16e466b68f152c5758fa1cd141aaa02438999a21, blob ae5489dc69f16cbb7e989246735d87f4b6c35b48; main diff one added file, 111 lines; 11/11 documentary checks; fresh #538–541 disjoint, physical/live tests NOT RUN",
+        "PR #548 mergeable=true; review request https://github.com/lordemblemblue-cloud/fallen-sky/pull/548#issuecomment-7250031318"
+      ],
+      "note": "Submitted draft frozen; re-claim before correction. CAN01 approval recorded separately. Not approved, built or merged.",
+      "nextIntendedTaskId": "MAP20",
+      "reviewOwner": "Terrain owner (Claude) / project owner; review requested, not accepted"
     }
   ],
   "requiredChecks": [
