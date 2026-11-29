@@ -608,11 +608,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "middle-late-environments-MAP06-MAP17",
       "taskId": "MAP07",
-      "stage": "isolated archive construction review documentation only",
-      "state": "CLAIMED",
+      "stage": "standalone archive construction review draft completed; owner review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-map07-construction-review",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/506",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/554",
       "exclusivePaths": [
         "docs/project-record/terrain-reviews/MAP07_ARCHIVE_CONSTRUCTION_REVIEW.md"
       ],
@@ -620,14 +620,14 @@
       "dependencies": [
         "M08/R115/R122 read-only; M07 public crest and M06 town seam; Claude retains actual survey and terrain ownership; R111 chronology blocks O18 shipping; MAP06 physical construction unfinished, no physical advancement"
       ],
-      "lastCheckedUtc": "2026-11-29T03:11:55.866Z",
+      "lastCheckedUtc": "2026-11-29T03:14:08.897Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "MAP08",
@@ -643,9 +643,11 @@
       "evidence": [
         "MAP06 explicit documentation handback #531 comment 7249888269; issue #506 comment 7249888553; not accepted region",
         "38 returned open PR file lists checked across calls, no MAP07/MAP08 path collision; both paths absent at pinned main, targeted branches empty",
-        "Existing story automation repository scope separate; M08 narrative claim read-only; latest board checked"
+        "Existing story automation repository scope separate; M08 narrative claim read-only; latest board checked",
+        "Commit 85674c847ce1e806d4cfbdecc4a18b6e972ca97f; exact content readback verified, blob f3f59c13773a55112d6fccc3d31fa46e3775220c; draft PR #554 exact one-file scope",
+        "17/17 detached candidate rectangle/grade checks pass; no runtime or geometry tests"
       ],
-      "note": "Document exception only. MAP07 planning is not advancing physical terrain; physical sequence remains MAP06 first. No shared files, model, runtime, merge or deployment."
+      "note": "MAP07 documentation review only, not region approval; MAP06 physical construction still first and blocked. MAP08 review reservation retained. No terrain, merge, deploy."
     },
     {
       "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
