@@ -150,11 +150,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "NPC-001-010",
       "taskId": "FS_NPC_001",
-      "stage": "isolated NPC character dossier only",
-      "state": "CLAIMED",
+      "stage": "Aldren isolated character dossier committed and draft PR opened; integration remains blocked",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-npc-001-aldren-dossier",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/505",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/524",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/npc/FS_NPC_001_ALDREN.md"
       ],
@@ -162,14 +162,14 @@
       "dependencies": [
         "MI-FS-S5 identity/lifetime/host approval for integration; M01/S01/S30 read only"
       ],
-      "lastCheckedUtc": "2026-11-29T03:04:05.598Z",
+      "lastCheckedUtc": "2026-11-29T03:06:52.751Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "FS_NPC_002",
@@ -186,9 +186,10 @@
         "Owner assigned first ten NPCs; verified hourly story automation exclusion, unchanged schedule and prior boundaries",
         "M01/S01/S30 scope acknowledgments in #505 comments 7249763008/7249756162/7249762741",
         "14 open PR file lists checked; no dossier overlap; branch searches and pagination complete; both paths absent main; latest board checked after CAS conflict",
-        "42 actual source cases and 88 synthetic scenario executions; no native/live acceptance"
+        "42 actual source cases and 88 synthetic scenario executions; no native/live acceptance",
+        "Draft PR #524 head 06220d4f9d71ca2af7aed6cb86a61755f275f660; exactly one exclusive file added, remote blob 89dd6a4f79699abad39bdda8b57682293670a99e; 6/6 documentary checks passed; no native/live acceptance"
       ],
-      "note": "Scoped docs-only claim; no global reconciliation or production approval. Shared index, scripts, registry, code, terrain and assets excluded."
+      "note": "Draft dossier under review, retain exclusive ownership and Kael reservation. No canon or runtime approval; no shared index, scripts, registry, code, terrain or asset changes. 0/10 fully accepted."
     },
     {
       "agentSessionId": "chatgpt-middle-campaign-20261129-0230Z",
@@ -5166,6 +5167,52 @@
         "Prior 69/69 offline checks; 0/7 accepted chapters, 1/7 standalone drafts submitted (14.3% draft coverage only); runtime/lint/build/device NOT RUN"
       ],
       "note": "Completed isolated draft writing; review pending; no production approval or merge, M08 reservation retained; not a claim of chapter completion."
+    },
+    {
+      "agentSessionId": "chatgpt-npc-001-010-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "NPC-001-010",
+      "taskId": "FS_NPC_001",
+      "stage": "sixth pass: scoped ownership verified, dedicated Aldren dossier committed and draft PR opened",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-npc-001-aldren-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/524",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_001_ALDREN.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "MI-FS-S5 identity/lifetime/host approval for integration; M01/S01/S30 read only"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:06:52.751Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "FS_NPC_002",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_002_KAEL.md"
+      ],
+      "nextDependencies": [
+        "S02/M06 read only; actor and reward mapping proposed"
+      ],
+      "blockers": [
+        "Production identity, terrain, animation, voice, receipt authority and lifetime approval remain unresolved"
+      ],
+      "evidence": [
+        "Owner assigned first ten NPCs; verified hourly story automation exclusion, unchanged schedule and prior boundaries",
+        "M01/S01/S30 scope acknowledgments in #505 comments 7249763008/7249756162/7249762741",
+        "14 open PR file lists checked; no dossier overlap; branch searches and pagination complete; both paths absent main; latest board checked after CAS conflict",
+        "42 actual source cases and 88 synthetic scenario executions; no native/live acceptance",
+        "Draft PR #524 head 06220d4f9d71ca2af7aed6cb86a61755f275f660; exactly one exclusive file added, remote blob 89dd6a4f79699abad39bdda8b57682293670a99e; 6/6 documentary checks passed; no native/live acceptance"
+      ],
+      "note": "Review evidence, not completion or task promotion."
     }
   ],
   "requiredChecks": [
