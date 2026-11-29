@@ -883,11 +883,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "remote-environments-MAP35-MAP45",
       "taskId": "MAP35",
-      "stage": "standalone documentation-only terrain review packet; no geometry or implementation",
-      "state": "CLAIMED",
+      "stage": "MAP35 standalone review draft committed and readback verified; owner/terrain review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-map35-frontier-review",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/510",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/537",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/maps/MAP35_FRONTIER_DEPOT_ENVIRONMENT_DRAFT.md"
       ],
@@ -895,14 +895,14 @@
       "dependencies": [
         "D37/S53, R126/R128 read-only; physical terrain remains Claude-owned, survey and R111/MI-FS-W1 unresolved; no runtime or asset changes"
       ],
-      "lastCheckedUtc": "2026-11-29T03:08:10.087Z",
+      "lastCheckedUtc": "2026-11-29T03:09:50.751Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "MAP36",
@@ -918,7 +918,8 @@
       "evidence": [
         "Both proposed paths absent on pinned main; four focused branch searches empty; all 15 previously listed open PR patches checked; additional PRs checked if present",
         "Story automation exact MAP35–45 review packet exclusion verified, prior prompt preserved and schedule unchanged; WebGPU automation latest completed result reviewed",
-        "Scope notices on #510/#506/#507/#509/#500/#518/#516; no current/reserved ledger path overlap"
+        "Scope notices on #510/#506/#507/#509/#500/#518/#516; no current/reserved ledger path overlap",
+        "Commit 5da51bf64c290438c9e8d6130872650599fc7a45; exact file readback verified; draft PR https://github.com/lordemblemblue-cloud/fallen-sky/pull/537; 11 survey groups/14 physical checks planned, no new execution"
       ],
       "note": "Claim and next reservation apply only to isolated new documentation files, not physical MAP35 or MAP36 completion or Claude's terrain ownership. Global reconciliation not asserted. Owner assignment and continued work authorize proposal writing, not implementation."
     },
