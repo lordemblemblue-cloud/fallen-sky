@@ -1806,6 +1806,46 @@
         "Production bow manifest exact timing contract inspected; no live or full suite run"
       ],
       "note": "History only; no exclusive claim/reservation, no asset edits, spend, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-environments-MAP18-MAP20",
+      "taskId": "MAP18",
+      "state": "BLOCKED",
+      "stage": "pass 4 abstract traversal safety probe; no exclusive ownership",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507#issuecomment-7249603983",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Claude terrain survey and ownership handoff",
+        "SYS13 #516 destination checkpoint and footprint bounds",
+        "R111 and R65 actor/access/save gates"
+      ],
+      "lastCheckedUtc": "2026-11-29T02:43:23.024Z",
+      "checkMarkers": {
+        "latestMainRead": false,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP19",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Ledger unreconciled and no explicit external handoff",
+        "Physical survey, collision-ready destination and actor/access approvals missing"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507#issuecomment-7249603983",
+        "Python 3.13.5 synthetic topology: 16 tests, 0 failures/errors, 0.002s; no production integration or physical tests"
+      ],
+      "note": "History only, no active claim or reservation; no source edits, no merge/deploy."
     }
   ],
   "requiredChecks": [
