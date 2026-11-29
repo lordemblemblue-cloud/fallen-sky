@@ -2996,6 +2996,42 @@
         "Issue #509 comment 7249787276; no geometry or production code changed"
       ],
       "note": "History only; no exclusive claim or next reservation; MAP22 intended after MAP21 clearance. No merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-can12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remaining-narrative-policies-CAN12-CAN25",
+      "taskId": "CAN12",
+      "state": "BLOCKED",
+      "stage": "CAN15 read-only dependency decision preflight; no promotion",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/511#issuecomment-7249787910",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:01:18.885Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN13",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy automation enabled, no disjoint ownership handoff; CAN12 not released",
+        "MI-FS-S3 S53 inscription and S55 dual contribution approval; R111 phase/access predicates unresolved"
+      ],
+      "evidence": [
+        "S53 R33 primary and S55 R42 recovered primary, R66/R74/R82/R104/R110/R127/R128/R129/R65/R76A/R84 reviewed",
+        "Issue comment recommends S53 actual convoy+exit+scout core, S55 both actual gardens, M20 read-only and separate D37/D50 ownership",
+        "384 hypothetical Boolean states checked; no modeled false completion from inscription alone, missing exit/scout or epilogue; runtime NOT RUN"
+      ],
+      "note": "History only, CAN15 dependency draft not a claim or reservation; formal next CAN13, subsequent read-only review CAN16. No source, manuscript, runtime, terrain, asset changes, merge or deployment."
     }
   ],
   "requiredChecks": [
