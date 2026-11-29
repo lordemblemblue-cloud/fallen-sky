@@ -1310,6 +1310,52 @@
         "NOT RUN: WebGPU renderer, mobile/touch, multiplayer, the daggers live"
       ],
       "note": "Claude local session (animation studio), second task entry of the same session; dispatched by the hub (Claude local_9972c5cc) with the owner's answer. Hand-back: docs/project-record/handoffs/20261129-claude-dodge-cancel-ground.md. The reserved next task is promoted to its own entry (OWNER-20261129-CONTROLS-LOCKUP)."
+    },
+    {
+      "agentSessionId": "claude-local-animation-studio-8085e085-20261129-controls-lockup",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-controls-lockup-20261129",
+      "taskId": "OWNER-20261129-CONTROLS-LOCKUP",
+      "stage": "Claimed; start gate done. Investigation first: reproduce the lock-up, find the cause, report it with file and line to the hub before any fix.",
+      "state": "CLAIMED",
+      "baseMainSha": "e216a26abc08dfb20eb0d931e2d79b3507dbddfd",
+      "branch": "claude/controls-lockup-20261129 (on top of claude/dodge-cancel-ground-20261129 6f7c3aa1, so the three merge in order)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/dodge-cancel-ground-20261129...claude/controls-lockup-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/GameWorld3D.jsx (keyboard, mouse and focus handlers; the movement gate)",
+        "src/components/game3d/player/Game3DMovementInput.mjs",
+        "tests/game3d-controls-lockup.test.mjs",
+        "docs/game3d/CONTROLS_LOCKUP_20261129.md",
+        "docs/project-record/handoffs/20261129-claude-controls-lockup.md"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx (shared hot file): only the input and focus handlers and the movement gate, as the cause turns out; the bow lines stay the bow-attack claim",
+        "The planned paths are a first guess: they are reconciled on the board when the cause is known, before any fix is written"
+      ],
+      "dependencies": [
+        "Owner 2026-11-29, relayed by the hub: asked whether someone should track down the controls locking up until the map or another menu is clicked, the owner chose \"Yes, track it down\"",
+        "Hub 2026-11-29: find the real cause first (reproduce it, follow the leads: a state the map click clears, the Alt key handlers without preventDefault) and report the cause with file and line before fixing; the fix needs a test that fails without it"
+      ],
+      "lastCheckedUtc": "2026-11-29T18:37:56.320Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main e216a26a read 2026-11-29",
+        "Board 7ebc4821: the code claims are this session's (air dodge REVIEW, ground rule REVIEW) and the bow-attack session's (bow lines only); no other claim on the input handlers",
+        "Open PRs as checked earlier on 2026-11-29 (99; #73 and #320 touch GameWorld3D.jsx, both older than the blink and with no input-handler lines in common checked at the fix)"
+      ],
+      "note": "Claude local session (animation studio), third task entry of the same session (the hub asked for a claim per task). Investigation and fix on its own topic branch only; no merge, publish or main push. No next task reserved."
     }
   ],
   "history": [
@@ -13440,6 +13486,52 @@
         "NOT RUN: WebGPU renderer, mobile/touch, multiplayer, the daggers live"
       ],
       "note": "Claude local session (animation studio), second task entry of the same session; dispatched by the hub (Claude local_9972c5cc) with the owner's answer. Hand-back: docs/project-record/handoffs/20261129-claude-dodge-cancel-ground.md. The reserved next task is promoted to its own entry (OWNER-20261129-CONTROLS-LOCKUP)."
+    },
+    {
+      "agentSessionId": "claude-local-animation-studio-8085e085-20261129-controls-lockup",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-controls-lockup-20261129",
+      "taskId": "OWNER-20261129-CONTROLS-LOCKUP",
+      "stage": "Claimed; start gate done. Investigation first: reproduce the lock-up, find the cause, report it with file and line to the hub before any fix.",
+      "state": "CLAIMED",
+      "baseMainSha": "e216a26abc08dfb20eb0d931e2d79b3507dbddfd",
+      "branch": "claude/controls-lockup-20261129 (on top of claude/dodge-cancel-ground-20261129 6f7c3aa1, so the three merge in order)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/dodge-cancel-ground-20261129...claude/controls-lockup-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/GameWorld3D.jsx (keyboard, mouse and focus handlers; the movement gate)",
+        "src/components/game3d/player/Game3DMovementInput.mjs",
+        "tests/game3d-controls-lockup.test.mjs",
+        "docs/game3d/CONTROLS_LOCKUP_20261129.md",
+        "docs/project-record/handoffs/20261129-claude-controls-lockup.md"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx (shared hot file): only the input and focus handlers and the movement gate, as the cause turns out; the bow lines stay the bow-attack claim",
+        "The planned paths are a first guess: they are reconciled on the board when the cause is known, before any fix is written"
+      ],
+      "dependencies": [
+        "Owner 2026-11-29, relayed by the hub: asked whether someone should track down the controls locking up until the map or another menu is clicked, the owner chose \"Yes, track it down\"",
+        "Hub 2026-11-29: find the real cause first (reproduce it, follow the leads: a state the map click clears, the Alt key handlers without preventDefault) and report the cause with file and line before fixing; the fix needs a test that fails without it"
+      ],
+      "lastCheckedUtc": "2026-11-29T18:37:56.320Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main e216a26a read 2026-11-29",
+        "Board 7ebc4821: the code claims are this session's (air dodge REVIEW, ground rule REVIEW) and the bow-attack session's (bow lines only); no other claim on the input handlers",
+        "Open PRs as checked earlier on 2026-11-29 (99; #73 and #320 touch GameWorld3D.jsx, both older than the blink and with no input-handler lines in common checked at the fix)"
+      ],
+      "note": "Claude local session (animation studio), third task entry of the same session (the hub asked for a claim per task). Investigation and fix on its own topic branch only; no merge, publish or main push. No next task reserved."
     }
   ],
   "requiredChecks": [
