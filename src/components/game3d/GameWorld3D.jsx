@@ -223,6 +223,7 @@ import { CorePlayerStateMachine } from './player/CorePlayerStateMachine';
 import { CoreAnimationController } from './player/CoreAnimationController';
 import { PlayerCameraSystem } from './player/PlayerCameraSystem'; import { OTS_AIM, createOTSAimState, applyOTSAimFacing } from './player/otsAim.mjs'; import { createOTSCameraColliders } from './player/otsCameraColliders.mjs'; import { updateOTSAimFrame } from './player/otsAimRuntime'; import OTSAimReticle from './hud/OTSAimReticle';
 import { holdsFacing, travelAngle, createStrafeDirection, faceYaw, cameraForwardYaw } from './player/strafeLocomotion.mjs';
+import { createHover, jumpMoveBlocked } from './player/jumpHover.mjs';
 import { createGame3DWorldEntryCamera } from './player/Game3DWorldEntryCamera.mjs';
 import { createEntryBackdropHold } from './player/game3dEntryBackdropHold.mjs';
 import { nextWorldBuild } from './player/game3dWorldBuildKey.mjs';
@@ -2154,6 +2155,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Gliding (player/playerGlide.mjs): run or jump off a height and press Space in the air to open the glider; Space
     // again closes it (with Halo Wings, it opens the wings and their air chain instead). Prop: player/gliderProp.mjs.
     const playerGlide = createPlayerGlide();
+    // The hover (player/jumpHover.mjs, owner 2026-11-29): right-click held in the air, with any weapon or none, once each
+    // time in the air; the controller's jump and playerGlide's fall from a ledge both sink by it.
+    const playerHover = createHover();
     const gliderProp = createGliderProp(scene);
     const glideSteer = new THREE.Vector3();
     // The ground an open glider would meet ahead, as the glue finds it from the glider's height: playerGlide keeps
@@ -2213,6 +2217,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // two-hand stance while held, daggers stab, anything else guards on a tap.
     const swordStance=createSwordStance();
     let rightClickAction=null,rightPressAt=0,swordStanceActive=false;
+    let rightButtonHeld=false; // the hover's input (player/jumpHover.mjs): held in the air, the fall slows
     let nextMeleeVariant='light'; // 'normal' after a dagger right click
     // Basic melee strikes waiting for their swing's contact frame: [{ serial, at, land }]
     const pendingMeleeContacts=[];
@@ -2435,6 +2440,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       });
       // A dodge first ends a Phantom Blade attack where the hero is (combat/phantomBlade, owner spec §9).
       playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge());
+      playerAnim.setHover?.(playerHover);
       // Native clips are ready with the GLB. Optional admin FBXs must never
       // hold the playable actor in its bind pose while a request is pending.
       playerAnim.bindClips(initialPlayerAnimationClips(fbx));
@@ -3141,6 +3147,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     };
     const onInputBlur = () => {
       altCursorHeld.current = false;
+      rightButtonHeld = false;
       dodgeTaps.reset();
       playerAnim?.setAirWalkHeld?.(false);
       lastAirKickTapMs=0;
@@ -3287,6 +3294,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         drag.current.y = e.clientY;
         rightDragMoved.current = false;
         rightPressAt = performance.now();
+        rightButtonHeld = true;
         rightClickAction = resolveRightClickAction({
           family: inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon()),
           ranged: getActiveWeaponPath()==='ranged', mounted: !!isMountedRef.current,
@@ -3311,7 +3319,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (entryModeRef.current || entryCamera.isActive()) {cancelBowCharge();return;}
       if (window.__axeUiModalOpen || window.__axeServiceModeOpen || window.__axeWorldMapOpen || window.__axePauseMenuOpen || window.__axeDialogueOpen) {
         cancelBowCharge();drag.current.active=false;rightDragMoved.current=false;
-        otsAim.current.endHold(performance.now());swordStance.cancel();rightClickAction=null;return;
+        otsAim.current.endHold(performance.now());swordStance.cancel();rightClickAction=null;rightButtonHeld=false;return;
       }
       if(e.button===0)releaseMeleeHold(); // a held swing strikes
       if(e.button===0&&heldBow.active){
@@ -3327,6 +3335,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         return;
       }
       if (e.button === 2) {
+        rightButtonHeld = false;
         const startedOnWorldCanvas = drag.current.active; const releasedAt = performance.now();
         const action = rightClickAction; rightClickAction = null;
         const aimHeldMs = otsAim.current.endHold(releasedAt);
@@ -3677,6 +3686,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     wolfveilVillage?.resolveBridgeRailCollision(
       model.position,mounted ? .90 : .62,{x:fromX,z:fromZ});
     stationRuntime.resolveCollision(model.position, .62);
+    // In the jump's air (player/jumpHover.mjs): ground more than the jump's reach above the ground it took off from, or
+    // more than a step above the feet, is a wall, never a landing; the move into it is taken back. The higher jump
+    // (owner 2026-11-29) gives height and time in the air, not places the game kept out of reach.
+    const jumpReach=playerAnim?.getJumpReach?.();
+    if(jumpReach&&(model.position.x!==fromX||model.position.z!==fromZ)){
+      const ahead=(naturalZones?.playerGroundY(model.position)??(suigenActive?null:wolfveilVillage?.playerPalaceGroundY(model.position)))
+        ??sampleGroundY(model.position.x,model.position.z,model.position.y);
+      if(jumpMoveBlocked({aheadGroundY:ahead,takeoffY:jumpReach.takeoffY,feetY:model.position.y})){
+        model.position.x=fromX;model.position.z=fromZ;
+      }
+    }
       return Math.hypot(actor.position.x-fromX,actor.position.z-fromZ)>0.001;
     };
 
@@ -4273,6 +4293,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Phantom Blade (combat/phantomBlade): the passage carries the unseen phantom through the enemy (the keys do not
         // steer it), and the continuation window materializes a hero who stopped attacking where they stand.
         phantomBlade.update();
+        // The hover (player/jumpHover.mjs): in the air (the jump, or a fall from a ledge) with the right button held. An
+        // open glider, the Halo Wings, water, a mount or death own the air instead.
+        {
+          const air = playerAnim?.getAirState?.();
+          const fallingNow = playerGlide.mode() === 'fall';
+          playerHover.update({ dt: delta, held: rightButtonHeld, airborne: !!air?.jumping || fallingNow,
+            vy: fallingNow ? playerGlide.verticalSpeed() : (air?.vy ?? 0),
+            blocked: !!mounted || playerGlide.isGliding() || haloWingsFlying() || playerSwim.isSwimming() || getPlayerHUD().hp <= 0 });
+        }
         // Glue player feet to terrain, then let the manual controller add jump/roll offsets.
         // Skip during the boss pattern's forced fall — the controller owns Y until landing.
         if (mapReady && !bossFallActive) {
@@ -4304,7 +4333,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           const air = playerGlide.update({
             dt: delta, x: model.position.x, z: model.position.z, groundY: feetGroundY, heroY: model.position.y,
             surfaceY: waterSurface.surfaceAt(model.position.x, model.position.z, model.position.y),
-            steer: glideSteer, dive: !!keys.current['shift'], jumping: glideJumping(), groundAt: glideGroundAt,
+            steer: glideSteer, dive: !!keys.current['shift'], jumping: glideJumping(), groundAt: glideGroundAt, hover: playerHover,
             allowed: !mounted && !bossFallActive && !dedicatedMode && getPlayerHUD().hp > 0 &&
               !playerSwim.isSwimming() && !haloWingsFlying() && !tornadoRes.lockMovement,
           });

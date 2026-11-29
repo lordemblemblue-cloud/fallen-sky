@@ -24,6 +24,9 @@ export const MOBILITY_PACK_SLOTS = Object.freeze({
   Jump_Loop: 'jumpLoop',
   Jump_Land: 'jumpLand',
   Fall_Loop: 'fallLoop',
+  // the hover (owner 2026-11-29, right-click held in the air; player/jumpHover.mjs): its legs laid under the weapon's own
+  // upper body while the player hovers (LunaDashboardPlayerController hoverLegs)
+  Hover_Loop: 'hoverLoop',
   // the bow's own locomotion (owner 2026-11-28, from the Mixamo Pro Longbow Pack): its idle, its walk and run four ways,
   // the run stop and the aim walks, played while a bow is in hand (LunaDashboardPlayerController BOW_LOCOMOTION_STATES)
   Bow_Idle: 'bowIdle',
