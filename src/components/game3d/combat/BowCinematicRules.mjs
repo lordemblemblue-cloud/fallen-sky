@@ -96,9 +96,9 @@ export const BOW_CINEMATIC = Object.freeze({
     // hop by hop, its direction in degrees from the line toward the target (+ to its left): back, up-right, up-left
     // (owner: "Back, up-right, up-left (Recommended)", "climbing like a ladder backwards")
     bearingsDeg: Object.freeze([180, -90, 90]),
-    // how much each hop lifts the hero (owner: "Full high jump", "About 3.2 m per hop (the new 4x jump)"). The jump
-    // physics carries it, with its own ceiling checks (the studio's hook); without the hook the hops stay low
-    riseMeters: 3.24,
+    // Owner correction 2026-11-29: firing must never launch or relaunch the player.
+    // Retain the legacy tuning field for compatibility, but always resolve it to zero.
+    riseMeters: 0,
     // a spirit stays where each hop started and looses its arrow with the hero's (owner: "Spirits shoot too
     // (Recommended)": 2 arrows per click, each a normal arrow's damage)
     spiritsAlongTheWay: true,
@@ -192,8 +192,9 @@ export function resolveBowCinematicConfig(overrides = {}, base = BOW_CINEMATIC) 
 function resolveHop(given, base) {
   const merged = { ...base };
   const g = given && typeof given === 'object' ? given : {};
+  merged.riseMeters = 0; // old tuning overrides must not restore attack-driven ascent
   for (const key of ['enabled', 'spiritsAlongTheWay', 'clips']) if (typeof g[key] === 'boolean') merged[key] = g[key];
-  for (const key of ['distanceMeters', 'riseMeters', 'spinMs', 'spinDeg', 'releaseAfterMs']) {
+  for (const key of ['distanceMeters', 'spinMs', 'spinDeg', 'releaseAfterMs']) {
     const number = Number(g[key]);
     // the spin's degrees may be negative (a turn toward the right); every other value is >= 0
     if (g[key] !== null && g[key] !== '' && g[key] !== undefined && Number.isFinite(number) && (number >= 0 || key === 'spinDeg'))
