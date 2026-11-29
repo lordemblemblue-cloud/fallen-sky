@@ -290,49 +290,45 @@
       "agentSessionId": "chatgpt-opening-campaign-20261129-0230Z",
       "agentLabel": "ChatGPT",
       "promptId": "opening-main-campaign-M01-M06",
-      "taskId": "M02",
-      "stage": "isolated M02 narrative draft committed and readback verified; owner and physical review pending",
-      "state": "REVIEW",
+      "taskId": "M03",
+      "stage": "isolated narrative production draft only",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-m02-narrative-production",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/563",
+      "branch": "docs/fallen-sky-m03-narrative-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/493",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/M02_NARRATIVE_PRODUCTION_PASS.md"
+        "docs/game3d/threads-of-our-pain/M03_NARRATIVE_PRODUCTION_PASS.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "M01 actual acceptance required before M02 runtime; R136/P01, actor/terrain, trusted observations and M03 preflight remain pending. Standalone draft only."
+        "M01/M02 actual acceptance, R136, actual combat/terrain/asset/authority/reward approvals required for gameplay. Draft only."
       ],
-      "lastCheckedUtc": "2026-11-29T03:18:38.476Z",
+      "lastCheckedUtc": "2026-11-29T03:23:39.178Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "M03",
+      "nextTaskId": "M04",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/M03_NARRATIVE_PRODUCTION_PASS.md"
+        "docs/game3d/threads-of-our-pain/M04_NARRATIVE_PRODUCTION_PASS.md"
       ],
       "nextDependencies": [
-        "M02 documentation handback or acceptance; actual M02/M03 integration remains gated"
+        "M03 draft handback or acceptance; M04 runtime gated"
       ],
       "blockers": [
-        "Owner review #532 and R136 actual forest/actor/authority/device evidence unresolved; no runtime authorization",
-        "M02 separate wolf observation/warning and shadow delivery policy, safe readiness and M03 preflight require integration review"
+        "Physical P01, owner approval, phase/terminal arbitration, reward and safe M04 preflight remain pending; no runtime authorization"
       ],
       "evidence": [
-        "M01 explicit handback #493 comment 7249941179; review retained by owner",
-        "Legacy automation M01–M06 exclusion verified; completed last run; M02/M03 exact paths absent main, branch searches empty; previous PR lists and new #544–556 file lists inspected without overlap",
-        "M02 primary, R51/R95/R106, Phase48 handoff read on pinned main",
-        "M02 commit c5b90fadf4a3f36aa8c2b8ab6a3d69e7228d2ba3, draft PR #563, blob c1cae65253d98f8274982e472abcc55af71aa68b; exact readback and sole file diff verified",
-        "35/35 existing Phase48 isolated scenarios (56 assertions) and 288/288 new combinations using fetched actual modules; no failures; no physical/durable/native CI evidence for M02 at submission",
-        "New PR file lists through #561 checked before branch creation; M03 next reservation retained; no new accepted production gates"
+        "M02 handback #493 7250017832; owner review #563 retained",
+        "Verified automation exclusion and completed run; M03/M04 files absent main, branch searches empty; previous PR lists plus #562–577 inspected; no overlap",
+        "M03/R51/R95/R106/Phase49 read pinned main"
       ],
-      "note": "M01 review handed to owner via #532, not completed; M02 documentation only in review, M03 reserved. No production authorization, merge, deployment or activation."
+      "note": "Documentation-only. Global board unreconciled; no gameplay advancement."
     },
     {
       "agentSessionId": "chatgpt-legacy-reconciliation-20261129-0236Z",
@@ -9771,6 +9767,54 @@
         "10 planned acceptance groups, no runtime or new design test execution"
       ],
       "note": "Owner directed continuation; PR #549 handback comment 7250012446, not acceptance. Draft review remains with owner; revisions need new claim."
+    },
+    {
+      "agentSessionId": "chatgpt-opening-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "opening-main-campaign-M01-M06",
+      "taskId": "M02",
+      "stage": "M02 isolated narrative review handed to owner; physical acceptance pending",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m02-narrative-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/563",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/M02_NARRATIVE_PRODUCTION_PASS.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "M01 actual acceptance required before M02 runtime; R136/P01, actor/terrain, trusted observations and M03 preflight remain pending. Standalone draft only."
+      ],
+      "lastCheckedUtc": "2026-11-29T03:23:39.174Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "M02 documentation handback or acceptance; actual M02/M03 integration remains gated"
+      ],
+      "blockers": [
+        "Owner review #532 and R136 actual forest/actor/authority/device evidence unresolved; no runtime authorization",
+        "M02 separate wolf observation/warning and shadow delivery policy, safe readiness and M03 preflight require integration review"
+      ],
+      "evidence": [
+        "M01 explicit handback #493 comment 7249941179; review retained by owner",
+        "Legacy automation M01–M06 exclusion verified; completed last run; M02/M03 exact paths absent main, branch searches empty; previous PR lists and new #544–556 file lists inspected without overlap",
+        "M02 primary, R51/R95/R106, Phase48 handoff read on pinned main",
+        "M02 commit c5b90fadf4a3f36aa8c2b8ab6a3d69e7228d2ba3, draft PR #563, blob c1cae65253d98f8274982e472abcc55af71aa68b; exact readback and sole file diff verified",
+        "35/35 existing Phase48 isolated scenarios (56 assertions) and 288/288 new combinations using fetched actual modules; no failures; no physical/durable/native CI evidence for M02 at submission",
+        "New PR file lists through #561 checked before branch creation; M03 next reservation retained; no new accepted production gates",
+        "Successful Actions 46219754455 / job 141211606063, no reviews; #563 comment 7250017495 and #493 comment 7250017832"
+      ],
+      "note": "No gameplay acceptance; owner review retained, no duplicate editing.",
+      "reviewOwner": "Project owner via PR #563"
     }
   ],
   "requiredChecks": [
