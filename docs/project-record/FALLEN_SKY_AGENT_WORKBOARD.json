@@ -1495,6 +1495,44 @@
         "11/11 static source regex checks; no new runtime acceptance gate"
       ],
       "note": "Append-only history; not a claim or reservation. No source changes, merges or deployment. SYS22 reviewed read-only, not promoted."
+    },
+    {
+      "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
+      "promptId": "technical-infrastructure-SYS33-SYS42",
+      "agentLabel": "ChatGPT",
+      "taskId": "SYS33",
+      "state": "BLOCKED",
+      "stage": "second-pass read-only source and regression audit; merged cosmetic relay verified; no exclusive claim",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/298#issuecomment-7249581647",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:41:02.362Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS34",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled ownership; existing #335 merged cosmetic relay not equivalent to authoritative gameplay identity",
+        "Replacement-world scene allowlist, host/TLS/network rate limits and live verification outstanding",
+        "Unsupported scene stale pose reproduced locally; no fix without verified write scope"
+      ],
+      "evidence": [
+        "PR #335 merged 70f55bf8; head c6a7cccb; dedicated workflow 45315352607 success, five broader historical failures",
+        "Node 22.16.0 local isolated hash-verified copies, 7/7 custom checks including one diagnostic reproduction; real-socket tests/lint/build/device not rerun",
+        "GameView guest mount omitted in platform; SYS34 reference docs read, no new authority activated",
+        "Issue #298 comment 7249581647"
+      ],
+      "note": "History only, no current claim or reservation; correct earlier stale status. Do not duplicate existing relay or use cosmetic presence for account or combat authority."
     }
   ],
   "requiredChecks": [
