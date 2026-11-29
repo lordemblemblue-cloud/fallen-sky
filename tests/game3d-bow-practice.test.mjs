@@ -17,7 +17,8 @@ test('all eight practice combinations independently control animation, cooldown 
     assert.equal(result.overrides.timing.rapidFireIntervalMs,fastAttack?150:300);
     assert.equal(result.overrides.hop.distanceMeters,stationary?0:3.5);
     assert.equal(result.overrides.hop.riseMeters,0);
-    assert.equal(result.overrides.hop.spinDeg,stationary?0:360);
-    assert.equal(result.overrides.hop.clips,!stationary&&BOW_CINEMATIC.hop.clips);
+    assert.equal(result.overrides.hop.spinDeg,360);
+    assert.equal(result.overrides.hop.clips,BOW_CINEMATIC.hop.clips);
+    assert.equal(result.overrides.hop.visualHop,true);
   }
 });
