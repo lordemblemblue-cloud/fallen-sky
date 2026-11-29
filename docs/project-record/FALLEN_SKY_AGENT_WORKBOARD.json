@@ -3200,6 +3200,46 @@
         "#518 no handoff reply; open PR refresh 14 titles, no exclusive clearance."
       ],
       "note": "History only. S41 formal first, S42 intended but not reserved, S43 read-only review not promotion. No exclusive claim, source edits, product branch, PR, merge or deployment. S44 subsequent read-only intake only if blocked."
+    },
+    {
+      "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-late-environments-MAP06-MAP17",
+      "taskId": "MAP06",
+      "state": "BLOCKED",
+      "stage": "pass 4 isolated streaming and occupied gate safety fixture",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/506#issuecomment-7249792548",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Claude terrain ownership and explicit regional handoff",
+        "R111, MI-FS-S1/S6/W1; surveyed region and preview authority"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:01:43.227Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP07",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board not reconciled; Claude terrain scope and legacy automation current/reserved scope unverified (404)",
+        "R111 chronology, region layout and preview authority unresolved"
+      ],
+      "evidence": [
+        "25/25 new synthetic streaming tests, 14/14 prior route and 13/13 analytical tests rerun; 52/52 total, no game integration",
+        "Preflight, focus release, stale callbacks, occupied gate, cell retention, independent egress and failed transfer rollback",
+        "14 open PRs rechecked, no external handoff reply"
+      ],
+      "note": "History only; synthetic fixture boolean readiness and conservative NPC pinning, not physical streaming/collision, navmesh, actor lifecycle, GPU or saves. No game files, branch, claim, reservation, merge or deployment. MAP07 remains intended only."
     }
   ],
   "requiredChecks": [
