@@ -1263,8 +1263,8 @@
       "agentLabel": "Claude",
       "promptId": "hub-owner-dodge-cancel-ground-20261129",
       "taskId": "OWNER-20261129-DODGE-CANCEL-GROUND",
-      "stage": "Code pushed at 782542df (on top of fe7929e9): a dodge cuts a shot or swing from its cancel point on, on the ground too; the world hooks are asked first. Stopped by the usage limit before: the full-suite result, the production-build check, the docs and hand-back. The controls lock-up (reserved next) is not started.",
-      "state": "IN_PROGRESS",
+      "stage": "Complete on claude/dodge-cancel-ground-20261129 at 6f7c3aa1 (code 782542df, on top of the air dodge fe7929e9): a dodge cuts a shot or swing from its cancel point on, on the ground too; the world hooks are asked first. Awaiting the owner's review and merge, after the air dodge.",
+      "state": "REVIEW",
       "baseMainSha": "e216a26abc08dfb20eb0d931e2d79b3507dbddfd",
       "branch": "claude/dodge-cancel-ground-20261129 (on top of claude/air-dodge-20261129 fe7929e9, which the hub is checking for main)",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/air-dodge-20261129...claude/dodge-cancel-ground-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
@@ -1285,7 +1285,7 @@
         "Hub 2026-11-29: keep each weapon's hit before its cancel point; the Phantom Blade's and the bow's dodge hooks still run first; ledge falls and the glider keep refusing",
         "claude/air-dodge-20261129 fe7929e9 (owner said \"Yes, both\" to merging it; the hub is checking it for main)"
       ],
-      "lastCheckedUtc": "2026-11-29T17:07:28.315Z",
+      "lastCheckedUtc": "2026-11-29T18:37:50.548Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1295,27 +1295,21 @@
         "casClaimPersisted": true,
         "nextReservationClear": true
       },
-      "nextTaskId": "OWNER-20261129-CONTROLS-LOCKUP",
-      "nextTaskPaths": [
-        "src/components/game3d/GameWorld3D.jsx (keyboard and focus handlers)",
-        "src/components/game3d/player/Game3DMovementInput.mjs",
-        "a new test file",
-        "a new doc and handoff file"
-      ],
-      "nextDependencies": [
-        "Owner 2026-11-29, relayed by the hub: \"Yes, track it down\": find the real cause first and report it with file and line before fixing; the fix needs a test that fails without it"
-      ],
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
       "blockers": [],
       "evidence": [
         "Main e216a26a read 2026-11-29 (not moved); fe7929e9 not yet in main",
         "Board 5e680f4d: 26 claims; code claims are this session's air dodge (REVIEW) and the bow-attack session's (bow lines only); no other claim on the controller, the input handlers or the dodge files",
         "Open PRs as checked earlier on 2026-11-29 (99; none touches the blink or dodge lines)",
-        "CAS claim 7ed9f2d5 verified persisted before the branch was created",
-        "782542df: tests/game3d-air-dodge.test.mjs 20/20; with the blink, Phantom Blade, hold-charge and bow files 139 of 140 (the one failure, game3d-weapon-montage, is on main's list); ESLint 0 errors",
-        "Live, dev server, classic WebGL, Adam and Eve with the sword (swordCombo1: hit 0.217 s, cancel 0.333 s): a dodge asked at 0.12 s is refused and the swing plays on; asked at 0.35 s it is granted, 3.63 m, unseen 8 frames",
-        "NOT RUN yet: the full suite against main (started, result not read), the production build, WebGPU, touch"
+        "CAS claim 7ed9f2d5 verified persisted before the branch was created; main still e216a26a at the end, git merge-tree clean",
+        "Tests at 6f7c3aa1: tests/game3d-air-dodge.test.mjs 21/21 (ground and air: refused before the cancel point, the hit lands, granted from it on; the hook asked once, first; a data check that all 40 baked moves and 46 pack clips have their hit at or before their cancel point); the blink, Phantom Blade, hold-charge and bow files unchanged and passing",
+        "Full suite by failing-test name vs main e216a26a: main 120 names in 527 files; branch at 782542df 120 names in 528 files, the same names; ESLint 0 errors; npm run build exit 0",
+        "Live, classic WebGL, Adam and Eve, dev server and production build: with the sword (hit 0.217 s, cancel 0.333 s) a dodge asked at 0.11-0.12 s is refused and the swing plays on; asked at 0.35-0.40 s it is granted, 3.63 m, the hero unseen; the air dodge checked again on production (a jump: 3.5 m, top 3.24 m; a bow hop at 0.10 and 0.45 s: granted, 3.6-3.8 m)",
+        "NOT RUN: WebGPU renderer, mobile/touch, multiplayer, the daggers live"
       ],
-      "note": "Claude local session (animation studio), second task entry of the same session (the hub asked for a claim per task); dispatched by the hub (Claude local_9972c5cc) with the owner's answers. Implementation on its own topic branch only; no merge, publish or main push. Next reserved: the controls lock-up."
+      "note": "Claude local session (animation studio), second task entry of the same session; dispatched by the hub (Claude local_9972c5cc) with the owner's answer. Hand-back: docs/project-record/handoffs/20261129-claude-dodge-cancel-ground.md. The reserved next task is promoted to its own entry (OWNER-20261129-CONTROLS-LOCKUP)."
     }
   ],
   "history": [
@@ -13393,6 +13387,59 @@
         "NOT RUN yet: the full suite against main (started, result not read), the production build, WebGPU, touch"
       ],
       "note": "Claude local session (animation studio), second task entry of the same session (the hub asked for a claim per task); dispatched by the hub (Claude local_9972c5cc) with the owner's answers. Implementation on its own topic branch only; no merge, publish or main push. Next reserved: the controls lock-up."
+    },
+    {
+      "agentSessionId": "claude-local-animation-studio-8085e085-20261129-dodge-ground",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-dodge-cancel-ground-20261129",
+      "taskId": "OWNER-20261129-DODGE-CANCEL-GROUND",
+      "stage": "Complete on claude/dodge-cancel-ground-20261129 at 6f7c3aa1 (code 782542df, on top of the air dodge fe7929e9): a dodge cuts a shot or swing from its cancel point on, on the ground too; the world hooks are asked first. Awaiting the owner's review and merge, after the air dodge.",
+      "state": "REVIEW",
+      "baseMainSha": "e216a26abc08dfb20eb0d931e2d79b3507dbddfd",
+      "branch": "claude/dodge-cancel-ground-20261129 (on top of claude/air-dodge-20261129 fe7929e9, which the hub is checking for main)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/air-dodge-20261129...claude/dodge-cancel-ground-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/player/LunaDashboardPlayerController.jsx",
+        "tests/game3d-air-dodge.test.mjs",
+        "docs/game3d/AIR_DODGE_20261129.md",
+        "docs/game3d/blink-dodge/README.md (its line on where the blink is refused)",
+        "docs/project-record/handoffs/20261129-claude-dodge-cancel-ground.md"
+      ],
+      "sharedInterfaces": [
+        "LunaDashboardPlayerController.jsx (shared hot file): only requestBlink and the dodge hook's holder (setDodgeCancel); the bow attack states, shot montage and arrow release stay the bow-attack claim",
+        "The world's dodge hook (setDodgeCancel: Phantom Blade, bow spirit) keeps being asked first and once per dodge request",
+        "tests/game3d-blink-dodge.test.mjs (the blink dodge session's merged test) is not changed: its pinned lines stay as they are"
+      ],
+      "dependencies": [
+        "Owner 2026-11-29, relayed by the hub verbatim: asked whether to keep the studio's rule, the owner chose \"Also on the ground\" (\"Let a dodge cut an attack from its cancel point on the ground too.\")",
+        "Hub 2026-11-29: keep each weapon's hit before its cancel point; the Phantom Blade's and the bow's dodge hooks still run first; ledge falls and the glider keep refusing",
+        "claude/air-dodge-20261129 fe7929e9 (owner said \"Yes, both\" to merging it; the hub is checking it for main)"
+      ],
+      "lastCheckedUtc": "2026-11-29T18:37:50.548Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main e216a26a read 2026-11-29 (not moved); fe7929e9 not yet in main",
+        "Board 5e680f4d: 26 claims; code claims are this session's air dodge (REVIEW) and the bow-attack session's (bow lines only); no other claim on the controller, the input handlers or the dodge files",
+        "Open PRs as checked earlier on 2026-11-29 (99; none touches the blink or dodge lines)",
+        "CAS claim 7ed9f2d5 verified persisted before the branch was created; main still e216a26a at the end, git merge-tree clean",
+        "Tests at 6f7c3aa1: tests/game3d-air-dodge.test.mjs 21/21 (ground and air: refused before the cancel point, the hit lands, granted from it on; the hook asked once, first; a data check that all 40 baked moves and 46 pack clips have their hit at or before their cancel point); the blink, Phantom Blade, hold-charge and bow files unchanged and passing",
+        "Full suite by failing-test name vs main e216a26a: main 120 names in 527 files; branch at 782542df 120 names in 528 files, the same names; ESLint 0 errors; npm run build exit 0",
+        "Live, classic WebGL, Adam and Eve, dev server and production build: with the sword (hit 0.217 s, cancel 0.333 s) a dodge asked at 0.11-0.12 s is refused and the swing plays on; asked at 0.35-0.40 s it is granted, 3.63 m, the hero unseen; the air dodge checked again on production (a jump: 3.5 m, top 3.24 m; a bow hop at 0.10 and 0.45 s: granted, 3.6-3.8 m)",
+        "NOT RUN: WebGPU renderer, mobile/touch, multiplayer, the daggers live"
+      ],
+      "note": "Claude local session (animation studio), second task entry of the same session; dispatched by the hub (Claude local_9972c5cc) with the owner's answer. Hand-back: docs/project-record/handoffs/20261129-claude-dodge-cancel-ground.md. The reserved next task is promoted to its own entry (OWNER-20261129-CONTROLS-LOCKUP)."
     }
   ],
   "requiredChecks": [
