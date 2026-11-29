@@ -543,6 +543,51 @@
         "35 source graph checks in previous pass; physical tests not run"
       ],
       "note": "Scope-specific documentation claim only; no global reconciliation or production authorization. Existing story/terrain briefs, shared index, source code and assets explicitly excluded. Stop on overlapping handoff."
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d21-d40-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "imperial-ancient-spiritual-D21-D40",
+      "taskId": "D21",
+      "stage": "isolated documentation-only production script",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-d21-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/500",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D21_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Primary D21_S27, R61/R66/R79/R125/FOCUS4 read-only; terrain survey, phase/actor gates and reward authority pending for implementation"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:06:05.425Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "D22",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D22_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "D22_S28 and R125/FOCUS4 read-only; review handoff D21; terrain/gear authority pending"
+      ],
+      "blockers": [
+        "Production phase, terrain, reward, actor and live integration approvals remain unresolved; isolated draft only"
+      ],
+      "evidence": [
+        "Owner assignment and continuation; verified legacy automation D21–D40 exclusion with prior prompt/schedule preserved and completed last run",
+        "15 open PR file lists checked; no exact/prefix overlap; candidate paths absent main; D21/D22 branch search empty",
+        "Bilateral S26–S40 scope agreement #500 comment 7249794016 and confirmation 7249833805; current/reserved paths checked",
+        "Prior 46+40+26 isolated JS assertions passed, no live or native tests"
+      ],
+      "note": "Narrow new-file claim only; no global reconciliation, shared index/source, runtime, terrain, equipment or assets transfer. Stop on overlap."
     }
   ],
   "history": [
