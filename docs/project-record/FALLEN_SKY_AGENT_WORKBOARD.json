@@ -882,6 +882,42 @@
         "14 open PRs and relevant branch heads inspected; no fresh tests"
       ],
       "note": "History only; no claim or reservation, no source edits, no merge/deploy. Next intended SYS22 after eligible SYS21 completion and explicit clearance."
+    },
+    {
+      "agentSessionId": "chatgpt-art-asset-intake-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "visual-assets-ART01-ART12",
+      "taskId": "ART01",
+      "state": "BLOCKED",
+      "stage": "Read-only canonical model intake; no exclusive claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/515",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:37:42.468Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "ART02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board unreconciled; P01 existing Claude assignment local_cb70a7c5; legacy story automation lookup 404; exact art/rig scope not cleared",
+        "Canonical uploaded protagonist GLB/FBX, rights, approved proportions and model identity not confirmed; FS-S14 awaiting assets and R136 approval unresolved"
+      ],
+      "evidence": [
+        "Issue #515: proposed ART01 intake, budgets, rig/attachment and M10 dual-actor validation gates",
+        "R133/R134/R138, Phase42, R129, current weapon/armor manifests, avatar runtime and animation audit read; Library blueprints found, no canonical binary identified",
+        "14 open PR titles and targeted branch search; no new tests, no assets created, no spend"
+      ],
+      "note": "History only. ART01 not claimed; ART02 intended not reserved. No source edits or agent ownership change."
     }
   ],
   "requiredChecks": [
