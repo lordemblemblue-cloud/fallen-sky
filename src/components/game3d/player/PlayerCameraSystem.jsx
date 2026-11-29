@@ -237,7 +237,7 @@ export class PlayerCameraSystem {
     // Mouse-driven bow reticle owns the direction even with a previously
     // selected/auto-locked enemy. Lock selection must not pull the camera away.
     if(lockedTarget?.group&&(!lockedTarget.aliveRef||lockedTarget.aliveRef())&&
-       aimBlend<=.0001&&!this.aim?.bowEquipped){
+       aimBlend<=.0001&&(!this.aim?.bowEquipped||lockedTarget.practiceDummy===true)){
       const targetPos=lockedTarget.group.position;
       tmpToTarget.set(targetPos.x-model.position.x,0,
         targetPos.z-model.position.z);
