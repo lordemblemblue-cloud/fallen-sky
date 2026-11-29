@@ -1,10 +1,14 @@
 # CAN01 — Original-world chronology: decision dossier
 
-**Status: PROPOSED / OWNER REVIEW REQUIRED.** This is an isolated writer-side decision dossier, not approved canon, an implementation specification, or a replacement primary script. Owner: core mythology decision queue; workboard CAN01; next reserved CAN02. [Issue #508](https://github.com/lordemblemblue-cloud/fallen-sky/issues/508). Base main: `c52d877e117df0965f332f36c966c197b1e6fe45`. All dates within the fictional chronology remain unspecified.
+**Status: OWNER-APPROVED CANON — Option A (chronology only).** This isolated decision record establishes the chronology direction; it is not implementation approval or a replacement primary script. Owner: core mythology decision queue; CAN01 decision complete; CAN02 next. [Issue #508](https://github.com/lordemblemblue-cloud/fallen-sky/issues/508). Base main: `c52d877e117df0965f332f36c966c197b1e6fe45`. All dates within the fictional chronology remain unspecified.
 
-## Decision requested
+## Owner decision — accepted
 
-Approve candidate A: the living older-protagonist scenes presented after M05 belong to the original world's local history before the final contiguous M04–M05 evacuation/death sequence, with exact local partial ordering restricted to supported events. Permit nonlinear experience across the two real histories without an ordinary time-travel or resurrection ability. This does not decide the origin of the shared life force, all cross-reality physical causation, or any ending change.
+The owner explicitly approved Option A in the current ChatGPT conversation (2026-11-28 Detroit / 2026-11-29 UTC):
+
+> I approve CAN01 Option A as canon. Record my approval in GitHub and continue to CAN02, preserving all other established mythology and endings.
+
+**Approved:** the living older-protagonist scenes presented after M05 belong to the original world's local history before the final contiguous M04–M05 evacuation/death sequence, with exact local partial ordering restricted to supported events. The approved policy permits nonlinear experience across the two real histories without an ordinary time-travel or resurrection ability. This does not decide the origin of the shared life force, all cross-reality physical causation, or any ending change.
 
 ## Immutable foundations
 
@@ -29,11 +33,13 @@ Distinguish actual causal influence (e.g., physical interception protects child)
 
 | Candidate | Treatment | Consequence |
 | --- | --- | --- |
-| A (recommend) | Living later-presented O events locally precede final M04→M05, with partial ordering only | Preserves physical death and actual overlap; requires owner decision on bounded nonlinear access and causal reach |
+| A (approved) | Living later-presented O events locally precede final M04→M05, with partial ordering only | Preserves physical death and actual overlap; nonlinear experienced order approved; precise causal reach still pending CAN02/03 |
 | B | Living O events occur after death locally | Requires new explicit ontology consistent with real death and physical bodies; unsupported by current sources, high risk |
 | C | Move later O events between M04 and M05 | Breaks direct evacuation handoff and requires major rewrites; not recommended |
 
-## Proposed partial-order constraints (A, not canon)
+## Approved chronology and source-supported partial-order constraints (A)
+
+The local placement rule is canon. Exact individual scene placements beyond the supported dependencies below remain unresolved; the listed edges are a documentary working register, not a new calendar or runtime contract.
 
 - O07 actual carving → local exit; P07 observes weathered corresponding mark. Do not infer a numerical time ratio.
 - O09 witness → X10 physical interception and safe exits → O11 refuge arrival; O11 actual work precedes O12 revisit and O16 verification where supported.
@@ -74,24 +80,24 @@ Player-facing mystery: the meaning of the mark, why two lives feel familiar, chr
 - [x] Distinguish temporal, experienced, presentation and physical causal relations.
 - [x] Identify the mixed-order cycle and candidate assumption to test; not claim solved metaphysics.
 - [x] Identify M09 recollection conflict and minimal alternate.
-- [ ] Owner explicitly selects A, B, C or revised chronology; record exact approval.
+- [x] Owner explicitly approved A; exact approval recorded above.
 - [ ] CAN02 shared-life origin and CAN03 bounded overlap approved before shipping dependent visits.
 - [ ] Cross-agent original opportunity/actor lifetime predicates and map/runtime handoffs verified after approval.
 - [ ] Native/production/runtime checks under their owners; no live implementation authorized here.
 
-No new approved canon, new survivors, deity names, reincarnation mechanism, game code, terrain, manuscript edit, or deployment. No newly executed native or runtime tests. Previous illustrative checks cited above were performed during earlier decision preflights; not repeated or promoted to production evidence.
+Only CAN01's chronology direction is newly approved canon. No new survivors, deity names, reincarnation mechanism, game code, terrain, manuscript edit, or deployment. No newly executed native or runtime tests. Previous illustrative checks cited above were performed during earlier decision preflights; not repeated or promoted to production evidence.
 
 ## Next assignment and sources
 
-CAN02 is reserved only, not promoted until CAN01 approval or explicit handoff. Analyze existing-link preservation versus origin at death and bounded causal reach; do not modify M18 primary dialogue or establish new ontology without owner approval.
+CAN02 is eligible for promotion following the recorded owner approval, subject to fresh workboard verification. Analyze existing-link preservation versus origin at death and bounded causal reach; do not modify M18 primary dialogue or establish new ontology without owner approval.
 
 Primary: [M04](../M04.md), [M05](../M05.md), [M06](../M06.md), [M07](../M07.md), [M09](../M09.md), [M10](../M10.md), [M11](../M11.md), [M12](../M12.md), [R35–R38](../R35-R38_RECOVERED_SOURCE.md), [R39–R41](../R39-R41_RECOVERED_SOURCE.md). Authority and audits: [R61](../R61_CONTINUITY_LEDGER.md), [R64A](../R64A_OWNER_ENDING_RECONCILIATION.md), [R65](../R65_M19-M20_REVISED_FINALE.md), [R83](../R83_CANON_CHRONOLOGY_ACTOR_ENDING_RECONCILIATION.md), [R84](../R84_UNIFIED_NEW_GAME_PLUS_PROGRESSION_CONTRACT.md), [R97](../R97_ORIGINAL_LIFE_CHRONOLOGY_DEPENDENCY_AUDIT.md), [R98](../R98_M19_CAUSALITY_AND_CHARACTER_KNOWLEDGE.md), [R111](../R111_LAWS_BETWEEN_REALITIES_WRITER_DECISION_PACKET.md).
 
-Coordination: automation prompt retains previous instructions and schedule with explicit CAN01–11 isolated dossier exclusion, verified before claim. Other agents' current/reserved paths checked. No shared index or existing primary script edits. Review status is not final approval.
+Coordination: automation prompt retains previous instructions and schedule with explicit CAN01–11 isolated dossier exclusion, verified before claim. Other agents' current/reserved paths checked. No shared index or existing primary script edits. The CAN01 decision is approved; PR integration and implementation remain separate.
 
 ## Additional review: character knowledge and optional outcome boundaries (pass 8)
 
-Source recheck pinned to main `c52d877e117df0965f332f36c966c197b1e6fe45`. The following distinguishes what a scene actually supports from proposed editorial protections. These constraints do not resolve CAN02's origin/reach or permit promotion before CAN01 approval.
+Source recheck pinned to main `c52d877e117df0965f332f36c966c197b1e6fe45`. The following distinguishes what a scene actually supports from proposed editorial protections. These constraints do not resolve CAN02's origin/reach; CAN01 approval now permits the decision-only CAN02 handoff.
 
 | Source anchor | Supported knowledge at that beat | Prohibited inference / handling |
 | --- | --- | --- |
@@ -116,5 +122,5 @@ Source recheck pinned to main `c52d877e117df0965f332f36c966c197b1e6fe45`. The fo
 
 ### Owner decision boundary
 
-Approval of CAN01 A would establish the **local placement and nonlinear experienced-order policy only**. It would not approve A1, a global causal law, earlier knowledge permissions beyond the authored cases, individual actor fates, optional first/last windows, any new access, or changes to either ending. CAN02 remains reserved, not authorized for editing until the current decision is accepted or explicitly handed back. No new runtime tests performed; source review only.
+Approval of CAN01 A establishes the **local placement and nonlinear experienced-order policy only**. It does not approve A1, a global causal law, earlier knowledge permissions beyond the authored cases, individual actor fates, optional first/last windows, any new access, or changes to either ending. CAN02 may be promoted by verified SHA-guarded handoff; no additional canon approval is inferred. No new runtime tests performed; source review only.
 
