@@ -57,11 +57,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "imperial-border-S26-S40",
       "taskId": "S26",
-      "stage": "standalone narrative production draft; no runtime or policy authorization",
-      "state": "IN_PROGRESS",
+      "stage": "S26 draft delivered; owner review pending, S27 reserved",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-s26-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/498",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/522",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/OPTIONAL_S26_PRODUCTION_SCRIPT.md"
       ],
@@ -69,7 +69,7 @@
       "dependencies": [
         "R36/R79/R125/R109 sources read only; actual actor/terrain/reward approval pending"
       ],
-      "lastCheckedUtc": "2026-11-29T03:03:50.906Z",
+      "lastCheckedUtc": "2026-11-29T03:06:32.186Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -92,9 +92,10 @@
       "evidence": [
         "Legacy story automation explicit S26–S40 exclusion appended and re-read; previous instructions and schedule preserved, last run completed",
         "All 14 open PR file lists checked; both candidate paths absent on main; S26/S27 branch searches empty",
-        "Bilateral NPC/discovery scopes disjoint; board checked all current/reserved paths; 96/96 isolated gate tests from previous pass"
+        "Bilateral NPC/discovery scopes disjoint; board checked all current/reserved paths; 96/96 isolated gate tests from previous pass",
+        "PR #522, head f2d99d1c8db9992f47125ffdc9d9313a47991cbc, one file, 2401 words; 15/15 required markers, 7/7 linked source files checked"
       ],
-      "note": "Scoped claim for novel draft files only, no global reconciliation or shared index clearance. Stop on new conflict."
+      "note": "Retain review ownership until explicit handoff/acceptance; next S27 reserved only. Shared index not cleared. No runtime approval."
     },
     {
       "agentSessionId": "chatgpt-optional-s01-s15-20261129-0231Z",
@@ -5023,6 +5024,51 @@
       ],
       "note": "Review ownership remains with session; S02 reserved only, no promotion before acceptance or explicit review handoff. Global board remains unreconciled; no shared edits or merge.",
       "recordType": "review checkpoint"
+    },
+    {
+      "agentSessionId": "chatgpt-imperial-side-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "imperial-border-S26-S40",
+      "taskId": "S26",
+      "stage": "S26 draft delivered; owner review pending, S27 reserved",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-s26-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/522",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S26_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R36/R79/R125/R109 sources read only; actual actor/terrain/reward approval pending"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:06:32.186Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "S27",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S27_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "R66 early S27 receipt policy pending; shared D21 source read only"
+      ],
+      "blockers": [
+        "No live quest gate support, survey, phase/actor approval, rewards or runtime integration authorization; documentation only"
+      ],
+      "evidence": [
+        "Legacy story automation explicit S26–S40 exclusion appended and re-read; previous instructions and schedule preserved, last run completed",
+        "All 14 open PR file lists checked; both candidate paths absent on main; S26/S27 branch searches empty",
+        "Bilateral NPC/discovery scopes disjoint; board checked all current/reserved paths; 96/96 isolated gate tests from previous pass",
+        "PR #522, head f2d99d1c8db9992f47125ffdc9d9313a47991cbc, one file, 2401 words; 15/15 required markers, 7/7 linked source files checked"
+      ],
+      "note": "Retain review ownership until explicit handoff/acceptance; next S27 reserved only. Shared index not cleared. No runtime approval."
     }
   ],
   "requiredChecks": [
