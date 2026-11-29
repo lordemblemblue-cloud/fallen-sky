@@ -3841,6 +3841,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       maxStepUp: WOLFVEIL_FLOOR_STEP_UP, maxStepDown: WOLFVEIL_FLOOR_STEP_UP,
       getEnemies: () => [...enemies, ...bossEntities, ...(window.__gw3dRogues || []), ...practiceTargets()],
       getController: () => playerAnim,
+      isSpiritAvatarEnabled: () => practiceAvailable() && bowPracticeRef.current.spiritAvatar,
       isEnabled: () => getActiveWeaponPath() === 'ranged' && !isMountedRef.current && !window.__activeDuel && !dedicatedMode
         && !playerSwim.isSwimming() && !playerGlide.isGliding() && getPlayerHUD().hp > 0,
       // a hop's lift: the jump physics' own hook (the studio's jump and hover branch); without it the hops stay low
@@ -5525,12 +5526,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               ? false : dispatchRogueAttack(playerDerivedRef, strikeMultiplier, bowAimTarget);
             if(activeWeaponPath==='ranged'){
               // where this arrow leaves: a spirit, the 2026-11-28 spirit that shoots for the unseen body, or the hero
-              const arrowFrom = origin || (bowSpiritShot && !bowSpiritShot.hop ? bowSpiritShot.spot : null) || model.position;
+              const avatarFrom = !spirit && !origin ? bowSpiritShot?.avatarOrigin?.() : null;
+              const arrowFrom = origin || avatarFrom || (bowSpiritShot && !bowSpiritShot.hop ? bowSpiritShot.spot : null) || model.position;
               if(!isSkillStrike && (spirit || bowSpiritShot || bowShotWaits)) bowAimTarget = aimBowFrom(arrowFrom, spirit);
               const arrowTo = bowAimTarget?.point||cameraBowImpactPoint(camera,otsCameraColliders(),BOW_PVE_RANGE);
               bowVisuals.fire({origin:arrowFrom,target:arrowTo});
               // the finisher's pose, and a spirit's Jade flick at its bow (the hero's own flick is the ink's usual one)
-              if(bowSpiritShot || spirit) bowSpirit.arrowLoosed({ from: arrowFrom, toward: arrowTo, spirit: spirit || !bowSpiritShot.hop });
+              if(avatarFrom) bowSpirit.arrowLoosed({ from: arrowFrom, toward: arrowTo, spirit: false, avatarShot: true });
+              else if(bowSpiritShot || spirit) bowSpirit.arrowLoosed({ from: arrowFrom, toward: arrowTo, spirit: spirit || !bowSpiritShot.hop });
               if(!isSkillStrike&&!spirit)bowCinematic.release(performance.now(),model.position); // a basic arrow: the sequence's window
               // The hit event arrives synchronously and colors the just-fired
               // arrow. The bridge must never do its own separate target test.
@@ -6652,7 +6655,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         <section aria-label="Bow training controls" className="absolute top-28 right-3 z-[70] w-[min(245px,80vw)] rounded-xl bg-slate-950/85 border border-amber-300/40 p-3 text-xs text-amber-100" onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>
           <h2 className="font-semibold tracking-wider mb-2">BOW TRAINING</h2>
           <p className="mb-2 text-white/70">Immortal dummy · middle-click to lock/unlock · ALT for cursor</p>
-          {[['fastAnimation','Animation and effects',bowPractice.fastAnimation?'2×':'1×'],['fastAttack','Attack cooldown',bowPractice.fastAttack?'2×':'1×'],['stationary','Combo movement',bowPractice.stationary?'Stationary':'Dance']].map(([key,label,value])=>(
+          {[['fastAnimation','Animation and effects',bowPractice.fastAnimation?'2×':'1×'],['fastAttack','Attack cooldown',bowPractice.fastAttack?'2×':'1×'],['stationary','Combo movement',bowPractice.stationary?'Stationary':'Dance'],['spiritAvatar','Spiritual avatar',bowPractice.spiritAvatar?'On':'Off']].map(([key,label,value])=>(
             <button key={key} type="button" aria-pressed={bowPractice[key]} className="flex w-full justify-between items-center gap-2 rounded-md border border-white/20 px-2 py-2 mb-1 hover:bg-white/10 focus-visible:outline focus-visible:outline-2" onClick={()=>toggleBowPractice(key)}><span>{label}</span><strong>{value}</strong></button>
           ))}
           <p className="mt-2 text-white/80">Hits {bowPracticeStats.hits} · Misses {bowPracticeStats.misses} · Damage {Math.round(bowPracticeStats.damage)}</p>
