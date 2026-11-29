@@ -116,7 +116,7 @@ test('spectral replacement restores the body after a stopped combo or completed 
     const model={position:{x:0,y:0,z:0},visible:true};
     const cinematic=createBowCinematic();
     cinematic.setTuning(bowPracticeTuning(BOW_CINEMATIC,{stationary:true,spiritAvatar:true}).overrides);
-    const runtime=createBowManifestationRuntime({getModel:()=>model,cinematic,
+    const runtime=createBowManifestationRuntime({getModel:()=>model,cinematic,hasClip:()=>true,
       stepTo:(from,to)=>({x:to.x,y:0,z:to.z}),
       spirits:{showAvatar:()=>true,moveAvatar:()=>true,endAvatar:()=>{}}
     });
