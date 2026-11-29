@@ -689,6 +689,50 @@
         "Prior isolated evidence: SYS33 mock 8/8 vs 3/8, local substitute relay 1/1 vs 0/1; SYS34 reference candidate 13/13 vs 5/13"
       ],
       "note": "Claim scope only new isolated documentation; no source, tests, assets, shared indexes, interface, CI or deploy changes; exact external automation scope not verified for runtime. Global board status unchanged. Stop if overlap appears."
+    },
+    {
+      "agentSessionId": "chatgpt-final-optionals-S41-S55-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-optional-adventures-S41-S55",
+      "taskId": "S41",
+      "stage": "standalone documentation production draft only",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-s41-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/518",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S41_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R37/R66/R81/R103/R110/R111/R127/R129 read only; owner approval and runtime/terrain/actor/reward gates pending"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:07:14.622Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "S42",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S42_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "D28_S42 primary and shared geometry read only; actual original clearance and phase gate pending"
+      ],
+      "blockers": [
+        "Documentation only; unresolved R111, actor mapping, postgame access, surveyed terrain, reward authority and runtime integration"
+      ],
+      "evidence": [
+        "Legacy story automation completed and S41–S55 isolated packet exclusion appended and re-read, earlier instructions and schedule preserved.",
+        "18 open PR file lists checked without target path overlap (#522 #521 #520 #519 #384 #361 #357 #346 #340 #338 #333 #320 #232 #230 #160 #73 #44 #3). Both target files absent on main; S41/S42 branch searches empty.",
+        "All current board claims and reservations checked for path prefix/task/branch overlap; no shared index or runtime writes. Initial CAS conflict refreshed without overwriting other claims."
+      ],
+      "note": "Exclusive scoped draft file only; not global ledger reconciliation or canon approval. Stop on new conflict."
     }
   ],
   "history": [
