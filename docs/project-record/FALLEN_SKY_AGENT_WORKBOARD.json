@@ -611,6 +611,42 @@
         "14 open PR titles and partial branch searches; 0/14 new accepted regions, no tests executed"
       ],
       "note": "History only, no claim or reservation; no implementation paths changed."
+    },
+    {
+      "agentSessionId": "chatgpt-core-canon-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "core-mythology-CAN01-CAN11",
+      "taskId": "CAN01",
+      "stage": "read-only canon intake and owner decision alternatives; exclusive ownership unverified",
+      "state": "BLOCKED",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:35:00Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy hourly story automation scope unavailable (404); board explicitly unreconciled",
+        "R111/MI-FS-S1 owner chronology decision pending; no verified disjoint canon ownership"
+      ],
+      "evidence": [
+        "Issue #508: alternatives A/B/C, dependencies, proposed isolated decision paths and owner question",
+        "AGENTS, project records, R61/R64A/R65/R83/R84/R97/R98/R111/R129 and rules fetched; 14 open PR titles and partial story/canon branch search",
+        "0/11 newly approved decisions; no tests or source edits"
+      ],
+      "note": "History only; no claim or reservation. CAN02 intended after CAN01 approval/verified handoff. No changes to other agents or canon."
     }
   ],
   "requiredChecks": [
