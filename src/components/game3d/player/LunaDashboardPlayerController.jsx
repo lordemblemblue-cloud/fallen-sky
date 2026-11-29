@@ -75,12 +75,16 @@ export const FAMILY_LOCOMOTION = Object.freeze({ bow: 'bow', dual_blades: 'dagge
 export const DAGGER_LOCOMOTION_STATES = Object.freeze(['daggerIdle', 'daggerWalk', 'daggerWalkBack', 'daggerWalkLeft',
   'daggerWalkRight', 'daggerRun', 'daggerRunBack', 'daggerRunLeft', 'daggerRunRight']);
 // Combat-ready locomotion for everything without its own (owner 2026-11-28: eight directions with the body facing
-// forward): while the world says the body keeps its facing (`strafe`, player/strafeLocomotion.mjs), empty hands, the
-// swords and the other weapons walk and run four ways with the owner's Pro Magic Pack (its hands are empty) and step its
-// turns on the spot. Each weapon keeps its own stance standing; exploration (no strafe) keeps the old walk and run.
+// forward): while the world says the body keeps its facing (`strafe`, player/strafeLocomotion.mjs), empty hands and the
+// other weapons walk and run four ways with the owner's Pro Magic Pack (its hands are empty) and step its turns on the
+// spot. Each weapon keeps its own stance standing; exploration (no strafe) keeps the old walk and run.
 export const READY_LOCOMOTION = 'ready';
 export const READY_LOCOMOTION_STATES = Object.freeze(['readyWalk', 'readyWalkBack', 'readyWalkLeft', 'readyWalkRight',
   'readyRun', 'readyRunBack', 'readyRunLeft', 'readyRunRight']);
+// The swords strafe with the sword-and-shield pack's gaits and turns (the daggers' set), whose right hand carries a
+// one-hand sword: the game's swords stay clear of the body in them, where the magic pack's raised casting hand put
+// their blades through the head (tests/game3d-eight-way-locomotion.test.mjs). The sword keeps its own stance standing.
+export const STRAFE_GAITS = Object.freeze({ sword: 'dagger' });
 // Gaits whose stride carries on into the next one (it starts at the old one's phase).
 const STRIDE_STATE = /^(?:run|walk|aimWalk|sprint|bowRun|bowWalk|daggerRun|daggerWalk|readyRun|readyWalk)/;
 // The crossfade from one gait to another; into the opposite direction (W to S, A to D, and back) it is longer, so the
@@ -599,11 +603,13 @@ export function createLunaDashboardPlayerController({
       const familyGait = familyGaitFor(prefix, suffix, running);
       if (familyGait) return familyGait;
     }
-    // The body keeping its facing, no locomotion of its own: the ready walk or run in the direction of travel (S walks
-    // backward, A and D strafe), so the legs never play a forward gait while the body moves another way.
+    // The body keeping its facing, no locomotion of its own: the swords' strafing gaits or the ready set's, in the
+    // direction of travel (S walks backward, A and D strafe), so the legs never play a forward gait while the body
+    // moves another way.
     if (strafe) {
-      const readyGait = familyGaitFor(READY_LOCOMOTION, suffix, running);
-      if (readyGait) return readyGait;
+      const set = STRAFE_GAITS[equipment.equipped ? equipment.family : null];
+      const strafeGait = (set && familyGaitFor(set, suffix, running)) || familyGaitFor(READY_LOCOMOTION, suffix, running);
+      if (strafeGait) return strafeGait;
     }
     const directional = `${running ? 'run' : 'walk'}${suffix}`;
     if (hasAction(directional)) return directional;
@@ -1282,9 +1288,11 @@ export function createLunaDashboardPlayerController({
   let turnRate = 0; // the body's turn, smoothed (rad/s, + = to its left)
   let turnUnstepped = 0; // how far the body has turned since the last step
   const turnOnTheSpot = (dt, moving, rate) => {
-    // a family's own turns, or the ready set's while the body keeps its facing (turning the camera turns the body)
-    const turnPrefix = (equipment.equipped ? FAMILY_LOCOMOTION[equipment.family] : null)
-      || (lastMovement.strafe ? READY_LOCOMOTION : null);
+    // a family's own turns, or while the body keeps its facing (turning the camera turns the body) the swords' strafing
+    // set's or the ready set's
+    const family = equipment.equipped ? equipment.family : null;
+    const turnPrefix = FAMILY_LOCOMOTION[family]
+      || (lastMovement.strafe ? (STRAFE_GAITS[family] && hasAction(`${STRAFE_GAITS[family]}TurnLeft`) ? STRAFE_GAITS[family] : READY_LOCOMOTION) : null);
     const standing = !moving && !!turnPrefix && !isDead && !isSwimming && !isGliding
       && !isFalling && !externallyAirborne && !jumpPhase && (!isBusy || UPPER_BODY_STATES.has(currentState));
     turnRate += (rate - turnRate) * (1 - Math.exp(-dt / TURN_STEP.rateSeconds));
@@ -1356,6 +1364,7 @@ export function createLunaDashboardPlayerController({
     bone.parent.getWorldQuaternion(leanPQ);
     bone.getWorldQuaternion(leanBQ);
     leanDQ.setFromAxisAngle(leanAxis, angle);
+    underlay?.remember(bone); // undone before the next mixer update, like the underlay's own writes
     bone.quaternion.copy(leanPQ.invert().multiply(leanDQ.multiply(leanBQ)));
     bone.updateMatrixWorld(true);
   };
@@ -1582,7 +1591,9 @@ export function createLunaDashboardPlayerController({
     requestWingsFromGlide,
     updateActionState: handleMovement,
     updateMotion,
-    updateAnimation: (delta = 0) => { pumpWeaponCombo(); updateHoldCharge(Math.max(0, Number(delta) || 0)); updateBowDraw(); advanceBlend(mixer.time + Math.max(0, Number(delta) || 0)); },
+    // Before the mixer's update: the bones the last frame's overlays wrote get the mixer's values back
+    // (locomotionUnderlay restore: the mixer does not rewrite a bone whose clip value did not change).
+    updateAnimation: (delta = 0) => { underlay?.restore(); pumpWeaponCombo(); updateHoldCharge(Math.max(0, Number(delta) || 0)); updateBowDraw(); advanceBlend(mixer.time + Math.max(0, Number(delta) || 0)); },
     // after mixer.update: the legs under a montage and the bow carried while running
     lateUpdate,
     // true while the bow is drawn (the arrow nocked and the string pulled), false otherwise; null without a bow

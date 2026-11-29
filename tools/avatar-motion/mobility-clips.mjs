@@ -163,11 +163,15 @@ export function gltfSource(file, animName) {
   let s = 1; for (const c of chain) s *= (J.nodes[c].scale || [1, 1, 1])[0]; // armature scale (Mixamo FBX: 0.01)
   const joints = order.map((ni, k) => { const n = J.nodes[ni], r = restOf(n); if (!chain.includes(ni)) r.t.multiplyScalar(s); return { name: n.name, parent: k === 0 ? -1 : idx.get(parent[ni]), ...r }; });
   const times = readAccessor(g, anim.samplers[0].input).map((r) => r[0]);
-  const T = Math.max(...anim.samplers.map((sm) => { const t = readAccessor(g, sm.input); return t[t.length - 1][0]; }));
+  // Sample from the take's first key: Blender's FBX takes start at frame 1 (1/30 s), and sampling from 0 repeated the
+  // first pose, a frame where every bone held still (the mixer then skips writing it, and the diagonal blend laid over
+  // it compounded into a jump of the legs).
+  const start = Math.min(...anim.samplers.map((sm) => readAccessor(g, sm.input)[0][0]));
+  const T = Math.max(...anim.samplers.map((sm) => { const t = readAccessor(g, sm.input); return t[t.length - 1][0]; })) - start;
   const fps = Math.round((times.length - 1) / (times[times.length - 1] - times[0] || 1)) || 30;
   const nF = Math.round(T * fps) + 1, frames = [];
   for (let f = 0; f < nF; f++) {
-    const m = sampleAnimation(g, anim, f / fps);
+    const m = sampleAnimation(g, anim, start + f / fps);
     const rotations = order.map((ni, k) => (m.get(ni)?.rotation ? new THREE.Quaternion(...m.get(ni).rotation) : joints[k].r.clone()));
     const ht = m.get(hips)?.translation;
     frames.push({ rotations, rootPosition: ht ? new THREE.Vector3(...ht).multiplyScalar(s) : null });

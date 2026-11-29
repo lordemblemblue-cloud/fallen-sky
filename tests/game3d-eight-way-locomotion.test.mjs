@@ -193,6 +193,7 @@ test('the combat-ready walks, runs and turns are on their own states, loop, and 
   assert.match(controllerSource, /\.\.\.DAGGER_LOCOMOTION_STATES, \.\.\.READY_LOCOMOTION_STATES,/, 'the ready gaits loop');
   for (const [, slot] of READY.filter(([n]) => /Walk|Run/.test(n))) assert.ok(LOCOMOTION_STATES.has(slot), `${slot} steps at the ground speed`);
   assert.match(controllerSource, /readyRun\|readyWalk\)/, 'the stride carries over between the ready gaits');
+  assert.match(controllerSource, /export const STRAFE_GAITS = Object\.freeze\(\{ sword: 'dagger' \}\);/, 'the swords strafe with the sword-and-shield gaits');
   assert.match(controllerSource, /\^\(bowRun\|bowWalk\|daggerRun\|daggerWalk\|readyRun\|readyWalk\|run\|walk\)\(Back\|Left\|Right\)\?\$/, 'the ready diagonals blend');
 });
 
@@ -229,7 +230,9 @@ for (const [rigId, bodyName] of BODIES) {
       const heightAt = (t) => { action.time = t; mixer.update(0); model.updateMatrixWorld(true); return leftFoot.getWorldPosition(new THREE.Vector3()).y; };
       const samples = Array.from({ length: 48 }, (_, i) => heightAt((i / 48) * clip.duration));
       const low = Math.min(...samples), high = Math.max(...samples);
-      assert.ok(samples[0] - low < Math.max(0.045, 0.2 * (high - low)), `${name}: left foot down at phase 0`);
+      // down: the builder counts a foot planted within 3 cm of its lowest on its own rig, about 4.6 cm on this 1.7 m body;
+      // at the touchdown the heel strikes and the ankle is lowest later, with the foot flat
+      assert.ok(samples[0] - low < Math.max(0.05, 0.2 * (high - low)), `${name}: left foot down at phase 0 (${((samples[0] - low) * 100).toFixed(1)} cm above its lowest)`);
       mixer.stopAllAction(); mixer.uncacheRoot(model);
     }
     // the stride against the game's speeds, for the record (the controller walks by default and runs on Shift)
@@ -299,7 +302,7 @@ async function liveController(rigId, bodyName) {
 const SUFFIX = { forward: '', backward: 'Back', left: 'Left', right: 'Right' };
 const FAMILIES = [
   ['empty hands in combat', { weaponType: 'unarmed', equipped: false }, 'ready'],
-  ['the sword drawn', { weaponType: 'sword', equipped: true, summon: true }, 'ready'],
+  ['the sword drawn', { weaponType: 'sword', equipped: true, summon: true }, 'dagger'], // the sword-and-shield gaits
   ['the bow equipped', { weaponType: 'bow', equipped: true, summon: true }, 'bow'],
   ['the daggers drawn', { weaponType: 'dual_blades', equipped: true, summon: true }, 'dagger'],
 ];
@@ -420,7 +423,7 @@ for (const [rigId, bodyName] of BODIES) {
     assert.equal(daggers.ctl.getGait(), 'daggerWalkBack', 'the legs keep walking backward under the cut');
   });
 
-  test(`${bodyName}: exploration with empty hands walks ahead (the world turns the body); standing with a weapon, turning steps the ready turn`, async () => {
+  test(`${bodyName}: exploration with empty hands walks ahead (the world turns the body); standing with a weapon or in combat, turning steps the legs`, async () => {
     const { ctl, step, keys, turn } = await liveController(rigId, bodyName);
     ctl.setEquipmentContext({ weaponType: 'unarmed', equipped: false });
     for (const [name, pressed] of COMBOS) {
@@ -433,13 +436,79 @@ for (const [rigId, bodyName] of BODIES) {
     turn(2); step(0.5);
     assert.equal(ctl.getTurnStep().state, null, 'exploring, the body only turns while moving: no turn step');
     turn(0); step(0.6);
+    // empty hands in combat (the body keeps its facing): the ready set's turns
+    keys([]); step(0.6);
+    turn(2); step(0.5);
+    assert.equal(ctl.getTurnStep().state, 'readyTurnLeft', 'in combat, the camera turning the body to its left: the legs step left');
+    turn(0); step(0.8);
+    assert.equal(ctl.getTurnStep().state, null, 'still again: the legs settle');
+    // the sword drawn: the sword-and-shield set's turns
     ctl.setEquipmentContext({ weaponType: 'sword', equipped: true, summon: true });
     keys([]); step(0.6);
     turn(2); step(0.5);
-    assert.equal(ctl.getTurnStep().state, 'readyTurnLeft', 'the camera turning the body to its left: the legs step left');
+    assert.equal(ctl.getTurnStep().state, 'daggerTurnLeft', 'the sword drawn, turning left: the legs step left');
     turn(-2); step(0.5);
-    assert.equal(ctl.getTurnStep().state, 'readyTurnRight');
+    assert.equal(ctl.getTurnStep().state, 'daggerTurnRight');
     turn(0); step(0.8);
     assert.equal(ctl.getTurnStep().state, null, 'still again: the legs settle');
+  });
+}
+
+// ---- the game's own swords in the hand while strafing ----
+// The weapon runtime holds the real sword models (as tests/game3d-equipable-weapons.test.mjs builds it); in the swords'
+// strafing gaits (the sword-and-shield set) every point of the blade stays outside the head, torso, thighs, shins and
+// the left arm, in the carry and the combat grip. (In the magic pack's gaits the raised casting hand put the blades 5
+// to 10 cm into the head.) The odachi, 1.45 m, is measured and reported.
+const { ConvexHull } = await import('three/examples/jsm/math/ConvexHull.js');
+const weaponRuntime = await import('../src/components/game3d/weapons/playerWeaponRuntime.js');
+const weaponManifest = JSON.parse(read('public/game3d/weapons/manifest.json'));
+const SWORD_GAITS = ['Dagger_Walk', 'Dagger_Walk_Back', 'Dagger_Walk_Left', 'Dagger_Walk_Right', 'Dagger_Run', 'Dagger_Run_Back', 'Dagger_Run_Left', 'Dagger_Run_Right'];
+const BODY_PART = { Head: 'head', Neck: 'head', Hips: 'torso', Spine: 'torso', Spine1: 'torso', Spine2: 'torso', LeftUpLeg: 'left thigh',
+  RightUpLeg: 'right thigh', LeftLeg: 'left shin', RightLeg: 'right shin', LeftForeArm: 'left forearm', LeftArm: 'left upper arm' };
+for (const [rigId, bodyName] of BODIES) {
+  test(`${bodyName}: the game's swords stay clear of the body in the swords' strafing gaits`, async () => {
+    const model = await loadBody(bodyName, rigId);
+    const scene = new THREE.Scene(); scene.add(model);
+    const runtime = weaponRuntime.createPlayerWeaponRuntime({ model, scene, manifest: weaponManifest, bodyHeight: 1.7,
+      loader: { loadAsync: (url) => parse('public' + url) }, onError: () => {} });
+    const groups = {};
+    model.traverse((mesh) => {
+      if (!mesh.isSkinnedMesh || /^hair/i.test(mesh.name)) return;
+      const { skinIndex, skinWeight, position } = mesh.geometry.attributes;
+      for (let i = 0; i < position.count; i += 2) {
+        let best = 0; for (let k = 1; k < 4; k++) if (skinWeight.getComponent(i, k) > skinWeight.getComponent(i, best)) best = k;
+        const part = BODY_PART[mesh.skeleton.bones[skinIndex.getComponent(i, best)].name.replace(/^mixamorig:?/, '')];
+        if (part) (groups[part] ||= []).push([mesh, i]);
+      }
+    });
+    const v = new THREE.Vector3();
+    const skin = ([mesh, i]) => mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).clone();
+    const depthIn = (hull, p) => -Math.max(...hull.faces.map((f) => f.distanceToPoint(p)));
+    const clips = await packClips(rigId);
+    const report = [];
+    for (const weapon of ['fantasy_sword', 'energy_sword', 'odachi']) {
+      assert.equal(await runtime.equip(weapon), true, `${weapon} equips`);
+      const { base, tip } = runtime.getBladeAnchors();
+      const worst = {};
+      for (const name of SWORD_GAITS) {
+        const mixer = new THREE.AnimationMixer(model);
+        const action = mixer.clipAction(clips[name].clip); action.play();
+        for (let t = 0; t <= action.getClip().duration + 1e-9; t += 1 / 15) for (const grip of [0, 1]) {
+          action.time = Math.min(t, action.getClip().duration - 1e-4); mixer.update(0);
+          runtime.update(0, { state: 'daggerWalk' }); runtime.setStanceWeight(grip); model.updateMatrixWorld(true);
+          const a = base.getWorldPosition(new THREE.Vector3()), b = tip.getWorldPosition(new THREE.Vector3());
+          const hulls = Object.entries(groups).map(([part, g]) => [part, new ConvexHull().setFromPoints(g.map(skin))]);
+          for (let i = 0; i <= 11; i++) for (const [part, hull] of hulls) {
+            const d = depthIn(hull, a.clone().lerp(b, i / 11));
+            if (!worst[part] || d > worst[part].depth) worst[part] = { depth: d, at: `${name} ${t.toFixed(2)} s ${grip ? 'combat' : 'carry'}` };
+          }
+        }
+        action.stop(); mixer.uncacheRoot(model);
+      }
+      const [part, x] = Object.entries(worst).sort((p, q) => q[1].depth - p[1].depth)[0];
+      report.push(`${weapon}: closest the ${part} ${(x.depth * 100).toFixed(1)} cm (${x.at})`);
+      if (weapon !== 'odachi') for (const [k, y] of Object.entries(worst)) assert.ok(y.depth <= 0, `${bodyName}, ${weapon}: ${(y.depth * 100).toFixed(1)} cm into the ${k} at ${y.at}`);
+    }
+    console.log(`${bodyName}, the blades in the swords' strafing gaits (negative = clear): ${report.join('; ')}`);
   });
 }
