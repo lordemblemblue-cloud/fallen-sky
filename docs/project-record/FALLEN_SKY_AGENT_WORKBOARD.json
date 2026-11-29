@@ -3032,6 +3032,42 @@
         "384 hypothetical Boolean states checked; no modeled false completion from inscription alone, missing exit/scout or epilogue; runtime NOT RUN"
       ],
       "note": "History only, CAN15 dependency draft not a claim or reservation; formal next CAN13, subsequent read-only review CAN16. No source, manuscript, runtime, terrain, asset changes, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-art-asset-intake-20261129-pass4",
+      "agentLabel": "ChatGPT",
+      "promptId": "visual-assets-ART01-ART12",
+      "taskId": "ART01",
+      "state": "BLOCKED",
+      "stage": "Pass 4 read-only offline animation sampling and CPU isolation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/515#issuecomment-7249788272",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:01:21.686Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "ART02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board unreconciled; P01 and ART13 existing scope unverified",
+        "No owner-approved P15/P18 source mapping or rights; actual loader, skin, grip, dual-actor, device and acceptance gates unresolved"
+      ],
+      "evidence": [
+        "Issue #515 comment 7249788272: actual sampled TRS transforms on four unchanged GLBs",
+        "57/57 finite and nonsingular clips at each of 30 and 60 Hz; 8315 and 16550 frames; 604029 and 1202362 joint transforms; 6/6 CPU pose-array isolation checks per rate",
+        "Initial diagnostic broadcast error corrected; both reruns exit 0. No actual engine or visual tests, no assets changed"
+      ],
+      "note": "History only, no exclusive claim or next reservation; no production changes, generation credits, merge or deployment."
     }
   ],
   "requiredChecks": [
