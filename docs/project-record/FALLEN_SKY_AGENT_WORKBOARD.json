@@ -826,6 +826,49 @@
         "Scope separation notice #513 comment 7249854384; 60 prior custom binary checks and 20 archer joins, no live runs"
       ],
       "note": "Exact new documentation paths only; no transfer of assets, controller, tests, terrain, shared index, audio or canon. Global board remains unreconciled; do not assert production clearance. Stop on conflict."
+    },
+    {
+      "agentSessionId": "chatgpt-ending-traversal-systems-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-traversal-encounter-SYS13-SYS20",
+      "taskId": "SYS13",
+      "stage": "isolated documentation-only transaction review; live implementation remains blocked",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/sys13-ending-transaction-review-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/516",
+      "exclusivePaths": [
+        "docs/project-record/systems-reviews/SYS13_ENDING_TRANSACTION_REVIEW.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R65/R121/R139/R84 source review; no runtime authority or schema edits"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:08:07.403Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS14",
+      "nextTaskPaths": [
+        "docs/project-record/systems-reviews/SYS14_NEW_GAME_PLUS_REVIEW.md"
+      ],
+      "nextDependencies": [
+        "Review-only NG+ contract; no save, reward, tuning or runtime changes"
+      ],
+      "blockers": [
+        "Production implementation remains blocked: R111/MI-FS-S2/R139 and shared save/terrain/WebGPU authority; board globally unreconciled"
+      ],
+      "evidence": [
+        "Exact new docs paths absent on main; SYS13/SYS14 branch searches empty; inspected listed open PR paths, active/reserved claims, finale/MAP18 and SYS01 handoffs; automation scopes do not own these new isolated review paths",
+        "Re-executed 26/26 local reference tests; no production storage evidence"
+      ],
+      "note": "Owner-assigned SYS13–20 queue; narrow documentation/decision task under parallel rule 5 only. No runtime ownership claim, no approval of unresolved contracts, no index edits. SYS14 next reservation equally restricted."
     }
   ],
   "history": [
