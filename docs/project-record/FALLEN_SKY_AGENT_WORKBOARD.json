@@ -935,11 +935,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "side-adventures-S16-S25",
       "taskId": "S17",
-      "stage": "isolated review-only production-script candidate",
-      "state": "CLAIMED",
+      "stage": "isolated production-script draft PR opened; owner acceptance pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-optional-s17-production",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/502",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/557",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/OPTIONAL_S17_PRODUCTION_SCRIPT.md"
       ],
@@ -947,14 +947,14 @@
       "dependencies": [
         "D14/S17, R78/R100/R124, Phase 59 M12 read-only; exact child identity and O18 phase unresolved, draft only"
       ],
-      "lastCheckedUtc": "2026-11-29T03:13:55.992Z",
+      "lastCheckedUtc": "2026-11-29T03:15:59.308Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "S18",
@@ -971,7 +971,8 @@
         "S16 handback #540 comment 7249916646, workflow success, no submitted approval; owner requested next step",
         "49 open PR file lists checked including new PRs; S17/S18 branch queries empty and main paths 404; no current/reserved overlap",
         "Hourly story automation S16–S25 isolated packet exclusion confirmed, last run completed",
-        "Primary D14/S17 and Phase 59 reread; prior source review in #502"
+        "Primary D14/S17 and Phase 59 reread; prior source review in #502",
+        "S17 promotion CAS c7f4829fef4e7c097ec9088810cfdaa089fc1a97; persisted claim/reservation re-fetched, no conflict; commit 9b969ded10724650cb02ac4189479f6b56c72981, exact content readback 10/10 document checks, draft PR #557 sole changed path verified. Mergeability initially false/not verified; no runtime tests."
       ],
       "note": "Exclusive review-only new document; no shared index, primary source, discovery, NPC, terrain, runtime, reward or canon authority. S18 reserved only."
     },
