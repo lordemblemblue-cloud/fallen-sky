@@ -2267,6 +2267,47 @@
         "14 open PR titles checked; visual/live/full repository tests not run"
       ],
       "note": "History only; no claim, no source edits, no task promotion. Diagnostic harness local only."
+    },
+    {
+      "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-late-environments-MAP06-MAP17",
+      "taskId": "MAP06",
+      "state": "BLOCKED",
+      "stage": "pass 3 source-level survey and analytical probes",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/506#issuecomment-7249620248",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Claude terrain ownership and explicit regional handoff",
+        "R111, MI-FS-S1/S6/W1; surveyed region and preview authority"
+      ],
+      "lastCheckedUtc": "2026-11-29T02:44:49Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP07",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board not reconciled; Claude terrain scope and legacy automation current/reserved scope unverified (404)",
+        "R111 chronology, region layout and preview authority unresolved"
+      ],
+      "evidence": [
+        "14/14 graph rerun and 13/13 offline analytical probes PASS; no game imports or physical tests",
+        "Six pinned technical sources: overhead floor fallback, limited checkpoint allowlist, straight-line click steering, platform enabled",
+        "13 source-alias survey groups; actual transforms and navmesh unknown",
+        "14 open PRs rechecked; no handoff reply"
+      ],
+      "note": "History only; no claim, reservation, game changes, merge or deployment. Proposed 3 m retreat or separate NPC holds, candidate safe floor policy and independent local preview checkpoints require actual survey and approval. MAP07 intended only."
     }
   ],
   "requiredChecks": [
