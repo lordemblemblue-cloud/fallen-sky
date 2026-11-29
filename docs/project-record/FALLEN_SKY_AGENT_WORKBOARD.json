@@ -732,11 +732,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "ART13-ART21-animation-presentation",
       "taskId": "ART14",
-      "stage": "isolated archer acceptance and repair documentation only",
-      "state": "CLAIMED",
+      "stage": "ART14 standalone archer acceptance and repair draft delivered; owner review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-art14-archer-acceptance",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/513",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/580",
       "exclusivePaths": [
         "docs/game3d/ART14_ARCHER_ACCEPTANCE.md"
       ],
@@ -744,14 +744,14 @@
       "dependencies": [
         "AN-01 retains all physical archer assets; production timing and integration under SYS22/23 and studio; no source writes"
       ],
-      "lastCheckedUtc": "2026-11-29T03:23:08.212Z",
+      "lastCheckedUtc": "2026-11-29T03:25:14.858Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "ART15",
@@ -762,14 +762,16 @@
         "ART14 documentation handoff; combat/reaction specification only; SYS and studio ownership retained"
       ],
       "blockers": [
-        "Physical Eve nock/lower correction, rig/equipment tests, timing integration, studio release remain pending"
+        "Owner review, studio ownership, two Eve visual corrections, rig and gear tests, timing integration remain blocked for production",
+        "PR initial mergeable=false; awaiting fresh verification, no merge authorized"
       ],
       "evidence": [
         "69 open PR file lists checked, no overlaps; both exact paths absent on pinned main; ART14/15 branch searches empty",
         "SYS22/23 exact scope acknowledgement #513 comment 7249974718; new scope notice 7250011590; previously checked automation scopes unchanged as far as known",
-        "ART13 handoff #536 comment 7250011361; 20/20 archer binary and 20/20 sequence joins previously verified"
+        "ART13 handoff #536 comment 7250011361; 20/20 archer binary and 20/20 sequence joins previously verified",
+        "Draft PR #580 head b76531e8b99291c27e8dcc369750e6bf2428a495; exact 15052-character readback, blob ce110dc46ec3b79589edf9cbda63df063619a335; 20 proposed acceptance scenarios, one changed file; no new runtime tests."
       ],
-      "note": "Only new review documentation paths; global board unreconciled, no production release or owner acceptance. No shared files, clip exports, credits, merges or deploy."
+      "note": "Documentation-only review scope. ART15 reserved not promoted; ART13 handed to owner review via #536, no production acceptance. Global board status unchanged."
     },
     {
       "agentSessionId": "chatgpt-ending-traversal-systems-20261129-0235Z",
@@ -10477,6 +10479,52 @@
         "Issue #511 comment 7250031381 and #493 coordination comment 7250032848; M02/M03 and other agent ownership preserved; no new tests run"
       ],
       "note": "History only; CAN21 read-only packet not claim/reservation; formal next CAN13; subsequent read-only CAN22. No source, manuscript, assets, runtime, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-fs-animation-presentation-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ART13-ART21-animation-presentation",
+      "taskId": "ART14",
+      "stage": "ART14 standalone archer acceptance and repair draft delivered; owner review pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-art14-archer-acceptance",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/580",
+      "exclusivePaths": [
+        "docs/game3d/ART14_ARCHER_ACCEPTANCE.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "AN-01 retains all physical archer assets; production timing and integration under SYS22/23 and studio; no source writes"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:25:14.858Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "ART15",
+      "nextTaskPaths": [
+        "docs/game3d/ART15_COMBAT_REACTION_ACCEPTANCE.md"
+      ],
+      "nextDependencies": [
+        "ART14 documentation handoff; combat/reaction specification only; SYS and studio ownership retained"
+      ],
+      "blockers": [
+        "Owner review, studio ownership, two Eve visual corrections, rig and gear tests, timing integration remain blocked for production",
+        "PR initial mergeable=false; awaiting fresh verification, no merge authorized"
+      ],
+      "evidence": [
+        "69 open PR file lists checked, no overlaps; both exact paths absent on pinned main; ART14/15 branch searches empty",
+        "SYS22/23 exact scope acknowledgement #513 comment 7249974718; new scope notice 7250011590; previously checked automation scopes unchanged as far as known",
+        "ART13 handoff #536 comment 7250011361; 20/20 archer binary and 20/20 sequence joins previously verified",
+        "Draft PR #580 head b76531e8b99291c27e8dcc369750e6bf2428a495; exact 15052-character readback, blob ce110dc46ec3b79589edf9cbda63df063619a335; 20 proposed acceptance scenarios, one changed file; no new runtime tests."
+      ],
+      "note": "Documentation-only review scope. ART15 reserved not promoted; ART13 handed to owner review via #536, no production acceptance. Global board status unchanged."
     }
   ],
   "requiredChecks": [
