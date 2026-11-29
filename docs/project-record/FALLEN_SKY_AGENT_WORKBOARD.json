@@ -1691,6 +1691,48 @@
         "Proposed D41 equipment/optional assistance and D42 unchanged baseline acceptance cases; no tests executed this session"
       ],
       "note": "History only; no claim, reservation, code or source narrative changes. D42 reviewed only as dependency intake; do not advance before D41 clearance/completion."
+    },
+    {
+      "agentSessionId": "chatgpt-civic-npc-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "civic-wilderness-refuge-NPC011-020",
+      "taskId": "FS_NPC_011",
+      "state": "BLOCKED",
+      "stage": "Pass 3: read-only Sable contract QA and Elias candidate review outline",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/503#issuecomment-7249596985",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "MI-FS-S5 actor/model mapping",
+        "R83 actor lifetime and ending gates",
+        "S06/S29/S37 and M14–M16 narrative handoff"
+      ],
+      "lastCheckedUtc": "2026-11-29T02:42:46.013Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "FS_NPC_012",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy automation peek retrieved broad active instructions and last completed run; explicit disjoint transfer still absent; board unreconciled",
+        "Actor mapping, lifetime, asset/voice/map/quest approval and handoffs pending"
+      ],
+      "evidence": [
+        "Issue #503 comment 7249596985 verified exact body by readback",
+        "Pinned S38/M14/R66/R83/S08/S35/R77/R80 sources; Sable S38 direct appearance; no S35/S38 S29 source credit",
+        "22/22 local self-authored abstract assertions passed, zero repository or runtime tests",
+        "1 Sable review packet + 1 Elias candidate outline, 0/10 accepted"
+      ],
+      "note": "Append-only blocked history; no exclusive claim, reservation, branch, source changes or activation. Elias candidate review is not task promotion. No automation changes."
     }
   ],
   "requiredChecks": [
