@@ -550,7 +550,7 @@
       "promptId": "imperial-ancient-spiritual-D21-D40",
       "taskId": "D21",
       "stage": "isolated documentation-only production script",
-      "state": "CLAIMED",
+      "state": "IN_PROGRESS",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-d21-production-script",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/500",
@@ -561,14 +561,14 @@
       "dependencies": [
         "Primary D21_S27, R61/R66/R79/R125/FOCUS4 read-only; terrain survey, phase/actor gates and reward authority pending for implementation"
       ],
-      "lastCheckedUtc": "2026-11-29T03:06:05.425Z",
+      "lastCheckedUtc": "2026-11-29T03:06:15.639Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "D22",
