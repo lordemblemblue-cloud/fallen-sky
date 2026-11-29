@@ -1,7 +1,7 @@
 // Local practice only. No persisted stats, rewards or server combat authority.
-export const BOW_PRACTICE_DEFAULTS = Object.freeze({ fastAnimation: false, fastAttack: false, stationary: false });
+export const BOW_PRACTICE_DEFAULTS = Object.freeze({ fastAnimation: false, fastAttack: false, stationary: false, spiritAvatar: false });
 export function bowPracticeSettings(value = {}) {
-  return { fastAnimation: value.fastAnimation === true, fastAttack: value.fastAttack === true, stationary: value.stationary === true };
+  return { fastAnimation: value.fastAnimation === true, fastAttack: value.fastAttack === true, stationary: value.stationary === true, spiritAvatar: value.spiritAvatar === true };
 }
 export function bowPracticeTuning(base, settings) {
   const s = bowPracticeSettings(settings);
@@ -16,7 +16,7 @@ export function bowPracticeTuning(base, settings) {
     },
     hop: { enabled: true, riseMeters: 0, distanceMeters: s.stationary ? 0 : base.hop.distanceMeters,
       spinDeg: base.hop.spinDeg, spinMs: base.hop.spinMs / animation,
-      clips: base.hop.clips, visualHop: true },
+      clips: base.hop.clips, visualHop: true, spiritAvatar: s.spiritAvatar },
   }};
 }
 // The dummy is separate from ordinary enemies, NPCs, quests and multiplayer.

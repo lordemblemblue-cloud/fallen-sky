@@ -120,17 +120,17 @@ export function createBowSpiritVfx({ scene, slots = BOW_SPIRIT_VFX.slots, loadAs
     walk(source);
     for (const src of [...spirit.ghosts.keys()]) if (!isUnder(src, source)) removeGhost(spirit, src);
   };
-  const makeSpirits = () => {
-    if (!assets || !source || disposed) return;
-    for (let i = 0; i < slots; i++) {
+  const makeSlot = () => {
+    if (!assets || !source || disposed) return null;
       const material = createBlinkAfterimageMaterial(assets.inkTexture, palette);
       material.uniforms.uStrength.value = BOW_SPIRIT_VFX.strength;
       const spirit = { material, ghosts: new Map(), skeletons: new Map(),
         state: { shown: false, live: true, at: new THREE.Vector3(), yaw: 0, fade: 1, from: 1, to: 1, seconds: 0, age: 0 } };
       spirits.push(spirit);
       sync(spirit);
-    }
+      return spirit;
   };
+  const makeSpirits = () => { for (let i = 0; i < slots; i++) makeSlot(); };
   const dropSpirits = () => {
     for (const spirit of spirits) {
       for (const src of [...spirit.ghosts.keys()]) removeGhost(spirit, src);
@@ -208,6 +208,7 @@ export function createBowSpiritVfx({ scene, slots = BOW_SPIRIT_VFX.slots, loadAs
     state.at.set(Number(at.x) || 0, Number(at.y) || 0, Number(at.z) || 0);
     state.yaw = face ? Math.atan2((face.x ?? 0) - state.at.x, (face.z ?? 0) - state.at.z) : sourceYaw();
     state.live = pose !== 'captured';
+    state.avatar = false;
     state.shown = true;
     state.from = state.fade;
     state.to = 0;
@@ -267,6 +268,8 @@ export function createBowSpiritVfx({ scene, slots = BOW_SPIRIT_VFX.slots, loadAs
       const t = state.seconds > 0 ? Math.min(1, state.age / state.seconds) : 1;
       state.fade = state.from + (state.to - state.from) * t;
       spirit.material.uniforms.uFade.value = state.fade;
+      // Subtle deterministic pulse; never flash the entire screen or fully lose the silhouette.
+      spirit.material.uniforms.uStrength.value = state.avatar ? BOW_SPIRIT_VFX.strength * (0.84 + 0.16 * Math.sin(state.age * 16) ** 2) : BOW_SPIRIT_VFX.strength;
       spirit.material.uniformsNeedUpdate = true;
       if (state.to === 1 && t >= 1) { hide(spirit); continue; }
       poseSpirit(spirit);
@@ -289,6 +292,32 @@ export function createBowSpiritVfx({ scene, slots = BOW_SPIRIT_VFX.slots, loadAs
     },
     release(old) { if (old && old === source) { dropSpirits(); source = null; captured = null; } },
     show,
+    // A reserved extra slot is allocated only when requested, never replaces the three volley spirits.
+    showAvatar({ at, seconds = 0.08 } = {}) {
+      const spirit = spirits[slots] || (spirits.length === slots ? makeSlot() : null);
+      if (!spirit) return false;
+      sync(spirit);
+      if (!spirit.ghosts.size) return false;
+      if (!spirit.state.shown || spirit.state.to === 1) {
+        if (!show(slots, { at, seconds, pose: 'live' })) return false;
+        spirit.state.avatar = true;
+      }
+      return true;
+    },
+    moveAvatar(at, face = null) {
+      const spirit = spirits[slots];
+      if (!spirit?.state.shown || !source || !at) return false;
+      spirit.state.at.set(at.x, at.y, at.z);
+      // Match the live root yaw to preserve the spin; stationary avatar can face its own target.
+      spirit.state.yaw = face ? Math.atan2(face.x-at.x, face.z-at.z) : sourceYaw();
+      spirit.material.uniforms.uOrigin.value.copy(spirit.state.at);
+      return true;
+    },
+    endAvatar(seconds = 0) {
+      const spirit = spirits[slots];
+      if (!spirit) return;
+      if (seconds > 0) dissolve(slots, seconds); else hide(spirit);
+    },
     dissolve,
     dissolveAll(seconds = 0.08) { spirits.forEach((_, i) => dissolve(i, seconds)); },
     capturePose,

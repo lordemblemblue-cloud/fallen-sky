@@ -54,6 +54,7 @@ export function createBowManifestationRuntime({
   stepTo = null, // the hero's own collision probe (GameWorld3D blinkStepTo)
   getEnemies = () => [],
   getController = () => null,
+  isSpiritAvatarEnabled = () => true,
   isEnabled = () => true, // false in a duel, riding, swimming, gliding, without a bow
   // (state) -> true when the hero's body has that combo clip (the studio's hop clips, combat/bowHopCombo.mjs bowHopClip);
   // without it the hops play the plain shot and the turn is the code's own
@@ -76,6 +77,7 @@ export function createBowManifestationRuntime({
   // step turns the body toward the aim every frame (a slerp), so the spin is laid on after it (update) and taken off
   // before the next one (stepHop): the facing never sees it, and a whole turn ends where it began.
   let spin = null;
+  let avatar = null; // local visual proxy, never a physics actor
   let lastClip = null; // the studio's clip the latest hop played (null: the plain shot)
   const unspin = () => {
     if (!spin?.applied) return;
@@ -118,7 +120,14 @@ export function createBowManifestationRuntime({
     const model = getModel?.();
     if (model && (hidden || wasHidden)) model.visible = !hidden;
   };
+  const endAvatar = (seconds = 0) => {
+    if (!avatar) return;
+    avatar = null;
+    spirits?.endAvatar?.(seconds);
+    setHidden(false);
+  };
   const finishAll = () => {
+    endAvatar();
     spirits?.hideAll?.();
     current = null;
     finisher = null;
@@ -141,6 +150,8 @@ export function createBowManifestationRuntime({
       current = null;
     } else if (event.type === 'finisher') {
       startFinisher(nowMs);
+    } else if (event.type === 'end' && event.reason === 'stopped') {
+      endAvatar(ms('spiritualDisappearanceMs') / 1000);
     } else if (event.type === 'end' && (event.reason === 'interrupted' || event.reason === 'dodge')) {
       finishAll();
     }
@@ -161,6 +172,7 @@ export function createBowManifestationRuntime({
       const spot = validated(from, plan.desired);
       return { ...spot, y: aloft ? from.y : spot.y, face: plan.face };
     });
+    endAvatar(ms('spiritualDisappearanceMs') / 1000);
     setHidden(false); // the 2026-11-28 mode: back at the origin, the hero commands the volley
     showAt = null;
     spots.forEach((s, i) => spirits?.show?.(i, { at: s, face: s.face, travel: groundDirection(from, s),
@@ -191,6 +203,33 @@ export function createBowManifestationRuntime({
     if (stationary) hop.cancel();
     else hop.start({ from, to, path: path.points, seconds, lifted: airborne });
     const trailEnd = { x: to.x, y: airborne ? from.y : to.y, z: to.z };
+    // Spirit-only presentation: when stationary, walk a separate collision-checked visual path.
+    // Dance mode follows the existing physical path. Neither mode creates an actor or a new hit.
+    let visual = null;
+    if (cfg.hop.spiritAvatar === true && isSpiritAvatarEnabled() && (avatar || model.visible !== false)) {
+      const visualFrom = stationary && avatar ? point(avatar.at) : from;
+      if (spirits?.showAvatar?.({ at: visualFrom, seconds: ms('spiritualDisappearanceMs') / 1000 })) {
+        const entering = !avatar;
+        if (entering) blinkVfx?.afterimage?.({ source: model, at: from, toward: visualFrom });
+        const flight = createBowHopFlight();
+        let visualTo = trailEnd;
+        if (stationary) {
+          const visualCfg = { ...cfg, hop: { ...cfg.hop, distanceMeters: BOW_CINEMATIC.hop.distanceMeters } };
+          const visualPlan = planBowDance({ origin: visualFrom, target, aimPoint, aimDirection, steer, index, config: visualCfg });
+          const floor = groundUnder(visualFrom);
+          const visualBase = floor === null ? visualFrom : { ...visualFrom, y: floor };
+          const visualPath = validateBowDancePath({ from: visualBase, plan: visualPlan, sweep, clear: p => clearOfBodies(p, occupied) });
+          visualTo = { ...visualPath.end };
+          if (airborne) visualTo.y = from.y;
+          const visualPoints = airborne ? visualPath.points.map(p => ({ ...p, y: from.y })) : visualPath.points;
+          flight.start({ from: visualFrom, to: visualTo, path: visualPoints, seconds });
+          if (visualPath.travelled > 1e-6) blinkVfx?.trail?.({ from: visualFrom, to: visualTo, seconds });
+        }
+        visual = { at: point(visualFrom), flight, stationary, face: plan.face };
+        avatar = visual;
+        setHidden(true);
+      } else endAvatar(); // never hide the real model if the replacement is unavailable
+    } else endAvatar();
     if (path.travelled > 1e-6) {
       blinkVfx?.afterimage?.({ source: model, at: from, toward: trailEnd });
       blinkVfx?.trail?.({ from, to: trailEnd, seconds });
@@ -200,8 +239,9 @@ export function createBowManifestationRuntime({
       if (current) spirits?.dissolve?.(current.slot, ms('spiritualDisappearanceMs') / 1000);
       const slot = index % Math.max(1, cfg.sequence.standardLength || 1);
       // the spirit that stays where this hop started, in the hero's live pose: it draws and looses with them
-      spirits?.show?.(slot, { at: from, face: plan.face, travel: groundDirection(from, to), seconds, pose: 'live' });
-      spirit = { slot, spot: { ...from }, face: plan.face };
+      const departure = visual ? visual.at : from;
+      spirits?.show?.(slot, { at: departure, face: plan.face, travel: groundDirection(departure, to), seconds, pose: 'live' });
+      spirit = { slot, spot: { ...departure }, face: plan.face };
     }
     current = spirit;
     lastFace = plan.face;
@@ -219,6 +259,7 @@ export function createBowManifestationRuntime({
     lastClip = clip;
     return { index, hop: true, spot: spirit ? { ...spirit.spot } : null, to, face: plan.face, origin: from,
       blocked: path.blocked ?? null, curved: plan.curved, controlled: plan.controlled, spins: last && spinDeg !== 0, clip,
+      avatarOrigin: visual ? () => avatar ? point(visual.stationary ? visual.at : getModel?.()?.position) : null : null,
       // when the hop's shot in the air begins (clip seconds at normal speed); the spin shot looses at its own frame
       releaseAt: clip && !spinShot ? Math.max(0, Number(cfg.hop.releaseAfterMs) || 0) / 1000 : null };
   };
@@ -261,20 +302,21 @@ export function createBowManifestationRuntime({
     return hopMode ? planHop(args) : planSpirit(args);
   };
 
-  const arrowLoosed = ({ from, toward, spirit = true } = {}) => {
+  const arrowLoosed = ({ from, toward, spirit = true, avatarShot = false } = {}) => {
     spirits?.capturePose?.(); // the finisher's spirits take this release pose
-    if (!spirit) return; // the hero's own arrow: their bow's flick is the ink's usual one
+    if (!spirit && !avatarShot) return; // the hero's ordinary arrow uses its usual ink
     const dir = from && toward ? { x: toward.x - from.x, y: (toward.y ?? from.y) - from.y, z: toward.z - from.z } : null;
     if (from && dir && Math.hypot(dir.x, dir.y, dir.z) > 1e-6)
       ink?.flickAt?.({ weapon: 'bow', origin: { x: from.x, y: from.y + 1.45, z: from.z }, direction: dir });
     // a spirit along the way has shot: it lets go (the finisher's spirits go together, after their volley)
-    if (hopMode && current && from && Math.hypot(from.x - current.spot.x, from.z - current.spot.z) < 1e-3) {
+    if (spirit && hopMode && current && from && Math.hypot(from.x - current.spot.x, from.z - current.spot.z) < 1e-3) {
       spirits?.dissolve?.(current.slot, ms('spiritualDisappearanceMs') / 1000);
       current = null;
     }
   };
 
   const update = (nowMs, dt = 0) => {
+    if (avatar && (!isSpiritAvatarEnabled() || !isEnabled())) endAvatar();
     if (showAt !== null && nowMs >= showAt) { showAt = null; setHidden(false); }
     if (hidden) { const model = getModel?.(); if (model) model.visible = false; }
     if (finisher && !finisher.fired && nowMs >= finisher.fireAt) {
@@ -287,6 +329,11 @@ export function createBowManifestationRuntime({
     }
     if (finisher && finisher.fired && nowMs >= finisher.endAt) finisher = null;
     applySpin(nowMs); // after the world's facing step (see spin)
+    if (avatar) {
+      const step = avatar.stationary ? avatar.flight.update(dt) : getModel?.()?.position;
+      if (step) avatar.at = point(step);
+      if (!spirits?.moveAvatar?.(avatar.at, avatar.stationary ? avatar.face : null)) endAvatar();
+    }
     spirits?.update?.(dt);
   };
 
@@ -306,7 +353,7 @@ export function createBowManifestationRuntime({
       const model = getModel?.();
       if (!model) return false;
       if (hopMode) {
-        if (!hop.isActive() && !current && !finisher) return false;
+        if (!hop.isActive() && !current && !finisher && !avatar) return false;
         getController?.()?.interruptWeaponCombo?.();
         finishAll();
         return true;
@@ -321,7 +368,7 @@ export function createBowManifestationRuntime({
     // the owner's rapid-fire interval: the shortest time from one combo shot to the next (0: not applied)
     rapidFireCooldownSeconds: () => (config().manifestation.applyRapidFire ? ms('rapidFireIntervalMs') / 1000 : 0),
     cancel() { finishAll(); },
-    describe: () => ({ mode: hopMode ? 'hop' : 'spirit', hidden, hopping: hop.isActive(), spinning: !!spin, lastClip, origin, current,
+    describe: () => ({ mode: hopMode ? 'hop' : 'spirit', hidden, hopping: hop.isActive(), spinning: !!spin, lastClip, origin, current, avatar: avatar ? { at: point(avatar.at), stationary: avatar.stationary } : null,
       finisher: finisher ? { fired: finisher.fired, spots: finisher.spots.length } : null,
       spirits: spirits?.describe?.() || null }),
     dispose() { unsubscribe(); finishAll(); volley = null; },

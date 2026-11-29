@@ -60,3 +60,53 @@ test('stationary uses the same hop and spin clips as moving practice, without ph
     runtime.dispose();
   }
 });
+
+test('spiritual avatar is independent of the speed and movement toggles',()=>{
+  for(const fastAnimation of [false,true])for(const fastAttack of [false,true])for(const stationary of [false,true])for(const spiritAvatar of [false,true]){
+    const tuning=bowPracticeTuning(BOW_CINEMATIC,{fastAnimation,fastAttack,stationary,spiritAvatar});
+    assert.equal(tuning.overrides.hop.spiritAvatar,spiritAvatar);
+    assert.equal(tuning.overrides.hop.distanceMeters,stationary?0:3.5);
+    assert.equal(tuning.animation,fastAnimation?2:1);
+    assert.equal(tuning.attack,fastAttack?2:1);
+  }
+});
+test('stationary avatar travels without moving the hidden source and restores visibility on toggle off',()=>{
+  const position={x:0,y:0,z:0};
+  const model={position,visible:true};
+  const cinematic=createBowCinematic();
+  cinematic.setTuning(bowPracticeTuning(BOW_CINEMATIC,{stationary:true,spiritAvatar:true}).overrides);
+  let enabled=true,ended=0,visual=null;
+  const runtime=createBowManifestationRuntime({getModel:()=>model,cinematic,
+    isSpiritAvatarEnabled:()=>enabled,stepTo:(from,to)=>({x:to.x,y:0,z:to.z}),
+    spirits:{showAvatar:()=>true,moveAvatar:at=>{visual={...at};return true},endAvatar:()=>ended++}
+  });
+  const shot=runtime.planShot({nowMs:0,target:{x:0,y:0,z:10}});
+  assert.equal(model.visible,false);
+  assert.equal(runtime.stepHop(.15),null);
+  runtime.update(150,.15);
+  assert.ok(Math.hypot(visual.x,visual.z)>0);
+  assert.deepEqual(shot.avatarOrigin(),visual);
+  assert.deepEqual(position,{x:0,y:0,z:0});
+  enabled=false;
+  runtime.update(160,.01);
+  assert.equal(model.visible,true);
+  assert.equal(ended,1);
+  assert.equal(shot.avatarOrigin(),null);
+  runtime.dispose();
+});
+test('missing ghost leaves original model visible and cancellation restores a replaced model',()=>{
+  for(const available of [false,true]){
+    const model={position:{x:0,y:0,z:0},visible:true};
+    const cinematic=createBowCinematic();
+    cinematic.setTuning(bowPracticeTuning(BOW_CINEMATIC,{stationary:true,spiritAvatar:true}).overrides);
+    const runtime=createBowManifestationRuntime({getModel:()=>model,cinematic,
+      stepTo:(from,to)=>({x:to.x,y:0,z:to.z}),
+      spirits:{showAvatar:()=>available,moveAvatar:()=>available}
+    });
+    runtime.planShot({nowMs:0,target:{x:0,y:0,z:10}});
+    assert.equal(model.visible,!available);
+    runtime.cancel();
+    assert.equal(model.visible,true);
+    runtime.dispose();
+  }
+});
