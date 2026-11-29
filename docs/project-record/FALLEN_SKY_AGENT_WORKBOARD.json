@@ -319,6 +319,51 @@
         "43/43 graph and 44/44 source projection diagnostics prior passes"
       ],
       "note": "Exact path-only scope, no shared files or implementation. Prerequisites verified for draft only, not production; no global reconciliation claim. Stop on conflict."
+    },
+    {
+      "agentSessionId": "chatgpt-opening-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "opening-main-campaign-M01-M06",
+      "taskId": "M01",
+      "stage": "isolated narrative-only production draft",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m01-narrative-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/493",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/M01_NARRATIVE_PRODUCTION_PASS.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R136 approval, terrain/actor/animation and trusted quest/reward/save integration pending; documentation-only proposal does not require production authorization"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:04:50.976Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "M02",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/M02_NARRATIVE_PRODUCTION_PASS.md"
+      ],
+      "nextDependencies": [
+        "M01 chapter acceptance or explicit handoff; reservation is not permission to start M02"
+      ],
+      "blockers": [
+        "Production integration and acceptance remain blocked; shared index update deferred to its owner"
+      ],
+      "evidence": [
+        "Owner assigned M01–M06 and directed continuation; saved and verified exact production-pass exclusion in legacy story automation without schedule change; last run completed",
+        "All returned open PR file lists checked; no path overlap; both candidate paths absent on main; M01 branch search empty; Claude P01 branch T00 return only",
+        "NPC #505 and backend #512 scope separation; #493 comment 7249817740; board claims checked exact task/path/branch including next reservations",
+        "Previous 241/241 isolated diagnostics; no production gates accepted"
+      ],
+      "note": "Only new isolated documentation path claimed. No authority over primary scripts, shared index, terrain, actor/animation, runtime, reward or save. Global board remains unreconciled. No M02 work until M01 accepted or explicitly handed off."
     }
   ],
   "history": [
