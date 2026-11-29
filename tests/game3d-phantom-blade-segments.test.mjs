@@ -28,7 +28,8 @@ test('§3 §9 the eight pb* states are combo states the controller binds and the
   assert.equal(SEGMENTS.length, PHANTOM_FRONTAL_MOVES.length);
   assert.deepEqual([...WEAPON_COMBO_STATES.daggerPhantomAerial], ['pbAerialSlash']);
   assert.deepEqual([...WEAPON_COMBO_STATES.daggerPhantomSpin], ['pbSpin']);
-  assert.deepEqual([...PACK_ONLY_COMBO_STATES], [...SEGMENTS, 'pbAerialSlash', 'pbSpin']);
+  // (the bow hop combo's clips are pack-only states too, after these: tests/game3d-bow-hop-clips)
+  assert.deepEqual(PACK_ONLY_COMBO_STATES.filter((state) => state.startsWith('pb')), [...SEGMENTS, 'pbAerialSlash', 'pbSpin']);
   for (const state of PACK_ONLY_COMBO_STATES) {
     assert.ok(WEAPON_COMBO_STATE_NAMES.includes(state), `${state}: a combo state`);
     assert.ok(AUTHORABLE_WEAPON_STATES.includes(state), `${state}: loaded from the pack`);

@@ -55,17 +55,36 @@ export const WEAPON_COMBO_STATES = Object.freeze({
     'pbThrustsAlternating']),
   daggerPhantomAerial: Object.freeze(['pbAerialSlash']),
   daggerPhantomSpin: Object.freeze(['pbSpin']),
+  // The bow's hop combo (owner 2026-11-29, combat/bowHopCombo.mjs): the animation studio's clips, made only in the weapon
+  // clip pack (claude/high-jump-hover-20261129). A hop by its side (back, up-right, up-left: the bow ready, the body
+  // rising), the shot in the air that follows a hop (the loose from full draw), and the last hop's spin shot (one turn
+  // while drawing, the loose at the end of the turn).
+  bowHopBack: Object.freeze(['bowHopBack']),
+  bowHopUpRight: Object.freeze(['bowHopUpRight']),
+  bowHopUpLeft: Object.freeze(['bowHopUpLeft']),
+  bowAirRelease: Object.freeze(['bowAirRelease']),
+  bowSpinShot: Object.freeze(['bowSpinShot']),
 });
+// The bow hop combo's hops: nothing is loosed in a hop (its clip has no contact frame and sends no 'hit' cue); the
+// player controller carries each one on into its shot in the air (bowAirRelease), as the same swing.
+export const BOW_HOP_STATES = Object.freeze([...WEAPON_COMBO_STATES.bowHopBack, ...WEAPON_COMBO_STATES.bowHopUpRight,
+  ...WEAPON_COMBO_STATES.bowHopUpLeft]);
 // The states only the weapon clip pack makes: the binder hands their pack clips to the controller as they are
 // (weaponComboBinder.js), there being no baked clip for them to replace.
 export const PACK_ONLY_COMBO_STATES = Object.freeze([
   ...WEAPON_COMBO_STATES.daggerPhantom, ...WEAPON_COMBO_STATES.daggerPhantomAerial, ...WEAPON_COMBO_STATES.daggerPhantomSpin,
+  ...BOW_HOP_STATES, ...WEAPON_COMBO_STATES.bowAirRelease, ...WEAPON_COMBO_STATES.bowSpinShot,
 ]);
-// Other players' avatars bake the code-made clips only (weapons/remoteWeaponCombos.js), not the pack: a frontal cut
-// they are sent plays the dagger hook that cut played before the studio's segments (combat/phantomBlade
-// phantomCutClip: left to right on the left hook, right to left on the right hook, alternating).
-export const PACK_ONLY_REMOTE_STAND_INS = Object.freeze(Object.fromEntries(WEAPON_COMBO_STATES.daggerPhantom
-  .map((state, i) => [state, WEAPON_COMBO_STATES.daggerLight[(i + 1) % 2]])));
+// Other players' avatars bake the code-made clips only (weapons/remoteWeaponCombos.js), not the pack:
+// - a frontal cut they are sent plays the dagger hook that cut played before the studio's segments (combat/phantomBlade
+//   phantomCutClip: left to right on the left hook, right to left on the right hook, alternating);
+// - the bow hop combo's shot in the air plays the loose from full draw, and its spin shot the power shot, whose arrow
+//   leaves at about the same time (0.56 s against the turn's 0.5 s). A hop has none: the body's own flight shows it.
+export const PACK_ONLY_REMOTE_STAND_INS = Object.freeze({
+  ...Object.fromEntries(WEAPON_COMBO_STATES.daggerPhantom.map((state, i) => [state, WEAPON_COMBO_STATES.daggerLight[(i + 1) % 2]])),
+  bowAirRelease: 'bowRelease',
+  bowSpinShot: 'bowCombo3',
+});
 // The charge move a held basic swing of each kind turns into (a held Phantom Blade frontal cut: the dagger's, as before).
 export const CHARGE_STATE_FOR_KIND = Object.freeze({
   swordCombo: 'swordCharge', swordTwoHand: 'swordTwoHandCharge', daggerLight: 'daggerCharge', daggerStab: 'daggerCharge',

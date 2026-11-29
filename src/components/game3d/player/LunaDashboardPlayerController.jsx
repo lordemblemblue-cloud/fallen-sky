@@ -7,7 +7,7 @@ import {EIGHT_WAY_DODGE_MOVES,SIDE_ROLL_VARIANTS,getEightWayDodgeMove} from './g
 import {dodgeTravelStep} from './dodgeMoves.js';
 import {DODGE_VARIANT_MOVES,dodgeMoveCandidates,pickDodgeMove} from './game3dDodgeProfiles.mjs';
 import {SWIM,SWIM_STATES} from './playerSwimState.mjs';
-import { WEAPON_COMBO_STATES, WEAPON_IDLE_STATES, BOW_POSE_STATES, CHARGE_STATE_FOR_KIND, weaponIdleState, findComboBones } from '../weapons/weaponComboClips.js';
+import { WEAPON_COMBO_STATES, WEAPON_IDLE_STATES, BOW_POSE_STATES, CHARGE_STATE_FOR_KIND, BOW_HOP_STATES, weaponIdleState, findComboBones } from '../weapons/weaponComboClips.js';
 import { createLocomotionUnderlay } from './locomotionUnderlay.js';
 import { HOLD_CHARGE, chargeWindUpSpeed } from '../combat/HoldChargeRules.mjs';
 import {
@@ -33,8 +33,15 @@ export const WEAPON_COMBO_BUFFER_SECONDS = 0.6; // how long a buffered press wai
 const BOW_DRAW = 'bowDraw';
 const BOW_HOLD = 'bowHold';
 const BOW_RUN_CARRY = 'bowRunCarry';
-const BOW_SHOT_STATES = new Set([...WEAPON_COMBO_STATES.bowRelease, ...WEAPON_COMBO_STATES.bowQuick]);
+// (the bow hop combo's shots in the air too: a shot after them starts from the nock as well)
+const BOW_SHOT_STATES = new Set([...WEAPON_COMBO_STATES.bowRelease, ...WEAPON_COMBO_STATES.bowQuick,
+  ...WEAPON_COMBO_STATES.bowAirRelease, ...WEAPON_COMBO_STATES.bowSpinShot]);
 const BOW_SHOT_KINDS = new Set(['bowRelease', 'bowQuick']);
+// The bow hop combo (player/bowManifestationRuntime.mjs): a hop's clip carries on into its shot in the air (BOW_AIR_SHOT)
+// at the world's `releaseAt` (clip seconds), as the same swing; the last hop is the spin shot, one clip.
+const BOW_HOP_STATE_SET = new Set(BOW_HOP_STATES);
+const BOW_AIR_SHOT = 'bowAirRelease';
+const BOW_SPIN_SHOT = 'bowSpinShot';
 const UPPER_BODY_STATES = new Set([...WEAPON_COMBO_STATE_SET, BOW_DRAW, BOW_HOLD]);
 const FAST_GAITS = new Set(['run', 'sprint', 'runBack', 'runLeft', 'runRight', 'bowRun', 'bowRunBack', 'bowRunLeft', 'bowRunRight']);
 // The bow's own locomotion from the owner's Pro Longbow Pack (mobility clip pack, owner 2026-11-28: "fix the bow idle,
@@ -329,7 +336,13 @@ export function createLunaDashboardPlayerController({
     busyResetAt = at + duration;
     if (oneShotRef) oneShotRef.current = true;
     comboChain = { kind, index, until: at + duration + WEAPON_COMBO_CHAIN_GRACE_SECONDS };
-    activeCombo = { state, kind, index, sweepSent: false, hitSent: false, serial, speed };
+    // a bow hop looses nothing (no contact, no 'hit' cue): it carries on into its shot in the air at config.releaseAt
+    // (clip seconds, no later than the hop's own cancel point; continueWeaponCombo)
+    const hop = BOW_HOP_STATE_SET.has(state);
+    const cancel = comboCancelAt(state);
+    const releaseAt = typeof config.releaseAt === 'number' && config.releaseAt >= 0 ? Math.min(cancel, config.releaseAt) : cancel;
+    activeCombo = { state, kind, index, sweepSent: false, hitSent: false, serial, speed, noContact: hop,
+      then: hop ? { kind: BOW_AIR_SHOT, at: releaseAt } : null };
     lastSwingSerial = serial;
     // a press still held: the swing may become a charge (only basic swings with a charge move of their own)
     hold = config.hold && hasAction(CHARGE_STATE_FOR_KIND[kind]) && Number.isFinite(actions[state].getClip().userData?.windUp)
@@ -337,6 +350,22 @@ export function createLunaDashboardPlayerController({
         releasedAt: Number.isFinite(config.releasedAt) ? config.releasedAt : null, engaged: false }
       : null;
     if (hold && hold.releasedAt !== null) { noteSwingCharge(serial, (hold.releasedAt - hold.pressedAt) * 1000, false); hold = null; }
+    return true;
+  };
+  // Once a frame, before the queue: a bow hop that has reached its release point carries on into its shot in the air,
+  // as the same swing (its number: the arrow waiting for that press leaves on the shot's release frame). A press made
+  // during the hop then waits behind the shot. True when it carried on.
+  const continueWeaponCombo = () => {
+    const swing = comboAction();
+    const then = activeCombo?.then;
+    if (!swing || !then || swing.time < then.at) return false;
+    const { serial, speed } = activeCombo;
+    activeCombo.then = null;
+    const waiting = queuedCombo;
+    const latest = lastSwingSerial;
+    if (!startWeaponCombo(then.kind, { speed }, now(), serial)) return false;
+    lastSwingSerial = latest; // not a new press
+    if (waiting) queuedCombo = { ...waiting, at: now(), from: currentState };
     return true;
   };
   // The held swing turns into its family's charge move, from where that move's slow wind-up starts.
@@ -515,7 +544,7 @@ export function createLunaDashboardPlayerController({
       activeCombo.sweepSent = true;
       events.push({ type: 'sweep', ...base, seconds: Math.max(0.05, (sweep[1] - Math.max(t, sweep[0])) / speed) });
     }
-    if (!activeCombo.hitSent && t >= hit) {
+    if (!activeCombo.hitSent && !activeCombo.noContact && t >= hit) {
       activeCombo.hitSent = true;
       events.push({ type: 'hit', ...base });
     }
@@ -1139,6 +1168,13 @@ export function createLunaDashboardPlayerController({
       const shot = bowShotFor();
       kind = shot.kind;
       config = { ...config, startAt: shot.startAt };
+      // the bow hop combo: the world names the hop's clip (player/bowManifestationRuntime.mjs); a hop needs its shot in
+      // the air too, the spin shot is one clip. Without them, the shot above.
+      const hop = config.bowHop;
+      if ((BOW_HOP_STATE_SET.has(hop) && hasAction(hop) && hasAction(BOW_AIR_SHOT)) || (hop === BOW_SPIN_SHOT && hasAction(hop))) {
+        kind = hop;
+        config = { ...config, startAt: undefined };
+      }
     }
     // 'swordCombo' / 'bowCombo': the held weapon's 3-hit combo; without its clips, the regular attack below
     if (WEAPON_COMBO_STATES[kind]) {
@@ -1755,7 +1791,7 @@ export function createLunaDashboardPlayerController({
     updateMotion,
     // Before the mixer's update: the bones the last frame's overlays wrote get the mixer's values back
     // (locomotionUnderlay restore: the mixer does not rewrite a bone whose clip value did not change).
-    updateAnimation: (delta = 0) => { underlay?.restore(); pumpWeaponCombo(); updateHoldCharge(Math.max(0, Number(delta) || 0)); updateBowDraw(); advanceBlend(mixer.time + Math.max(0, Number(delta) || 0)); },
+    updateAnimation: (delta = 0) => { underlay?.restore(); continueWeaponCombo(); pumpWeaponCombo(); updateHoldCharge(Math.max(0, Number(delta) || 0)); updateBowDraw(); advanceBlend(mixer.time + Math.max(0, Number(delta) || 0)); },
     // after mixer.update: the legs under a montage and the bow carried while running
     lateUpdate,
     // true while the bow is drawn (the arrow nocked and the string pulled), false otherwise; null without a bow
@@ -1765,7 +1801,7 @@ export function createLunaDashboardPlayerController({
       if (currentState === BOW_HOLD) return true;
       if (currentState === BOW_DRAW) return (actions[BOW_DRAW]?.time ?? 0) >= nockedFrom(actions[BOW_DRAW]);
       const swing = comboAction();
-      if (swing && activeCombo.state === 'bowQuick') return swing.time >= nockedFrom(swing) && swing.time < (swing.getClip().userData?.hit ?? 0);
+      if (swing && (activeCombo.state === 'bowQuick' || activeCombo.state === BOW_SPIN_SHOT)) return swing.time >= nockedFrom(swing) && swing.time < (swing.getClip().userData?.hit ?? 0);
       return false;
     },
     // the state the weapon in hand should be gripped for: the running bow carry holds it like a drawn bow

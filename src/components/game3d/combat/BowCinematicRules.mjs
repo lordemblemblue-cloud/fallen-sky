@@ -63,22 +63,20 @@ export const BOW_CINEMATIC = Object.freeze({
     // how far a spirit appears (owner 2026-11-28: "About 3.5 m", the blink dodge's distance). null: no displacement.
     displacementMeters: 3.5,
   }),
-  // The spirit manifestation (owner 2026-11-28, docs/game3d/BOW_SPIRIT_20261128.md). Two choices below are defaults
-  // until the owner confirms them (MI-FS-BOW-04): `around` and `noTarget`.
+  // The spirit manifestation (owner 2026-11-28, docs/game3d/BOW_SPIRIT_20261128.md). The owner settled its places on
+  // 2026-11-29 (MI-FS-BOW-04 a-c, all as built).
   manifestation: Object.freeze({
     // the whole spirit attack (PvE, on foot); off: the camera's sequence alone, as before it existed
     enabled: true,
-    // what the 3.5 m ring circles. Owner: "Around the target" ("It circles the target, appearing on a new side each
-    // shot") and "About 3.5 m" from your body. Default 'hero': the ring around the hero, its sides taken from the line
-    // to the target; 'target': a ring around the target itself (MI-FS-BOW-04 a).
+    // what the 3.5 m ring circles (owner: "From me (Recommended)"): the ring around the hero, its sides taken from the
+    // line to the target; 'target': a ring around the target itself
     around: 'hero',
     // shot by shot, the side the spirit takes, in degrees from the line toward the target (+ to its left): left, right,
-    // forward (the owner's first words: "appear left, right, backwards, forward"; which three and their order are a
-    // default, MI-FS-BOW-04 c). 180 (straight back) is one value away, but 3.5 m behind the hero is where the shoulder
-    // camera stands: measured live, that spirit was 0.6-1.0 m from the lens, a blur across the corner of the view.
+    // ahead (owner: "Ahead of me (Recommended)", "The third spirit stands in front of you, so it stays in view"). 180
+    // (straight back) is one value away, but 3.5 m behind the hero is where the shoulder camera stands.
     bearingsDeg: Object.freeze([90, -90, 0]),
-    // no lock-on and nothing under the reticle: 'aim', the ring turns to where the reticle points and the arrows fly to
-    // its aim point (default, MI-FS-BOW-04 b)
+    // no lock-on and nothing under the reticle: the ring turns to where the reticle points and the arrows fly to its aim
+    // point (owner: "Ring toward crosshair (Recommended)")
     noTarget: 'aim',
     // the next spirit's shot no sooner than timing.rapidFireIntervalMs after the one before
     applyRapidFire: true,
@@ -110,6 +108,14 @@ export const BOW_CINEMATIC = Object.freeze({
     spinDeg: 360,
     // the spin's time: the rapid-fire interval, so it ends about as the finisher begins (default; the owner gave none)
     spinMs: 300,
+    // the studio's clips (weapons/weaponComboClips.js, made for both bodies on 2026-11-29 at the hub's request): in the
+    // air a hop plays its side's hop, then its shot in the air; the last hop, turning a full turn left, plays the spin
+    // shot instead of the turn above (its arrow leaves at the end of the turn). Off, or a body without them: the quick
+    // shot and the turn above, as before the clips
+    clips: true,
+    // when a hop's shot in the air begins, in milliseconds into the hop (at normal attack speed): the quick shot's release
+    // frame, so each hop's arrow leaves when it did in the build the owner approved (bowQuick hit 0.2 s; a default)
+    releaseAfterMs: 200,
   }),
 });
 const AROUND = new Set(['hero', 'target']);
@@ -186,8 +192,8 @@ export function resolveBowCinematicConfig(overrides = {}, base = BOW_CINEMATIC) 
 function resolveHop(given, base) {
   const merged = { ...base };
   const g = given && typeof given === 'object' ? given : {};
-  for (const key of ['enabled', 'spiritsAlongTheWay']) if (typeof g[key] === 'boolean') merged[key] = g[key];
-  for (const key of ['distanceMeters', 'riseMeters', 'spinMs', 'spinDeg']) {
+  for (const key of ['enabled', 'spiritsAlongTheWay', 'clips']) if (typeof g[key] === 'boolean') merged[key] = g[key];
+  for (const key of ['distanceMeters', 'riseMeters', 'spinMs', 'spinDeg', 'releaseAfterMs']) {
     const number = Number(g[key]);
     // the spin's degrees may be negative (a turn toward the right); every other value is >= 0
     if (g[key] !== null && g[key] !== '' && g[key] !== undefined && Number.isFinite(number) && (number >= 0 || key === 'spinDeg'))

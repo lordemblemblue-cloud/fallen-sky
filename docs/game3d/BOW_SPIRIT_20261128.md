@@ -80,10 +80,12 @@ jump's own gravity and ceiling checks, with no take-off clip over a bow shot. Th
 helps. The world calls the hook when it exists, and the hop then carries x and z only. Until then the hops stay on the
 ground. A hop that starts in the air (after a jump) keeps the hero's height.
 
-**Not built yet:**
-- unique animations: the aerial shot, the rising hops and a spin, from the animation pipeline (asked of the studio
-  through the hub); the hop plays the bow shot over the hero's current pose;
-- shots while hovering: the studio's hover state and the bow's air shots meet on its branch.
+**The studio's clips are wired** (2026-11-29, see "The studio's clips" below): in the air each hop plays the hop of its
+side and then its shot in the air, and the last hop plays the spin shot, which turns the body itself.
+
+**Not built:** shots in the air outside the hop combo (a plain jump, the hover, a skill) still play the ground shots
+over the airborne legs. The studio's record expects the aerial release for every release in the air; that waits for a
+decision (see "The studio's clips").
 
 The 2026-11-28 spirit manifestation is one value away (`hop.enabled: false`) and is described next.
 
@@ -132,7 +134,7 @@ The order of events for one three-shot sequence:
   - Target selection (`selectCameraBowTarget` from the spirit's spot: range and line of fire from there), the hit,
     crit, defense and damage resolution, kills and XP are the same code as a basic arrow.
   - The finisher's arrows are uncharged basic arrows, three of them. They cost no stamina, and their damage is three
-    basic arrows' worth (see MI-FS-BOW-05).
+    normal arrows' worth (owner, MI-FS-BOW-05: "Three arrows' worth").
 - **The owner's rapid-fire interval** (250–350 ms, 300 used) now applies, to manifestation shots only. The next spirit
   shot comes no sooner than 300 ms after the previous one, through the attack cooldown. Outside a sequence the bow's
   0.2 s cooldown is unchanged.
@@ -145,10 +147,10 @@ The order of events for one three-shot sequence:
 |---|---|---|
 | Shots before the finisher | 3 | owner |
 | Distance | 3.5 m | owner (the blink dodge's `BLINK_DODGE.distance`) |
-| Sides, shot by shot | left, right, ahead (90°, −90°, 0° from the line to the target) | the owner's "left, right, backwards, forward"; which three and their order: **default, MI-FS-BOW-04 (c)** |
-| What the ring circles | the hero | **default, MI-FS-BOW-04 (a)** |
-| No target | the ring turns to the reticle's aim point | **default, MI-FS-BOW-04 (b)** |
-| Finisher | every spirit around the hero, one volley | owner |
+| Sides, shot by shot (the 2026-11-28 mode) | left, right, ahead (90°, −90°, 0° from the line to the target) | owner, MI-FS-BOW-04 (c): "Ahead of me (Recommended)" |
+| What the ring circles | the hero | owner, MI-FS-BOW-04 (a): "From me (Recommended)" |
+| No target | the ring turns to the reticle's aim point | owner, MI-FS-BOW-04 (b): "Ring toward crosshair (Recommended)" |
+| Finisher | every spirit around the hero, one volley, three normal arrows' worth | owner; MI-FS-BOW-05: "Three arrows' worth" |
 | Spiritual disappearance / displacement / return | 80 / 150 / 125 ms | owner's ranges (middle) |
 | Rapid-fire interval | 300 ms | owner's range (middle) |
 | Window, camera pullback / recovery, lean | 700 ms, 15 % over 215 ms / 250 ms, 20 % at most 0.75 m | as merged |
@@ -206,6 +208,18 @@ Every value can be changed live in the browser console, for example
   - `!bowSpirit.hopping()` in `canMove`, beside `!blinkDodge.isActive()`;
   - the runtime's `launchHop` calls `playerAnim.launchBowHop` when the studio's branch provides it.
 - **The release streak's two emit lines** (both attack paths) ask `BOW_SHOT_VISUALS.releaseStreak` for a bow.
+- **The studio's clips** (2026-11-29, "The studio's clips" below):
+  - `weapons/weaponComboClips.js`: the five states, `BOW_HOP_STATES`, pack-only, other players' stand-ins;
+  - `combat/bowHopCombo.mjs` `bowHopClip`; `combat/BowCinematicRules.mjs` `hop.clips`, `hop.releaseAfterMs`;
+  - `player/bowManifestationRuntime.mjs`: the clip per hop (`clip`, `releaseAt`), the code's own turn off with the spin
+    shot, the `hasClip` option;
+  - `LunaDashboardPlayerController.jsx` (bow lines): `bowHop` in `requestAttack`, a hop's carry-on into its shot
+    (`continueWeaponCombo`, called before the queue), no cue from a hop, the spin shot nocked while it draws, the two
+    shots in `BOW_SHOT_STATES`;
+  - `GameWorld3D.jsx`: `hasClip` for the runtime, `bowHop` and `releaseAt` in `HandleCombat`'s config;
+  - the release kinds in `combat/ArcheryChargeRules.mjs` and `vfx/sumiInk/sumiInkTiming.mjs` (one set each);
+  - the pins moved by them: `game3d-bow-directional` (the release kinds), `game3d-phantom-blade-segments` (the
+    pack-only list, now checked for its own pb states), `game3d-weapon-clip-pack` (as asked).
 
 **A fix to the merged release-frame arrow (PR 604).** A delayed bow arrow now re-picks its target from where and when
 it leaves. A target picked at the press could have died before the release frame, and the kill block (it runs on
@@ -308,13 +322,96 @@ through `moveWorldActor`, Eve on the dev server:
 that a shot the controller could not play still hopped, a free 3.5 m move. A refused shot now ends its hop at once
 (`if (bowSpiritShot?.hop && !swingAccepted) bowSpirit.cancel()`), before the hero moves.
 
+## The studio's clips (2026-11-29)
+
+The Animation Studio made the five clips the hub asked for, on both bodies (`claude/high-jump-hover-20261129` at
+`056cb25c`, merged into this branch; see `docs/game3d/HIGH_JUMP_HOVER_20261129.md` "The bow hop combo's clips"). This
+branch wires them.
+
+**The states** (`weapons/weaponComboClips.js`): `bowHopBack`, `bowHopUpRight`, `bowHopUpLeft`, `bowAirRelease` and
+`bowSpinShot`, each a combo kind of its own and made only in the weapon pack (`PACK_ONLY_COMBO_STATES`), so the binder
+hands the pack's clips to the controller as they are. The hops are `BOW_HOP_STATES`: nothing is loosed in a hop.
+
+**Which clip a hop plays** (`combat/bowHopCombo.mjs` `bowHopClip`, asked by the runtime when it plans the shot):
+- only in the air: the jump physics lifted the hero, or they were already up (on the ground the airborne clips do not fit);
+- the last hop, when its turn is the clip's own (a full turn to the left, as the default's up-left hop turns): the spin
+  shot. The code's own turn stays off then; the clip turns the hips once round and the arrows leave at the end of the
+  turn (its hit, 0.5 s);
+- any other hop: the hop of its side, by its bearing (back from 135° either way, right from -45° to -135°, left from 45°
+  to 135°), followed by its shot in the air. A hop straight ahead has no clip;
+- anything missing (a body without the clips, `hop.clips: false`): the quick shot and the code's own turn, as before.
+
+**How the controller plays them** (`LunaDashboardPlayerController.jsx`, bow lines): the world names the hop's clip in
+`HandleCombat`'s config (`bowHop`, `releaseAt`). A hop plays its clip and sends no `hit` cue; at `releaseAt` it carries
+on into the shot in the air as the same swing, with the press's number, so the arrow waiting for that press leaves on the
+shot's release frame (`ArcheryChargeRules` `BOW_RELEASE_CUE_KINDS`). A press made during the hop waits behind the shot.
+The spin shot is one clip. The ink's flick (`sumiInkTiming`) and the spirits' ink treat both shots as releases. The
+arrow shows nocked while the spin shot draws.
+
+**The one new value**, `hop.releaseAfterMs: 200` (a default, not the owner's): when the shot in the air begins, in
+milliseconds into the hop. It is the quick shot's release frame, so each hop's arrow leaves when it did in the build the
+owner approved. The studio proposed the hop's cancel at its end (0.6 s, the top of the rise); waiting that long would
+leave the arrows behind the clicks, since the owner's rapid-fire interval is 300 ms. `hop.clips: true` switches the
+clips on.
+
+**The weapon pack test** (`tests/game3d-weapon-clip-pack.test.mjs`): the five are no longer awaiting wiring, so the pack
+check loads them. Its hit check now exempts the hops: a hop must have no `hit` and its cancel inside the clip. The check
+was adjusted rather than a hit invented, because nothing is loosed in a hop.
+
+**Other players** bake only the code-made clips. The shot in the air plays the loose from full draw (`bowRelease`), and
+the spin shot plays the power shot (`bowCombo3`), whose arrow leaves at 0.56 s against the turn's 0.5 s. A hop has no
+stand-in: their view shows the body's own synced flight in its base pose until the shot.
+
+**Tests:** `tests/game3d-bow-hop-clips.test.mjs` runs the real controller on both bodies with the shipped clips: the order
+(hop back, shot, hop up-right, shot, spin shot), one release per press carrying that press's number, no cue from a hop,
+the first arrow 0.2 s after its press, the buffered hop at the shot's cancel point, and the spin shot's arrow at 0.5 s.
+`tests/game3d-bow-spirit.test.mjs` checks the runtime's choice, including the code's own turn staying off with the
+spin shot.
+
+**Live, on the dev server (WebGPU), 2026-11-29.** Run in my own background tab with the audio muted. Three taps
+400 ms apart, times from the first press:
+
+| | Eve | Adam |
+|---|---|---|
+| Clips, in order | hop back 75 ms, shot 292, hop up-right 484, shot 704, spin shot 871–1461 | hop back 64, shot 290, hop up-right 466, shot 686, spin shot 972–1565 |
+| Arrows (9) and their height | +2 at 292 ms (1.9 m), +2 at 704 (4.4 m), +2 at 1381 (8.7 m), volley +3 at 1672 | +2 at 290 (2.0 m), +2 at 686 (4.8 m), +2 at 1484 (9.2 m), volley +3 at 1772 |
+| The spin shot's turn | the hips 358° round, the body's own turn 0° | the hips 341°, the body's own turn 0° |
+| The code's own spin | never | never |
+| Highest point, landing | 8.74 m at 1477 ms, landed 2461 ms | 9.22 m at 1549 ms, landed 2599 ms |
+| Camera to hero (ground distance) | 2.28–4.10 m | 2.25–4.15 m (closest during the hop back) |
+| Errors from this work | none | none |
+
+- Each shot in the air began 0.2 s into its hop (217 and 220 ms on Eve, 226 and 220 ms on Adam, at about 60 frames a
+  second).
+- On Adam the third press came just after the second shot's cancel point, so the held button began a draw first. The
+  spin shot then began on the next frame, which took 114 ms: one long frame, not a wait in the code.
+- The only console errors were the local dev environment's Base44 API and websocket refusals.
+
+**Live, on a production build (WebGPU), 2026-11-29.** `vite build`, then `vite preview` on another port, with the test
+characters copied over and cleared afterwards. The controller's debug handle exists only in development, so the clip
+each hop chose comes from the runtime (`describe().lastClip`), and the spin shot shows in the hips' turn.
+
+| | Eve | Adam |
+|---|---|---|
+| Clip chosen per press | hop back 68 ms, hop up-right 474, spin shot 870 | hop back 67, hop up-right 468, spin shot 868 |
+| Arrows (9) and their height | +2 at 292 (2.0 m), +2 at 694 (4.5 m), +2 at 1382 (8.8 m), volley +3 at 1670 | +2 at 297 (2.0 m), +2 at 692 (4.0 m), +2 at 1374 (8.4 m), volley +3 at 1662 |
+| The third pair after its press | 512 ms (the spin shot's 0.5 s) | 506 ms |
+| The hips' turn in the spin shot, the body's own | 358°, 0° | 370° (the window includes the follow-through), 0° |
+| Highest point, landing | 8.83 m at 1462 ms, landed 2470 ms | 8.49 m at 1454 ms, landed 2447 ms |
+| Errors from this work | none | none |
+
+Each production run had one long frame at the second press (124 ms on Eve, 192 ms on Adam), as the dev run on Adam had
+at the third. The clips, the arrows and their timing were unaffected. The cause was not found; these runs pump the
+frames of a background tab by hand, so their frame timing is rougher than a shown tab's.
+
 ## Not in this branch
 
-- **Aerial manifestations.** The owner's answers place the spirits on the ground (`BOW_MANIFESTATION_SPEC.aerial` is
-  still null). The camera's aerial lift is ready if a spirit stands above the body, for example on a step.
-- **Other players** do not see the spirits. They see the hero at the body's spot, which is where the hitbox is.
+- **Shots in the air outside the hop combo** play the ground shots over the airborne legs. The studio's record says the
+  bow session plays the aerial release for every release in the air, hovering included. This branch does it for the hop
+  combo's shots only: whether plain shots in the air (a jump, the hover, a skill) should use it too is a decision for the
+  hub or the owner.
+- **Other players** do not see the spirits. They see the hero's own body and its hops, which is where the hitbox is.
   Sending the spirits over the network is not asked for.
-- **The finisher's damage** is three basic arrows (MI-FS-BOW-05).
 - **Seen on main, not this work:** cloning Eve's body for the dodge clips fails (`player/dodgeMoves.js` clones the
   body, whose `userData.axeFemaleBodySprings` from `onboarding/bodySprings.js` is circular). The game then logs
   "Dodge moves unavailable" and keeps its generated dodges.
@@ -323,10 +420,15 @@ that a shot the controller could not play still hopped, a free 3.5 m move. A ref
 
 ### MI-FS-BOW-04 Where the spirits stand
 
-**Status, 2026-11-29: (a) and (b) answered, owner-approved** (relayed by the hub): "From me (Recommended)" and "Ring
-toward crosshair (Recommended)", both as built (the table above). **(c) stays open.** The option chosen for (a) described
-the sides as "left, then right, then behind", while the build's third side is ahead (behind stands on the camera). The
-owner's direction of 2026-11-29 then moved the hero itself, which changes where the spirits stand (MI-FS-BOW-06).
+**Status, 2026-11-29: answered, owner-approved** (relayed by the hub, verbatim), all three as built:
+- (a) **"From me (Recommended)"** and (b) **"Ring toward crosshair (Recommended)"** (the table above).
+- (c) Asked "you said the spirits go 'left, then right, then behind'. The build puts the third spirit ahead of you,
+  because behind you is right where the camera sits. Which do you want?": **"Ahead of me (Recommended)"**, whose option
+  read "The third spirit stands in front of you, so it stays in view."
+
+The owner's direction of 2026-11-29 then moved the hero itself (MI-FS-BOW-06); these places stay the 2026-11-28 mode's.
+
+The request as it was asked:
 
 - **Project:** Fallen Sky.
 - **Feature or section:** the bow's spirit manifestation, the spirits' places.
@@ -392,6 +494,12 @@ The request as it was asked:
 - **Work that can continue without this information:** all of it, with the defaults.
 
 ### MI-FS-BOW-05 The finisher's damage
+
+**Status, 2026-11-29: answered, owner-approved** (relayed by the hub, verbatim). Asked "How strong should the finisher
+volley be, where all the spirits fire at once?": **"Three arrows' worth"**, whose option read "The volley does the damage
+of three normal arrows, one per spirit." As built.
+
+The request as it was asked:
 
 - **Project:** Fallen Sky.
 - **Feature or section:** the finisher ("All spirits fire at once").

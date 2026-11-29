@@ -3777,6 +3777,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         && !playerSwim.isSwimming() && !playerGlide.isGliding() && getPlayerHUD().hp > 0,
       // a hop's lift: the jump physics' own hook (the studio's jump and hover branch); without it the hops stay low
       launchHop: (options) => playerAnim?.launchBowHop?.(options) === true,
+      // the studio's hop clips on this body (weapon clip pack): a kind with no clip has no timing
+      hasClip: (state) => !!playerAnim?.getWeaponComboTiming?.(state),
     });
     window.__fallenSkyBowSpirit = bowSpirit; // QA and playtests: describe()
 
@@ -5404,6 +5406,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 heavy: /heavy_strike|crushing_blow/.test(pendingSkillStrike?.skillId || ''),
                 // a Phantom Blade cut (combat/phantomBlade): its own segment, at its fitted speed
                 ...(phantomCut ? { hitIndex: phantomCut.hitIndex, speed: phantomCut.speed } : {}),
+                // a bow hop's own clip (player/bowManifestationRuntime.mjs): the hop of its side, then its shot in the air
+                ...(bowSpiritShot?.clip ? { bowHop: bowSpiritShot.clip, releaseAt: bowSpiritShot.releaseAt } : {}),
                 // a basic swing whose button is still down may be held into a charge (combat/HoldChargeRules.mjs)
                 ...(!isSkillStrike && comboKind && comboKind === basicMeleeKind && meleeHold.active
                   ? { hold: true, pressedAt: meleeHold.at / 1000 } : {}),
