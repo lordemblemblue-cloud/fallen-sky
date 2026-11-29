@@ -3831,6 +3831,43 @@
         "0/27 owner-approved reconciliations; native integration, receipts, provenance, lint and live tests not run"
       ],
       "note": "History only. No source edits, exclusive claim, reservation, promotion, merge or deployment. Shared save/quest store ownership remains with designated agent after clearance."
+    },
+    {
+      "agentSessionId": "chatgpt-fs-animation-presentation-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ART13-ART21-animation-presentation",
+      "taskId": "ART13",
+      "state": "BLOCKED",
+      "stage": "Pass 5 read-only bow transition and turn-wrap audit",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/513#issuecomment-7249806941",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:03:07.925Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "ART14",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Studio handoff and exclusive paths still unverified, workboard unreconciled",
+        "Nonloop turn clips wrapped by controller; measured hip endpoint discontinuity requires visual reproduction and authorized fix",
+        "ART13 live ledge and ART14 physical correction/acceptance remain outstanding"
+      ],
+      "evidence": [
+        "Issue #513 comment 7249806941: 16/16 remaining bow transitions; nonloop turn-wrap hip endpoint risk",
+        "Adam turn hip endpoint deltas 12.4843/12.5788 degrees; Eve 6.0620/6.0942; other measured leg joints <=.127 degrees",
+        "Cumulative 60 unique binary checks; 20 archer joins; no live run"
+      ],
+      "note": "History only; no claim/reservation, no implementation change or spend, merge or deployment."
     }
   ],
   "requiredChecks": [
