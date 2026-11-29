@@ -1420,6 +1420,42 @@
         "Node v22.16.0 local exact-blob audit: 18 pass, 0 fail; collision/render/live not run"
       ],
       "note": "History only, no active claim or reservation; no source edits, no merge/deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-art-asset-intake-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "visual-assets-ART01-ART12",
+      "taskId": "ART01",
+      "state": "BLOCKED",
+      "stage": "Pass 2 read-only uploaded binary audit",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/515#issuecomment-7249575503",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:40:39.126Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "ART02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "P01 and ART13 legacy ownership still unreconciled; no handoff reply",
+        "Four actual uploaded GLBs audited, but approved P15/P18 mapping and commercial rights unresolved"
+      ],
+      "evidence": [
+        "Issue #515 comment 7249575503: exact binary hashes, triangles, joint/clip/texture counts and limitations",
+        "4/4 narrow structural checks; 145124 vertex records, zero weight-sum or joint-index failures; no live or full validator tests",
+        "No original binaries changed, no replacement, no paid spend"
+      ],
+      "note": "History only, no current claim or next reservation. Preserve concurrent claims and history."
     }
   ],
   "requiredChecks": [
