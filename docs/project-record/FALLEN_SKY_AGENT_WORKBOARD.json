@@ -515,11 +515,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "ending-environments-MAP18-MAP20",
       "taskId": "MAP18",
-      "state": "CLAIMED",
-      "stage": "isolated documentation-only environment review packet",
+      "state": "REVIEW",
+      "stage": "standalone MAP18 environment draft delivered; terrain approval pending",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-map18-restored-environment",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/530",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/maps/MAP18_RESTORED_WORLD_ENVIRONMENT_DRAFT.md"
       ],
@@ -527,14 +527,14 @@
       "dependencies": [
         "R64A/R65/R83/R84/R111/R121/Phase69 read only; Claude retains all terrain construction; actual transforms and actor/access/save gates required for integration"
       ],
-      "lastCheckedUtc": "2026-11-29T03:06:02.804Z",
+      "lastCheckedUtc": "2026-11-29T03:08:37.103Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "MAP19",
@@ -551,9 +551,10 @@
         "Owner assigned ending environment queue and requested continued work; exact independent new file paths absent on main; map18/map19/ending-environment branch searches empty; all 14 observed open PR file lists no maps-directory overlap",
         "Legacy story automation enabled but scoped to per-quest/discovery narrative briefs; existing workboard-respect instructions; scope notice #511 comment 7249835252; no automation schedule or prompt change; no actual standalone map packet overlap observed",
         "Finale #507 comment 7249819053 confirms disjoint M19/M20 paths; scope notices #507/#497/#516; Claude retains terrain, all existing files and interfaces read only",
-        "35 source graph checks in previous pass; physical tests not run"
+        "35 source graph checks in previous pass; physical tests not run",
+        "Draft PR #530, commit 41c817f2c01ac43c1e928e77e7b3592eff0931d1, blob 614fb54717bb171efcce64367e1b08ae3b6079f4; compare main one added file, 112 lines, 7/7 documentary checks; new PRs #519–522 paths checked disjoint; physical/live tests NOT RUN"
       ],
-      "note": "Scope-specific documentation claim only; no global reconciliation or production authorization. Existing story/terrain briefs, shared index, source code and assets explicitly excluded. Stop on overlapping handoff."
+      "note": "Review ownership retained; MAP19 reserved only. Global board unreconciled; no shared index, terrain, assets, runtime, canon, merge or deployment. Draft PR mergeable returned false at creation, not diagnosed as code conflict. No automatic promotion while MAP18 review pending."
     },
     {
       "agentSessionId": "chatgpt-discoveries-d21-d40-20261129-0232Z",
