@@ -291,11 +291,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "finale-M19-M20",
       "taskId": "M20",
-      "stage": "standalone epilogue documentation candidate; M19 draft handed back for owner review",
-      "state": "CLAIMED",
+      "stage": "M20 standalone epilogue candidate committed and submitted for owner review",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-m20-postgame-epilogue",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/497",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/550",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/M20_POSTGAME_EPILOGUE_DRAFT.md"
       ],
@@ -303,7 +303,7 @@
       "dependencies": [
         "R65/R76/R84/R83/R121 and Phase69 source read only; M19 narrative draft handed off, not approved; chronology, survivor, map, save and postgame runtime gates unresolved"
       ],
-      "lastCheckedUtc": "2026-11-29T03:10:57.379Z",
+      "lastCheckedUtc": "2026-11-29T03:13:16.641Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -322,9 +322,10 @@
       "evidence": [
         "M19 draft review handoff #525 comment 7249882627; 31/31 document checks",
         "M20 exact target absent main; historical Phase69 branch separate; current/reserved paths checked and new PRs #519–536 disjoint",
-        "Legacy story automation M19/M20 isolated boundary verified; unchanged schedule"
+        "Legacy story automation M19/M20 isolated boundary verified; unchanged schedule",
+        "M20 PR #550 head 9872e17c9a81dca336a853ea921c54a4f1dacabd; exact readback blob 64947965490f14d668978c9e6cee968317376453; 26/26 documentary guards; one file verified; no native/runtime tests"
       ],
-      "note": "Documentation-only promotion; no approval/activation; M19 PR remains draft under owner review. No next task in assigned queue."
+      "note": "Both assigned standalone writing packets delivered for owner review; M19 handed off in #525. M20 review ownership retained, no further assigned chapter. No acceptance, canon approval or runtime activation inferred."
     },
     {
       "agentSessionId": "chatgpt-opening-campaign-20261129-0230Z",
