@@ -1,0 +1,120 @@
+# The higher jump and the hover in the air (2026-11-29)
+
+The owner's request, relayed by the hub (the parts about the bow are the bow-attack session's):
+
+> "The player needs to be able to jump way higher than that. The jump should be roughly about 4 times what it currently
+> is right now. Make sure the animations play smoothly with it [...] When the player holds the right key, when the right
+> click on the mouse, they [are] left stuck in the air and they slowly descend, or they slowly decrease their height,
+> let's say by 80%, so it goes 80% slower. This allows them to shoot, and this effect only can be done for about, let's
+> say, for 3 to 4 seconds before it [...] stopped. This should be used to break fall damage and possibly shoot enemies in
+> the air."
+
+The owner's answers to the hub: the hover is for **every weapon** (or none), and **once per jump**.
+
+All the values are in one place: `src/components/game3d/player/jumpHover.mjs`.
+
+## The jump
+
+| | Before | Now |
+| --- | --- | --- |
+| Top of the jump (flat ground) | 0.81 m | **3.24 m** (4 times) |
+| Take-off speed | 5.4 m/s | 10.8 m/s |
+| Gravity | 18 m/s² | 18 m/s² (unchanged) |
+| In the air (flat ground) | 0.6 s | 1.2 s |
+
+- **The poses.** The take-off (`Jump_Start`), then the airborne loop (`Jump_Loop`). Past the top, once the body falls
+  faster than 1.2 m/s, the fall's pose (`Fall_Loop`, 0.3 s crossfade), then the landing (`Jump_Land`).
+  - These are the Animation Studio's jump clips (AN-05), unchanged.
+  - `Fall_Loop` now plays on every jump; before, it was only seen falling off an edge, and the platform has none.
+  - The take-off now lasts exactly as long as its clip, so its last pose is never held for a frame.
+- **Ceilings.** A ceiling over the jump stops the rise with the feet 1.95 m under it (the head clear). It uses the same
+  upward ray as the Halo Air Walk (`sampleAirWalkCeilingY`). There was none for the jump before.
+- **Reach.** The higher jump gives height and time in the air, not new places. In the jump's air, ground is a wall, and
+  the move into it is taken back, when it is:
+  - more than **1.9 m above the ground it took off from**, the old jump's reach (0.81 m top + the 1.1 m step the feet take); or
+  - more than **a step (1.1 m) above the feet**.
+
+  Anything lower is landed on when the feet come down to it. Ground rising under the body in the air (a step, a box)
+  no longer lifts it; before, it popped the body up by the rise. `jumpMoveBlocked`, called from `moveWorldActor`.
+  Owner decision: raise `JUMP.ledgeReach` (to about 3.7 m) if the higher jump should reach higher ledges.
+- **The glide.** Space in the air still opens the glider. The higher jump now gets above its 1.6 m opening height on
+  flat ground, where the old jump never did; the glide's own rules (2 m walls) are unchanged.
+- **The Halo Air Walk, the blink and the double tap** are unchanged.
+- **Space with a weapon drawn** still puts it away (`resolveSpaceAction`), so a jump always takes off with empty hands.
+  In the air, the left button brings the weapon back: the bow's draw, or a strike.
+
+## The hover
+
+- **Holding the right button in the air**, with any weapon or none, the body sinks at a steady **1.08 m/s**.
+  - That is 20% ("80% slower") of the full jump's own average falling speed: 3.24 m in 0.6 s, so 5.4 m/s.
+  - From the top of a jump it lasts about 3 s, until landing. It never lasts more than **3.5 s**; then normal falling
+    resumes.
+- **Held while the jump is still rising**, it waits for the top. So a player who holds the right button (the bow's aim)
+  before jumping still gets the whole height. Pressed falling, it starts at once.
+- **The speed eases** into the descent over about 0.18 s (no jolt).
+- **Once each time in the air:** let go, it does not come back until the feet touch the ground.
+- **It slows a fall from a ledge too.** That fall is `playerGlide`'s fall mode.
+- **It does not work** with the glider open, the Halo Wings, swimming, riding, or dead.
+- **The pose.** The weapon's own upper body plays over the hover's legs: its stance, the bow's draw and shots, the sword's
+  and the daggers' strikes.
+  - The legs are a new Animation Studio clip, `Hover_Loop`: keyed in Blender with per-frame IK, both bodies, studio QA pass.
+  - It is calm and suspended: the legs hang loose with the knees softly bent and the toes pointed, trading slowly over 1.6 s.
+  - Only its legs are used.
+- **Fall damage.** The game has none (`playerGlide.mjs`: "landing does no damage (the game has no fall damage)"), and none
+  was added: the hub is asking the owner. Until then the hover slows the fall and gives time to shoot. If fall damage
+  comes, the landing speed it would read is the hover's 1.08 m/s.
+
+## For the bow-attack session (read only)
+
+`playerAnim.getAirState()` returns:
+- `airborne`, `jumping`, `falling`;
+- `phase` (`'rising' | 'falling' | 'hovering' | null`);
+- `vy`, `airSeconds`;
+- `hovering`, `hoverSeconds`, `hoverSecondsLeft`, `hoverAvailable`.
+
+The bow's states already play over the hover's legs.
+
+## A bug found on the way
+
+`resetBusy()`, which runs when any swing or shot ends, cleared the jump's phase but not its height. Before the hover
+nothing could end mid-air, because a jump kept the body busy. With the hover, a strike ended in the air, and the hero was
+left floating at that height. Now it ends only a landing.
+
+## Evidence
+
+- **`tests/game3d-high-jump-hover.test.mjs`:** 14 pass. It covers:
+  - the values;
+  - the hover's rules;
+  - the reach rule;
+  - a 30 m ledge fall hovering;
+  - the world's wiring;
+  - the clip on both bodies;
+  - the real controller on both bodies: the top 3.240 m, 1.18 s in the air, the poses in order, nothing held or popping,
+    a ceiling, and the hover over the sword's stance and the bow's draw, with a sword strike that ends mid-air and still
+    lands.
+- **The full suite, file by file, compared by failing-test name with main e24d5cf5:**
+  - Main had 120 failing names in 523 files.
+  - The branch at 27d36058 had one more: the Phantom Blade wiring test, which wants `phantomBlade.update()` right
+    before the ground glue.
+  - Fixed in e1e5cc70: the hover's update now runs just above it. `game3d-phantom-blade` and `game3d-high-jump-hover`
+    pass 46/46.
+  - A rerun of the whole suite at the final head had not finished when this was written.
+- **Production build (`npm run build`, `vite preview`, WebGL, final code), both bodies:**
+  - Adam: top 3.239 m at 0.59 s, landing at 1.20 s.
+  - Eve: top 3.240 m at 0.60 s, landing at 1.21 s.
+  - The hover held from the rise, both bodies: top 3.243 m, then a steady 1.078 m/s down, landing at 3.80 s.
+  - Let go at 1.6 s (2.34 m and 2.36 m): gravity again, landing 0.46 s later. Pressing again did not bring the hover
+    back.
+- **Live, dev server, both bodies, on the temporary platform:**
+  - the plain jump: 3.24 m, landing at 1.2 s, the poses in order;
+  - the hover from the top: about 1.0 m/s average (the ease included) until landing at 3.8 s;
+  - with empty hands, daggers (a Phantom Blade cut in the air), sword (a strike and the two-hand stance) and bow (drawn,
+    loosed and drawn again);
+  - no height left over after any landing.
+
+## Limits
+
+- **Ledge falls and ceilings were not seen live:** the platform has neither. The tests cover them.
+- **The jump is still measured from the ground under the body.** Going down a slope mid-jump, the body follows the
+  slope, as before.
+- **`Jump_Start` keeps its studio QA flags** for a few fast frames (AN-05, needs review); unchanged.
