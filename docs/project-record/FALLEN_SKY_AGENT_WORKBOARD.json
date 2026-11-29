@@ -2539,6 +2539,43 @@
         "0/7 newly accepted chapters; overall readiness percentage unverified"
       ],
       "note": "History only. No active claim or reservation. M08 read-only preflight is not promotion. No source changes, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-opening-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "opening-main-campaign-M01-M06",
+      "taskId": "M01",
+      "state": "BLOCKED",
+      "stage": "session 2 isolated adapter/host validation and NPC boundary reconciliation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/493#issuecomment-7249763313",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:58:57.326Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "M02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Workboard unreconciled; no verified legacy story automation release or Claude P01 narrative handoff",
+        "R136 scope and trusted cue occurrence, durable checkpoint, terrain/actor integration approval pending"
+      ],
+      "evidence": [
+        "29/29 Phase47 scenarios (42 assertions), 22/22 Phase53 scenarios (26 assertions), 14/14 supplemental diagnostics on pinned fetched source in isolated V8; native Node/CI/build/lint/live not run",
+        "M01 residual assertion lacks separate occurrence event; early scenic detour remains physically available but untracked before warning; checkpoint diagnostic only",
+        "NPC #505 reply 7249763008 confirms proposed disjoint dossier vs narrative scope, not claim",
+        "Issue #493 comment 7249763313 draft production and acceptance packet; zero new accepted gates"
+      ],
+      "note": "History only. No exclusive claim, no reservation, no game source changes. M02 intended after M01; no promotion."
     }
   ],
   "requiredChecks": [
