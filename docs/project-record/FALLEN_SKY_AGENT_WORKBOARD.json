@@ -551,47 +551,45 @@
       "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
       "agentLabel": "ChatGPT",
       "promptId": "middle-late-environments-MAP06-MAP17",
-      "taskId": "MAP08",
-      "stage": "standalone sanctuary construction review draft completed; owner review pending",
-      "state": "REVIEW",
+      "taskId": "MAP09",
+      "stage": "isolated original mining refuge construction review only",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-map08-construction-review",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/576",
+      "branch": "docs/fallen-sky-map09-construction-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/506",
       "exclusivePaths": [
-        "docs/project-record/terrain-reviews/MAP08_SANCTUARY_CONSTRUCTION_REVIEW.md"
+        "docs/project-record/terrain-reviews/MAP09_MINING_REFUGE_CONSTRUCTION_REVIEW.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "M09/M10/R116/R122 read-only; M09 production draft #559 read-only; R111 chronology unresolved; Claude retains physical survey/geometry and preview; actual MAP06 precedes subsequent physical work"
+        "M11/M12/R117/R31a/R122/R129 read-only; M10 retreat seam, S16/D13 independent receipt; R111 chronology unresolved; Claude owns physical survey/geometry; actual MAP06 first"
       ],
-      "lastCheckedUtc": "2026-11-29T03:22:30.680Z",
+      "lastCheckedUtc": "2026-11-29T03:25:04.849Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "MAP09",
+      "nextTaskId": "MAP10",
       "nextTaskPaths": [
-        "docs/project-record/terrain-reviews/MAP09_MINING_REFUGE_CONSTRUCTION_REVIEW.md"
+        "docs/project-record/terrain-reviews/MAP10_FAMILY_HOMES_MINE_REVISIT_CONSTRUCTION_REVIEW.md"
       ],
       "nextDependencies": [
-        "Documentation only following MAP08 handback; M11/R117 source read-only, actual mining refuge survey pending"
+        "Documentation only after MAP09 handback; M12/R117 primary sources; same A08 mine for revisit, no duplicate refuge"
       ],
       "blockers": [
-        "No physical terrain transfer; prior regions not built; chronology/actor/controller/runtime gates unresolved"
+        "Actual terrain ownership not transferred, prior regions not built, chronology/actor/controller/runtime authority pending"
       ],
       "evidence": [
-        "MAP07 explicit handback #554 comment 7249981979; issue #506 comment 7249982246; #559 coordination 7249982509",
-        "24 newer PR changed-file lists checked, earlier 38 reviewed previous pass, no exact path overlap observed; both new paths absent on pinned main; targeted branch searches empty",
-        "Story automation repository write scope disjoint; other agent claims and reservations checked",
-        "Commit d8eb6e9193c091cc8be807036e5f7cd89c139f9a; exact content readback verified, blob 918a6a14e5221677deeca4bca22345e03743abf2; draft PR #576 exact one-file scope",
-        "28/28 isolated math and hypothetical admission/closure checks pass; no runtime or geometry tests"
+        "MAP08 handback #576 comment 7250030407; #506 7250030903; M10 #572 7250031165; S16 #540 7250031452",
+        "12 newer PR changed-file lists checked; earlier lists inspected previous passes; no exact path overlap observed; both new paths absent on pinned main, targeted branches empty",
+        "Story automation scope disjoint; latest active/reserved claims checked"
       ],
-      "note": "MAP08 documentation only; no region acceptance. MAP06 physical construction first and blocked. MAP09 review reservation retained. No terrain, merge or deploy."
+      "note": "Documentation exception only; no physical sequence advancement, shared source, runtime, merge or deploy."
     },
     {
       "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
@@ -10354,6 +10352,52 @@
       ],
       "note": "Draft handback PR #577 comment 7250029867. No owner approval or CAN13 decision inferred. Reacquire before revisions.",
       "reviewOwner": "Project owner (acceptance); original session review contact only"
+    },
+    {
+      "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-late-environments-MAP06-MAP17",
+      "taskId": "MAP08",
+      "stage": "MAP08 documentation draft handed back for owner/hub review; actual survey remains Claude",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-map08-construction-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/576",
+      "exclusivePaths": [
+        "docs/project-record/terrain-reviews/MAP08_SANCTUARY_CONSTRUCTION_REVIEW.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "M09/M10/R116/R122 read-only; M09 production draft #559 read-only; R111 chronology unresolved; Claude retains physical survey/geometry and preview; actual MAP06 precedes subsequent physical work"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:25:04.849Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "Documentation only following MAP08 handback; M11/R117 source read-only, actual mining refuge survey pending"
+      ],
+      "blockers": [
+        "No physical terrain transfer; prior regions not built; chronology/actor/controller/runtime gates unresolved"
+      ],
+      "evidence": [
+        "MAP07 explicit handback #554 comment 7249981979; issue #506 comment 7249982246; #559 coordination 7249982509",
+        "24 newer PR changed-file lists checked, earlier 38 reviewed previous pass, no exact path overlap observed; both new paths absent on pinned main; targeted branch searches empty",
+        "Story automation repository write scope disjoint; other agent claims and reservations checked",
+        "Commit d8eb6e9193c091cc8be807036e5f7cd89c139f9a; exact content readback verified, blob 918a6a14e5221677deeca4bca22345e03743abf2; draft PR #576 exact one-file scope",
+        "28/28 isolated math and hypothetical admission/closure checks pass; no runtime or geometry tests",
+        "PR #576 comment 7250030407; issue #506 comment 7250030903; no physical acceptance"
+      ],
+      "note": "Handback only; MAP06 physical work remains first. Future MAP08 edits require coordination.",
+      "reviewOwner": "Project owner/hub (requested, not accepted)"
     }
   ],
   "requiredChecks": [
