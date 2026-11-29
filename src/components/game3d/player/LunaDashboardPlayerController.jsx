@@ -945,13 +945,23 @@ export function createLunaDashboardPlayerController({
   // `seconds` nothing else starts and the keys do not walk the hero.
   // In the jump's air too (owner 2026-11-29: dodging while jumping; player/airBlinkDodge.mjs): in a jump, a hover or one
   // of the bow's hops the world carries the hero across at their own height, the jump flies on, and they reappear in
-  // its airborne pose (or under the hover, a drawn bow). A shot or a swing in the air is cut or kept as on the ground.
+  // its airborne pose (or under the hover, a drawn bow). A shot or a swing in the air is not cut before its cancel point,
+  // as on the ground; from there on a dodge cuts its recovery.
   const requestBlink = (seconds = 0) => {
     yieldRunStop();
     // a dodge cancels a swing whose button is still held (a charge, or a press waiting at its wind-up): it lands nothing
     const cutsHeldSwing = isBusy && hold && hold.releasedAt === null && comboAction() && !isDead && !isMounted;
     if (cutsHeldSwing) {
       hold = null; activeCombo = null; queuedCombo = null; isBusy = false; busyResetAt = 0;
+    }
+    // In the jump's air a dodge also cuts a shot or a swing from its cancel point on, where a step may already cut it
+    // (handleMovement): its arrow has left or its hit has landed, and only the recovery is lost. So a dodge is not
+    // refused for the rest of each shot of the bow's hop combo. Before the cancel point a strike is not cut, as on the
+    // ground (the hooks below end the bow combo's and the Phantom Blade's own attacks at any stage).
+    const swingNow = comboAction();
+    const cutsAirRecovery = isBusy && jumpAir() && !!swingNow && swingNow.time >= comboCancelAt(currentState) && !isDead && !isMounted;
+    if (cutsAirRecovery) {
+      hold = null; activeCombo = null; queuedCombo = null; pendingShots = 0; isBusy = false; busyResetAt = 0;
     }
     // The jump's own pose (its take-off, its airborne loop, the fall's pose, its landing) keeps the body busy but is no
     // strike: that busy does not refuse a dodge.
@@ -961,7 +971,7 @@ export function createLunaDashboardPlayerController({
     // the world ends it where the hero is and materializes them first, and the blink then starts from that spot
     if (dodgeCancel && !isDead && !isMounted) dodgeCancel();
     if (isDead || isMounted || isSwimming || isGliding || isFalling || isBusy) return false;
-    if (cutsHeldSwing) handleMovement(lastMovement); // out of the swing's pose before the hero is seen again
+    if (cutsHeldSwing || cutsAirRecovery) handleMovement(lastMovement); // out of the swing's pose before the hero is seen again
     if (jumpPhase === 'landing') { jumpPhase = null; jumpPhaseSeconds = 0; } // the landing's recovery ends in the blink
     isBusy = true;
     bowAttackAllowsMovement = false;

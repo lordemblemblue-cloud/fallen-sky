@@ -4211,6 +4211,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (blinkStep) {
           model.position.set(blinkStep.x, blinkStep.y, blinkStep.z);
           if (blinkStep.done) model.visible = true;
+          // unseen for the whole travel, whatever else shows the body meanwhile (the bow combo's sequence ends on a dodge
+          // and its runtime then shows the body it may have hidden)
+          else model.visible = false;
         }
         // The bow combo's hop in flight (player/bowManifestationRuntime.mjs): the hero carried along the line their own
         // collision cleared, through the world's own mover. moveWorldActor applies the walls, rails and ground edges
