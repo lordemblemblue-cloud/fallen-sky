@@ -1533,6 +1533,46 @@
         "Issue #298 comment 7249581647"
       ],
       "note": "History only, no current claim or reservation; correct earlier stale status. Do not duplicate existing relay or use cosmetic presence for account or combat authority."
+    },
+    {
+      "agentSessionId": "chatgpt-ending-traversal-systems-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-traversal-encounter-SYS13-SYS20",
+      "taskId": "SYS13",
+      "state": "BLOCKED",
+      "stage": "pass 2 read-only verification; no exclusive claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/516#issuecomment-7249580894",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "MI-FS-S2, R111, R139 save/reward authority",
+        "SYS01–12, M19/M20, MAP18–20, terrain and WebGPU handoff"
+      ],
+      "lastCheckedUtc": "2026-11-29T02:40:57Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS14",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled legacy story and WebGPU automation ownership; repeat retrieval 404",
+        "SYS13 actor/phase and transaction authority approvals outstanding; SYS14 cycle and tuning unresolved"
+      ],
+      "evidence": [
+        "Pinned four blobs verified with git hash-object; Node v22.16.0 node --test tests/fallenSkyNgPlusLevelDisplay.test.mjs tests/game3d-nearby-respawn.test.mjs: 6 pass, 0 fail",
+        "Synthetic respawn boundary probe shows center-only bounds caveat; actual Wolfveil uses .9m margin; no confirmed live bug",
+        "Issue #516 comment 7249580894; 14 open PR titles checked; no visual or live tests"
+      ],
+      "note": "History only; read-only tests SYS14/SYS18, not promotion or claim. No implementation changes."
     }
   ],
   "requiredChecks": [
