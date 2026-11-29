@@ -453,6 +453,51 @@
         "Prior 50 isolated/synthetic assertions; MAP06 issue #501 comment confirms D03 terrain ownership disjoint"
       ],
       "note": "Scoped documentation-only claim; shared index, primary sources, terrain, reward, assets, code excluded. Global ledger status unchanged; stop on conflict."
+    },
+    {
+      "agentSessionId": "chatgpt-civic-npc-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "civic-wilderness-refuge-NPC011-020",
+      "taskId": "FS_NPC_011",
+      "stage": "isolated NPC review-only dossier, no actor binding or runtime approval",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-npc-011-sable-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/503",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_011_SABLE_VEY.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "MI-FS-S5/R83 mapping and lifetime pending for integration; S06/S29/S37/S38/M14-M16 sources read-only; no index or registry changes"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:05:38.319Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "FS_NPC_012",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_012_ELIAS_WINDROW.md"
+      ],
+      "nextDependencies": [
+        "S08/S35 mapping and approval pending for integration; review-only dossier"
+      ],
+      "blockers": [
+        "Canon and production actor identity/lifetime, map/asset/voice/runtime signoff not approved; documentation only"
+      ],
+      "evidence": [
+        "Owner assigned NPC011–020 and directed continuation; verified legacy automation exclusion, prior prompt and schedule preserved",
+        "14 PR file lists checked no NPC dossier path; Sable/Elias topic searches paginated; both files absent on main",
+        "Issue #503 comment 7249830557, notification #504 #505 #496 #498 #515; scopes disjoint on fresh board",
+        "Previous four review-only outlines and 22 local abstract tests, no runtime tests"
+      ],
+      "note": "Narrow scoped documentation only. Global ledger status unchanged; unrelated legacy ownership not certified. Stop before shared source or integration writes."
     }
   ],
   "history": [
