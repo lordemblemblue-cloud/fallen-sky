@@ -2734,6 +2734,48 @@
         "Python 3.13.5 synthetic presentation oracle: 16 pass, 0 failures/errors, 0.001s; no physical or integration test"
       ],
       "note": "History only; no current claim or next reservation; no product edits, merge, deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-civic-npc-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "civic-wilderness-refuge-NPC011-020",
+      "taskId": "FS_NPC_011",
+      "state": "BLOCKED",
+      "stage": "Pass 4 read-only Doran source reconciliation and Neris preliminary intake",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/503#issuecomment-7249777180",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "MI-FS-S5 actor/model mapping",
+        "R83 actor lifetime and ending gates",
+        "S06/S29/S37 and M14–M16 narrative handoff"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:00:17.553Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "FS_NPC_012",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy automation peek retrieved broad active instructions and last completed run; explicit disjoint transfer still absent; board unreconciled",
+        "Actor mapping, lifetime, asset/voice/map/quest approval and handoffs pending"
+      ],
+      "evidence": [
+        "Issue #503 comment 7249777180 exact readback verified",
+        "Phase42, S09/D07, D08/S10, M07/M13, R77/R99/R104/R123/R129 checked; S10 fisherman distinct; S09 provisional policy pending",
+        "D09/S11 and D29/S44 preliminary intake; S44 traveler/scout not mapped to Neris",
+        "3 candidate outlines; 0/10 accepted; no new tests, previous 22 abstract assertions only"
+      ],
+      "note": "Blocked history only. No exclusive claim or reservation, no source changes, no activation. Current intended FS_NPC_011; next intended FS_NPC_012. Doran and Neris are review-only, not promoted."
     }
   ],
   "requiredChecks": [
