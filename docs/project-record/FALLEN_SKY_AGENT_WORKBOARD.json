@@ -736,6 +736,52 @@
         "All current board claims and reservations checked for path prefix/task/branch overlap; no shared index or runtime writes. Initial CAS conflict refreshed without overwriting other claims."
       ],
       "note": "Exclusive scoped draft file only; not global ledger reconciliation or canon approval. Stop on new conflict."
+    },
+    {
+      "agentSessionId": "chatgpt-core-canon-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "core-mythology-CAN01-CAN11",
+      "taskId": "CAN01",
+      "stage": "isolated documentation-only decision dossier; owner canon approval still required",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/decisions/CAN01_ORIGINAL_WORLD_CHRONOLOGY.md"
+      ],
+      "sharedInterfaces": [
+        "R111/MI-FS-S1 read-only; cross-agent canon decisions require owner approval; no shared primary/index/manuscript edits"
+      ],
+      "dependencies": [
+        "CAN01 Option A not approved; draft alternatives only; no runtime/terrain authority"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:07:36.839Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "CAN02",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/decisions/CAN02_SHARED_LIFE_FORCE.md"
+      ],
+      "nextDependencies": [
+        "Only after CAN01 approval or explicit handoff; reserve decision-only scope, no canon established"
+      ],
+      "blockers": [
+        "Owner approval required before any new canon; exact causal reach remains unresolved"
+      ],
+      "evidence": [
+        "Verified legacy automation CAN01–CAN11 narrow exclusion; existing prompt/schedule preserved; last run completed",
+        "Open PR titles and canon branches checked; adjacent claims isolated; no matching exact paths",
+        "Issue #508; R97/R111 source-grounded alternatives"
+      ],
+      "note": "Owner authorized proposal development; prerequisite marker true for documentation only, not canon approval. No production changes."
     }
   ],
   "history": [
