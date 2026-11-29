@@ -342,6 +342,44 @@
         "PR #443 disabled model; no newly executed tests"
       ],
       "note": "History-only blocker; no exclusive claim or reserved task. D02 intent only."
+    },
+    {
+      "agentSessionId": "chatgpt-refugee-remembrance-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "side-adventures-S16-S25",
+      "taskId": "S16",
+      "state": "BLOCKED",
+      "stage": "read-only source intake; no claim or reservation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/502",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:34:34.333Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "S17",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation last run avoided new queues; exact active and reserved assignments not registered",
+        "R111 chronology, exact opportunity windows, actor availability, reward and runtime approval pending"
+      ],
+      "evidence": [
+        "Issue #502",
+        "R61/R66/R78/R79/R111/R124/R125/R129, D13_S16 and Phase 58 source intake",
+        "Open PRs checked; #422/#424/#438 distinct source scopes; #438 handoff main fetch returned 404",
+        "No tests rerun; zero newly accepted gates",
+        "First CAS conflict; re-fetched latest board and preserved concurrent history"
+      ],
+      "note": "History only; no claim, no reservation. Proposed isolated paths in #502; no source edits."
     }
   ],
   "requiredChecks": [
