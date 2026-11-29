@@ -467,11 +467,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "civic-wilderness-refuge-NPC011-020",
       "taskId": "FS_NPC_012",
-      "stage": "Isolated courier dossier drafting only",
-      "state": "CLAIMED",
+      "stage": "Elias isolated dossier delivered in draft PR; owner review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-npc-012-elias-dossier",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/503",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/549",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/npc/FS_NPC_012_ELIAS_WINDROW.md"
       ],
@@ -479,14 +479,14 @@
       "dependencies": [
         "S08/S35, M08/M16 source read-only; actor mapping, R83 lifetime, actual phase/route/asset/voice/quest approval pending for integration"
       ],
-      "lastCheckedUtc": "2026-11-29T03:10:51.614Z",
+      "lastCheckedUtc": "2026-11-29T03:13:00.721Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "FS_NPC_013",
@@ -502,9 +502,11 @@
       "evidence": [
         "Sable review handback PR #526 comment 7249886367; owner direction to continue, not acceptance",
         "Main c52d877e; 19 new draft PR file lists checked plus previous 14 legacy PRs; no dossier overlap; Elias/Doran paths absent main, topic searches empty",
-        "Legacy automation exclusion verified; board claims and next paths checked; no shared source/index writes"
+        "Legacy automation exclusion verified; board claims and next paths checked; no shared source/index writes",
+        "Draft PR #549 exact single-file diff; commit 6b502ae9d5d3f74540c00c22a936d746e5a2e8a0; 13580 characters exact readback",
+        "10 planned acceptance groups, no runtime or new design test execution"
       ],
-      "note": "One active documentation task; Doran reserved only. Sable review pending with owner. Global board unreconciled; no production approval."
+      "note": "Retain review ownership; Doran reserved only. No canon approval, shared source/registry/index, runtime, asset, merge or deployment change."
     },
     {
       "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
@@ -7344,6 +7346,52 @@
       ],
       "note": "Review ownership remains with session pending handoff; S03 reserved only. S01 owner review pending #520. Global board remains unreconciled; no shared edits or merge.",
       "recordType": "review checkpoint"
+    },
+    {
+      "agentSessionId": "chatgpt-civic-npc-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "civic-wilderness-refuge-NPC011-020",
+      "taskId": "FS_NPC_012",
+      "stage": "Elias isolated dossier delivered in draft PR; owner review pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-npc-012-elias-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/549",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_012_ELIAS_WINDROW.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "S08/S35, M08/M16 source read-only; actor mapping, R83 lifetime, actual phase/route/asset/voice/quest approval pending for integration"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:13:00.721Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "FS_NPC_013",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_013_DORAN_IRONROOT.md"
+      ],
+      "nextDependencies": [
+        "S09/D07 and S10/D08 source roles and provisional report policy unresolved; dossier only"
+      ],
+      "blockers": [
+        "Canon and runtime integration not approved; isolated candidate documentation only"
+      ],
+      "evidence": [
+        "Sable review handback PR #526 comment 7249886367; owner direction to continue, not acceptance",
+        "Main c52d877e; 19 new draft PR file lists checked plus previous 14 legacy PRs; no dossier overlap; Elias/Doran paths absent main, topic searches empty",
+        "Legacy automation exclusion verified; board claims and next paths checked; no shared source/index writes",
+        "Draft PR #549 exact single-file diff; commit 6b502ae9d5d3f74540c00c22a936d746e5a2e8a0; 13580 characters exact readback",
+        "10 planned acceptance groups, no runtime or new design test execution"
+      ],
+      "note": "Retain review ownership; Doran reserved only. No canon approval, shared source/registry/index, runtime, asset, merge or deployment change."
     }
   ],
   "requiredChecks": [
