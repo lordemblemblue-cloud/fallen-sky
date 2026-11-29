@@ -477,6 +477,12 @@ test('the weapon pack lists the five bow hop clips for both bodies, made for the
     }
   }
   assert.equal(weaponClipUserData({ file: 'bowQuick.glb' }).airborne, undefined, 'and only for those');
+  // the spin shot looses at the end of its turn, and can be cancelled after that (bow session via the hub, 2026-11-29)
+  for (const rig of ['fused-male-v1', 'fused-female-v1']) {
+    const spin = packManifest.bodies[rig].clips.bowSpinShot;
+    assert.equal(spin.full, 0.5); assert.equal(spin.hit, 0.5);
+    assert.ok(spin.nock < spin.full && spin.cancel > spin.hit && spin.cancel <= spin.duration, JSON.stringify(spin));
+  }
 });
 
 for (const [rigId, bodyName] of BODIES) {
@@ -512,6 +518,35 @@ for (const [rigId, bodyName] of BODIES) {
     const turned = (total * 180) / Math.PI;
     assert.ok(close(turned, 360, 3), `one turn, counter-clockwise from above: ${turned.toFixed(1)} deg`);
     assert.ok(quatDeg(first, q) < 2, `ends facing where it started (${quatDeg(first, q).toFixed(2)} deg)`);
+    // the turn is over when the arrow leaves (hit 0.5 s): the body faces where it started
+    mixer.setTime(packManifest.bodies[rigId].clips.bowSpinShot.hit);
+    model.updateMatrixWorld(true);
+    hipsBone.getWorldQuaternion(q);
+    assert.ok(quatDeg(first, q) < 2, `facing forward at the release (${quatDeg(first, q).toFixed(2)} deg)`);
+  });
+
+  test(`${bodyName}: under the hover the hover's legs stay, even under a clip made for the air (the aerial release)`, async () => {
+    const { ctl, model, hover, step, hold } = await liveController(rigId, bodyName);
+    ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
+    step(0.6);
+    const marked = ['bowDraw', 'bowHold'].map((s) => ctl.actions[s].getClip());
+    for (const c of marked) c.userData.airborne = true;
+    try {
+      hold(true);
+      assert.ok(ctl.requestJump());
+      step(0.8);
+      assert.equal(hover.isHovering(), true, 'hovering at the top');
+      ctl.setAiming(true);
+      step(0.6);
+      assert.match(ctl.getCurrent(), /^bow(Draw|Hold)$/, 'drawn while hovering');
+      const thigh = model.getObjectByName('mixamorigLeftUpLeg');
+      const clip = ctl.actions.hoverLoop.getClip();
+      const track = clip.tracks.find((t) => t.name === `${thigh.name}.quaternion`);
+      const pose = new THREE.Quaternion().fromArray(track.createInterpolant().evaluate(ctl.getAirState().hoverSeconds % clip.duration)).normalize();
+      assert.ok(quatDeg(thigh.quaternion, pose) < 6, `the thigh is the hover's (${quatDeg(thigh.quaternion, pose).toFixed(1)} deg)`);
+    } finally {
+      for (const c of marked) delete c.userData.airborne;
+    }
   });
 
   test(`${bodyName}: in the air a clip made for the air keeps its own legs (the airborne legs leave it alone)`, async () => {

@@ -1401,11 +1401,13 @@ export function createLunaDashboardPlayerController({
   //   rising and the fall's falling.
   // Each eases in and out, its loop running on.
   const airLegs = (dt) => {
-    // a whole-body clip made for the air (userData.airborne: the bow hop combo's) keeps its own legs
-    const free = !isDead && !isSwimming && !isGliding && !isMounted && !actions[currentState]?.getClip()?.userData?.airborne;
+    const free = !isDead && !isSwimming && !isGliding && !isMounted;
+    // A whole-body clip made for the air (userData.airborne: the bow hop combo's) keeps its own legs, except under the
+    // hover, whose calm legs stay (the aerial release plays over them).
+    const ownLegs = !!actions[currentState]?.getClip()?.userData?.airborne;
     let want = null;
     if (free && hover?.isHovering()) want = 'hoverLoop';
-    else if (free && jumpAir() && UPPER_BODY_STATES.has(currentState))
+    else if (free && !ownLegs && jumpAir() && UPPER_BODY_STATES.has(currentState))
       want = jumpVelocity < -JUMP.fallPoseSpeed && hasAction('fallLoop') ? 'fallLoop' : STATES.JUMP_LOOP;
     for (const [key, pose] of Object.entries(airLegsPose)) {
       const clip = actions[key]?.getClip();

@@ -257,9 +257,9 @@
         "bowSpinShot": {
           "file": "bowSpinShot.glb",
           "duration": 0.6,
-          "nock": 0.2133,
-          "full": 0.6,
-          "hit": 0.6,
+          "nock": 0.1778,
+          "full": 0.5,
+          "hit": 0.5,
           "cancel": 0.6,
           "airborne": true
         }
@@ -520,9 +520,9 @@
         "bowSpinShot": {
           "file": "female/bowSpinShot.glb",
           "duration": 0.6,
-          "nock": 0.2133,
-          "full": 0.6,
-          "hit": 0.6,
+          "nock": 0.1778,
+          "full": 0.5,
+          "hit": 0.5,
           "cancel": 0.6,
           "airborne": true
         }
