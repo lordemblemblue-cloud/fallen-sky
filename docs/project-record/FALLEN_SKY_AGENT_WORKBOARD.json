@@ -922,11 +922,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "quest-runtime-SYS01-SYS12",
       "taskId": "SYS03",
-      "stage": "Isolated opening quest acceptance review only",
-      "state": "CLAIMED",
+      "stage": "SYS03 isolated opening acceptance dossier draft PR; production implementation gated",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-sys03-opening-acceptance",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/512",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/570",
       "exclusivePaths": [
         "docs/project-record/quest-runtime/SYS03_OPENING_QUEST_ACCEPTANCE.md"
       ],
@@ -934,14 +934,14 @@
       "dependencies": [
         "Phase45–53 and R130–R137 read-only; M01/M02 narrative drafts and terrain interfaces read-only; R136 T00, genuine evidence, durable save, runtime ownership pending"
       ],
-      "lastCheckedUtc": "2026-11-29T03:19:50.590Z",
+      "lastCheckedUtc": "2026-11-29T03:21:53.388Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "SYS04",
@@ -957,7 +957,8 @@
       "evidence": [
         "SYS02 #556 handed to owner for review comment 7249977299; no production acceptance",
         "Exact paths absent main; branch searches empty; new PR file scopes checked 544–564 and prior open PR scopes reviewed; no overlapping current/reserved claim",
-        "Prior #512 129/129 actual scenario bodies and 32/32 unified host events; nested snapshot boundary report 7249922370"
+        "Prior #512 129/129 actual scenario bodies and 32/32 unified host events; nested snapshot boundary report 7249922370",
+        "Draft #570 exact single new document, commit 2a114560617fce8c7d2509bd648b7d36942cbea7, blob ff14890b751c2e704fd50355dc70fb608715e1dd; prior 129/129 and 32/32 fixture results consolidated; ten production gates NOT RUN, no new test execution"
       ],
       "note": "Only novel docs paths; no shared code, schemas or registry/index edits; global board remains unreconciled."
     },
@@ -9338,6 +9339,51 @@
         "Draft #569 head d91a9134a0a7051e887de2958e80f8af7383b35f verified exact 1-file diff and fetched content; 12 acceptance cases; no new runtime tests"
       ],
       "note": "Review remains pending; SYS23 documentation reserved only. No source ownership transferred, merge/deploy or balance change."
+    },
+    {
+      "agentSessionId": "chatgpt-quest-runtime-SYS01-SYS12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "quest-runtime-SYS01-SYS12",
+      "taskId": "SYS03",
+      "stage": "SYS03 isolated opening acceptance dossier draft PR; production implementation gated",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-sys03-opening-acceptance",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/570",
+      "exclusivePaths": [
+        "docs/project-record/quest-runtime/SYS03_OPENING_QUEST_ACCEPTANCE.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Phase45–53 and R130–R137 read-only; M01/M02 narrative drafts and terrain interfaces read-only; R136 T00, genuine evidence, durable save, runtime ownership pending"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:21:53.388Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS04",
+      "nextTaskPaths": [
+        "docs/project-record/quest-runtime/SYS04_MIDDLE_LATE_QUEST_ACCEPTANCE.md"
+      ],
+      "nextDependencies": [
+        "M07–M20 source graphs, Phase75 finale fixture and chapter drafts read-only; no activation"
+      ],
+      "blockers": [
+        "Production authorization, explicit shared runtime handoff, survey, actual evidence and save authority unresolved"
+      ],
+      "evidence": [
+        "SYS02 #556 handed to owner for review comment 7249977299; no production acceptance",
+        "Exact paths absent main; branch searches empty; new PR file scopes checked 544–564 and prior open PR scopes reviewed; no overlapping current/reserved claim",
+        "Prior #512 129/129 actual scenario bodies and 32/32 unified host events; nested snapshot boundary report 7249922370",
+        "Draft #570 exact single new document, commit 2a114560617fce8c7d2509bd648b7d36942cbea7, blob ff14890b751c2e704fd50355dc70fb608715e1dd; prior 129/129 and 32/32 fixture results consolidated; ten production gates NOT RUN, no new test execution"
+      ],
+      "note": "Review ownership retained; SYS04 reserved but not started; no runtime or production acceptance."
     }
   ],
   "requiredChecks": [
