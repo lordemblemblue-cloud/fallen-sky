@@ -2112,6 +2112,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const bowPracticeDummy=flatPlatform ? createBowPracticeDummy(THREE,scene,getAXEEnemyStats(1,'normal'),{x:0,y:sampleGroundY(0,5)??0,z:5}) : null;
     const practiceAvailable=()=>!!bowPracticeDummy&&!entryModeRef.current&&!window.__activeDuel&&!dedicatedMode;
     const practiceTargets=()=>practiceAvailable()?[bowPracticeDummy]:[];
+    // Explicit selection only; never put this actor in normal AI/reward or auto-target arrays.
+    const practiceLocked=()=>practiceAvailable()&&lockOnTargetRef.current?.id===bowPracticeDummy.id;
+    const markPracticeLock=target=>target&&bowPracticeDummy&&target.id===bowPracticeDummy.id?{...target,practiceDummy:true}:target;
+    const resolvePracticeBowLock=(origin,reticleHit)=>practiceLocked()
+      ? (reticleHit?.target===bowPracticeDummy?reticleHit:selectLockedBowAbilityTarget({origin,target:bowPracticeDummy,groundMeshes:otsCameraColliders(),maxRange:BOW_PVE_RANGE}))
+      : reticleHit;
     window.__fallenSkyBowCinematic=bowCinematic; // QA and playtests: describe(), setTuning({ camera: { ... } })
     const onBowVerifiedHit=(event)=>{
       bowVisuals.confirmHit(event?.detail?.damage);
@@ -3312,10 +3318,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (e.button === 0) {
         if (altCursorHeld.current) {
           // Free cursor: select a visible enemy or remote player, but do not attack.
-          const selected=handleMiddleClick({event:e,renderer,camera,enemies,
+          const selected=handleMiddleClick({event:e,renderer,camera,enemies:[...enemies,...practiceTargets()],
             remoteManager:remoteManagerRef.current,setPlayerMenu,
             rogues:window.__gw3dRogues||[],bosses:bossEntities,clearOnMiss:false});
-          if(selected){lockOnTargetRef.current=selected;pendingAbilityApproach=null;}
+          if(selected){lockOnTargetRef.current=markPracticeLock(selected);pendingAbilityApproach=null;}
           e.preventDefault();return;
         }
         if (getActiveWeaponPath()!=='ranged' && isAXEClickToMoveEnabled() && tryClickToMove(e)) { e.preventDefault(); return; }
@@ -3351,9 +3357,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         e.preventDefault();
       } else if (e.button === 1) {
         e.preventDefault();
-        const target = handleMiddleClick({ event: e, renderer, camera, enemies, remoteManager: remoteManagerRef.current, setPlayerMenu, rogues: window.__gw3dRogues || [], bosses: bossEntities });
+        if(practiceLocked()){
+          lockOnTargetRef.current=null;pendingAbilityApproach=null;clearTarget();return;
+        }
+        const target = handleMiddleClick({ event: e, renderer, camera, enemies:[...enemies,...practiceTargets()], remoteManager: remoteManagerRef.current, setPlayerMenu, rogues: window.__gw3dRogues || [], bosses: bossEntities });
         const toggledOff=target&&String(lockOnTargetRef.current?.id)===String(target.id);
-        lockOnTargetRef.current=toggledOff?null:target;
+        lockOnTargetRef.current=toggledOff?null:markPracticeLock(target);
         if(toggledOff)clearTarget(); // handler selected the same actor first
         pendingAbilityApproach=null;
       } else if (e.button === 2) {
@@ -3936,7 +3945,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // independently of the slower HP-overlay projection tick. Never change
       // an active player-vs-player duel lock here.
       if (lockOnTargetRef.current && shouldReleaseWorldTarget(lockOnTargetRef.current,
-        [...enemies,...bossEntities,...(window.__gw3dRogues||[])])) {
+        [...enemies,...bossEntities,...(window.__gw3dRogues||[]),...practiceTargets()])) {
         lockOnTargetRef.current = null;
         pendingAbilityApproach = null;
         clearTarget();
@@ -4587,7 +4596,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         otsAim.current.bowEquipped=getActiveWeaponPath()==='ranged'&&!isMountedRef.current;
         // One facing a frame. The bow's (or a held aim's) camera facing first: an archer never turns to the lock-on
         // target, because the reticle decides where the arrow goes. Otherwise the lock-on turns the body to its target.
-        const aimFaced = applyOTSAimFacing(model, orbit.current.yaw, otsAim.current, delta);
+        const aimFaced = !practiceLocked() && applyOTSAimFacing(model, orbit.current.yaw, otsAim.current, delta);
         if (!aimFaced) updateLockOnRotation(delta);
         // Keeping its facing, not locked on and without the bow's camera facing: the body faces the camera's forward.
         // It waits while a dodge, Phantom Blade's passage or a move that holds the body owns the facing.
@@ -5433,6 +5442,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                   lockedEnemyId:lockOnTargetRef.current?.id,
                   groundMeshes:otsCameraColliders(),
                 }):null;
+            if(practiceBow)bowAimTarget=resolvePracticeBowLock(model.position,bowAimTarget);
             if(bowAimTarget&&!isSkillStrike)bowAimTarget={
               ...bowAimTarget,chargeMultiplier:bowShot?.multiplier||1,
             };
@@ -5444,7 +5454,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               ? getPlanarBasisFromYaw(orbit.current.yaw) : null;
             const bowSpiritShot = activeWeaponPath === 'ranged' && !isSkillStrike
               ? bowSpirit.planShot({ nowMs: performance.now(),
-                target: bowAimTarget?.target?.group?.position || null,
+                target: (practiceBow&&practiceLocked()?bowPracticeDummy.group.position:null) || bowAimTarget?.target?.group?.position || null,
                 aimPoint: cameraBowImpactPoint(camera, otsCameraColliders(), BOW_PVE_RANGE),
                 aimDirection: bowDanceBasis?.forward,
                 steer: bowDanceInput(keys.current, bowDanceBasis) }) : null;
@@ -5502,9 +5512,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // A bow arrow picked again from where and when it leaves: from a spirit, or later than its press (its shot's
             // release frame, the finisher). The target picked at the press may have died since; a spirit's arrow is uncharged.
             const aimBowFrom = (from, uncharged) => {
-              const picked = selectCameraBowTarget({ camera, origin: from,
+              let picked = selectCameraBowTarget({ camera, origin: from,
                 enemies: practiceBow ? practiceTargets() : [...enemies, ...(window.__gw3dRogues || [])], bosses: practiceBow ? [] : bossEntities, maxRange: BOW_PVE_RANGE,
-                lockedEnemyId: practiceBow ? null : lockOnTargetRef.current?.id, groundMeshes: otsCameraColliders() });
+                lockedEnemyId: lockOnTargetRef.current?.id, groundMeshes: otsCameraColliders() });
+              if(practiceBow)picked=resolvePracticeBowLock(from,picked);
               return picked ? { ...picked, chargeMultiplier: uncharged ? 1 : bowShot?.multiplier || 1 } : null;
             };
             // origin / spirit: a spirit loosing an arrow, the finisher's or the one along a hop (player/bowManifestationRuntime.mjs)
@@ -6112,9 +6123,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const h = container.clientHeight;
         const ui = [];
         const tmpVec = new THREE.Vector3();
-        enemies.forEach((enemy) => {
+        [...enemies,...practiceTargets()].forEach((enemy) => {
           if (!enemy.alive || enemy.dying || !enemy.group) return;
-          if (!npcsVisible && !enemy.isBoss) return;
+          if (!npcsVisible && !enemy.isBoss && !enemy.practiceDummy) return;
           // Position above head — model height ~1.7, scaled
           tmpVec.set(enemy.group.position.x, enemy.group.position.y + 2.2, enemy.group.position.z);
           tmpVec.project(camera);
@@ -6127,7 +6138,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             hp: enemy.hp,
             maxHp: enemy.maxHp,
             level: enemy.level,
-            name: enemy.bossName || (enemy.tier ? `${enemy.tier.charAt(0).toUpperCase() + enemy.tier.slice(1)} Enemy` : 'Enemy'),
+            name: enemy.practiceDummy ? enemy.name : enemy.bossName || (enemy.tier ? `${enemy.tier.charAt(0).toUpperCase() + enemy.tier.slice(1)} Enemy` : 'Enemy'),
           });
         });
         setEnemiesUI(ui);
@@ -6192,7 +6203,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // ─── Sync live target HP to abilityStore ───
         const currentTarget = getAbilityState().target;
         if (currentTarget) {
-          const te = enemies.find((e) => e.id === currentTarget.id);
+          const te = [...enemies,...practiceTargets()].find((e) => e.id === currentTarget.id);
           if (te && te.alive && !te.dying) {
             updateTargetHP(te.id, Math.max(0, te.hp));
           } else if (!te || !te.alive || te.dying) {
@@ -6640,7 +6651,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       {!entryMode && !loading && flatPlatform && (
         <section aria-label="Bow training controls" className="absolute top-28 right-3 z-[70] w-[min(245px,80vw)] rounded-xl bg-slate-950/85 border border-amber-300/40 p-3 text-xs text-amber-100" onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>
           <h2 className="font-semibold tracking-wider mb-2">BOW TRAINING</h2>
-          <p className="mb-2 text-white/70">Immortal dummy · no rewards · ALT for cursor</p>
+          <p className="mb-2 text-white/70">Immortal dummy · middle-click to lock/unlock · ALT for cursor</p>
           {[['fastAnimation','Animation and effects',bowPractice.fastAnimation?'2×':'1×'],['fastAttack','Attack cooldown',bowPractice.fastAttack?'2×':'1×'],['stationary','Combo movement',bowPractice.stationary?'Stationary':'Dance']].map(([key,label,value])=>(
             <button key={key} type="button" aria-pressed={bowPractice[key]} className="flex w-full justify-between items-center gap-2 rounded-md border border-white/20 px-2 py-2 mb-1 hover:bg-white/10 focus-visible:outline focus-visible:outline-2" onClick={()=>toggleBowPractice(key)}><span>{label}</span><strong>{value}</strong></button>
           ))}
