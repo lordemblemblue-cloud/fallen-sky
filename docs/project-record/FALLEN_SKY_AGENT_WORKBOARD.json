@@ -544,11 +544,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "middle-late-environments-MAP06-MAP17",
       "taskId": "MAP09",
-      "stage": "isolated original mining refuge construction review only",
-      "state": "CLAIMED",
+      "stage": "standalone mining refuge construction review draft completed; owner review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-map09-construction-review",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/506",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/592",
       "exclusivePaths": [
         "docs/project-record/terrain-reviews/MAP09_MINING_REFUGE_CONSTRUCTION_REVIEW.md"
       ],
@@ -556,14 +556,14 @@
       "dependencies": [
         "M11/M12/R117/R31a/R122/R129 read-only; M10 retreat seam, S16/D13 independent receipt; R111 chronology unresolved; Claude owns physical survey/geometry; actual MAP06 first"
       ],
-      "lastCheckedUtc": "2026-11-29T03:25:04.849Z",
+      "lastCheckedUtc": "2026-11-29T03:27:20.450Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "MAP10",
@@ -579,9 +579,11 @@
       "evidence": [
         "MAP08 handback #576 comment 7250030407; #506 7250030903; M10 #572 7250031165; S16 #540 7250031452",
         "12 newer PR changed-file lists checked; earlier lists inspected previous passes; no exact path overlap observed; both new paths absent on pinned main, targeted branches empty",
-        "Story automation scope disjoint; latest active/reserved claims checked"
+        "Story automation scope disjoint; latest active/reserved claims checked",
+        "Commit 3cad1fc20d7ca13d8fecbc25480582b55f51be96; exact content readback verified, blob 38fcd3499e197ecf7dab13664b2e5e15ccacf9e4; draft PR #592 exact one-file scope",
+        "39/39 isolated math, abstract graph and hypothetical predicates pass; no physical or runtime tests"
       ],
-      "note": "Documentation exception only; no physical sequence advancement, shared source, runtime, merge or deploy."
+      "note": "MAP09 documentation only, no physical region acceptance. MAP06 physical construction first and blocked; MAP10 review reservation retained. No terrain, merge or deploy."
     },
     {
       "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
