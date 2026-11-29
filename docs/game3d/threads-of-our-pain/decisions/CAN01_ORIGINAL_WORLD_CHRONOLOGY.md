@@ -1,0 +1,90 @@
+# CAN01 — Original-world chronology: decision dossier
+
+**Status: PROPOSED / OWNER REVIEW REQUIRED.** This is an isolated writer-side decision dossier, not approved canon, an implementation specification, or a replacement primary script. Owner: core mythology decision queue; workboard CAN01; next reserved CAN02. [Issue #508](https://github.com/lordemblemblue-cloud/fallen-sky/issues/508). Base main: `c52d877e117df0965f332f36c966c197b1e6fe45`. All dates within the fictional chronology remain unspecified.
+
+## Decision requested
+
+Approve candidate A: the living older-protagonist scenes presented after M05 belong to the original world's local history before the final contiguous M04–M05 evacuation/death sequence, with exact local partial ordering restricted to supported events. Permit nonlinear experience across the two real histories without an ordinary time-travel or resurrection ability. This does not decide the origin of the shared life force, all cross-reality physical causation, or any ending change.
+
+## Immutable foundations
+
+- The Moon Goddess rescues humanity by temporary relocation into a real preserved parallel history; cannot herself make borrowed placement permanent.
+- The lunar seal breaks; invasion is distinct from human war. No culprit beyond established evidence.
+- M05 is genuine physical death of the original eighteen-year-old body. A silver thread preserves life force, not the dead body. M06 is a real younger awakening; later older experiences are actual life, not a ghost, recording, clone, or dream.
+- M10 is a genuine local physical interaction. Older rescues a child without recognizing himself; younger recognizes resemblance. No Celestial Sight or hostile goddess death.
+- R64A/R65 current outcomes govern over earlier incompatible R39/R54 proposals. Neither ending is altered. R76/R84 retain legitimate earned gear and eligible unfinished quests, subject to actor/phase validity.
+
+## Separate four orders
+
+| Order | Meaning | Must not imply |
+| --- | --- | --- |
+| Original local (O) | Events in age-18 history | Universal synchronized clock |
+| Preserved local (P) | Events in age-15 history | Matching absolute calendar |
+| Experienced | The protagonist's lived sequence | Ordinary forward causality between all visited events |
+| Presented | Player chapter/checkpoint sequence | Automatic actor knowledge, temporal priority or completed receipts |
+
+Distinguish actual causal influence (e.g., physical interception protects child), local temporal precedence, authored correspondence and gameplay access/receipt gates. Similar landscapes and ancient marks are not proof of a general portal, deterministic destiny or uniform conversion between calendars.
+
+## Alternatives
+
+| Candidate | Treatment | Consequence |
+| --- | --- | --- |
+| A (recommend) | Living later-presented O events locally precede final M04→M05, with partial ordering only | Preserves physical death and actual overlap; requires owner decision on bounded nonlinear access and causal reach |
+| B | Living O events occur after death locally | Requires new explicit ontology consistent with real death and physical bodies; unsupported by current sources, high risk |
+| C | Move later O events between M04 and M05 | Breaks direct evacuation handoff and requires major rewrites; not recommended |
+
+## Proposed partial-order constraints (A, not canon)
+
+- O07 actual carving → local exit; P07 observes weathered corresponding mark. Do not infer a numerical time ratio.
+- O09 witness → X10 physical interception and safe exits → O11 refuge arrival; O11 actual work precedes O12 revisit and O16 verification where supported.
+- O18 route survey → O19 initial assembly → O19 distinct second passage. Do not assume M13/M14 relative original dates from chapter numbers.
+- All later-presented living O events locally precede final O04 evacuation → O05 physical death under A. Exact order among otherwise independent events remains open. No living original body scene after the local death absent separately approved ending transition.
+- P03 → P06 → P07/08 → P09 contact → X10 → subsequent P campaign → P19 ring and review. M05→M06 in experienced presentation remains unchanged. No assumed universal time axis.
+
+## Causality audit
+
+Prior illustrative graph check (issue #508 pass 2): O graph 12 nodes/18 edges, no cycle; P graph 9 nodes/8 edges, no cycle. Combining those local and access edges with a necessary O05→P06 causal edge gives a cycle O04→O05→P06→P07/08→P09→X10→O11→O12→O04. A graph of mixed edge types is not proof of a physical contradiction. A pre-existing connection alone does not remove it.
+
+Prior Boolean fixture (pass 4, 32 evaluations): W = awakening enabling encounter, R = rescue, D = preservation. Strict illustrative equations W=D, R=W, D=R admit 000 and 111. With fixed D=1 and no unsupported necessary rescue→death edge, W=D and R=W admit 111 only. This demonstrates a possible consistency model, not proof of ontology, agency or physics. The source does not establish that M10 rescue causes M05 death. Preserve actual pressure-wave death and actual M05–M06 preservation/awakening. Do not silently delete causal edges to force a DAG. CAN02/03 must consider independent historical anchors, bounded physical correspondence and whether any genuine cyclic dependency remains.
+
+CAN04 dependency: M19 presentation P approach→O assembly→P first tether→O second passage→P final tether→safe review. No proven brace/tether physical cause. Hostile attempt stopped, shared life force persists. Both endings remain available without optional requirements.
+
+## Affected scripts and minimal proposal
+
+| Source | Required continuity | Candidate editorial adjustment (not applied) |
+| --- | --- | --- |
+| M04/M05 | Contiguous evacuation, physical death once | None |
+| M06 | Mark, remembered city, limited goddess knowledge | None |
+| M07 | Exact fresh/ancient mark, actual evidence | None |
+| M09 line 67 | Older senses threat, sees child; no false local memory | Replace explicit silver-path recollection with ambiguous familiar pressure only, per R97/R111 |
+| M10 lines 7,15,45,63 | Both physical, asymmetric recognition, safe exits, route knowledge from experienced history | Retain source; no identity or new power |
+| M11/M12/M16 | Actual refuge work, revisits and independent families | No inferred ancestry or post-death spawn; separate observed/reported facts |
+| M17/M18 | Gradual revelation, shared connection acknowledged | Avoid asserting origin until CAN02 |
+| M19/M20 | Actual separate receipts, branch choice and one approved age-18 outcome | R64A/R65 precedence; no new cause, death rewrite or third ending |
+
+Proposed M09 alternate (adapted from R97/R111, not new script): The older hero pauses at a strange pressure in his ears. The attendant asks whether he is all right. He says it is just a strange feeling and moves to protect the child. Audience recognition need not equal character knowledge. Preserve accessible presentation and actual observed threat.
+
+## Intentional mystery vs unresolved decisions
+
+Player-facing mystery: the meaning of the mark, why two lives feel familiar, chronology before revelation, and the unnamed hostile goddess's identity. Keep existing gradual disclosure. Writer unresolved: exact O dates/phases, necessary cross-reality causal edges, first origin of shared life force, physical reach of overlap, optional opportunity windows and actor lifetimes. Do not use a player-facing mystery as evidence a writer decision has been settled.
+
+## Acceptance checklist (documentary, not runtime)
+
+- [x] Preserve source constraints and R64A/R65/R76/R84 precedence.
+- [x] Distinguish temporal, experienced, presentation and physical causal relations.
+- [x] Identify the mixed-order cycle and candidate assumption to test; not claim solved metaphysics.
+- [x] Identify M09 recollection conflict and minimal alternate.
+- [ ] Owner explicitly selects A, B, C or revised chronology; record exact approval.
+- [ ] CAN02 shared-life origin and CAN03 bounded overlap approved before shipping dependent visits.
+- [ ] Cross-agent original opportunity/actor lifetime predicates and map/runtime handoffs verified after approval.
+- [ ] Native/production/runtime checks under their owners; no live implementation authorized here.
+
+No new approved canon, new survivors, deity names, reincarnation mechanism, game code, terrain, manuscript edit, or deployment. No newly executed native or runtime tests. Previous illustrative checks cited above were performed during earlier decision preflights; not repeated or promoted to production evidence.
+
+## Next assignment and sources
+
+CAN02 is reserved only, not promoted until CAN01 approval or explicit handoff. Analyze existing-link preservation versus origin at death and bounded causal reach; do not modify M18 primary dialogue or establish new ontology without owner approval.
+
+Primary: [M04](../M04.md), [M05](../M05.md), [M06](../M06.md), [M07](../M07.md), [M09](../M09.md), [M10](../M10.md), [M11](../M11.md), [M12](../M12.md), [R35–R38](../R35-R38_RECOVERED_SOURCE.md), [R39–R41](../R39-R41_RECOVERED_SOURCE.md). Authority and audits: [R61](../R61_CONTINUITY_LEDGER.md), [R64A](../R64A_OWNER_ENDING_RECONCILIATION.md), [R65](../R65_M19-M20_REVISED_FINALE.md), [R83](../R83_CANON_CHRONOLOGY_ACTOR_ENDING_RECONCILIATION.md), [R84](../R84_UNIFIED_NEW_GAME_PLUS_PROGRESSION_CONTRACT.md), [R97](../R97_ORIGINAL_LIFE_CHRONOLOGY_DEPENDENCY_AUDIT.md), [R98](../R98_M19_CAUSALITY_AND_CHARACTER_KNOWLEDGE.md), [R111](../R111_LAWS_BETWEEN_REALITIES_WRITER_DECISION_PACKET.md).
+
+Coordination: automation prompt retains previous instructions and schedule with explicit CAN01–11 isolated dossier exclusion, verified before claim. Other agents' current/reserved paths checked. No shared index or existing primary script edits. Review status is not final approval.
