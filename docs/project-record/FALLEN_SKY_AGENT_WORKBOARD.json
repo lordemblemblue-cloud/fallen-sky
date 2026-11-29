@@ -753,48 +753,45 @@
       "agentSessionId": "chatgpt-fs-animation-presentation-20261129-0235Z",
       "agentLabel": "ChatGPT",
       "promptId": "ART13-ART21-animation-presentation",
-      "taskId": "ART13",
-      "stage": "ART13 standalone acceptance and repair specification drafted, verified readback and draft PR; review pending",
-      "state": "REVIEW",
+      "taskId": "ART14",
+      "stage": "isolated archer acceptance and repair documentation only",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-art13-locomotion-acceptance",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/536",
+      "branch": "docs/fallen-sky-art14-archer-acceptance",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/513",
       "exclusivePaths": [
-        "docs/game3d/ART13_LOCOMOTION_ACCEPTANCE.md"
+        "docs/game3d/ART14_ARCHER_ACCEPTANCE.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "All studio clip and runtime source paths read only; terrain and live tests require handoff; existing AN-01 owner retains archer assets"
+        "AN-01 retains all physical archer assets; production timing and integration under SYS22/23 and studio; no source writes"
       ],
-      "lastCheckedUtc": "2026-11-29T03:09:53.915Z",
+      "lastCheckedUtc": "2026-11-29T03:23:08.212Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "ART14",
+      "nextTaskId": "ART15",
       "nextTaskPaths": [
-        "docs/game3d/ART14_ARCHER_ACCEPTANCE.md"
+        "docs/game3d/ART15_COMBAT_REACTION_ACCEPTANCE.md"
       ],
       "nextDependencies": [
-        "ART13 draft review/handoff; ART14 docs-only acceptance contract; AN-01 retains physical clip ownership"
+        "ART14 documentation handoff; combat/reaction specification only; SYS and studio ownership retained"
       ],
       "blockers": [
-        "Owner/agent review and handoff pending; studio physical clip ownership, live ledge, renderer validation and shared runtime not cleared",
-        "PR creation reports mergeable=false; not diagnosed, no merge requested"
+        "Physical Eve nock/lower correction, rig/equipment tests, timing integration, studio release remain pending"
       ],
       "evidence": [
-        "Owner assigned ART13–21 and directed continuation; §5 permits scoped documentation task",
-        "23 open PR file lists checked, both exact paths absent on pinned main, ART13/14 branch searches empty",
-        "Story automation peek confirms repository scope docs/game3d/threads-of-our-pain; WebGPU migration and Duelist automation scopes disjoint; no schedule modifications",
-        "Scope separation notice #513 comment 7249854384; 60 prior custom binary checks and 20 archer joins, no live runs",
-        "Draft PR #536 head 78becee23e295d43cf7d368623c21a7da46cb490; exact 13617-character readback, blob f9436b8e895ff1899af50593fe3bb3730058798e; 16 proposed scenarios; PR changed filenames verified one document. No new live tests."
+        "69 open PR file lists checked, no overlaps; both exact paths absent on pinned main; ART14/15 branch searches empty",
+        "SYS22/23 exact scope acknowledgement #513 comment 7249974718; new scope notice 7250011590; previously checked automation scopes unchanged as far as known",
+        "ART13 handoff #536 comment 7250011361; 20/20 archer binary and 20/20 sequence joins previously verified"
       ],
-      "note": "Review-only isolated documentation ownership, ART14 reserved not promoted. Preserve all existing asset/runtime/terrain owners. Global board remains unreconciled. No production acceptance or merge/deploy."
+      "note": "Only new review documentation paths; global board unreconciled, no production release or owner acceptance. No shared files, clip exports, credits, merges or deploy."
     },
     {
       "agentSessionId": "chatgpt-ending-traversal-systems-20261129-0235Z",
@@ -9685,6 +9682,53 @@
       ],
       "note": "Owner directed continuation; release documentation claim to owner review, not implementation approval. Draft remains open.",
       "reviewOwner": "repository owner / hub"
+    },
+    {
+      "agentSessionId": "chatgpt-fs-animation-presentation-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ART13-ART21-animation-presentation",
+      "taskId": "ART13",
+      "stage": "ART13 documentation delivered to project owner review; production blocked",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-art13-locomotion-acceptance",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/536",
+      "exclusivePaths": [
+        "docs/game3d/ART13_LOCOMOTION_ACCEPTANCE.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "All studio clip and runtime source paths read only; terrain and live tests require handoff; existing AN-01 owner retains archer assets"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:23:08.207Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "ART14",
+      "nextTaskPaths": [
+        "docs/game3d/ART14_ARCHER_ACCEPTANCE.md"
+      ],
+      "nextDependencies": [
+        "ART13 draft review/handoff; ART14 docs-only acceptance contract; AN-01 retains physical clip ownership"
+      ],
+      "blockers": [
+        "Owner review and local studio/terrain/runtime/visual acceptance pending; no production clearance"
+      ],
+      "evidence": [
+        "Owner assigned ART13–21 and directed continuation; §5 permits scoped documentation task",
+        "23 open PR file lists checked, both exact paths absent on pinned main, ART13/14 branch searches empty",
+        "Story automation peek confirms repository scope docs/game3d/threads-of-our-pain; WebGPU migration and Duelist automation scopes disjoint; no schedule modifications",
+        "Scope separation notice #513 comment 7249854384; 60 prior custom binary checks and 20 archer joins, no live runs",
+        "Draft PR #536 head 78becee23e295d43cf7d368623c21a7da46cb490; exact 13617-character readback, blob f9436b8e895ff1899af50593fe3bb3730058798e; 16 proposed scenarios; PR changed filenames verified one document. No new live tests.",
+        "PR #536 refreshed mergeable=true, main 1 ahead/0 behind, recorded Game 3D avatar/world-entry workflow success; owner review handoff #536 comment 7250011361"
+      ],
+      "note": "Owner directed continuation; review recipient project owner via draft PR #536, no acceptance or asset ownership release. Fresh claim required for further ART13 edits."
     }
   ],
   "requiredChecks": [
