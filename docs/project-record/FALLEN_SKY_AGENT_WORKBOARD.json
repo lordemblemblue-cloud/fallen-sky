@@ -2110,6 +2110,42 @@
         "64 hypothetical combinations evaluated: 16 additional core-eligible states vs dual lane, no modeled false completion/lore or unauthorized performance; runtime NOT RUN"
       ],
       "note": "History only. Formal next intended CAN13 remains unchanged. CAN15 is subsequent read-only dependency review, not a claim/reservation. No new canon, manuscript, source or asset changes."
+    },
+    {
+      "agentSessionId": "chatgpt-art-asset-intake-20261129-0244Z-pass3",
+      "agentLabel": "ChatGPT",
+      "promptId": "visual-assets-ART01-ART12",
+      "taskId": "ART01",
+      "state": "BLOCKED",
+      "stage": "Pass 3 read-only bind-space and attachment audit",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/515#issuecomment-7249617071",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:44:39.339Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "ART02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board unreconciled; existing P01 and ART13 scopes not cleared",
+        "Owner-approved canonical age-specific source and license still not found; R136 and asset gates outstanding"
+      ],
+      "evidence": [
+        "Issue #515 comment 7249617071: 4 GLBs, 6 rig comparisons, 57 animation entries, zero flagged sample channels",
+        "Genisho variants identical local matrices; cross-rig right hand delta up to 157.484 degrees; Female V2 consistent +90 degree bind-space offset",
+        "Current weapon manifest and rig matching/fallback reviewed; 14 open PR titles checked; no live tests or asset generation"
+      ],
+      "note": "History only. No active claim or reservation; no original assets changed, no credits spent."
     }
   ],
   "requiredChecks": [
