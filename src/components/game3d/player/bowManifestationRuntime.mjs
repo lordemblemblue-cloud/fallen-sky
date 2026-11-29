@@ -7,7 +7,7 @@
 //
 // Two modes (BOW_CINEMATIC.hop.enabled):
 //   the hop combo (owner, 2026-11-29: "Me and my spirits")   each basic shot is a hop of the hero, about 3.5 m around
-//       the enemy and up a full high jump (the jump physics lifts them, through the studio's hook); a spirit stays
+//       the enemy horizontally; normal jump physics owns altitude, without any attack-driven launch; a spirit stays
 //       where the hop started and looses its arrow with the hero's; the last hop spins the body once around; the
 //       camera follows the hero; after the last arrow every spirit reappears around the hero and they release
 //       together. Nothing returns anywhere.
@@ -55,9 +55,6 @@ export function createBowManifestationRuntime({
   getEnemies = () => [],
   getController = () => null,
   isEnabled = () => true, // false in a duel, riding, swimming, gliding, without a bow
-  // The studio's hook (claude/high-jump-hover-20261129, agreed through the hub): ({ rise }) -> true when the jump
-  // physics has taken the hero up by `rise` metres from where they are. Without it the hops stay on the ground.
-  launchHop = null,
   // (state) -> true when the hero's body has that combo clip (the studio's hop clips, combat/bowHopCombo.mjs bowHopClip);
   // without it the hops play the plain shot and the turn is the code's own
   hasClip = null,
@@ -181,16 +178,13 @@ export function createBowManifestationRuntime({
     if (starts) origin = from;
     const ground = groundUnder(from);
     const airborne = ground !== null && from.y - ground > AIRBORNE_ABOVE;
-    const rise = Math.max(0, Number(cfg.hop.riseMeters) || 0);
-    let lifted = false;
-    if (rise > 0 && typeof launchHop === 'function') {
-      try { lifted = launchHop({ rise }) === true; } catch (error) { globalThis.console?.warn('[bow hops] the lift failed', error); }
-    }
+    // Owner correction: the attack is a directional displacement, not a jump.
+    // Never call the jump launch hook, even with stale tuning. An existing jump/hover retains its own physics.
     const seconds = ms('directionalDisplacementMs') / 1000;
     const to = { x: land.x, y: land.y, z: land.z };
-    // in the air (or lifted) the jump physics keeps the height: the hop carries x and z only
-    hop.start({ from, to, seconds, lifted: lifted || airborne });
-    blinkVfx?.trail?.({ from, to: { x: to.x, y: lifted || airborne ? from.y : to.y, z: to.z }, seconds });
+    // In the air the jump physics keeps ownership of height; a ground step follows validated terrain.
+    hop.start({ from, to, seconds, lifted: airborne });
+    blinkVfx?.trail?.({ from, to: { x: to.x, y: airborne ? from.y : to.y, z: to.z }, seconds });
     let spirit = null;
     if (cfg.hop.spiritsAlongTheWay) {
       if (current) spirits?.dissolve?.(current.slot, ms('spiritualDisappearanceMs') / 1000);
@@ -208,7 +202,7 @@ export function createBowManifestationRuntime({
     const spinDeg = (Number(cfg.hop.spinDeg) || 0) * (Math.sign(Number(plan.bearingDeg) || 0) || 1);
     // the studio's clips (combat/bowHopCombo.mjs bowHopClip): the hop of its side, then its shot in the air; the spin shot
     // turns the body itself, so the code's own turn stays off then
-    const clip = bowHopClip({ bearingDeg: plan.bearingDeg, spinDeg: last ? spinDeg : 0, aloft: lifted || airborne,
+    const clip = bowHopClip({ bearingDeg: plan.bearingDeg, spinDeg: last ? spinDeg : 0, aloft: airborne,
       hasClip: typeof hasClip === 'function' ? hasClip : () => false, config: cfg });
     const spinShot = clip === BOW_HOP_CLIPS.spin;
     if (last && spinDeg !== 0 && !spinShot) { unspin(); spin = { startMs: nowMs, ms: Math.max(0, Number(cfg.hop.spinMs) || 0), deg: spinDeg, base: null, applied: false }; }
