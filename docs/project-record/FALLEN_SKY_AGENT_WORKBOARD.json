@@ -1097,14 +1097,14 @@
       "dependencies": [
         "Owner-approved CAN01 A and CAN02 A1 exact commits verified; CAN03/04 and production gates pending; source/terrain/actor/backend unchanged"
       ],
-      "lastCheckedUtc": "2026-11-29T03:26:38.991Z",
+      "lastCheckedUtc": "2026-11-29T03:27:02.527Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": null,
