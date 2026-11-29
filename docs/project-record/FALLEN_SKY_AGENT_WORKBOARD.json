@@ -557,47 +557,45 @@
       "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
       "agentLabel": "ChatGPT",
       "promptId": "middle-late-environments-MAP06-MAP17",
-      "taskId": "MAP07",
-      "stage": "standalone archive construction review draft completed; owner review pending",
-      "state": "REVIEW",
+      "taskId": "MAP08",
+      "stage": "isolated ritual sanctuary construction review only",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-map07-construction-review",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/554",
+      "branch": "docs/fallen-sky-map08-construction-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/506",
       "exclusivePaths": [
-        "docs/project-record/terrain-reviews/MAP07_ARCHIVE_CONSTRUCTION_REVIEW.md"
+        "docs/project-record/terrain-reviews/MAP08_SANCTUARY_CONSTRUCTION_REVIEW.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "M08/R115/R122 read-only; M07 public crest and M06 town seam; Claude retains actual survey and terrain ownership; R111 chronology blocks O18 shipping; MAP06 physical construction unfinished, no physical advancement"
+        "M09/M10/R116/R122 read-only; M09 production draft #559 read-only; R111 chronology unresolved; Claude retains physical survey/geometry and preview; actual MAP06 precedes subsequent physical work"
       ],
-      "lastCheckedUtc": "2026-11-29T03:14:08.897Z",
+      "lastCheckedUtc": "2026-11-29T03:20:17.342Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "MAP08",
+      "nextTaskId": "MAP09",
       "nextTaskPaths": [
-        "docs/project-record/terrain-reviews/MAP08_SANCTUARY_CONSTRUCTION_REVIEW.md"
+        "docs/project-record/terrain-reviews/MAP09_MINING_REFUGE_CONSTRUCTION_REVIEW.md"
       ],
       "nextDependencies": [
-        "Documentation only after MAP07 review/handoff; M09/M10 and R116 source read-only; no physical overlap construction"
+        "Documentation only following MAP08 handback; M11/R117 source read-only, actual mining refuge survey pending"
       ],
       "blockers": [
-        "Actual terrain ownership not released; actual MAP06 terrain unfinished; no physical MAP07 construction authorization"
+        "No physical terrain transfer; prior regions not built; chronology/actor/controller/runtime gates unresolved"
       ],
       "evidence": [
-        "MAP06 explicit documentation handback #531 comment 7249888269; issue #506 comment 7249888553; not accepted region",
-        "38 returned open PR file lists checked across calls, no MAP07/MAP08 path collision; both paths absent at pinned main, targeted branches empty",
-        "Existing story automation repository scope separate; M08 narrative claim read-only; latest board checked",
-        "Commit 85674c847ce1e806d4cfbdecc4a18b6e972ca97f; exact content readback verified, blob f3f59c13773a55112d6fccc3d31fa46e3775220c; draft PR #554 exact one-file scope",
-        "17/17 detached candidate rectangle/grade checks pass; no runtime or geometry tests"
+        "MAP07 explicit handback #554 comment 7249981979; issue #506 comment 7249982246; #559 coordination 7249982509",
+        "24 newer PR changed-file lists checked, earlier 38 reviewed previous pass, no exact path overlap observed; both new paths absent on pinned main; targeted branch searches empty",
+        "Story automation repository write scope disjoint; other agent claims and reservations checked"
       ],
-      "note": "MAP07 documentation review only, not region approval; MAP06 physical construction still first and blocked. MAP08 review reservation retained. No terrain, merge, deploy."
+      "note": "Documentation exception only. No physical progression or source edits; no merge/deploy."
     },
     {
       "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
@@ -9124,6 +9122,52 @@
       ],
       "note": "Handoff #562 comment 7249982066; review follow-up stays on PR, no source edits during D04 active slot. Not owner acceptance.",
       "nextIntendedTaskId": "D04"
+    },
+    {
+      "agentSessionId": "chatgpt-environments-map06-map17-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-late-environments-MAP06-MAP17",
+      "taskId": "MAP07",
+      "stage": "MAP07 documentation draft handed back to project owner/hub for review; physical survey remains Claude",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-map07-construction-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/554",
+      "exclusivePaths": [
+        "docs/project-record/terrain-reviews/MAP07_ARCHIVE_CONSTRUCTION_REVIEW.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "M08/R115/R122 read-only; M07 public crest and M06 town seam; Claude retains actual survey and terrain ownership; R111 chronology blocks O18 shipping; MAP06 physical construction unfinished, no physical advancement"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:20:17.342Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "Documentation only after MAP07 review/handoff; M09/M10 and R116 source read-only; no physical overlap construction"
+      ],
+      "blockers": [
+        "Actual terrain ownership not released; actual MAP06 terrain unfinished; no physical MAP07 construction authorization"
+      ],
+      "evidence": [
+        "MAP06 explicit documentation handback #531 comment 7249888269; issue #506 comment 7249888553; not accepted region",
+        "38 returned open PR file lists checked across calls, no MAP07/MAP08 path collision; both paths absent at pinned main, targeted branches empty",
+        "Existing story automation repository scope separate; M08 narrative claim read-only; latest board checked",
+        "Commit 85674c847ce1e806d4cfbdecc4a18b6e972ca97f; exact content readback verified, blob f3f59c13773a55112d6fccc3d31fa46e3775220c; draft PR #554 exact one-file scope",
+        "17/17 detached candidate rectangle/grade checks pass; no runtime or geometry tests",
+        "PR #554 comment 7249981979; issue #506 comment 7249982246; no physical acceptance"
+      ],
+      "note": "Handback only; MAP06 physical construction remains first. Future MAP07 edits require coordination.",
+      "reviewOwner": "Project owner/hub (review requested, not accepted)"
     }
   ],
   "requiredChecks": [
