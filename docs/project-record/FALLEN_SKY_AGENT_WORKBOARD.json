@@ -334,11 +334,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "legacy-quests-01-27",
       "taskId": "q3_elite_hunt",
-      "state": "CLAIMED",
-      "stage": "standalone elite hunt audit; documentation only",
+      "state": "REVIEW",
+      "stage": "standalone q3 audit submitted for owner review; runtime untouched",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-legacy-elite-hunt-audit",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/517",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/579",
       "exclusivePaths": [
         "docs/project-record/legacy-quest-audits/q3_elite_hunt.md"
       ],
@@ -346,14 +346,14 @@
       "dependencies": [
         "FS-S-D9 / FS-S15 and CAN20 approval pending; SYS11 migration, NPC/terrain/reward owners; source read only"
       ],
-      "lastCheckedUtc": "2026-11-29T03:23:03.360Z",
+      "lastCheckedUtc": "2026-11-29T03:24:40.283Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "q4_dual_blade",
@@ -368,9 +368,10 @@
       ],
       "evidence": [
         "q2 handoff #539 comment 7250011711, CI success; story automation latest run completed manuscript-only",
-        "72 open PR file lists checked incrementally (previous 24 plus new 48); no q3/q4 overlap, targeted branch searches empty, main tree audit paths absent; active and reserved claims checked"
+        "72 open PR file lists checked incrementally (previous 24 plus new 48); no q3/q4 overlap, targeted branch searches empty, main tree audit paths absent; active and reserved claims checked",
+        "Draft PR #579 head 67538124c8a118f9b4f80d418527777789625d5b; exact one-file scope verified; nine new isolated assertions pass; native/runtime not run"
       ],
-      "note": "Narrow isolated audit claim, no shared writes or production approval; stop on conflict."
+      "note": "Review ownership retained; q4 exclusively reserved, not promoted. Q2 review handed to owner/hub. No shared source or index writes, merge or deploy."
     },
     {
       "agentSessionId": "chatgpt-d01-d20-20261129-0232Z",
@@ -10130,6 +10131,50 @@
         "Draft #570 exact single new document, commit 2a114560617fce8c7d2509bd648b7d36942cbea7, blob ff14890b751c2e704fd50355dc70fb608715e1dd; prior 129/129 and 32/32 fixture results consolidated; ten production gates NOT RUN, no new test execution"
       ],
       "note": "Draft #570 retained for owner review; edits require exact path reclaim. No production acceptance. Handoff 7250020885."
+    },
+    {
+      "agentSessionId": "chatgpt-legacy-reconciliation-20261129-0236Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "legacy-quests-01-27",
+      "taskId": "q3_elite_hunt",
+      "state": "REVIEW",
+      "stage": "standalone q3 audit submitted for owner review; runtime untouched",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-legacy-elite-hunt-audit",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/579",
+      "exclusivePaths": [
+        "docs/project-record/legacy-quest-audits/q3_elite_hunt.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "FS-S-D9 / FS-S15 and CAN20 approval pending; SYS11 migration, NPC/terrain/reward owners; source read only"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:24:40.283Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "q4_dual_blade",
+      "nextTaskPaths": [
+        "docs/project-record/legacy-quest-audits/q4_dual_blade.md"
+      ],
+      "nextDependencies": [
+        "documentation only, weapon neutrality and death rule approval pending"
+      ],
+      "blockers": [
+        "Production disposition, NPC identity, encounter placement, event and reward authority, migration and terrain remain unresolved"
+      ],
+      "evidence": [
+        "q2 handoff #539 comment 7250011711, CI success; story automation latest run completed manuscript-only",
+        "72 open PR file lists checked incrementally (previous 24 plus new 48); no q3/q4 overlap, targeted branch searches empty, main tree audit paths absent; active and reserved claims checked",
+        "Draft PR #579 head 67538124c8a118f9b4f80d418527777789625d5b; exact one-file scope verified; nine new isolated assertions pass; native/runtime not run"
+      ],
+      "note": "Review ownership retained; q4 exclusively reserved, not promoted. Q2 review handed to owner/hub. No shared source or index writes, merge or deploy."
     }
   ],
   "requiredChecks": [
