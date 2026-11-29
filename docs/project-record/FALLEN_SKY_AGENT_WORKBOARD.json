@@ -825,46 +825,45 @@
       "agentSessionId": "chatgpt-remote-maps-20261129-0234Z",
       "agentLabel": "ChatGPT",
       "promptId": "remote-environments-MAP35-MAP45",
-      "taskId": "MAP36",
-      "stage": "MAP36 standalone environment review drafted, exact readback and one-file draft PR verified; owner and Claude review pending",
-      "state": "REVIEW",
+      "taskId": "MAP37",
+      "stage": "standalone eastern marsh and desert escarpment review only",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-map36-sanctuaries-review",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/565",
+      "branch": "docs/fallen-sky-map37-marsh-desert-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/510",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/maps/MAP36_TWIN_WRITING_SANCTUARIES_ENVIRONMENT_DRAFT.md"
+        "docs/game3d/threads-of-our-pain/maps/MAP37_EASTERN_MARSH_DESERT_ESCARPMENT_ENVIRONMENT_DRAFT.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "D38/S54, R126 §10, R128 §06, R111 read-only; M09/M13/S36 separate; actual terrain remains Claude-owned"
+        "D39/D40 R35–R38 and R126 §§11–12; D45 distinct; progression authority and physical ownership unchanged"
       ],
-      "lastCheckedUtc": "2026-11-29T03:19:06.032Z",
+      "lastCheckedUtc": "2026-11-29T03:25:28.906Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "MAP37",
+      "nextTaskId": "MAP38",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/maps/MAP37_EASTERN_MARSH_DESERT_ESCARPMENT_ENVIRONMENT_DRAFT.md"
+        "docs/game3d/threads-of-our-pain/maps/MAP38_SNOW_RIDGE_PLATEAU_ENVIRONMENT_DRAFT.md"
       ],
       "nextDependencies": [
-        "D39/D40 R126 §11–12, independent eastern marsh and desert sites; review only"
+        "D41/D44 R127; separate snow ridge and plateau, material sharing only"
       ],
       "blockers": [
-        "Physical terrain and runtime unapproved; actual survey, chronology, correspondence authority pending"
+        "No physical terrain authorization, surveyed transforms, phase access, or progression/reward authority; global workboard unreconciled"
       ],
       "evidence": [
-        "MAP35 PR #537 one-file diff checked; no review comments; owner/Claude review retained, not accepted",
-        "All 37 new PRs #520–557 excluding #537 inspected by path, #537 inspected separately; prior open PR paths checked in previous pass; no overlap with proposed paths",
-        "MAP36/MAP37 absent on pinned main; branch searches empty; story automation MAP35–45 exclusion confirmed; exact other active and reserved paths checked",
-        "Commit bcfec44185645d35caf1c9c56d3794db55aaaaef; exact readback SHA 50ad3b63d4462c752baa44aefe3df6b06687b427; PR #565 one file, 57 lines; 12 survey groups and 15 planned acceptance cases; no runtime tests."
+        "MAP36 #565 one-file diff and no comments checked; handed off for review",
+        "New PRs #558–579 changed-file lists inspected, no overlap; earlier open PR paths checked in previous passes",
+        "MAP37/38 paths absent on pinned main and focused branch searches empty; story automation boundary verified; current and reserved paths checked"
       ],
-      "note": "Owner continuation interpreted as handoff of completed standalone draft to owner/Claude reviewers, not approval. Only new MAP36 document and MAP37 reservation; no implementation."
+      "note": "Standalone review drafting only; not terrain ownership, acceptance or approval."
     },
     {
       "agentSessionId": "chatgpt-refugee-remembrance-20261129-0231Z",
@@ -10653,6 +10652,50 @@
         "Scope notice #238 comment 7250032990"
       ],
       "note": "History only; no SYS35 claim/reservation. Select distinct eligible documentation-only SYS36."
+    },
+    {
+      "agentSessionId": "chatgpt-remote-maps-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "remote-environments-MAP35-MAP45",
+      "taskId": "MAP36",
+      "stage": "MAP36 standalone draft delivered for owner/Claude review, not accepted",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-map36-sanctuaries-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/565",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/maps/MAP36_TWIN_WRITING_SANCTUARIES_ENVIRONMENT_DRAFT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "D38/S54, R126 §10, R128 §06, R111 read-only; M09/M13/S36 separate; actual terrain remains Claude-owned"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:25:28.906Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "D39/D40 R126 §11–12, independent eastern marsh and desert sites; review only"
+      ],
+      "blockers": [
+        "Physical terrain and runtime unapproved; actual survey, chronology, correspondence authority pending"
+      ],
+      "evidence": [
+        "MAP35 PR #537 one-file diff checked; no review comments; owner/Claude review retained, not accepted",
+        "All 37 new PRs #520–557 excluding #537 inspected by path, #537 inspected separately; prior open PR paths checked in previous pass; no overlap with proposed paths",
+        "MAP36/MAP37 absent on pinned main; branch searches empty; story automation MAP35–45 exclusion confirmed; exact other active and reserved paths checked",
+        "Commit bcfec44185645d35caf1c9c56d3794db55aaaaef; exact readback SHA 50ad3b63d4462c752baa44aefe3df6b06687b427; PR #565 one file, 57 lines; 12 survey groups and 15 planned acceptance cases; no runtime tests."
+      ],
+      "note": "Continued on owner direction; review remains with owner/Claude via #565. No physical implementation or acceptance.",
+      "nextIntendedTaskId": "MAP37"
     }
   ],
   "requiredChecks": [
