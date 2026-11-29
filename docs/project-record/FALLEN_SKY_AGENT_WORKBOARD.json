@@ -411,48 +411,46 @@
       "agentSessionId": "chatgpt-d01-d20-20261129-0232Z",
       "agentLabel": "ChatGPT",
       "promptId": "hidden-perspective-D01-D20",
-      "taskId": "D02",
-      "stage": "D02 standalone narrative and terrain draft published; owner/terrain/runtime review pending",
-      "state": "REVIEW",
+      "taskId": "D03",
+      "stage": "isolated documentation-only production pass",
+      "state": "CLAIMED",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": "docs/fallen-sky-d02-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/547",
+      "branch": "docs/fallen-sky-d03-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/501",
       "exclusivePaths": [
-        "docs/game3d/threads-of-our-pain/DISCOVERY_D02_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D03_PRODUCTION_SCRIPT.md"
       ],
       "sharedInterfaces": [],
       "dependencies": [
-        "Read-only R47/FOCUS2/R123/R77/R66/R108; real chronology, terrain, utility and reward authority unapproved"
+        "D03 primary, FOCUS2/R123/R77/R108/R66 read only; separate S01–S03/MAP06 scope, actual original phase/actor/entitlement unresolved"
       ],
-      "lastCheckedUtc": "2026-11-29T03:13:12.646Z",
+      "lastCheckedUtc": "2026-11-29T03:16:34.156Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
-      "nextTaskId": "D03",
+      "nextTaskId": "D04",
       "nextTaskPaths": [
-        "docs/game3d/threads-of-our-pain/DISCOVERY_D03_PRODUCTION_SCRIPT.md"
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D04_PRODUCTION_SCRIPT.md"
       ],
       "nextDependencies": [
-        "Read-only D03/FOCUS2/R123; S01–S03 and MAP06 distinct ownership, no shared files"
+        "D04/FOCUS2/R123 read only; Wolfveil roof and original lookout survey, sign assistance independent"
       ],
       "blockers": [
-        "No authorization for runtime, terrain, passive tuning, reward grant or canon changes"
+        "No terrain, actor identity, reward authority, chronology, runtime or canon approval"
       ],
       "evidence": [
-        "D01 handoff #528 comment 7249887917; draft remains open",
-        "35 open PR filenames checked; D02/D03 paths absent pinned main; no matching branches; active/reserved scopes disjoint",
-        "Automation D01–D20 boundary verified, last run completed",
-        "D02 PR #547 draft, head e1192361c1253c9f682719a199d0dd96a0129794, blob 5ee9fe746c842d3f315f60f2723655461b41eced exact readback verified; 1694 whitespace-delimited words",
-        "R47/R108/FOCUS2/R123/R77/R66 reviewed; required second vista, sole passive vs cosmetic strap, optional practice and safe egress preserved",
-        "No new tests or live game changes"
+        "D02 handoff #547 comment 7249945206; draft remains open",
+        "52 open PR filenames reviewed across this and prior checkpoint, including 17 new PRs; no D03/D04 paths; both absent main and no matching branches",
+        "D01–D20 automation boundary verified; last run completed",
+        "MAP06 #531 and S02 #546 read-only seam reviewed; acknowledgement #506 comment 7249945498"
       ],
-      "note": "Review checkpoint, D03 reserved only. D01 review remains tracked via #528. No production acceptance, merge, deploy or source expansion."
+      "note": "Scoped draft only, global ledger unreconciled. D01/D02 review remain on draft PRs."
     },
     {
       "agentSessionId": "chatgpt-civic-npc-20261129-0234Z",
@@ -8281,6 +8279,52 @@
         "PR #555 handback comment 7249944573; user directed continuation"
       ],
       "note": "Owner review remains in #555; release D42 drafting only; no canon, merge or implementation approval."
+    },
+    {
+      "agentSessionId": "chatgpt-d01-d20-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "hidden-perspective-D01-D20",
+      "taskId": "D02",
+      "stage": "D02 standalone draft handed to review; production gates remain",
+      "state": "HANDED_OFF",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-d02-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/547",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/DISCOVERY_D02_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Read-only R47/FOCUS2/R123/R77/R66/R108; real chronology, terrain, utility and reward authority unapproved"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:16:34.156Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "Read-only D03/FOCUS2/R123; S01–S03 and MAP06 distinct ownership, no shared files"
+      ],
+      "blockers": [
+        "No authorization for runtime, terrain, passive tuning, reward grant or canon changes"
+      ],
+      "evidence": [
+        "D01 handoff #528 comment 7249887917; draft remains open",
+        "35 open PR filenames checked; D02/D03 paths absent pinned main; no matching branches; active/reserved scopes disjoint",
+        "Automation D01–D20 boundary verified, last run completed",
+        "D02 PR #547 draft, head e1192361c1253c9f682719a199d0dd96a0129794, blob 5ee9fe746c842d3f315f60f2723655461b41eced exact readback verified; 1694 whitespace-delimited words",
+        "R47/R108/FOCUS2/R123/R77/R66 reviewed; required second vista, sole passive vs cosmetic strap, optional practice and safe egress preserved",
+        "No new tests or live game changes"
+      ],
+      "note": "Handoff #547 comment 7249945206; review follow-up stays on PR, no source edits during D03 active slot. Not owner acceptance.",
+      "nextIntendedTaskId": "D03"
     }
   ],
   "requiredChecks": [
