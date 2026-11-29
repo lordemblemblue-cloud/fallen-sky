@@ -2693,6 +2693,47 @@
         "D02 FOCUS2 read-only dependency preflight only; no runtime/browser/device tests executed"
       ],
       "note": "History-only QA, not exclusive ownership, production acceptance or task promotion. No source edits, branch, merge or deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-ending-maps-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-environments-MAP18-MAP20",
+      "taskId": "MAP18",
+      "state": "BLOCKED",
+      "stage": "pass 5 presentation-readiness diagnostic; SYS13 response received; no terrain claim",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507#issuecomment-7249775094",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Claude terrain survey and disjoint ownership handoff",
+        "SYS13 #516 destination registry, movement reset, footprint readiness",
+        "R111 and R65 actor/access/save gates"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:00:04.253Z",
+      "checkMarkers": {
+        "latestMainRead": false,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP19",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Ledger unreconciled and no terrain ownership clearance",
+        "SYS13 response clarifies proposed interface only; no approved runtime, survey, actor/access gates"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507#issuecomment-7249775094",
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/507#issuecomment-7249618331",
+        "Python 3.13.5 synthetic presentation oracle: 16 pass, 0 failures/errors, 0.001s; no physical or integration test"
+      ],
+      "note": "History only; no current claim or next reservation; no product edits, merge, deploy."
     }
   ],
   "requiredChecks": [
