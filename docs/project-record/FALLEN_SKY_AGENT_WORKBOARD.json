@@ -1770,6 +1770,42 @@
         "Issue #509 comment 7249599870; seven pinned technical sources reviewed"
       ],
       "note": "History only; no claim or next reservation. MAP22 intended after MAP21 clearance and handoff. No main edits, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-fs-animation-presentation-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ART13-ART21-animation-presentation",
+      "taskId": "ART13",
+      "state": "BLOCKED",
+      "stage": "Read-only ART14 binary and sequence QA; ART13 live gate remains blocked",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/513#issuecomment-7249600628",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:43:05.160Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "ART14",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Local studio current and next clip ownership remains unverified; board unreconciled",
+        "ART13 live ledge test and ART14 two existing visual clearance flags; integration requires SYS21/22 handoff"
+      ],
+      "evidence": [
+        "Issue #513 comment 7249600628: ART14 actual binary QA 20/20 and sequence joins 20/20",
+        "10 clips per rig passed structural and marker checks; 20 sequence joins match; max normalized quaternion delta 0.0000034151 degrees, nonrotation 0",
+        "Production bow manifest exact timing contract inspected; no live or full suite run"
+      ],
+      "note": "History only; no exclusive claim/reservation, no asset edits, spend, merge or deployment."
     }
   ],
   "requiredChecks": [
