@@ -4435,8 +4435,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Keep the active bow's centre reticle and player facing aligned to
         // mouse-controlled camera direction, even when RMB is not held.
         otsAim.current.bowEquipped=getActiveWeaponPath()==='ranged'&&!isMountedRef.current;
-        updateLockOnRotation(delta);
+        // One facing a frame. The bow's (or a held aim's) camera facing first: an archer never turns to the lock-on
+        // target, because the reticle decides where the arrow goes. Otherwise the lock-on turns the body to its target.
         const aimFaced = applyOTSAimFacing(model, orbit.current.yaw, otsAim.current, delta);
+        if (!aimFaced) updateLockOnRotation(delta);
         // Keeping its facing, not locked on and without the bow's camera facing: the body faces the camera's forward.
         // It waits while a dodge, Phantom Blade's passage or a move that holds the body owns the facing.
         if (holdFacing && !combatAxes && !aimFaced && !blinkDodge.isActive() && !phantomBlade.isActive() &&

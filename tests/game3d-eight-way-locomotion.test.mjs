@@ -41,6 +41,8 @@ test('the body keeps its facing with a weapon in hand, the bow, in combat, locke
   for (const key of ['lockedOn', 'aiming', 'bowEquipped', 'weaponInHand', 'inCombat']) {
     assert.equal(holdsFacing({ [key]: true }), true, `${key}: the body keeps its facing`);
   }
+  // a bow equipped but put away (not in the hand) still holds the facing: the bow's camera facing turns it all the same
+  assert.equal(holdsFacing({ bowEquipped: true, weaponInHand: false }), true, 'the bow put away: the facing held');
   for (const key of ['mounted', 'swimming', 'gliding', 'airTravel', 'approaching']) {
     assert.equal(holdsFacing({ weaponInHand: true, inCombat: true, [key]: true }), false, `${key}: the body turns toward its travel`);
   }
@@ -124,9 +126,11 @@ test('GameWorld3D: weapon-ready and combat movement never turn the body toward t
   assert.match(world, /if \(!holdFacing\) \{\s*const angle = Math\.atan2\(move\.x, move\.z\);/);
   // the movement vector is normalised before it moves the hero: diagonals are no faster
   assert.match(world, /if \(canMove\) \{\s*move\.normalize\(\);/);
-  // the facing: the target (lock-on), the bow's camera facing, or the camera's forward; never during a dodge,
-  // Phantom Blade's passage or a move that holds the body
-  assert.match(world, /const aimFaced = applyOTSAimFacing\(model, orbit\.current\.yaw, otsAim\.current, delta\);/);
+  // the facing, one a frame: the bow's camera facing first, so an archer never turns to the lock-on target (the reticle
+  // decides where the arrow goes); else the lock-on target; else the camera's forward; never during a dodge, Phantom
+  // Blade's passage or a move that holds the body
+  assert.match(world, /const aimFaced = applyOTSAimFacing\(model, orbit\.current\.yaw, otsAim\.current, delta\);\s*if \(!aimFaced\) updateLockOnRotation\(delta\);/);
+  assert.equal((world.match(/updateLockOnRotation\(delta\)/g) || []).length, 1, 'the lock-on turns the body in one place only');
   assert.match(world, /if \(holdFacing && !combatAxes && !aimFaced && !blinkDodge\.isActive\(\) && !phantomBlade\.isActive\(\) &&\s*!playerAnim\?\.isMovementOverridden\?\.\(\)\) \{\s*faceYaw\(model, cameraForwardYaw\(orbit\.current\.yaw\), delta\);/);
   // the legs: the travel's angle from the facing now, its nearest direction, both to the controller with the rule
   assert.match(world, /if \(isMoving && holdFacing\) \{\s*moveAngle = travelAngle\(move, model\.getWorldDirection\(moveFacing\)\);\s*animationDirection = strafeDirection\.next\(moveAngle\);\s*\} else strafeDirection\.reset\(\);/);
