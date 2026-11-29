@@ -696,11 +696,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "core-mythology-CAN01-CAN11",
       "taskId": "CAN02",
-      "stage": "Exclusive decision-only claim after CAN01 explicit approval",
-      "state": "CLAIMED",
+      "stage": "CAN02 decision dossier drafted and PR opened; owner decision pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/can02-shared-life-force-20261129",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/575",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/decisions/CAN02_SHARED_LIFE_FORCE.md"
       ],
@@ -711,7 +711,7 @@
         "CAN01 explicit approval recorded",
         "CAN02 proposed ontology requires owner approval before new canon; CAN03 physical overlap separate"
       ],
-      "lastCheckedUtc": "2026-11-29T03:20:39.016Z",
+      "lastCheckedUtc": "2026-11-29T03:22:20.328Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -733,9 +733,12 @@
       ],
       "evidence": [
         "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508#issuecomment-7249982599",
-        "CAN01 approved record; current main pinned; 64 open PR titles and canon branches checked; current/reserved paths no overlap; automation exclusion verified"
+        "CAN01 approved record; current main pinned; 64 open PR titles and canon branches checked; current/reserved paths no overlap; automation exclusion verified",
+        "https://github.com/lordemblemblue-cloud/fallen-sky/pull/575",
+        "CAN02 commit bbb72b226a18c3779a76b859b988b9272ba89b1b, blob bc24d8d410cd67786b882cbc9f20472f934da521, exact content readback verified",
+        "Main comparison 87 additions, one new documentation file, zero deletions; no runtime tests"
       ],
-      "note": "One active task. CAN03 reserved only; do not write until promotion. PR #535 integration owner responsibility; no merge authorized."
+      "note": "CAN01 approved and handed off for integration in #535; CAN02 A1 recommended but unapproved; CAN03 reserved, no promotion or merge."
     },
     {
       "agentSessionId": "chatgpt-fs-animation-presentation-20261129-0235Z",
@@ -9433,6 +9436,55 @@
         "4/20 standalone drafts submitted (20%); 0/20 newly accepted/live verified; D24-specific site/ability/device tests NOT RUN"
       ],
       "note": "D24 draft review pending owner; D25 next reserved. D21–D23 review handoffs preserved in history; no primary/index/runtime/asset edits or merge/deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-core-canon-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "core-mythology-CAN01-CAN11",
+      "taskId": "CAN02",
+      "stage": "CAN02 decision dossier drafted and PR opened; owner decision pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/can02-shared-life-force-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/575",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/decisions/CAN02_SHARED_LIFE_FORCE.md"
+      ],
+      "sharedInterfaces": [
+        "CAN01 approved record PR #535 (unmerged), R111, M04–M06, M10, M18, M19 read-only; no shared index/primary/manuscript edits"
+      ],
+      "dependencies": [
+        "CAN01 explicit approval recorded",
+        "CAN02 proposed ontology requires owner approval before new canon; CAN03 physical overlap separate"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:22:20.328Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "CAN03",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/decisions/CAN03_PHYSICAL_OVERLAP.md"
+      ],
+      "nextDependencies": [
+        "CAN02 owner decision or explicit handoff; decision-only"
+      ],
+      "blockers": [
+        "CAN02 origin and causal reach not approved; production implementation not authorized"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508#issuecomment-7249982599",
+        "CAN01 approved record; current main pinned; 64 open PR titles and canon branches checked; current/reserved paths no overlap; automation exclusion verified",
+        "https://github.com/lordemblemblue-cloud/fallen-sky/pull/575",
+        "CAN02 commit bbb72b226a18c3779a76b859b988b9272ba89b1b, blob bc24d8d410cd67786b882cbc9f20472f934da521, exact content readback verified",
+        "Main comparison 87 additions, one new documentation file, zero deletions; no runtime tests"
+      ],
+      "note": "CAN01 approved and handed off for integration in #535; CAN02 A1 recommended but unapproved; CAN03 reserved, no promotion or merge."
     }
   ],
   "requiredChecks": [
