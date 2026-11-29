@@ -3517,6 +3517,44 @@
         "Issue #514 comment 7249797218 and #499 D41 dependency comment 7249797484"
       ],
       "note": "History only; SYS24/SYS25 read-only, no claims/reservation, no runtime modifications, no merge/deploy; next read-only SYS26/SYS27."
+    },
+    {
+      "agentSessionId": "chatgpt-middle-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-main-campaign-M07-M13",
+      "taskId": "M07",
+      "state": "BLOCKED",
+      "stage": "read-only crest handoff ambiguity and M08 comparison acceptance preparation",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/494#issuecomment-7249798253",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:02:17.225Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "M08",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Workboard unreconciled, active legacy story automation scope not transferred, no explicit reply to #494",
+        "R111 / MI-FS-S1 unresolved",
+        "Proposed crest handoff needs approval, surveyed asset and runtime evidence"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/494#issuecomment-7249798253",
+        "Phase54 optional crest wording vs M08 required sketch identified; proposed optional player inspection with required historian inclusion",
+        "40/40 offline checks (13 source-derived comparison checks, 27 proposed seam predicate checks); 0 fail; not runtime",
+        "0/7 new accepted chapter gates; overall percentage unverified"
+      ],
+      "note": "History only, no claim/reservation. M08 dependency prep not promotion. No chapter, runtime or terrain source edits, merge or deployment."
     }
   ],
   "requiredChecks": [
