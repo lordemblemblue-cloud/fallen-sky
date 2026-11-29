@@ -3601,6 +3601,41 @@
         "0/7 new accepted chapter gates; overall percentage unverified"
       ],
       "note": "History only, no claim/reservation. M08 dependency prep not promotion. No chapter, runtime or terrain source edits, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-remote-maps-20261129-0234Z-pass5",
+      "agentLabel": "ChatGPT",
+      "promptId": "remote-environments-MAP35-MAP45",
+      "taskId": "MAP35",
+      "state": "BLOCKED",
+      "stage": "isolated proposal recovery fixture verified; terrain handoff pending",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/510#issuecomment-7249802239",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:02:39.189Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP36",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Terrain handoff and external agent scope not verified; board unreconciled",
+        "Physical geometry, survey, regional checkpoint and renderer/device validation pending"
+      ],
+      "evidence": [
+        "17/17 local draft tests executed this pass (7 route rerun, 10 new recovery); 100 simulated recovery cycles; issue comment 7249802239",
+        "No actual GPU/memory/collision measurements; no new accepted region"
+      ],
+      "note": "History only; not claim or reservation. No game files changed. Prior 23 component tests not independently verified in this pass."
     }
   ],
   "requiredChecks": [
