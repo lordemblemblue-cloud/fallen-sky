@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "project": "Fallen Sky",
+  "baselineMain": "ec7a67c55385e4439eef84faebdbb7dac3c08a01",
+  "authority": "Shared coordination branch only; never merge its evolving ledger into main. No work authorized merely by a claim.",
+  "protocol": "docs/project-record/FALLEN_SKY_PARALLEL_WORK_RULES.md",
+  "status": "INITIALIZED_EXISTING_WORK_NOT_YET_RECONCILED",
+  "claims": [],
+  "history": [],
+  "requiredChecks": [
+    "Read current main AGENTS.md and project records",
+    "Inspect current remote board, open PRs, branches, existing handoffs and active agents/automations for overlapping scope",
+    "Check current and reserved-next task IDs, paths, assets, interfaces and dependency boundaries",
+    "Use current blob SHA compare-and-swap to claim one current task and at most one next reservation; re-fetch and verify own claim before edits",
+    "Recheck before changes to scope/shared files, each push and each handoff; if overlap or unclear ownership stop and coordinate",
+    "Never auto-expire a claim or reservation; explicit handoff or owner-authorized release only",
+    "Report evidence and release/transfer through CAS; never mark unverified work complete"
+  ],
+  "claimFields": [
+    "agentSessionId",
+    "agentLabel",
+    "promptId",
+    "taskId",
+    "stage",
+    "state",
+    "baseMainSha",
+    "branch",
+    "prOrIssue",
+    "exclusivePaths",
+    "sharedInterfaces",
+    "dependencies",
+    "lastCheckedUtc",
+    "checkMarkers",
+    "nextTaskId",
+    "nextTaskPaths",
+    "nextDependencies",
+    "blockers",
+    "evidence"
+  ],
+  "note": "Empty claims does not imply any task is free. Existing agents may not yet use the ledger. Reconcile actual open work before claiming; never invent agent status or claim work on behalf of another."
+}
