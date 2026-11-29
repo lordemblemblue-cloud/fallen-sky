@@ -984,11 +984,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "optional-terrain-MAP21-MAP34",
       "taskId": "MAP22",
-      "stage": "isolated documentation-only Silent Waterfall review",
-      "state": "CLAIMED",
+      "stage": "MAP22 standalone construction documentation committed, read back and draft PR opened; owner and Claude review pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
-      "branch": null,
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/509",
+      "branch": "docs/map22-silent-waterfall-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/578",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/maps/MAP22_SILENT_WATERFALL_ENVIRONMENT_DRAFT.md"
       ],
@@ -996,7 +996,7 @@
       "dependencies": [
         "D08_S10.md, R123 §10/22, R77/R129 read-only; physical terrain Claude"
       ],
-      "lastCheckedUtc": "2026-11-29T03:20:31.709Z",
+      "lastCheckedUtc": "2026-11-29T03:22:46.666Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1014,14 +1014,17 @@
         "D09/S11 source review; survey, warning phase and actual access remain open"
       ],
       "blockers": [
-        "No terrain handoff, actual survey, R111 phase, physical/renderer testing or reward/save authority; docs-only"
+        "No terrain handoff, actual survey, R111 phase/actor approval, checkpoint/runtime authority or physical/renderer testing",
+        "S10 recovery/confirmation evidence vs lantern ownership gate wording needs owner reconciliation"
       ],
       "evidence": [
         "MAP21 draft #553 one-file readback and explicit handoff comment 7249986006",
         "62 open PR changed-file lists checked (48 newer documentation PRs, 14 legacy); no target overlap; MAP22/MAP23 branch searches empty; both target paths 404 main",
-        "Legacy story automation MAP21–34 document exclusion verified; current and next claims checked"
+        "Legacy story automation MAP21–34 document exclusion verified; current and next claims checked",
+        "Commit d9616a72ed5e21402131af528168cce737234ea6; blob 45bb417111770f7d901d82679b9488bd0af4863a; exact readback, compare 102 additions/0 deletions, draft PR #578 exactly one file",
+        "16 construction steps, 17 grouped anchor rows, 26 planned acceptance tests; no MAP22 physical or runtime tests run"
       ],
-      "note": "One active documentation assignment only; MAP23 reserved not started; global workboard remains unreconciled. No physical build or merge/deploy."
+      "note": "MAP22 documentation REVIEW, MAP23 reservation retained. No physical geometry or acceptance, no merge/deploy."
     },
     {
       "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
@@ -9592,6 +9595,53 @@
         "CAS conflict on initial registration; fresh read and overlap reconciliation before retry"
       ],
       "note": "Global board unreconciled; isolated writing only; prior drafts awaiting owner review; M11 reservation only. M10 draft delivered; no shared files changed; retain review ownership pending explicit hand-back."
+    },
+    {
+      "agentSessionId": "chatgpt-optional-terrain-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "optional-terrain-MAP21-MAP34",
+      "taskId": "MAP22",
+      "stage": "MAP22 standalone construction documentation committed, read back and draft PR opened; owner and Claude review pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/map22-silent-waterfall-review",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/578",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/maps/MAP22_SILENT_WATERFALL_ENVIRONMENT_DRAFT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "D08_S10.md, R123 §10/22, R77/R129 read-only; physical terrain Claude"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:22:46.666Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "MAP23",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/maps/MAP23_SUNKEN_TEMPLE_LAKE_ENVIRONMENT_DRAFT.md"
+      ],
+      "nextDependencies": [
+        "D09/S11 source review; survey, warning phase and actual access remain open"
+      ],
+      "blockers": [
+        "No terrain handoff, actual survey, R111 phase/actor approval, checkpoint/runtime authority or physical/renderer testing",
+        "S10 recovery/confirmation evidence vs lantern ownership gate wording needs owner reconciliation"
+      ],
+      "evidence": [
+        "MAP21 draft #553 one-file readback and explicit handoff comment 7249986006",
+        "62 open PR changed-file lists checked (48 newer documentation PRs, 14 legacy); no target overlap; MAP22/MAP23 branch searches empty; both target paths 404 main",
+        "Legacy story automation MAP21–34 document exclusion verified; current and next claims checked",
+        "Commit d9616a72ed5e21402131af528168cce737234ea6; blob 45bb417111770f7d901d82679b9488bd0af4863a; exact readback, compare 102 additions/0 deletions, draft PR #578 exactly one file",
+        "16 construction steps, 17 grouped anchor rows, 26 planned acceptance tests; no MAP22 physical or runtime tests run"
+      ],
+      "note": "MAP22 documentation REVIEW, MAP23 reservation retained. No physical geometry or acceptance, no merge/deploy."
     }
   ],
   "requiredChecks": [
