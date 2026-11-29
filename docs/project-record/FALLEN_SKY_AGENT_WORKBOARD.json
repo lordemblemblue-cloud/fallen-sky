@@ -576,6 +576,41 @@
         "0/3 newly implemented or accepted; no tests run"
       ],
       "note": "History only; not exclusive claim or reservation. MAP20 proposals only. No other agent status changed."
+    },
+    {
+      "agentSessionId": "chatgpt-optional-terrain-20261129-0234Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "optional-terrain-MAP21-MAP34",
+      "taskId": "MAP21",
+      "state": "BLOCKED",
+      "stage": "read-only source and ownership intake; no exclusive claim",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/509",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:36:07Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "MAP22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Unreconciled ledger; Claude terrain ownership and Codex Wolfveil terrain streaming scope not cleared; hourly story automation lookup 404",
+        "Discovery/quest agent ownership, surveyed geography and approval unresolved"
+      ],
+      "evidence": [
+        "Issue #509 source-grounded MAP21 D05/D06/S07/S08 worksheet; R122–126/R129 read",
+        "14 open PR titles and partial branch searches; 0/14 new accepted regions, no tests executed"
+      ],
+      "note": "History only, no claim or reservation; no implementation paths changed."
     }
   ],
   "requiredChecks": [
