@@ -1115,6 +1115,43 @@
         "Issue #505 comment 7249555084 records proposed read-only actor presentation boundary and next acceptance cases"
       ],
       "note": "Blocked history only; no claim, no next reservation, no branch or runtime edits. Preserve other agents' records."
+    },
+    {
+      "agentSessionId": "chatgpt-core-canon-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "core-mythology-CAN01-CAN11",
+      "taskId": "CAN01",
+      "stage": "read-only primary chapter verification and illustrative graph test; CAN02 dependency preparation only",
+      "state": "BLOCKED",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508#issuecomment-7249554766",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:38:42.715Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "CAN02",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy hourly story automation scope unavailable (404); board explicitly unreconciled",
+        "R111/MI-FS-S1 owner chronology decision pending; no verified disjoint canon ownership"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/508#issuecomment-7249554766",
+        "M04–M07/M09–M12 and R35–R41 primary anchors rechecked",
+        "Illustrative DFS: O 12 nodes/18 edges no cycle; P 9 nodes/8 edges no cycle; joined first-creation assumption cycle detected",
+        "CAN01 A recommended; CAN02 A1 conditional; 0/11 approved; no runtime tests or source changes"
+      ],
+      "note": "Follow-up history only. No claim, no reservation; no owner-specific chronology approval or legacy story handoff verified."
     }
   ],
   "requiredChecks": [
