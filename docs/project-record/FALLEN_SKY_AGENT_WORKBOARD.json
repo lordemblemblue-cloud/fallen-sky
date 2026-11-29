@@ -196,11 +196,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "middle-main-campaign-M07-M13",
       "taskId": "M08",
-      "state": "CLAIMED",
-      "stage": "isolated M08 production-script candidate only; M07 review handed back",
+      "state": "REVIEW",
+      "stage": "M08 standalone production script committed and verified; owner review pending",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-m08-production-script",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/494",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/544",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/MAIN_M08_PRODUCTION_SCRIPT.md"
       ],
@@ -208,14 +208,14 @@
       "dependencies": [
         "M08.md, Phase55, R52/R96/R106/R115 read-only; existing M07 sketch/crest input conditional on M07 owner review; R111 shipping blocked; terrain/runtime excluded"
       ],
-      "lastCheckedUtc": "2026-11-29T03:09:48.042Z",
+      "lastCheckedUtc": "2026-11-29T03:12:32.921Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "M09",
@@ -226,15 +226,18 @@
         "M08 draft completion and review handoff; M09 independent source-only writing; R111 shipping blocked"
       ],
       "blockers": [
-        "Owner review M07 crest seam, R111, actor and terrain bindings, quest evidence authority and tests; no integration approval"
+        "Owner review M07 crest seam, R111, actor and terrain bindings, quest evidence authority and tests; no integration approval",
+        "Final approval and any PR merge require explicit owner decision; M09 remains reserved pending M08 hand-back"
       ],
       "evidence": [
         "M07 PR #523 explicit owner review hand-back comment 7249875517; 12/12 source checks",
         "Current main c52d877e; new PRs #519–529 exact file lists, legacy PRs previously inspected; matching M08/M09 branches only historical intakes, both paths absent on main",
         "Verified automation exact M07–M13 exclusion enabled; current run completed; MAP07 boundary in #494 comment 7249819081",
-        "All current and reserved paths checked for overlap, no shared path changes; scope only draft"
+        "All current and reserved paths checked for overlap, no shared path changes; scope only draft",
+        "Draft PR #544 head 0e966e28e6bee6cdec6e94e4305dcd99767a3df5; single exclusive file verified, blob 4472f1481552ec626d7848a26405ba125626b60f, 2578 words, 20/20 fresh document/source checks; PR mergeable=true",
+        "2/7 standalone drafts submitted (28.6% writing coverage); 0/7 accepted; native/lint/build/gameplay/device NOT RUN"
       ],
-      "note": "Global ledger remains unreconciled. M07 not accepted; owner/hub review pending on #523. M08 standalone draft does not resolve M07 or R111; M09 reservation only."
+      "note": "Global ledger remains unreconciled. M07 not accepted; owner/hub review pending on #523. M08 standalone draft does not resolve M07 or R111; M09 reservation only. M08 draft delivered, retain review ownership pending explicit hand-back; no shared files changed."
     },
     {
       "agentSessionId": "chatgpt-discoveries-d41-d50-20261129-0232Z",
@@ -7193,6 +7196,54 @@
         "Draft #541 verified open, exact single new document, commit 3904ea3729e17653aba3ed938127c27beaa66c5f, blob 61e142857a081b1c83e799ebaf580fb39b1fb9ab; review submissions 0; no new native/live test claimed"
       ],
       "note": "Review ownership retained; SYS02 reserved but not started; no runtime or production acceptance."
+    },
+    {
+      "agentSessionId": "chatgpt-middle-campaign-20261129-0230Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "middle-main-campaign-M07-M13",
+      "taskId": "M08",
+      "state": "REVIEW",
+      "stage": "M08 standalone production script committed and verified; owner review pending",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m08-production-script",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/544",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/MAIN_M08_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "M08.md, Phase55, R52/R96/R106/R115 read-only; existing M07 sketch/crest input conditional on M07 owner review; R111 shipping blocked; terrain/runtime excluded"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:12:32.921Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "M09",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/MAIN_M09_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "M08 draft completion and review handoff; M09 independent source-only writing; R111 shipping blocked"
+      ],
+      "blockers": [
+        "Owner review M07 crest seam, R111, actor and terrain bindings, quest evidence authority and tests; no integration approval",
+        "Final approval and any PR merge require explicit owner decision; M09 remains reserved pending M08 hand-back"
+      ],
+      "evidence": [
+        "M07 PR #523 explicit owner review hand-back comment 7249875517; 12/12 source checks",
+        "Current main c52d877e; new PRs #519–529 exact file lists, legacy PRs previously inspected; matching M08/M09 branches only historical intakes, both paths absent on main",
+        "Verified automation exact M07–M13 exclusion enabled; current run completed; MAP07 boundary in #494 comment 7249819081",
+        "All current and reserved paths checked for overlap, no shared path changes; scope only draft",
+        "Draft PR #544 head 0e966e28e6bee6cdec6e94e4305dcd99767a3df5; single exclusive file verified, blob 4472f1481552ec626d7848a26405ba125626b60f, 2578 words, 20/20 fresh document/source checks; PR mergeable=true",
+        "2/7 standalone drafts submitted (28.6% writing coverage); 0/7 accepted; native/lint/build/gameplay/device NOT RUN"
+      ],
+      "note": "Global ledger remains unreconciled. M07 not accepted; owner/hub review pending on #523. M08 standalone draft does not resolve M07 or R111; M09 reservation only. M08 draft delivered, retain review ownership pending explicit hand-back; no shared files changed."
     }
   ],
   "requiredChecks": [
