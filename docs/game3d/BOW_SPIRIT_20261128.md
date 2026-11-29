@@ -18,6 +18,8 @@ spiritual version of yourself appear left, right, backwards, forward, etc.?"
 | The finisher | **"All spirits fire at once"** ("Every spirit reappears around you and they all release together.") |
 | The colour (asked earlier) | **"Jade like the ink"** |
 | The combinations (asked earlier) | **"Manifestation sequence"**: `bowCombo1–3` stays retired |
+| MI-FS-BOW-04 (a), 2026-11-29: "when the enemy is far away, where should the 3.5 m be measured?" | **"From me (Recommended)"**, whose option read: "Each spirit appears 3.5 m from you on a new side (left, then right, then behind) and shoots at the enemy. The finisher gathers all three around you." Owner-approved; it matches the build (`around: 'hero'`). |
+| MI-FS-BOW-04 (b), 2026-11-29: "what should happen when there's no target (nothing locked on, nothing under the crosshair)?" | **"Ring toward crosshair (Recommended)"**, whose option read: "The same ring of spirits around you, turned to face where your crosshair points, with arrows flying to the crosshair's aim point." Owner-approved; it matches the build (`noTarget: 'aim'`). |
 
 The owner's revision spec still applies as written (camera, 700 ms window, dodge cancellation, timing targets,
 fairness).
@@ -123,7 +125,25 @@ Every value can be changed live in the browser console, for example
 
 **A fix to the merged release-frame arrow (PR 604).** A delayed bow arrow now re-picks its target from where and when
 it leaves. A target picked at the press could have died before the release frame, and the kill block (it runs on
-`hp <= 0`) would then have credited the kill and its XP a second time.
+`hp <= 0`) would then have credited the kill and its XP a second time. `tests/game3d-bow-release-repick.test.mjs` pins
+it: a target that dies between the press and the release frame is not struck again, so no second kill and no XP.
+
+## The bow cleanup (owner, 2026-11-29)
+
+The owner's words: "we gotta take out that line that shoots from the actual bow. I believe it's a red line. It's not
+anything that you done. It was something that was already there before." And: "when you're shooting with the bow,
+there's some weird animation that occurs by the bow itself, like a white animation, whatever it is, that needs to be
+removed as well." Both were in main before this work. Both are now off for the player, in one table
+(`BOW_SHOT_VISUALS` in `vfx/Game3DBowSpiritBird.mjs`):
+
+| What the owner saw | What it was | Now |
+|---|---|---|
+| The red line from the bow | The shot trace in `vfx/Game3DBowSpiritBird.mjs`: a straight line from the bow to the hit point, with a thin shaft along it. It was gold in flight, then green on a hit and **red on a miss**, held for 1.2 s. The code called it "the debug path". | `trace: false`: neither is created. |
+| The white effect at the bow | `vfx/CombatWeaponTrails.jsx`'s ranged release (`AXERangedRelease`): a 1.1 m light-blue line with a **white** glow line at the bow hand for 0.13 s. The attack code emitted it on every bow shot, because only swords and daggers were left out of the swing trail. | `releaseStreak: false`: both attack paths skip it for a bow. |
+
+The arrow itself (the spirit falcon along the shot), its impact splash, the reticle and its HIT / MISS readout are
+unchanged. `tests/game3d-bow-shot-visuals.test.mjs` covers the defaults. The older trace tests switch the trace on
+explicitly (`showTrace: true`).
 
 ## Verification (2026-11-29)
 
@@ -160,6 +180,11 @@ it leaves. A target picked at the press could have died before the release frame
 ## Owner request record (the owner directive's format)
 
 ### MI-FS-BOW-04 Where the spirits stand
+
+**Status, 2026-11-29: (a) and (b) answered, owner-approved** (relayed by the hub): "From me (Recommended)" and "Ring
+toward crosshair (Recommended)", both as built (the table above). **(c) stays open.** The option chosen for (a) described
+the sides as "left, then right, then behind", while the build's third side is ahead (behind stands on the camera). The
+owner's direction of 2026-11-29 then moved the hero itself, which changes where the spirits stand (MI-FS-BOW-06).
 
 - **Project:** Fallen Sky.
 - **Feature or section:** the bow's spirit manifestation, the spirits' places.

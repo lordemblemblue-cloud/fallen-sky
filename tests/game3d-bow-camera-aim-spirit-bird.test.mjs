@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {URL} from 'node:url';
 import * as THREE from 'three';
 import { BOW_PVE_RANGE,BOW_AIM_SETTINGS,selectCameraBowTarget,cameraBowImpactPoint,
   pickCameraBowCombatTargets } from '../src/components/game3d/combat/BowCameraAim.mjs';
@@ -102,7 +103,8 @@ test('a hittable AI root without decoded triangles gets a bounded fallback body 
 });
 test('tracer and spirit projectile travel the exact same world-space straight segment',()=>{
  const scene=new THREE.Scene();
- const fx=createGame3DBowAimVisuals({scene,container:{},showDot:false});
+ // the trace is off for players since 2026-11-29 (BOW_SHOT_VISUALS); switched on, it still runs along the shot
+ const fx=createGame3DBowAimVisuals({scene,container:{},showDot:false,showTrace:true});
  const origin={x:0,y:0,z:5},target={x:0,y:1.3,z:-12};
  assert.equal(fx.fire({origin,target}),true);
  assert.equal(scene.children.length,1);
@@ -140,7 +142,7 @@ test('the muzzle cannot shoot through cover even when the camera can see a targe
 });
 
 test('every fired PvE arrow reports visible HIT or MISS, never an inherited green tracer',()=>{
- const scene=new THREE.Scene(),visual=createGame3DBowAimVisuals({scene,container:{},showDot:false});
+ const scene=new THREE.Scene(),visual=createGame3DBowAimVisuals({scene,container:{},showDot:false,showTrace:true});
  const shot={origin:{x:0,y:0,z:5},target:{x:0,y:1.3,z:0}};
  const trace=()=>scene.children.at(-1)?.children.find(child=>child.isLine);
  visual.fire(shot);
@@ -202,7 +204,7 @@ test('boss/rogue outcomes are explicit and the projectile is created before stri
 
 test('rapid fire reuses six GPU objects instead of allocating new meshes per arrow',()=>{
  const scene=new THREE.Scene();
- const visuals=createGame3DBowAimVisuals({scene,container:{},showDot:false});
+ const visuals=createGame3DBowAimVisuals({scene,container:{},showDot:false,showTrace:true});
  const origin={x:0,y:0,z:5};
  const target={x:0,y:1,z:-5};
  visuals.fire({origin,target});

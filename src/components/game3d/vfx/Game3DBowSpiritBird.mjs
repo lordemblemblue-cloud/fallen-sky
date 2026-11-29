@@ -1,3 +1,4 @@
+/* global document, performance */ // browser globals; the code checks for them before use
 import * as THREE from 'three';
 
 // Original, lightweight visual feedback for the user's bow reference footage.
@@ -6,6 +7,15 @@ import * as THREE from 'three';
 const WING='#a7f0fc',BODY='#f5d690',EDGE='#56bbd4';
 const MAX_BIRDS=6;
 const TRACE_HOLD_SECONDS=1.2; // keep the debug path visible after the projectile lands
+
+// What a player's bow shot draws besides its arrow (the spirit falcon) and the reticle's HIT / MISS. Owner,
+// 2026-11-29: "take out that line that shoots from the actual bow. I believe it's a red line", and "some weird
+// animation that occurs by the bow itself, like a white animation ... needs to be removed as well".
+//   trace          the straight line (and its thin shaft) from the bow to the hit point, gold in flight, then green on
+//                  a hit and red on a miss, held 1.2 s: the red line. Off; true draws it again (a debugging aid).
+//   releaseStreak  vfx/CombatWeaponTrails' ranged release ('AXERangedRelease'): a 1.1 m light-blue line with a white
+//                  glow at the bow hand for 0.13 s on every shot: the white effect. Off; GameWorld3D reads it.
+export const BOW_SHOT_VISUALS=Object.freeze({trace:false,releaseStreak:false});
 const clamp01=v=>Math.max(0,Math.min(1,v));
 const vec=v=>new THREE.Vector3(v?.x||0,v?.y||0,v?.z||0);
 const tmp=new THREE.Vector3();
@@ -56,7 +66,7 @@ function makeBird(){
 function releaseBird(item,scene){
   scene.remove(item.root);
   item.root.traverse(node=>{if(node.geometry)node.geometry.dispose();});
-  for(const material of [...item.bird.materials,item.traceMaterial,item.shaftMaterial])material.dispose();
+  for(const material of [...item.bird.materials,item.traceMaterial,item.shaftMaterial].filter(Boolean))material.dispose();
 }
 function pointLike(position){
   return position&&[position.x,position.y,position.z].every(Number.isFinite);
@@ -134,7 +144,8 @@ function buildReticle(container){
 
 // onArrowImpact(point, direction): an arrow confirmed as a hit reached its end point (presentation hooks: the attack
 // ink, vfx/sumiInk); called once per arrow, at once if the confirmation comes after it landed.
-export function createGame3DBowAimVisuals({scene,container,showDot=true,onArrowImpact=null}={}){
+export function createGame3DBowAimVisuals({scene,container,showDot=true,onArrowImpact=null,
+  showTrace=BOW_SHOT_VISUALS.trace}={}){
   if(!scene||!container)return {fire:()=>false,confirmHit:()=>{},confirmMiss:()=>{},markHit:()=>false,showNotice:()=>{},showHeadshot:()=>{},setCharge:()=>{},noteAimTime:()=>{},stats:()=>({fired:0,hits:0,misses:0,pending:0,lastResolutionMs:null}),update:()=>{},dispose:()=>{}};
   const impactDirection=new THREE.Vector3();
   const reportImpact=item=>{
@@ -178,42 +189,47 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true,onArrowI
       const bird=makeBird();
       const root=new THREE.Group();
       root.add(bird.root);
-      const traceMaterial=new THREE.LineBasicMaterial({
-        color:0xffd375,transparent:true,opacity:.93,depthWrite:false,
-        blending:THREE.AdditiveBlending,
-      });
-      // The same two-vertex GPU line buffer is edited in-place each shot.
-      const trace=new THREE.Line(new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(),new THREE.Vector3(),
-      ]),traceMaterial);
-      trace.frustumCulled=false;
-      root.add(trace);
-      const shaftMaterial=new THREE.MeshBasicMaterial({
-        color:0xffd375,transparent:true,opacity:.38,depthWrite:false,
-        blending:THREE.AdditiveBlending,
-      });
-      // Unit cylinder scales along its length: do not allocate a new geometry
-      // or shader material for each fired arrow.
-      const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,1,5,1),shaftMaterial);
-      root.add(shaft);
-      item={bird,root,trace,shaft,traceMaterial,shaftMaterial};
+      item={bird,root,trace:null,shaft:null,traceMaterial:null,shaftMaterial:null};
+      if(showTrace){ // the red line (BOW_SHOT_VISUALS.trace): not even made unless asked for
+        const traceMaterial=new THREE.LineBasicMaterial({
+          color:0xffd375,transparent:true,opacity:.93,depthWrite:false,
+          blending:THREE.AdditiveBlending,
+        });
+        // The same two-vertex GPU line buffer is edited in-place each shot.
+        const trace=new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(),new THREE.Vector3(),
+        ]),traceMaterial);
+        trace.frustumCulled=false;
+        root.add(trace);
+        const shaftMaterial=new THREE.MeshBasicMaterial({
+          color:0xffd375,transparent:true,opacity:.38,depthWrite:false,
+          blending:THREE.AdditiveBlending,
+        });
+        // Unit cylinder scales along its length: do not allocate a new geometry
+        // or shader material for each fired arrow.
+        const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,1,5,1),shaftMaterial);
+        root.add(shaft);
+        Object.assign(item,{trace,shaft,traceMaterial,shaftMaterial});
+      }
     }
     const {bird,root,trace,shaft,traceMaterial,shaftMaterial}=item;
     bird.root.visible=true;
     bird.root.position.copy(p0);
     bird.root.quaternion.setFromUnitVectors(axis,direction);
     bird.root.scale.setScalar(.63);
-    const position=trace.geometry.getAttribute('position');
-    position.setXYZ(0,p0.x,p0.y,p0.z);
-    position.setXYZ(1,p3.x,p3.y,p3.z);
-    position.needsUpdate=true;
-    traceMaterial.color.setHex(0xffd375);
-    traceMaterial.opacity=.93;
-    shaftMaterial.color.setHex(0xffd375);
-    shaftMaterial.opacity=.38;
-    shaft.scale.y=distance;
-    shaft.position.copy(p0).add(p3).multiplyScalar(.5);
-    shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
+    if(trace){
+      const position=trace.geometry.getAttribute('position');
+      position.setXYZ(0,p0.x,p0.y,p0.z);
+      position.setXYZ(1,p3.x,p3.y,p3.z);
+      position.needsUpdate=true;
+      traceMaterial.color.setHex(0xffd375);
+      traceMaterial.opacity=.93;
+      shaftMaterial.color.setHex(0xffd375);
+      shaftMaterial.opacity=.38;
+      shaft.scale.y=distance;
+      shaft.position.copy(p0).add(p3).multiplyScalar(.5);
+      shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
+    }
     item.p0=p0;
     item.p3=p3;
     item.duration=duration;
@@ -239,8 +255,8 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true,onArrowI
     }
     const current=birds[birds.length-1];
     if(current){
-      current.traceMaterial.color.setHex(color);
-      current.shaftMaterial.color.setHex(color);
+      current.traceMaterial?.color.setHex(color);
+      current.shaftMaterial?.color.setHex(color);
       if(color===0x81f6b1){current.hit=true;if(current.landed)reportImpact(current);}
     }
     if(overlay){
@@ -314,8 +330,8 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true,onArrowI
       // steer, gravity drop, or curved dive that disagrees with the reticle.
       // Leave the straight trace onscreen long enough to inspect the shot.
       const traceFade=clamp01((TRACE_HOLD_SECONDS-b.elapsed)/.35);
-      b.traceMaterial.opacity=.93*traceFade;
-      b.shaftMaterial.opacity=.38*traceFade;
+      if(b.traceMaterial)b.traceMaterial.opacity=.93*traceFade;
+      if(b.shaftMaterial)b.shaftMaterial.opacity=.38*traceFade;
       b.bird.wings[0].rotation.z=Math.sin(b.elapsed*27)*.38;
       b.bird.wings[1].rotation.z=-Math.sin(b.elapsed*27)*.38;
       b.bird.root.scale.setScalar((.65+.18*Math.sin(Math.PI*t))*Math.min(1,(1-t)*8));

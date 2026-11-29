@@ -85,7 +85,7 @@ import { holdChargeMultiplier, holdChargeStatus, isChargePassiveMaxed } from './
 import { getWeaponLevel } from './progression/weaponMasteryStore';
 import { MASTERY_MAX_LEVEL } from './progression/weaponSynergyData';
 import { shouldUseBowAimingLocomotion } from './player/BowMovementRules.mjs';
-import { createGame3DBowAimVisuals } from './vfx/Game3DBowSpiritBird.mjs';
+import { createGame3DBowAimVisuals, BOW_SHOT_VISUALS } from './vfx/Game3DBowSpiritBird.mjs';
 import { createBowCinematic } from './player/bowCinematicCamera.mjs';
 import { createBowManifestationRuntime } from './player/bowManifestationRuntime.mjs';
 import { createBowSpiritVfx } from './vfx/Game3DBowSpiritVfx.mjs';
@@ -5253,7 +5253,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               playSynchronizedSwing(activeWeaponPath, pendingSkillStrike?.skillId);
               // Claude's sword combo draws at its actual cutting arc; bow keeps
               // the existing one-arrow-per-cast feedback and hit/miss registration.
-              if (!(/^(sword|dagger)/.test(comboKind || '') && playerAnim?.getComboState?.())) weaponTrails.emit({
+              // A bow shot draws no release streak at the hand (the owner's "white animation": BOW_SHOT_VISUALS).
+              if ((activeWeaponPath !== 'ranged' || BOW_SHOT_VISUALS.releaseStreak)
+                && !(/^(sword|dagger)/.test(comboKind || '') && playerAnim?.getComboState?.())) weaponTrails.emit({
                 actor: model, weaponPath: activeWeaponPath,
                 hitIndex: pendingSkillStrike?.hitIndex ?? 0,
                 blade: weaponSummon?.isOut() ? weaponRuntime?.getBladeAnchors() : null,
@@ -5349,7 +5351,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             }
             if (phantomCut && swingAccepted) phantomBlade.started(phantomCut, playerAnim.getLastSwingSerial?.());
             playSynchronizedSwing(activeWeaponPath, pendingSkillStrike?.skillId);
-            if (!(/^(sword|dagger)/.test(comboKind || '') && playerAnim?.getComboState?.())) weaponTrails.emit({
+            // a bow shot draws no release streak at the hand (the owner's "white animation": BOW_SHOT_VISUALS)
+            if ((activeWeaponPath !== 'ranged' || BOW_SHOT_VISUALS.releaseStreak)
+              && !(/^(sword|dagger)/.test(comboKind || '') && playerAnim?.getComboState?.())) weaponTrails.emit({
               actor: model, weaponPath: activeWeaponPath,
               hitIndex: pendingSkillStrike?.hitIndex ?? 0,
               blade: weaponSummon?.isOut() ? weaponRuntime?.getBladeAnchors() : null,
