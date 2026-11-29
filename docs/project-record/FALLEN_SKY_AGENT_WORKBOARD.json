@@ -918,6 +918,47 @@
         "14 open PR titles and targeted branch search; no new tests, no assets created, no spend"
       ],
       "note": "History only. ART01 not claimed; ART02 intended not reserved. No source edits or agent ownership change."
+    },
+    {
+      "agentSessionId": "chatgpt-ending-traversal-systems-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "ending-traversal-encounter-SYS13-SYS20",
+      "taskId": "SYS13",
+      "stage": "read-only source and ownership intake; no exclusive claim or reservation",
+      "state": "BLOCKED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/516",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R111, MI-FS-S2, R139 save/reward authority",
+        "SYS01–12, M19/M20, MAP18–20, terrain and WebGPU ownership"
+      ],
+      "lastCheckedUtc": "2026-11-29T02:37:32Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS14",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story and WebGPU automation get actions returned 404; unregistered exact ownership not reconciled",
+        "Endings/postgame actor, phase and transaction authority approvals outstanding; NG+ cycle and tuning unresolved",
+        "Platform-only default; world-dependent traversal and encounters not live-verifiable; Claude owns new geometry"
+      ],
+      "evidence": [
+        "Issue #516: eight-system intake and six proposed SYS13 acceptance gates",
+        "R65/R66/R84/R111/R113–R129/R139 and player, boss, death, narrative, platform and cave modules inspected; 14 open PR titles reviewed, partial branch search",
+        "Prior documented glide 12/12, swim 11/11, death 3/3 and nearby 5/5; no newly executed tests or visual checks"
+      ],
+      "note": "History only; no active claim, no reservation, no source edits. Next intended SYS14 only after completion or explicit transfer and fresh clearance."
     }
   ],
   "requiredChecks": [
