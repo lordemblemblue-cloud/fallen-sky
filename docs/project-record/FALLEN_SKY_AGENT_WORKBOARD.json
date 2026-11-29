@@ -2343,6 +2343,42 @@
         "0/11 newly accepted regions; full suite and physical/visual/runtime tests NOT RUN"
       ],
       "note": "History only. No claim or reservation; no runtime source changes, geometry, branch, PR, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-final-npcs-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-npcs-021-030",
+      "taskId": "FS_NPC_021",
+      "stage": "final-ten registry intake and Mara role-only integration boundaries verified; explicit release requested",
+      "state": "BLOCKED",
+      "baseMainSha": null,
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/504#issuecomment-7249631594",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:46:01.823Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "FS_NPC_022",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Legacy story automation enabled and no explicit release of dossier scope; board still unreconciled",
+        "MI-FS-S5 identity/lifetime, quest interface, terrain and asset gates pending"
+      ],
+      "evidence": [
+        "Issue #504 comment 7249631594",
+        "14/14 newly executed static assertions: 10 candidate rows, 17 side associations and 13 distinct main IDs indexed; Hesper and goddess role guards; Mara/Talia distinction and S19/S52 boundaries",
+        "Runtime/CI/device NOT RUN; previous 13 source assertions separate"
+      ],
+      "note": "History only, no claim, reservation, story source changes, merge or deployment. Owner decision requested; Garrick not promoted."
     }
   ],
   "requiredChecks": [
