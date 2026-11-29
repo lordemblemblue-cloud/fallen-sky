@@ -2114,7 +2114,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const practiceTargets=()=>practiceAvailable()?[bowPracticeDummy]:[];
     // Explicit selection only; never put this actor in normal AI/reward or auto-target arrays.
     const practiceLocked=()=>practiceAvailable()&&lockOnTargetRef.current?.id===bowPracticeDummy.id;
-    const markPracticeLock=target=>target?.id===bowPracticeDummy?.id?{...target,practiceDummy:true}:target;
+    const markPracticeLock=target=>target&&bowPracticeDummy&&target.id===bowPracticeDummy.id?{...target,practiceDummy:true}:target;
     const resolvePracticeBowLock=(origin,reticleHit)=>practiceLocked()
       ? (reticleHit?.target===bowPracticeDummy?reticleHit:selectLockedBowAbilityTarget({origin,target:bowPracticeDummy,groundMeshes:otsCameraColliders(),maxRange:BOW_PVE_RANGE}))
       : reticleHit;
@@ -4596,7 +4596,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         otsAim.current.bowEquipped=getActiveWeaponPath()==='ranged'&&!isMountedRef.current;
         // One facing a frame. The bow's (or a held aim's) camera facing first: an archer never turns to the lock-on
         // target, because the reticle decides where the arrow goes. Otherwise the lock-on turns the body to its target.
-        const aimFaced = applyOTSAimFacing(model, orbit.current.yaw, otsAim.current, delta);
+        const aimFaced = !practiceLocked() && applyOTSAimFacing(model, orbit.current.yaw, otsAim.current, delta);
         if (!aimFaced) updateLockOnRotation(delta);
         // Keeping its facing, not locked on and without the bow's camera facing: the body faces the camera's forward.
         // It waits while a dodge, Phantom Blade's passage or a move that holds the body owns the facing.
@@ -6651,7 +6651,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       {!entryMode && !loading && flatPlatform && (
         <section aria-label="Bow training controls" className="absolute top-28 right-3 z-[70] w-[min(245px,80vw)] rounded-xl bg-slate-950/85 border border-amber-300/40 p-3 text-xs text-amber-100" onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>
           <h2 className="font-semibold tracking-wider mb-2">BOW TRAINING</h2>
-          <p className="mb-2 text-white/70">Immortal dummy · no rewards · ALT for cursor</p>
+          <p className="mb-2 text-white/70">Immortal dummy · middle-click to lock/unlock · ALT for cursor</p>
           {[['fastAnimation','Animation and effects',bowPractice.fastAnimation?'2×':'1×'],['fastAttack','Attack cooldown',bowPractice.fastAttack?'2×':'1×'],['stationary','Combo movement',bowPractice.stationary?'Stationary':'Dance']].map(([key,label,value])=>(
             <button key={key} type="button" aria-pressed={bowPractice[key]} className="flex w-full justify-between items-center gap-2 rounded-md border border-white/20 px-2 py-2 mb-1 hover:bg-white/10 focus-visible:outline focus-visible:outline-2" onClick={()=>toggleBowPractice(key)}><span>{label}</span><strong>{value}</strong></button>
           ))}
