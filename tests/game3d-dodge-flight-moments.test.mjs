@@ -162,7 +162,10 @@ for (const [rigId, bodyName] of [['fused-male-v1', 'Male'], ['fused-female-v1', 
     // ... and the daggers' own locomotion from the sword-and-shield pack (tests/game3d-dagger-locomotion-pack.test.mjs)
     const DAGGER = ['Dagger_Idle', 'Dagger_Run', 'Dagger_Run_Back', 'Dagger_Run_Left', 'Dagger_Run_Right', 'Dagger_Turn_Left',
       'Dagger_Turn_Right', 'Dagger_Walk', 'Dagger_Walk_Back', 'Dagger_Walk_Left', 'Dagger_Walk_Right'];
-    assert.deepEqual(names.sort(), [...BOW, ...DAGGER, 'Back_Roll', 'Dodge_Forward', 'Fall_Loop', 'Glide_Hang', 'Jump_Land', 'Jump_Loop', 'Jump_Start', 'Sprint', 'Swim_Forward', 'Swim_Idle'].sort());
+    // the combat-ready walks, runs and turns (owner 2026-11-28, eight directions: the Pro Magic Pack)
+    const READY = ['Ready_Run', 'Ready_Run_Back', 'Ready_Run_Left', 'Ready_Run_Right', 'Ready_Turn_Left', 'Ready_Turn_Right',
+      'Ready_Walk', 'Ready_Walk_Back', 'Ready_Walk_Left', 'Ready_Walk_Right'];
+    assert.deepEqual(names.sort(), [...BOW, ...DAGGER, ...READY, 'Back_Roll', 'Dodge_Forward', 'Fall_Loop', 'Glide_Hang', 'Jump_Land', 'Jump_Loop', 'Jump_Start', 'Sprint', 'Swim_Forward', 'Swim_Idle'].sort());
     const pack = {};
     for (const name of names) {
       const clip = await packClip(rigId, name);
@@ -448,10 +451,12 @@ test('GameWorld3D routes double taps, Space-while-riding, flight, skill casts an
   // longer play them.
   assert.match(world, /const dodgeTaps = createBlinkTapTracker\(\)/);
   assert.match(world, /const blinkTap = dodgeTaps\.keyDown\(k, performance\.now\(\), \{ repeat: e\.repeat, facingYaw: bodyFacingYaw\(\) \}\)/);
-  // free camera only (the movement code's own turn condition): the body is put back as it stood before the taps
-  assert.match(world, /const keysTurnBody = !getCombatAxes\(\) && !otsAim\.current\.aiming && !heldBow\.active;/);
+  // only where walking turns the body (the movement code's own rule, player/strafeLocomotion.mjs holdsFacing): the
+  // body is put back as it stood before the taps
+  assert.match(world, /const keysTurnBody = !playerHoldsFacing;/);
   assert.match(world, /if \(keysTurnBody\) model\.quaternion\.setFromAxisAngle\(DODGE_FACING_AXIS, facingYaw\);/);
-  assert.match(world, /if \(!combatAxes && !otsAim\.current\.aiming && !heldBow\.active\) \{\s*const angle = Math\.atan2\(move\.x, move\.z\);/);
+  assert.match(world, /playerHoldsFacing = holdFacing;/);
+  assert.match(world, /if \(!holdFacing\) \{\s*const angle = Math\.atan2\(move\.x, move\.z\);/);
   assert.match(world, /dodgeTaps\.keyUp\(k\)/);
   assert.match(world, /dodgeTaps\.reset\(\)/);
   assert.doesNotMatch(world, /lastDirectionTap|DOUBLE_TAP_MS = 280/);

@@ -222,6 +222,7 @@ import { createLunaDashboardPlayerController as createPlayerAnimationController 
 import { CorePlayerStateMachine } from './player/CorePlayerStateMachine';
 import { CoreAnimationController } from './player/CoreAnimationController';
 import { PlayerCameraSystem } from './player/PlayerCameraSystem'; import { OTS_AIM, createOTSAimState, applyOTSAimFacing } from './player/otsAim.mjs'; import { createOTSCameraColliders } from './player/otsCameraColliders.mjs'; import { updateOTSAimFrame } from './player/otsAimRuntime'; import OTSAimReticle from './hud/OTSAimReticle';
+import { holdsFacing, travelAngle, createStrafeDirection, faceYaw, cameraForwardYaw } from './player/strafeLocomotion.mjs';
 import { createGame3DWorldEntryCamera } from './player/Game3DWorldEntryCamera.mjs';
 import { createEntryBackdropHold } from './player/game3dEntryBackdropHold.mjs';
 import { nextWorldBuild } from './player/game3dWorldBuildKey.mjs';
@@ -237,7 +238,7 @@ import { getCharacterDodge, getCharacterPlanarVectors, getInputDodge, getPlanarB
 import { getEightWayDodgeMove } from './player/game3dEightWayDodge.mjs';
 import { game3dInputKey, game3dMoveAxes } from './player/Game3DMovementInput.mjs';
 import { recordGame3DCombatEvent } from './combat/Game3DCombatLog.mjs';
-import { AXE_CLICK_TO_MOVE_CONFIG, classifyAXEClick, createAXEClickToMove, directionRelativeToFacing } from './axe/player/AXEClickToMove';
+import { AXE_CLICK_TO_MOVE_CONFIG, classifyAXEClick, createAXEClickToMove } from './axe/player/AXEClickToMove';
 import { createAXEClickToMoveMarker, pickAXEClickToMoveGround } from './axe/player/AXEClickToMoveScene';
 import { isAXEClickToMoveEnabled } from './axe/player/AXEControlSettingsStore';
 import { dodgeMoveCandidates, pickDodgeMove } from './player/game3dDodgeProfiles.mjs';
@@ -2204,6 +2205,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const chargedKeys = new Map();
     // Draw on canvas down, fire one resolved arrow only on window release.
     const heldBow={active:false,startedAt:0};
+    // Eight-direction locomotion (player/strafeLocomotion.mjs): a weapon in hand this frame, whether the body keeps its
+    // facing while it moves (the blink dodge goes by the same rule), and the legs' direction from that facing.
+    let weaponInHandNow=false,playerHoldsFacing=false;
+    const strafeDirection=createStrafeDirection();
     // The right mouse button by weapon (player/weaponRightClick.mjs): the bow aims, a sword takes the
     // two-hand stance while held, daggers stab, anything else guards on a tap.
     const swordStance=createSwordStance();
@@ -2800,10 +2805,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (!canSpendCombatResource('dodge').ok) { showCombatNotice('Not enough stamina to dodge'); return false; }
       if (!playerStateMachine.canStart('dodge') || !playerAnim?.requestBlink?.(BLINK_DODGE.vanishSeconds) ||
           !playerStateMachine.startCombat('dodge', { lock: BLINK_DODGE.lockSeconds, cancel: 0.18 })) return false;
-      // Where walking turns the body toward the keys (no lock-on, no aiming), the first tap has begun turning it:
-      // the blink goes by how the hero stood before that tap, and they are put back so. Locked on or aiming, the
-      // keys do not turn the body and it keeps its facing.
-      const keysTurnBody = !getCombatAxes() && !otsAim.current.aiming && !heldBow.active;
+      // Where walking turns the body toward the keys (exploration: player/strafeLocomotion.mjs holdsFacing), the first
+      // tap has begun turning it: the blink goes by how the hero stood before that tap, and they are put back so. Where
+      // the body keeps its facing (a weapon in hand, in combat, locked on or aiming), the keys do not turn it.
+      const keysTurnBody = !playerHoldsFacing;
       const facingYaw = keysTurnBody ? tap.facingYaw : bodyFacingYaw();
       const from = { x: model.position.x, y: model.position.y, z: model.position.z };
       const landing = planBlinkDestination({ from, dir: blinkDirectionVector(facingYaw, tap.direction),
@@ -3873,9 +3878,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         weaponSummon?.sync(equippedForAnimation, equippedFamily);
       }
       if (ridingWithPack && !weaponSummon.isOut()) weaponSummon.ensureOut();
+      weaponInHandNow = !!equippedForAnimation && (!weaponSummon || !weaponSummon.getVisual() || weaponSummon.isOut());
       playerAnim?.setEquipmentContext?.({ weaponType: equippedFamily || 'unarmed', summon: !!weaponSummon,
-        equipped: !!equippedForAnimation && (!weaponSummon || !weaponSummon.getVisual() || weaponSummon.isOut()),
-        twoHand: swordStanceActive });
+        equipped: weaponInHandNow, twoHand: swordStanceActive });
       if ((getPlayerHUD().hp <= 0 || playerDeathRequested) &&
           playerDeathElapsed === null && !playerAnim?.getDebugState?.().isDead) {
         if (isMountedRef.current) {
@@ -4212,18 +4217,20 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           playerAnim.setAiming(bowDrawAiming);
         }
         const isAiming = !!playerAnim?.getIsAiming?.();
-        // Locked on, the hero keeps facing the target, so a click move can be a strafe.
-        const moveDirection = clickSteer && combatAxes ? directionRelativeToFacing(clickSteer, combatAxes.forward)
-          : keys.current['s'] ? 'backward' : keys.current['a'] ? 'left' : keys.current['d'] ? 'right' : 'forward';
-        const combatLocked = !!combatAxes;
-        // Free movement turns the body toward travel. Side/back clips apply
-        // only while lock-on holds its facing; otherwise use its forward gait.
-        const animationDirection = combatLocked || bowDrawAiming ? moveDirection : 'forward';
         const isCrouching = !!playerAnim?.getIsCrouching?.();
         const movementOverridden = !!playerAnim?.isMovementOverridden?.();
         // Shift is the sole run input; preserve its existing run upgrade.
         const airMode=playerAnim?.getAirWalkState?.()?.mode||'idle';
         const airTravel=airMode!=='idle';
+        // Owner 2026-11-28 (eight directions, the body facing forward): with a weapon in hand, the bow equipped, in
+        // combat, locked on or aiming, the body keeps its facing (the target, or the camera's forward) and never turns
+        // toward its travel; the legs walk the travel's direction from that facing (below). Exploration with empty
+        // hands still turns the body toward its travel; so do riding, swimming, gliding, air moves and a skill's
+        // approach to its target.
+        const holdFacing = holdsFacing({ lockedOn: !!combatAxes, aiming: bowDrawAiming || !!otsAim.current.aiming,
+          bowEquipped: getActiveWeaponPath()==='ranged', weaponInHand: weaponInHandNow, inCombat: isInCombat(),
+          mounted, swimming: swimmingNow, gliding: glidingNow, airTravel, approaching: skillApproaching });
+        playerHoldsFacing = holdFacing;
         const baseMoveSpeed=swimmingNow?SWIM.speed:airTravel
           ?WALK_SPEED*1.24 // limited steerable forward glide, never sprint XP
           :isRunning ? RUN_SPEED * getRunMultiplier() : WALK_SPEED;
@@ -4253,7 +4260,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             tickAXEMountRideActivity(delta,{moving:true,distanceMeters:
               Math.hypot(model.position.x-fromX,model.position.z-fromZ)});
           }
-          if (!combatAxes && !otsAim.current.aiming && !heldBow.active) {
+          if (!holdFacing) {
             const angle = Math.atan2(move.x, move.z);
             const targetQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), angle);
             // Luna dashboard turn rate (12/s, frame-rate independent).
@@ -4428,15 +4435,23 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Keep the active bow's centre reticle and player facing aligned to
         // mouse-controlled camera direction, even when RMB is not held.
         otsAim.current.bowEquipped=getActiveWeaponPath()==='ranged'&&!isMountedRef.current;
-        updateLockOnRotation(delta); applyOTSAimFacing(model, orbit.current.yaw, otsAim.current, delta);
-
-        // While the body keeps its facing (lock-on, the drawn bow), the travel's angle from that facing (0 ahead, + to
-        // its left): the player controller blends the two nearest directional gaits by it, so W+A runs a true diagonal.
-        let moveAngle = null;
-        if (isMoving && (combatLocked || bowDrawAiming)) {
-          const f = model.getWorldDirection(moveFacing);
-          moveAngle = Math.atan2(move.x * f.z - move.z * f.x, move.x * f.x + move.z * f.z);
+        updateLockOnRotation(delta);
+        const aimFaced = applyOTSAimFacing(model, orbit.current.yaw, otsAim.current, delta);
+        // Keeping its facing, not locked on and without the bow's camera facing: the body faces the camera's forward.
+        // It waits while a dodge, Phantom Blade's passage or a move that holds the body owns the facing.
+        if (holdFacing && !combatAxes && !aimFaced && !blinkDodge.isActive() && !phantomBlade.isActive() &&
+            !playerAnim?.isMovementOverridden?.()) {
+          faceYaw(model, cameraForwardYaw(orbit.current.yaw), delta);
         }
+
+        // While the body keeps its facing: the travel's angle from where it faces now (0 ahead, + to its left) and the
+        // nearest of the four directions. The player controller plays that gait (S walks backward, A and D strafe) and
+        // blends the next one round by the angle, so W+A walks a true diagonal.
+        let moveAngle = null, animationDirection = 'forward';
+        if (isMoving && holdFacing) {
+          moveAngle = travelAngle(move, model.getWorldDirection(moveFacing));
+          animationDirection = strafeDirection.next(moveAngle);
+        } else strafeDirection.reset();
         // Core player state machine drives locomotion/combat intent, while legacy animation clips remain preserved.
         playerStateMachine.setIntent({
           moveAmount: isMoving ? 1 : 0,
@@ -4445,12 +4460,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           aimHeld: isAiming,
           direction: animationDirection,
           moveAngle,
+          strafe: holdFacing,
         });
         playerStateMachine.update(delta);
         if (coreAnimationController) {
           coreAnimationController.update(playerStateMachine.getSnapshot(), playerStateMachine.intent);
         } else if (playerAnim) {
-          playerAnim.updateActionState({ moving: isMoving, running: isRunning, direction: animationDirection, moveAngle, aiming: isAiming });
+          playerAnim.updateActionState({ moving: isMoving, running: isRunning, direction: animationDirection, moveAngle, aiming: isAiming, strafe: holdFacing });
         }
         if (canMove && !mounted) syncFusedLocomotion(playerAnim, model, speed);
 

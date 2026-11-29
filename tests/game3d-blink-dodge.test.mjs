@@ -513,7 +513,9 @@ test('GameWorld3D: a double tap is the blink, by the body, swept through the wor
   // direction: the body's facing (from before the first tap where the keys turn the body), never the camera yaw
   const start = world3d.slice(world3d.indexOf('const startBlinkDodge = (tap) => {'), world3d.indexOf('// Click-to-move: a Settings option'));
   assert.ok(start.length > 500);
-  assert.match(start, /const keysTurnBody = !getCombatAxes\(\) && !otsAim\.current\.aiming && !heldBow\.active;/);
+  // where walking turns the body toward the keys: the movement code's own rule (player/strafeLocomotion.mjs holdsFacing)
+  assert.match(start, /const keysTurnBody = !playerHoldsFacing;/);
+  assert.match(world3d, /playerHoldsFacing = holdFacing;/);
   assert.match(start, /const facingYaw = keysTurnBody \? tap\.facingYaw : bodyFacingYaw\(\);/);
   assert.match(start, /dir: blinkDirectionVector\(facingYaw, tap\.direction\)/);
   assert.doesNotMatch(start, /orbit\.current|camera/, 'no camera in the blink');

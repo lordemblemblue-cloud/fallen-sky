@@ -89,6 +89,20 @@ export const SWORD_SHIELD_CLIPS = Object.freeze([
   { name: 'Dagger_Turn_Left', file: 'sword and shield turn (2).fbx', kind: 'turn' },
   { name: 'Dagger_Turn_Right', file: 'sword and shield turn.fbx', kind: 'turn' },
 ]);
+// Combat-ready locomotion for everything without its own (owner 2026-11-28, eight directions with the body facing
+// forward): while the body keeps its facing, empty hands in combat, the swords and the other weapons walk and run four
+// ways and step their turns on the spot with the owner's 'Pro Magic Pack' download, whose hands are empty (30 fps), onto
+// the controller's ready* states. Its idle is not used: each weapon keeps its own stance. `axis` is the direction each
+// take travels, checked by its measured speed along it.
+export const DEFAULT_MAGIC_DIR = process.env.MAGIC_PACK || 'C:/Users/marcu/Downloads/Pro Magic Pack';
+const READY_GAITS = [['Walk', 'walk'], ['Run', 'run']].flatMap(([Gait, gait]) => [['forward', '', 'Forward'], ['back', '_Back', 'Back'],
+  ['left', '_Left', 'Left'], ['right', '_Right', 'Right']].map(([axis, suffix, word]) => (
+  { name: `Ready_${Gait}${suffix}`, file: `Standing ${Gait} ${word}.fbx`, kind: 'gait', gait: `ready-${gait}`, axis })));
+export const MAGIC_CLIPS = Object.freeze([
+  ...READY_GAITS,
+  { name: 'Ready_Turn_Left', file: 'Standing Turn Left 90.fbx', kind: 'turn' },
+  { name: 'Ready_Turn_Right', file: 'Standing Turn Right 90.fbx', kind: 'turn' },
+]);
 export const OWNER_PACK_FILE = 'tools/duelist/source/actionforge-80.anim.glb';
 export const OWNER_PACK_CLIPS = Object.freeze([
   { name: 'Swim_Idle', clip: 'swim_idle_loop_fit', kind: 'swim', swim: 'idle' },
@@ -566,7 +580,7 @@ export function writeManifest() {
 
 // ------------------------------------------------------------------------------------------------------ CLI
 
-export function buildPack({ packDir = DEFAULT_LONGBOW_DIR, swordShieldDir = DEFAULT_SWORD_SHIELD_DIR, body = 'both', only = null, authoredOnly = false, blender } = {}) {
+export function buildPack({ packDir = DEFAULT_LONGBOW_DIR, swordShieldDir = DEFAULT_SWORD_SHIELD_DIR, magicDir = DEFAULT_MAGIC_DIR, body = 'both', only = null, authoredOnly = false, blender } = {}) {
   const bodies = bodiesOf(body), report = [];
   const wanted = (name) => !only || only.includes(name);
   if (!authoredOnly) {
@@ -591,6 +605,8 @@ export function buildPack({ packDir = DEFAULT_LONGBOW_DIR, swordShieldDir = DEFA
       // the daggers: the left arm opened 13 deg so the reverse-grip left blade clears the left thigh (the game's own
       // blades measured against the body: tests/game3d-dagger-locomotion-pack.test.mjs)
       { clips: SWORD_SHIELD_CLIPS, dir: swordShieldDir, sourcePack: 'Mixamo Pro Sword and Shield Pack (owner)', armOpen: { Left: 13 } },
+      // the combat-ready walks, runs and turns for everything without its own (empty hands, swords, other weapons)
+      { clips: MAGIC_CLIPS, dir: magicDir, sourcePack: 'Mixamo Pro Magic Pack (owner)' },
     ];
     for (const pack of MIXAMO_PACKS) for (const entry of pack.clips) {
       if (!wanted(entry.name)) continue;

@@ -44,10 +44,12 @@ test('the real 3D world retains collision-checked WASD and does not gate it on h
   const world=read('src/components/game3d/GameWorld3D.jsx');
   assert.match(world,/const bowDrawAiming = shouldUseBowAimingLocomotion\(\{/);
   assert.match(world,/drawn:heldBow\.active, bowEquipped:getActiveWeaponPath\(\)==='ranged'/);
-  assert.match(world,/const animationDirection = combatLocked \|\| bowDrawAiming \? moveDirection : 'forward'/);
+  // the drawn bow keeps the body's facing; the legs take the travel's direction from it (player/strafeLocomotion.mjs)
+  assert.match(world,/aiming: bowDrawAiming \|\| !!otsAim\.current\.aiming/);
+  assert.match(world,/animationDirection = strafeDirection\.next\(moveAngle\)/);
   assert.match(world,/const canMove = isMoving && !window\.__axeTileInspectionEditing && !dedicatedMode && !movementOverridden/);
   assert.match(world,/moveWorldActor\(model,move\.x\*speed\*delta,move\.z\*speed\*delta,mounted\)/);
-  assert.match(world,/!combatAxes && !otsAim\.current\.aiming && !heldBow\.active/);
+  assert.match(world,/if \(!holdFacing\) \{/);
   assert.match(world,/const status=getBowChargeStatus\(Math\.max\(0,performance\.now\(\)-heldBow\.startedAt\)\)/);
 });
 

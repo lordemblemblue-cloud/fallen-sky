@@ -11,12 +11,13 @@ import * as THREE from 'three';
 export const LOCOMOTION_CADENCE = Object.freeze({ min: 0.75, max: 1.45 });
 // Sprint is the mobility pack's run cycle (tools/avatar-motion/mobility-clips.mjs), with its speed measured the same way;
 // so are the bow's own walk and run four ways and the aim walks (the longbow pack, each measured along the direction
-// it travels); swimForward carries the owner clip's own stroke speed (its hips' travel), so the strokes keep pace with
+// it travels), and so are the daggers' and the combat-ready walks and runs; swimForward carries the owner clip's own stroke speed (its hips' travel), so the strokes keep pace with
 // the water.
 export const LOCOMOTION_STATES = new Set(['walk', 'run', 'sprint', 'swimForward',
   'bowWalk', 'bowWalkBack', 'bowWalkLeft', 'bowWalkRight', 'bowRun', 'bowRunBack', 'bowRunLeft', 'bowRunRight',
   'aimWalkForward', 'aimWalkBackward', 'aimWalkLeft', 'aimWalkRight',
-  'daggerWalk', 'daggerWalkBack', 'daggerWalkLeft', 'daggerWalkRight', 'daggerRun', 'daggerRunBack', 'daggerRunLeft', 'daggerRunRight']);
+  'daggerWalk', 'daggerWalkBack', 'daggerWalkLeft', 'daggerWalkRight', 'daggerRun', 'daggerRunBack', 'daggerRunLeft', 'daggerRunRight',
+  'readyWalk', 'readyWalkBack', 'readyWalkLeft', 'readyWalkRight', 'readyRun', 'readyRunBack', 'readyRunLeft', 'readyRunRight']);
 const scratch = new THREE.Vector3();
 
 export function locomotionTimeScale(clipSpeed, bodyScale, moveSpeed) {
@@ -36,7 +37,7 @@ export function strideSlide(clipSpeed, bodyScale, moveSpeed) {
 export function syncFusedLocomotion(playerAnim, model, moveSpeed) {
   if (!model?.userData?.fusedCharacter || !playerAnim) return null;
   const bodyScale = model.getWorldScale(scratch).y;
-  // the controller picks the stride that fits this speed (the bow's walk or run)
+  // the ground speed for the controller (the lean into turns)
   playerAnim.setGroundSpeed?.(moveSpeed, bodyScale);
   const states = [...new Set([playerAnim.getCurrent?.(), playerAnim.getGait?.()])].filter((state) => LOCOMOTION_STATES.has(state));
   let result = null;

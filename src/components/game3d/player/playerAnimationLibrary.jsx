@@ -40,6 +40,12 @@ export const MOBILITY_PACK_SLOTS = Object.freeze({
   Dagger_Walk: 'daggerWalk', Dagger_Walk_Back: 'daggerWalkBack', Dagger_Walk_Left: 'daggerWalkLeft', Dagger_Walk_Right: 'daggerWalkRight',
   Dagger_Run: 'daggerRun', Dagger_Run_Back: 'daggerRunBack', Dagger_Run_Left: 'daggerRunLeft', Dagger_Run_Right: 'daggerRunRight',
   Dagger_Turn_Left: 'daggerTurnLeft', Dagger_Turn_Right: 'daggerTurnRight',
+  // combat-ready locomotion for everything without its own (owner 2026-11-28, eight directions with the body facing
+  // forward; from the Mixamo Pro Magic Pack, hands empty): walk and run four ways and the turns on the spot, played while
+  // the body keeps its facing (LunaDashboardPlayerController READY_LOCOMOTION, player/strafeLocomotion.mjs)
+  Ready_Walk: 'readyWalk', Ready_Walk_Back: 'readyWalkBack', Ready_Walk_Left: 'readyWalkLeft', Ready_Walk_Right: 'readyWalkRight',
+  Ready_Run: 'readyRun', Ready_Run_Back: 'readyRunBack', Ready_Run_Left: 'readyRunLeft', Ready_Run_Right: 'readyRunRight',
+  Ready_Turn_Left: 'readyTurnLeft', Ready_Turn_Right: 'readyTurnRight',
 });
 
 const norm = (value = '') => value.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
