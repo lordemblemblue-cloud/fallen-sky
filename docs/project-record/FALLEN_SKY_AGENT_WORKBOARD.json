@@ -1456,6 +1456,45 @@
         "No original binaries changed, no replacement, no paid spend"
       ],
       "note": "History only, no current claim or next reservation. Preserve concurrent claims and history."
+    },
+    {
+      "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "systems-SYS21-SYS32",
+      "taskId": "SYS21",
+      "stage": "pass 2 read-only isolated baseline and explicit handoff request",
+      "state": "BLOCKED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/514#issuecomment-7249575321",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:40:43.690Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS22",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Workboard unreconciled; #73 open, explicit handoff requested; local studio scope unknown",
+        "Dagger branch 2 ahead / 61 behind, overlapping controller/animation files; weapon-charge branch 1 ahead / 2934 behind; FS-D7 remains pending",
+        "Full clone DNS denied; live and full suite verification not available"
+      ],
+      "evidence": [
+        "Issue #514 comment 7249575321; PR #73 coordination comment 7249578509",
+        "Bow branch 0 ahead / 61 behind (contained)",
+        "Exact main lifecycle module and repository test hash verified: 6/6 pass Node v22.16.0",
+        "Exact ArcheryChargeRules module hash verified: supplemental local probe 10/10 pass",
+        "11/11 static source regex checks; no new runtime acceptance gate"
+      ],
+      "note": "Append-only history; not a claim or reservation. No source changes, merges or deployment. SYS22 reviewed read-only, not promoted."
     }
   ],
   "requiredChecks": [
