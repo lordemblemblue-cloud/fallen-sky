@@ -110,7 +110,7 @@ The hub asked for these on 2026-11-29, for the bow-attack session. Both bodies h
 | `Bow_Hop_UpRight` (`bowHopUpRight`) | 0.6 | turned 20° to the right and leaning 8° into it | cancel 0.6 |
 | `Bow_Hop_UpLeft` (`bowHopUpLeft`) | 0.6 | the same to the left | cancel 0.6 |
 | `Bow_Air_Release` (`bowAirRelease`) | 0.5 | the loose from full draw, legs three-quarter tucked | hit 0, cancel 0.16 |
-| `Bow_Spin_Shot` (`bowSpinShot`) | 0.6 | one full turn while drawing, ending at full draw facing where it started; a half tuck | nock 0.2133, full 0.6, hit 0.6, cancel 0.6 |
+| `Bow_Spin_Shot` (`bowSpinShot`) | 0.6 | one full turn over 0.5 s while drawing, at full draw facing where it started when the turn ends; the loose there and the start of its follow-through; a half tuck | nock 0.1778, full 0.5, hit 0.5, cancel 0.6 |
 
 - **How they were made.** The Animation Studio's `bow-hops` package, in Blender 5.2, keys each frame at 60 fps:
   - the upper body and the hips come from the studio's own bow-game clips;
@@ -125,8 +125,12 @@ The hub asked for these on 2026-11-29, for the bow-attack session. Both bodies h
   - the spin measures 360°;
   - the hips stay over one spot;
   - the bow clears the thighs and shins: 4.5 mm at the closest for Adam's hops, about 5 cm for Eve.
+- **The spin shot's release** comes at the end of the turn. The bow session asked for this through the hub on
+  2026-11-29, so the third arrow leaves after the spin and the finisher follows it. When the clip lands, the bow session
+  switches off its own procedural spin.
 - **Their own legs in the air.** The pack carries the `airborne` flag into the clip, and the controller's airborne legs
-  leave such a clip alone, so its own tucked legs show.
+  leave such a clip alone, so its own tucked legs show. Under the hover the hover's calm legs stay, because the bow
+  session plays the aerial release for every release in the air, hovering included.
 - **Who wires them.** The bow-attack session adds the states and their timing (`WEAPON_COMBO_STATES`,
   `weaponComboClips.js`). Until then the pack loader skips them, and `tests/game3d-weapon-clip-pack.test.mjs` lists
   them as awaiting wiring, like the Phantom Blade segments. Once they are wired, that test wants a `hit` in each entry;

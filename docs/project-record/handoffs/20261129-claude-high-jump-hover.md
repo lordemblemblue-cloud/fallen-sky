@@ -29,10 +29,11 @@ Completed:                    - The jump: top 0.81 m -> 3.24 m. Take-off 10.8 m/
                               - The Halo flight is kept out of the jump's reach rule, hover and hops.
                               - The world's landing report no longer plays a second landing over a drawn bow.
                               - The bow hop combo's clips, both bodies, in the weapon pack (2cd744b3): bowHopBack,
-                                bowHopUpRight, bowHopUpLeft (0.6 s), bowAirRelease (0.5 s) and bowSpinShot (0.6 s,
-                                one turn counter-clockwise from above). They are keyed in the Animation Studio's
-                                bow-hops package and marked airborne, so they keep their own legs in the air. They
-                                await the bow session's states and timing.
+                                bowHopUpRight, bowHopUpLeft (0.6 s), bowAirRelease (0.5 s) and bowSpinShot (0.6 s).
+                                The spin is one turn counter-clockwise from above over 0.5 s; the arrow leaves at
+                                0.5 s, the end of the turn, as the bow session asked (a2f7110f). They are keyed in the
+                                Animation Studio's bow-hops package and marked airborne, so they keep their own legs
+                                in the air, except under the hover. They await the bow session's states and timing.
                               Values: src/components/game3d/player/jumpHover.mjs.
                               Feature record: docs/game3d/HIGH_JUMP_HOVER_20261129.md.
 Approved:                     The owner's request and answers, relayed by the hub on 2026-11-29:
@@ -78,7 +79,7 @@ Unresolved dependencies:      None for the jump and the hover. The bow-attack se
                               getAirState (in place) and launchBowHop (next).
 Tests performed:              Windows 11, Node, this worktree. Raw counts:
                               - node --test tests/game3d-high-jump-hover.test.mjs: 14 tests, 14 pass, 0 fail (the jump
-                                and hover). With the hop hook: 21 tests, 21 pass. With the clips: 26 tests, 26 pass.
+                                and hover). With the hop hook: 21 tests, 21 pass. With the clips: 28 tests, 28 pass.
                               - The weapon, bow, pack, clip, montage, archer and combo tests (38 files): the same failing
                                 names as main once the five clips were listed as awaiting wiring.
                               - Studio QA (qa/bow-hops/male.json, female.json): every check passes on both bodies.
