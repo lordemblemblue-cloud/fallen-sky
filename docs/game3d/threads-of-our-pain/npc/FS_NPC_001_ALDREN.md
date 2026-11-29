@@ -72,6 +72,25 @@ Personal narrative beats: (1) ordinary trade and small favors, (2) real disrupti
 
 **Dialogue selection:** authored quest dialogue supersedes ambient lines. Proposed ambient cooldown 30 seconds, once per visit per eligible bark; actual playback receipts and visit definition require host approval. Do not consume a line on mere selection, mute failure or aborted playback; accessible text delivery may count only according to approved presentation contract. Do not replay future knowledge. Suppress ambient dialogue during unsafe holds, sleep or other active authored scenes; danger line above belongs to safe shelter conversation after clearance, not automatic bark in a hazardous transition.
 
+
+### Cross-scene merchant identity reconciliation (review pass)
+
+[M06 — A Life Forgotten](../M06.md) includes a separate optional apple-cart encounter on the return path. The primary script explicitly permits continuity with the M01 merchant **only where identity, geography and actor availability have been confirmed**. M06 is not a registry association for Aldren; do not extend his assignment or assume that this role is Aldren. The optional M06 basket assistance is a different action from the M01 cart strap; the source proposes M06_MERCHANT_HELP, but this dossier does not define or persist that flag. M06 opens free exploration through Lyra without any merchant assistance. Keep the merchant's normal departure and safe checkpoint behavior; no forced encounter, repeated scene or progression gate.
+
+[S02 — The Thief's Treasure](../S02.md), R48, establishes the West Root camp and independent tracks/entrance route even without S01's map. Its optional return of merchant property while S01 is active must create the existing S01 receipt, not a second S02 grant. The camp speaker is an unnamed bandit; Kael's registry entry is only a proposed outlaw role. Never identify him as an S01 robber, M06 merchant acquaintance, or the camp speaker without a separate mapping decision. S02's latch, offering custody or protection, S03-first retrospective, original-world supply cache and D03 annex remain owned by their existing scripts; Aldren has no authority over these outcomes or hidden knowledge.
+
+| Review scenario | Required actor presentation result |
+|---|---|
+| M01 merchant helped; M06 merchant unmapped | M06 role remains independent; do not greet as old acquaintance. |
+| Both merchant roles explicitly mapped; M01 help verified | Optional M06 recognition only if actually available, never force dialogue. |
+| M01 warning only; M06 basket help complete | No M01 gratitude. M06 receipt belongs to M06, not the Phase47 journal. |
+| M06 skipped, S01/S02 encountered independently | Existing quests remain accessible through their own prerequisites; no forced merchant visit. |
+| S01 active, actual property returned via S02 | Use the existing S01 receipt and eligible bark only after approved merchant binding; no extra grant. |
+| S02 completed before S01, or S03 restored first | Preserve S02/S03 progress and optional retrospective; no reset or duplicate receipt. |
+| S02 bandit speaks, Kael mapping unknown | Generic authored role only; no identity, guilt, relationship or personal reward invented. |
+
+Sources read from pinned main: M06 blob 56253433f4ae11b378857198478b49628213d6ad; S02 blob 58d6746c5a949c53097833a928b6441e6cd257e5; registry blob 3e9772a2bb9938fcaa890eb7c81bc1aa769de516. These are **documentary acceptance scenarios**, not executed gameplay tests. Owner/hub must decide if M06's merchant can reuse Aldren; S02/Kael remains an independent reserved dossier. The original-world supply cache quartermaster is not Aldren.
+
 ## 6. Actor, visual, animation and voice handoff
 
 Proposed low-poly traveler silhouette: patched practical coat in muted earth colors, work boots, utilitarian belt, ledger and pouch, no faction emblem. No exact face, age, height, hair, color palette, model or asset ID approved. Asset owner to provide model/rig, clips, materials, collision envelope, attachment points and LOD budgets. No paid generation. Animation candidates: idle weight shifts, strap tie, crate inspection, ledger count, walk, stop/turn, guarded retreat, shelter settle, conversational gestures. Existing shared clips only after rig and license review; no default T-pose. Verify foot contact, hand-to-prop contact, cart clearances, blend, interrupt and accessibility. Props are presentation-only and cannot grant items. Voice owner to review original authored lines and proposed additions before recording; no invented voice asset IDs. Return actual clip/asset references, audio duration and caption timing, animation fallback and measured desktop/mobile renderer results.
