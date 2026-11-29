@@ -588,11 +588,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "technical-infrastructure-SYS33-SYS42",
       "taskId": "SYS36",
-      "state": "CLAIMED",
-      "stage": "isolated model-byte cache validation dossier only",
+      "state": "REVIEW",
+      "stage": "SYS36 cache validation dossier drafted; native test and runtime decisions pending",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/sys36-model-cache-streaming-validation-20261129",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/290#issuecomment-7250033297",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/590",
       "exclusivePaths": [
         "docs/project-record/infrastructure/SYS36_MODEL_CACHE_STREAMING_VALIDATION.md"
       ],
@@ -600,14 +600,14 @@
       "dependencies": [
         "Merged low-poly part 2 032897d9; no old-map restoration; runtime/cache/renderer ownership not claimed"
       ],
-      "lastCheckedUtc": "2026-11-29T03:25:25.805Z",
+      "lastCheckedUtc": "2026-11-29T03:27:08.049Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "SYS37",
@@ -623,9 +623,11 @@
       "evidence": [
         "New PR paths 544–578 inspected; previously checked <=543; no overlap with two new dossier paths; both absent main; branch searches sys36/sys37 empty",
         "Scope notice to merged low-poly PR #290 comment 7250033297 and WebGPU #238 comment 7250032990; no runtime handoff assumed",
-        "Model cache source 26049708282822e28dd77a0b7a2dbb8777ebc397: 9 expected behavior assertions plus 3 diagnostic observations matched in isolated JS using fake Cache"
+        "Model cache source 26049708282822e28dd77a0b7a2dbb8777ebc397: 9 expected behavior assertions plus 3 diagnostic observations matched in isolated JS using fake Cache",
+        "Draft PR #590 exact one file verified; head e71e6ae7737e17a6d8bded29d2e840ce27d676e5; document blob 38d14de5cff47e2c05683d393669ea4e23fcc4a9; 9/9 readback markers",
+        "Fresh isolated cache 9/9 expected assertions plus 3 diagnostics: preexisting untracked model bytes, external clear stale accounting, invalid NaN override bypass; no native Three or browser tests"
       ],
-      "note": "Only two isolated documentation paths claimed/reserved. Preserve legacy runtime ownership and global status. SYS35 blocked, not completed. No source changes, merge or deploy."
+      "note": "Documentation only; review ownership retained. SYS37 documentation reservation verified; SYS35 left with existing WebGPU agent. No implementation, merge or deploy."
     },
     {
       "agentSessionId": "chatgpt-final-optionals-S41-S55-20261129-0232Z",
@@ -11421,6 +11423,52 @@
         "Draft #588 exact single new document, commit 16db838715ebc3309ecf22b0eca95d06a314e4d5, blob 3aab273ede5aefc4431796e87e1842856077432e; new isolated V8 enumeration: 150 M07–M19 milestones, 239 reachable chapter-local states including both finale branches, no dead ends/premature terminal; production NOT RUN"
       ],
       "note": "Review ownership retained; SYS05 reserved but not started; no runtime or production acceptance."
+    },
+    {
+      "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "technical-infrastructure-SYS33-SYS42",
+      "taskId": "SYS36",
+      "state": "REVIEW",
+      "stage": "SYS36 draft PR created and exact one-file scope verified; review pending",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/sys36-model-cache-streaming-validation-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/590",
+      "exclusivePaths": [
+        "docs/project-record/infrastructure/SYS36_MODEL_CACHE_STREAMING_VALIDATION.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Merged low-poly part 2 032897d9; no old-map restoration; runtime/cache/renderer ownership not claimed"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:27:08.049Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS37",
+      "nextTaskPaths": [
+        "docs/project-record/infrastructure/SYS37_RESOURCE_DISPOSAL_VALIDATION.md"
+      ],
+      "nextDependencies": [
+        "R161 merged effects reference; documentation-only scope; no effects runtime changes; physical world checks pending"
+      ],
+      "blockers": [
+        "Global board unreconciled; runtime ownership and approved replacement-world route not established; native browser/three tests not run"
+      ],
+      "evidence": [
+        "New PR paths 544–578 inspected; previously checked <=543; no overlap with two new dossier paths; both absent main; branch searches sys36/sys37 empty",
+        "Scope notice to merged low-poly PR #290 comment 7250033297 and WebGPU #238 comment 7250032990; no runtime handoff assumed",
+        "Model cache source 26049708282822e28dd77a0b7a2dbb8777ebc397: 9 expected behavior assertions plus 3 diagnostic observations matched in isolated JS using fake Cache",
+        "Draft PR #590 exact one file verified; head e71e6ae7737e17a6d8bded29d2e840ce27d676e5; document blob 38d14de5cff47e2c05683d393669ea4e23fcc4a9; 9/9 readback markers",
+        "Fresh isolated cache 9/9 expected assertions plus 3 diagnostics: preexisting untracked model bytes, external clear stale accounting, invalid NaN override bypass; no native Three or browser tests"
+      ],
+      "note": "Documentation only; review ownership retained. SYS37 documentation reservation verified; SYS35 left with existing WebGPU agent. No implementation, merge or deploy."
     }
   ],
   "requiredChecks": [
