@@ -1884,6 +1884,44 @@
         "No source edits, native CI/live tests, new accepted gates, branch, merge or deployment"
       ],
       "note": "History only, no claim or reservation. D41 intended first and D42 next only; continue after verified exclusive handoff."
+    },
+    {
+      "agentSessionId": "chatgpt-infrastructure-sys33-42-20261129-0235Z",
+      "promptId": "technical-infrastructure-SYS33-SYS42",
+      "taskId": "SYS33",
+      "state": "BLOCKED",
+      "stage": "third-pass local draft repair and differential testing, not pushed",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/298#issuecomment-7249611646",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:43:55.555Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "SYS34",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Board still unreconciled; no verified source ownership or reservation",
+        "Real WebSocket/browser checks and replacement-world registry approval outstanding",
+        "Local draft only; not pushed or applied"
+      ],
+      "evidence": [
+        "Original guestWorldPresence.mjs verified blob bf30195b0e35da49524244dc5a8688b2ade1f3aa",
+        "Local candidate blob 1ae4dfc562d92de27c7e20e9fb5980901fe9ecfb; test blob ff9080471de65dd6eee07f8ea4b4f55d14d78455",
+        "Node v22.16.0 baseline 3/8 pass; candidate 8/8 pass, syntax check pass; mock sockets only",
+        "14 open PRs returned on refresh; offline HUD status confirmed",
+        "Issue #298 comment 7249611646"
+      ],
+      "note": "History only. Proposed client module plus existing presence tests after explicit clearance. No production source edits, merge, deploy or SYS34 promotion."
     }
   ],
   "requiredChecks": [
