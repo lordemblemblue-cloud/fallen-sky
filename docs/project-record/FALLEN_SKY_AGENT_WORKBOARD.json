@@ -101,11 +101,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "optional-adventures-S01-S15",
       "taskId": "S01",
-      "stage": "isolated narrative production draft only",
-      "state": "CLAIMED",
+      "stage": "S01 narrative draft committed, exact readback verified; owner review and implementation gates pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-optional-s01-production",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/496",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/520",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/OPTIONAL_S01_PRODUCTION_SCRIPT.md"
       ],
@@ -113,14 +113,14 @@
       "dependencies": [
         "Read-only R47/R61/R77/R123/SIDE1; NPC/map/runtime/reward approvals remain required for integration; no shared index edit"
       ],
-      "lastCheckedUtc": "2026-11-29T03:03:58.585Z",
+      "lastCheckedUtc": "2026-11-29T03:06:22.509Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "S02",
@@ -137,9 +137,12 @@
         "Owner assigned S01–S15 and requested continued execution",
         "Verified enabled legacy automation excludes exact S01–S15 packet scope; last run completed",
         "14 open PR file lists checked, no relevant paths; both proposed files absent on main; no matching topic branch",
-        "NPC #505 scope acknowledgement; active NPC dossier paths disjoint; issue #496 pass 3"
+        "NPC #505 scope acknowledgement; active NPC dossier paths disjoint; issue #496 pass 3",
+        "Draft PR #520 exactly one file; commit 2dbb4ffbaf53b0041fd9c2111803575c258a9f78",
+        "Exact readback matched 14203-character draft; 14 planned scenarios, no executed runtime tests",
+        "Draft output count 1/15 (6.7%); accepted/runtime verified 0/15"
       ],
-      "note": "Exact isolated draft scope only; no global board reconciliation asserted; no shared index, source, interface or code edits. Stop on conflicting handoff."
+      "note": "Review ownership remains with session; S02 reserved only, no promotion before acceptance or explicit review handoff. Global board remains unreconciled; no shared edits or merge."
     },
     {
       "agentSessionId": "chatgpt-npc-001-010-20261129-0233Z",
@@ -4971,6 +4974,55 @@
         "Draft PR #521, commit 19f7957f1bbaa5591f54aeb4ea34505a8fda9974; exact single file scope verified; 37 earlier isolated assertions, no fresh runtime tests"
       ],
       "note": "Review ownership retained; q2 reserved but not promoted until q1 documentation handoff/approval is explicit. No shared writes or merge. Global status unchanged."
+    },
+    {
+      "agentSessionId": "chatgpt-optional-s01-s15-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "optional-adventures-S01-S15",
+      "taskId": "S01",
+      "stage": "S01 narrative draft committed, exact readback verified; owner review and implementation gates pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-optional-s01-production",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/520",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S01_PRODUCTION_SCRIPT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Read-only R47/R61/R77/R123/SIDE1; NPC/map/runtime/reward approvals remain required for integration; no shared index edit"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:06:22.509Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "S02",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/OPTIONAL_S02_PRODUCTION_SCRIPT.md"
+      ],
+      "nextDependencies": [
+        "Read-only S02/R123/R77; only after S01 draft completion and review handoff"
+      ],
+      "blockers": [
+        "Actual actor binding, survey, reward authority, encounter tuning, runtime approval remain unresolved; documentation-only proposal"
+      ],
+      "evidence": [
+        "Owner assigned S01–S15 and requested continued execution",
+        "Verified enabled legacy automation excludes exact S01–S15 packet scope; last run completed",
+        "14 open PR file lists checked, no relevant paths; both proposed files absent on main; no matching topic branch",
+        "NPC #505 scope acknowledgement; active NPC dossier paths disjoint; issue #496 pass 3",
+        "Draft PR #520 exactly one file; commit 2dbb4ffbaf53b0041fd9c2111803575c258a9f78",
+        "Exact readback matched 14203-character draft; 14 planned scenarios, no executed runtime tests",
+        "Draft output count 1/15 (6.7%); accepted/runtime verified 0/15"
+      ],
+      "note": "Review ownership remains with session; S02 reserved only, no promotion before acceptance or explicit review handoff. Global board remains unreconciled; no shared edits or merge.",
+      "recordType": "review checkpoint"
     }
   ],
   "requiredChecks": [
