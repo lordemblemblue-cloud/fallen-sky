@@ -197,6 +197,41 @@
         "No tests executed; no new accepted gate"
       ],
       "note": "History only, not an exclusive claim or next reservation. No other agent status changed."
+    },
+    {
+      "agentSessionId": "chatgpt-finale-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "finale-M19-M20",
+      "taskId": "M19",
+      "stage": "read-only source and ownership intake; no exclusive claim",
+      "state": "BLOCKED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/497",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T02:33:24Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "M20",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Potential overlap with legacy hourly story automation; status retrieval 404; no explicit handoff",
+        "R111 chronology and causal scope; MI-FS-S2 actor/access/coda and save consequence gates; no agent clearance"
+      ],
+      "evidence": [
+        "Issue #497 records source intake, M19 candidate selection, four cross-agent requests and proposed test gates",
+        "R121 tests planned, not executed"
+      ],
+      "note": "Blocked intake history only, not a claim or reservation; no chapter files changed."
     }
   ],
   "requiredChecks": [
