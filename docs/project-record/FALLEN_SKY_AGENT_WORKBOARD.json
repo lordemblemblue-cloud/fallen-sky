@@ -1118,8 +1118,8 @@
       "agentLabel": "Claude",
       "promptId": "owner-direct-air-dodge-20261129",
       "taskId": "OWNER-20261129-AIR-DODGE",
-      "stage": "The blink is granted in the jump's air and planned at the feet's height (70e9223c, pushed; node tests pass). Next: live checks on both bodies (dev and production), the full suite against main e216a26a, the record.",
-      "state": "IN_PROGRESS",
+      "stage": "Complete on claude/air-dodge-20261129 at fe7929e9 (code 70e9223c and 3d855277): the blink dodge granted in a jump, a hover and a bow hop, carried through the air at the feet's height; a dodge cuts a shot or swing from its cancel point on in the air; the hero unseen for the whole blink. Awaiting the owner's review and merge.",
+      "state": "REVIEW",
       "baseMainSha": "e216a26abc08dfb20eb0d931e2d79b3507dbddfd",
       "branch": "claude/air-dodge-20261129",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/air-dodge-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
@@ -1127,7 +1127,6 @@
         "src/components/game3d/player/airBlinkDodge.mjs",
         "src/components/game3d/player/LunaDashboardPlayerController.jsx",
         "src/components/game3d/GameWorld3D.jsx",
-        "src/components/game3d/player/jumpHover.mjs",
         "tests/game3d-air-dodge.test.mjs",
         "tests/game3d-high-jump-hover.test.mjs",
         "docs/game3d/AIR_DODGE_20261129.md",
@@ -1135,17 +1134,19 @@
         "docs/game3d/blink-dodge/README.md (its one line on where the blink is refused)"
       ],
       "sharedInterfaces": [
-        "LunaDashboardPlayerController.jsx (shared hot file): only requestBlink, startSpecialMove and the jump/hover/hop lines; the bow attack states, shot montage and arrow release stay the bow-attack claim (OWNER-20261129-BOW-SPIRIT-COMBO)",
-        "GameWorld3D.jsx (shared hot file): only the blink dodge lines (startBlinkDodge, blinkStepTo, the per-frame blink step) and the jump/hover lines; the bow lines stay the bow-attack claim",
-        "player/game3dBlinkDodge.mjs and the blink dodge tests (the blink dodge session's merged work, main 447b0945; not on this board, session idle): not changed; its planner is called from the new player/airBlinkDodge.mjs, and its tests pass as they are (33/33)",
-        "The dodge-cancel chain (setDodgeCancel: Phantom Blade, bow spirit) is used as it is, not changed"
+        "LunaDashboardPlayerController.jsx (shared hot file): only requestBlink, the take-off's end and one comment on startSpecialMove; the bow attack states, shot montage and arrow release stay the bow-attack claim (OWNER-20261129-BOW-SPIRIT-COMBO)",
+        "GameWorld3D.jsx (shared hot file): only the blink dodge's start (startBlinkDodge, the new blinkAirProbe) and its step in flight; the bow lines stay the bow-attack claim",
+        "player/game3dBlinkDodge.mjs and the blink dodge tests (the blink dodge session's merged work, main 447b0945): not changed; its planner is called from player/airBlinkDodge.mjs and its 33 tests pass as they are",
+        "The dodge-cancel chain (setDodgeCancel: Phantom Blade, bow spirit) is used as it is. It is now also asked in the jump's air, so the bow combo's cancelForDodge runs during hops",
+        "For the bow-attack session: bowManifestationRuntime.mjs setHidden(false) shows the body when the combo's sequence ends on a dodge (finishAll), one frame into a blink; the blink in flight now overrides it; the one-line fix there (only show a body the combo hid) is the bow session's"
       ],
       "dependencies": [
         "Owner, 2026-11-29, directly in this session: \"Yes, fix the dodge\", after the studio reported that its own rule (jumpAir() in requestBlink and startSpecialMove, from the hop hook) refuses a dodge in a jump, a hover or a bow hop. In the owner's shared ChatGPT conversation of the same day the owner says they cannot dodge while jumping and had asked for that",
         "The blink dodge as merged (main 447b0945; owner decisions in docs/game3d/blink-dodge/README.md) is kept: same input, cost, distance, timing and look",
-        "The jump, hover and hop hook as merged (PR #608)"
+        "The jump, hover and hop hook as merged (PR #608)",
+        "Decision for the owner: the cancel-point rule (a dodge cuts a shot or swing's recovery in the jump's air) and the landing's recovery not refusing a dodge are this session's reading of \"dodge while doing those jumps\"; the owner can keep, extend to the ground, or drop them"
       ],
-      "lastCheckedUtc": "2026-11-29T16:20:41.981Z",
+      "lastCheckedUtc": "2026-11-29T16:53:55.434Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1163,10 +1164,13 @@
         "Main e216a26a read 2026-11-29 (contains PR #607 bow spirit combo and PR #608 jump, hover, hop hook, clips); project-record changes since e24d5cf5: the board and two handoff files only",
         "Board 663835d4: 26 claims, all REVIEW; code claims are this session's previous task and the bow-attack session's (bow lines only; its dodge touch is the setDodgeCancel chain); no claim on the blink dodge files",
         "Open PRs 2026-11-29: 99 (85 docs/* drafts, 14 others); #73, #320 touch GameWorld3D.jsx or the controller with 0 blink/dodge lines; #44 touches neither; the rest are Duelist, conduit, story or startup PRs",
-        "CAS claim b95dee25 verified persisted before the branch was created",
-        "70e9223c (pushed): tests/game3d-air-dodge.test.mjs 16/16; tests/game3d-blink-dodge.test.mjs + its effect tests 33/33 unchanged; tests/game3d-high-jump-hover.test.mjs 28/28; the related dodge, jump and dagger files 133/133; ESLint 0 errors on the changed files"
+        "CAS claim b95dee25 verified persisted before the branch was created; main still e216a26a at the end (2026-11-29), git merge-tree clean",
+        "Tests at fe7929e9: tests/game3d-air-dodge.test.mjs 18/18; tests/game3d-blink-dodge.test.mjs + its effect tests 33/33 unchanged; tests/game3d-high-jump-hover.test.mjs 28/28; with the Phantom Blade and bow combo files 132/132",
+        "Full suite by failing-test name vs main e216a26a (each tests/*.test.mjs on its own): main 120 names in 527 files; branch 120 names in 528 files, the same names; ESLint 0 errors on the changed files; npm run build exit 0",
+        "Live, classic WebGL, Adam and Eve, dev server and production build (npm run build + vite preview): a jump with a double tap on the way up goes 3.5 m across, top still 3.24 m, lands at 1.2 s; hover blinks 3.5 m each with the hover holding; the bow hop combo with a dodge at several moments of a hop (dev 0.03 to 0.95 s, production 0.10 to 0.65 s): granted every time, about 3.6 m, unseen for the whole travel, lands; a fifth blink in one hover refused for stamina and walking works after",
+        "NOT RUN: WebGPU renderer, mobile/touch, multiplayer, uneven ground live (the platform is flat; walls, drops and ledges are in the tests)"
       ],
-      "note": "Claude local session (animation studio), instructed directly by the owner in this session; the hub (Claude local_9972c5cc) is informed through the session report. Implementation on its own topic branch only; no merge, publish or main push. No next task reserved."
+      "note": "Claude local session (animation studio), instructed directly by the owner in this session (\"Yes, fix the dodge\"); the hub (Claude local_9972c5cc) is informed through the session report. Implementation on its own topic branch only; no merge, publish or main push. Hand-back: docs/project-record/handoffs/20261129-claude-air-dodge.md. No next task reserved."
     },
     {
       "agentSessionId": "claude-local-bow-spirit-f4a62544-20261129",
@@ -13157,6 +13161,65 @@
         "Live 2026-11-29, own background tab, audio muted, WebGPU: dev server and production build, Eve and Adam, three taps 400 ms apart: hop back, hop up-right, spin shot; 9 arrows each run; each shot in the air 0.2 s into its hop; the third pair about 0.5 s into the spin shot; the hips one full turn with the body's own turn 0; peaks 8.5-9.2 m; no errors from this work"
       ],
       "note": "Claude local side session (local_f4a62544) dispatched by the hub (Claude local_9972c5cc). Implementation on its own topic branch only; no merge, publish or main push. No next task reserved. casClaimPersisted turns true in this session's next board update, after the re-fetch confirms this write."
+    },
+    {
+      "agentSessionId": "claude-local-animation-studio-8085e085-20261129",
+      "agentLabel": "Claude",
+      "promptId": "owner-direct-air-dodge-20261129",
+      "taskId": "OWNER-20261129-AIR-DODGE",
+      "stage": "Complete on claude/air-dodge-20261129 at fe7929e9 (code 70e9223c and 3d855277): the blink dodge granted in a jump, a hover and a bow hop, carried through the air at the feet's height; a dodge cuts a shot or swing from its cancel point on in the air; the hero unseen for the whole blink. Awaiting the owner's review and merge.",
+      "state": "REVIEW",
+      "baseMainSha": "e216a26abc08dfb20eb0d931e2d79b3507dbddfd",
+      "branch": "claude/air-dodge-20261129",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/air-dodge-20261129 (draft PR to be opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/player/airBlinkDodge.mjs",
+        "src/components/game3d/player/LunaDashboardPlayerController.jsx",
+        "src/components/game3d/GameWorld3D.jsx",
+        "tests/game3d-air-dodge.test.mjs",
+        "tests/game3d-high-jump-hover.test.mjs",
+        "docs/game3d/AIR_DODGE_20261129.md",
+        "docs/project-record/handoffs/20261129-claude-air-dodge.md",
+        "docs/game3d/blink-dodge/README.md (its one line on where the blink is refused)"
+      ],
+      "sharedInterfaces": [
+        "LunaDashboardPlayerController.jsx (shared hot file): only requestBlink, the take-off's end and one comment on startSpecialMove; the bow attack states, shot montage and arrow release stay the bow-attack claim (OWNER-20261129-BOW-SPIRIT-COMBO)",
+        "GameWorld3D.jsx (shared hot file): only the blink dodge's start (startBlinkDodge, the new blinkAirProbe) and its step in flight; the bow lines stay the bow-attack claim",
+        "player/game3dBlinkDodge.mjs and the blink dodge tests (the blink dodge session's merged work, main 447b0945): not changed; its planner is called from player/airBlinkDodge.mjs and its 33 tests pass as they are",
+        "The dodge-cancel chain (setDodgeCancel: Phantom Blade, bow spirit) is used as it is. It is now also asked in the jump's air, so the bow combo's cancelForDodge runs during hops",
+        "For the bow-attack session: bowManifestationRuntime.mjs setHidden(false) shows the body when the combo's sequence ends on a dodge (finishAll), one frame into a blink; the blink in flight now overrides it; the one-line fix there (only show a body the combo hid) is the bow session's"
+      ],
+      "dependencies": [
+        "Owner, 2026-11-29, directly in this session: \"Yes, fix the dodge\", after the studio reported that its own rule (jumpAir() in requestBlink and startSpecialMove, from the hop hook) refuses a dodge in a jump, a hover or a bow hop. In the owner's shared ChatGPT conversation of the same day the owner says they cannot dodge while jumping and had asked for that",
+        "The blink dodge as merged (main 447b0945; owner decisions in docs/game3d/blink-dodge/README.md) is kept: same input, cost, distance, timing and look",
+        "The jump, hover and hop hook as merged (PR #608)",
+        "Decision for the owner: the cancel-point rule (a dodge cuts a shot or swing's recovery in the jump's air) and the landing's recovery not refusing a dodge are this session's reading of \"dodge while doing those jumps\"; the owner can keep, extend to the ground, or drop them"
+      ],
+      "lastCheckedUtc": "2026-11-29T16:53:55.434Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main e216a26a read 2026-11-29 (contains PR #607 bow spirit combo and PR #608 jump, hover, hop hook, clips); project-record changes since e24d5cf5: the board and two handoff files only",
+        "Board 663835d4: 26 claims, all REVIEW; code claims are this session's previous task and the bow-attack session's (bow lines only; its dodge touch is the setDodgeCancel chain); no claim on the blink dodge files",
+        "Open PRs 2026-11-29: 99 (85 docs/* drafts, 14 others); #73, #320 touch GameWorld3D.jsx or the controller with 0 blink/dodge lines; #44 touches neither; the rest are Duelist, conduit, story or startup PRs",
+        "CAS claim b95dee25 verified persisted before the branch was created; main still e216a26a at the end (2026-11-29), git merge-tree clean",
+        "Tests at fe7929e9: tests/game3d-air-dodge.test.mjs 18/18; tests/game3d-blink-dodge.test.mjs + its effect tests 33/33 unchanged; tests/game3d-high-jump-hover.test.mjs 28/28; with the Phantom Blade and bow combo files 132/132",
+        "Full suite by failing-test name vs main e216a26a (each tests/*.test.mjs on its own): main 120 names in 527 files; branch 120 names in 528 files, the same names; ESLint 0 errors on the changed files; npm run build exit 0",
+        "Live, classic WebGL, Adam and Eve, dev server and production build (npm run build + vite preview): a jump with a double tap on the way up goes 3.5 m across, top still 3.24 m, lands at 1.2 s; hover blinks 3.5 m each with the hover holding; the bow hop combo with a dodge at several moments of a hop (dev 0.03 to 0.95 s, production 0.10 to 0.65 s): granted every time, about 3.6 m, unseen for the whole travel, lands; a fifth blink in one hover refused for stamina and walking works after",
+        "NOT RUN: WebGPU renderer, mobile/touch, multiplayer, uneven ground live (the platform is flat; walls, drops and ledges are in the tests)"
+      ],
+      "note": "Claude local session (animation studio), instructed directly by the owner in this session (\"Yes, fix the dodge\"); the hub (Claude local_9972c5cc) is informed through the session report. Implementation on its own topic branch only; no merge, publish or main push. Hand-back: docs/project-record/handoffs/20261129-claude-air-dodge.md. No next task reserved."
     }
   ],
   "requiredChecks": [
