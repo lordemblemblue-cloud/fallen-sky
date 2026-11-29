@@ -3114,6 +3114,44 @@
         "Isolated V8 only; native runner/build/lint/live NOT RUN; 0/12 newly accepted"
       ],
       "note": "History only; no claim or reservation. SYS04/SYS11/SYS12 read-only review not promotion. No source edits, activation, merge or deployment."
+    },
+    {
+      "agentSessionId": "chatgpt-discoveries-d41-d50-20261129-0232Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "final-discoveries-D41-D50",
+      "taskId": "D41",
+      "state": "BLOCKED",
+      "stage": "pass 5 read-only legitimate revisit and legacy recovery tests",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/499#issuecomment-7249789668",
+      "exclusivePaths": [],
+      "sharedInterfaces": [],
+      "lastCheckedUtc": "2026-11-29T03:01:34.022Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": false,
+        "openPRsBranchesHandoffsChecked": false,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": false
+      },
+      "nextTaskId": null,
+      "nextIntendedTaskId": "D42",
+      "nextTaskPaths": [],
+      "blockers": [
+        "Ledger unreconciled; automation get 404; no explicit current/next ownership transfer",
+        "Journal capacity blocks exit even after legitimate revisits; legacy receipt reconciliation needed; approved authoritative reward and physical safe egress unresolved",
+        "D41 terrain, collar and R111 access gates remain"
+      ],
+      "evidence": [
+        "https://github.com/lordemblemblue-cloud/fallen-sky/issues/499#issuecomment-7249789668",
+        "SYS02 issue #512 comment 7249790804",
+        "Exact model blob 3714746de8576b085dc5d0902d4f807b6f7f7936; isolated V8 60/60 assertions, 10/10 legitimate revisit defect reproductions, two D41 legacy scenarios",
+        "No source writes, native CI/live tests, new accepted gates or promotion"
+      ],
+      "note": "History only; D41 intended; D42 not reserved."
     }
   ],
   "requiredChecks": [
