@@ -146,11 +146,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "NPC-001-010",
       "taskId": "FS_NPC_003",
-      "stage": "Eryndor isolated documentation-only dossier",
-      "state": "CLAIMED",
+      "stage": "Eryndor isolated dossier committed and draft PR opened; owner and runtime acceptance pending",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-npc-003-eryndor-dossier",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/505",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/600",
       "exclusivePaths": [
         "docs/game3d/threads-of-our-pain/npc/FS_NPC_003_ERYNDOR.md"
       ],
@@ -158,14 +158,14 @@
       "dependencies": [
         "S03/S20/M07/M08 primary sources and S03 PR #564 read-only; identity and actor-phase approval needed for integration"
       ],
-      "lastCheckedUtc": "2026-11-29T03:25:38.567Z",
+      "lastCheckedUtc": "2026-11-29T03:28:33.197Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "FS_NPC_004",
@@ -181,9 +181,12 @@
       "evidence": [
         "Kael PR #568 handback comment 7250034985, no review approval; exact file verified",
         "Main c52d877e; automation exclusion verified; 21 new PR paths #559–579 inspected; earlier open PR paths checked in previous passes; candidate branches empty and both paths absent main",
-        "Fresh board rechecked after 409 conflict; current and reserved paths nonoverlapping; primary S03/S20/M07/M08 reviewed; no shared writes"
+        "Fresh board rechecked after 409 conflict; current and reserved paths nonoverlapping; primary S03/S20/M07/M08 reviewed; no shared writes",
+        "Verified claim/reservation persisted and no overlap at board blob b76eba246fdd72aa03ef397b33bd9ca44d4d6648 before branch",
+        "Draft PR #600 head cbbcefa81d194d8fc4e99c58e9d8394c90be04fe; single owned file, blob a2ecf2a51b0f50a235aacae9abcc1d1d0f8eb75d, 2477 whitespace words, 16/16 documentary checks; native/live/asset tests NOT RUN",
+        "PR mergeability reported true; no merge attempted"
       ],
-      "note": "Scoped documentation only; no canon or runtime approval, no global board reconciliation."
+      "note": "3/10 dossiers submitted; 0/10 implemented and accepted. Retain Eryndor review ownership and Moon Goddess reservation; prior dossiers remain owner review. No activation or shared changes."
     },
     {
       "agentSessionId": "chatgpt-middle-campaign-20261129-0230Z",
@@ -11675,6 +11678,53 @@
         "5/20 standalone drafts submitted (25%); 0/20 newly accepted/live verified; D25 bridge/device/shield authority checks NOT RUN"
       ],
       "note": "D25 draft review pending owner; D26 next reserved. D21–D24 review handoffs preserved. No primary/index/runtime/asset edits or merge/deploy."
+    },
+    {
+      "agentSessionId": "chatgpt-npc-001-010-20261129-0233Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "NPC-001-010",
+      "taskId": "FS_NPC_003",
+      "stage": "Eryndor isolated dossier committed and draft PR opened; owner and runtime acceptance pending",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-npc-003-eryndor-dossier",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/600",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_003_ERYNDOR.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "S03/S20/M07/M08 primary sources and S03 PR #564 read-only; identity and actor-phase approval needed for integration"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:28:33.197Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "FS_NPC_004",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/npc/FS_NPC_004_MOON_GODDESS.md"
+      ],
+      "nextDependencies": [
+        "M02/M03/M05/M06/M17/M18/M19 and S45/S54 read-only; divine identity/scene authority/canon gates pending"
+      ],
+      "blockers": [
+        "Spirit identity, separate S03/S20 roles, lifetime, approved personal reward, terrain, assets and host acceptance outstanding; draft only"
+      ],
+      "evidence": [
+        "Kael PR #568 handback comment 7250034985, no review approval; exact file verified",
+        "Main c52d877e; automation exclusion verified; 21 new PR paths #559–579 inspected; earlier open PR paths checked in previous passes; candidate branches empty and both paths absent main",
+        "Fresh board rechecked after 409 conflict; current and reserved paths nonoverlapping; primary S03/S20/M07/M08 reviewed; no shared writes",
+        "Verified claim/reservation persisted and no overlap at board blob b76eba246fdd72aa03ef397b33bd9ca44d4d6648 before branch",
+        "Draft PR #600 head cbbcefa81d194d8fc4e99c58e9d8394c90be04fe; single owned file, blob a2ecf2a51b0f50a235aacae9abcc1d1d0f8eb75d, 2477 whitespace words, 16/16 documentary checks; native/live/asset tests NOT RUN",
+        "PR mergeability reported true; no merge attempted"
+      ],
+      "note": "3/10 dossiers submitted; 0/10 implemented and accepted. Retain Eryndor review ownership and Moon Goddess reservation; prior dossiers remain owner review. No activation or shared changes."
     }
   ],
   "requiredChecks": [
