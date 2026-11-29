@@ -993,11 +993,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "systems-SYS21-SYS32",
       "taskId": "SYS23",
-      "stage": "isolated input and facing acceptance specification",
-      "state": "CLAIMED",
+      "stage": "directional locomotion acceptance documentation submitted; production blocked",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-sys23-locomotion-acceptance",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/514",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/583",
       "exclusivePaths": [
         "docs/project-record/systems-reviews/SYS23_LOCOMOTION_ACCEPTANCE.md"
       ],
@@ -1005,14 +1005,14 @@
       "dependencies": [
         "Production #73/legacy runtime unresolved; ART13/14 clip and controller scope read only"
       ],
-      "lastCheckedUtc": "2026-11-29T03:23:53.991Z",
+      "lastCheckedUtc": "2026-11-29T03:25:53.840Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "SYS24",
@@ -1028,9 +1028,10 @@
       "evidence": [
         "Main unchanged; 74 open PRs at review, 14 new file lists checked against prior 60",
         "Exact p3/p4 absent main; relevant branch searches empty; ART13 #536 section 4 explicitly separates gameplay yaw/input scope",
-        "SYS22 handoff comment 7250019748; ART13 scope notice #513 7250020232"
+        "SYS22 handoff comment 7250019748; ART13 scope notice #513 7250020232",
+        "Draft #583 head b846f759dc9961a66a6dd9f41247436602f0f3db: fetched content identical; verified one-file diff; 14 acceptance scenarios; no new runtime tests"
       ],
-      "note": "Documentation only; no global reconciliation or code/asset transfer; SYS22 owner review pending."
+      "note": "Review pending. SYS24 documentation reserved only. ART13/14 and legacy source ownership preserved. No production edits, merge or deployment."
     },
     {
       "agentSessionId": "chatgpt-art-asset-intake-20261129-docs",
@@ -10865,6 +10866,51 @@
         "4/20 standalone drafts submitted (20%); 0/20 newly accepted/live verified; D24-specific site/ability/device tests NOT RUN"
       ],
       "note": "PR #574 remains open/draft, unmerged; approval pending; no further D24 edits under this claim."
+    },
+    {
+      "agentSessionId": "chatgpt-combat-progression-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "systems-SYS21-SYS32",
+      "taskId": "SYS23",
+      "stage": "directional locomotion acceptance documentation submitted; production blocked",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-sys23-locomotion-acceptance",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/583",
+      "exclusivePaths": [
+        "docs/project-record/systems-reviews/SYS23_LOCOMOTION_ACCEPTANCE.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Production #73/legacy runtime unresolved; ART13/14 clip and controller scope read only"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:25:53.840Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS24",
+      "nextTaskPaths": [
+        "docs/project-record/systems-reviews/SYS24_CHARACTER_EQUIPMENT_ACCEPTANCE.md"
+      ],
+      "nextDependencies": [
+        "Character and equipment documentation only; ART01/02 rig and reward authority remain protected"
+      ],
+      "blockers": [
+        "Production ownership not transferred, no complete repository/runtime or physical device verification"
+      ],
+      "evidence": [
+        "Main unchanged; 74 open PRs at review, 14 new file lists checked against prior 60",
+        "Exact p3/p4 absent main; relevant branch searches empty; ART13 #536 section 4 explicitly separates gameplay yaw/input scope",
+        "SYS22 handoff comment 7250019748; ART13 scope notice #513 7250020232",
+        "Draft #583 head b846f759dc9961a66a6dd9f41247436602f0f3db: fetched content identical; verified one-file diff; 14 acceptance scenarios; no new runtime tests"
+      ],
+      "note": "Review pending. SYS24 documentation reserved only. ART13/14 and legacy source ownership preserved. No production edits, merge or deployment."
     }
   ],
   "requiredChecks": [
