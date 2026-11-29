@@ -274,6 +274,51 @@
         "120/120 local proposal assertions incl legacy-full recovery still blocked; documentation only"
       ],
       "note": "Narrow new-file ownership only; no claim of shared index, existing sources, terrain, assets, runtime or global ownership. Draft requires review; D42 reserved, not authorized to edit before handoff."
+    },
+    {
+      "agentSessionId": "chatgpt-finale-20261129-0231Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "finale-M19-M20",
+      "taskId": "M19",
+      "stage": "isolated documentation-only candidate scene script; no runtime binding or canon approval",
+      "state": "CLAIMED",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-m19-finale-scene-lock",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/497",
+      "exclusivePaths": [
+        "docs/game3d/threads-of-our-pain/M19_FINALE_SCENE_LOCK_DRAFT.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "R111 chronology, actor lifetimes, destination readiness, save authority remain integration blockers; primary scripts and shared index read-only"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:04:41.550Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "M20",
+      "nextTaskPaths": [
+        "docs/game3d/threads-of-our-pain/M20_POSTGAME_EPILOGUE_DRAFT.md"
+      ],
+      "nextDependencies": [
+        "M19 draft completion and review handoff precede promotion; ending access/coda/actor approvals required for integration"
+      ],
+      "blockers": [
+        "No runtime authorization; unresolved R111, actor/terrain/save gates; global ledger still unreconciled"
+      ],
+      "evidence": [
+        "14 open PR file lists clear; exact paths absent on main; historical #435/#436 stacked closed",
+        "Legacy story automation exact isolated path exclusion persisted, schedule and prior instructions unchanged",
+        "Issue #497 coordination comment 7249818791; notified #507 #508 #513 #516; no overlap observed in their scoped issues",
+        "43/43 graph and 44/44 source projection diagnostics prior passes"
+      ],
+      "note": "Exact path-only scope, no shared files or implementation. Prerequisites verified for draft only, not production; no global reconciliation claim. Stop on conflict."
     }
   ],
   "history": [
