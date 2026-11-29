@@ -907,11 +907,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "quest-runtime-SYS01-SYS12",
       "taskId": "SYS04",
-      "stage": "Isolated middle/late campaign acceptance review only",
-      "state": "CLAIMED",
+      "stage": "SYS04 isolated campaign graph acceptance dossier draft PR; production implementation gated",
+      "state": "REVIEW",
       "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
       "branch": "docs/fallen-sky-sys04-campaign-acceptance",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/512",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/588",
       "exclusivePaths": [
         "docs/project-record/quest-runtime/SYS04_MIDDLE_LATE_QUEST_ACCEPTANCE.md"
       ],
@@ -919,14 +919,14 @@
       "dependencies": [
         "Phase54–75 manifests and finale fixture read-only; CAN01 approval record; CAN02/03 and runtime authorization pending"
       ],
-      "lastCheckedUtc": "2026-11-29T03:24:05.573Z",
+      "lastCheckedUtc": "2026-11-29T03:26:58.227Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": "SYS05",
@@ -942,7 +942,8 @@
       "evidence": [
         "SYS03 #570 handoff comment 7250020885",
         "Exact docs paths absent main; branch searches empty; prior PR scopes and new #565–578 paths checked; board no overlap",
-        "Prior Phase75 450/450 isolated scenario assertions; CAN01 reported approved in #512 comment 7250010346"
+        "Prior Phase75 450/450 isolated scenario assertions; CAN01 reported approved in #512 comment 7250010346",
+        "Draft #588 exact single new document, commit 16db838715ebc3309ecf22b0eca95d06a314e4d5, blob 3aab273ede5aefc4431796e87e1842856077432e; new isolated V8 enumeration: 150 M07–M19 milestones, 239 reachable chapter-local states including both finale branches, no dead ends/premature terminal; production NOT RUN"
       ],
       "note": "Novel documentation paths only; global board remains unreconciled; no shared code, schema, registry or canon change."
     },
@@ -11375,6 +11376,51 @@
       ],
       "note": "Release S03 drafting path only; review pending, no runtime acceptance. S04 promoted in this CAS.",
       "reviewOwner": "project owner via draft PR #564; author correction contact after reclaim"
+    },
+    {
+      "agentSessionId": "chatgpt-quest-runtime-SYS01-SYS12-20261129-0235Z",
+      "agentLabel": "ChatGPT",
+      "promptId": "quest-runtime-SYS01-SYS12",
+      "taskId": "SYS04",
+      "stage": "SYS04 isolated campaign graph acceptance dossier draft PR; production implementation gated",
+      "state": "REVIEW",
+      "baseMainSha": "c52d877e117df0965f332f36c966c197b1e6fe45",
+      "branch": "docs/fallen-sky-sys04-campaign-acceptance",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/588",
+      "exclusivePaths": [
+        "docs/project-record/quest-runtime/SYS04_MIDDLE_LATE_QUEST_ACCEPTANCE.md"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Phase54–75 manifests and finale fixture read-only; CAN01 approval record; CAN02/03 and runtime authorization pending"
+      ],
+      "lastCheckedUtc": "2026-11-29T03:26:58.227Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "SYS05",
+      "nextTaskPaths": [
+        "docs/project-record/quest-runtime/SYS05_OPTIONAL_QUEST_ACCEPTANCE.md"
+      ],
+      "nextDependencies": [
+        "R61/R66/Phase70–72 optional contracts read-only; no activation or reward policy decisions"
+      ],
+      "blockers": [
+        "Production authorization, shared runtime handoff, actual evidence and durable ending authority unresolved"
+      ],
+      "evidence": [
+        "SYS03 #570 handoff comment 7250020885",
+        "Exact docs paths absent main; branch searches empty; prior PR scopes and new #565–578 paths checked; board no overlap",
+        "Prior Phase75 450/450 isolated scenario assertions; CAN01 reported approved in #512 comment 7250010346",
+        "Draft #588 exact single new document, commit 16db838715ebc3309ecf22b0eca95d06a314e4d5, blob 3aab273ede5aefc4431796e87e1842856077432e; new isolated V8 enumeration: 150 M07–M19 milestones, 239 reachable chapter-local states including both finale branches, no dead ends/premature terminal; production NOT RUN"
+      ],
+      "note": "Review ownership retained; SYS05 reserved but not started; no runtime or production acceptance."
     }
   ],
   "requiredChecks": [
