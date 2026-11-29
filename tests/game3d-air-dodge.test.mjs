@@ -17,6 +17,7 @@ import { JUMP, HOVER, HOP, createHover, jumpAirSeconds, jumpMoveBlocked } from '
 import { mobilityClipPackEntries } from '../src/components/game3d/player/mobilityClipPack.mjs';
 import { createPlayerMovementFallbackClips } from '../src/components/game3d/player/playerMovementFallbackClips.js';
 import { createWeaponComboBinder } from '../src/components/game3d/weapons/weaponComboBinder.js';
+import * as comboClips from '../src/components/game3d/weapons/weaponComboClips.js';
 
 globalThis.self ??= globalThis;
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -202,6 +203,7 @@ async function liveController(rigId, bodyName) {
   const hover = createHover();
   ctl.setHover(hover);
   let held = false;
+  const cues = []; // the swing's presentation cues (pollComboEvents), as the world reads them every frame
   // as GameWorld3D a frame: the animation, the mixer, the late layers, then the hover and the body's height
   const step = (seconds, each = null) => {
     for (let t = 0; t < seconds - 1e-9; t += 1 / 60) {
@@ -213,10 +215,11 @@ async function liveController(rigId, bodyName) {
       hover.update({ dt: 1 / 60, held, airborne: air.jumping, vy: air.vy ?? 0 });
       ctl.updateMotion(holder, 1 / 60, 0);
       ctl.updateActionState({ moving: false, running: false, direction: 'forward', aiming: ctl.getIsAiming(), strafe: true });
+      cues.push(...ctl.pollComboEvents());
       each?.();
     }
   };
-  return { ctl, model, holder, hover, step, hold: (v) => { held = v; }, clock };
+  return { ctl, model, holder, hover, step, hold: (v) => { held = v; }, clock, cues };
 }
 // the rest of a jump: its top, when it lands (seconds from `since`), and the poses seen
 function fly({ ctl, holder, step, clock }, seconds, since) {
@@ -351,7 +354,7 @@ for (const [rigId, bodyName] of BODIES) {
     assert.equal(ctl.requestBlink(T), true, 'standing again');
   });
 
-  test(`${bodyName}: in the jump's air a dodge cuts a bow shot and a swing from the cancel point on, not before; on the ground a strike still waits`, async () => {
+  test(`${bodyName}: a dodge cuts a bow shot and a swing from the cancel point on, not before, in the air and on the ground; the hit lands first; the hook is asked first`, async () => {
     // steps the clip on screen to its cancel point (where a step may already cut it) and returns its time there
     const toCancel = ({ ctl, step }, state) => {
       const action = ctl.actions[state]; const clip = action.getClip(); const cancel = clip.userData.cancel;
@@ -375,6 +378,7 @@ for (const [rigId, bodyName] of BODIES) {
       const at = toCancel(air, played);
       assert.equal(air.ctl.getAirState().jumping, true, 'still in the air there');
       assert.equal(air.ctl.requestBlink(T), true, `${kind}: from its cancel point on (${at.toFixed(2)} s)`);
+      assert.ok(air.cues.some((c) => c.type === 'hit'), `${kind}: its hit had landed before the cut`);
       air.step(T + 2 / 60);
       assert.equal(air.ctl.getDebugState().isBusy, false, 'free after the blink');
       assert.match(air.ctl.getCurrent(), /^(jumpLoop|fallLoop)$/, `in the jump's airborne pose (${air.ctl.getCurrent()})`);
@@ -384,17 +388,95 @@ for (const [rigId, bodyName] of BODIES) {
       assert.ok(landed, 'lands');
       air.step(0.6);
       assert.equal(air.ctl.getDebugState().jumpPhase, null); assert.equal(air.ctl.getDebugState().isBusy, false);
-      // the same moment of the same strike on the ground, standing still: refused, as before
+      // the same strike on the ground, standing still (owner 2026-11-29: "Also on the ground"): the same rule
       const ground = await liveController(rigId, bodyName);
+      // the world's hook (the Phantom Blade's, the bow combo's) is asked first: it still sees the strike on screen
+      const asked = [];
+      ground.ctl.setDodgeCancel(() => { asked.push({ busy: ground.ctl.getDebugState().isBusy, state: ground.ctl.getCurrent() }); return false; });
       ground.ctl.setEquipmentContext({ weaponType, equipped: true, summon: true });
       ground.step(0.5);
       assert.equal(ground.ctl.HandleCombat(kind, { speed: 1 }), true);
       ground.step(2 / 60);
-      toCancel(ground, state || ground.ctl.getCurrent());
-      assert.equal(ground.ctl.requestBlink(T), false, `${kind}: on the ground the strike's recovery still refuses a dodge`);
+      const onGround = state || ground.ctl.getCurrent();
+      assert.equal(ground.ctl.requestBlink(T), false, `${kind}: on the ground, not before its cancel point`);
+      assert.equal(ground.cues.some((c) => c.type === 'hit') && kind !== 'bowQuick', false, 'refused before the hit: the strike goes on');
+      assert.equal(ground.ctl.getCurrent(), onGround, 'the strike plays on');
+      toCancel(ground, onGround);
+      assert.ok(ground.cues.some((c) => c.type === 'hit'), `${kind}: on the ground its hit lands before the cancel point`);
+      asked.length = 0;
+      assert.equal(ground.ctl.requestBlink(T), true, `${kind}: on the ground, from its cancel point on`);
+      assert.deepEqual(asked, [{ busy: true, state: onGround }], 'the hook was asked once, first, with the strike still on screen');
+      assert.equal(ground.ctl.requestBlink(T), false, 'not twice at once');
+      ground.step(T + 2 / 60);
+      assert.equal(ground.ctl.getDebugState().isBusy, false, 'free after the blink');
+      assert.notEqual(ground.ctl.getCurrent(), onGround, `out of the strike's pose (${ground.ctl.getCurrent()})`);
+      assert.equal(ground.ctl.HandleCombat(kind, { speed: 1 }), true, 'and the next strike starts');
     }
   });
+
+  test(`${bodyName}: a queued follow-up does not outlive the dodge that cut its swing; riding and death still refuse`, async () => {
+    const { ctl, step, cues } = await liveController(rigId, bodyName);
+    ctl.setEquipmentContext({ weaponType: 'sword', equipped: true, summon: true });
+    step(0.5);
+    assert.equal(ctl.HandleCombat('swordCombo', { speed: 1 }), true);
+    step(4 / 60);
+    const first = ctl.getCurrent();
+    const action = ctl.actions[first]; const cancel = action.getClip().userData.cancel;
+    for (let i = 0; i < 120 && action.time < cancel - 1 / 60; i++) step(1 / 60);
+    // one frame before the cancel point: still refused
+    assert.ok(action.time < cancel);
+    assert.equal(ctl.requestBlink(T), false, 'one frame before the cancel point');
+    step(1 / 60);
+    assert.ok(action.time >= cancel);
+    const hitsBefore = cues.filter((c) => c.type === 'hit').length;
+    assert.equal(ctl.requestBlink(T), true, 'at the cancel point');
+    step(T + 0.6);
+    assert.equal(cues.filter((c) => c.type === 'hit').length, hitsBefore, 'the cut swing lands nothing more');
+    assert.equal(ctl.getDebugState().isBusy, false);
+    // riding or dead: refused whatever the swing
+    ctl.setMounted(true);
+    assert.equal(ctl.requestBlink(T), false, 'riding');
+    ctl.setMounted(false);
+    step(1.2);
+    ctl.HandleDeath();
+    step(0.2);
+    assert.equal(ctl.requestBlink(T), false, 'dead');
+  });
 }
+
+// ---------------------------------------------------------------------------------------------- every weapon's hit
+
+test('every swing and shot lands its hit at or before its cancel point, so a dodge never cuts a strike before it lands', () => {
+  // the baked definitions (weapons/weaponComboClips.js): every exported move with a hit
+  const moves = [];
+  const collect = (value, from) => {
+    if (Array.isArray(value)) { value.forEach((v) => collect(v, from)); return; }
+    if (!value || typeof value !== 'object') return;
+    if (typeof value.name === 'string' && Number.isFinite(value.hit)) { moves.push({ ...value, from }); return; }
+    if (Object.isFrozen(value) || Object.getPrototypeOf(value) === Object.prototype) Object.values(value).forEach((v) => collect(v, from));
+  };
+  for (const [name, value] of Object.entries(comboClips)) if (typeof value !== 'function') collect(value, name);
+  const names = new Set(moves.map((m) => m.name));
+  for (const expected of ['swordCombo1', 'swordCombo3', 'swordTwoHand1', 'swordCharge', 'swordTripleTier4Hit3', 'daggerLight1', 'daggerStab',
+    'daggerCharge', 'bowCombo1', 'bowQuick', 'bowRelease']) {
+    assert.ok(names.has(expected), `${expected} is among the checked moves (${moves.length} in all)`);
+  }
+  for (const move of moves) {
+    if (!Number.isFinite(move.cancel)) continue; // no cancel point: the whole clip plays (the cut is at its end)
+    assert.ok(move.cancel >= move.hit, `${move.from} ${move.name}: hit ${move.hit} s, cancel ${move.cancel} s`);
+  }
+  // the shipped clip pack (public/models/animations/weapons/manifest.json), both bodies
+  const pack = JSON.parse(read('public/models/animations/weapons/manifest.json'));
+  let checked = 0;
+  for (const [rig, body] of Object.entries(pack.bodies)) {
+    for (const [state, entry] of Object.entries(body.clips)) {
+      if (!Number.isFinite(entry.hit) || !Number.isFinite(entry.cancel)) continue;
+      checked += 1;
+      assert.ok(entry.cancel >= entry.hit, `${rig} ${state}: hit ${entry.hit} s, cancel ${entry.cancel} s`);
+    }
+  }
+  assert.ok(checked >= 40, `${checked} pack clips checked`);
+});
 
 // ---------------------------------------------------------------------------------------------- the wiring
 
@@ -406,8 +488,13 @@ test('the controller: the jump\'s own pose does not refuse a blink; the roll and
   assert.match(blink, /const fromJump = isBusy && now\(\) >= blinkBusyUntil && \(jumpAir\(\) \|\| jumpPhase === 'landing'\) && JUMP_BUSY_POSES\.has\(currentState\);\s*if \(fromJump\) \{ isBusy = false; busyResetAt = 0; \}/);
   assert.match(blink, /if \(jumpPhase === 'landing'\) \{ jumpPhase = null; jumpPhaseSeconds = 0; \}/);
   assert.match(blink, /blinkBusyUntil = busyResetAt;/);
-  assert.match(blink, /const cutsAirRecovery = isBusy && jumpAir\(\) && !!swingNow && swingNow\.time >= comboCancelAt\(currentState\) && !isDead && !isMounted;/,
-    'the recovery is cut in the jump\'s air only, from the cancel point on');
+  // the recovery cut is every dodge's (owner 2026-11-29: "Also on the ground"): it lives in the hook's call, after the
+  // world's hooks, so the blink's request keeps its two lines (tests/game3d-blink-dodge.test.mjs pins them)
+  assert.doesNotMatch(blink, /cutsAirRecovery|jumpAir\(\) && !!swingNow/, 'no air-only recovery rule left');
+  assert.match(source, /const dodgeCancel = \(\) => \{\s*const ended = worldDodgeCancel \? !!worldDodgeCancel\(\) : false;\s*const swing = comboAction\(\);\s*if \(isBusy && swing && swing\.time >= comboCancelAt\(currentState\)\) \{/,
+    'the world\'s hook first, then the cut from the cancel point on');
+  assert.match(source, /setDodgeCancel: \(fn\) => \{ worldDodgeCancel = typeof fn === 'function' \? fn : null; \},/);
+  assert.match(blink, /if \(dodgeCancel && !isDead && !isMounted\) dodgeCancel\(\);\s*if \(isDead \|\| isMounted \|\| isSwimming \|\| isGliding \|\| isFalling \|\| isBusy\) return false;\s*if \(cutsHeldSwing \|\| dodgeCutRecovery\) handleMovement\(lastMovement\);/);
   assert.match(source, /const JUMP_BUSY_POSES=new Set\(\[\.\.\.JUMP_POSES,'airJump'\]\);/);
   const special = source.slice(source.indexOf('const startSpecialMove = ('), source.indexOf('const requestDodge'));
   assert.match(special, /if \(jumpAir\(\)\) return false;/, 'the roll and the eight-way clips: not in the air');
