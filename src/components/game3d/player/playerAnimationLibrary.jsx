@@ -225,3 +225,7 @@ export async function loadPlayerAnimationClips(loader, target, { onMontageReady 
   clipsByKey.run ||= clipsByKey.walk;
   return {clipsByKey,sourceClips};
 }
+
+// Public montage-authoring surface: these retargeted packs share the fused body rig and can cross-fade.
+export { createUnrealAnimationMontagePlayer, listUnrealMontageClips, listUnrealMontageSets,
+  loadUnrealMontageClip } from './unrealAnimationMontages.mjs';
