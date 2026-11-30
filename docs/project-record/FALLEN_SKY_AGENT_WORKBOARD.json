@@ -1523,6 +1523,53 @@
         "No next reservation: the hub plan gives this session MAP04 only"
       ],
       "note": "Claude local session (MAP04 original city evacuation), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1 B. Builds only in its own MAP04 folders against the MAP01 contract. The book's measurements are proposals; existing ids (M04/M05 scripts, R114, originalRealityBridge.mjs, the book's M04_SHELTER and M04_ORIGINAL_ROCK) are used as written, anything new is PROPOSED for the owner; the canonical M05 death and bounded overlap are kept exactly as written (no resurrection, culprit, chronology or extra crossing). gh is not signed in, so the PR field carries the compare link."
+    },
+    {
+      "agentSessionId": "claude-local-map05-wolfveil-17b8838f-20261129",
+      "agentLabel": "Claude",
+      "promptId": "owner-prompt-book-20261129-MAP05 (hub brief, Claude local_9972c5cc, PLAN.md Wave 1 C)",
+      "taskId": "MAP05",
+      "stage": "Claimed. Order: survey (book p.1-4, p.11 MAP05, registers p.52/55/58/62, NPC register p.71-74, modules 01-09 p.76-80; M06, S04, S06, D04, S25 sources); the MAP05 plug-in package in its own folders against the MAP01 contract (1159937d): graybox-to-low town around the fountain datum and the Oath Tree, separate ground/collider/navmesh, instanced props and tufts, anchor manifest with existing ids only and proposed names for the owner; tests, the full suite by failing-test name, ESLint, a live check in /fallen-sky-map-lab on both bodies; then stop for the owner's review.",
+      "state": "CLAIMED",
+      "baseMainSha": "f1175d5771affce2f2fd81fa0c5cedb311f834ef",
+      "branch": "claude/map05-wolfveil-town-20261129 (created from claude/map01-world-atlas-20261129 1159937d, which holds the plug-in contract and is not in main yet; no commits yet)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/map01-world-atlas-20261129...claude/map05-wolfveil-town-20261129 (no gh auth on this PC; stacked on MAP01, so the compare is against the MAP01 branch until that merges; the owner or the hub opens the PR)",
+      "exclusivePaths": [
+        "src/components/game3d/worldMaps/MAP05/ (new: meta.mjs, build.mjs, anchors.json and the package's own modules)",
+        "tests/game3d/world-maps/MAP05/ (new)",
+        "docs/game3d/world-maps/MAP05/ (new: build pack, plan, sections, manifest notes, hand-back)",
+        "public/game3d/world-maps/MAP05/ (new, only if the package needs assets of its own)"
+      ],
+      "sharedInterfaces": [
+        "Read-only, MAP01-owned and unchanged: src/components/game3d/worldAtlas/ (contract, registry, streaming, biome atlas slots, material library, player scale, lab), src/routes/fallen-sky-map-lab.jsx, public/game3d/world-atlas/. Requests for new slots or contract changes go to the MAP01 session through the hub.",
+        "Not touched: GameView.jsx, GameWorld3D.jsx, worlds/temporaryPlatform.mjs (FALLEN_SKY_PLATFORM_MODE stays true), the old wolfveil loader and its GLBs; the legacy Wolfveil map and its terrain are not restored or used as sources (owner).",
+        "Story docs under docs/game3d/threads-of-our-pain/ are read only."
+      ],
+      "dependencies": [
+        "Owner prompt book 2026-11-29 (pages 1-4 contracts, page 11 MAP05 copy-and-send prompt); owner 2026-11-29: \"build the map split them up so we dont run into bottom necks\", then \"Yes, start Wave 1\" (hub PLAN.md)",
+        "MAP01 plug-in contract 1159937d on claude/map01-world-atlas-20261129 (not in main; this branch is stacked on it)",
+        "Story sources read only: M06, S04, S06, D04, R39-R41 S25, R101, R125, NPC_PHASE51, the book's NPC register (Lyra, Garran Stoneward, Sable Vey, Orin Vellwood, Amara Dawnveil, Mara Hearthwood, Garrick Ironheart). The atlas placement of MAP05 and every new anchor name stay the owner's decisions (MI-FS-S6, MI-FS-W1)."
+      ],
+      "lastCheckedUtc": "2026-11-30T01:11:19.755Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main f1175d57 read 2026-11-30 (AGENTS.md, MISSING_INFORMATION MI-FS-S6 and MI-FS-W1); board 0ddd4485 read: 29 claims, none on MAP05 or the paths above. Checked: MAP01 IN_PROGRESS (Claude, owns worldAtlas/), S04 REVIEW (ChatGPT, PR 602, docs/game3d/threads-of-our-pain/OPTIONAL_S04_PRODUCTION_SCRIPT.md only, read-only for this package), MAP23 REVIEW (ChatGPT, PR 593, docs only)",
+        "Remote branches checked 2026-11-30: no other claude/map05 branch; the ChatGPT map review branches (MAP06-09, MAP18-23, MAP35-37) are docs-only and outside the paths above",
+        "No next reservation: one package per session (hub PLAN.md)"
+      ],
+      "note": "Claude local session (MAP05 Wolfveil town and Oath Tree), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1. The town is built new from the book; the removed legacy Wolfveil map, its terrain, GLBs and code are not sources. The book's measurements are proposals; every placement not grounded in a source is PROPOSED for the owner, and no story, anchor or approval is invented. gh is not signed in, so the PR field carries the compare link."
     }
   ],
   "history": [
@@ -14268,6 +14315,53 @@
         "No next reservation: the hub plan gives this session MAP04 only"
       ],
       "note": "Claude local session (MAP04 original city evacuation), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1 B. Builds only in its own MAP04 folders against the MAP01 contract. The book's measurements are proposals; existing ids (M04/M05 scripts, R114, originalRealityBridge.mjs, the book's M04_SHELTER and M04_ORIGINAL_ROCK) are used as written, anything new is PROPOSED for the owner; the canonical M05 death and bounded overlap are kept exactly as written (no resurrection, culprit, chronology or extra crossing). gh is not signed in, so the PR field carries the compare link."
+    },
+    {
+      "agentSessionId": "claude-local-map05-wolfveil-17b8838f-20261129",
+      "agentLabel": "Claude",
+      "promptId": "owner-prompt-book-20261129-MAP05 (hub brief, Claude local_9972c5cc, PLAN.md Wave 1 C)",
+      "taskId": "MAP05",
+      "stage": "Claimed. Order: survey (book p.1-4, p.11 MAP05, registers p.52/55/58/62, NPC register p.71-74, modules 01-09 p.76-80; M06, S04, S06, D04, S25 sources); the MAP05 plug-in package in its own folders against the MAP01 contract (1159937d): graybox-to-low town around the fountain datum and the Oath Tree, separate ground/collider/navmesh, instanced props and tufts, anchor manifest with existing ids only and proposed names for the owner; tests, the full suite by failing-test name, ESLint, a live check in /fallen-sky-map-lab on both bodies; then stop for the owner's review.",
+      "state": "CLAIMED",
+      "baseMainSha": "f1175d5771affce2f2fd81fa0c5cedb311f834ef",
+      "branch": "claude/map05-wolfveil-town-20261129 (created from claude/map01-world-atlas-20261129 1159937d, which holds the plug-in contract and is not in main yet; no commits yet)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/map01-world-atlas-20261129...claude/map05-wolfveil-town-20261129 (no gh auth on this PC; stacked on MAP01, so the compare is against the MAP01 branch until that merges; the owner or the hub opens the PR)",
+      "exclusivePaths": [
+        "src/components/game3d/worldMaps/MAP05/ (new: meta.mjs, build.mjs, anchors.json and the package's own modules)",
+        "tests/game3d/world-maps/MAP05/ (new)",
+        "docs/game3d/world-maps/MAP05/ (new: build pack, plan, sections, manifest notes, hand-back)",
+        "public/game3d/world-maps/MAP05/ (new, only if the package needs assets of its own)"
+      ],
+      "sharedInterfaces": [
+        "Read-only, MAP01-owned and unchanged: src/components/game3d/worldAtlas/ (contract, registry, streaming, biome atlas slots, material library, player scale, lab), src/routes/fallen-sky-map-lab.jsx, public/game3d/world-atlas/. Requests for new slots or contract changes go to the MAP01 session through the hub.",
+        "Not touched: GameView.jsx, GameWorld3D.jsx, worlds/temporaryPlatform.mjs (FALLEN_SKY_PLATFORM_MODE stays true), the old wolfveil loader and its GLBs; the legacy Wolfveil map and its terrain are not restored or used as sources (owner).",
+        "Story docs under docs/game3d/threads-of-our-pain/ are read only."
+      ],
+      "dependencies": [
+        "Owner prompt book 2026-11-29 (pages 1-4 contracts, page 11 MAP05 copy-and-send prompt); owner 2026-11-29: \"build the map split them up so we dont run into bottom necks\", then \"Yes, start Wave 1\" (hub PLAN.md)",
+        "MAP01 plug-in contract 1159937d on claude/map01-world-atlas-20261129 (not in main; this branch is stacked on it)",
+        "Story sources read only: M06, S04, S06, D04, R39-R41 S25, R101, R125, NPC_PHASE51, the book's NPC register (Lyra, Garran Stoneward, Sable Vey, Orin Vellwood, Amara Dawnveil, Mara Hearthwood, Garrick Ironheart). The atlas placement of MAP05 and every new anchor name stay the owner's decisions (MI-FS-S6, MI-FS-W1)."
+      ],
+      "lastCheckedUtc": "2026-11-30T01:11:19.755Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main f1175d57 read 2026-11-30 (AGENTS.md, MISSING_INFORMATION MI-FS-S6 and MI-FS-W1); board 0ddd4485 read: 29 claims, none on MAP05 or the paths above. Checked: MAP01 IN_PROGRESS (Claude, owns worldAtlas/), S04 REVIEW (ChatGPT, PR 602, docs/game3d/threads-of-our-pain/OPTIONAL_S04_PRODUCTION_SCRIPT.md only, read-only for this package), MAP23 REVIEW (ChatGPT, PR 593, docs only)",
+        "Remote branches checked 2026-11-30: no other claude/map05 branch; the ChatGPT map review branches (MAP06-09, MAP18-23, MAP35-37) are docs-only and outside the paths above",
+        "No next reservation: one package per session (hub PLAN.md)"
+      ],
+      "note": "Claude local session (MAP05 Wolfveil town and Oath Tree), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1. The town is built new from the book; the removed legacy Wolfveil map, its terrain, GLBs and code are not sources. The book's measurements are proposals; every placement not grounded in a source is PROPOSED for the owner, and no story, anchor or approval is invented. gh is not signed in, so the PR field carries the compare link."
     }
   ],
   "requiredChecks": [
