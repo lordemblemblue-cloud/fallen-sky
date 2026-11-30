@@ -39,7 +39,7 @@ const inst=(geometry,mat,specs,world,name,shadows=false,artFamily=null)=>{
   mesh.castShadow=shadows;mesh.receiveShadow=true;
   world.mesh(mesh);return mesh;
 };
-export function buildWolfveilVegetation(world,{blueCanopy=false}={}){
+export function buildWolfveilVegetation(world,{blueCanopy=false,lowPoly=false}={}){
   const trees=wolfveilTreePlacements(),trunks=[],branches=[],crowns=[],shrubs=[],bamboo=[];
   // Real owner FBX swaps these temporary boughs off only after it loads.
   // If media fails the authoritative western tree trunks remain visible.
@@ -84,10 +84,10 @@ export function buildWolfveilVegetation(world,{blueCanopy=false}={}){
   // The GLB instance list is identical to the worker's immutable trunk
   // colliders; no generated pines/maples are reintroduced by this renderer.
   originalElm.push(...wolfveilNativeElmPlacements());
-  const trunkGeometry=new THREE.CylinderGeometry(.53,.95,1,9,4);
-  const boughGeometry=new THREE.CylinderGeometry(0,1,1,9,1);
+  const trunkGeometry=new THREE.CylinderGeometry(.53,.95,1,lowPoly?6:9,lowPoly?1:4);
+  const boughGeometry=new THREE.CylinderGeometry(0,1,1,lowPoly?5:9,1);
   // The foliage is multi-layered branch boughs, not single flat cuboids.
-  const crownGeometry=new THREE.IcosahedronGeometry(1,1);
+  const crownGeometry=new THREE.IcosahedronGeometry(1,lowPoly?0:1);
   const bark=material(0x514031,.94,{flatShading:true});
   // Only the Game 3D opt-in takes the owner's blue/cyan canopy palette.
   // The shared Game 1 scene retains its original greens and autumn maples.
@@ -176,7 +176,7 @@ transformed.xz+=normalize(uCanopyWind+vec2(.001))*
       sy:p.height*.72,sx:1,sz:1})),
     world,'SWV_OwnerElm_OnlyIfGLBUnavailable_BarkTrunks');
   const elmCrownFallback=inst(
-    new THREE.IcosahedronGeometry(1,1),elmLeaf,
+    new THREE.IcosahedronGeometry(1,lowPoly?0:1),elmLeaf,
     originalElm.map(p=>({x:p.x,y:p.y+p.height*.77,z:p.z,
       sx:2.4+(p.seed%4)*.3,sy:2.7,sz:2.6+(p.seed%3)*.2})),
     world,'SWV_OwnerElm_OnlyIfGLBUnavailable_GreenFoliage');
