@@ -70,14 +70,14 @@ const cornerNoise=(v,salt)=>hash(Math.round(v[0]*40)+Math.round(v[1]*40)*31,Math
 // Japanese cedar: a straight bare trunk with a root flare, then four tiers
 // of drooping boughs wide enough that a stand closes overhead. Walk under it
 // and look up into the tiers.
-function cedar(){
+function cedar(lowPoly=false){
   const b=builder();
   const bark=sceneryColor(0x5b4433),root=sceneryColor(0x3b2d23);
   b.tube([{y:-.05,r:.05,color:root},{y:.05,r:.032,color:bark},{y:.94,r:.007,color:shade(bark,.8)}],5,.3);
   const deep=sceneryColor(0x21412b),leaf=sceneryColor(0x2f5f3c),tip=sceneryColor(0x4a8350);
   const tiers=[[.60,.33,.25],[.75,.49,.205],[.89,.65,.15],[1,.80,.092]];
   tiers.forEach(([top,foot,radius],t)=>{
-    const sides=6,light=.86+t*.06; // higher boughs catch more light
+    const sides=lowPoly?4:6,light=.86+t*.06; // higher boughs catch more light
     const apex=[0,top,0];
     const mid=k=>{const a=t*.9+k*TAU/sides,r=radius*(.46+.1*hash(k,t+1));
       return [Math.cos(a)*r,top-(top-foot)*(.4+.08*hash(k+9,t)),Math.sin(a)*r];};
@@ -95,14 +95,14 @@ function cedar(){
 }
 
 // Pine: a shorter, broader conifer with three open tiers and a leaning top.
-function pine(){
+function pine(lowPoly=false){
   const b=builder();
   const bark=sceneryColor(0x5a4a3c),root=sceneryColor(0x3a3028);
   b.tube([{y:-.07,r:.06,color:root},{y:.06,r:.04,color:bark},{y:.9,r:.01,x:.02,color:shade(bark,.8)}],6,.7);
   const deep=sceneryColor(0x263f2c),leaf=sceneryColor(0x36603f),tip=sceneryColor(0x55864f);
   const tiers=[[.62,.36,.30],[.82,.56,.23],[1,.76,.15]];
   tiers.forEach(([top,foot,radius],t)=>{
-    const sides=6,light=.84+t*.08,lean=.02*t/2;
+    const sides=lowPoly?4:6,light=.84+t*.08,lean=.02*t/2;
     const apex=[lean,top,0];
     const mid=k=>{const a=t*1.3+k*TAU/sides,r=radius*(.42+.12*hash(k+2,t+3));
       return [lean+Math.cos(a)*r,top-(top-foot)*(.42+.1*hash(k+5,t)),Math.sin(a)*r];};
@@ -137,7 +137,7 @@ function maple(){
 }
 
 // Bamboo: three leaning canes with drooping leaf sprays up their top half.
-function bamboo(){
+function bamboo(lowPoly=false){
   const b=builder();
   const base=sceneryColor(0x5d7a39),cane=sceneryColor(0x8ba650);
   const leaf=sceneryColor(0x5a8a3b),leafTip=sceneryColor(0x8cb85a);
@@ -148,7 +148,7 @@ function bamboo(){
     const midAt=along(.5),topAt=along(1);
     b.tube([{y:-.03,r:.012,x:footX,z:footZ,color:base},{y:midAt[1],r:.01,x:midAt[0],z:midAt[2],color:cane},
       {y:topAt[1],r:.005,x:topAt[0],z:topAt[2],color:cane}],4,a);
-    for(let s=0;s<4;s++){
+    for(let s=0;s<(lowPoly?2:4);s++){
       const from=along(.5+s*.15),turn=a+1.1+s*1.9,lx=Math.cos(turn),lz=Math.sin(turn);
       const reach=.25-.03*s,px=-lz,pz=lx;
       const tip=[from[0]+lx*reach,from[1]-.08,from[2]+lz*reach];
@@ -162,7 +162,7 @@ function bamboo(){
 }
 
 // Fern: seven arching fronds around four upright ones.
-function shrub(){
+function shrub(lowPoly=false){
   const b=builder();
   const root=sceneryColor(0x33602e),green=sceneryColor(0x4c813d),tip=sceneryColor(0x7bac52);
   const frond=(a,reach,rise,droop,width)=>{
@@ -173,20 +173,20 @@ function shrub(){
     b.tri(from,left,right,root,green,green);
     b.tri(left,end,right,green,tip,green);
   };
-  for(let k=0;k<7;k++)frond(k*TAU/7+.2*hash(k,3),.78+.2*hash(k,5),.72+.2*hash(k,7),.3+.2*hash(k,9),.17);
-  for(let k=0;k<4;k++)frond(k*TAU/4+.6,.34+.1*hash(k,11),.8+.15*hash(k,13),1,.1);
+  for(let k=0;k<(lowPoly?4:7);k++)frond(k*TAU/(lowPoly?4:7)+.2*hash(k,3),.78+.2*hash(k,5),.72+.2*hash(k,7),.3+.2*hash(k,9),.17);
+  for(let k=0;k<(lowPoly?2:4);k++)frond(k*TAU/(lowPoly?2:4)+.6,.34+.1*hash(k,11),.8+.15*hash(k,13),1,.1);
   return b.done({doubleSided:true});
 }
 
 // A drift of seven flowers: a thin stem, a leaf, and a bloom that shows its
 // colour from the side as well as from above.
-function flowers(){
+function flowers(lowPoly=false){
   const b=builder();
   const stem=sceneryColor(0x4f7d3a),stemDark=sceneryColor(0x35592b);
   const petals=[0xf6f1e6,0xb7a2e2,0xf6f1e6,0xecc94f,0xb7a2e2,0xf6f1e6,0xe9a7b8].map(sceneryColor);
   const heart=sceneryColor(0xe2b340);
-  for(let f=0;f<7;f++){
-    const a=f*TAU/7+.5*hash(f,1),r=.2+.75*hash(f,2),x=Math.cos(a)*r,z=Math.sin(a)*r;
+  for(let f=0;f<(lowPoly?4:7);f++){
+    const a=f*TAU/(lowPoly?4:7)+.5*hash(f,1),r=.2+.75*hash(f,2),x=Math.cos(a)*r,z=Math.sin(a)*r;
     const tall=.7+.2*hash(f,3),turn=a+1.3,sx=Math.cos(turn)*.02,sz=Math.sin(turn)*.02;
     const head=[x+.04*Math.cos(a),tall,z+.04*Math.sin(a)];
     b.tri([x-sx,-.05,z-sz],[x+sx,-.05,z+sz],head,stemDark,stemDark,stem);
@@ -203,7 +203,7 @@ function flowers(){
 }
 
 // Boulder: eighty facets, lumpy, flat underneath, moss where rain collects.
-function boulder(){
+function boulder(lowPoly=false){
   const b=builder();
   const stone=sceneryColor(0x7d7b70),dark=sceneryColor(0x57564f),moss=sceneryColor(0x566a41);
   const corner=v=>{const k=.8+.38*cornerNoise(v,5);return [v[0]*k,Math.max(-.3,v[1]*k*.84),v[2]*k];};
@@ -211,7 +211,7 @@ function boulder(){
     const grey=mix(dark,stone,Math.max(0,Math.min(1,(v[1]+.6)/1.2)));
     return mix(shade(grey,.88+.2*cornerNoise(v,9)),moss,Math.max(0,v[1])*.5*cornerNoise(v,13));
   };
-  for(const face of ballFaces(true))
+  for(const face of ballFaces(!lowPoly))
     b.tri(corner(face[0]),corner(face[1]),corner(face[2]),tone(face[0]),tone(face[1]),tone(face[2]));
   return b.done({doubleSided:false});
 }
@@ -226,10 +226,11 @@ export const WOLFVEIL_SIDE_SCENERY_LABELS=Object.freeze({cedar:'Cedars',pine:'Pi
  * The shape of one kind: {position, color, triangles, top, foot, reach,
  * doubleSided}. `position` and `color` hold three corners per triangle.
  */
-export function wolfveilSideSceneryShape(kind){
+export function wolfveilSideSceneryShape(kind,{lowPoly=false}={}){
   if(!MAKERS[kind])throw new RangeError('Unknown Wolfveil scenery kind: '+kind);
-  if(!made.has(kind))made.set(kind,MAKERS[kind]());
-  return made.get(kind);
+  const key=kind+(lowPoly?':low':'');
+  if(!made.has(key))made.set(key,MAKERS[kind](lowPoly));
+  return made.get(key);
 }
 
 /**
