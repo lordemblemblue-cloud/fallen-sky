@@ -1423,6 +1423,58 @@
         "Main f1175d57 read; board ea7f7aa7 had no MAP01 claim; open PRs checked (99; the map-titled ones are docs-only)"
       ],
       "note": "Claude local session (MAP01 world atlas), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 0. Wave 1 sessions can build against 1159937d now: each claims only its own src/components/game3d/worldMaps/MAPxx/, tests/game3d/world-maps/MAPxx/, docs/game3d/world-maps/MAPxx/ and public/game3d/world-maps/MAPxx/. The book measurements are proposals; every placement not grounded in a source is marked PROPOSED for the owner."
+    },
+    {
+      "agentSessionId": "claude-local-map21-23-c41b8c9e-20261129",
+      "agentLabel": "Claude",
+      "promptId": "owner-prompt-book-20261129-MAP21 (hub brief, Claude local_9972c5cc, PLAN.md Wave 1 session D: MAP21, then MAP22, then MAP23)",
+      "taskId": "MAP21",
+      "stage": "Claimed. Survey done (book p.1-4 and p.27, D05, D06, S07, S08, the ChatGPT MAP21 draft on docs/map21-optional-environment-review, the MAP01 contract 1159937d). Next: the MAP21 package (Wolf's Water spring with its dry cave, the river bend with the bridge, forest path between them), low-poly, separate render/ground/collider/water trees, anchor manifest with every new id PROPOSED; then tests, suite, lint and the map-lab live check.",
+      "state": "CLAIMED",
+      "baseMainSha": "f1175d5771affce2f2fd81fa0c5cedb311f834ef",
+      "branch": "claude/map21-23-discoveries-20261129 (from claude/map01-world-atlas-20261129 1159937d, the plug-in contract, on main f1175d57; no commits yet)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/map01-world-atlas-20261129...claude/map21-23-discoveries-20261129 (no gh auth on this PC; the hub opens the PR once MAP01's contract is in main)",
+      "exclusivePaths": [
+        "src/components/game3d/worldMaps/MAP21/",
+        "tests/game3d/world-maps/MAP21/",
+        "docs/game3d/world-maps/MAP21/",
+        "public/game3d/world-maps/MAP21/"
+      ],
+      "sharedInterfaces": [
+        "Reads only (MAP01 owns them): src/components/game3d/worldAtlas/ (mapPackageContract, anchorManifest, materialLibrary, biomeAtlas, playerScale), found by the import glob; no edit there",
+        "Seam with MAP02 (MAP02 reserves the spring path for MAP21, book p.8): agreed through the hub with the MAP02-03 session"
+      ],
+      "dependencies": [
+        "MAP01 plug-in contract 1159937d (pushed, not in main)",
+        "Owner prompt book p.27 (MAP21) and p.1-4 rules; story D05, D06, S07, S08 (read, not edited)"
+      ],
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "MAP22",
+      "nextTaskPaths": [
+        "src/components/game3d/worldMaps/MAP22/",
+        "tests/game3d/world-maps/MAP22/",
+        "docs/game3d/world-maps/MAP22/",
+        "public/game3d/world-maps/MAP22/"
+      ],
+      "nextDependencies": [
+        "MAP01 plug-in contract 1159937d; book p.28; story D08_S10.md; the ChatGPT MAP22 draft (docs/map22-silent-waterfall-review, docs only)"
+      ],
+      "blockers": [],
+      "evidence": [
+        "Main f1175d57 read 2026-11-30 (AGENTS.md, CLAUDE_TERRAIN_HANDOFF, R61 index rows for D05/D06/S07/S08/D08/S10/D09/S11/D46)",
+        "Board 0ddd4485: 29 claims; MAP21 and MAP22 are HANDED_OFF and MAP23 is REVIEW by ChatGPT as docs-only drafts under docs/game3d/threads-of-our-pain/maps/ (no overlap with the paths above); D05 REVIEW by ChatGPT is a docs-only script; no claim on worldMaps/MAP21-23",
+        "Branches checked: docs/map21-optional-environment-review, docs/map22-silent-waterfall-review, docs/map23-sunken-temple-review (docs only, read as survey input, not edited)"
+      ],
+      "note": "Claude local session (MAP21-MAP23 discoveries), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1 session D. Builds MAP21, then MAP22, then MAP23, as plug-in packages against MAP01's contract. Optional D/S quests stay optional (never main-path gates); story ids are the sources' own; every new anchor name is PROPOSED for the owner; no story, approval, reward or receipt is invented. MAP23 is claimed only after MAP21 is released (one current task and one next reservation).",
+      "lastCheckedUtc": "2026-11-30T01:10:11.483Z"
     }
   ],
   "history": [
@@ -14068,6 +14120,58 @@
         "Main f1175d57 read; board ea7f7aa7 had no MAP01 claim; open PRs checked (99; the map-titled ones are docs-only)"
       ],
       "note": "Claude local session (MAP01 world atlas), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 0. Wave 1 sessions can build against 1159937d now: each claims only its own src/components/game3d/worldMaps/MAPxx/, tests/game3d/world-maps/MAPxx/, docs/game3d/world-maps/MAPxx/ and public/game3d/world-maps/MAPxx/. The book measurements are proposals; every placement not grounded in a source is marked PROPOSED for the owner."
+    },
+    {
+      "agentSessionId": "claude-local-map21-23-c41b8c9e-20261129",
+      "agentLabel": "Claude",
+      "promptId": "owner-prompt-book-20261129-MAP21 (hub brief, Claude local_9972c5cc, PLAN.md Wave 1 session D: MAP21, then MAP22, then MAP23)",
+      "taskId": "MAP21",
+      "stage": "Claimed. Survey done (book p.1-4 and p.27, D05, D06, S07, S08, the ChatGPT MAP21 draft on docs/map21-optional-environment-review, the MAP01 contract 1159937d). Next: the MAP21 package (Wolf's Water spring with its dry cave, the river bend with the bridge, forest path between them), low-poly, separate render/ground/collider/water trees, anchor manifest with every new id PROPOSED; then tests, suite, lint and the map-lab live check.",
+      "state": "CLAIMED",
+      "baseMainSha": "f1175d5771affce2f2fd81fa0c5cedb311f834ef",
+      "branch": "claude/map21-23-discoveries-20261129 (from claude/map01-world-atlas-20261129 1159937d, the plug-in contract, on main f1175d57; no commits yet)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/map01-world-atlas-20261129...claude/map21-23-discoveries-20261129 (no gh auth on this PC; the hub opens the PR once MAP01's contract is in main)",
+      "exclusivePaths": [
+        "src/components/game3d/worldMaps/MAP21/",
+        "tests/game3d/world-maps/MAP21/",
+        "docs/game3d/world-maps/MAP21/",
+        "public/game3d/world-maps/MAP21/"
+      ],
+      "sharedInterfaces": [
+        "Reads only (MAP01 owns them): src/components/game3d/worldAtlas/ (mapPackageContract, anchorManifest, materialLibrary, biomeAtlas, playerScale), found by the import glob; no edit there",
+        "Seam with MAP02 (MAP02 reserves the spring path for MAP21, book p.8): agreed through the hub with the MAP02-03 session"
+      ],
+      "dependencies": [
+        "MAP01 plug-in contract 1159937d (pushed, not in main)",
+        "Owner prompt book p.27 (MAP21) and p.1-4 rules; story D05, D06, S07, S08 (read, not edited)"
+      ],
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "MAP22",
+      "nextTaskPaths": [
+        "src/components/game3d/worldMaps/MAP22/",
+        "tests/game3d/world-maps/MAP22/",
+        "docs/game3d/world-maps/MAP22/",
+        "public/game3d/world-maps/MAP22/"
+      ],
+      "nextDependencies": [
+        "MAP01 plug-in contract 1159937d; book p.28; story D08_S10.md; the ChatGPT MAP22 draft (docs/map22-silent-waterfall-review, docs only)"
+      ],
+      "blockers": [],
+      "evidence": [
+        "Main f1175d57 read 2026-11-30 (AGENTS.md, CLAUDE_TERRAIN_HANDOFF, R61 index rows for D05/D06/S07/S08/D08/S10/D09/S11/D46)",
+        "Board 0ddd4485: 29 claims; MAP21 and MAP22 are HANDED_OFF and MAP23 is REVIEW by ChatGPT as docs-only drafts under docs/game3d/threads-of-our-pain/maps/ (no overlap with the paths above); D05 REVIEW by ChatGPT is a docs-only script; no claim on worldMaps/MAP21-23",
+        "Branches checked: docs/map21-optional-environment-review, docs/map22-silent-waterfall-review, docs/map23-sunken-temple-review (docs only, read as survey input, not edited)"
+      ],
+      "note": "Claude local session (MAP21-MAP23 discoveries), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1 session D. Builds MAP21, then MAP22, then MAP23, as plug-in packages against MAP01's contract. Optional D/S quests stay optional (never main-path gates); story ids are the sources' own; every new anchor name is PROPOSED for the owner; no story, approval, reward or receipt is invented. MAP23 is claimed only after MAP21 is released (one current task and one next reservation).",
+      "lastCheckedUtc": "2026-11-30T01:10:11.483Z"
     }
   ],
   "requiredChecks": [
