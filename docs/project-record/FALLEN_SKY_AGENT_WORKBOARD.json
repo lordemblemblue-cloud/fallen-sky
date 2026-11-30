@@ -1570,6 +1570,61 @@
         "No next reservation: one package per session (hub PLAN.md)"
       ],
       "note": "Claude local session (MAP05 Wolfveil town and Oath Tree), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1. The town is built new from the book; the removed legacy Wolfveil map, its terrain, GLBs and code are not sources. The book's measurements are proposals; every placement not grounded in a source is PROPOSED for the owner, and no story, anchor or approval is invented. gh is not signed in, so the PR field carries the compare link."
+    },
+    {
+      "agentSessionId": "claude-local-map02-03-opening-17d1d4fc-20261129",
+      "agentLabel": "Claude",
+      "promptId": "owner-prompt-book-20261129-MAP02 (hub brief, Claude local_9972c5cc, PLAN.md Wave 1 A: MAP02 then MAP03)",
+      "taskId": "MAP02",
+      "stage": "Claimed. Order: survey (book p.1-4 and p.8 MAP02, registers p.52/55/62, NPC register p.71; M01, S01 and D02 (R45-R47), S07, NPC_PHASE46/47, R87A, R113, R123, R132, R133); the MAP02 plug-in package (opening forest road) in its own folders against the MAP01 contract (1159937d): low-poly road with protected spawn, merchant wagon layby, two sightline bends, both ridge routes to the clearing edge, S01 pocket off the main route, D02 alignment site, river-side viewpoint, reserved spring path for MAP21; separate ground/collider/navmesh, instanced trees and tufts, anchor manifest with existing ids only and proposed names for the owner; tests, the full suite by failing-test name, ESLint, a live check in /fallen-sky-map-lab; then MAP03 (reserved next).",
+      "state": "CLAIMED",
+      "baseMainSha": "f1175d5771affce2f2fd81fa0c5cedb311f834ef",
+      "branch": "claude/map02-03-opening-20261129 (created from claude/map01-world-atlas-20261129 1159937d, which holds the plug-in contract and is not in main yet; no commits yet)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/map01-world-atlas-20261129...claude/map02-03-opening-20261129 (no gh auth on this PC; stacked on MAP01, so the compare is against the MAP01 branch until that merges; the owner or the hub opens the PR)",
+      "exclusivePaths": [
+        "src/components/game3d/worldMaps/MAP02/ (new: meta.mjs, build.mjs, anchors.json and the package's own modules)",
+        "tests/game3d/world-maps/MAP02/ (new)",
+        "docs/game3d/world-maps/MAP02/ (new: build pack, plan, sections, manifest notes, hand-back)",
+        "public/game3d/world-maps/MAP02/ (new, only if the package needs assets of its own)"
+      ],
+      "sharedInterfaces": [
+        "Read-only, MAP01-owned and unchanged: src/components/game3d/worldAtlas/ (contract, registry, streaming, biome atlas slots, material library, player scale, lab), src/routes/fallen-sky-map-lab.jsx, public/game3d/world-atlas/. Requests for new slots or contract changes go to the MAP01 session through the hub.",
+        "Seams with MAP03 (clearing edge), MAP05 (the road toward Wolfveil) and MAP21 (the reserved spring path) are reported as measured sockets for the MAP01 portal graph; no file of those packages is edited.",
+        "Not touched: GameView.jsx, GameWorld3D.jsx, worlds/temporaryPlatform.mjs (FALLEN_SKY_PLATFORM_MODE stays true); the legacy Wolfveil map and its terrain are not restored or used as sources (owner).",
+        "Story docs under docs/game3d/threads-of-our-pain/ are read only."
+      ],
+      "dependencies": [
+        "Owner prompt book 2026-11-29 (pages 1-4 contracts, page 8 MAP02 and page 9 MAP03 copy-and-send prompts); owner 2026-11-29: \"build the map split them up so we dont run into bottom necks\", then \"Yes, start Wave 1\" (hub PLAN.md)",
+        "MAP01 plug-in contract 1159937d on claude/map01-world-atlas-20261129 (not in main; this branch is stacked on it)",
+        "Story sources read only: M01, M02, M03, R45-R47 (D02, S01), S07, NPC_PHASE46 (existing M01/M02 anchor ids), NPC_PHASE47-49, R87A, R113, R123, R132, R133. P01's R136 owner record (D01-D08) stays unanswered here; the atlas placement and every new anchor name stay the owner's decisions (MI-FS-S6, MI-FS-W1)."
+      ],
+      "lastCheckedUtc": "2026-11-30T01:19:32.435Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "MAP03",
+      "nextTaskPaths": [
+        "src/components/game3d/worldMaps/MAP03/",
+        "tests/game3d/world-maps/MAP03/",
+        "docs/game3d/world-maps/MAP03/",
+        "public/game3d/world-maps/MAP03/ (only if needed)"
+      ],
+      "nextDependencies": [
+        "Book p.9 MAP03 (M02, M03); M02, M03 and NPC_PHASE48/49 sources; the shared clearing size (M02 24-34 m vs M03 30-40 m) is reconciled by measurement and reported, not decided"
+      ],
+      "blockers": [],
+      "evidence": [
+        "Main f1175d57 read 2026-11-30 (AGENTS.md, docs/project-record README, MISSING_INFORMATION MI-FS-S6 and MI-FS-W1, FALLEN_SKY_PARALLEL_WORK_RULES); board dfa2ca0e read: 32 claims, none on MAP02, MAP03 or the paths above. Checked: MAP01 IN_PROGRESS (Claude, owns worldAtlas/), MAP04, MAP05 and MAP21 CLAIMED (Claude, their own MAPxx folders), M03 REVIEW (ChatGPT, docs/fallen-sky-m03-narrative-production: one docs file, read only here), D05 REVIEW (ChatGPT, docs only; MAP21's spring)",
+        "Remote branches checked 2026-11-30: no other map02/map03 branch; claude/top-p01-opening-forest-20261127 (P01 R132 T00 return, docs only, BLOCKED on the R136 owner record, no board claim) and the ChatGPT docs review branches (MAP06-09, MAP18-23, MAP35-37, sys03 opening acceptance) are outside the paths above",
+        "Next reservation MAP03: no claim or branch on it"
+      ],
+      "note": "Claude local session (MAP02 opening forest road, then MAP03 lunar clearing), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1 A. Builds only in its own MAP02/MAP03 folders against the MAP01 contract. The book's measurements are proposals; existing ids (NPC_PHASE46 M01/M02 nodes, M03.md, R47 D02/S01 lists) are used as written, anything new is PROPOSED for the owner; no story, anchor or approval is invented. gh is not signed in, so the PR field carries the compare link."
     }
   ],
   "history": [
@@ -14362,6 +14417,61 @@
         "No next reservation: one package per session (hub PLAN.md)"
       ],
       "note": "Claude local session (MAP05 Wolfveil town and Oath Tree), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1. The town is built new from the book; the removed legacy Wolfveil map, its terrain, GLBs and code are not sources. The book's measurements are proposals; every placement not grounded in a source is PROPOSED for the owner, and no story, anchor or approval is invented. gh is not signed in, so the PR field carries the compare link."
+    },
+    {
+      "agentSessionId": "claude-local-map02-03-opening-17d1d4fc-20261129",
+      "agentLabel": "Claude",
+      "promptId": "owner-prompt-book-20261129-MAP02 (hub brief, Claude local_9972c5cc, PLAN.md Wave 1 A: MAP02 then MAP03)",
+      "taskId": "MAP02",
+      "stage": "Claimed. Order: survey (book p.1-4 and p.8 MAP02, registers p.52/55/62, NPC register p.71; M01, S01 and D02 (R45-R47), S07, NPC_PHASE46/47, R87A, R113, R123, R132, R133); the MAP02 plug-in package (opening forest road) in its own folders against the MAP01 contract (1159937d): low-poly road with protected spawn, merchant wagon layby, two sightline bends, both ridge routes to the clearing edge, S01 pocket off the main route, D02 alignment site, river-side viewpoint, reserved spring path for MAP21; separate ground/collider/navmesh, instanced trees and tufts, anchor manifest with existing ids only and proposed names for the owner; tests, the full suite by failing-test name, ESLint, a live check in /fallen-sky-map-lab; then MAP03 (reserved next).",
+      "state": "CLAIMED",
+      "baseMainSha": "f1175d5771affce2f2fd81fa0c5cedb311f834ef",
+      "branch": "claude/map02-03-opening-20261129 (created from claude/map01-world-atlas-20261129 1159937d, which holds the plug-in contract and is not in main yet; no commits yet)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/map01-world-atlas-20261129...claude/map02-03-opening-20261129 (no gh auth on this PC; stacked on MAP01, so the compare is against the MAP01 branch until that merges; the owner or the hub opens the PR)",
+      "exclusivePaths": [
+        "src/components/game3d/worldMaps/MAP02/ (new: meta.mjs, build.mjs, anchors.json and the package's own modules)",
+        "tests/game3d/world-maps/MAP02/ (new)",
+        "docs/game3d/world-maps/MAP02/ (new: build pack, plan, sections, manifest notes, hand-back)",
+        "public/game3d/world-maps/MAP02/ (new, only if the package needs assets of its own)"
+      ],
+      "sharedInterfaces": [
+        "Read-only, MAP01-owned and unchanged: src/components/game3d/worldAtlas/ (contract, registry, streaming, biome atlas slots, material library, player scale, lab), src/routes/fallen-sky-map-lab.jsx, public/game3d/world-atlas/. Requests for new slots or contract changes go to the MAP01 session through the hub.",
+        "Seams with MAP03 (clearing edge), MAP05 (the road toward Wolfveil) and MAP21 (the reserved spring path) are reported as measured sockets for the MAP01 portal graph; no file of those packages is edited.",
+        "Not touched: GameView.jsx, GameWorld3D.jsx, worlds/temporaryPlatform.mjs (FALLEN_SKY_PLATFORM_MODE stays true); the legacy Wolfveil map and its terrain are not restored or used as sources (owner).",
+        "Story docs under docs/game3d/threads-of-our-pain/ are read only."
+      ],
+      "dependencies": [
+        "Owner prompt book 2026-11-29 (pages 1-4 contracts, page 8 MAP02 and page 9 MAP03 copy-and-send prompts); owner 2026-11-29: \"build the map split them up so we dont run into bottom necks\", then \"Yes, start Wave 1\" (hub PLAN.md)",
+        "MAP01 plug-in contract 1159937d on claude/map01-world-atlas-20261129 (not in main; this branch is stacked on it)",
+        "Story sources read only: M01, M02, M03, R45-R47 (D02, S01), S07, NPC_PHASE46 (existing M01/M02 anchor ids), NPC_PHASE47-49, R87A, R113, R123, R132, R133. P01's R136 owner record (D01-D08) stays unanswered here; the atlas placement and every new anchor name stay the owner's decisions (MI-FS-S6, MI-FS-W1)."
+      ],
+      "lastCheckedUtc": "2026-11-30T01:19:32.435Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": "MAP03",
+      "nextTaskPaths": [
+        "src/components/game3d/worldMaps/MAP03/",
+        "tests/game3d/world-maps/MAP03/",
+        "docs/game3d/world-maps/MAP03/",
+        "public/game3d/world-maps/MAP03/ (only if needed)"
+      ],
+      "nextDependencies": [
+        "Book p.9 MAP03 (M02, M03); M02, M03 and NPC_PHASE48/49 sources; the shared clearing size (M02 24-34 m vs M03 30-40 m) is reconciled by measurement and reported, not decided"
+      ],
+      "blockers": [],
+      "evidence": [
+        "Main f1175d57 read 2026-11-30 (AGENTS.md, docs/project-record README, MISSING_INFORMATION MI-FS-S6 and MI-FS-W1, FALLEN_SKY_PARALLEL_WORK_RULES); board dfa2ca0e read: 32 claims, none on MAP02, MAP03 or the paths above. Checked: MAP01 IN_PROGRESS (Claude, owns worldAtlas/), MAP04, MAP05 and MAP21 CLAIMED (Claude, their own MAPxx folders), M03 REVIEW (ChatGPT, docs/fallen-sky-m03-narrative-production: one docs file, read only here), D05 REVIEW (ChatGPT, docs only; MAP21's spring)",
+        "Remote branches checked 2026-11-30: no other map02/map03 branch; claude/top-p01-opening-forest-20261127 (P01 R132 T00 return, docs only, BLOCKED on the R136 owner record, no board claim) and the ChatGPT docs review branches (MAP06-09, MAP18-23, MAP35-37, sys03 opening acceptance) are outside the paths above",
+        "Next reservation MAP03: no claim or branch on it"
+      ],
+      "note": "Claude local session (MAP02 opening forest road, then MAP03 lunar clearing), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1 A. Builds only in its own MAP02/MAP03 folders against the MAP01 contract. The book's measurements are proposals; existing ids (NPC_PHASE46 M01/M02 nodes, M03.md, R47 D02/S01 lists) are used as written, anything new is PROPOSED for the owner; no story, anchor or approval is invented. gh is not signed in, so the PR field carries the compare link."
     }
   ],
   "requiredChecks": [
