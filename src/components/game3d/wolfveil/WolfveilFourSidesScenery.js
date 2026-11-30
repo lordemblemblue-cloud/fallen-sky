@@ -11,8 +11,8 @@ import {WOLFVEIL_SIDE_SCENERY_LABELS,wolfveilSideSceneryShape,wolfveilSideScener
 
 export const WOLFVEIL_FOUR_SIDES_SCENERY_SOURCE='wolfveil_four_sides';
 
-function geometryOf(kind){
-  const shape=wolfveilSideSceneryShape(kind);
+function geometryOf(kind,lowPoly){
+  const shape=wolfveilSideSceneryShape(kind,{lowPoly});
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.BufferAttribute(shape.position,3));
   geometry.setAttribute('color',new THREE.BufferAttribute(shape.color,3));
@@ -27,7 +27,7 @@ function geometryOf(kind){
  * @returns {{meshes,stats:{sides,pieces,triangles,drawCalls,byKind}}}
  */
 export function buildWolfveilFourSidesScenery(world,{heightAt,terrainSpan=1100,terrainSegments=310,
-  sides=WOLFVEIL_PLANTED_SIDES}={}){
+  sides=WOLFVEIL_PLANTED_SIDES,lowPoly=false}={}){
   const ground=heightAt||createWolfveilTerrainSurfaceSampler({span:terrainSpan,segments:terrainSegments});
   // Leaves and fronds are single sheets seen from both faces; a boulder is
   // closed, so its far faces are skipped.
@@ -45,8 +45,8 @@ export function buildWolfveilFourSidesScenery(world,{heightAt,terrainSpan=1100,t
     const byKind=wolfveilSideSceneryInstances(plan.placements,{heightAt:ground});
     for(const [kind,all] of Object.entries(byKind)){
       if(!all.length)continue;
-      if(!geometries.has(kind))geometries.set(kind,geometryOf(kind));
-      const shape=wolfveilSideSceneryShape(kind);
+      if(!geometries.has(kind))geometries.set(kind,geometryOf(kind,lowPoly));
+      const shape=wolfveilSideSceneryShape(kind,{lowPoly});
       // A big stand is drawn as two or three batches, each light enough for
       // the area loader to keep it on the horizon from every area.
       const batches=wolfveilSideSceneryBatches(all,shape.triangles);
