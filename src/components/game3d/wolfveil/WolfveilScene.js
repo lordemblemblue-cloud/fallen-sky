@@ -57,6 +57,7 @@ export function createWolfveilVillage(scene,options={}){
   const offsetZ=options.originAtMarket?70:0;
   world.group.position.z=offsetZ;
   const enableCaves=false;
+  const lowPolySurface=options.lowPolySurface??Boolean(options.originAtMarket);
   const geometry=buildWolfveilTerrain({
     span:options.span||1100,segments:options.segments||310,
     caveCutouts:enableCaves,
@@ -214,6 +215,7 @@ export function createWolfveilVillage(scene,options={}){
   bakedRocks?.adopt(world.meshes.find(m=>m.name==='SWV_Gorge_BasaltRockTerraceErosion'),
     {variants:['boulder','block'],tint:[.5,.52,.54],keepRaycast:true});
   const vegetation=buildWolfveilVegetation(world,{
+    lowPoly:lowPolySurface,
     blueCanopy:false, // owner trees use bark browns and natural green foliage
   });
   // Game 3D-only detailed grass and route-side stones. Leave the shared
@@ -237,6 +239,7 @@ export function createWolfveilVillage(scene,options={}){
     bakedRocks.adopt(mesh,{variants:['rubble','flat','boulder'],copyColors:true,scale:.9});
   const individualGrass=options.groundCover
     ?buildWolfveilIndividualGrassField(world,{
+        ...(lowPolySurface?{maxBlades:11000,bladeSegments:2}:{}),
         terrainSpan:options.span||1100,
         terrainSegments:options.segments||310,
         importedTownAtMarket:Boolean(options.importedTownAtMarket),
@@ -275,7 +278,7 @@ export function createWolfveilVillage(scene,options={}){
   let fourSides=null;
   if(options.originAtMarket){
     try{
-      fourSides=buildWolfveilFourSidesScenery(world,{heightAt:trailLandscaping?.heightAt,
+      fourSides=buildWolfveilFourSidesScenery(world,{lowPoly:lowPolySurface,heightAt:trailLandscaping?.heightAt,
         terrainSpan:options.span||1100,terrainSegments:options.segments||310});
     }catch(error){
       console.error('[Wolfveil] planted sides could not be drawn; their trees will not block',error);
