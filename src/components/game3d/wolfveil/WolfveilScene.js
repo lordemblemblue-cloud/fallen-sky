@@ -142,7 +142,7 @@ export function createWolfveilVillage(scene,options={}){
     :null;
   // Decorative underside only: no terrain/collision shrink, no extra raycast floor.
   addWolfveilTerrainEdgeSkirt(world,{span:options.span||1100});
-  addWolfEarPeaks(world,{landscape:Boolean(options.originAtMarket)});
+  addWolfEarPeaks(world,{landscape:Boolean(options.originAtMarket),lowPoly:lowPolySurface});
   // Game 3D also draws the landscape design's frontier trails (Hunter's Loop,
   // fighting-ground spurs) with the same textured, feathered trail surface.
   const routes=addWolfveilPaths(world,options.originAtMarket
@@ -223,6 +223,7 @@ export function createWolfveilVillage(scene,options={}){
   const groundCover=options.groundCover
     ?buildWolfveilGroundCover(world,{
         ...(options.groundCover===true?{}:options.groundCover),
+        lowPoly:lowPolySurface,
         terrainSpan:options.span||1100,
         terrainSegments:options.segments||310,
         precisionTileWorldOffsetZ:options.originAtMarket?offsetZ:null,
@@ -295,6 +296,7 @@ export function createWolfveilVillage(scene,options={}){
     north:'+z',
     worldSizeMeters:2000,
     renderedCoreSizeMeters:options.span||1100,
+    lowPolySurface,
     town,terraces,palace:palace.palace,
     palaceLoadStatus:palace.sourceStatus,
     palaceLoadFailureStage:palace.loadFailureStage,
