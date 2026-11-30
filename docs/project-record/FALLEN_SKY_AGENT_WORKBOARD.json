@@ -1475,6 +1475,54 @@
       ],
       "note": "Claude local session (MAP21-MAP23 discoveries), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1 session D. Builds MAP21, then MAP22, then MAP23, as plug-in packages against MAP01's contract. Optional D/S quests stay optional (never main-path gates); story ids are the sources' own; every new anchor name is PROPOSED for the owner; no story, approval, reward or receipt is invented. MAP23 is claimed only after MAP21 is released (one current task and one next reservation).",
       "lastCheckedUtc": "2026-11-30T01:10:11.483Z"
+    },
+    {
+      "agentSessionId": "claude-local-map04-city-ddef0b7c-20261129",
+      "agentLabel": "Claude",
+      "promptId": "owner-prompt-book-20261129-MAP04 (hub brief, Claude local_9972c5cc, PLAN.md Wave 1 B)",
+      "taskId": "MAP04",
+      "stage": "Claimed. Survey read: prompt book p.1-4 and p.10 (MAP04), M04 R24, M05 R25, R114, R95, R106, R122 (A02, J02-J04), NPC_PHASE50 and the existing anchor ids in narrative/originalRealityBridge.mjs. Next: the MAP04 package (original-reality eastern city outskirts, supply yard with three role lanes, refugee holds, evacuation road, guarded bridge approach, river route toward the M05 barrier) built against the MAP01 plug-in contract 1159937d.",
+      "state": "CLAIMED",
+      "baseMainSha": "f1175d5771affce2f2fd81fa0c5cedb311f834ef",
+      "branch": "claude/map04-city-evacuation-20261129 (created from claude/map01-world-atlas-20261129 1159937d, which is on main f1175d57; no commits yet; not merged)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/map01-world-atlas-20261129...claude/map04-city-evacuation-20261129 (MAP04 only; against main the diff also carries the unmerged MAP01 contract. No gh auth on this PC; the owner or the hub opens the PR)",
+      "exclusivePaths": [
+        "src/components/game3d/worldMaps/MAP04/ (new: the MAP04 package: meta.mjs, build.mjs, anchors.json and its own modules)",
+        "tests/game3d/world-maps/MAP04/ (new)",
+        "docs/game3d/world-maps/MAP04/ (new: the build pack: plan, sections, anchor manifest, acceptance report)",
+        "public/game3d/world-maps/MAP04/ (new, only if the package needs files there)"
+      ],
+      "sharedInterfaces": [
+        "Read only, owned by MAP01 (claude-local-map01-atlas-b368c9d2-20261129): src/components/game3d/worldAtlas/ (contract, registry glob, streamer, biome atlas, material library, anchor schema, playerScale) and src/routes/fallen-sky-map-lab.jsx. Requests go to the MAP01 owner through the hub.",
+        "Read only, not edited: docs/game3d/threads-of-our-pain/ (story sources) and src/components/game3d/narrative/originalRealityBridge.mjs (the existing M04/M05 anchor ids).",
+        "Not touched: src/pages/GameView.jsx, src/components/game3d/GameWorld3D.jsx, worlds/temporaryPlatform.mjs (FALLEN_SKY_PLATFORM_MODE stays true), the legacy Wolfveil map; no quest, save, reward or economy code."
+      ],
+      "dependencies": [
+        "Owner prompt book 2026-11-29 (Fallen_Sky_Low_Poly_Map_Construction_Prompt_Book.pdf: pages 1-4 contracts, page 10 MAP04); owner 2026-11-29 \"Yes, start Wave 1\" (hub PLAN.md Wave 1 B: MAP04, M04-M05, the other reality)",
+        "MAP01 plug-in contract 1159937d (claude/map01-world-atlas-20261129, not merged). MAP04's world placement is MAP01's (worldAtlasData has none yet): MAP04 builds in its own local frame, local zero at its entrance/road datum",
+        "Book p.10 'continuous evacuation route toward MAP17/M05 barrier as appropriate to the surveyed atlas': the M05 barrier crossing is staged here per the book register (M05, River barrier, MAP04); its relation to MAP17 stays MAP01's and the owner's"
+      ],
+      "lastCheckedUtc": "2026-11-30T01:11:12.250Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main f1175d57 is the remote main head (fetched 2026-11-30); AGENTS.md and CLAUDE_TERRAIN_HANDOFF.md read",
+        "Board 0ddd4485 read: 29 claims, none on MAP04 or on the paths above; FS_NPC_003 and M03 mention M04/M05 only in docs-only story passes on other paths",
+        "Open PRs checked (99, unauthenticated API): none on MAP04, M04/M05 terrain or worldMaps",
+        "No next reservation: the hub plan gives this session MAP04 only"
+      ],
+      "note": "Claude local session (MAP04 original city evacuation), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1 B. Builds only in its own MAP04 folders against the MAP01 contract. The book's measurements are proposals; existing ids (M04/M05 scripts, R114, originalRealityBridge.mjs, the book's M04_SHELTER and M04_ORIGINAL_ROCK) are used as written, anything new is PROPOSED for the owner; the canonical M05 death and bounded overlap are kept exactly as written (no resurrection, culprit, chronology or extra crossing). gh is not signed in, so the PR field carries the compare link."
     }
   ],
   "history": [
@@ -14172,6 +14220,54 @@
       ],
       "note": "Claude local session (MAP21-MAP23 discoveries), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1 session D. Builds MAP21, then MAP22, then MAP23, as plug-in packages against MAP01's contract. Optional D/S quests stay optional (never main-path gates); story ids are the sources' own; every new anchor name is PROPOSED for the owner; no story, approval, reward or receipt is invented. MAP23 is claimed only after MAP21 is released (one current task and one next reservation).",
       "lastCheckedUtc": "2026-11-30T01:10:11.483Z"
+    },
+    {
+      "agentSessionId": "claude-local-map04-city-ddef0b7c-20261129",
+      "agentLabel": "Claude",
+      "promptId": "owner-prompt-book-20261129-MAP04 (hub brief, Claude local_9972c5cc, PLAN.md Wave 1 B)",
+      "taskId": "MAP04",
+      "stage": "Claimed. Survey read: prompt book p.1-4 and p.10 (MAP04), M04 R24, M05 R25, R114, R95, R106, R122 (A02, J02-J04), NPC_PHASE50 and the existing anchor ids in narrative/originalRealityBridge.mjs. Next: the MAP04 package (original-reality eastern city outskirts, supply yard with three role lanes, refugee holds, evacuation road, guarded bridge approach, river route toward the M05 barrier) built against the MAP01 plug-in contract 1159937d.",
+      "state": "CLAIMED",
+      "baseMainSha": "f1175d5771affce2f2fd81fa0c5cedb311f834ef",
+      "branch": "claude/map04-city-evacuation-20261129 (created from claude/map01-world-atlas-20261129 1159937d, which is on main f1175d57; no commits yet; not merged)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/claude/map01-world-atlas-20261129...claude/map04-city-evacuation-20261129 (MAP04 only; against main the diff also carries the unmerged MAP01 contract. No gh auth on this PC; the owner or the hub opens the PR)",
+      "exclusivePaths": [
+        "src/components/game3d/worldMaps/MAP04/ (new: the MAP04 package: meta.mjs, build.mjs, anchors.json and its own modules)",
+        "tests/game3d/world-maps/MAP04/ (new)",
+        "docs/game3d/world-maps/MAP04/ (new: the build pack: plan, sections, anchor manifest, acceptance report)",
+        "public/game3d/world-maps/MAP04/ (new, only if the package needs files there)"
+      ],
+      "sharedInterfaces": [
+        "Read only, owned by MAP01 (claude-local-map01-atlas-b368c9d2-20261129): src/components/game3d/worldAtlas/ (contract, registry glob, streamer, biome atlas, material library, anchor schema, playerScale) and src/routes/fallen-sky-map-lab.jsx. Requests go to the MAP01 owner through the hub.",
+        "Read only, not edited: docs/game3d/threads-of-our-pain/ (story sources) and src/components/game3d/narrative/originalRealityBridge.mjs (the existing M04/M05 anchor ids).",
+        "Not touched: src/pages/GameView.jsx, src/components/game3d/GameWorld3D.jsx, worlds/temporaryPlatform.mjs (FALLEN_SKY_PLATFORM_MODE stays true), the legacy Wolfveil map; no quest, save, reward or economy code."
+      ],
+      "dependencies": [
+        "Owner prompt book 2026-11-29 (Fallen_Sky_Low_Poly_Map_Construction_Prompt_Book.pdf: pages 1-4 contracts, page 10 MAP04); owner 2026-11-29 \"Yes, start Wave 1\" (hub PLAN.md Wave 1 B: MAP04, M04-M05, the other reality)",
+        "MAP01 plug-in contract 1159937d (claude/map01-world-atlas-20261129, not merged). MAP04's world placement is MAP01's (worldAtlasData has none yet): MAP04 builds in its own local frame, local zero at its entrance/road datum",
+        "Book p.10 'continuous evacuation route toward MAP17/M05 barrier as appropriate to the surveyed atlas': the M05 barrier crossing is staged here per the book register (M05, River barrier, MAP04); its relation to MAP17 stays MAP01's and the owner's"
+      ],
+      "lastCheckedUtc": "2026-11-30T01:11:12.250Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main f1175d57 is the remote main head (fetched 2026-11-30); AGENTS.md and CLAUDE_TERRAIN_HANDOFF.md read",
+        "Board 0ddd4485 read: 29 claims, none on MAP04 or on the paths above; FS_NPC_003 and M03 mention M04/M05 only in docs-only story passes on other paths",
+        "Open PRs checked (99, unauthenticated API): none on MAP04, M04/M05 terrain or worldMaps",
+        "No next reservation: the hub plan gives this session MAP04 only"
+      ],
+      "note": "Claude local session (MAP04 original city evacuation), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1 B. Builds only in its own MAP04 folders against the MAP01 contract. The book's measurements are proposals; existing ids (M04/M05 scripts, R114, originalRealityBridge.mjs, the book's M04_SHELTER and M04_ORIGINAL_ROCK) are used as written, anything new is PROPOSED for the owner; the canonical M05 death and bounded overlap are kept exactly as written (no resurrection, culprit, chronology or extra crossing). gh is not signed in, so the PR field carries the compare link."
     }
   ],
   "requiredChecks": [
