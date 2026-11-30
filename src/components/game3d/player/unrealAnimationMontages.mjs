@@ -51,8 +51,11 @@ export async function loadUnrealMontageClip(target, clipId, { readCatalog = fetc
   return loadClip(target, entry.pack, entry.name);
 }
 
+const isAnimationClip = (clip) => clip instanceof THREE.AnimationClip
+  || (!!clip && Array.isArray(clip.tracks) && Number.isFinite(clip.duration));
+
 function validStep(step) {
-  return !!step && (step.clip?.isAnimationClip === true
+  return !!step && (isAnimationClip(step.clip)
     || (typeof step.id === 'string' && step.id.length > 0)
     || (['Archer', 'Dagger'].includes(step.pack) && typeof step.name === 'string' && step.name.length > 0));
 }
@@ -85,7 +88,7 @@ export function createUnrealAnimationMontagePlayer({
     if (!prepared.has(index)) {
       const pending = Promise.resolve(loadClip(target, sequence[index])).then((clip) => {
         if (runId !== generation) return null;
-        if (!clip?.isAnimationClip) throw new Error(`Montage clip unavailable: ${sequence[index].id || sequence[index].name || index}`);
+        if (!isAnimationClip(clip)) throw new Error(`Montage clip unavailable: ${sequence[index].id || sequence[index].name || index}`);
         return clip;
       }).catch((error) => { lastError = error; return null; });
       prepared.set(index, pending);
