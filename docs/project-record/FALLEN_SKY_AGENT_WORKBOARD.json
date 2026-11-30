@@ -1370,6 +1370,59 @@
         "Hand-back: docs/project-record/handoffs/20261129-claude-controls-lockup.md; feature record: docs/game3d/CONTROLS_LOCKUP_20261129.md"
       ],
       "note": "Claude local session (animation studio), third task entry of the same session. Merged; nothing published by this session. For the owner: a sword swing at nothing counts as combat for 5 s by the game own rule, so Enter stays shut in that time; nothing tells the player why Enter did nothing in a fight. No next task reserved."
+    },
+    {
+      "agentSessionId": "claude-local-map01-atlas-b368c9d2-20261129",
+      "agentLabel": "Claude",
+      "promptId": "owner-prompt-book-20261129-MAP01 (hub brief, Claude local_9972c5cc, PLAN.md Wave 0)",
+      "taskId": "MAP01",
+      "stage": "Claimed. Order: survey; the plug-in contract as the first pushed commit (map folders found by import glob, streaming and reality hook, shared biome atlas slots and material library, the book page-4 anchor-manifest schema, a dev map select/teleport page); then MAP01 itself (fountain datum, one heightfield, 2 x 2 km pilot of 64 cells of 250 m, portal graph across all 45 packages, region footprints, 30 m buffers, contours and adjacency).",
+      "state": "CLAIMED",
+      "baseMainSha": "f1175d5771affce2f2fd81fa0c5cedb311f834ef",
+      "branch": "claude/map01-world-atlas-20261129 (created from main f1175d57; no commits yet)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/map01-world-atlas-20261129 (no gh auth on this PC; the owner or the hub opens the PR)",
+      "exclusivePaths": [
+        "src/components/game3d/worldAtlas/ (new: the plug-in contract, map registry, streaming and reality loader, biome atlas slots and material library, anchor-manifest schema, the atlas data and heightfield)",
+        "src/routes/fallen-sky-map-lab.jsx (new: development-only map select and teleport page)",
+        "tests/game3d/world-atlas/ (new)",
+        "docs/game3d/world-atlas/ (new)",
+        "public/game3d/world-atlas/ (new: the shared biome atlas texture)",
+        "tools/world-atlas/ (new: the atlas bake script)",
+        "docs/project-record/handoffs/20261129-claude-map01-world-atlas.md (new)"
+      ],
+      "sharedInterfaces": [
+        "Reserved for the map packages and NOT claimed here: src/components/game3d/worldMaps/MAPxx/, tests/game3d/world-maps/MAPxx/, docs/game3d/world-maps/MAPxx/, public/game3d/world-maps/MAPxx/. Each MAPxx session claims its own folder; the registry finds packages by import glob, so no session edits a shared registry line.",
+        "MAP01 is the single owner of the atlas, the shared materials and streaming (hub PLAN.md); map packages read them and add files only in their own folders.",
+        "Read-only, unchanged: src/lib/webgpuSceneRenderer.js (createSceneRenderer) and src/lib/rendererBackendChoice.mjs; the controller constants in player/jumpHover.mjs, player/playerGlide.mjs, player/playerSwimState.mjs, player/game3dBlinkDodge.mjs, axe/player/AXEPlayerTraversalConfig.js and axe/core/axeWorldScaleConfig.js.",
+        "Not touched: src/pages/GameView.jsx, src/components/game3d/GameWorld3D.jsx, worlds/temporaryPlatform.mjs (FALLEN_SKY_PLATFORM_MODE stays true), worldCheckpoint.mjs (v1 allowlist), the old wolfveil/streaming loader; the legacy Wolfveil map is not restored."
+      ],
+      "dependencies": [
+        "Owner prompt book 2026-11-29 (Fallen_Sky_Low_Poly_Map_Construction_Prompt_Book.pdf: pages 1-4 contracts, page 7 MAP01); owner 2026-11-29: \"build the map split them up so we dont run into bottom necks\" (hub PLAN.md)",
+        "Hub brief 2026-11-29 (Claude local_9972c5cc): the plug-in contract is the first pushed commit",
+        "Story docs read for geography only (not edited): R87, R87B, R105, R122 (18 seams), R130, R131, NPC_PHASE46_OPENING_REGION.json. MI-FS-S6 and MI-FS-W1 (region order, spawn point, platform switch-off) stay the owner's decisions."
+      ],
+      "lastCheckedUtc": "2026-11-30T00:25:58.453Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main f1175d57 read 2026-11-30 (AGENTS.md, docs/project-record README, AGENT_HANDOFF_PROTOCOL, FALLEN_SKY_PARALLEL_WORK_RULES, MISSING_INFORMATION; CLAUDE_TERRAIN_HANDOFF)",
+        "Board ea7f7aa7: 28 claims; none on MAP01 and none on the paths above; the ChatGPT MAP06-09, MAP18-23 and MAP35-37 entries are docs-only reviews under docs/game3d/threads-of-our-pain/maps/ and docs/project-record/terrain-reviews/",
+        "Open PRs checked (99, unauthenticated API): the map-titled ones (#529-#596) are docs-only drafts; none touches the paths above",
+        "Baseline full suite on main f1175d57 (node --test --test-reporter=tap tests/ server/game3d/tests/): 5336 tests, 5069 pass, 216 fail, 50 skipped, 1 todo",
+        "No next reservation: MAP02-MAP05 and MAP21-MAP23 go to separate sessions per the hub plan"
+      ],
+      "note": "Claude local session (MAP01 world atlas), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 0. The book's measurements are proposals; every placement not grounded in a source is marked PROPOSED for the owner, and no story, anchor or approval is invented. gh is not signed in, so the PR field carries the compare link."
     }
   ],
   "history": [
@@ -13909,6 +13962,59 @@
         "Hand-back: docs/project-record/handoffs/20261129-claude-controls-lockup.md; feature record: docs/game3d/CONTROLS_LOCKUP_20261129.md"
       ],
       "note": "Claude local session (animation studio), third task entry of the same session. Merged; nothing published by this session. For the owner: a sword swing at nothing counts as combat for 5 s by the game own rule, so Enter stays shut in that time; nothing tells the player why Enter did nothing in a fight. No next task reserved."
+    },
+    {
+      "agentSessionId": "claude-local-map01-atlas-b368c9d2-20261129",
+      "agentLabel": "Claude",
+      "promptId": "owner-prompt-book-20261129-MAP01 (hub brief, Claude local_9972c5cc, PLAN.md Wave 0)",
+      "taskId": "MAP01",
+      "stage": "Claimed. Order: survey; the plug-in contract as the first pushed commit (map folders found by import glob, streaming and reality hook, shared biome atlas slots and material library, the book page-4 anchor-manifest schema, a dev map select/teleport page); then MAP01 itself (fountain datum, one heightfield, 2 x 2 km pilot of 64 cells of 250 m, portal graph across all 45 packages, region footprints, 30 m buffers, contours and adjacency).",
+      "state": "CLAIMED",
+      "baseMainSha": "f1175d5771affce2f2fd81fa0c5cedb311f834ef",
+      "branch": "claude/map01-world-atlas-20261129 (created from main f1175d57; no commits yet)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/map01-world-atlas-20261129 (no gh auth on this PC; the owner or the hub opens the PR)",
+      "exclusivePaths": [
+        "src/components/game3d/worldAtlas/ (new: the plug-in contract, map registry, streaming and reality loader, biome atlas slots and material library, anchor-manifest schema, the atlas data and heightfield)",
+        "src/routes/fallen-sky-map-lab.jsx (new: development-only map select and teleport page)",
+        "tests/game3d/world-atlas/ (new)",
+        "docs/game3d/world-atlas/ (new)",
+        "public/game3d/world-atlas/ (new: the shared biome atlas texture)",
+        "tools/world-atlas/ (new: the atlas bake script)",
+        "docs/project-record/handoffs/20261129-claude-map01-world-atlas.md (new)"
+      ],
+      "sharedInterfaces": [
+        "Reserved for the map packages and NOT claimed here: src/components/game3d/worldMaps/MAPxx/, tests/game3d/world-maps/MAPxx/, docs/game3d/world-maps/MAPxx/, public/game3d/world-maps/MAPxx/. Each MAPxx session claims its own folder; the registry finds packages by import glob, so no session edits a shared registry line.",
+        "MAP01 is the single owner of the atlas, the shared materials and streaming (hub PLAN.md); map packages read them and add files only in their own folders.",
+        "Read-only, unchanged: src/lib/webgpuSceneRenderer.js (createSceneRenderer) and src/lib/rendererBackendChoice.mjs; the controller constants in player/jumpHover.mjs, player/playerGlide.mjs, player/playerSwimState.mjs, player/game3dBlinkDodge.mjs, axe/player/AXEPlayerTraversalConfig.js and axe/core/axeWorldScaleConfig.js.",
+        "Not touched: src/pages/GameView.jsx, src/components/game3d/GameWorld3D.jsx, worlds/temporaryPlatform.mjs (FALLEN_SKY_PLATFORM_MODE stays true), worldCheckpoint.mjs (v1 allowlist), the old wolfveil/streaming loader; the legacy Wolfveil map is not restored."
+      ],
+      "dependencies": [
+        "Owner prompt book 2026-11-29 (Fallen_Sky_Low_Poly_Map_Construction_Prompt_Book.pdf: pages 1-4 contracts, page 7 MAP01); owner 2026-11-29: \"build the map split them up so we dont run into bottom necks\" (hub PLAN.md)",
+        "Hub brief 2026-11-29 (Claude local_9972c5cc): the plug-in contract is the first pushed commit",
+        "Story docs read for geography only (not edited): R87, R87B, R105, R122 (18 seams), R130, R131, NPC_PHASE46_OPENING_REGION.json. MI-FS-S6 and MI-FS-W1 (region order, spawn point, platform switch-off) stay the owner's decisions."
+      ],
+      "lastCheckedUtc": "2026-11-30T00:25:58.453Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main f1175d57 read 2026-11-30 (AGENTS.md, docs/project-record README, AGENT_HANDOFF_PROTOCOL, FALLEN_SKY_PARALLEL_WORK_RULES, MISSING_INFORMATION; CLAUDE_TERRAIN_HANDOFF)",
+        "Board ea7f7aa7: 28 claims; none on MAP01 and none on the paths above; the ChatGPT MAP06-09, MAP18-23 and MAP35-37 entries are docs-only reviews under docs/game3d/threads-of-our-pain/maps/ and docs/project-record/terrain-reviews/",
+        "Open PRs checked (99, unauthenticated API): the map-titled ones (#529-#596) are docs-only drafts; none touches the paths above",
+        "Baseline full suite on main f1175d57 (node --test --test-reporter=tap tests/ server/game3d/tests/): 5336 tests, 5069 pass, 216 fail, 50 skipped, 1 todo",
+        "No next reservation: MAP02-MAP05 and MAP21-MAP23 go to separate sessions per the hub plan"
+      ],
+      "note": "Claude local session (MAP01 world atlas), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 0. The book's measurements are proposals; every placement not grounded in a source is marked PROPOSED for the owner, and no story, anchor or approval is invented. gh is not signed in, so the PR field carries the compare link."
     }
   ],
   "requiredChecks": [
