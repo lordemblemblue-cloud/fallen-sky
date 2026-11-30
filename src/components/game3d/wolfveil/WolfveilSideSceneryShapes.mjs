@@ -121,13 +121,13 @@ function pine(lowPoly=false){
 
 // Red maple: a short leaning trunk under three rounded crowns the colour of
 // autumn. They stand along the roads and trails, so red means "this way".
-function maple(){
+function maple(lowPoly=false){
   const b=builder();
   const bark=sceneryColor(0x4a3b33),root=sceneryColor(0x2f2622);
   b.tube([{y:-.06,r:.05,color:root},{y:.08,r:.034,color:bark},{y:.56,r:.02,x:.03,z:.01,color:bark}],5,.2);
   const low=sceneryColor(0x8e2f1d),high=sceneryColor(0xe0702c);
   const crowns=[[[.03,.74,.01],[.34,.27,.34],1],[[.24,.61,.12],[.25,.21,.25],2],[[-.2,.64,-.11],[.27,.22,.27],3]];
-  for(const [centre,size,salt] of crowns)for(const face of ballFaces(false)){
+  for(const [centre,size,salt] of (lowPoly?crowns.slice(0,2):crowns))for(const face of ballFaces(false)){
     const corner=v=>{const k=.86+.28*cornerNoise(v,salt);
       return [centre[0]+v[0]*size[0]*k,centre[1]+v[1]*size[1]*k,centre[2]+v[2]*size[2]*k];};
     const tone=v=>mix(low,high,Math.max(0,Math.min(1,(v[1]+1)/2)));
