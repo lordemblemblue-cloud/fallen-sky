@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { COMBAT_STATES, solveFallbackGrip } from '../weapons/playerWeaponRuntime.js';
 
 // Only a reviewed local GLB can enter the gameplay weapon presentation. The
 // equipment store and weapon identity remain authoritative; visuals grant no stats.
@@ -42,8 +43,15 @@ function disposeRoot(root) {
  * The GLB is not equipped by rendering it: switching and skill rules continue
  * through the canonical AXE inventory transaction and active weapon identity.
  */
-export function createEquippedBowGLBPresentation({ player } = {}) {
+export function createEquippedBowGLBPresentation({ player, bodyHeight = 1.7 } = {}) {
   const hand = findHand(player);
+  // Use the same bow-frame grip solve as the pack weapon runtime. Keeping this
+  // transform local to the animated hand makes the bow follow wrist roll/yaw in
+  // each authored attack pose instead of forcing it back to the actor's facing.
+  const solvedGrip = solveFallbackGrip(player, {
+    hand: 'left', class: 'bow', handleRadius: 0.02,
+  }, ['carry', 'combat'], bodyHeight);
+  const gripTransforms = solvedGrip?.grips || null;
   let root = null, activeId = null, request = 0, disposed = false;
   const clear = () => {
     request += 1;
@@ -51,7 +59,7 @@ export function createEquippedBowGLBPresentation({ player } = {}) {
     root = null;
     activeId = null;
   };
-  const update = ({ item, mounted = false } = {}) => {
+  const update = ({ item, mounted = false, state = null, aiming = false } = {}) => {
     const url = item?.modelUrl;
     const eligible = !disposed && !mounted && hand && item?.equipped === true
       && (item?.masteryWeaponId === 'bow' || /bow/i.test(item?.name || ''))
@@ -80,7 +88,7 @@ export function createEquippedBowGLBPresentation({ player } = {}) {
         root.name = 'AXE_Equipped_Training_Bow';
         root.userData.axeHeldBowGLB = true;
         root.userData.isWeapon = true;
-        root.matrixAutoUpdate = false;
+        root.matrixAutoUpdate = !gripTransforms;
         root.traverse(obj => { if (obj.isMesh) obj.castShadow = true; });
         hand.add(root);
       }, undefined, () => {
@@ -89,8 +97,18 @@ export function createEquippedBowGLBPresentation({ player } = {}) {
       });
     }
     if (!root) return;
-    // World-aligned bow centred on the animated wrist; the inverse hand matrix
-    // avoids rig-scale distortion while the character moves, turns or aims.
+    const stance = aiming || COMBAT_STATES.has(state) ? 'combat' : 'carry';
+    const grip = gripTransforms?.[stance] || gripTransforms?.combat;
+    if (grip) {
+      root.matrixAutoUpdate = true;
+      root.position.fromArray(grip.position);
+      root.quaternion.fromArray(grip.quaternion);
+      root.scale.setScalar(grip.scale || 1);
+      return;
+    }
+
+    // Unsupported rigs keep the prior wrist-centered fallback.
+    root.matrixAutoUpdate = false;
     player.updateWorldMatrix(true, true);
     const worldPosition = hand.getWorldPosition(new THREE.Vector3());
     const up = new THREE.Vector3(0, 1, 0);
