@@ -5,7 +5,7 @@ const SIZE = {
   A46: [3, 16, 3.4], A47: [4.2, 8, 4.6], A48: [4, 4, 0.25],
   A49: [4, 4, 0.22], A50: [0.85, 0.45, 2.35], A51: [12, 2, 2.6],
   A52: [4.6, 1.4, 4.2], A53: [12, 10, 8], A54: [12, 8, 5],
-  A55: [16, 16, 12], A56: [12, 8, 7], A58: [12, 12, 5],
+  A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [12, 12, 5],
   A59: [10, 10, 8], A60: [16, 16, 10], A61: [18, 18, 8],
   A62: [20, 20, 8], A63: [24, 24, 14], A64: [12, 12, 7],
   A65: [24, 18, 12], A66: [48, 24, 12], A67: [24, 24, 12],
@@ -118,12 +118,13 @@ function pathRibbon(THREE, render, collision, name, points, width, color) {
 }
 export function buildAdvancedFallenSkyModule(THREE, record, state, render, collision, sockets) {
   const id = record.uploadId;
-  if (Number(id.slice(1)) < 37 || id === "A57") return false;
+  if (Number(id.slice(1)) < 37) return false;
   const dims = SIZE[id] || [4, 4, 2];
   const sourceDim = record.sourceSpec?.dimensions || {};
-  const width = Number(sourceDim.width ?? sourceDim.w ?? dims[0]);
-  const depth = Number(sourceDim.depth ?? sourceDim.d ?? dims[1]);
-  const height = Number(sourceDim.height ?? sourceDim.h ?? dims[2]);
+  const isCaveRight = id === "A57";
+  const width = isCaveRight ? Number(state.passageWidth ?? 4) + Number(state.overhang ?? 0.5) * 2 : Number(sourceDim.width ?? sourceDim.w ?? dims[0]);
+  const depth = isCaveRight ? Number(state.width ?? 4) : Number(sourceDim.depth ?? sourceDim.d ?? dims[1]);
+  const height = isCaveRight ? Number(state.height ?? 4) : Number(sourceDim.height ?? sourceDim.h ?? dims[2]);
   const y = state.baseY || 0, rng = makeRng((state.seed + state.variation * 97) >>> 0);
   const stone = "#767b82", lightStone = "#aaa79e", darkStone = "#3e4349";
   const soil = "#72614c", green = "#496b3a", water = "#398d9b";
@@ -138,7 +139,156 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
   for (const [name, x, z, direction] of [
     ["north", 0, -depth / 2, "N"], ["south", 0, depth / 2, "S"],
     ["east", width / 2, 0, "E"], ["west", -width / 2, 0, "W"],
-  ]) addSocket(THREE, sockets, "edge-" + name, [x, y, z], { direction, edgeType: record.sourceSpec?.edgeTypes?.[direction] || "untyped" });
+  ]) addSocket(THREE, sockets, "edge-" + name, [x, y, z], {
+    direction, edgeType: record.sourceSpec?.edgeTypes?.[direction] || (isCaveRight ? "untyped-prompt-derived" : "untyped"),
+    ...(isCaveRight ? { locked: true, promptDerived: true } : {}),
+  });
+
+  if (id === "A57") {
+    const moduleLength = Number(state.width ?? 4);
+    const passageWidth = Number(state.passageWidth ?? 4);
+    const edgeClearance = Number(state.height ?? 4);
+    const overhang = Number(state.overhang ?? 0.5);
+    const ceilingRise = Number(state.ceilingCurve ?? 0.55);
+    const halfPassage = passageWidth / 2;
+    const roofHalfSpan = halfPassage + overhang;
+    const pigment = String(state.pigment || "#575b60");
+    const detailScale = state.lod === "2" ? 0.55 : state.lod === "0" ? 1.35 : 1;
+    const rngCave = makeRng((state.seed + state.variation * 97 + 57057) >>> 0);
+    const rough = (a, b, salt = 0) => {
+      const value = Math.sin(a * 127.1 + b * 311.7 + state.seed * 0.013 + salt * 74.7) * 43758.5453;
+      return value - Math.floor(value) - 0.5;
+    };
+    const roofHeightAt = (x) => {
+      const ax = Math.abs(x);
+      if (ax <= halfPassage) return edgeClearance + ceilingRise * (1 - (x / halfPassage) ** 2);
+      if (overhang <= 0) return edgeClearance;
+      return edgeClearance - 0.12 * ((ax - halfPassage) / overhang) ** 2;
+    };
+    const roofSlopeAt = (x) => {
+      const ax = Math.abs(x);
+      if (ax <= halfPassage) return -2 * ceilingRise * x / (halfPassage * halfPassage);
+      if (overhang <= 0) return 0;
+      return -0.24 * Math.sign(x) * (ax - halfPassage) / (overhang * overhang);
+    };
+    const makeGrid = (columns, rows, pointAt) => {
+      const positions = [], indices = [];
+      for (let row = 0; row <= rows; row++) {
+        for (let column = 0; column <= columns; column++) positions.push(...pointAt(column / columns, row / rows));
+      }
+      for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++) {
+          const a = row * (columns + 1) + column, b = a + 1, c = a + columns + 1, d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      return geometry;
+    };
+    const addPigmentSurface = (name, geometry) => {
+      const material = new THREE.MeshStandardMaterial({
+        color: pigment, roughness: 0.97, flatShading: true, side: THREE.DoubleSide,
+      });
+      material.userData.modulePigment = true;
+      return addNativeMesh(THREE, render, collision, geometry, pigment, [0, 0, 0], {
+        name, doubleSided: true, material, role: "cave-surface",
+      });
+    };
+    const addLine = (name, points, color = "#292d31") => {
+      const geometry = new THREE.BufferGeometry().setFromPoints(points);
+      const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color }));
+      line.name = name;
+      line.userData.role = "cave-crevice";
+      render.add(line);
+      return line;
+    };
+    const addColliderBox = (name, size, position, rotationZ = 0) => {
+      const material = new THREE.MeshBasicMaterial({
+        colorWrite: false, depthWrite: false, transparent: true, opacity: 0, side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+      mesh.name = name;
+      mesh.position.set(position[0], position[1], position[2]);
+      mesh.rotation.z = rotationZ;
+      mesh.userData.role = "simplified-cave-collider";
+      collision.add(mesh);
+      return mesh;
+    };
+
+    const wall = makeGrid(16, 10, (u, v) => {
+      const z = (u - 0.5) * moduleLength, wallY = v * edgeClearance;
+      return [halfPassage + rough(u * 29, v * 19, 57) * (0.025 + v * 0.035), wallY, z];
+    });
+    addPigmentSurface("A57-right-wall-interior", wall);
+    const roofInner = makeGrid(24, 20, (u, v) => {
+      const x = (u * 2 - 1) * roofHalfSpan, z = (v - 0.5) * moduleLength;
+      return [x, roofHeightAt(x) + rough(u * 31, v * 23, 571) * 0.035, z];
+    });
+    addPigmentSurface("A57-curved-ceiling-interior", roofInner);
+    const roofOuter = makeGrid(24, 20, (u, v) => {
+      const x = (u * 2 - 1) * roofHalfSpan, z = (v - 0.5) * moduleLength;
+      return [x, roofHeightAt(x) + 0.42 + rough(u * 37, v * 29, 572) * 0.035, z];
+    });
+    addPigmentSurface("A57-curved-ceiling-exterior", roofOuter);
+    const wallSlabs = state.lod === "2" ? 7 : state.lod === "0" ? 18 : 12;
+    for (let index = 0; index < wallSlabs; index++) {
+      const z = (rngCave() - 0.5) * moduleLength * 0.88;
+      const slabY = 0.28 + rngCave() * Math.max(0.35, edgeClearance - 0.56);
+      const radius = (0.16 + rngCave() * 0.25) * detailScale;
+      const slab = rock(THREE, render, collision, rngCave, radius,
+        index % 3 === 0 ? "#474b50" : index % 2 === 0 ? "#676b70" : "#85827b",
+        [halfPassage - 0.06, slabY, z], { name: "A57-irregular-wall-slab" });
+      slab.scale.set(0.35 + rngCave() * 0.3, 0.8 + rngCave() * 0.7, 0.8 + rngCave() * 0.6);
+    }
+    const ceilingSlabs = state.lod === "2" ? 5 : state.lod === "0" ? 14 : 9;
+    for (let index = 0; index < ceilingSlabs; index++) {
+      const x = (rngCave() * 2 - 1) * halfPassage * 0.92;
+      const z = (rngCave() - 0.5) * moduleLength * 0.9;
+      const radius = (0.12 + rngCave() * 0.18) * detailScale;
+      rock(THREE, render, collision, rngCave, radius,
+        index % 2 === 0 ? "#5a5d61" : "#77766f",
+        [x, roofHeightAt(x) - 0.14, z], { name: "A57-ceiling-slab-detail" });
+    }
+
+    const mineralPalette = ["#9a8060", "#718c92", "#988d72", "#667d7a"];
+    for (let layer = 0; layer < Number(state.mineralLayers); layer++) {
+      const baseY = 0.45 + ((layer + 1) / (Number(state.mineralLayers) + 1)) * (edgeClearance - 0.9);
+      const points = [];
+      for (let step = 0; step <= 18; step++) {
+        const u = step / 18, z = (u - 0.5) * moduleLength * 0.88;
+        const lineY = baseY + rough(u * 25, layer + 1, 580) * 0.17;
+        points.push(new THREE.Vector3(halfPassage - 0.025, lineY, z));
+      }
+      addLine("A57-mineral-layer-" + (layer + 1), points, mineralPalette[layer % mineralPalette.length]);
+    }
+    for (let seam = 0; seam < 5; seam++) {
+      const zOffset = (seam - 2) * moduleLength * 0.19, points = [];
+      for (let step = 0; step <= 8; step++) {
+        const v = step / 8, z = zOffset + rough(v * 17, seam, 585) * 0.09;
+        points.push(new THREE.Vector3(halfPassage - 0.018, v * edgeClearance, z));
+      }
+      addLine("A57-dark-wall-crevice-" + (seam + 1), points);
+    }
+
+    addColliderBox("A57-right-wall-collider", [0.42, edgeClearance, moduleLength],
+      [halfPassage + 0.16, edgeClearance / 2, 0]);
+    const roofSegments = 10, segmentWidth = roofHalfSpan * 2 / roofSegments;
+    for (let segment = 0; segment < roofSegments; segment++) {
+      const x = -roofHalfSpan + (segment + 0.5) * segmentWidth;
+      addColliderBox("A57-ceiling-collider-" + (segment + 1),
+        [segmentWidth + 0.06, 0.48, moduleLength],
+        [x, roofHeightAt(x) + 0.2, 0], Math.atan(roofSlopeAt(x)));
+    }
+    addSocket(THREE, sockets, "ceiling-center", [0, edgeClearance + ceilingRise, 0], {
+      role: "clearance-reference", locked: true, promptDerived: true,
+    });
+    render.userData.promptDerived = true;
+    render.userData.hasBakedGround = false;
+    return true;
+  }
 
   if (id === "A37") {
     const peak = (x, z) => y + 2 + Math.max(0, 24 - Math.hypot(x - 22, z + 5) * 0.58)
