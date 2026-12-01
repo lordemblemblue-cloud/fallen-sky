@@ -1682,8 +1682,8 @@
       "agentLabel": "ChatGPT",
       "promptId": "owner-direct-animation-correction-20261201",
       "taskId": "OWNER-20261201-ANIMATION-PRESENTATION",
-      "stage": "isolated direct runtime correction and technical visual reference; existing controller claims not taken",
-      "state": "CLAIMED",
+      "stage": "isolated bow and idle selection commits made; expand only to nonoverlapping natural-turn section and its existing regression",
+      "state": "IN_PROGRESS",
       "baseMainSha": "577eda415f3360e57553e2c7127529520d5a6601",
       "branch": "fix/fallen-sky-animation-presentation-20261201",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/513",
@@ -1693,10 +1693,13 @@
         "src/components/game3d/player/playerAnimationLibrary.jsx",
         "docs/game3d/animation-corrections-20261201/locomotion-and-bow.svg",
         "docs/game3d/animation-corrections-20261201/dodge-and-jump.svg",
-        "docs/game3d/animation-corrections-20261201/README.md"
+        "docs/game3d/animation-corrections-20261201/README.md",
+        "src/components/game3d/player/LunaDashboardPlayerController.jsx (only TURN_LEAN constants and leanIntoTurn function; other sections excluded)",
+        "tests/game3d-bow-locomotion-pack.test.mjs"
       ],
       "sharedInterfaces": [
-        "Existing native clip selection and equipped inventory GLB display only. Controller, GameWorld3D, jump physics, combat timing and weapon-pack runtime remain untouched due to existing ownership; no changes to inventory authority."
+        "Existing native clip selection and equipped inventory GLB display only. Controller, GameWorld3D, jump physics, combat timing and weapon-pack runtime remain untouched due to existing ownership; no changes to inventory authority.",
+        "Owner explicitly requests direct natural-turn correction after being informed of shared ownership. Main comparisons show studio air-dodge/ground-dodge/bow-spirit/locomotion branches ahead=0. Existing shared controller claims explicitly cover requestBlink/takeoff/dodge/attack/hop only, not TURN_LEAN or leanIntoTurn. PR #73 patch has no lean hunk; it does overlap idle logic, which remains excluded. Preserve all prior claims and scopes; no GameWorld3D edits."
       ],
       "dependencies": [
         "Owner explicitly requests direct changes; original unarmed sprint exact source not yet verified; no claim on locked controller."
@@ -1708,14 +1711,14 @@
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": true,
+        "casClaimPersisted": false,
         "nextReservationClear": true
       },
       "nextTaskId": null,
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [
-        "Shared controller and GameWorld3D retain review claims; PR #73 overlaps controller idle, PR #320 overlaps world. Need explicit scoped handoff for remaining work."
+        "Controller idle-state gating and world Shift/dodge routing still excluded; PR #73 touches idle; #320 touches world. Jump and dodge integration remain outside this scope. Original sprint asset not verified."
       ],
       "evidence": [
         "Main 577eda415f3360e57553e2c7127529520d5a6601; studio air dodge, ground dodge, bow spirit, jump and locomotion branches compare ahead=0. 79 open PR file lists checked with targeted retries; no overlap on claimed paths.",
