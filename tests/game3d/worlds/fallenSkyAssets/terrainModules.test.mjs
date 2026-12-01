@@ -54,9 +54,11 @@ test("seeded road geometry is stable and unimplemented modules fail closed", () 
   const positionsA = Array.from(first.renderRoot.children[0].geometry.attributes.position.array);
   const positionsB = Array.from(second.renderRoot.children[0].geometry.attributes.position.array);
   assert.deepEqual(positionsA, positionsB);
-  assert.equal(isFallenSkyTerrainModuleAvailable("A37"), false);
-  assert.throws(() => createFallenSkyTerrainModule(THREE, "A37"), /No native Three.js adapter/);
+  assert.equal(FALLEN_SKY_ASSET_COVERAGE.runtimeAdapters.length, 69);
+  assert.equal(isFallenSkyTerrainModuleAvailable("A70"), true);
+  assert.equal(isFallenSkyTerrainModuleAvailable("A57"), false);
   assert.throws(() => createFallenSkyTerrainModule(THREE, "A57"), /Missing source/);
+  assert.throws(() => createFallenSkyTerrainModule(THREE, "A71"), /Unknown Fallen Sky asset ID/);
   first.dispose();
   second.dispose();
 });
