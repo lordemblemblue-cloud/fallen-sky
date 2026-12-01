@@ -13,11 +13,17 @@ export default function AnimationPreviewPanel({ runtime }) {
   const [activeId, setActiveId] = useState('');
   const [visibleCount, setVisibleCount] = useState(100);
   const [open, setOpen] = useState(true);
+  const [lockInPlace, setLockInPlace] = useState(true);
   const filtered = useMemo(() => filterAnimationPreviewClips(clips, { pack, category, search }),
     [clips, pack, category, search]);
 
   const play = async (clip) => {
-    const started = await runtime.play([{ id: clip.id, pack: clip.pack }], { force: true });
+    const started = await runtime.play([{ id: clip.id, pack: clip.pack }], {
+      force: true,
+      preview: true,
+      lockRootMotion: lockInPlace,
+      onComplete: () => setActiveId((current) => current === clip.id ? '' : current),
+    });
     setActiveId(started ? clip.id : '');
   };
   const close = () => { runtime.stop(0.12); setActiveId(''); setOpen(false); };
@@ -38,6 +44,12 @@ export default function AnimationPreviewPanel({ runtime }) {
         <button type="button" onClick={close} aria-label="Close animation browser"
           className="rounded-lg p-2 text-white/70 hover:bg-white/10"><X className="h-4 w-4" /></button>
       </header>
+      <label className="flex items-center gap-2 border-b border-amber-200/10 px-3 py-2 text-[11px] text-white/70">
+        <input type="checkbox" checked={lockInPlace}
+          onChange={(event) => { runtime.stop(0.12); setActiveId(''); setLockInPlace(event.target.checked); }}
+          className="accent-amber-300" />
+        Lock character position during preview
+      </label>
       <AnimationPreviewFilters pack={pack} category={category} search={search}
         onPack={(value) => { setPack(value); setVisibleCount(100); setActiveId(''); runtime.stop(0.1); }}
         onCategory={(value) => { setCategory(value); setVisibleCount(100); }}
