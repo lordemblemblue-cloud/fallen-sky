@@ -8,7 +8,7 @@ test('Game 3D host keeps legacy navigation context inside TanStack client bounda
   const game=source('src/pages/GameView.jsx');
   assert.match(game,/useNavigate.*from ['"]@tanstack\/react-router['"]/);
   assert.match(host,/import\s*\{\s*MemoryRouter\s*\}\s*from\s*['"]react-router-dom['"]/);
-  assert.match(host,/<MemoryRouter>[\s\S]*<GameView\s*\/>[\s\S]*<\/MemoryRouter>/);
+  assert.match(host,/<ClientOnly\b[\s\S]*<MemoryRouter>[\s\S]*<GameView\b[^>]*\/>[\s\S]*<\/MemoryRouter>[\s\S]*<\/ClientOnly>/);
 });
 
 test('Eve and Adam are the canonical local Game 3D creator choices',()=>{
