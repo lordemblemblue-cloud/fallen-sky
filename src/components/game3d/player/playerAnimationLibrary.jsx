@@ -103,7 +103,7 @@ async function loadUnrealDodgeClips(target) {
     const transition = /to_Run/.test(group);
     const travel = DODGE_TRAVEL_FOR_DIRECTION(direction);
     const keyPart = (value) => String(value).replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '');
-    const key = `unrealDodge_${entry.pack}_${keyPart(group)}_${keyPart(variant)}_${keyPart(direction)}`;
+    const key = `unrealDodge_${entry.pack}_${keyPart(group)}_${keyPart(variant)}_${keyPart(direction)}_${keyPart(entry.name)}`;
     const source = await loadUnrealAnimation(target, entry.pack, entry.name);
     if (!source) return null;
 
