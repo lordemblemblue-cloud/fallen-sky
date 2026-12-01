@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
+import { transform } from "esbuild";
 import * as THREE from "three";
 import {
   FALLEN_SKY_ASSET_CATALOG,
@@ -16,6 +18,14 @@ import {
 } from "../../../../src/components/game3d/worlds/fallenSkyAssets/sceneRuntime.mjs";
 
 const implemented = FALLEN_SKY_ASSET_COVERAGE.runtimeAdapters;
+
+test("world editor panel compiles and targets the injected scene runtime", async () => {
+  const source = await readFile(new URL("../../../../src/components/game3d/worlds/fallenSkyAssets/FallenSkyWorldEditor.jsx", import.meta.url), "utf8");
+  const result = await transform(source, { loader: "jsx", format: "esm", target: "es2022", jsx: "automatic" });
+  assert.match(result.code, /World editor/);
+  assert.match(result.code, /runtime\.addModule/);
+  assert.match(result.code, /localStorage/);
+});
 
 test("asset catalog keeps the A01-A70 crosswalk and reports source gaps", () => {
   assert.equal(FALLEN_SKY_ASSET_CATALOG.length, 70);
