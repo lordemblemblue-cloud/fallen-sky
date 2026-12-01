@@ -101,7 +101,7 @@ function createMaterial(THREE, color, options = {}) {
 
 function buildModule(THREE, record, state, render, collision, sockets) {
   const id = record.uploadId, size = dimensions(record);
-  const width = id === "A08" ? 4 : size.w;
+  const width = size.w;
   const depth = id === "A08" ? 4 : size.d;
   const halfW = width / 2, halfD = depth / 2;
   const seed = (state.seed + state.variation * 131) >>> 0;
