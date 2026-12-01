@@ -13,6 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
   BLINK_DODGE, BLINK_DODGE_ANIM, BLINK_DODGE_KEYS, GAME3D_ROLL_KEY_ENABLED, GAME3D_ROLL_DODGE_SETTING_SHOWN,
   blinkDirectionForKey, blinkDirectionVector, blinkTravelShare, createBlinkDodge, createBlinkTapTracker,
+  createDirectionalDodgeTapTracker,
   createRemoteBlink, planBlinkDestination,
 } from '../src/components/game3d/player/game3dBlinkDodge.mjs';
 import { GAME3D_DOUBLE_TAP_MS, screenForwardFacingYaw } from '../src/components/game3d/player/game3dDodgeProfiles.mjs';
@@ -502,7 +503,58 @@ test('a blink cuts a held charge like a dodge does: the swing lands nothing', as
 
 // ------------------------------------------------------------------------------------------------ the world's wiring
 
-test('GameWorld3D: a double tap is the blink, by the body, swept through the world; the R roll is off', () => {
+test('directional double-tap chords cover all eight dodge directions', () => {
+  const expected = [
+    [['w'], 'forward'], [['s'], 'backward'], [['a'], 'left'], [['d'], 'right'],
+    [['w','d'], 'forwardRight'], [['w','a'], 'forwardLeft'],
+    [['s','d'], 'backwardRight'], [['s','a'], 'backwardLeft'],
+  ];
+  for (const [keys, direction] of expected) {
+    const tracker = createDirectionalDodgeTapTracker();
+    const press = (at) => {
+      let result = null;
+      keys.forEach((key, index) => {
+        result ||= tracker.keyDown(key, at + index * 10, { vector: { x: 1, y: 0, z: 0 } });
+      });
+      return result;
+    };
+    const release = (at) => keys.forEach((key, index) => tracker.keyUp(key, at + index * 10));
+    press(0);
+    release(30);
+    assert.equal(press(100)?.direction, direction, direction);
+  }
+});
+
+test('GameWorld3D: double taps select Bow/Dagger dodge clips, air variants, collision travel and Sumi-E', () => {
+  const world3d = read('src/components/game3d/GameWorld3D.jsx');
+  const library = read('src/components/game3d/player/playerAnimationLibrary.jsx');
+  assert.match(world3d, /const dodgeTaps = createDirectionalDodgeTapTracker\(\);/);
+  assert.match(world3d, /const dodgeTap = dodgeTaps\.keyDown\(k, performance\.now\(\), \{\s*repeat: e\.repeat, vector:/);
+  assert.match(world3d, /dodgeTaps\.keyUp\(k, performance\.now\(\)\)/);
+  assert.match(world3d, /const startDirectionalDodge = \(tap\) => \{/);
+  assert.match(world3d, /const findWeaponDodgeAction = \(pack, direction, airborne, combat\) =>/);
+  assert.match(world3d, /data\.weaponDodge && data\.dodgePack === pack &&\s*data\.dodgeDirection === direction && !data\.dodgeTransition/);
+  assert.match(world3d, /const airborne = !!airState\.airborne;/);
+  assert.match(world3d, /const pack = getActiveWeaponPath\(\) === 'ranged' \? 'Archer' : 'Dagger';/);
+  assert.match(world3d, /animationKey: selected\?\.key \|\| null, duration, distance, airborne/);
+  assert.match(world3d, /playerAnim\?\.requestDodge\?\.\(vector, direction,/);
+  assert.match(world3d, /const landing = airborne\s*\? planAirBlink\(\{ from, dir: directionXZ,[\s\S]*?\}\)\s*: planBlinkDestination\(\{/);
+  assert.match(world3d, /moveWorldActor\(blinkProbe, to\.x - from\.x, to\.z - from\.z, false\)/);
+  assert.match(world3d, /startDodgeVanish\(\{ hideModel: false \}\)/);
+  assert.match(world3d, /blinkDodgeVfx\.play\(\{ source: model, from, to: landing, seconds: duration \|\| BLINK_DODGE\.vanishSeconds \}\)/);
+  assert.match(world3d, /landing\?\.travelled \|\| 0\) >= 0\.0762/);
+  assert.doesNotMatch(world3d, /const startBlinkDodge = \(tap\) =>/);
+  assert.doesNotMatch(world3d, /model\.visible = false;\s*blinkDodge\.start\(\{ from, to: landing \}\)/);
+  assert.match(library, /listUnrealMontageClips\(target, \{ category: 'dodge' \}\)/);
+  assert.match(library, /keyPart\(entry\.name\)/, 'same-direction variants keep distinct keys');
+  assert.match(library, /dodgeAirborne: airborne/);
+  assert.match(library, /dodgePack: entry\.pack/);
+  assert.match(world3d, /canSpendCombatResource\('dodge'\)/);
+  assert.match(world3d, /spendCombatResource\('dodge'\)/);
+  assert.match(world3d, /playerDodgeSequence \+= 1/);
+  assert.match(world3d, /const canMove = isMoving && airMode!=='dash' && !blinkDodge\.isActive\(\) &&/);
+  assert.match(world3d, /if\(GAME3D_ROLL_KEY_ENABLED && !e\.repeat && !isMountedRef\.current && playerStateMachine\.canStart\('dodge'\)\)\{/);
+});, () => {
   const world3d = read('src/components/game3d/GameWorld3D.jsx');
   assert.match(world3d, /const dodgeTaps = createBlinkTapTracker\(\);/);
   assert.match(world3d, /const blinkTap = dodgeTaps\.keyDown\(k, performance\.now\(\), \{ repeat: e\.repeat, facingYaw: bodyFacingYaw\(\) \}\);\s*if \(blinkTap\) \{\s*startBlinkDodge\(blinkTap\);/);
