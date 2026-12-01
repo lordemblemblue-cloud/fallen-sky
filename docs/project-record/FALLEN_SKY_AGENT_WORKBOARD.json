@@ -1631,7 +1631,7 @@
       "agentLabel": "Codex",
       "promptId": "owner-world-construction-handoff-20261201",
       "taskId": "FS_ASSET_INTEGRATION_A01_A70",
-      "stage": "A01–A70 native modules and isolated /fallen-sky-modular-world-editor route are on draft PR #626 (head edf07db3788acb475c701dd2641262b27094a29e). The editor uses the existing Three.js asset runtime, with placement, exposed controls, undo/redo, local save/reload and JSON export. Current asset/security/entry/Suigen/WebGPU CI runs are pending. Story-map, gameplay, sculpt-brush and traversal integration remain incomplete.",
+      "stage": "A01–A70 native modules plus the isolated /fallen-sky-modular-world-editor route are on draft PR #626, head edf07db3788acb475c701dd2641262b27094a29e. Asset CI #28, Base44 security/build #674, and Game 3D entry #2975 pass. Suigen #315 fails on legacy archived-content assertions; WebGPU #909 fails in unit tests. Story-map/gameplay integration and owner transfers remain pending.",
       "state": "CLAIMED",
       "baseMainSha": "f5b816ccde6468be076f395d22a8cf47a06e3c21",
       "branch": "codex/fallen-sky-assets-a01-a70-main-20261201",
@@ -1651,7 +1651,7 @@
         "A57 HTML source is not located in the scanned intake; the adapter is derived from the supplied A57 prompt. Reconcile the HTML source location before claiming source fidelity.",
         "Story map placement and activation depend on the MAP01 atlas handoff; this task is limited to reusable asset modules."
       ],
-      "lastCheckedUtc": "2026-12-01 19:21:40 UTC",
+      "lastCheckedUtc": "2026-12-01 19:25:35 UTC",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1696,9 +1696,12 @@
         "Owner handoff received 2026-12-01 authorizes primary responsibility for MAP01–MAP45, modular assets, terrain and gameplay integration, while requiring explicit recorded transfer before shared-path edits; active map owners have not replied on coordination issue #624.",
         "Draft PR #626 is open, mergeable, unmerged and unpublished at head edf07db3788acb475c701dd2641262b27094a29e; 21 changed files. Added isolated development route /fallen-sky-modular-world-editor, using a dedicated viewport with the same Three.js runtime, palette, inspector, local draft save/reload and JSON export. It does not register or replace a story map.",
         "Prior head 993a315bfb587b9155a8dedcb635e79302315aaa passed asset-library CI #23 and Base44 security #669. The stale Game3DHost JSX test was corrected at 98c0ac125743788b9b6aa37626e32067881aab56; current head runs are asset #28, security #674, Game3D entry #2975, Suigen #315, WebGPU #909 (pending at check time).",
-        "Prior Game3D entry run #2970 failed because the test expected <GameView /> without the existing animationPreview prop; Suigen run #310 failed on legacy variant/menu/mountain/portal assertions; WebGPU run #904 failed. No active map or GameView source files were changed."
+        "Prior Game3D entry run #2970 failed because the test expected <GameView /> without the existing animationPreview prop; Suigen run #310 failed on legacy variant/menu/mountain/portal assertions; WebGPU run #904 failed. No active map or GameView source files were changed.",
+        "Latest head edf07db3788acb475c701dd2641262b27094a29e CI complete: asset library #28 success; Base44 security #674 success including audit, RLS, DOM-sink checks, Duelist audit and production build; Game 3D entry #2975 success; Suigen #315 failure on absent legacy menu/stair/portal archive assertions; WebGPU #909 failure in unit-test step with lint/build skipped.",
+        "PR #626 description refreshed with route/editor capabilities, exact current checks and remaining story-map integration limits; PR still draft, open, mergeable, unmerged, unpublished.",
+        "Latest issue #624 comment list still contains only Codex's transfer request; no owner response or transfer has been recorded. Active claims and source paths were left untouched."
       ],
-      "note": "A01–A70 adapters and manifest scene runtime are implemented; A57 remains prompt-derived because its HTML viewer was not found. PR #626 is a draft development foundation with a separate modular editor route, not a playable story region. It has no player spawn/controller, map/atlas registration, sculpt brush, spatial material painting, navmesh, or traversal validation. Transfer request #624 remains unanswered; MAP01/atlas and active map/GameView paths are untouched. Temporary Platform Mode remains in normal entry until a replacement region is validated."
+      "note": "A01–A70 adapters and manifest scene runtime are implemented; A57 remains prompt-derived because its HTML viewer was not found. PR #626 adds an isolated modular editor route and local Three.js viewport, but it is not a playable story region. Asset CI, Base44 security/build, and Game 3D entry checks pass. Suigen and WebGPU gates remain red; the WebGPU job log was unavailable through the connector. Transfer request #624 remains unanswered, so MAP01/atlas, active map packages, GameView and Temporary Platform paths remain untouched. Temporary Platform Mode remains until a replacement region is validated."
     },
     {
       "agentSessionId": "chatgpt-owner-animation-correction-20261201-a",
