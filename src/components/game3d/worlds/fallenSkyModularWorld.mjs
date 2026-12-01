@@ -224,11 +224,11 @@ function createTile(THREE, parent, surfaces, id, col, row, materials) {
     }
   } else if (id === 'A08') {
     const wood = materials('#8c5f3c');
-    for (let plank = 0; plank < 12; plank++) {
-      const t = plank / 11;
-      const plank = addMesh(THREE, tile, new THREE.BoxGeometry(2.35, 0.09, 0.28), wood, 0, t * 0.62 + 0.05, -2 + t * 4, [-0.17, 0, 0]);
-      plank.userData.walkableSurface = true;
-      surfaces.push(plank);
+    for (let plankIndex = 0; plankIndex < 12; plankIndex++) {
+      const t = plankIndex / 11;
+      const plankMesh = addMesh(THREE, tile, new THREE.BoxGeometry(2.35, 0.09, 0.28), wood, 0, t * 0.62 + 0.05, -2 + t * 4, [-0.17, 0, 0]);
+      plankMesh.userData.walkableSurface = true;
+      surfaces.push(plankMesh);
     }
     for (const side of [-1, 1]) {
       addMesh(THREE, tile, new THREE.BoxGeometry(0.1, 0.1, 4.1), materials('#5c3c24'), side * 1.02, 1.08, 0, [-0.17, 0, 0]);
