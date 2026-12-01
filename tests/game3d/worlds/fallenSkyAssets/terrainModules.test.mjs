@@ -21,9 +21,13 @@ test("asset catalog keeps the A01-A70 crosswalk and reports source gaps", () => 
   );
   assert.equal(FALLEN_SKY_ASSET_COVERAGE.sourceAvailable, 69);
   assert.deepEqual(FALLEN_SKY_ASSET_COVERAGE.missingSourceIds, ["A57"]);
+  assert.deepEqual(FALLEN_SKY_ASSET_COVERAGE.promptDerivedAdapters, ["A57"]);
   assert.deepEqual(FALLEN_SKY_ASSET_COVERAGE.runtimeAdapters, implemented);
+  assert.equal(FALLEN_SKY_ASSET_COVERAGE.runtimeAdapters.length, 70);
   assert.equal(getFallenSkyAssetRecord("A04").masterTargetsProposed[0], "A12");
   assert.equal(getFallenSkyAssetRecord("A66").sourceAvailable, true);
+  assert.equal(getFallenSkyAssetRecord("A57").sourceAvailable, false);
+  assert.equal(getFallenSkyAssetRecord("A57").promptDerived, true);
 });
 
 test("native terrain modules expose geometry, collision, sockets and restorable state", () => {
@@ -48,16 +52,41 @@ test("native terrain modules expose geometry, collision, sockets and restorable 
   }
 });
 
-test("seeded road geometry is stable and unimplemented modules fail closed", () => {
+test("A57 exposes editable prompt-derived cave geometry and protects its topology", () => {
+  const cave = createFallenSkyTerrainModule(THREE, "A57", { seed: 57, variation: 2 });
+  const keys = cave.getEditorControls().map((control) => control.key);
+  for (const key of ["width", "passageWidth", "height", "overhang", "ceilingCurve", "mineralLayers", "pigment"]) {
+    assert.ok(keys.includes(key), "missing A57 editor control " + key);
+  }
+  assert.equal(cave.getValidation().valid, true);
+  assert.equal(cave.root.userData.promptDerived, true);
+  assert.equal(cave.renderRoot.userData.hasBakedGround, false);
+  assert.ok(cave.getCollider().children.length >= 10);
+  assert.ok(cave.getAnchors().filter((anchor) => anchor.promptDerived).every((anchor) => anchor.locked));
+  assert.equal(cave.getValidation({ passageWidth: 2 }).valid, false);
+  assert.equal(cave.getValidation({ anchors: [] }).valid, false);
+  const colliderChildren = cave.getCollider().children.slice();
+  cave.update({ pigment: "#6a625b" });
+  assert.deepEqual(cave.getCollider().children, colliderChildren, "pigment edits must not rebuild collision");
+  assert.equal(cave.renderRoot.getObjectByName("A57-right-wall-interior").material.color.getHexString(), "6a625b");
+  assert.equal(cave.state.pigment, "#6a625b");
+  assert.equal(cave.saveAsVariant("A57 Test Variant").variantName, "A57 Test Variant");
+  assert.throws(() => cave.update({ passageWidth: 2 }), /Invalid A57 edit/);
+  assert.equal(cave.state.passageWidth, 4);
+  cave.reset();
+  assert.equal(cave.state.pigment, "#575b60");
+  cave.dispose();
+});
+
+test("seeded road geometry is stable and unknown modules fail closed", () => {
   const first = createFallenSkyTerrainModule(THREE, "A03", { seed: 401, variation: 2 });
   const second = createFallenSkyTerrainModule(THREE, "A03", { seed: 401, variation: 2 });
   const positionsA = Array.from(first.renderRoot.children[0].geometry.attributes.position.array);
   const positionsB = Array.from(second.renderRoot.children[0].geometry.attributes.position.array);
   assert.deepEqual(positionsA, positionsB);
-  assert.equal(FALLEN_SKY_ASSET_COVERAGE.runtimeAdapters.length, 69);
+  assert.equal(FALLEN_SKY_ASSET_COVERAGE.runtimeAdapters.length, 70);
   assert.equal(isFallenSkyTerrainModuleAvailable("A70"), true);
-  assert.equal(isFallenSkyTerrainModuleAvailable("A57"), false);
-  assert.throws(() => createFallenSkyTerrainModule(THREE, "A57"), /Missing source/);
+  assert.equal(isFallenSkyTerrainModuleAvailable("A57"), true);
   assert.throws(() => createFallenSkyTerrainModule(THREE, "A71"), /Unknown Fallen Sky asset ID/);
   first.dispose();
   second.dispose();
