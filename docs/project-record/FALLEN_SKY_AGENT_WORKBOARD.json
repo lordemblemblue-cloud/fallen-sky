@@ -1631,7 +1631,7 @@
       "agentLabel": "Codex",
       "promptId": "owner-world-construction-handoff-20261201",
       "taskId": "FS_ASSET_INTEGRATION_A01_A70",
-      "stage": "A01–A70 asset adapters and manifest scene runtime are implemented; focused CI run #9 and local suite (5/5) pass. The critical cross-spawn advisory is addressed by lockfile upgrade to 7.1.0; Base44 security workflow #655 passed including audit and build. Draft PR #626 remains open/mergeable/unmerged. GameView entry and Suigen contract gates still fail; no map/GameView paths edited while owner transfer is pending.",
+      "stage": "A01–A70 native modules and isolated /fallen-sky-modular-world-editor route are on draft PR #626 (head edf07db3788acb475c701dd2641262b27094a29e). The editor uses the existing Three.js asset runtime, with placement, exposed controls, undo/redo, local save/reload and JSON export. Current asset/security/entry/Suigen/WebGPU CI runs are pending. Story-map, gameplay, sculpt-brush and traversal integration remain incomplete.",
       "state": "CLAIMED",
       "baseMainSha": "f5b816ccde6468be076f395d22a8cf47a06e3c21",
       "branch": "codex/fallen-sky-assets-a01-a70-main-20261201",
@@ -1651,7 +1651,7 @@
         "A57 HTML source is not located in the scanned intake; the adapter is derived from the supplied A57 prompt. Reconcile the HTML source location before claiming source fidelity.",
         "Story map placement and activation depend on the MAP01 atlas handoff; this task is limited to reusable asset modules."
       ],
-      "lastCheckedUtc": "2026-12-01 18:48:24 UTC",
+      "lastCheckedUtc": "2026-12-01 19:21:40 UTC",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1692,9 +1692,13 @@
         "Latest asset branch head d5efaec17f71e1350e458ffcacfa277bfddd5cb4 includes the verified cross-spawn 7.1.0 lockfile fix for the critical Windows batch-file command injection advisory.",
         "Base44 security workflow run #655 passed all steps on d5efaec17f71e1350e458ffcacfa277bfddd5cb4: RLS, npm audit, DOM sinks, standalone Duelist audit, and production build.",
         "Fallen Sky asset-library CI run #9 passed on d5efaec17f71e1350e458ffcacfa277bfddd5cb4; local focused module suite passed 5/5.",
-        "Latest Game 3D avatar/world-entry run #2956 fails its character routes and entry contracts step; latest Suigen native verification run #296 fails its world fallback/new town/dungeon contract step. WebGPU migration validation run #890 is in progress. No implicated MAP01/GameView/Suigen files were changed."
+        "Latest Game 3D avatar/world-entry run #2956 fails its character routes and entry contracts step; latest Suigen native verification run #296 fails its world fallback/new town/dungeon contract step. WebGPU migration validation run #890 is in progress. No implicated MAP01/GameView/Suigen files were changed.",
+        "Owner handoff received 2026-12-01 authorizes primary responsibility for MAP01–MAP45, modular assets, terrain and gameplay integration, while requiring explicit recorded transfer before shared-path edits; active map owners have not replied on coordination issue #624.",
+        "Draft PR #626 is open, mergeable, unmerged and unpublished at head edf07db3788acb475c701dd2641262b27094a29e; 21 changed files. Added isolated development route /fallen-sky-modular-world-editor, using a dedicated viewport with the same Three.js runtime, palette, inspector, local draft save/reload and JSON export. It does not register or replace a story map.",
+        "Prior head 993a315bfb587b9155a8dedcb635e79302315aaa passed asset-library CI #23 and Base44 security #669. The stale Game3DHost JSX test was corrected at 98c0ac125743788b9b6aa37626e32067881aab56; current head runs are asset #28, security #674, Game3D entry #2975, Suigen #315, WebGPU #909 (pending at check time).",
+        "Prior Game3D entry run #2970 failed because the test expected <GameView /> without the existing animationPreview prop; Suigen run #310 failed on legacy variant/menu/mountain/portal assertions; WebGPU run #904 failed. No active map or GameView source files were changed."
       ],
-      "note": "A01–A70 catalog has 70 runtime adapters, 69 backed by located HTML and A57 prompt-derived from the supplied design prompt because its HTML was not located. PR #626 remains draft/open/mergeable/unmerged and includes the manifest scene runtime plus the cross-spawn 7.1.0 security lockfile fix; focused asset CI and the Base44 security gate pass. Handoff request #624 remains unanswered; atlas/MAP01/MAP02–05/MAP21/23 and GameView paths remain untouched until explicit transfer is recorded. Playable-world integration, editor UI, and traversal validation are still incomplete."
+      "note": "A01–A70 adapters and manifest scene runtime are implemented; A57 remains prompt-derived because its HTML viewer was not found. PR #626 is a draft development foundation with a separate modular editor route, not a playable story region. It has no player spawn/controller, map/atlas registration, sculpt brush, spatial material painting, navmesh, or traversal validation. Transfer request #624 remains unanswered; MAP01/atlas and active map/GameView paths are untouched. Temporary Platform Mode remains in normal entry until a replacement region is validated."
     },
     {
       "agentSessionId": "chatgpt-owner-animation-correction-20261201-a",
