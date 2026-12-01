@@ -116,7 +116,7 @@ function pathRibbon(THREE, render, collision, name, points, width, color) {
     name, collidable: true, doubleSided: true, role: "walkable",
   });
 }
-function buildAdvancedFallenSkyModule(THREE, record, state, render, collision, sockets) {
+export function buildAdvancedFallenSkyModule(THREE, record, state, render, collision, sockets) {
   const id = record.uploadId;
   if (Number(id.slice(1)) < 37 || id === "A57") return false;
   const dims = SIZE[id] || [4, 4, 2];
