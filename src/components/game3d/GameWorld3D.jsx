@@ -6320,9 +6320,16 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (model && heldBowPlayer !== model) {
         heldBowPresentation?.dispose();
         heldBowPlayer = model;
-        heldBowPresentation = createEquippedBowGLBPresentation({ player: model });
+        heldBowPresentation = createEquippedBowGLBPresentation({
+          player: model, bodyHeight: window.__gw3dPlayerHeight || 1.7,
+        });
       }
-      heldBowPresentation?.update({ item: getActiveEquippedAXEWeapon(), mounted: !!isMountedRef.current });
+      heldBowPresentation?.update({
+        item: getActiveEquippedAXEWeapon(),
+        mounted: !!isMountedRef.current,
+        state: playerAnim?.getCurrent?.(),
+        aiming: !!playerAnim?.getIsAiming?.(),
+      });
       // Seat and hand constraints win over base clips, gestures and recoil.
       if (isMountedRef.current && model && companionGroupRef.current) {
         if (mountedRiderPlayer !== model || mountedRiderMount !== companionGroupRef.current) {
