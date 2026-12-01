@@ -14,6 +14,35 @@ function sourceText(clip) {
   return `${clip.sourceFolder || ''} ${clip.name || ''}`.toLowerCase();
 }
 
+function scenarioDirection(clip) {
+  const direction = String(clip.direction || '').toLowerCase();
+  if (direction) return direction === 'back' ? 'backward' : direction;
+  const text = sourceText(clip);
+  if (/back[^a-z0-9]*left|(?:^|[_/ -])b[_ -]?l(?:[_ -]|$)/.test(text)) return 'back-left';
+  if (/back[^a-z0-9]*right|(?:^|[_/ -])b[_ -]?r(?:[_ -]|$)/.test(text)) return 'back-right';
+  if (/forward[^a-z0-9]*left|(?:^|[_/ -])f[_ -]?l(?:[_ -]|$)/.test(text)) return 'forward-left';
+  if (/forward[^a-z0-9]*right|(?:^|[_/ -])f[_ -]?r(?:[_ -]|$)/.test(text)) return 'forward-right';
+  if (/left|(?:^|[_/ -])l(?:[_ -]|$)/.test(text)) return 'left';
+  if (/right|(?:^|[_/ -])r(?:[_ -]|$)/.test(text)) return 'right';
+  if (/back|(?:^|[_/ -])b(?:[_ -]|$)/.test(text)) return 'backward';
+  return 'forward';
+}
+
+export function animationPreviewScenario(clip) {
+  if (!clip) return null;
+  const text = sourceText(clip);
+  if (clip.category === 'dodge') return {
+    kind: 'dodge', direction: scenarioDirection(clip),
+    airborne: /dodge[_\\s/-]?air|air[_\\s/-]?dodge/.test(text),
+    duration: Number.isFinite(clip.duration) ? clip.duration : null,
+  };
+  if (clip.category === 'roll') return { kind: 'roll', direction: scenarioDirection(clip) };
+  if (clip.category === 'jump') return { kind: 'jump', direction: scenarioDirection(clip) };
+  if (ATTACK_CATEGORIES.has(clip.category) && /air|aerial/.test(text))
+    return { kind: 'air-attack', duration: Number.isFinite(clip.duration) ? clip.duration : null };
+  return null;
+}
+
 function matchesCategory(clip, category) {
   const text = sourceText(clip);
   if (category === 'all') return true;
