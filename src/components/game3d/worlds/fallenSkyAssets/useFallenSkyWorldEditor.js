@@ -38,6 +38,12 @@ export function useFallenSkyWorldEditor(runtime, options = {}) {
     return !needle || title.includes(needle) || record.uploadId.toLowerCase().includes(needle);
   }), [search]);
 
+  useEffect(() => {
+    if (matchingAssets.length && !matchingAssets.some((record) => record.uploadId === assetId)) {
+      setAssetId(matchingAssets[0].uploadId);
+    }
+  }, [matchingAssets, assetId]);
+
   function refresh(message) {
     setRevision((value) => value + 1);
     if (message) setStatus(message);
