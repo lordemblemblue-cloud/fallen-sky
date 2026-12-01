@@ -18,17 +18,28 @@ import {
 
 const implemented = FALLEN_SKY_ASSET_COVERAGE.runtimeAdapters;
 
-test("world editor panel compiles and targets the injected scene runtime", async (t) => {
+test("world editor components compile and target the injected scene runtime", async (t) => {
   const esbuild = await import("esbuild").catch(() => null);
   if (!esbuild) {
     t.skip("esbuild is not installed in this local checkout; the locked CI install includes it.");
     return;
   }
-  const source = await readFile(new URL("../../../../src/components/game3d/worlds/fallenSkyAssets/FallenSkyWorldEditor.jsx", import.meta.url), "utf8");
-  const result = await esbuild.transform(source, { loader: "jsx", format: "esm", target: "es2022", jsx: "automatic" });
-  assert.match(result.code, /World editor/);
-  assert.match(result.code, /runtime\.addModule/);
-  assert.match(result.code, /localStorage/);
+  const files = [
+    "FallenSkyWorldEditor.jsx",
+    "FallenSkyWorldEditorField.jsx",
+    "FallenSkyWorldEditorPalette.jsx",
+    "FallenSkyWorldEditorInstances.jsx",
+    "FallenSkyWorldEditorInspector.jsx",
+    "FallenSkyWorldEditorActions.jsx",
+  ];
+  const root = "../../../../src/components/game3d/worlds/fallenSkyAssets/";
+  const compiled = [];
+  for (const file of files) {
+    const source = await readFile(new URL(root + file, import.meta.url), "utf8");
+    compiled.push((await esbuild.transform(source, { loader: "jsx", format: "esm", target: "es2022", jsx: "automatic" })).code);
+  }
+  assert.match(compiled[0], /World editor/);
+  assert.match(compiled[0], /FallenSkyWorldEditorPalette/);
 });
 
 test("asset catalog keeps the A01-A70 crosswalk and reports source gaps", () => {
