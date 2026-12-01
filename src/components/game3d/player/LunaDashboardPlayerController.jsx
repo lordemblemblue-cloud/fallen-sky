@@ -56,11 +56,11 @@ export const BOW_LOCOMOTION_STATES = Object.freeze(['bowIdle', 'bowWalk', 'bowWa
 export const BOW_RUN_STOP = 'bowRunStop';
 // The run stop keeps the input busy at most this long; its settle plays on under whatever comes next.
 const RUN_STOP_BUSY_MAX = 0.6;
-// Leaning into turns (owner 2026-11-28: "when you use A and W ... you kind of tilt sideways"): the body rolls toward
-// the inside of a turn by turn rate (rad/s) x ground speed (m/s) x perTurnSpeed, the pull a runner leans against kept to
-// a slight tilt (about a third of a real runner's), eased in and out, clamped; the head turns back toward level.
-export const TURN_LEAN = Object.freeze({ perTurnSpeed: 0.03, maxRadians: 0.22, easeSeconds: 0.12, hipsShare: 0.55,
-  headLevel: 0.5 });
+// Owner 2026-12-01: keep the natural body turn, but do not bank the character
+// sideways by ~13 degrees. Yaw and directional gait blending remain untouched.
+// Add only a small balance correction while actually changing heading.
+export const TURN_LEAN = Object.freeze({ perTurnSpeed: 0.008, walkMaxRadians: 0.045, maxRadians: 0.075,
+  easeSeconds: 0.16, hipsShare: 0.35, headLevel: 0.75, strafeScale: 0.5 });
 // The diagonals (owner 2026-11-28: "you kind of slightly use A and W"): while the body keeps its facing, the gait plays
 // the nearest of its four directions and the next one round is blended in by the travel's angle (45 deg: half each), at
 // the same phase of the stride, easing over blendSeconds (per whole weight: half a gait in 0.125 s, about the 0.16 s
@@ -1642,8 +1642,10 @@ export function createLunaDashboardPlayerController({
   };
   const leanIntoTurn = (dt, moving, rate) => {
     if (!leanRoot || !(dt > 0) || isMounted || isDead || isSwimming || isGliding) { lean = 0; return; }
-    const target = THREE.MathUtils.clamp(-rate * (moving ? groundSpeed : 0) * TURN_LEAN.perTurnSpeed,
-      -TURN_LEAN.maxRadians, TURN_LEAN.maxRadians);
+    const cap = (lastMovement.running ? TURN_LEAN.maxRadians : TURN_LEAN.walkMaxRadians)
+      * (lastMovement.strafe ? TURN_LEAN.strafeScale : 1);
+    const speed = moving && !isBusy && !isAiming ? groundSpeed : 0;
+    const target = THREE.MathUtils.clamp(-rate * speed * TURN_LEAN.perTurnSpeed, -cap, cap);
     lean += (target - lean) * (1 - Math.exp(-dt / TURN_LEAN.easeSeconds));
     if (Math.abs(lean) < 1e-4) return;
     leanAxis.set(0, 0, 1).applyQuaternion(leanQ); // the body's forward

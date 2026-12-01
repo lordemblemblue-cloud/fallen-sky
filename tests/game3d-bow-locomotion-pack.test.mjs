@@ -239,7 +239,7 @@ for (const [rigId, bodyName] of BODIES) {
     move({ moving: true, running: false }, WALK); step(0.8);
     turn(1.5); step(0.5); // turning left (+yaw turns the body's forward, +Z, toward its left, +X)
     const leaning = ctl.getLean();
-    assert.ok(leaning < -0.1, `turning left leans left (roll ${leaning.toFixed(3)} rad about the forward axis)`);
+    assert.ok(leaning < -0.005 && leaning >= -0.045 - 1e-9, `turning left leans left (roll ${leaning.toFixed(3)} rad about the forward axis)`);
     // what the lean adds to the pose the mixer left: the hips roll about the body's forward axis, and the head moves to
     // the body's left (the inside of the turn), staying nearly upright
     const head = model.getObjectByName('mixamorigHead'), hips = model.getObjectByName('mixamorigHips');
@@ -250,14 +250,18 @@ for (const [rigId, bodyName] of BODIES) {
     const roll = at.late.hips.clone().multiply(at.mixed.hips.clone().invert());
     const axis = new THREE.Vector3(roll.x, roll.y, roll.z), angle = 2 * Math.atan2(axis.length(), roll.w);
     assert.ok(Math.abs(axis.normalize().dot(forward)) > 0.95, 'the hips roll about the forward axis of the body');
-    assert.ok(Math.sign(axis.dot(forward)) * angle < -0.04, `toward the inside (${(Math.sign(axis.dot(forward)) * angle).toFixed(3)} rad)`);
+    assert.ok(Math.sign(axis.dot(forward)) * angle < -0.001, `toward the inside (${(Math.sign(axis.dot(forward)) * angle).toFixed(3)} rad)`);
     const shift = at.late.head.clone().sub(at.mixed.head).dot(left);
-    assert.ok(shift > 0.03, `the head moves ${shift.toFixed(3)} m to the inside of the turn`);
+    assert.ok(shift > 0 && shift < 0.06, `the head moves ${shift.toFixed(3)} m to the inside of the turn`);
     turn(-1.5); step(0.5);
-    assert.ok(ctl.getLean() > 0.1, `turning right leans right (${ctl.getLean().toFixed(3)})`);
+    assert.ok(ctl.getLean() > 0.005 && ctl.getLean() <= 0.045 + 1e-9, `turning right leans right (${ctl.getLean().toFixed(3)})`);
     turn(0); step(0.8);
     assert.ok(Math.abs(ctl.getLean()) < 0.01, `straight again: upright (${ctl.getLean().toFixed(4)})`);
-    assert.ok(Math.abs(ctl.getLean()) <= 0.22 + 1e-9);
+    assert.ok(Math.abs(ctl.getLean()) <= 0.045 + 1e-9);
+    move({ moving: true, running: true }, RUN); turn(3); step(0.8);
+    assert.ok(ctl.getLean() < -0.005 && ctl.getLean() >= -0.075 - 1e-9, 'running bank stays subtle');
+    move({ moving: true, running: false, strafe: true }, WALK); turn(-3); step(0.8);
+    assert.ok(ctl.getLean() > 0 && ctl.getLean() <= 0.0225 + 1e-9, 'walking strafe keeps an even smaller balance correction');
     move({ moving: false, running: false }); turn(3); step(0.6);
     assert.ok(Math.abs(ctl.getLean()) < 0.01, 'turning on the spot does not lean');
   });

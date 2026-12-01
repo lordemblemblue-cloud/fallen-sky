@@ -258,7 +258,13 @@ export async function loadPlayerAnimationClips(loader, target, { onMontageReady 
   // Prefer the actor's native, correctly bound clips over generic FBX uploads
   // for its authored Idle/Walk/Run/dodges. The same rule applies to all four
   // bodies, not only fused v2. Extra motion clips may ship in future GLBs.
+  // An explicitly named unarmed idle is an owner-approved exception to
+  // generic native precedence. Keep the retargeted upload when present;
+  // the validated montage below can still supply its canonical unarmed idle.
+  const unarmedUpload = /^unarmedidle(?:01|zeroone)$/.test(String(chosen.get('idle')?.name || '').toLowerCase().replace(/\.fbx$/i, '').replace(/[^a-z0-9]/g, ''))
+    ? clipsByKey.idle : null;
   Object.assign(clipsByKey,withUprightStanding(target, nativePlayerAnimationClips(target)));
+  if (unarmedUpload) clipsByKey.idle = unarmedUpload;
   // Authored dodges (dodgeMoves.js, owner 2026-11): side flips, a back flip and
   // a forward roll, retargeted onto this body, fill the eight-way dodge slots.
   // They replace native side-hops and the generated placeholder rolls, but never
