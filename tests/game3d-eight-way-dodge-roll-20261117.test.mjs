@@ -165,21 +165,21 @@ test('world and controller implement real stamina-limited, collision-checked 360
   // The lock is the duration of the move that actually plays (game3dDodgeProfiles.mjs: the forward sidestep /
   // back roll variants when the body has their clips, otherwise the eight-way move).
   assert.match(world,/if\(GAME3D_ROLL_KEY_ENABLED && !e\.repeat && !isMountedRef\.current && playerStateMachine\.canStart\('dodge'\)\)\{/);
-  assert.match(controller,/const requestDodge = \(directionVector, directionName = 'forward', \{ rollDodges = false \} = \{\}\) => \{/,
+  assert.match(controller,/const requestDodge = \(directionVector, directionName = 'forward', \{ rollDodges = false, animationKey = null, duration = null, distance = null, airborne = false \} = \{\}\) => \{/,
     'the eight-way double-tap moves stay in the controller');
   assert.match(world,/playerAnim\?\.requestRoll\?\.\(roll.vector,roll.direction\)/);
   assert.match(world,/dodgeMoveFor\(roll\.direction,\{rollKey:true\}\)\.duration/);
   assert.match(world,/\|\| getEightWayDodgeMove\(direction, \{ roll: !!options\.rollKey \}\)/);
   assert.match(world,/canSpendCombatResource\('dodge'\)/);
   assert.match(world,/spendCombatResource\('dodge'\)/);
-  assert.match(world,/startDodgeVanish\(\)/);
+  assert.match(world,/startDodgeVanish\(\{ hideModel: false \}\)/);
   assert.match(controller,/getEightWayDodgeMove\(directionName,\{roll:true\}\)/);
   assert.match(controller,/getEightWayDodgeMove\(directionName\)/);
   assert.match(controller,/moveWithCollision\(specialMoveVelocity.x\*step,specialMoveVelocity.z\*step\)/);
   assert.match(controller,/specialMoveTimer = Math.min\(\.68,timing.duration\)/);
   // (swimming refuses the dodge as well: player/playerSwimState.mjs)
   // (gliding and falling refuse it too: player/playerGlide.mjs)
-  assert.match(controller,/isDead \|\| isMounted \|\| isSwimming \|\| isGliding \|\| isFalling \|\| isBusy/);
+  assert.match(controller,/isDead \|\| isMounted \|\| isSwimming \|\| isGliding \|\| \(isFalling && !allowAir\) \|\| isBusy/);
   assert.match(library,/^.*createPlayerMovementFallbackClips\(target\)/m);
   assert.match(library,/!\/\^dodge\(\?:Roll\|Step\)\//);
   assert.doesNotMatch(world,/dodgeVanish\.active[^\n]*model\.visible=false/);
