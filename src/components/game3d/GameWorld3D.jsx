@@ -232,7 +232,7 @@ import AnimationPreviewPanel from './animation-preview/AnimationPreviewPanel';
 import { PlayerCameraSystem } from './player/PlayerCameraSystem'; import { OTS_AIM, createOTSAimState, applyOTSAimFacing } from './player/otsAim.mjs'; import { createOTSCameraColliders } from './player/otsCameraColliders.mjs'; import { updateOTSAimFrame } from './player/otsAimRuntime'; import OTSAimReticle from './hud/OTSAimReticle';
 import { holdsFacing, travelAngle, createStrafeDirection, faceYaw, cameraForwardYaw } from './player/strafeLocomotion.mjs';
 import { createHover, jumpMoveBlocked } from './player/jumpHover.mjs';
-import { airBlinkFlight, planAirBlink } from './player/airBlinkDodge.mjs';
+import { planAirBlink } from './player/airBlinkDodge.mjs';
 import { TEXT_FIELD_SELECTOR, createGameKeyboardFocus } from './player/gameKeyboardFocus.mjs';
 import { createGame3DWorldEntryCamera } from './player/Game3DWorldEntryCamera.mjs';
 import { createEntryBackdropHold } from './player/game3dEntryBackdropHold.mjs';
@@ -2235,7 +2235,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     };
     const mountTargetQuat = new THREE.Quaternion(), mountPitchQuat = new THREE.Quaternion();
     const MOUNT_PITCH_AXIS = new THREE.Vector3(1, 0, 0);
-    const DODGE_FACING_AXIS = new THREE.Vector3(0, 1, 0);
+
     let lastAirKickTapMs=0;
     const chargedKeys = new Map();
     // Draw on canvas down, fire one resolved arrow only on window release.
