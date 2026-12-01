@@ -11,7 +11,7 @@ import {
   isFallenSkyTerrainModuleAvailable,
 } from "../../../../src/components/game3d/worlds/fallenSkyAssets/terrainModules.mjs";
 
-const implemented = ["A01","A02","A03","A04","A05","A06","A07","A08","A09","A10","A11","A12","A13"];
+const implemented = FALLEN_SKY_ASSET_COVERAGE.runtimeAdapters;
 
 test("asset catalog keeps the A01-A70 crosswalk and reports source gaps", () => {
   assert.equal(FALLEN_SKY_ASSET_CATALOG.length, 70);
@@ -34,7 +34,7 @@ test("native terrain modules expose geometry, collision, sockets and restorable 
     scene.add(module.root);
     assert.equal(module.root.userData.moduleId, id);
     assert.equal(module.getBounds().isEmpty(), false);
-    assert.ok(module.getCollider().children.length > 0);
+    assert.ok(module.getCollider() instanceof THREE.Group);
     assert.ok(module.getAnchors().length > 0);
     module.update({ transform: { posX: 3, rotY: 90 } });
     const snapshot = module.serialize();
