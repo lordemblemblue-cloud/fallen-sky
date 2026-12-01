@@ -3625,8 +3625,8 @@
           ]
         },
         "Dagger": {
-          "animationCount": 777,
-          "sourceCount": 777,
+          "animationCount": 912,
+          "sourceCount": 912,
           "failures": [],
           "chunks": [
             {
@@ -9242,6 +9242,986 @@
                 }
               ],
               "url": "/models/animations/unreal-retargeted/male/dagger/male-dagger-025.glb"
+            },
+            {
+              "file": "male/dagger/completion/male-dagger-extra-001.glb",
+              "bytes": 2065056,
+              "clips": [
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_01_Idle_AS_Idle_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/01_Idle/AS_Idle_Seq.FBX",
+                  "duration": 10.016666,
+                  "fps": 60,
+                  "frames": 602
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_01_Idle_AS_Idle_to_Idle_Combat_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/01_Idle/AS_Idle_to_Idle_Combat_Seq.FBX",
+                  "duration": 1.1,
+                  "fps": 60,
+                  "frames": 67
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_01_Idle_AS_Idle_to_Idle_Crouch_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/01_Idle/AS_Idle_to_Idle_Crouch_Seq.FBX",
+                  "duration": 0.516667,
+                  "fps": 60,
+                  "frames": 32
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_02_Idle_Combat_AS_Idle_Combat_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/02_Idle_Combat/AS_Idle_Combat_Seq.FBX",
+                  "duration": 10.016666,
+                  "fps": 60,
+                  "frames": 602
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_02_Idle_Combat_AS_Idle_Combat_to_Idle_Combat_Crouch_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/02_Idle_Combat/AS_Idle_Combat_to_Idle_Combat_Crouch_Seq.FBX",
+                  "duration": 0.516667,
+                  "fps": 60,
+                  "frames": 32
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_02_Idle_Combat_AS_Idle_Combat_to_Idle_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/02_Idle_Combat/AS_Idle_Combat_to_Idle_Seq.FBX",
+                  "duration": 1.1,
+                  "fps": 60,
+                  "frames": 67
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_03_Idle_Crouch_AS_Idle_Crouch_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/03_Idle_Crouch/AS_Idle_Crouch_Seq.FBX",
+                  "duration": 10.016666,
+                  "fps": 60,
+                  "frames": 602
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_03_Idle_Crouch_AS_Idle_Crouch_to_Idle_Crouch_Combat_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/03_Idle_Crouch/AS_Idle_Crouch_to_Idle_Crouch_Combat_Seq.FBX",
+                  "duration": 0.766667,
+                  "fps": 60,
+                  "frames": 47
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_04_Idle_Combat_Crouch_AS_Idle_Combat_Crouch_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/04_Idle_Combat_Crouch/AS_Idle_Combat_Crouch_Seq.FBX",
+                  "duration": 10.016666,
+                  "fps": 60,
+                  "frames": 602
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_04_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_to_Idle_Crouch_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/04_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_to_Idle_Crouch_Seq.FBX",
+                  "duration": 0.766667,
+                  "fps": 60,
+                  "frames": 47
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_Down_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_Down_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_Down_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_Down_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_Down_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_Down_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_Up_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_Up_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_Up_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_Up_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_Up_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_Up_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_Down_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_Down_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_Down_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_Down_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_Down_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_Down_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_Up_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_Up_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_Up_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_Up_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_Up_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_Up_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_Down_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_Down_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_Down_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_Down_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_Down_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_Down_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                }
+              ],
+              "url": "https://media.base44.com/files/public/6af625cd654fa5b8954442ce/8ef267f774e603b8def92363d6874dd7_male-dagger-001.glb"
+            },
+            {
+              "file": "male/dagger/completion/male-dagger-extra-002.glb",
+              "bytes": 1350968,
+              "clips": [
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_Up_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_Up_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_Up_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_Up_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_Up_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_Up_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_Down_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_Down_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_Down_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_Down_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_Down_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_Down_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_Up_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_Up_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_Up_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_Up_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_Up_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_Up_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_01_Combo_Attack_01_AS_Combo_Attack_01_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/01_Combo_Attack_01/AS_Combo_Attack_01_01_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_01_Combo_Attack_01_AS_Combo_Attack_01_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/01_Combo_Attack_01/AS_Combo_Attack_01_02_Seq.FBX",
+                  "duration": 1.433333,
+                  "fps": 60,
+                  "frames": 87
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_01_Combo_Attack_01_AS_Combo_Attack_01_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/01_Combo_Attack_01/AS_Combo_Attack_01_03_Seq.FBX",
+                  "duration": 2.016667,
+                  "fps": 60,
+                  "frames": 122
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_01_Combo_Attack_01_AS_Combo_Attack_01_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/01_Combo_Attack_01/AS_Combo_Attack_01_04_Seq.FBX",
+                  "duration": 2.433333,
+                  "fps": 60,
+                  "frames": 147
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_01_Combo_Attack_01_AS_Combo_Attack_01_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/01_Combo_Attack_01/AS_Combo_Attack_01_All_Seq.FBX",
+                  "duration": 4.183333,
+                  "fps": 60,
+                  "frames": 252
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_02_Combo_Attack_02_AS_Combo_Attack_02_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/02_Combo_Attack_02/AS_Combo_Attack_02_01_Seq.FBX",
+                  "duration": 1.433333,
+                  "fps": 60,
+                  "frames": 87
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_02_Combo_Attack_02_AS_Combo_Attack_02_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/02_Combo_Attack_02/AS_Combo_Attack_02_02_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_02_Combo_Attack_02_AS_Combo_Attack_02_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/02_Combo_Attack_02/AS_Combo_Attack_02_03_Seq.FBX",
+                  "duration": 1.816667,
+                  "fps": 60,
+                  "frames": 110
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_02_Combo_Attack_02_AS_Combo_Attack_02_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/02_Combo_Attack_02/AS_Combo_Attack_02_04_Seq.FBX",
+                  "duration": 1.3,
+                  "fps": 60,
+                  "frames": 79
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_02_Combo_Attack_02_AS_Combo_Attack_02_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/02_Combo_Attack_02/AS_Combo_Attack_02_All_Seq.FBX",
+                  "duration": 3.35,
+                  "fps": 60,
+                  "frames": 202
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_03_Combo_Attack_03_AS_Combo_Attack_03_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/03_Combo_Attack_03/AS_Combo_Attack_03_01_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_03_Combo_Attack_03_AS_Combo_Attack_03_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/03_Combo_Attack_03/AS_Combo_Attack_03_02_Seq.FBX",
+                  "duration": 1.6,
+                  "fps": 60,
+                  "frames": 97
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_03_Combo_Attack_03_AS_Combo_Attack_03_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/03_Combo_Attack_03/AS_Combo_Attack_03_03_Seq.FBX",
+                  "duration": 2.95,
+                  "fps": 60,
+                  "frames": 178
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_03_Combo_Attack_03_AS_Combo_Attack_03_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/03_Combo_Attack_03/AS_Combo_Attack_03_04_Seq.FBX",
+                  "duration": 1.933333,
+                  "fps": 60,
+                  "frames": 117
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_03_Combo_Attack_03_AS_Combo_Attack_03_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/03_Combo_Attack_03/AS_Combo_Attack_03_All_Seq.FBX",
+                  "duration": 5.1,
+                  "fps": 60,
+                  "frames": 307
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_04_Combo_Attack_04_AS_Combo_Attack_04_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/04_Combo_Attack_04/AS_Combo_Attack_04_01_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_04_Combo_Attack_04_AS_Combo_Attack_04_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/04_Combo_Attack_04/AS_Combo_Attack_04_02_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_04_Combo_Attack_04_AS_Combo_Attack_04_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/04_Combo_Attack_04/AS_Combo_Attack_04_03_Seq.FBX",
+                  "duration": 2.016667,
+                  "fps": 60,
+                  "frames": 122
+                }
+              ],
+              "url": "https://media.base44.com/files/public/6af625cd654fa5b8954442ce/befa4ba69931fb027a21be6c2ee02856_male-dagger-002.glb"
+            },
+            {
+              "file": "male/dagger/completion/male-dagger-extra-003.glb",
+              "bytes": 1495812,
+              "clips": [
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_04_Combo_Attack_04_AS_Combo_Attack_04_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/04_Combo_Attack_04/AS_Combo_Attack_04_04_Seq.FBX",
+                  "duration": 2.266667,
+                  "fps": 60,
+                  "frames": 137
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_04_Combo_Attack_04_AS_Combo_Attack_04_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/04_Combo_Attack_04/AS_Combo_Attack_04_All_Seq.FBX",
+                  "duration": 4.266667,
+                  "fps": 60,
+                  "frames": 257
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_05_Combo_Attack_05_AS_Combo_Attack_05_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/05_Combo_Attack_05/AS_Combo_Attack_05_01_Seq.FBX",
+                  "duration": 1.683333,
+                  "fps": 60,
+                  "frames": 102
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_05_Combo_Attack_05_AS_Combo_Attack_05_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/05_Combo_Attack_05/AS_Combo_Attack_05_02_Seq.FBX",
+                  "duration": 1.683333,
+                  "fps": 60,
+                  "frames": 102
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_05_Combo_Attack_05_AS_Combo_Attack_05_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/05_Combo_Attack_05/AS_Combo_Attack_05_03_Seq.FBX",
+                  "duration": 1.433333,
+                  "fps": 60,
+                  "frames": 87
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_05_Combo_Attack_05_AS_Combo_Attack_05_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/05_Combo_Attack_05/AS_Combo_Attack_05_04_Seq.FBX",
+                  "duration": 2.183333,
+                  "fps": 60,
+                  "frames": 132
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_05_Combo_Attack_05_AS_Combo_Attack_05_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/05_Combo_Attack_05/AS_Combo_Attack_05_All_Seq.FBX",
+                  "duration": 4.016667,
+                  "fps": 60,
+                  "frames": 242
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_06_Combo_Attack_Wave_AS_Combo_Attack_Wave_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/06_Combo_Attack_Wave/AS_Combo_Attack_Wave_01_Seq.FBX",
+                  "duration": 1.266667,
+                  "fps": 60,
+                  "frames": 77
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_06_Combo_Attack_Wave_AS_Combo_Attack_Wave_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/06_Combo_Attack_Wave/AS_Combo_Attack_Wave_02_Seq.FBX",
+                  "duration": 1.266667,
+                  "fps": 60,
+                  "frames": 77
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_06_Combo_Attack_Wave_AS_Combo_Attack_Wave_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/06_Combo_Attack_Wave/AS_Combo_Attack_Wave_03_Seq.FBX",
+                  "duration": 1.266667,
+                  "fps": 60,
+                  "frames": 77
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_06_Combo_Attack_Wave_AS_Combo_Attack_Wave_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/06_Combo_Attack_Wave/AS_Combo_Attack_Wave_04_Seq.FBX",
+                  "duration": 1.266667,
+                  "fps": 60,
+                  "frames": 77
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_06_Combo_Attack_Wave_AS_Combo_Attack_Wave_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/06_Combo_Attack_Wave/AS_Combo_Attack_Wave_All_Seq.FBX",
+                  "duration": 2.516667,
+                  "fps": 60,
+                  "frames": 152
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_07_Combo_Attack_Air_AS_Combo_Attack_Air_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/07_Combo_Attack_Air/AS_Combo_Attack_Air_01_Seq.FBX",
+                  "duration": 0.933333,
+                  "fps": 60,
+                  "frames": 57
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_07_Combo_Attack_Air_AS_Combo_Attack_Air_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/07_Combo_Attack_Air/AS_Combo_Attack_Air_02_Seq.FBX",
+                  "duration": 0.933333,
+                  "fps": 60,
+                  "frames": 57
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_07_Combo_Attack_Air_AS_Combo_Attack_Air_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/07_Combo_Attack_Air/AS_Combo_Attack_Air_03_Seq.FBX",
+                  "duration": 1.016667,
+                  "fps": 60,
+                  "frames": 62
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_07_Combo_Attack_Air_AS_Combo_Attack_Air_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/07_Combo_Attack_Air/AS_Combo_Attack_Air_04_Seq.FBX",
+                  "duration": 1.916667,
+                  "fps": 60,
+                  "frames": 116
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_07_Combo_Attack_Air_AS_Combo_Attack_Air_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/07_Combo_Attack_Air/AS_Combo_Attack_Air_All_Seq.FBX",
+                  "duration": 3.683333,
+                  "fps": 60,
+                  "frames": 222
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_08_Combo_Attack_Air_Wave_AS_Combo_Attack_Air_Wave_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/08_Combo_Attack_Air_Wave/AS_Combo_Attack_Air_Wave_01_Seq.FBX",
+                  "duration": 0.933333,
+                  "fps": 60,
+                  "frames": 57
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_08_Combo_Attack_Air_Wave_AS_Combo_Attack_Air_Wave_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/08_Combo_Attack_Air_Wave/AS_Combo_Attack_Air_Wave_02_Seq.FBX",
+                  "duration": 0.933333,
+                  "fps": 60,
+                  "frames": 57
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_08_Combo_Attack_Air_Wave_AS_Combo_Attack_Air_Wave_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/08_Combo_Attack_Air_Wave/AS_Combo_Attack_Air_Wave_03_Seq.FBX",
+                  "duration": 0.933333,
+                  "fps": 60,
+                  "frames": 57
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_08_Combo_Attack_Air_Wave_AS_Combo_Attack_Air_Wave_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/08_Combo_Attack_Air_Wave/AS_Combo_Attack_Air_Wave_04_Seq.FBX",
+                  "duration": 0.933333,
+                  "fps": 60,
+                  "frames": 57
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_08_Combo_Attack_Air_Wave_AS_Combo_Attack_Air_Wave_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/08_Combo_Attack_Air_Wave/AS_Combo_Attack_Air_Wave_All_Seq.FBX",
+                  "duration": 2.183333,
+                  "fps": 60,
+                  "frames": 132
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_01_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_01_Loop_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_01_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_01_Start_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_01_Stop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_01_Stop_Seq.FBX",
+                  "duration": 1.183333,
+                  "fps": 60,
+                  "frames": 72
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_02_Seq.FBX",
+                  "duration": 1.85,
+                  "fps": 60,
+                  "frames": 112
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_03_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_03_End_Seq.FBX",
+                  "duration": 1.35,
+                  "fps": 60,
+                  "frames": 82
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_03_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_03_Loop_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_03_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_03_Start_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_04_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_04_End_Seq.FBX",
+                  "duration": 0.766667,
+                  "fps": 60,
+                  "frames": 47
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_04_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_04_Loop_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_04_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_04_Start_Seq.FBX",
+                  "duration": 0.1,
+                  "fps": 60,
+                  "frames": 7
+                }
+              ],
+              "url": "https://media.base44.com/files/public/6af625cd654fa5b8954442ce/eed17af25af83638b63e54f0fc9e6595_male-dagger-003.glb"
+            },
+            {
+              "file": "male/dagger/completion/male-dagger-extra-004.glb",
+              "bytes": 1271836,
+              "clips": [
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_05_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_05_End_Seq.FBX",
+                  "duration": 0.483333,
+                  "fps": 60,
+                  "frames": 30
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_05_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_05_Loop_Seq.FBX",
+                  "duration": 0.483333,
+                  "fps": 60,
+                  "frames": 30
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_05_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_05_Start_Seq.FBX",
+                  "duration": 0.466667,
+                  "fps": 60,
+                  "frames": 29
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_10_Buff_AS_Buff_Air_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/10_Buff/AS_Buff_Air_Seq.FBX",
+                  "duration": 1.266667,
+                  "fps": 60,
+                  "frames": 77
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_10_Buff_AS_Buff_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/10_Buff/AS_Buff_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_11_Ultimate_Attack_01_Ultimate_Attack_AS_Speed_Attack_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/11_Ultimate_Attack/01_Ultimate_Attack/AS_Speed_Attack_End_Seq.FBX",
+                  "duration": 1.183333,
+                  "fps": 60,
+                  "frames": 72
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_11_Ultimate_Attack_01_Ultimate_Attack_AS_Speed_Attack_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/11_Ultimate_Attack/01_Ultimate_Attack/AS_Speed_Attack_Loop_Seq.FBX",
+                  "duration": 0.683333,
+                  "fps": 60,
+                  "frames": 42
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_11_Ultimate_Attack_01_Ultimate_Attack_AS_Speed_Attack_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/11_Ultimate_Attack/01_Ultimate_Attack/AS_Speed_Attack_Start_Seq.FBX",
+                  "duration": 0.183333,
+                  "fps": 60,
+                  "frames": 12
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_11_Ultimate_Attack_02_Ultimate_Attack_Air_AS_Speed_Attack_Air_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/11_Ultimate_Attack/02_Ultimate_Attack_Air/AS_Speed_Attack_Air_End_Seq.FBX",
+                  "duration": 1.016667,
+                  "fps": 60,
+                  "frames": 62
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_11_Ultimate_Attack_02_Ultimate_Attack_Air_AS_Speed_Attack_Air_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/11_Ultimate_Attack/02_Ultimate_Attack_Air/AS_Speed_Attack_Air_Loop_Seq.FBX",
+                  "duration": 0.683333,
+                  "fps": 60,
+                  "frames": 42
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_11_Ultimate_Attack_02_Ultimate_Attack_Air_AS_Speed_Attack_Air_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/11_Ultimate_Attack/02_Ultimate_Attack_Air/AS_Speed_Attack_Air_Start_Seq.FBX",
+                  "duration": 0.183333,
+                  "fps": 60,
+                  "frames": 12
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_12_Attack_Air_to_Floor_01_AS_Attack_Air_to_Floor_01_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/12_Attack_Air_to_Floor_01/AS_Attack_Air_to_Floor_01_End_Seq.FBX",
+                  "duration": 1.266667,
+                  "fps": 60,
+                  "frames": 77
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_12_Attack_Air_to_Floor_01_AS_Attack_Air_to_Floor_01_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/12_Attack_Air_to_Floor_01/AS_Attack_Air_to_Floor_01_Loop_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_12_Attack_Air_to_Floor_01_AS_Attack_Air_to_Floor_01_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/12_Attack_Air_to_Floor_01/AS_Attack_Air_to_Floor_01_Start_Seq.FBX",
+                  "duration": 0.266667,
+                  "fps": 60,
+                  "frames": 17
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_13_Attack_Air_to_Floor_02_AS_Attack_Air_to_Floor_02_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/13_Attack_Air_to_Floor_02/AS_Attack_Air_to_Floor_02_End_Seq.FBX",
+                  "duration": 1.433333,
+                  "fps": 60,
+                  "frames": 87
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_13_Attack_Air_to_Floor_02_AS_Attack_Air_to_Floor_02_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/13_Attack_Air_to_Floor_02/AS_Attack_Air_to_Floor_02_Loop_Seq.FBX",
+                  "duration": 0.266667,
+                  "fps": 60,
+                  "frames": 17
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_13_Attack_Air_to_Floor_02_AS_Attack_Air_to_Floor_02_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/13_Attack_Air_to_Floor_02/AS_Attack_Air_to_Floor_02_Start_Seq.FBX",
+                  "duration": 0.183333,
+                  "fps": 60,
+                  "frames": 12
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_14_Attack_Air_to_Floor_03_AS_Attack_Air_to_Floor_03_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/14_Attack_Air_to_Floor_03/AS_Attack_Air_to_Floor_03_End_Seq.FBX",
+                  "duration": 1.183333,
+                  "fps": 60,
+                  "frames": 72
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_14_Attack_Air_to_Floor_03_AS_Attack_Air_to_Floor_03_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/14_Attack_Air_to_Floor_03/AS_Attack_Air_to_Floor_03_Loop_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_14_Attack_Air_to_Floor_03_AS_Attack_Air_to_Floor_03_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/14_Attack_Air_to_Floor_03/AS_Attack_Air_to_Floor_03_Start_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_15_Attack_Up_AS_Attack_Up_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/15_Attack_Up/AS_Attack_Up_01_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_15_Attack_Up_AS_Attack_Up_Air_To_Air_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/15_Attack_Up/AS_Attack_Up_Air_To_Air_03_Seq.FBX",
+                  "duration": 1.016667,
+                  "fps": 60,
+                  "frames": 62
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_15_Attack_Up_AS_Attack_Up_Floor_To_Air_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/15_Attack_Up/AS_Attack_Up_Floor_To_Air_02_Seq.FBX",
+                  "duration": 1.016667,
+                  "fps": 60,
+                  "frames": 62
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_16_Run_Attack_AS_Run_Attack_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/16_Run_Attack/AS_Run_Attack_01_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_16_Run_Attack_AS_Run_Attack_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/16_Run_Attack/AS_Run_Attack_02_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_17_Parry_Counter_Attack_AS_Parry_Counter_Attack_L_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/17_Parry_Counter_Attack/AS_Parry_Counter_Attack_L_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_17_Parry_Counter_Attack_AS_Parry_Counter_Attack_R_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/17_Parry_Counter_Attack/AS_Parry_Counter_Attack_R_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_18_Dash_Air_Attack_AS_Dash_Air_Attack_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/18_Dash_Air_Attack/AS_Dash_Air_Attack_Seq.FBX",
+                  "duration": 0.85,
+                  "fps": 60,
+                  "frames": 52
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_01_Execution_AS_Execution_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/01_Execution/AS_Execution_01_Seq.FBX",
+                  "duration": 2.683333,
+                  "fps": 60,
+                  "frames": 162
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_01_Execution_AS_Execution_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/01_Execution/AS_Execution_02_Seq.FBX",
+                  "duration": 2.35,
+                  "fps": 60,
+                  "frames": 142
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_01_Execution_AS_Execution_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/01_Execution/AS_Execution_03_Seq.FBX",
+                  "duration": 2.183333,
+                  "fps": 60,
+                  "frames": 132
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_01_Execution_AS_Execution_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/01_Execution/AS_Execution_04_Seq.FBX",
+                  "duration": 1.85,
+                  "fps": 60,
+                  "frames": 112
+                }
+              ],
+              "url": "https://media.base44.com/files/public/6af625cd654fa5b8954442ce/d68c2256467c43620d7f07247f82ace5_male-dagger-004.glb"
+            },
+            {
+              "file": "male/dagger/completion/male-dagger-extra-005.glb",
+              "bytes": 566768,
+              "clips": [
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_02_Target_AS_Target_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/02_Target/AS_Target_01_Seq.FBX",
+                  "duration": 2.683333,
+                  "fps": 60,
+                  "frames": 162
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_02_Target_AS_Target_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/02_Target/AS_Target_02_Seq.FBX",
+                  "duration": 2.35,
+                  "fps": 60,
+                  "frames": 142
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_02_Target_AS_Target_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/02_Target/AS_Target_03_Seq.FBX",
+                  "duration": 2.183333,
+                  "fps": 60,
+                  "frames": 132
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_02_Target_AS_Target_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/02_Target/AS_Target_04_Seq.FBX",
+                  "duration": 1.85,
+                  "fps": 60,
+                  "frames": 112
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_03_Walk_01_Walk_01_Walk_F_0_02_IP_AS_Walk_Loop_F_0_Seq",
+                  "sourcePath": "Animations/Sequence/03_Walk/01_Walk/01_Walk_F_0/02_IP/AS_Walk_Loop_F_0_Seq.FBX",
+                  "duration": 1.066667,
+                  "fps": 60,
+                  "frames": 65
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_03_Walk_01_Walk_01_Walk_F_0_02_IP_AS_Walk_Start_F_0_Seq",
+                  "sourcePath": "Animations/Sequence/03_Walk/01_Walk/01_Walk_F_0/02_IP/AS_Walk_Start_F_0_Seq.FBX",
+                  "duration": 1.85,
+                  "fps": 60,
+                  "frames": 112
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_03_Walk_01_Walk_01_Walk_F_0_02_IP_AS_Walk_Stop_F_0_Seq",
+                  "sourcePath": "Animations/Sequence/03_Walk/01_Walk/01_Walk_F_0/02_IP/AS_Walk_Stop_F_0_Seq.FBX",
+                  "duration": 1.083333,
+                  "fps": 60,
+                  "frames": 66
+                }
+              ],
+              "url": "https://media.base44.com/files/public/6af625cd654fa5b8954442ce/855f9e6a35a45f0deb082c0d075d4d4a_male-dagger-005.glb"
             }
           ]
         }
@@ -12869,8 +13849,8 @@
           ]
         },
         "Dagger": {
-          "animationCount": 777,
-          "sourceCount": 777,
+          "animationCount": 912,
+          "sourceCount": 912,
           "failures": [],
           "chunks": [
             {
@@ -18486,6 +19466,986 @@
                 }
               ],
               "url": "/models/animations/unreal-retargeted/female/dagger/female-dagger-025.glb"
+            },
+            {
+              "file": "female/dagger/completion/female-dagger-extra-001.glb",
+              "bytes": 2074860,
+              "clips": [
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_01_Idle_AS_Idle_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/01_Idle/AS_Idle_Seq.FBX",
+                  "duration": 10.016666,
+                  "fps": 60,
+                  "frames": 602
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_01_Idle_AS_Idle_to_Idle_Combat_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/01_Idle/AS_Idle_to_Idle_Combat_Seq.FBX",
+                  "duration": 1.1,
+                  "fps": 60,
+                  "frames": 67
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_01_Idle_AS_Idle_to_Idle_Crouch_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/01_Idle/AS_Idle_to_Idle_Crouch_Seq.FBX",
+                  "duration": 0.516667,
+                  "fps": 60,
+                  "frames": 32
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_02_Idle_Combat_AS_Idle_Combat_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/02_Idle_Combat/AS_Idle_Combat_Seq.FBX",
+                  "duration": 10.016666,
+                  "fps": 60,
+                  "frames": 602
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_02_Idle_Combat_AS_Idle_Combat_to_Idle_Combat_Crouch_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/02_Idle_Combat/AS_Idle_Combat_to_Idle_Combat_Crouch_Seq.FBX",
+                  "duration": 0.516667,
+                  "fps": 60,
+                  "frames": 32
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_02_Idle_Combat_AS_Idle_Combat_to_Idle_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/02_Idle_Combat/AS_Idle_Combat_to_Idle_Seq.FBX",
+                  "duration": 1.1,
+                  "fps": 60,
+                  "frames": 67
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_03_Idle_Crouch_AS_Idle_Crouch_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/03_Idle_Crouch/AS_Idle_Crouch_Seq.FBX",
+                  "duration": 10.016666,
+                  "fps": 60,
+                  "frames": 602
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_03_Idle_Crouch_AS_Idle_Crouch_to_Idle_Crouch_Combat_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/03_Idle_Crouch/AS_Idle_Crouch_to_Idle_Crouch_Combat_Seq.FBX",
+                  "duration": 0.766667,
+                  "fps": 60,
+                  "frames": 47
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_04_Idle_Combat_Crouch_AS_Idle_Combat_Crouch_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/04_Idle_Combat_Crouch/AS_Idle_Combat_Crouch_Seq.FBX",
+                  "duration": 10.016666,
+                  "fps": 60,
+                  "frames": 602
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_04_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_to_Idle_Crouch_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/04_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_to_Idle_Crouch_Seq.FBX",
+                  "duration": 0.766667,
+                  "fps": 60,
+                  "frames": 47
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_Down_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_Down_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_Down_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_Down_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_Down_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_Down_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_Up_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_Up_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_Up_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_Up_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_05_Offset_Idle_AS_Idle_Up_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/05_Offset_Idle/AS_Idle_Up_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_Down_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_Down_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_Down_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_Down_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_Down_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_Down_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_Up_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_Up_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_Up_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_Up_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_06_Offset_Idle_Combat_AS_Idle_Combat_Up_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/06_Offset_Idle_Combat/AS_Idle_Combat_Up_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_Down_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_Down_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_Down_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_Down_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_Down_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_Down_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                }
+              ],
+              "url": "https://media.base44.com/files/public/6af625cd654fa5b8954442ce/d776913cc5c2e06e08244827d50bf78e_female-dagger-001.glb"
+            },
+            {
+              "file": "female/dagger/completion/female-dagger-extra-002.glb",
+              "bytes": 1362588,
+              "clips": [
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_Up_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_Up_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_Up_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_Up_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_07_Offset_Idle_Crouch_AS_Idle_Crouch_Up_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/07_Offset_Idle_Crouch/AS_Idle_Crouch_Up_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_Down_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_Down_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_Down_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_Down_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_Down_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_Down_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_Up_0_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_Up_0_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_Up_L_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_Up_L_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_01_Idle_08_Offset_Idle_Combat_Crouch_AS_Idle_Crouch_Combat_Up_R_Seq",
+                  "sourcePath": "Animations/Sequence/01_Idle/08_Offset_Idle_Combat_Crouch/AS_Idle_Crouch_Combat_Up_R_Seq.FBX",
+                  "duration": 0.05,
+                  "fps": 60,
+                  "frames": 4
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_01_Combo_Attack_01_AS_Combo_Attack_01_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/01_Combo_Attack_01/AS_Combo_Attack_01_01_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_01_Combo_Attack_01_AS_Combo_Attack_01_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/01_Combo_Attack_01/AS_Combo_Attack_01_02_Seq.FBX",
+                  "duration": 1.433333,
+                  "fps": 60,
+                  "frames": 87
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_01_Combo_Attack_01_AS_Combo_Attack_01_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/01_Combo_Attack_01/AS_Combo_Attack_01_03_Seq.FBX",
+                  "duration": 2.016667,
+                  "fps": 60,
+                  "frames": 122
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_01_Combo_Attack_01_AS_Combo_Attack_01_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/01_Combo_Attack_01/AS_Combo_Attack_01_04_Seq.FBX",
+                  "duration": 2.433333,
+                  "fps": 60,
+                  "frames": 147
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_01_Combo_Attack_01_AS_Combo_Attack_01_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/01_Combo_Attack_01/AS_Combo_Attack_01_All_Seq.FBX",
+                  "duration": 4.183333,
+                  "fps": 60,
+                  "frames": 252
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_02_Combo_Attack_02_AS_Combo_Attack_02_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/02_Combo_Attack_02/AS_Combo_Attack_02_01_Seq.FBX",
+                  "duration": 1.433333,
+                  "fps": 60,
+                  "frames": 87
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_02_Combo_Attack_02_AS_Combo_Attack_02_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/02_Combo_Attack_02/AS_Combo_Attack_02_02_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_02_Combo_Attack_02_AS_Combo_Attack_02_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/02_Combo_Attack_02/AS_Combo_Attack_02_03_Seq.FBX",
+                  "duration": 1.816667,
+                  "fps": 60,
+                  "frames": 110
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_02_Combo_Attack_02_AS_Combo_Attack_02_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/02_Combo_Attack_02/AS_Combo_Attack_02_04_Seq.FBX",
+                  "duration": 1.3,
+                  "fps": 60,
+                  "frames": 79
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_02_Combo_Attack_02_AS_Combo_Attack_02_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/02_Combo_Attack_02/AS_Combo_Attack_02_All_Seq.FBX",
+                  "duration": 3.35,
+                  "fps": 60,
+                  "frames": 202
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_03_Combo_Attack_03_AS_Combo_Attack_03_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/03_Combo_Attack_03/AS_Combo_Attack_03_01_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_03_Combo_Attack_03_AS_Combo_Attack_03_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/03_Combo_Attack_03/AS_Combo_Attack_03_02_Seq.FBX",
+                  "duration": 1.6,
+                  "fps": 60,
+                  "frames": 97
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_03_Combo_Attack_03_AS_Combo_Attack_03_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/03_Combo_Attack_03/AS_Combo_Attack_03_03_Seq.FBX",
+                  "duration": 2.95,
+                  "fps": 60,
+                  "frames": 178
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_03_Combo_Attack_03_AS_Combo_Attack_03_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/03_Combo_Attack_03/AS_Combo_Attack_03_04_Seq.FBX",
+                  "duration": 1.933333,
+                  "fps": 60,
+                  "frames": 117
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_03_Combo_Attack_03_AS_Combo_Attack_03_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/03_Combo_Attack_03/AS_Combo_Attack_03_All_Seq.FBX",
+                  "duration": 5.1,
+                  "fps": 60,
+                  "frames": 307
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_04_Combo_Attack_04_AS_Combo_Attack_04_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/04_Combo_Attack_04/AS_Combo_Attack_04_01_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_04_Combo_Attack_04_AS_Combo_Attack_04_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/04_Combo_Attack_04/AS_Combo_Attack_04_02_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_04_Combo_Attack_04_AS_Combo_Attack_04_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/04_Combo_Attack_04/AS_Combo_Attack_04_03_Seq.FBX",
+                  "duration": 2.016667,
+                  "fps": 60,
+                  "frames": 122
+                }
+              ],
+              "url": "https://media.base44.com/files/public/6af625cd654fa5b8954442ce/accf2e335bc39d0fe26c288ce4959585_female-dagger-002.glb"
+            },
+            {
+              "file": "female/dagger/completion/female-dagger-extra-003.glb",
+              "bytes": 1496448,
+              "clips": [
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_04_Combo_Attack_04_AS_Combo_Attack_04_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/04_Combo_Attack_04/AS_Combo_Attack_04_04_Seq.FBX",
+                  "duration": 2.266667,
+                  "fps": 60,
+                  "frames": 137
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_04_Combo_Attack_04_AS_Combo_Attack_04_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/04_Combo_Attack_04/AS_Combo_Attack_04_All_Seq.FBX",
+                  "duration": 4.266667,
+                  "fps": 60,
+                  "frames": 257
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_05_Combo_Attack_05_AS_Combo_Attack_05_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/05_Combo_Attack_05/AS_Combo_Attack_05_01_Seq.FBX",
+                  "duration": 1.683333,
+                  "fps": 60,
+                  "frames": 102
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_05_Combo_Attack_05_AS_Combo_Attack_05_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/05_Combo_Attack_05/AS_Combo_Attack_05_02_Seq.FBX",
+                  "duration": 1.683333,
+                  "fps": 60,
+                  "frames": 102
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_05_Combo_Attack_05_AS_Combo_Attack_05_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/05_Combo_Attack_05/AS_Combo_Attack_05_03_Seq.FBX",
+                  "duration": 1.433333,
+                  "fps": 60,
+                  "frames": 87
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_05_Combo_Attack_05_AS_Combo_Attack_05_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/05_Combo_Attack_05/AS_Combo_Attack_05_04_Seq.FBX",
+                  "duration": 2.183333,
+                  "fps": 60,
+                  "frames": 132
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_05_Combo_Attack_05_AS_Combo_Attack_05_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/05_Combo_Attack_05/AS_Combo_Attack_05_All_Seq.FBX",
+                  "duration": 4.016667,
+                  "fps": 60,
+                  "frames": 242
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_06_Combo_Attack_Wave_AS_Combo_Attack_Wave_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/06_Combo_Attack_Wave/AS_Combo_Attack_Wave_01_Seq.FBX",
+                  "duration": 1.266667,
+                  "fps": 60,
+                  "frames": 77
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_06_Combo_Attack_Wave_AS_Combo_Attack_Wave_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/06_Combo_Attack_Wave/AS_Combo_Attack_Wave_02_Seq.FBX",
+                  "duration": 1.266667,
+                  "fps": 60,
+                  "frames": 77
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_06_Combo_Attack_Wave_AS_Combo_Attack_Wave_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/06_Combo_Attack_Wave/AS_Combo_Attack_Wave_03_Seq.FBX",
+                  "duration": 1.266667,
+                  "fps": 60,
+                  "frames": 77
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_06_Combo_Attack_Wave_AS_Combo_Attack_Wave_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/06_Combo_Attack_Wave/AS_Combo_Attack_Wave_04_Seq.FBX",
+                  "duration": 1.266667,
+                  "fps": 60,
+                  "frames": 77
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_06_Combo_Attack_Wave_AS_Combo_Attack_Wave_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/06_Combo_Attack_Wave/AS_Combo_Attack_Wave_All_Seq.FBX",
+                  "duration": 2.516667,
+                  "fps": 60,
+                  "frames": 152
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_07_Combo_Attack_Air_AS_Combo_Attack_Air_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/07_Combo_Attack_Air/AS_Combo_Attack_Air_01_Seq.FBX",
+                  "duration": 0.933333,
+                  "fps": 60,
+                  "frames": 57
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_07_Combo_Attack_Air_AS_Combo_Attack_Air_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/07_Combo_Attack_Air/AS_Combo_Attack_Air_02_Seq.FBX",
+                  "duration": 0.933333,
+                  "fps": 60,
+                  "frames": 57
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_07_Combo_Attack_Air_AS_Combo_Attack_Air_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/07_Combo_Attack_Air/AS_Combo_Attack_Air_03_Seq.FBX",
+                  "duration": 1.016667,
+                  "fps": 60,
+                  "frames": 62
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_07_Combo_Attack_Air_AS_Combo_Attack_Air_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/07_Combo_Attack_Air/AS_Combo_Attack_Air_04_Seq.FBX",
+                  "duration": 1.916667,
+                  "fps": 60,
+                  "frames": 116
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_07_Combo_Attack_Air_AS_Combo_Attack_Air_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/07_Combo_Attack_Air/AS_Combo_Attack_Air_All_Seq.FBX",
+                  "duration": 3.683333,
+                  "fps": 60,
+                  "frames": 222
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_08_Combo_Attack_Air_Wave_AS_Combo_Attack_Air_Wave_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/08_Combo_Attack_Air_Wave/AS_Combo_Attack_Air_Wave_01_Seq.FBX",
+                  "duration": 0.933333,
+                  "fps": 60,
+                  "frames": 57
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_08_Combo_Attack_Air_Wave_AS_Combo_Attack_Air_Wave_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/08_Combo_Attack_Air_Wave/AS_Combo_Attack_Air_Wave_02_Seq.FBX",
+                  "duration": 0.933333,
+                  "fps": 60,
+                  "frames": 57
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_08_Combo_Attack_Air_Wave_AS_Combo_Attack_Air_Wave_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/08_Combo_Attack_Air_Wave/AS_Combo_Attack_Air_Wave_03_Seq.FBX",
+                  "duration": 0.933333,
+                  "fps": 60,
+                  "frames": 57
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_08_Combo_Attack_Air_Wave_AS_Combo_Attack_Air_Wave_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/08_Combo_Attack_Air_Wave/AS_Combo_Attack_Air_Wave_04_Seq.FBX",
+                  "duration": 0.933333,
+                  "fps": 60,
+                  "frames": 57
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_08_Combo_Attack_Air_Wave_AS_Combo_Attack_Air_Wave_All_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/08_Combo_Attack_Air_Wave/AS_Combo_Attack_Air_Wave_All_Seq.FBX",
+                  "duration": 2.183333,
+                  "fps": 60,
+                  "frames": 132
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_01_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_01_Loop_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_01_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_01_Start_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_01_Stop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_01_Stop_Seq.FBX",
+                  "duration": 1.183333,
+                  "fps": 60,
+                  "frames": 72
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_02_Seq.FBX",
+                  "duration": 1.85,
+                  "fps": 60,
+                  "frames": 112
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_03_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_03_End_Seq.FBX",
+                  "duration": 1.35,
+                  "fps": 60,
+                  "frames": 82
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_03_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_03_Loop_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_03_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_03_Start_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_04_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_04_End_Seq.FBX",
+                  "duration": 0.766667,
+                  "fps": 60,
+                  "frames": 47
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_04_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_04_Loop_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_04_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_04_Start_Seq.FBX",
+                  "duration": 0.1,
+                  "fps": 60,
+                  "frames": 7
+                }
+              ],
+              "url": "https://media.base44.com/files/public/6af625cd654fa5b8954442ce/823c221a491b6c66c2f7dacab5f09245_female-dagger-003.glb"
+            },
+            {
+              "file": "female/dagger/completion/female-dagger-extra-004.glb",
+              "bytes": 1275308,
+              "clips": [
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_05_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_05_End_Seq.FBX",
+                  "duration": 0.483333,
+                  "fps": 60,
+                  "frames": 30
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_05_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_05_Loop_Seq.FBX",
+                  "duration": 0.483333,
+                  "fps": 60,
+                  "frames": 30
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_09_Skill_Attack_AS_Skill_05_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/09_Skill_Attack/AS_Skill_05_Start_Seq.FBX",
+                  "duration": 0.466667,
+                  "fps": 60,
+                  "frames": 29
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_10_Buff_AS_Buff_Air_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/10_Buff/AS_Buff_Air_Seq.FBX",
+                  "duration": 1.266667,
+                  "fps": 60,
+                  "frames": 77
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_10_Buff_AS_Buff_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/10_Buff/AS_Buff_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_11_Ultimate_Attack_01_Ultimate_Attack_AS_Speed_Attack_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/11_Ultimate_Attack/01_Ultimate_Attack/AS_Speed_Attack_End_Seq.FBX",
+                  "duration": 1.183333,
+                  "fps": 60,
+                  "frames": 72
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_11_Ultimate_Attack_01_Ultimate_Attack_AS_Speed_Attack_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/11_Ultimate_Attack/01_Ultimate_Attack/AS_Speed_Attack_Loop_Seq.FBX",
+                  "duration": 0.683333,
+                  "fps": 60,
+                  "frames": 42
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_11_Ultimate_Attack_01_Ultimate_Attack_AS_Speed_Attack_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/11_Ultimate_Attack/01_Ultimate_Attack/AS_Speed_Attack_Start_Seq.FBX",
+                  "duration": 0.183333,
+                  "fps": 60,
+                  "frames": 12
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_11_Ultimate_Attack_02_Ultimate_Attack_Air_AS_Speed_Attack_Air_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/11_Ultimate_Attack/02_Ultimate_Attack_Air/AS_Speed_Attack_Air_End_Seq.FBX",
+                  "duration": 1.016667,
+                  "fps": 60,
+                  "frames": 62
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_11_Ultimate_Attack_02_Ultimate_Attack_Air_AS_Speed_Attack_Air_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/11_Ultimate_Attack/02_Ultimate_Attack_Air/AS_Speed_Attack_Air_Loop_Seq.FBX",
+                  "duration": 0.683333,
+                  "fps": 60,
+                  "frames": 42
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_11_Ultimate_Attack_02_Ultimate_Attack_Air_AS_Speed_Attack_Air_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/11_Ultimate_Attack/02_Ultimate_Attack_Air/AS_Speed_Attack_Air_Start_Seq.FBX",
+                  "duration": 0.183333,
+                  "fps": 60,
+                  "frames": 12
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_12_Attack_Air_to_Floor_01_AS_Attack_Air_to_Floor_01_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/12_Attack_Air_to_Floor_01/AS_Attack_Air_to_Floor_01_End_Seq.FBX",
+                  "duration": 1.266667,
+                  "fps": 60,
+                  "frames": 77
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_12_Attack_Air_to_Floor_01_AS_Attack_Air_to_Floor_01_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/12_Attack_Air_to_Floor_01/AS_Attack_Air_to_Floor_01_Loop_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_12_Attack_Air_to_Floor_01_AS_Attack_Air_to_Floor_01_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/12_Attack_Air_to_Floor_01/AS_Attack_Air_to_Floor_01_Start_Seq.FBX",
+                  "duration": 0.266667,
+                  "fps": 60,
+                  "frames": 17
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_13_Attack_Air_to_Floor_02_AS_Attack_Air_to_Floor_02_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/13_Attack_Air_to_Floor_02/AS_Attack_Air_to_Floor_02_End_Seq.FBX",
+                  "duration": 1.433333,
+                  "fps": 60,
+                  "frames": 87
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_13_Attack_Air_to_Floor_02_AS_Attack_Air_to_Floor_02_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/13_Attack_Air_to_Floor_02/AS_Attack_Air_to_Floor_02_Loop_Seq.FBX",
+                  "duration": 0.266667,
+                  "fps": 60,
+                  "frames": 17
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_13_Attack_Air_to_Floor_02_AS_Attack_Air_to_Floor_02_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/13_Attack_Air_to_Floor_02/AS_Attack_Air_to_Floor_02_Start_Seq.FBX",
+                  "duration": 0.183333,
+                  "fps": 60,
+                  "frames": 12
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_14_Attack_Air_to_Floor_03_AS_Attack_Air_to_Floor_03_End_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/14_Attack_Air_to_Floor_03/AS_Attack_Air_to_Floor_03_End_Seq.FBX",
+                  "duration": 1.183333,
+                  "fps": 60,
+                  "frames": 72
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_14_Attack_Air_to_Floor_03_AS_Attack_Air_to_Floor_03_Loop_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/14_Attack_Air_to_Floor_03/AS_Attack_Air_to_Floor_03_Loop_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_14_Attack_Air_to_Floor_03_AS_Attack_Air_to_Floor_03_Start_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/14_Attack_Air_to_Floor_03/AS_Attack_Air_to_Floor_03_Start_Seq.FBX",
+                  "duration": 0.35,
+                  "fps": 60,
+                  "frames": 22
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_15_Attack_Up_AS_Attack_Up_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/15_Attack_Up/AS_Attack_Up_01_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_15_Attack_Up_AS_Attack_Up_Air_To_Air_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/15_Attack_Up/AS_Attack_Up_Air_To_Air_03_Seq.FBX",
+                  "duration": 1.016667,
+                  "fps": 60,
+                  "frames": 62
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_15_Attack_Up_AS_Attack_Up_Floor_To_Air_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/15_Attack_Up/AS_Attack_Up_Floor_To_Air_02_Seq.FBX",
+                  "duration": 1.016667,
+                  "fps": 60,
+                  "frames": 62
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_16_Run_Attack_AS_Run_Attack_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/16_Run_Attack/AS_Run_Attack_01_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_16_Run_Attack_AS_Run_Attack_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/16_Run_Attack/AS_Run_Attack_02_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_17_Parry_Counter_Attack_AS_Parry_Counter_Attack_L_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/17_Parry_Counter_Attack/AS_Parry_Counter_Attack_L_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_17_Parry_Counter_Attack_AS_Parry_Counter_Attack_R_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/17_Parry_Counter_Attack/AS_Parry_Counter_Attack_R_Seq.FBX",
+                  "duration": 1.516667,
+                  "fps": 60,
+                  "frames": 92
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_18_Dash_Air_Attack_AS_Dash_Air_Attack_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/18_Dash_Air_Attack/AS_Dash_Air_Attack_Seq.FBX",
+                  "duration": 0.85,
+                  "fps": 60,
+                  "frames": 52
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_01_Execution_AS_Execution_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/01_Execution/AS_Execution_01_Seq.FBX",
+                  "duration": 2.683333,
+                  "fps": 60,
+                  "frames": 162
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_01_Execution_AS_Execution_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/01_Execution/AS_Execution_02_Seq.FBX",
+                  "duration": 2.35,
+                  "fps": 60,
+                  "frames": 142
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_01_Execution_AS_Execution_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/01_Execution/AS_Execution_03_Seq.FBX",
+                  "duration": 2.183333,
+                  "fps": 60,
+                  "frames": 132
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_01_Execution_AS_Execution_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/01_Execution/AS_Execution_04_Seq.FBX",
+                  "duration": 1.85,
+                  "fps": 60,
+                  "frames": 112
+                }
+              ],
+              "url": "https://media.base44.com/files/public/6af625cd654fa5b8954442ce/dd5a5098020d769c5f1cbd3b51a592c8_female-dagger-004.glb"
+            },
+            {
+              "file": "female/dagger/completion/female-dagger-extra-005.glb",
+              "bytes": 576496,
+              "clips": [
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_02_Target_AS_Target_01_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/02_Target/AS_Target_01_Seq.FBX",
+                  "duration": 2.683333,
+                  "fps": 60,
+                  "frames": 162
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_02_Target_AS_Target_02_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/02_Target/AS_Target_02_Seq.FBX",
+                  "duration": 2.35,
+                  "fps": 60,
+                  "frames": 142
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_02_Target_AS_Target_03_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/02_Target/AS_Target_03_Seq.FBX",
+                  "duration": 2.183333,
+                  "fps": 60,
+                  "frames": 132
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_02_Attack_19_Execution_02_Target_AS_Target_04_Seq",
+                  "sourcePath": "Animations/Sequence/02_Attack/19_Execution/02_Target/AS_Target_04_Seq.FBX",
+                  "duration": 1.85,
+                  "fps": 60,
+                  "frames": 112
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_03_Walk_01_Walk_01_Walk_F_0_02_IP_AS_Walk_Loop_F_0_Seq",
+                  "sourcePath": "Animations/Sequence/03_Walk/01_Walk/01_Walk_F_0/02_IP/AS_Walk_Loop_F_0_Seq.FBX",
+                  "duration": 1.066667,
+                  "fps": 60,
+                  "frames": 65
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_03_Walk_01_Walk_01_Walk_F_0_02_IP_AS_Walk_Start_F_0_Seq",
+                  "sourcePath": "Animations/Sequence/03_Walk/01_Walk/01_Walk_F_0/02_IP/AS_Walk_Start_F_0_Seq.FBX",
+                  "duration": 1.85,
+                  "fps": 60,
+                  "frames": 112
+                },
+                {
+                  "name": "Dagger_Animations_Sequence_03_Walk_01_Walk_01_Walk_F_0_02_IP_AS_Walk_Stop_F_0_Seq",
+                  "sourcePath": "Animations/Sequence/03_Walk/01_Walk/01_Walk_F_0/02_IP/AS_Walk_Stop_F_0_Seq.FBX",
+                  "duration": 1.083333,
+                  "fps": 60,
+                  "frames": 66
+                }
+              ],
+              "url": "https://media.base44.com/files/public/6af625cd654fa5b8954442ce/744b73d208b4dd53c19aad0e1f6e1fba_female-dagger-005.glb"
             }
           ]
         }
