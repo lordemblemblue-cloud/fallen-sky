@@ -33,7 +33,7 @@ export function animationPreviewScenario(clip) {
   const text = sourceText(clip);
   if (clip.category === 'dodge') return {
     kind: 'dodge', direction: scenarioDirection(clip),
-    airborne: /dodge[_\\s/-]?air|air[_\\s/-]?dodge/.test(text),
+    airborne: /dodge[\s/_-]?air|air[\s/_-]?dodge/.test(text),
     duration: Number.isFinite(clip.duration) ? clip.duration : null,
   };
   if (clip.category === 'roll') return { kind: 'roll', direction: scenarioDirection(clip) };
