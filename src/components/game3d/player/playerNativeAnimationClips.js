@@ -3,7 +3,7 @@
 const normalized = (name = '') => String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
 
 const NATIVE_CLIP_NAMES = {
-  idle: ['Stand', 'Idle', 'Unarmed_Idle'],
+  idle: ['Unarmed_Idle_01', 'Unarmed_Idle', 'Stand', 'Idle'],
   // Current Adam/Eve bodies have a calm Stand and a longer living Idle with
   // stretches/yawns. Explicit AFK clips take priority when a future body has one.
   afk: ['AFK', 'Idle_AFK', 'Away_From_Keyboard', 'Idle'],
