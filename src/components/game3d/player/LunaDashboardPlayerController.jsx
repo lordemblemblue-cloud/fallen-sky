@@ -756,6 +756,8 @@ export function createLunaDashboardPlayerController({
   };
 
   const resetBusy = () => {
+    const resumeAirDodge = jumpAir() && !!actions[currentState]?.getClip()?.userData?.weaponDodge
+      && !!actions[currentState]?.getClip()?.userData?.airborne;
     isBusy = false;
     bowAttackAllowsMovement = false;
     busyResetAt = 0;
@@ -770,6 +772,11 @@ export function createLunaDashboardPlayerController({
       const transition = pendingEquipmentTransition;
       pendingEquipmentTransition = null;
       if (playMontage(transition, { equipmentContext: false })) return;
+    }
+    if (resumeAirDodge && jumpAir()) {
+      const resume = jumpVelocity < -JUMP.fallPoseSpeed && hasAction('fallLoop') ? 'fallLoop' : STATES.JUMP_LOOP;
+      if (hasAction(resume)) playState(resume, { force: true, fade: 0.12 });
+      return;
     }
     handleMovement(lastMovement);
   };
@@ -947,10 +954,13 @@ export function createLunaDashboardPlayerController({
     return true;
   };
 
-  const startSpecialMove = (state, directionVector, speed, duration = ONE_SHOT_DURATION[state]) => {
-    // The roll and the eight-way dodge clips are ground moves: not in the jump's air. (The dodge the game plays, the
-    // blink, is granted there: requestBlink.)
-    if (jumpAir()) return false;
+  const startSpecialMove = (state, directionVector, speed, duration = ONE_SHOT_DURATION[state], { allowAir = false, distance = null } = {}) => {
+    // Ordinary rolls stay grounded. Imported airborne dodge clips keep jump height and only add a collision-swept planar move.
+    const inJumpAir = jumpAir();
+    if (inJumpAir && !allowAir) return false;
+    const resumesJumpBusy = allowAir && inJumpAir && isBusy && now() >= blinkBusyUntil
+      && JUMP_BUSY_POSES.has(currentState);
+    if (resumesJumpBusy) { isBusy = false; busyResetAt = 0; if (oneShotRef) oneShotRef.current = false; }
     // a dodge cancels a swing whose button is still held (a charge, or a press waiting at its wind-up): it lands nothing
     if (isBusy && hold && hold.releasedAt === null && comboAction() && hasAction(state) && !isDead && !isMounted) {
       hold = null; activeCombo = null; queuedCombo = null; isBusy = false; busyResetAt = 0;
@@ -971,12 +981,16 @@ export function createLunaDashboardPlayerController({
     bowAttackAllowsMovement = false;
     busyResetAt = now() + timing.duration;
     if (oneShotRef) oneShotRef.current = true;
-    const travel = actions[state].getClip()?.userData?.dodgeTravel;
+    const clipData = actions[state].getClip()?.userData || {};
+    const travel = clipData.dodgeTravel;
+    if (allowAir) blinkBusyUntil = busyResetAt;
     if (travel) {
-      // Authored dodge: the same distance as the constant-speed dash below,
-      // spread over the clip's own travel curve.
+      // Keep root travel in the world's collision sweep, using the mapped clip reach curve.
+      const authoredDistance = Number.isFinite(distance) ? Math.max(0, distance)
+        : Number.isFinite(clipData.dodgeDistance) ? Math.max(0, clipData.dodgeDistance)
+          : Number.isFinite(travel.distance) ? Math.max(0, travel.distance) : speed * Math.min(.68,timing.duration);
       travelMove = { dir: dir.clone(), travel, duration: timing.duration, elapsed: 0,
-        distance: speed * Math.min(.68,timing.duration) };
+        distance: authoredDistance };
       specialMoveVelocity = null;
       specialMoveTimer = 0;
       return true;
@@ -991,15 +1005,23 @@ export function createLunaDashboardPlayerController({
 
   // rollDodges: the player's "Roll dodges" setting. The forward sidestep / back roll variants
   // (game3dDodgeProfiles.mjs) play when this body has their clips; otherwise the eight-way move does.
-  const requestDodge = (directionVector, directionName = 'forward', { rollDodges = false } = {}) => {
+  const requestDodge = (directionVector, directionName = 'forward', {
+    rollDodges = false, animationKey = null, duration = null, distance = null, airborne = false,
+  } = {}) => {
     yieldRunStop();
+    if (animationKey && hasAction(animationKey)) {
+      const move = getEightWayDodgeMove(directionName);
+      const clipDuration = actions[animationKey].getClip()?.duration;
+      return startSpecialMove(animationKey, directionVector, move.speed,
+        Number.isFinite(duration) && duration > 0 ? duration : clipDuration || move.duration,
+        { allowAir: airborne, distance });
+    }
     const move=pickDodgeMove(dodgeMoveCandidates(directionName,{rollDodges}),hasAction)||getEightWayDodgeMove(directionName);
-    // All eight named generated clips exist from first render; if an old rig
-    // somehow cannot bind one, preserve its original dodge/dive behavior.
+    // All eight named generated clips remain a fallback if an imported pack cannot bind on this body.
     const state=hasAction(move.key)?move.key:
       (LEGACY_DODGE_STATE_BY_DIRECTION[directionName] || STATES.DIVE_FORWARD);
     if(!hasAction(state))return false;
-    return startSpecialMove(state,directionVector,move.speed,move.duration);
+    return startSpecialMove(state,directionVector,move.speed,duration || move.duration,{allowAir:airborne,distance});
   };
 
   const requestRoll = (directionVector, directionName = 'backward') => {
