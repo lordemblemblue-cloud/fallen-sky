@@ -9,6 +9,7 @@
 //
 // Rules and maths only: no three.js, no DOM. GameWorld3D supplies the collision sweep and the ground.
 import { createDoubleTapDetector } from './game3dDodgeProfiles.mjs';
+import { dodgeDirectionFromAxes } from './game3dEightWayDodge.mjs';
 
 // Owner, 2026-11-28: "we wont use the roll with r disable for now". The roll's code stays (GameWorld3D's R branch,
 // the controller's requestRoll, the "Roll dodges" setting): set this to true to bring the R roll back.
@@ -87,6 +88,61 @@ export function createBlinkTapTracker({ keys = BLINK_DODGE_KEYS, detector = null
     reset() { taps.reset(); first = null; },
     pending: () => taps.pending(),
     windowMs: taps.windowMs,
+  };
+}
+
+export function createDirectionalDodgeTapTracker({ keys = BLINK_DODGE_KEYS, windowMs = 320 } = {}) {
+  const validKeys = new Set(Object.keys(keys));
+  const held = new Set();
+  let group = null;
+  let pending = null;
+
+  const directionForHeld = () => dodgeDirectionFromAxes(
+    Number(held.has('w')) - Number(held.has('s')),
+    Number(held.has('d')) - Number(held.has('a')),
+    'forward',
+  );
+  const vectorCopy = (value) => value && Number.isFinite(value.x) && Number.isFinite(value.z)
+    ? { x: value.x, y: Number(value.y) || 0, z: value.z } : null;
+
+  return {
+    keyDown(key, nowMs = 0, { repeat = false, facingYaw = 0, vector = null } = {}) {
+      const k = String(key ?? '').toLowerCase();
+      if (!validKeys.has(k) || repeat || held.has(k)) return null;
+      held.add(k);
+
+      const direction = directionForHeld();
+      if (!group) group = { keys: new Set(), direction, vector: null, facingYaw };
+      group.keys.add(k);
+      group.direction = direction;
+      group.vector = vectorCopy(vector) || group.vector;
+
+      if (pending && nowMs - pending.at > windowMs) pending = null;
+      if (pending && nowMs >= pending.at && nowMs - pending.at <= windowMs && pending.direction === direction) {
+        const tap = {
+          key: k,
+          direction,
+          facingYaw: Number.isFinite(pending.facingYaw) ? pending.facingYaw : facingYaw,
+          vector: vectorCopy(vector) || group.vector || pending.vector,
+        };
+        pending = null;
+        group.triggered = true;
+        return tap;
+      }
+      return null;
+    },
+    keyUp(key, nowMs = 0) {
+      const k = String(key ?? '').toLowerCase();
+      held.delete(k);
+      if (!group || !group.keys.has(k)) return;
+      group.keys.delete(k);
+      if (group.keys.size > 0) return;
+      if (!group.triggered) pending = { direction: group.direction, at: nowMs, facingYaw: group.facingYaw, vector: group.vector };
+      group = null;
+    },
+    reset() { held.clear(); group = null; pending = null; },
+    pending: () => pending ? { direction: pending.direction, at: pending.at } : null,
+    windowMs,
   };
 }
 
