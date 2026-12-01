@@ -264,6 +264,11 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
       colliderRoot: module.getCollider(),
     }));
   }
+
+  function getLoadedChunkIds() {
+    assertLive();
+    return [...new Set([...loaded.values()].map(({ entry }) => entry.chunkId))].sort();
+  }
   function dispose() {
     if (disposed) return;
     for (const instanceId of [...loaded.keys()]) unloadEntry(instanceId);
@@ -289,6 +294,7 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
     getBounds,
     getAnchors,
     getColliderRoots,
+    getLoadedChunkIds,
     serialize,
     restore,
     undo,
