@@ -1,6 +1,7 @@
 import { getFallenSkyAssetRecord } from "./catalog.mjs";
+import { buildAdvancedFallenSkyModule } from "./advancedModules.mjs";
 
-const BUILT_MODULES = new Set(Array.from({ length: 36 }, (_, index) => "A" + String(index + 1).padStart(2, "0")));
+const BUILT_MODULES = new Set(Array.from({ length: 70 }, (_, index) => "A" + String(index + 1).padStart(2, "0")).filter((id) => id !== "A57"));
 const TILE = 4;
 const clamp = (n, d, lo, hi) => Number.isFinite(Number(n)) ? Math.min(hi, Math.max(lo, Number(n))) : d;
 const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -210,6 +211,7 @@ function createMaterial(THREE, color, options = {}) {
 }
 
 function buildModule(THREE, record, state, render, collision, sockets) {
+  if (buildAdvancedFallenSkyModule(THREE, record, state, render, collision, sockets)) return;
   const id = record.uploadId, size = dimensions(record);
   const width = size.w;
   const depth = id === "A08" ? 4 : size.d;
