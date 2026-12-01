@@ -1625,6 +1625,56 @@
         "Next reservation MAP03: no claim or branch on it"
       ],
       "note": "Claude local session (MAP02 opening forest road, then MAP03 lunar clearing), dispatched by the hub (Claude local_9972c5cc) per PLAN.md Wave 1 A. Builds only in its own MAP02/MAP03 folders against the MAP01 contract. The book's measurements are proposals; existing ids (NPC_PHASE46 M01/M02 nodes, M03.md, R47 D02/S01 lists) are used as written, anything new is PROPOSED for the owner; no story, anchor or approval is invented. gh is not signed in, so the PR field carries the compare link."
+    },
+    {
+      "agentSessionId": "codex-world-construction-20261201-assets",
+      "agentLabel": "Codex",
+      "promptId": "owner-world-construction-handoff-20261201",
+      "taskId": "FS_ASSET_INTEGRATION_A01_A70",
+      "stage": "Claimed disjoint reusable module-generator paths; asset audit found A57 absent locally, so implementation will proceed only for source-present modules and retain an explicit A57 blocker.",
+      "state": "CLAIMED",
+      "baseMainSha": "577eda415f3360e57553e2c7127529520d5a6601",
+      "branch": "codex/fallen-sky-assets-a01-a70",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/624",
+      "exclusivePaths": [
+        "src/components/game3d/worlds/fallenSkyAssets/",
+        "tests/game3d/worlds/fallenSkyAssets/",
+        "docs/game3d/worlds/fallenSkyAssets/"
+      ],
+      "sharedInterfaces": [
+        "Three.js installed dependency and user-specified create/update/serialize/restore/getBounds/getAnchors/getCollider/dispose API; no atlas files edited.",
+        "MAP01 package contract and shared material library are read-only dependencies; integration into map packages waits for owner handoff."
+      ],
+      "dependencies": [
+        "Owner authorization in issue #624.",
+        "Asset crosswalk and source HTML intake: 68 unique IDs in the A01–A37 folder, A66 present separately, A57 not found; A57 generator cannot be implemented until its source is supplied.",
+        "Story map placement and activation depend on the MAP01 atlas handoff; this task is limited to reusable asset modules."
+      ],
+      "lastCheckedUtc": "2026-12-01 16:58:17 UTC",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [
+        "No next reservation until this module package is reviewed and the atlas handoff is reconciled."
+      ],
+      "blockers": [
+        "A57 source HTML is absent from scanned local Downloads and attachment paths."
+      ],
+      "evidence": [
+        "Current main SHA 577eda415f3360e57553e2c7127529520d5a6601; MAP01 comparison is 1 ahead / 58 behind.",
+        "Current workboard claims checked; MAP01, MAP02/03, MAP04, MAP05 and MAP21 remain separately owned and none intersects the three claimed fallenSkyAssets paths.",
+        "Open PR search for A01 A70 and modular asset integration returned no matching PR; asset branch search found no fallen-sky asset implementation branch.",
+        "Local source inventory: 71 HTML files in module folder with 68 unique IDs; A66 separate; A57 missing; crosswalk marks module intake static-only."
+      ],
+      "note": "This claim is disjoint from all current MAPxx package and MAP01 atlas paths. No world entry, map registration, renderer, GameView or Temporary Platform file is claimed. Handoff request #624 is open; pending reply does not block this isolated asset-library task. No next task reserved."
     }
   ],
   "history": [
