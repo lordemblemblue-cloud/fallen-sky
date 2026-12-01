@@ -497,27 +497,24 @@ test('the controller: the jump\'s own pose does not refuse a blink; the roll and
   assert.match(blink, /if \(dodgeCancel && !isDead && !isMounted\) dodgeCancel\(\);\s*if \(isDead \|\| isMounted \|\| isSwimming \|\| isGliding \|\| isFalling \|\| isBusy\) return false;\s*if \(cutsHeldSwing \|\| dodgeCutRecovery\) handleMovement\(lastMovement\);/);
   assert.match(source, /const JUMP_BUSY_POSES=new Set\(\[\.\.\.JUMP_POSES,'airJump'\]\);/);
   const special = source.slice(source.indexOf('const startSpecialMove = ('), source.indexOf('const requestDodge'));
-  assert.match(special, /if \(jumpAir\(\)\) return false;/, 'the roll and the eight-way clips: not in the air');
+  assert.match(special, /if \(inJumpAir && !allowAir\) return false;/, 'ordinary rolls stay grounded but imported air dodges are allowed');
+  assert.match(special, /\(isFalling && !allowAir\)/, 'an explicit air dodge may continue through a fall');
 });
 
 test('GameWorld3D: in the jump\'s air the blink is planned at the feet\'s height through the world\'s own mover', () => {
   const world3d = read('src/components/game3d/GameWorld3D.jsx');
-  assert.match(world3d, /import \{ airBlinkFlight, planAirBlink \} from '\.\/player\/airBlinkDodge\.mjs';/);
+  assert.match(world3d, /import \{ planAirBlink \} from '\.\/player\/airBlinkDodge\.mjs';/);
   // the probe: the same mover as the ground's blink (walls, rails, bounds, and in the jump's air the reach rule)
   assert.match(world3d, /const blinkAirProbe = \(from, to\) => \{\s*blinkProbe\.position\.set\(from\.x, from\.y, from\.z\);\s*moveWorldActor\(blinkProbe, to\.x - from\.x, to\.z - from\.z, false\);\s*return \{ x: blinkProbe\.position\.x, z: blinkProbe\.position\.z,\s*ground: mapReady \? blinkGroundAt\(blinkProbe\.position\) : from\.y \};/);
   assert.match(world3d, /const model=actor;[\s\S]*const jumpReach=playerAnim\?\.getJumpReach\?\.\(\);[\s\S]{0,500}jumpMoveBlocked\(\{aheadGroundY:ahead,takeoffY:jumpReach\.takeoffY,feetY:model\.position\.y\}\)/,
     'the mover applies the reach rule to whatever it moves, the probe at its own height included');
-  const start = world3d.slice(world3d.indexOf('const startBlinkDodge = (tap) => {'), world3d.indexOf('// Click-to-move: a Settings option'));
-  // the flight is read after the dodge is granted (the dodge hook may have moved the hero) and from where they are
-  assert.match(start, /requestBlink\?\.\(BLINK_DODGE\.vanishSeconds\)[\s\S]*const from = \{ x: model\.position\.x, y: model\.position\.y, z: model\.position\.z \};[\s\S]*const flight = airBlinkFlight\(playerAnim\?\.getAirState\?\.\(\), from, BLINK_DODGE\.vanishSeconds\);/);
-  assert.match(start, /const landing = flight\s*\? planAirBlink\(\{ from, dir: blinkDirectionVector\(facingYaw, tap\.direction\),\s*distance: blinkTravelLocked \? 0 : BLINK_DODGE\.distance, heights: flight, probe: blinkAirProbe \}\)\s*: planBlinkDestination\(\{ from, dir: blinkDirectionVector\(facingYaw, tap\.direction\),/);
-  // the same costs, effect and travel as the ground's blink: one path after the landing spot is known
-  assert.equal(start.match(/spendCombatResource\('dodge'\);/g).length, 1);
-  assert.equal(start.match(/blinkDodge\.start\(\{ from, to: landing \}\);/g).length, 1);
-  // the blink in flight moves the hero as before; the jump's height step after it keeps the body's height
-  assert.match(world3d, /const blinkStep = blinkDodge\.update\(delta\);\s*if \(blinkStep\) \{\s*model\.position\.set\(blinkStep\.x, blinkStep\.y, blinkStep\.z\);/);
-  // unseen for the whole travel: the bow combo's sequence ends on a dodge, and its runtime then shows the body
-  assert.match(world3d, /if \(blinkStep\.done\) model\.visible = true;\s*(?:\/\/[^\n]*\n\s*)*else model\.visible = false;/);
+  const start = world3d.slice(world3d.indexOf('const startDirectionalDodge = (tap) => {'), world3d.indexOf('// Click-to-move: a Settings option'));
+  assert.match(start, /const airState = playerAnim\?\.getAirState\?\.\(\) \|\| \{\};\s*const airborne = !!airState\.airborne;/);
+  assert.match(start, /findWeaponDodgeAction\(pack, direction, airborne, combat\)/);
+  assert.match(start, /animationKey: selected\?\.key \|\| null, duration, distance, airborne/);
+  assert.match(start, /const landing = airborne\s*\? planAirBlink\(\{ from, dir: directionXZ, distance: trailDistance,\s*heights: \{ lowestY: from\.y, endY: from\.y \}, probe: blinkAirProbe \}\)\s*: planBlinkDestination\(\{/);
+  assert.match(start, /blinkDodgeVfx\.play\(\{ source: model, from, to: landing, seconds: duration \|\| BLINK_DODGE\.vanishSeconds \}\)/);
+  assert.doesNotMatch(start, /model\.visible = false|blinkDodge\.start/);
   assert.ok(world3d.indexOf('const blinkStep = blinkDodge.update(delta);') < world3d.indexOf('// Glue player feet to terrain, then let the manual controller add jump/roll offsets.'),
     'the blink moves the hero before the ground glue and the jump\'s height step');
 });
