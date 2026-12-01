@@ -1,7 +1,7 @@
 import { getFallenSkyAssetRecord } from "./catalog.mjs";
 import { buildAdvancedFallenSkyModule } from "./advancedModules.mjs";
 
-const BUILT_MODULES = new Set(Array.from({ length: 70 }, (_, index) => "A" + String(index + 1).padStart(2, "0")).filter((id) => id !== "A57"));
+const BUILT_MODULES = new Set(Array.from({ length: 70 }, (_, index) => "A" + String(index + 1).padStart(2, "0")));
 const TILE = 4;
 const clamp = (n, d, lo, hi) => Number.isFinite(Number(n)) ? Math.min(hi, Math.max(lo, Number(n))) : d;
 const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -529,12 +529,18 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
   if (!THREE?.Group || !THREE?.Mesh || !THREE?.Box3) {
     throw new TypeError("Pass the app's Three.js namespace to createFallenSkyTerrainModule.");
   }
-  if (!record.sourceAvailable) throw new Error("Missing source for " + id + "; no geometry was fabricated.");
+  if (!record.sourceAvailable && !record.promptDerived) throw new Error("Missing source for " + id + "; no geometry was fabricated.");
   if (!BUILT_MODULES.has(id)) throw new RangeError("No native Three.js adapter is registered for " + id + ".");
 
   const root = new THREE.Group();
   root.name = "FallenSky_" + id;
-  root.userData = { moduleId: id, masterTargetsProposed: [...record.masterTargetsProposed] };
+  root.userData = {
+    moduleId: id,
+    masterTargetsProposed: [...record.masterTargetsProposed],
+    promptDerived: Boolean(record.promptDerived),
+    editorControls: copy(record.editorControls || []),
+    sourceProvenance: record.promptDerived ? record.promptSpec?.measurements : null,
+  };
   const renderRoot = new THREE.Group();
   const colliderRoot = new THREE.Group();
   const socketRoot = new THREE.Group();
@@ -546,6 +552,10 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
   const defaults = {
     seed: record.sourceSpec?.seed ?? 1037, variation: 0, baseY: 0, relief: 0.18,
     slopeNS: 0, slopeEW: 0, density: 1, lod: "auto",
+    ...(id === "A57" ? {
+      width: 4, passageWidth: 4, height: 4, overhang: 0.5, ceilingCurve: 0.55,
+      mineralLayers: 3, pigment: "#575b60",
+    } : {}),
     transform: { posX: 0, posY: 0, posZ: 0, rotY: 0, scale: 1 },
   };
   let state;
@@ -562,10 +572,50 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
     merged.slopeEW = clamp(merged.slopeEW, 0, -10, 10);
     merged.density = clamp(merged.density, 1, 0, 4);
     merged.lod = ["auto","0","1","2"].includes(String(merged.lod)) ? String(merged.lod) : "auto";
+    if (id === "A57") {
+      merged.width = clamp(merged.width, 4, 2, 8);
+      merged.passageWidth = clamp(merged.passageWidth, 4, 3, 6);
+      merged.height = clamp(merged.height, 4, 3, 6);
+      merged.overhang = clamp(merged.overhang, 0.5, 0, 1.5);
+      merged.ceilingCurve = clamp(merged.ceilingCurve, 0.55, 0, 1.5);
+      merged.mineralLayers = Math.round(clamp(merged.mineralLayers, 3, 0, 8));
+      merged.pigment = /^#[0-9a-f]{6}$/i.test(String(merged.pigment)) ? String(merged.pigment) : "#575b60";
+    }
     for (const [key, fallback] of Object.entries(defaults.transform)) {
       merged.transform[key] = clamp(merged.transform[key], fallback, key === "scale" ? 0.01 : -100000, 100000);
     }
     return merged;
+  }
+
+  function validateA57(patch = {}) {
+    if (id !== "A57") return { valid: true, errors: [], warnings: [] };
+    const candidate = { ...defaults, ...(state || {}), ...(patch || {}) };
+    const errors = [];
+    const range = (key, min, max, label) => {
+      const value = Number(candidate[key]);
+      if (!Number.isFinite(value) || value < min || value > max) {
+        errors.push(label + " must be between " + min + " and " + max + ".");
+      }
+    };
+    range("width", 2, 8, "Module length");
+    range("passageWidth", 3, 6, "Passage width");
+    range("height", 3, 6, "Edge clearance");
+    range("overhang", 0, 1.5, "Roof overhang");
+    range("ceilingCurve", 0, 1.5, "Ceiling rise");
+    range("mineralLayers", 0, 8, "Mineral layers");
+    if (!Number.isInteger(Number(candidate.mineralLayers))) errors.push("Mineral layers must be a whole number.");
+    if (Number(candidate.height) + Number(candidate.ceilingCurve) > 6) {
+      errors.push("Edge clearance plus ceiling rise cannot exceed the proposed 6 m passage-clearance limit.");
+    }
+    if (patch && Object.prototype.hasOwnProperty.call(patch, "anchors")) {
+      errors.push("A57 seam and story anchors are protected; edit geometry around them instead.");
+    }
+    if (!/^#[0-9a-f]{6}$/i.test(String(candidate.pigment))) errors.push("Surface pigment must be a six-digit hex color.");
+    return {
+      valid: errors.length === 0,
+      errors,
+      warnings: record.promptDerived ? ["Built from the A57 design prompt because the HTML source was not located."] : [],
+    };
   }
 
   function rebuild() {
@@ -584,9 +634,29 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
     get state() { return copy(state); },
     update(patch = {}) {
       if (disposed) throw new Error("Cannot update a disposed Fallen Sky module.");
+      const validation = validateA57(patch);
+      if (!validation.valid) throw new RangeError("Invalid " + id + " edit: " + validation.errors.join(" "));
+      const patchKeys = Object.keys(patch);
       state = normalize(patch);
+      if (id === "A57" && patchKeys.length > 0 && patchKeys.every((key) => key === "pigment")) {
+        renderRoot.traverse((object) => {
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          for (const material of materials) {
+            if (material?.userData?.modulePigment && material.color) material.color.set(state.pigment);
+          }
+        });
+        root.userData.state = copy(state);
+        return handle;
+      }
       rebuild();
       return handle;
+    },
+    getEditorControls() { return copy(record.editorControls || []); },
+    getValidation(patch = {}) { return validateA57(patch); },
+    reset() { return handle.update(copy(defaults)); },
+    saveAsVariant(name) {
+      const safeName = String(name || "A57 variant").trim().slice(0, 80);
+      return { ...handle.serialize(), variantName: safeName };
     },
     serialize() { return { schemaVersion: 1, uploadId: id, state: copy(state) }; },
     restore(snapshot) {
@@ -605,6 +675,8 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
       root.updateWorldMatrix(true, true);
       return socketRoot.children.map((socket) => ({
         name: socket.name, direction: socket.userData.direction, edgeType: socket.userData.edgeType,
+        locked: Boolean(socket.userData.locked), promptDerived: Boolean(socket.userData.promptDerived),
+        role: socket.userData.role || null,
         position: root.localToWorld(socket.position.clone()),
       }));
     },
@@ -621,6 +693,8 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
       if (root.parent) root.parent.remove(root);
     },
   };
+  const initialValidation = validateA57(initialState);
+  if (!initialValidation.valid) throw new RangeError("Invalid " + id + " initial state: " + initialValidation.errors.join(" "));
   state = normalize(initialState);
   rebuild();
   return handle;
