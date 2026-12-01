@@ -551,7 +551,7 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
 
   const defaults = {
     seed: record.sourceSpec?.seed ?? 1037, variation: 0, baseY: 0, relief: 0.18,
-    slopeNS: 0, slopeEW: 0, density: 1, lod: "auto",
+    slopeNS: 0, slopeEW: 0, density: 1, materialTint: "#ffffff", lod: "auto",
     ...(id === "A57" ? {
       width: 4, passageWidth: 4, height: 4, overhang: 0.5, ceilingCurve: 0.55,
       mineralLayers: 3, pigment: "#575b60",
@@ -571,6 +571,7 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
     merged.slopeNS = clamp(merged.slopeNS, 0, -10, 10);
     merged.slopeEW = clamp(merged.slopeEW, 0, -10, 10);
     merged.density = clamp(merged.density, 1, 0, 4);
+    merged.materialTint = /^#[0-9a-f]{6}$/i.test(String(merged.materialTint)) ? String(merged.materialTint) : "#ffffff";
     merged.lod = ["auto","0","1","2"].includes(String(merged.lod)) ? String(merged.lod) : "auto";
     if (id === "A57") {
       merged.width = clamp(merged.width, 4, 2, 8);
@@ -623,6 +624,18 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
     disposeGroup(colliderRoot);
     disposeGroup(socketRoot);
     buildModule(THREE, record, state, renderRoot, colliderRoot, socketRoot);
+    const preparedMaterials = new Set();
+    const tintColor = new THREE.Color(state.materialTint);
+    renderRoot.traverse((object) => {
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        if (!material || preparedMaterials.has(material)) continue;
+        preparedMaterials.add(material);
+        if (material.userData?.modulePigment && state.pigment) material.color.set(state.pigment);
+        material.userData.fallenSkyBaseColor = material.color?.clone?.() || null;
+        if (material.userData.fallenSkyBaseColor) material.color.copy(material.userData.fallenSkyBaseColor).multiply(tintColor);
+      }
+    });
     root.position.set(state.transform.posX, state.transform.posY, state.transform.posZ);
     root.rotation.y = state.transform.rotY * Math.PI / 180;
     root.scale.setScalar(state.transform.scale);
@@ -638,11 +651,21 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
       if (!validation.valid) throw new RangeError("Invalid " + id + " edit: " + validation.errors.join(" "));
       const patchKeys = Object.keys(patch);
       state = normalize(patch);
-      if (id === "A57" && patchKeys.length > 0 && patchKeys.every((key) => key === "pigment")) {
+      const materialOnlyEdit = patchKeys.length > 0 && patchKeys.every((key) =>
+        key === "materialTint" || (id === "A57" && key === "pigment"));
+      if (materialOnlyEdit) {
+        const preparedMaterials = new Set();
+        const tintColor = new THREE.Color(state.materialTint);
         renderRoot.traverse((object) => {
           const materials = Array.isArray(object.material) ? object.material : [object.material];
           for (const material of materials) {
-            if (material?.userData?.modulePigment && material.color) material.color.set(state.pigment);
+            if (!material || preparedMaterials.has(material)) continue;
+            preparedMaterials.add(material);
+            if (id === "A57" && patchKeys.includes("pigment") && material.userData?.modulePigment) {
+              material.userData.fallenSkyBaseColor = new THREE.Color(state.pigment);
+            }
+            const baseColor = material.userData.fallenSkyBaseColor || material.color?.clone?.();
+            if (baseColor && material.color) material.color.copy(baseColor).multiply(tintColor);
           }
         });
         root.userData.state = copy(state);
