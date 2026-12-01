@@ -1676,6 +1676,52 @@
         "Claim read back from coordination/fallen-sky-workboard after the first CAS write."
       ],
       "note": "This claim is disjoint from all current MAPxx package and MAP01 atlas paths. No world entry, map registration, renderer, GameView or Temporary Platform file is claimed. Handoff request #624 is open; pending reply does not block this isolated asset-library task. No next task reserved."
+    },
+    {
+      "agentSessionId": "chatgpt-owner-animation-correction-20261201-a",
+      "agentLabel": "ChatGPT",
+      "promptId": "owner-direct-animation-correction-20261201",
+      "taskId": "OWNER-20261201-ANIMATION-PRESENTATION",
+      "stage": "isolated direct runtime correction and technical visual reference; existing controller claims not taken",
+      "state": "CLAIMED",
+      "baseMainSha": "577eda415f3360e57553e2c7127529520d5a6601",
+      "branch": "fix/fallen-sky-animation-presentation-20261201",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/513",
+      "exclusivePaths": [
+        "src/components/game3d/player/equippedBowGLBPresentation.mjs",
+        "src/components/game3d/player/playerNativeAnimationClips.js",
+        "src/components/game3d/player/playerAnimationLibrary.jsx",
+        "docs/game3d/animation-corrections-20261201/locomotion-and-bow.svg",
+        "docs/game3d/animation-corrections-20261201/dodge-and-jump.svg",
+        "docs/game3d/animation-corrections-20261201/README.md"
+      ],
+      "sharedInterfaces": [
+        "Existing native clip selection and equipped inventory GLB display only. Controller, GameWorld3D, jump physics, combat timing and weapon-pack runtime remain untouched due to existing ownership; no changes to inventory authority."
+      ],
+      "dependencies": [
+        "Owner explicitly requests direct changes; original unarmed sprint exact source not yet verified; no claim on locked controller."
+      ],
+      "lastCheckedUtc": "2026-12-01",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Shared controller and GameWorld3D retain review claims; PR #73 overlaps controller idle, PR #320 overlaps world. Need explicit scoped handoff for remaining work."
+      ],
+      "evidence": [
+        "Main 577eda415f3360e57553e2c7127529520d5a6601; studio air dodge, ground dodge, bow spirit, jump and locomotion branches compare ahead=0. 79 open PR file lists checked with targeted retries; no overlap on claimed paths.",
+        "Issue #513 comments 7318342008 and 7318567687; new owner requests direct implementation and natural subtle turning, not rigid body."
+      ],
+      "note": "No merge/publish or spend. No next reservation. Scoped to non-overlapping files; all other claims preserved."
     }
   ],
   "history": [
