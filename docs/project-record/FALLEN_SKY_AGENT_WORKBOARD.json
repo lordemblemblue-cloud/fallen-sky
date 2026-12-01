@@ -1631,7 +1631,7 @@
       "agentLabel": "Codex",
       "promptId": "owner-world-construction-handoff-20261201",
       "taskId": "FS_ASSET_INTEGRATION_A01_A70",
-      "stage": "Draft PR #626 opened with A01-A36 native Three.js adapters; A37-A70 remain pending, A57 source is missing, and active-map/world-entry integration is deferred pending the MAP01 owner handoff.",
+      "stage": "Implemented native adapters for all 69 source-present modules A01-A56/A58-A70; focused CI passes 3/3. Draft PR #626 is open and mergeable. A57 source and playable map/world-entry integration remain outstanding pending asset handoff and MAP01 owner response.",
       "state": "CLAIMED",
       "baseMainSha": "f5b816ccde6468be076f395d22a8cf47a06e3c21",
       "branch": "codex/fallen-sky-assets-a01-a70-main-20261201",
@@ -1651,7 +1651,7 @@
         "Asset crosswalk and source HTML intake: 68 unique IDs in the A01–A37 folder, A66 present separately, A57 not found; A57 generator cannot be implemented until its source is supplied.",
         "Story map placement and activation depend on the MAP01 atlas handoff; this task is limited to reusable asset modules."
       ],
-      "lastCheckedUtc": "2026-12-01 17:42:28 UTC",
+      "lastCheckedUtc": "2026-12-01 17:52:53 UTC",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1677,9 +1677,12 @@
         "Claim read back from coordination/fallen-sky-workboard after the first CAS write.",
         "Fresh review branch is based on main f5b816ccde6468be076f395d22a8cf47a06e3c21 and points to draft PR #626; compare reports 6 ahead, 0 behind, and four added paths all under the isolated fallenSkyAssets package.",
         "A01-A36 native adapter tranche is committed at 97aec72c6afd6a169e87fb2a07b5be6d0fd3dc87. Node syntax checks and catalog coverage assertion passed; focused Three.js geometry tests remain pending because the local staging folder lacks the three package.",
-        "Added the separate CI path .github/workflows/fallen-sky-asset-library.yml after checking the workboard; no active claim overlaps it. The workflow runs this package's native module test directly."
+        "Added the separate CI path .github/workflows/fallen-sky-asset-library.yml after checking the workboard; no active claim overlaps it. The workflow runs this package's native module test directly.",
+        "Fresh branch at 7bc1dd51f9f8b95691cfffb7479ea9cd0dfd5841 is 13 commits ahead and 0 behind main; PR #626 reports mergeable and contains only six isolated asset-library/test workflow paths.",
+        "Dedicated Fallen Sky asset library CI passed all 3 tests, including instantiation and lifecycle checks for 69 source-present modules; A57 still fails closed as missing source.",
+        "Repository-wide CI has separate failures in Suigen terrain tests, GameView navigation contract, and npm audit cross-spawn advisory. The current asset PR does not change those files or dependency manifests."
       ],
-      "note": "Disjoint asset-library claim includes the dedicated focused-test workflow. Draft PR #626 remains open and unmerged. MAP01 atlas/map-entry files, renderer, GameView and Temporary Platform remain untouched pending owner response to handoff issue #624. Complete A01-A70 adapters and playable-world integration remain outstanding."
+      "note": "A01-A70 catalog and all 69 source-present adapters are implemented on the isolated branch, with focused CI green. PR #626 remains draft/open/unmerged. A57 source is still missing. MAP01 atlas/map-entry files, renderer, GameView and Temporary Platform remain untouched pending owner response in issue #624; playable-world integration and in-game validation are not complete."
     },
     {
       "agentSessionId": "chatgpt-owner-animation-correction-20261201-a",
