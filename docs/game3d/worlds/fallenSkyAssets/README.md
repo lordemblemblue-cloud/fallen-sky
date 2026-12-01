@@ -5,7 +5,7 @@ This package is the non-conflicting asset integration layer for the A01–A70 in
 ## Current implementation
 
 - The crosswalk catalog contains IDs A01–A70 and preserves each crosswalk target as a **proposal**, not a canonically approved remap.
-- A01–A36 have native Three.js modules: roads, junctions, paved tiles, bridge entrance, roadside lantern, gateway, cave floor and stairs.
+- A01–A36 have native Three.js modules covering roads, junctions, paved tiles, bridge entrance, lanterns, gateways, cave floors and stairs, grass and foliage, trees, rocks, cliffs, scree, desert, ash and snow/ice.
 - A57 is recorded as unavailable because its referenced source file was not present in the supplied intake. A66 is present as a separate file.
 - The remaining 33 source-present modules are catalogued but still need individual native adapters. The catalog marks those modules as pending; it does not claim full asset integration.
 
