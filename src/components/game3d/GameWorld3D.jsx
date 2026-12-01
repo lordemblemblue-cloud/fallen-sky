@@ -1303,7 +1303,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           Object.values(WOLFVEIL_SITES).some(site=>
             Math.hypot(x-site.x,z-(site.z+70))<radius+18),
       }).then(layer=>{
-        if(worldMapUnloaded){layer.dispose();return;}
+        if(worldMapUnloaded){layer?.dispose?.();return;}
+        if(!layer)return;
         classicSuigenAccents=layer;
         layer.setVisible(!suigenActive);
         window.dispatchEvent(new CustomEvent('game3dClassicSuigenAssetsReady',
@@ -6574,35 +6575,35 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       unsubCompanionAsset();
       container.removeEventListener('pointerdown',unlockWorldSound);
       window.removeEventListener('keydown',unlockWorldSound);
-      worldSoundscape.dispose();
-      gameEventSounds.dispose();
+      worldSoundscape?.dispose?.();
+      gameEventSounds?.dispose?.();
       if(region===LUNAR_CAVE_REGION||region===ASTRAL_DUNGEON_REGION) clearLunarCaveMapEnemies();
       clearWolfveilLiveMap();
       window.removeEventListener('echoGestureObserved', onEchoGestureObserved);
       window.removeEventListener('axeChargedFinisherWindow', onChargedFinisherWindow);
       chargedKeys.clear();
-      echoGestureRuntime.dispose();
-      stationRuntime.dispose();
-      impactFeedback.dispose();
+      echoGestureRuntime?.dispose?.();
+      stationRuntime?.dispose?.();
+      impactFeedback?.dispose?.();
       window.removeEventListener('axeDuelDefenseResolved', onDuelDefenseResolved);
-      duelDefenseFeedback.dispose();
+      duelDefenseFeedback?.dispose?.();
       if(window.__gw3dBowOccluders===bowOccluders)
         window.__gw3dBowOccluders=null;
       window.removeEventListener('game3dVerifiedBowHit',onBowVerifiedHit);
       window.removeEventListener('game3dVerifiedBowMiss',onBowVerifiedMiss);
       if(window.__axe3dBowShotStats===bowVisuals.stats)window.__axe3dBowShotStats=null;
       if(window.__fallenSkyBowCinematic===bowCinematic)window.__fallenSkyBowCinematic=null;
-      bowVisuals.dispose();
-      weaponTrails.dispose();
-      phantomBlade.dispose();
+      bowVisuals?.dispose?.();
+      weaponTrails?.dispose?.();
+      phantomBlade?.dispose?.();
       if (window.__gw3dPhantomBlade === phantomBlade) window.__gw3dPhantomBlade = null;
       stopSumiInkHits();
-      sumiInk.dispose();
-      enemyTelegraphs.dispose();
+      sumiInk?.dispose?.();
+      enemyTelegraphs?.dispose?.();
       avatarLoadDisposed=true;
       avatarSwapSeq++;
       if (swapPlayerAvatarRef.current === swapPlayerAvatar) swapPlayerAvatarRef.current = null;
-      creatureSource.dispose();
+      creatureSource?.dispose?.();
       wolfveilEnemySource?.dispose();
       haloVisualRuntime?.dispose?.();
       haloVisualRuntime = null;
@@ -6622,7 +6623,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // touching the renderer — prevents the null.trim shadow-map crash.
       rendererGuard.markDisposed();
       cancelAnimationFrame(frameId);
-      rendererGuard.dispose();
+      rendererGuard?.dispose?.();
       window.removeEventListener('graphicsSettingsChanged', onGraphicsSettings);
       window.removeEventListener('game3dCloneGPUProfileChanged', onGpuProfile);
       window.removeEventListener('game3dDedicatedMode',onDedicatedMode);
@@ -6637,7 +6638,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       suigenRuntime=null;
       showClassic();
       window.__gw3dAtomicLook=null;
-      inkLook.dispose(); if (window.__gw3dInkLook === inkLook) window.__gw3dInkLook = null;
+      inkLook?.dispose?.(); if (window.__gw3dInkLook === inkLook) window.__gw3dInkLook = null;
       clearInterval(weatherInterval);
       window.removeEventListener('axeNearbyRespawnQuery', onNearbyRespawnQuery);
       window.removeEventListener('playerRespawn', onPlayerRespawn);
@@ -6668,11 +6669,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // The render loop has stopped, so dispose the effects still in flight here rather than leave them
       // (and the cast beam's window listener) holding on to this scene.
       activeEffects.current = disposeActiveEffects(activeEffects.current);
-      playerCastLight.dispose();
-      skillUseBurstLight.dispose();
-      effectLightPool.dispose();
-      blinkDodgeVfx.dispose(); // the blink dodge's ghosts, strokes, materials and assets
-      bowSpirit.dispose(); bowSpiritVfx.dispose(); // the bow's spirits and their ghosts
+      playerCastLight?.dispose?.();
+      skillUseBurstLight?.dispose?.();
+      effectLightPool?.dispose?.();
+      blinkDodgeVfx?.dispose?.(); // the blink dodge's ghosts, strokes, materials and assets
+      bowSpirit?.dispose?.(); bowSpiritVfx?.dispose?.(); // the bow's spirits and their ghosts
       bowPracticeDummy?.dispose();
       if (window.__fallenSkyBowSpirit === bowSpirit) window.__fallenSkyBowSpirit = null;
       if (window.__gw3dBlinkDodgeVfx === blinkDodgeVfx) window.__gw3dBlinkDodgeVfx = null;
@@ -6686,7 +6687,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       window.removeEventListener('axeMountForceDismount', handleForceDismount);
       window.removeEventListener('playerSkillCastStart', handlePlayerSkillCastStart);
       window.removeEventListener('playerLevelUp', handlePlayerLevelUp);
-      momentGestures.dispose();
+      momentGestures?.dispose?.();
       window.removeEventListener('axeAerialSkillCast', handleAXEAerialSkillCast);
       renderer.domElement.removeEventListener('mousedown', onMouseDown);
       renderer.domElement.removeEventListener('wheel', onWheel);
@@ -6694,12 +6695,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       window.removeEventListener('webrtcRemoteAction', handleRemoteAction);
       detachBossBus();
       resetCompanionAutoCombat();
-      charLights.dispose();
+      charLights?.dispose?.();
       clickToMove.cancel('teardown');
-      clickMoveMarker.dispose();
-      tornado.dispose();
+      clickMoveMarker?.dispose?.();
+      tornado?.dispose?.();
       if (window.__tornado === tornado) window.__tornado = null;
-      envSystem.dispose();
+      envSystem?.dispose?.();
       forestBiome?.dispose();
       waterContact?.dispose();
       quarryDragon?.dispose();
@@ -6707,7 +6708,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       vortexLake?.dispose();
       if(window.__gw3dVortexLake===vortexLake)window.__gw3dVortexLake=null;
       if(window.__gw3dWater===waterSurface)window.__gw3dWater=null;
-      gliderProp.dispose();
+      gliderProp?.dispose?.();
       livingInkWorld?.dispose();
       livingMeadow?.dispose();
       zombieCamps?.dispose();
@@ -6735,8 +6736,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       astralDungeon?.dispose();
       if(!wolfveilVillage&&!lunarDungeon&&!astralDungeon){
         scene.remove(grassGround);
-        grassGround.geometry.dispose();
-        grassGround.material.dispose(); // releases the locally generated pigment texture too
+        grassGround.geometry?.dispose?.();
+        grassGround.material?.dispose?.(); // releases the locally generated pigment texture too
       }
       if (container.contains(renderer.domElement)) container.removeChild(renderer.domElement);
       // Free the world's GPU device (WebGPU) or WebGL context now rather than at garbage collection: every remount
@@ -6744,8 +6745,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // browser refused to make another WebGL context. A device destroyed on purpose is not reported as lost.
       destroySceneRenderer(renderer);
       stopLoopSound('player_walk');
-      if (remoteManagerRef.current) { remoteManagerRef.current.dispose(); remoteManagerRef.current = null; }
-      remoteCompanionManager.dispose();
+      if (remoteManagerRef.current) { remoteManagerRef.current?.dispose?.(); remoteManagerRef.current = null; }
+      remoteCompanionManager?.dispose?.();
       // Slice C — clear scene refs
       if (window.exportGame3DMap === exportLiveGame3DMap) window.exportGame3DMap = null;
       if (window.__gw3dScene === scene) window.__gw3dScene = null;
