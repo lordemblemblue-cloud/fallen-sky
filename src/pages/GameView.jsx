@@ -108,7 +108,7 @@ import {
 import {createGame3DEntryAudio}
   from '../components/game3d/audio/Game3DEntryAudio.mjs';
 
-export default function GameView() {
+export default function GameView({ animationPreview = false } = {}) {
   const navigate = useNavigate();
   const touchBridgeRef = useRef(null);
   useEffect(() => {
@@ -775,7 +775,7 @@ export default function GameView() {
         entryMode={phase==='login'} entryPreviewMode={entryPreviewMode}
         entryCinematic={playIntroCamera}
         initialWorkflowTarget={workflowSpawn} workflowAllowed={user?.role==='admin'} portalReturn={portalReturn} portalSpawnAtGate={portalSpawnAtGate}
-        resumeCheckpoint={resumeCheckpoint} />
+        resumeCheckpoint={resumeCheckpoint} animationPreview={animationPreview} />
       {phase === 'world' && <FallenSkyBetaNotice context="world" />}
       {/* Keep GPU governor/warmup, but relocate its floating GPU/FPS button to native Graphics settings. */}
       <Game3DPerformanceBootstrap region={worldRegion} showPanel={false} />
