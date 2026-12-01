@@ -5,9 +5,9 @@ This package is the non-conflicting asset integration layer for the A01–A70 in
 ## Current implementation
 
 - The crosswalk catalog contains IDs A01–A70 and preserves each crosswalk target as a **proposal**, not a canonically approved remap.
-- A01–A56 and A58–A70 have native Three.js adapters for all 69 source-present modules, including terrain, mountain routes, water, bridges, town props, caves, paired-world markers, biome scatter, and atlas cell sockets. A57 remains blocked because its source file is missing.
-- A57 is recorded as unavailable because its referenced source file was not present in the supplied intake. A66 is present as a separate file.
-- Each available intake source now has a separate native adapter; the package still does not activate these modules in a story map or replace Temporary Platform Mode.
+- A01–A56 and A58–A70 have source-backed native Three.js adapters. A57 has a native prompt-derived cave wall/ceiling adapter with adjustable dimensions, passage clearance, overhang, ceiling rise, mineral layers, pigment, seed, variation, serialization, reset, and save-as-variant support.
+- The local intake search did not locate A57's HTML viewer, although the supplied individual-prompt ZIP contains its design specification. Catalog provenance keeps that distinction explicit: 69 HTML sources found, 70 runtime adapters, and A57 marked prompt-derived rather than source-backed. A66 is present as a separate file.
+- A57 has separate render and simplified collision geometry, protected derived sockets, deterministic variation, and a material-only pigment update that does not rebuild collision. It has no baked ground. The package still does not activate these modules in a story map or replace Temporary Platform Mode.
 
 ## Module contract
 
