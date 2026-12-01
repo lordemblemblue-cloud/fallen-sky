@@ -1,6 +1,6 @@
 import { getFallenSkyAssetRecord } from "./catalog.mjs";
 
-const BUILT_MODULES = new Set(["A01","A02","A03","A04","A05","A06","A07","A08","A09","A10","A11","A12","A13"]);
+const BUILT_MODULES = new Set(Array.from({ length: 36 }, (_, index) => "A" + String(index + 1).padStart(2, "0")));
 const TILE = 4;
 const clamp = (n, d, lo, hi) => Number.isFinite(Number(n)) ? Math.min(hi, Math.max(lo, Number(n))) : d;
 const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -26,6 +26,16 @@ function noise(x, z, seed) {
   const a = hash(ix, iz, seed), b = hash(ix + 1, iz, seed);
   const c = hash(ix, iz + 1, seed), d = hash(ix + 1, iz + 1, seed);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+function fbm(x, z, seed, octaves = 3) {
+  let value = 0, amplitude = 0.5, frequency = 1;
+  for (let index = 0; index < octaves; index++) {
+    value += amplitude * noise(x * frequency, z * frequency, seed + index * 19);
+    frequency *= 2.02;
+    amplitude *= 0.5;
+  }
+  return value;
 }
 
 function dimensions(record) {
@@ -67,6 +77,106 @@ function addMesh(THREE, render, collision, geometry, material, xyz, euler, colli
     collision.add(proxy);
   }
   return mesh;
+}
+
+function makeRock(THREE, render, collision, seed, radius, colorA, colorB, scaleY = 0.72) {
+  const geometry = new THREE.IcosahedronGeometry(radius, 1);
+  const positions = geometry.attributes.position;
+  const colors = new Float32Array(positions.count * 3);
+  const low = new THREE.Color(colorA), high = new THREE.Color(colorB), color = new THREE.Color();
+  const rng = randomFor(seed);
+  const planes = [];
+  for (let index = 0; index < 5; index++) {
+    planes.push({
+      normal: new THREE.Vector3(rng() - 0.5, rng() - 0.3, rng() - 0.5).normalize(),
+      distance: radius * (0.55 + rng() * 0.35),
+    });
+  }
+  for (let index = 0; index < positions.count; index++) {
+    const vertex = new THREE.Vector3(positions.getX(index), positions.getY(index), positions.getZ(index));
+    for (const plane of planes) {
+      const projection = vertex.dot(plane.normal);
+      if (projection > plane.distance) vertex.addScaledVector(plane.normal, plane.distance - projection);
+    }
+    vertex.y *= scaleY;
+    positions.setXYZ(index, vertex.x, vertex.y, vertex.z);
+    const shade = Math.min(1, Math.max(0,
+      vertex.y / radius * 0.5 + 0.5 + (noise(vertex.x * 3, vertex.z * 3, seed) - 0.5) * 0.25));
+    color.lerpColors(low, high, shade);
+    colors.set([color.r, color.g, color.b], index * 3);
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  const mesh = addMesh(THREE, render, collision, geometry,
+    new THREE.MeshStandardMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.92, flatShading: true }),
+    { x: 0, y: 0, z: 0 }, null, true);
+  mesh.userData.role = "obstacle";
+  return mesh;
+}
+
+function makeGrassTuft(THREE, height, tipColor, rng) {
+  const group = new THREE.Group();
+  const material = createMaterial(THREE, tipColor, { side: THREE.DoubleSide });
+  for (let index = 0; index < 6; index++) {
+    const bladeHeight = height * (0.72 + rng() * 0.45);
+    const geometry = new THREE.ConeGeometry(0.042, bladeHeight, 3);
+    geometry.translate(0, bladeHeight / 2, 0);
+    const angle = index / 6 * Math.PI * 2 + rng() * 0.35;
+    const blade = new THREE.Mesh(geometry, material);
+    blade.rotation.set(0.18 + rng() * 0.24, angle, (rng() - 0.5) * 0.22);
+    blade.position.set(Math.cos(angle) * 0.04, 0, Math.sin(angle) * 0.04);
+    blade.castShadow = true;
+    group.add(blade);
+  }
+  group.userData.sway = true;
+  return group;
+}
+
+function makeTree(THREE, seed, options = {}) {
+  const rng = randomFor(seed), height = options.height || 3.4;
+  const visual = new THREE.Group(), collision = new THREE.Group();
+  const bark = createMaterial(THREE, options.bark || "#6b5340");
+  const trunkGeometry = new THREE.CylinderGeometry(0.14, 0.28, height * 0.55, 7);
+  trunkGeometry.translate(0, height * 0.275, 0);
+  const trunk = addMesh(THREE, visual, collision, trunkGeometry, bark, { x: 0, y: 0, z: 0 },
+    { z: (rng() - 0.5) * 0.14 }, true);
+  trunk.name = "tree-trunk";
+  for (let index = 0; index < 5; index++) {
+    const angle = index / 5 * Math.PI * 2 + rng() * 0.4;
+    const rootGeometry = new THREE.CylinderGeometry(0.04, 0.11, 0.78, 5);
+    rootGeometry.rotateZ(Math.PI / 2.6);
+    const root = addMesh(THREE, visual, collision, rootGeometry, bark,
+      { x: Math.cos(angle) * 0.28, y: 0.12, z: Math.sin(angle) * 0.28 }, { y: -angle }, true);
+    root.name = "tree-root";
+  }
+  if (!options.trunkOnly) {
+    const dead = Boolean(options.dead), branchCount = dead ? 4 : 5;
+    const foliage = ["#2f8f5b", "#4eb368", "#7ac75c", "#a8cf57"];
+    for (let branch = 0; branch < branchCount; branch++) {
+      const angle = branch / branchCount * Math.PI * 2 + rng() * 0.5;
+      const length = (0.75 + rng() * 0.55) * (dead ? 0.9 : 1);
+      const branchGeometry = new THREE.CylinderGeometry(0.035, 0.085, length, 5);
+      branchGeometry.translate(0, length / 2, 0);
+      const limb = addMesh(THREE, visual, collision, branchGeometry, bark,
+        { x: 0, y: height * (0.38 + rng() * 0.18), z: 0 },
+        { x: 0.5 + rng() * 0.45, y: angle, z: 0 }, false);
+      if (!dead) {
+        const tip = new THREE.Vector3(0, length, 0).applyEuler(limb.rotation).add(limb.position);
+        const crownGeometry = new THREE.DodecahedronGeometry(0.62 + rng() * 0.32, 1);
+        crownGeometry.scale(1.15, 0.78, 1.15);
+        const crown = addMesh(THREE, visual, collision, crownGeometry,
+          createMaterial(THREE, foliage[branch % foliage.length]), { x: tip.x, y: tip.y, z: tip.z }, null);
+        crown.userData.sway = true;
+      }
+    }
+    if (!dead) {
+      const crown = addMesh(THREE, visual, collision, new THREE.DodecahedronGeometry(0.92, 1),
+        createMaterial(THREE, "#4eb368"), { x: 0, y: height * 0.76, z: 0 }, null);
+      crown.scale.set(1.15, 0.8, 1.15);
+      crown.userData.sway = true;
+    }
+  }
+  return { visual, collision };
 }
 
 function terrainGeometry(THREE, width, depth, segments, heightAt, colorAt) {
@@ -227,13 +337,168 @@ function buildModule(THREE, record, state, render, collision, sockets) {
     puddle.name = "cave-puddle";
   } else if (id === "A12") {
     for (let i = 0; i < 6; i++) {
-      const h = (i + 1) * 0.13, tread = depth / 6;
-      const step = addMesh(THREE, render, collision, new THREE.BoxGeometry(width * 0.81, h, tread * 0.96),
-        material(i % 2 ? "#707882" : "#80878f"),
+      const h = (i + 1) * 0.9144 / 6, tread = depth / 6;
+      const step = addMesh(THREE, render, collision, new THREE.BoxGeometry(3.4, h, tread * 0.98),
+        material("#707882"),
         { x: 0, y: state.baseY + h / 2, z: halfD - (i + 0.5) * tread }, null, true);
       step.name = "cave-stair-tread";
       step.userData = { moduleId: id, role: "walkable-surface" };
     }
+  } else if (id === "A14" || id === "A15") {
+    const lunar = id === "A15";
+    const low = new THREE.Color(lunar ? "#133a47" : "#264a2b");
+    const high = new THREE.Color(lunar ? "#286e7a" : "#4d7c3f");
+    addSurface(baseHeight, (x, y, z, color) => color.lerpColors(low, high, fbm(x * 1.5, z * 1.5, seed)),
+      id + "-walkable-surface");
+    for (let i = 0; i < Math.floor(42 * state.density); i++) {
+      const x = (rng() - 0.5) * 3.5, z = (rng() - 0.5) * 3.5;
+      const tuft = makeGrassTuft(THREE, 0.32 + rng() * 0.22, lunar ? "#c9f0ff" : "#8fd462", rng);
+      tuft.position.set(x, baseHeight(x, z), z);
+      render.add(tuft);
+    }
+  } else if (id === "A16") {
+    for (let i = 0; i < Math.floor(10 * state.density); i++) {
+      const angle = rng() * Math.PI * 2, radius = rng() * 0.65;
+      const tuft = makeGrassTuft(THREE, 0.45 + rng() * 0.25, "#8cd45e", rng);
+      tuft.position.set(Math.cos(angle) * radius, state.baseY, Math.sin(angle) * radius);
+      render.add(tuft);
+    }
+  } else if (id === "A17") {
+    const mossGeometry = new THREE.SphereGeometry(1.1, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+    mossGeometry.scale(1.1, 0.24, 0.92);
+    addMesh(THREE, render, collision, mossGeometry, material("#4b8f42"),
+      { x: 0, y: state.baseY, z: 0 }, null, false).name = "moss-patch";
+  } else if (id === "A18") {
+    const palette = ["#2f8f5b", "#4eb368", "#83c959", "#b8d65a"];
+    for (let i = 0; i < 6; i++) {
+      const leaf = addMesh(THREE, render, collision, new THREE.DodecahedronGeometry(0.55 + rng() * 0.3, 1),
+        material(palette[i % palette.length]),
+        { x: (rng() - 0.5) * 1.1, y: state.baseY + 0.7 + rng() * 0.6, z: (rng() - 0.5) * 1.1 }, null);
+      leaf.userData.sway = true;
+    }
+  } else if (id === "A19" || id === "A20") {
+    const tree = makeTree(THREE, seed, { trunkOnly: id === "A19", height: id === "A19" ? 3.4 : 4.8 });
+    tree.visual.position.y = state.baseY;
+    tree.collision.position.y = state.baseY;
+    render.add(tree.visual);
+    collision.add(tree.collision);
+  } else if (id === "A21") {
+    addMesh(THREE, render, collision, new THREE.CylinderGeometry(0.12, 0.24, 1.8, 6), material("#594130"),
+      { x: 0, y: state.baseY + 0.9, z: 0 }, null, true).name = "pine-trunk";
+    for (let tier = 0; tier < 5; tier++) {
+      const cone = addMesh(THREE, render, collision, new THREE.ConeGeometry(1.55 - tier * 0.26, 1.25 - tier * 0.1, 7),
+        material(tier % 2 ? "#2b6b4c" : "#1f543b"),
+        { x: 0, y: state.baseY + 1.45 + tier * 0.78, z: 0 }, null);
+      cone.userData.sway = true;
+    }
+  } else if (id === "A22") {
+    const log = addMesh(THREE, render, collision, new THREE.CylinderGeometry(0.24, 0.3, 3.1, 7), material("#7a6855"),
+      { x: 0, y: state.baseY + 0.24, z: 0 }, { z: Math.PI / 2 }, true);
+    log.name = "fallen-log";
+    const snag = makeTree(THREE, seed + 5, { dead: true, height: 2.3, bark: "#8a7968" });
+    snag.visual.position.set(-0.9, state.baseY, -0.5);
+    snag.collision.position.copy(snag.visual.position);
+    render.add(snag.visual);
+    collision.add(snag.collision);
+  } else if (id === "A23") {
+    for (let i = 0; i < 4; i++) {
+      const shrub = addMesh(THREE, render, collision, new THREE.DodecahedronGeometry(0.45 + rng() * 0.25, 1),
+        material("#3b7d42"), { x: (rng() - 0.5) * 1.2, y: state.baseY + 0.28, z: (rng() - 0.5) * 1.2 }, null);
+      shrub.scale.set(1.2, 0.75, 1.1);
+      shrub.userData.sway = true;
+    }
+    for (let i = 0; i < 6; i++) {
+      const angle = i / 6 * Math.PI * 2;
+      const frond = addMesh(THREE, render, collision, new THREE.ConeGeometry(0.14, 0.95, 3), material("#6cb852"),
+        { x: Math.cos(angle) * 0.55, y: state.baseY + 0.25, z: Math.sin(angle) * 0.55 },
+        { x: 0.95, y: angle, z: 0 });
+      frond.userData.sway = true;
+    }
+  } else if (id === "A24") {
+    const flowerColors = ["#f2c94c", "#eb6b7b", "#a88beb", "#f7f3e3"];
+    for (let i = 0; i < Math.floor(10 * state.density); i++) {
+      const x = (rng() - 0.5) * 1.8, z = (rng() - 0.5) * 1.8;
+      const stemHeight = 0.9 + rng() * 0.5;
+      const stem = addMesh(THREE, render, collision, new THREE.CylinderGeometry(0.015, 0.02, stemHeight, 4),
+        material("#4c8c42"), { x, y: state.baseY + stemHeight / 2, z }, null);
+      stem.userData.sway = true;
+      addMesh(THREE, render, collision, new THREE.OctahedronGeometry(0.09, 0),
+        material(flowerColors[i % flowerColors.length]), { x, y: state.baseY + stemHeight, z }, null);
+    }
+  } else if (id === "A25" || id === "A26" || id === "A27") {
+    const count = id === "A25" ? Math.floor(16 * state.density) : id === "A26" ? 5 : 2;
+    for (let i = 0; i < count; i++) {
+      const radius = id === "A25" ? 0.12 + rng() * 0.18 : id === "A26" ? 0.55 + rng() * 0.65 : i ? 1.05 : 1.15;
+      const rock = makeRock(THREE, render, collision, seed + i * (id === "A27" ? 13 : 7),
+        radius, id === "A27" ? "#707780" : id === "A26" ? "#646d75" : "#757d85",
+        id === "A27" ? "#aeb5bd" : id === "A26" ? "#9aa3ab" : "#a6adb5",
+        id === "A25" ? 0.6 : 0.85);
+      if (id === "A27") {
+        rock.position.set(i ? 0.68 : -0.62, state.baseY + (i ? 0.66 : 0.72), i ? 0.1 : 0);
+        rock.rotation.z = i ? -0.18 : 0.14;
+      } else {
+        rock.position.set((rng() - 0.5) * (id === "A25" ? 2.2 : 1.8),
+          state.baseY + radius * 0.45, (rng() - 0.5) * (id === "A25" ? 2.2 : 1.8));
+      }
+      rock.userData.moduleId = id;
+    }
+  } else if (id === "A28") {
+    const geometry = terrainGeometry(THREE, width, depth, segments,
+      (x, z) => Math.sin(z * 5) * 0.08 + (fbm(x * 1.5, z * 1.5, seed) - 0.5) * 0.65,
+      (x, y, z, color) => color.lerpColors(new THREE.Color("#5a626b"), new THREE.Color("#979ea6"),
+        0.5 + 0.5 * Math.sin(z * 4.5 + fbm(x, z, seed) * 2)));
+    const wall = addMesh(THREE, render, collision, geometry, material("#ffffff", { vertexColors: true, side: THREE.DoubleSide }),
+      { x: 0, y: state.baseY + 2, z: -0.5 }, { x: Math.PI / 2 }, true);
+    wall.name = "strata-cliff-wall";
+    wall.userData.role = "obstacle";
+  } else if (id === "A29") {
+    const heightAt = (x, z) => state.baseY + ((depth / 2 - z) / depth) * 1.45 + (fbm(x * 2, z * 2, seed) - 0.5) * 0.2;
+    addSurface(heightAt, (x, y, z, color) => color.lerpColors(new THREE.Color("#6b6e73"), new THREE.Color("#9c968c"), fbm(x * 2, z * 2, seed)),
+      "scree-slope-walkable-surface");
+    for (let i = 0; i < Math.floor(18 * state.density); i++) {
+      const x = (rng() - 0.5) * 3.4, z = (rng() - 0.5) * 3.4;
+      const rock = makeRock(THREE, render, collision, seed + i, 0.14 + rng() * 0.18, "#6e7278", "#a39f98", 0.7);
+      rock.position.set(x, heightAt(x, z) + 0.1, z);
+    }
+  } else if (["A30","A31","A32","A33","A34"].includes(id)) {
+    const dune = id === "A31";
+    const heightAt = (x, z) => baseHeight(x, z) + Math.sin(x * 7.5 + z * 2) * 0.025
+      + (dune ? Math.sin(x / width * Math.PI) * 0.78 * Math.cos(z / depth * Math.PI * 0.7) : 0);
+    addSurface(heightAt, (x, y, z, color) => color.lerpColors(new THREE.Color("#cfa165"), new THREE.Color("#f0dfb9"),
+      Math.min(1, Math.max(0, fbm(x * 1.2, z * 1.2, seed) + (y - state.baseY) * 0.35))),
+      "desert-walkable-surface");
+    if (id === "A32") {
+      const tree = makeTree(THREE, seed, { dead: true, height: 2.1, bark: "#b8a38a" });
+      tree.visual.position.y = heightAt(0, 0) - 0.12;
+      tree.collision.position.y = tree.visual.position.y;
+      render.add(tree.visual); collision.add(tree.collision);
+    } else if (id === "A33") {
+      const rock = makeRock(THREE, render, collision, seed, 1.1, "#c2905b", "#e6c89c", 0.78);
+      rock.position.set(0, heightAt(0, 0) + 0.52, 0);
+    } else if (id === "A34") {
+      for (let i = 0; i < 5; i++) {
+        const x = (rng() - 0.5) * 2.8, z = (rng() - 0.5) * 2.8, radius = 0.14 + rng() * 0.18;
+        const rock = makeRock(THREE, render, collision, seed + i * 11, radius, "#b88b5a", "#dfc298", 0.65);
+        rock.position.set(x, heightAt(x, z) + radius * 0.35, z);
+      }
+    }
+  } else if (id === "A35") {
+    addSurface((x, z) => baseHeight(x, z) + (fbm(x * 2.2, z * 2.2, seed) - 0.5) * 0.18,
+      (x, y, z, color) => color.lerpColors(new THREE.Color("#2b2826"), new THREE.Color("#5e534b"), fbm(x * 2, z * 2, seed)),
+      "burned-land-walkable-surface");
+    const ember = addMesh(THREE, render, collision, new THREE.SphereGeometry(0.18, 6, 6),
+      material("#ff6622", { emissive: "#e63e00", emissiveIntensity: 1.8 }),
+      { x: 0.3, y: baseHeight(0.3, -0.2) + 0.02, z: -0.2 }, null);
+    ember.scale.set(2.2, 0.15, 1.5);
+    ember.name = "ember-patch";
+  } else if (id === "A36") {
+    addSurface((x, z) => baseHeight(x, z) + Math.sin(x * 1.4) * 0.18 + (fbm(x * 1.5, z * 1.5, seed) - 0.5) * 0.16,
+      (x, y, z, color) => color.lerpColors(new THREE.Color("#cbe2f2"), new THREE.Color("#f4f9fc"), fbm(x * 1.4, z * 1.4, seed)),
+      "snow-ice-walkable-surface");
+    const ice = addMesh(THREE, render, collision, new THREE.CircleGeometry(1.15, 14),
+      material("#9ee4f5", { roughness: 0.15, transparent: true, opacity: 0.84 }),
+      { x: -0.4, y: baseHeight(-0.4, 0.3) + 0.04, z: 0.3 }, { x: -Math.PI / 2 });
+    ice.name = "ice-patch";
   }
 
   const edgeTypes = record.sourceSpec?.edgeTypes || {};
