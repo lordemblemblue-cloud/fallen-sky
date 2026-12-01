@@ -54,8 +54,8 @@ test("seeded road geometry is stable and unimplemented modules fail closed", () 
   const positionsA = Array.from(first.renderRoot.children[0].geometry.attributes.position.array);
   const positionsB = Array.from(second.renderRoot.children[0].geometry.attributes.position.array);
   assert.deepEqual(positionsA, positionsB);
-  assert.equal(isFallenSkyTerrainModuleAvailable("A14"), false);
-  assert.throws(() => createFallenSkyTerrainModule(THREE, "A14"), /No native Three.js adapter/);
+  assert.equal(isFallenSkyTerrainModuleAvailable("A37"), false);
+  assert.throws(() => createFallenSkyTerrainModule(THREE, "A37"), /No native Three.js adapter/);
   assert.throws(() => createFallenSkyTerrainModule(THREE, "A57"), /Missing source/);
   first.dispose();
   second.dispose();
