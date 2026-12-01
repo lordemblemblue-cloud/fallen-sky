@@ -10,6 +10,10 @@ import {
   createFallenSkyTerrainModule,
   isFallenSkyTerrainModuleAvailable,
 } from "../../../../src/components/game3d/worlds/fallenSkyAssets/terrainModules.mjs";
+import {
+  createFallenSkySceneRuntime,
+  FALLEN_SKY_WORLD_SCALE_PROPOSAL,
+} from "../../../../src/components/game3d/worlds/fallenSkyAssets/sceneRuntime.mjs";
 
 const implemented = FALLEN_SKY_ASSET_COVERAGE.runtimeAdapters;
 
@@ -76,6 +80,45 @@ test("A57 exposes editable prompt-derived cave geometry and protects its topolog
   cave.reset();
   assert.equal(cave.state.pigment, "#575b60");
   cave.dispose();
+});
+
+test("scene runtime streams chunks and supports save, restore, undo and redo", () => {
+  const scene = new THREE.Scene();
+  const manifest = {
+    schemaVersion: 1,
+    entries: [
+      { instanceId: "road-west", uploadId: "A01", position: { x: 0, y: 0, z: 0 }, state: { seed: 5 } },
+      { instanceId: "tree-east", uploadId: "A21", position: { x: 70, y: 0, z: 0 }, state: { seed: 9 } },
+    ],
+  };
+  const runtime = createFallenSkySceneRuntime(THREE, scene, manifest, { chunkRadius: 0 });
+  assert.equal(runtime.chunkSize, 64);
+  assert.deepEqual(runtime.loadedInstanceIds, ["road-west"]);
+  assert.equal(FALLEN_SKY_WORLD_SCALE_PROPOSAL.status, "proposed-not-approved-canon");
+  assert.equal(runtime.selectModule("tree-east").uploadId, "A21");
+  assert.deepEqual(runtime.loadedInstanceIds, ["road-west", "tree-east"]);
+  const before = runtime.getState("tree-east");
+  runtime.updateModule("tree-east", { variation: 4 });
+  assert.equal(runtime.getState("tree-east").variation, 4);
+  assert.equal(runtime.undo(), true);
+  assert.deepEqual(runtime.getState("tree-east"), before);
+  assert.equal(runtime.redo(), true);
+  assert.equal(runtime.getState("tree-east").variation, 4);
+  assert.ok(runtime.getColliderRoots().length >= 2);
+  runtime.updateModule("tree-east", { transform: { posX: 130 } });
+  assert.deepEqual(runtime.getLoadedChunkIds(), ["0,0", "2,0"]);
+  const saved = runtime.serialize();
+  assert.equal(saved.entries.length, 2);
+  assert.equal(saved.entries.find((entry) => entry.instanceId === "tree-east").position.x, 130);
+  runtime.updateFocus({ x: 192, z: 0 });
+  assert.deepEqual(runtime.loadedInstanceIds, []);
+  runtime.restore(saved);
+  assert.deepEqual(runtime.loadedInstanceIds, []);
+  runtime.updateFocus({ x: 0, z: 0 });
+  assert.deepEqual(runtime.loadedInstanceIds, ["road-west"]);
+  assert.equal(runtime.getState("tree-east").variation, 4);
+  runtime.dispose();
+  assert.equal(scene.children.length, 0);
 });
 
 test("seeded road geometry is stable and unknown modules fail closed", () => {
