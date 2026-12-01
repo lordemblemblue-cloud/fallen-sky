@@ -8,7 +8,7 @@ import { AuthProvider } from '@/components/auth/AuthContext';
 // local anonymous namespace until an account system is introduced later.
 const GameView = lazy(() => import('@/pages/GameView'));
 
-export default function Game3DHost() {
+export default function Game3DHost({ animationPreview = false } = {}) {
   return (
     <AuthProvider>
       <Suspense fallback={
@@ -23,7 +23,7 @@ export default function Game3DHost() {
             outer TanStack app router until all legacy navigation is migrated. */}
         <ClientOnly fallback={<main role="status" className="min-h-screen grid place-items-center bg-background text-foreground">Entering Game 3D / Book…</main>}>
           <MemoryRouter>
-            <GameView />
+            <GameView animationPreview={animationPreview} />
           </MemoryRouter>
         </ClientOnly>
       </Suspense>
