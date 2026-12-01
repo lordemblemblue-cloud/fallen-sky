@@ -14,7 +14,12 @@ export const FALLEN_SKY_A01_A37_MODULES = [
   ['A31', 'Sculpted desert dunes'], ['A32', 'Desert dead tree'], ['A33', 'Desert sandstone boulder'],
   ['A34', 'Desert five-stone group'], ['A35', 'Mud, ash and burned land'], ['A36', 'Snow and ice terrain'],
   ['A37', 'Mountain generator and elevation register'],
-].map(([id, name]) => Object.freeze({ id, name, size: TILE_SIZE }));
+].map(([id, name]) => Object.freeze({
+  id,
+  name,
+  width: id === 'A37' ? 680 : TILE_SIZE,
+  depth: id === 'A37' ? 640 : TILE_SIZE,
+}));
 
 const GRID = [
   ['A30', 'A31', 'A32', 'A33', 'A34', 'A35'],
@@ -221,7 +226,9 @@ function createTile(THREE, parent, surfaces, id, col, row, materials) {
     const wood = materials('#8c5f3c');
     for (let plank = 0; plank < 12; plank++) {
       const t = plank / 11;
-      addMesh(THREE, tile, new THREE.BoxGeometry(2.35, 0.09, 0.28), wood, 0, t * 0.62 + 0.05, -2 + t * 4, [-0.17, 0, 0]);
+      const plank = addMesh(THREE, tile, new THREE.BoxGeometry(2.35, 0.09, 0.28), wood, 0, t * 0.62 + 0.05, -2 + t * 4, [-0.17, 0, 0]);
+      plank.userData.walkableSurface = true;
+      surfaces.push(plank);
     }
     for (const side of [-1, 1]) {
       addMesh(THREE, tile, new THREE.BoxGeometry(0.1, 0.1, 4.1), materials('#5c3c24'), side * 1.02, 1.08, 0, [-0.17, 0, 0]);
