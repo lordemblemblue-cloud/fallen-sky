@@ -121,6 +121,19 @@ test("scene runtime streams chunks and supports save, restore, undo and redo", (
   assert.equal(scene.children.length, 0);
 });
 
+test("material tint updates preserve collider objects and restore the base color", () => {
+  const road = createFallenSkyTerrainModule(THREE, "A01", { seed: 11 });
+  const surface = road.renderRoot.children.find((child) => child.material?.color);
+  const baseColor = surface.material.color.getHexString();
+  const colliders = road.getCollider().children.slice();
+  road.update({ materialTint: "#8090a0" });
+  assert.equal(surface.material.color.getHexString(), "8090a0");
+  assert.deepEqual(road.getCollider().children, colliders);
+  road.update({ materialTint: "#ffffff" });
+  assert.equal(surface.material.color.getHexString(), baseColor);
+  road.dispose();
+});
+
 test("world editor runtime places, duplicates, removes and undoes module instances", () => {
   const scene = new THREE.Scene();
   const runtime = createFallenSkySceneRuntime(THREE, scene, {
