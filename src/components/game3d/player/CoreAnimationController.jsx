@@ -8,6 +8,7 @@ export class CoreAnimationController {
     this.queueList = [];
     this.locked = false;
     this.previewMode = false;
+    this.previewGeneration = 0;
   }
 
   play(name, options = {}) {
@@ -42,28 +43,32 @@ export class CoreAnimationController {
   playUnrealMontage(steps, options = {}) {
     if (this.locked && !options.force) return false;
     const preview = options.preview === true;
+    const previewRun = preview ? ++this.previewGeneration : this.previewGeneration;
     if (preview) this.previewMode = true;
     const onComplete = options.onComplete;
+    const resumeThisPreview = (fadeSeconds = 0.14) => {
+      if (preview && previewRun === this.previewGeneration) this.resumePreview(fadeSeconds);
+    };
     const result = this.unrealMontagePlayer?.play(steps, {
       ...options,
       isolate: preview,
       lockRootMotion: preview && options.lockRootMotion !== false,
       onComplete: (details) => {
-        if (preview) this.resumePreview();
+        resumeThisPreview();
         onComplete?.(details);
       },
     }) ?? false;
 
     if (result && typeof result.then === 'function') {
       return result.then((started) => {
-        if (preview && !started) this.resumePreview(0);
+        if (preview && !started) resumeThisPreview(0);
         return started;
       }, (error) => {
-        if (preview) this.resumePreview(0);
+        resumeThisPreview(0);
         throw error;
       });
     }
-    if (preview && !result) this.resumePreview(0);
+    if (preview && !result) resumeThisPreview(0);
     return result;
   }
 
@@ -75,6 +80,7 @@ export class CoreAnimationController {
   }
 
   stopUnrealMontage(fadeSeconds = 0.08) {
+    this.previewGeneration++;
     const stopped = this.unrealMontagePlayer?.stop(fadeSeconds) ?? false;
     if (this.previewMode) this.resumePreview(fadeSeconds);
     return stopped;
