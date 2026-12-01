@@ -1631,7 +1631,7 @@
       "agentLabel": "Codex",
       "promptId": "owner-world-construction-handoff-20261201",
       "taskId": "FS_ASSET_INTEGRATION_A01_A70",
-      "stage": "A01–A70 runtime coverage now includes 69 source-backed modules and a prompt-derived A57 cave wall/ceiling adapter. PR #626 remains draft; its A57 CI run is in progress. Handoff request posted on issue #624; no map or GameView paths edited.",
+      "stage": "A01–A70 runtime coverage includes 69 source-backed modules and prompt-derived A57; focused CI run #6 passed 4/4. Draft PR #626 is open and mergeable. Handoff request posted on #624; no map or GameView paths have been edited.",
       "state": "CLAIMED",
       "baseMainSha": "f5b816ccde6468be076f395d22a8cf47a06e3c21",
       "branch": "codex/fallen-sky-assets-a01-a70-main-20261201",
@@ -1651,7 +1651,7 @@
         "A57 HTML source is not located in the scanned intake; the adapter is derived from the supplied A57 prompt. Reconcile the HTML source location before claiming source fidelity.",
         "Story map placement and activation depend on the MAP01 atlas handoff; this task is limited to reusable asset modules."
       ],
-      "lastCheckedUtc": "2026-12-01 18:20:22",
+      "lastCheckedUtc": "2026-12-01 18:21:38",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1667,6 +1667,7 @@
         "No next reservation until this module package is reviewed and the atlas handoff is reconciled."
       ],
       "blockers": [
+        "A57 HTML source remains unlocated; current adapter is prompt-derived. MAP01/atlas and map-entry integration await explicit owner transfer.",
         "A57 HTML source remains unlocated; current adapter is prompt-derived. MAP01/atlas and map-entry integration await explicit owner transfer."
       ],
       "evidence": [
@@ -1684,9 +1685,10 @@
         "Updated catalog and A57 native cave adapter on the isolated PR branch; 70 runtime adapters, 69 located HTML sources, A57 prompt-derived from the supplied individual-prompt ZIP.",
         "A57 exposes editable dimensions, 3–6 m passage validation, deterministic wall/ceiling geometry, protected sockets, simplified collision, save/reset variant API, and pigment updates without rebuilding collision.",
         "Current head 08a763a24d6635dfc741eb1e2e52117d3d87ddc7; PR #626 remains draft/open/mergeable; dedicated A57 CI run #6 is in progress.",
-        "Node SourceTextModule syntax parsing passed for catalog, terrain/advanced adapters, and tests; static scan clean for external URLs, iframes, eval, new Function and dangerous HTML injection."
+        "Node SourceTextModule syntax parsing passed for catalog, terrain/advanced adapters, and tests; static scan clean for external URLs, iframes, eval, new Function and dangerous HTML injection.",
+        "Dedicated Fallen Sky asset library CI run #6 on 08a763a24d6635dfc741eb1e2e52117d3d87ddc7 passed all 4 focused tests (0 failures), including all 70 runtime adapters and A57 validation/collision behavior."
       ],
-      "note": "A01–A70 catalog has 70 runtime adapters, 69 backed by located HTML and A57 prompt-derived from the supplied design prompt because its HTML was not located. PR #626 remains draft/open/unmerged. Handoff request #624 is posted; atlas/MAP01/MAP02–05/MAP21/23 and GameView paths remain untouched until explicit transfer is recorded. Playable-world integration and in-game traversal validation are not complete."
+      "note": "A01–A70 catalog has 70 runtime adapters, 69 backed by located HTML and A57 prompt-derived from the supplied design prompt because its HTML was not located. PR #626 remains draft/open/mergeable/unmerged. Handoff request #624 is posted; atlas/MAP01/MAP02–05/MAP21/23 and GameView paths remain untouched until explicit transfer is recorded. Playable-world integration and in-game traversal validation are not complete."
     },
     {
       "agentSessionId": "chatgpt-owner-animation-correction-20261201-a",
