@@ -1,0 +1,35 @@
+name: Fallen Sky asset library
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/components/game3d/worlds/fallenSkyAssets/**"
+      - "tests/game3d/worlds/fallenSkyAssets/**"
+      - ".github/workflows/fallen-sky-asset-library.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fallen-sky-assets-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-modules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install lockfile dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check asset modules and test syntax
+        run: |
+          node --check src/components/game3d/worlds/fallenSkyAssets/catalog.mjs
+          node --check src/components/game3d/worlds/fallenSkyAssets/terrainModules.mjs
+          node --check tests/game3d/worlds/fallenSkyAssets/terrainModules.test.mjs
+      - name: Test native asset modules
+        run: node --test tests/game3d/worlds/fallenSkyAssets/terrainModules.test.mjs
