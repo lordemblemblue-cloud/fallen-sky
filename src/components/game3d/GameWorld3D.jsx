@@ -220,7 +220,10 @@ import {createWolfveilLivingSumiEMaterials} from './wolfveil/WolfveilLivingSumiE
 import { insideWolfveilClientGround } from './wolfveil/WolfveilTravelSafety.mjs';
 import {wolfveilIsProtectedSWTile} from './wolfveil/WolfveilSWQuarterQuality.mjs';
 import { findWorkflowSpawn } from './workflow/workflowDestinations.mjs';
-import { initialPlayerAnimationClips, loadPlayerAnimationClips } from './player/playerAnimationLibrary';
+import {
+  initialPlayerAnimationClips, loadPlayerAnimationClips,
+  createUnrealAnimationMontagePlayer, listUnrealMontageClips, listUnrealMontageSets, loadUnrealMontageClip,
+} from './player/playerAnimationLibrary';
 import { syncFusedLocomotion } from './player/fusedLocomotionSync';
 import { createLunaDashboardPlayerController as createPlayerAnimationController } from './player/LunaDashboardPlayerController';
 import { CorePlayerStateMachine } from './player/CorePlayerStateMachine';
@@ -2500,8 +2503,26 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // The bow's combo joins the dodge's cancel (player/bowManifestationRuntime.mjs; this replaces the Phantom Blade
       // hook set above): a dodge first ends a Phantom Blade attack, else a bow hop or spirit, where the hero is.
       playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge());
-      if (import.meta.env?.DEV) window.__gw3dWeaponDebug = { model: fbx, runtime: weaponRuntime, summon: weaponSummon, combos: weaponCombos, anim: playerAnim };
-      coreAnimationController = new CoreAnimationController({ legacyController: playerAnim });
+      const unrealMontagePlayer = createUnrealAnimationMontagePlayer({ target: fbx, mixer });
+      const montageCatalog = {
+        listClips: (filters) => listUnrealMontageClips(fbx, filters),
+        listSets: (filters) => listUnrealMontageSets(fbx, filters),
+        loadClip: (clipId) => loadUnrealMontageClip(fbx, clipId),
+      };
+      coreAnimationController = new CoreAnimationController({ legacyController: playerAnim, unrealMontagePlayer, montageCatalog });
+      // Lazy-loaded Archer/Dagger packs are available to game systems through the active player controller.
+      playerAnim.unrealMontages = {
+        listClips: (filters) => coreAnimationController.listUnrealMontageClips(filters),
+        listSets: (filters) => coreAnimationController.listUnrealMontageSets(filters),
+        loadClip: (clipId) => coreAnimationController.loadUnrealMontageClip(clipId),
+        play: (steps, options) => coreAnimationController.playUnrealMontage(steps, options),
+        stop: (fadeSeconds) => coreAnimationController.stopUnrealMontage(fadeSeconds),
+        getCurrentStep: () => coreAnimationController.getUnrealMontageStep(),
+      };
+      if (import.meta.env?.DEV) window.__gw3dWeaponDebug = {
+        model: fbx, runtime: weaponRuntime, summon: weaponSummon, combos: weaponCombos,
+        anim: playerAnim, montages: playerAnim.unrealMontages,
+      };
 
       // ─── Spawn all 5 Quest NPCs as individual archer model copies ───
       // Each gets its own independent skeleton + mixer — no shared-rig conflicts.
@@ -2674,6 +2695,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (window.__gw3dAvatarDrawCalls === avatarDrawCalls) window.__gw3dAvatarDrawCalls = null;
       avatarDrawCalls = null;
       playerDeathAsh?.dispose(); playerDeathAsh = null;
+      coreAnimationController?.stopUnrealMontage(0);
       if (mixer) { mixer.stopAllAction(); if (old) mixer.uncacheRoot(old); }
       mixer = null; playerAnim = null; coreAnimationController = null;
       // A live mesh with the same layout (a fused-body NPC) may be drawing with this body's morph textures: keep
@@ -4626,7 +4648,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         });
         playerStateMachine.update(delta);
         if (coreAnimationController) {
-          coreAnimationController.update(playerStateMachine.getSnapshot(), playerStateMachine.intent);
+          coreAnimationController.update(playerStateMachine.getSnapshot(), playerStateMachine.intent, delta);
         } else if (playerAnim) {
           playerAnim.updateActionState({ moving: isMoving, running: isRunning, direction: animationDirection, moveAngle, aiming: isAiming, strafe: holdFacing });
         }
