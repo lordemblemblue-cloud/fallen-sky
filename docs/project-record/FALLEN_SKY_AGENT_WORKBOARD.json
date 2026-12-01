@@ -1650,14 +1650,14 @@
         "Asset crosswalk and source HTML intake: 68 unique IDs in the A01–A37 folder, A66 present separately, A57 not found; A57 generator cannot be implemented until its source is supplied.",
         "Story map placement and activation depend on the MAP01 atlas handoff; this task is limited to reusable asset modules."
       ],
-      "lastCheckedUtc": "2026-12-01 16:58:17 UTC",
+      "lastCheckedUtc": "2026-12-01 16:58:32 UTC",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": null,
@@ -1672,7 +1672,8 @@
         "Current main SHA 577eda415f3360e57553e2c7127529520d5a6601; MAP01 comparison is 1 ahead / 58 behind.",
         "Current workboard claims checked; MAP01, MAP02/03, MAP04, MAP05 and MAP21 remain separately owned and none intersects the three claimed fallenSkyAssets paths.",
         "Open PR search for A01 A70 and modular asset integration returned no matching PR; asset branch search found no fallen-sky asset implementation branch.",
-        "Local source inventory: 71 HTML files in module folder with 68 unique IDs; A66 separate; A57 missing; crosswalk marks module intake static-only."
+        "Local source inventory: 71 HTML files in module folder with 68 unique IDs; A66 separate; A57 missing; crosswalk marks module intake static-only.",
+        "Claim read back from coordination/fallen-sky-workboard after the first CAS write."
       ],
       "note": "This claim is disjoint from all current MAPxx package and MAP01 atlas paths. No world entry, map registration, renderer, GameView or Temporary Platform file is claimed. Handoff request #624 is open; pending reply does not block this isolated asset-library task. No next task reserved."
     }
