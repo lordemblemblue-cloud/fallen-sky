@@ -27,7 +27,7 @@ export const BLINK_DODGE_VFX = Object.freeze({
   trailSeconds: 0.5, // the stroke's fade, once it is laid
   trailStrength: 0.5, // "very light"
   trails: 3, // strokes that can show at once (quick blinks in a row, other players')
-  minTrailLength: 0.6, // metres: a blink held against a wall leaves no stroke
+  minTrailLength: 0.0762, // metres (3 inches): shorter blocked moves leave only the origin echo
   bodyHeight: 1.7,
   trailHeight: 0.56, // of the body's height: the stroke runs at the chest
   warmDraws: 6, // unseen draws a new ghost or stroke gets, so its shader is built before it is needed
