@@ -7,6 +7,8 @@ import {resolvePlayerAnimationKey, uploadedPlayerAction} from './playerAnimation
 import {loadUploadedAnimationMontage} from './uploadedAnimationMontage.mjs';
 import {loadDodgeClips,EIGHT_WAY_DODGE_PACK_SLOTS} from './dodgeMoves.js';
 import {loadMobilityClipPack} from './mobilityClipPack.mjs';
+import {loadUnrealAnimation} from './unrealAnimationPack.mjs';
+import {listUnrealMontageClips} from './unrealAnimationMontages.mjs';
 
 // Mobility clip pack (public/models/animations/mocap, tools/avatar-motion/mobility-clips.mjs) -> controller keys:
 // the double-tap W sidestep, the "Roll dodges" back roll, the Ctrl sprint cycle and the two swim loops of deep water
@@ -53,6 +55,79 @@ export const MOBILITY_PACK_SLOTS = Object.freeze({
 
 const norm = (value = '') => value.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
 const initialFallbackClips = new WeakMap();
+
+const DODGE_DIRECTION_TO_STATE = Object.freeze({
+  back: 'backward', 'back-left': 'backwardLeft', 'back-right': 'backwardRight',
+  forward: 'forward', 'forward-left': 'forwardLeft', 'forward-right': 'forwardRight',
+  left: 'left', right: 'right',
+});
+const DODGE_TRAVEL_FOR_DIRECTION = (direction) => direction === 'left' || direction === 'right'
+  ? { distance: 3.4, start: 0.12, end: 0.84 }
+  : String(direction).startsWith('backward')
+    ? { distance: 3.0, start: 0.14, end: 0.84 }
+    : { distance: 3.6, start: 0.05, end: 0.82 };
+
+const lockDodgeRootMotion = (sourceClip) => {
+  const clip = sourceClip.clone();
+  clip.tracks.forEach((track) => {
+    if (!/\.position$/i.test(track.name)) return;
+    const nodeName = track.name.slice(0, -'.position'.length).split(/[|/]/).at(-1);
+    if (!/(hips|pelvis|root|armature)/i.test(nodeName || '')) return;
+    const size = track.getValueSize?.() || 3;
+    if (size < 3) return;
+    const start = Array.from(track.values.slice(0, size));
+    for (let offset = 0; offset + 2 < track.values.length; offset += size) {
+      track.values[offset] = start[0];
+      track.values[offset + 1] = start[1];
+      track.values[offset + 2] = start[2];
+    }
+  });
+  clip.resetDuration();
+  return clip;
+};
+
+async function loadUnrealDodgeClips(target) {
+  const entries = await listUnrealMontageClips(target, { category: 'dodge' });
+  const loaded = await Promise.all(entries.map(async (entry) => {
+    const groupParts = String(entry.sourcePath || '').replace(/\\/g, '/').split('/').filter(Boolean);
+    const dodgeFolderIndex = groupParts.findIndex((part) => /^06_Dodge$/i.test(part));
+    const group = dodgeFolderIndex >= 0 ? groupParts[dodgeFolderIndex + 1]
+      : groupParts.find((part) => /^0[1-6]_Dodge/.test(part));
+    const direction = DODGE_DIRECTION_TO_STATE[String(entry.direction || '').toLowerCase()];
+    if (!group || !direction || !['Archer', 'Dagger'].includes(entry.pack)) return null;
+
+    const variant = groupParts.includes('02_IP') ? 'in-place'
+      : groupParts.includes('01_RM') ? 'root-motion' : 'default';
+    const airborne = /Dodge_Air/.test(group);
+    const combat = /Combat/.test(group);
+    const transition = /to_Run/.test(group);
+    const travel = DODGE_TRAVEL_FOR_DIRECTION(direction);
+    const keyPart = (value) => String(value).replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '');
+    const key = `unrealDodge_${entry.pack}_${keyPart(group)}_${keyPart(variant)}_${keyPart(direction)}`;
+    const source = await loadUnrealAnimation(target, entry.pack, entry.name);
+    if (!source) return null;
+
+    const clip = lockDodgeRootMotion(source);
+    clip.name = key;
+    clip.userData = {
+      ...(source.userData || {}),
+      weaponDodge: true,
+      dodgePack: entry.pack,
+      dodgeDirection: direction,
+      dodgeAirborne: airborne,
+      dodgeCombat: combat,
+      dodgeTransition: transition,
+      dodgeGroup: group,
+      dodgeVariant: variant,
+      dodgeDistance: travel.distance,
+      dodgeTravel: travel,
+      airborne,
+    };
+    return [key, clip];
+  }));
+
+  return Object.fromEntries(loaded.filter(Boolean));
+}
 
 const REQUESTED_ANIMATION_KEYS = [
   { key: 'idle', names: ['unarmed idle 01', 'unarmed idle zero one'] },
@@ -213,6 +288,10 @@ export async function loadPlayerAnimationClips(loader, target, { onMontageReady 
   // Native clips still start immediately; validated montage clips take over
   // only for characters enabled by the pack loader (Eve first).
   Object.assign(clipsByKey,await montagePromise);
+  // Bind every retargeted Bow and Dagger dodge on this actor. The catalog keeps source variants grouped
+  // by neutral/combat, ground/air and dodge-to-run; movement itself stays in-place and collision-swept.
+  try { Object.assign(clipsByKey, await loadUnrealDodgeClips(target)); }
+  catch (error) { console.warn('[Game3D] Unreal dodge packs unavailable; keeping the generated dodges.', error); }
   // Even without uploaded roll/jump FBX, every skinned character has a visible
   // reaction. These restrained rig-local placeholders can later be replaced by
   // approved mocap or Blender animations without changing the input system.
