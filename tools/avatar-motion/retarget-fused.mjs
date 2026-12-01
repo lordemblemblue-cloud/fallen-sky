@@ -53,6 +53,41 @@ export const BONE_MAP = [
   }),
 ];
 
+// Unreal Manny role map for the Archer and Dagger animation packs. The packs use the full Manny spine and
+// finger chains; spreading the three target Mixamo spine segments across spine_01/03/05 keeps the torso bend
+// distributed, while the finger tracks preserve the grip and bow-hand poses.
+export const UNREAL_MANNY_BONE_MAP = [
+  { t: 'Hips', s: 'pelvis' },
+  { t: 'Spine', s: 'spine_01', aim: ['Spine1', 'spine_03'] },
+  { t: 'Spine1', s: 'spine_03', aim: ['Spine2', 'spine_05'] },
+  { t: 'Spine2', s: 'spine_05', aim: ['Neck', 'neck_01'] },
+  { t: 'Neck', s: 'neck_02', aim: ['Head', 'head'] },
+  { t: 'Head', s: 'head' },
+  ...['Left', 'Right'].flatMap((side) => {
+    const l = side === 'Left' ? 'l' : 'r';
+    return [
+      { t: `${side}Shoulder`, s: `clavicle_${l}`, aim: [`${side}Arm`, `upperarm_${l}`] },
+      { t: `${side}Arm`, s: `upperarm_${l}`, aim: [`${side}ForeArm`, `lowerarm_${l}`] },
+      { t: `${side}ForeArm`, s: `lowerarm_${l}`, aim: [`${side}Hand`, `hand_${l}`] },
+      { t: `${side}Hand`, s: `hand_${l}`, aim: [`${side}HandMiddle1`, `middle_01_${l}`] },
+      { t: `${side}UpLeg`, s: `thigh_${l}`, aim: [`${side}Leg`, `calf_${l}`] },
+      { t: `${side}Leg`, s: `calf_${l}`, aim: [`${side}Foot`, `foot_${l}`] },
+      { t: `${side}Foot`, s: `foot_${l}`, aim: [`${side}ToeBase`, `ball_${l}`] },
+      { t: `${side}ToeBase`, s: `ball_${l}` },
+    ];
+  }),
+  ...['Left', 'Right'].flatMap((side) => {
+    const l = side === 'Left' ? 'l' : 'r';
+    return ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].flatMap((finger) =>
+      [1, 2, 3].map((joint) => ({
+        t: `${side}Hand${finger}${joint}`,
+        s: `${finger.toLowerCase()}_0${joint}_${l}`,
+        ...(joint < 3 ? { aim: [`${side}Hand${finger}${joint + 1}`, `${finger.toLowerCase()}_0${joint + 1}_${l}`] } : {}),
+      })),
+    );
+  }),
+];
+
 // v5 role name -> Mixamo role name, for sources rigged in Mixamo
 const MIXAMO_ROLE = new Map(BONE_MAP.flatMap((m) => [[m.s, m.t], ...(m.aim ? [[m.aim[1], m.aim[0]]] : [])]));
 const FINGER = /^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-3])$/;
@@ -106,7 +141,7 @@ function solveTwoBone(upper, lower, end, goal) {
   turn(lower, wp(end).sub(wp(lower)), goalPoint.clone().sub(wp(lower)));
 }
 
-export function makeRetargeter(srcGlb, tgtGlb) {
+export function makeRetargeter(srcGlb, tgtGlb, boneMap = BONE_MAP) {
   const src = buildNodeGraph(srcGlb), tgt = buildNodeGraph(tgtGlb);
   const T = (n) => tgt.byName.get(`mixamorig:${n}`);
   const S = (n) => src.byName.get(n) || src.byName.get(`mixamorig:${MIXAMO_ROLE.get(n) || n}`);
@@ -119,7 +154,7 @@ export function makeRetargeter(srcGlb, tgtGlb) {
       return { t: n, s: `mixamorig:${n}`, aim: [child, `mixamorig:${child}`] };
     }),
   ];
-  const entries = [...BONE_MAP, ...extra].filter((m) => T(m.t) && S(m.s)).map((m) => {
+  const entries = [...boneMap, ...extra].filter((m) => T(m.t) && S(m.s)).map((m) => {
     const tb = T(m.t), sb = S(m.s);
     let align = new THREE.Quaternion();
     if (m.aim && T(m.aim[0]) && S(m.aim[1])) {

@@ -5393,7 +5393,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 ?swordSkillComboKind(pendingSkillStrike.skillId,
                   getSkillMasteryLevel(pendingSkillStrike.skillId),
                   getSkillById(pendingSkillStrike.skillId)?.max_level):null;
-              const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? 'bowCombo'
+              const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? 'bowCombo' : 'bowQuick')
                 : (swordSkillKind||basicMeleeKind)) : null;
               const montage = comboKind || (activeWeaponPath === 'ranged' ? 'attack' : 'kick');
               if (playerAnim?.HandleCombat) {
@@ -5493,7 +5493,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 getSkillById(pendingSkillStrike.skillId)?.max_level):null;
             // A basic melee click swings the held weapon's own combo (player/weaponRightClick.mjs): a sword's
             // three hits (two-handed in the stance), daggers' light chain or stab; empty hands punch and kick.
-            const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? 'bowCombo'
+            const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? 'bowCombo' : 'bowQuick')
               : !isRangedClickAttack ? (swordSkillKind||basicMeleeKind) : null) : null;
             const montage = comboKind || (isRangedClickAttack || activeWeaponPath === 'ranged' ? 'attack' : 'kick');
             let swingAccepted = false;
