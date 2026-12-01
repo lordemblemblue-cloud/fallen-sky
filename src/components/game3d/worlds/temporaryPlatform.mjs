@@ -1,4 +1,7 @@
-// Temporary staging world; switch off when the replacement map is ready.
+// Temporary staging world now uses the owner's A01–A37 modular map as its ground.
+// Keep platform mode enabled while the story route, spawn and opening-region gates remain under review.
+import { createFallenSkyModularWorld } from './fallenSkyModularWorld.mjs';
+
 export const FALLEN_SKY_PLATFORM_MODE=true;
 export const PLATFORM_REGION='temporary-platform';
 export const PLATFORM_SIZE=24;
@@ -10,7 +13,8 @@ export function clampPlatformPosition(x,z){
 }
 export function insidePlatform(x,z){return Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=PLATFORM_EDGE&&Math.abs(z)<=PLATFORM_EDGE;}
 export function createTemporaryPlatform(THREE,scene){
- const mesh=new THREE.Mesh(new THREE.PlaneGeometry(PLATFORM_SIZE,PLATFORM_SIZE),new THREE.MeshStandardMaterial({color:0x777b80,roughness:.95,side:THREE.DoubleSide}));
- mesh.name='FallenSky_TemporaryPlatform';mesh.rotation.x=-Math.PI/2;mesh.receiveShadow=true;
- scene.add(mesh);mesh.updateMatrixWorld(true);return mesh;
+ const map=createFallenSkyModularWorld(THREE);
+ scene.add(map);
+ map.updateMatrixWorld(true);
+ return map;
 }
