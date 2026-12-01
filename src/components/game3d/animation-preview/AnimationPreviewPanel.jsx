@@ -3,7 +3,7 @@ import { Square, X } from 'lucide-react';
 import useAnimationPreviewCatalog from './useAnimationPreviewCatalog';
 import AnimationPreviewFilters from './AnimationPreviewFilters';
 import AnimationPreviewClipList from './AnimationPreviewClipList';
-import { filterAnimationPreviewClips } from './animationPreviewCatalog.mjs';
+import { animationPreviewScenario, filterAnimationPreviewClips } from './animationPreviewCatalog.mjs';
 
 export default function AnimationPreviewPanel({ runtime }) {
   const { clips, loading, error } = useAnimationPreviewCatalog(runtime);
@@ -14,17 +14,23 @@ export default function AnimationPreviewPanel({ runtime }) {
   const [visibleCount, setVisibleCount] = useState(100);
   const [open, setOpen] = useState(true);
   const [lockInPlace, setLockInPlace] = useState(true);
+  const [demoError, setDemoError] = useState('');
   const filtered = useMemo(() => filterAnimationPreviewClips(clips, { pack, category, search }),
     [clips, pack, category, search]);
 
   const play = async (clip) => {
+    const scenario = animationPreviewScenario(clip);
+    setDemoError('');
+    setActiveId(clip.id);
     const started = await runtime.play([{ id: clip.id, pack: clip.pack }], {
       force: true,
       preview: true,
+      scenario,
       lockRootMotion: lockInPlace,
       onComplete: () => setActiveId((current) => current === clip.id ? '' : current),
     });
     setActiveId(started ? clip.id : '');
+    if (!started && scenario) setDemoError('The scenario could not start. Let the character finish landing, then try again.');
   };
   const close = () => { runtime.stop(0.12); setActiveId(''); setOpen(false); };
   if (!open) return <button type="button" onClick={() => setOpen(true)}
@@ -48,8 +54,12 @@ export default function AnimationPreviewPanel({ runtime }) {
         <input type="checkbox" checked={lockInPlace}
           onChange={(event) => { runtime.stop(0.12); setActiveId(''); setLockInPlace(event.target.checked); }}
           className="accent-amber-300" />
-        Lock character position during preview
+        Lock animation root motion (scenario movement still runs)
       </label>
+      <p className="px-3 py-2 text-[11px] leading-relaxed text-amber-100/75">
+        AI scenario demo takes control briefly. Air attacks begin after a game jump; dodge and roll clips use directional, collision-aware movement.
+      </p>
+      {demoError && <p role="status" className="px-3 pb-2 text-[11px] text-rose-200">{demoError}</p>}
       <AnimationPreviewFilters pack={pack} category={category} search={search}
         onPack={(value) => { setPack(value); setVisibleCount(100); setActiveId(''); runtime.stop(0.1); }}
         onCategory={(value) => { setCategory(value); setVisibleCount(100); }}
