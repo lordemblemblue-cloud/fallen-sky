@@ -54,6 +54,34 @@ export async function loadUnrealMontageClip(target, clipId, { readCatalog = fetc
 const isAnimationClip = (clip) => clip instanceof THREE.AnimationClip
   || (!!clip && Array.isArray(clip.tracks) && Number.isFinite(clip.duration));
 
+function makeInPlacePreviewClip(clip, target) {
+  const preview = clip.clone();
+  const rootNames = new Set();
+  target?.traverse?.((node) => {
+    if (node.isBone && /(?:hips|pelvis|root)$/i.test(node.name.replace(/[^a-z0-9]/gi, ''))) {
+      rootNames.add(node.name);
+    }
+  });
+
+  preview.tracks.forEach((track) => {
+    if (!/\.position$/i.test(track.name) || track.values.length < 3) return;
+    const nodeName = track.name.slice(0, -'.position'.length).split(/[|/]/).at(-1);
+    const normalized = nodeName?.replace(/[^a-z0-9]/gi, '');
+    const isRoot = rootNames.has(nodeName) || /(?:hips|pelvis|root)$/i.test(normalized || '');
+    if (!isRoot) return;
+
+    const stride = track.getValueSize?.() || 3;
+    if (stride < 3) return;
+    const startX = track.values[0];
+    const startZ = track.values[2];
+    for (let offset = 0; offset + 2 < track.values.length; offset += stride) {
+      track.values[offset] = startX;
+      track.values[offset + 2] = startZ;
+    }
+  });
+  return preview;
+}
+
 function validStep(step) {
   return !!step && (isAnimationClip(step.clip)
     || (typeof step.id === 'string' && step.id.length > 0)
@@ -83,6 +111,7 @@ export function createUnrealAnimationMontagePlayer({
   let activeWeaponChange = onWeaponChange;
   let prepared = new Map();
   let lastError = null;
+  let currentOptions = { isolate: false, lockRootMotion: false, onComplete };
 
   const prepare = (index, runId) => {
     if (index >= sequence.length) return Promise.resolve(null);
@@ -100,8 +129,10 @@ export function createUnrealAnimationMontagePlayer({
   const enterStep = async (index, previousAction, runId, fallbackFade = 0) => {
     const step = sequence[index];
     if (!step || runId !== generation) return false;
-    const clip = await prepare(index, runId);
-    if (!clip || runId !== generation) return false;
+    const sourceClip = await prepare(index, runId);
+    if (!sourceClip || runId !== generation) return false;
+    const clip = currentOptions.lockRootMotion ? makeInPlacePreviewClip(sourceClip, target) : sourceClip;
+    if (currentOptions.isolate && index === 0) mixer.stopAllAction();
     if (step.weaponId && step.weaponId !== currentWeaponId) {
       await activeWeaponChange?.(step.weaponId, { index, step, previous: sequence[index - 1] || null });
       if (runId !== generation) return false;
@@ -128,7 +159,7 @@ export function createUnrealAnimationMontagePlayer({
     const requestedDuration = Number.isFinite(step.durationSeconds) ? Math.max(0, step.durationSeconds)
       : Number.isFinite(step.holdSeconds) ? Math.max(0, step.holdSeconds)
         : naturalDuration;
-    active = { index, step, clip, action, elapsed: 0,
+    active = { index, step, clip, action, elapsed: 0, isolated: currentOptions.isolate,
       duration: step.loop && !Number.isFinite(step.durationSeconds) && !Number.isFinite(step.holdSeconds)
         ? (index < sequence.length - 1 ? naturalDuration : Infinity)
         : requestedDuration,
@@ -154,16 +185,26 @@ export function createUnrealAnimationMontagePlayer({
     if (runId !== generation) return;
     const last = active;
     active = null;
-    if (completed) onComplete?.({ step: last?.step || null, index: last?.index ?? -1 });
+    if (completed) {
+      if (last?.isolated) last.action.fadeOut(0.14);
+      currentOptions.onComplete?.({ step: last?.step || null, index: last?.index ?? -1 });
+    }
   };
 
-  const play = async (steps, { startWeaponId = currentWeaponId, onWeaponChange: onWeaponChangeForRun = onWeaponChange } = {}) => {
+  const play = async (steps, {
+    startWeaponId = currentWeaponId,
+    onWeaponChange: onWeaponChangeForRun = onWeaponChange,
+    isolate = false,
+    lockRootMotion = false,
+    onComplete: onCompleteForRun = onComplete,
+  } = {}) => {
     if (!mixer || !target?.isObject3D || !Array.isArray(steps) || !steps.length || !steps.every(validStep)) return false;
     stop(0);
     const runId = ++generation;
     sequence = steps.map((step) => ({ ...step }));
     prepared = new Map();
     lastError = null;
+    currentOptions = { isolate, lockRootMotion, onComplete: onCompleteForRun };
     currentWeaponId = startWeaponId;
     activeWeaponChange = onWeaponChangeForRun;
     return enterStep(0, null, runId, crossFadeSeconds);
@@ -189,6 +230,7 @@ export function createUnrealAnimationMontagePlayer({
     active = null;
     sequence = [];
     prepared = new Map();
+    currentOptions = { isolate: false, lockRootMotion: false, onComplete: null };
     return true;
   };
 
