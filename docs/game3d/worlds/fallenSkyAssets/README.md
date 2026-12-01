@@ -30,3 +30,10 @@ node --test tests/game3d/worlds/fallenSkyAssets/terrainModules.test.mjs
 ```
 
 The map entry and MAP01 atlas are intentionally not changed in this package while their active ownership handoff is unresolved. The next integration step is to connect these individual modules to the world-map builder, then validate a separate playable development entry before moving normal story gameplay away from Temporary Platform Mode.
+
+
+## Development editor entry
+
+The development route `/fallen-sky-modular-world-editor` mounts the A01–A70 editor beside a live Three.js viewport using the scene runtime in this package. It supports module placement, selection, transforms, exposed geometry/material controls, duplicate/remove/reset, undo/redo, local draft save/reload and JSON export. Drag in the viewport to orbit and use the wheel to zoom; the grid spacing reflects the proposed 4 m module scale.
+
+This is an isolated authoring sandbox. It does not register a MAP01–MAP45 package, provide a player spawn/controller or navigation validation, or change normal story entry or Temporary Platform Mode. Sculpt-brush terrain editing, spatial material painting and live traversal validation remain open work.
