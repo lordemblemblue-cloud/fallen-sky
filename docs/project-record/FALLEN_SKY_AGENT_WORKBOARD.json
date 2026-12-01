@@ -1651,7 +1651,7 @@
         "A57 HTML source is not located in the scanned intake; the adapter is derived from the supplied A57 prompt. Reconcile the HTML source location before claiming source fidelity.",
         "Story map placement and activation depend on the MAP01 atlas handoff; this task is limited to reusable asset modules."
       ],
-      "lastCheckedUtc": "2026-12-01 19:25:35 UTC",
+      "lastCheckedUtc": "2026-12-01 19:33:32 UTC",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1667,7 +1667,8 @@
         "No next reservation until this module package is reviewed and the atlas handoff is reconciled."
       ],
       "blockers": [
-        "A57 HTML source remains unlocated; current adapter is prompt-derived. MAP01/atlas and map-entry integration await explicit owner transfer."
+        "A57 HTML source remains unlocated; current adapter is prompt-derived. MAP01/atlas and map-entry integration await explicit owner transfer.",
+        "MAP/terrain implementation remains assigned to Claude in WORK_PACKAGES.md; issue #624 has no owner transfer reply. Fresh compare shows the MAP01 branch is 1 ahead and 68 behind current main; branch searches did not find the MAP02/03, MAP04 or MAP05 branch names recorded in the board (they may be local/unpushed). No MAPxx, atlas, GameView or GameWorld3D files were changed."
       ],
       "evidence": [
         "Current main SHA 577eda415f3360e57553e2c7127529520d5a6601; MAP01 comparison is 1 ahead / 58 behind.",
@@ -1699,7 +1700,8 @@
         "Prior Game3D entry run #2970 failed because the test expected <GameView /> without the existing animationPreview prop; Suigen run #310 failed on legacy variant/menu/mountain/portal assertions; WebGPU run #904 failed. No active map or GameView source files were changed.",
         "Latest head edf07db3788acb475c701dd2641262b27094a29e CI complete: asset library #28 success; Base44 security #674 success including audit, RLS, DOM-sink checks, Duelist audit and production build; Game 3D entry #2975 success; Suigen #315 failure on absent legacy menu/stair/portal archive assertions; WebGPU #909 failure in unit-test step with lint/build skipped.",
         "PR #626 description refreshed with route/editor capabilities, exact current checks and remaining story-map integration limits; PR still draft, open, mergeable, unmerged, unpublished.",
-        "Latest issue #624 comment list still contains only Codex's transfer request; no owner response or transfer has been recorded. Active claims and source paths were left untouched."
+        "Latest issue #624 comment list still contains only Codex's transfer request; no owner response or transfer has been recorded. Active claims and source paths were left untouched.",
+        "Fresh ownership audit after owner authorization: WORK_PACKAGES.md assigns terrain layout and cave/dungeon architecture to Claude. MAP01 branch compare is 1 ahead / 68 behind main f5b816ccde6468be076f395d22a8cf47a06e3c21 (merge base f1175d5771affce2f2fd81fa0c5cedb311f834ef); searches for board-listed MAP02/03, MAP04 and MAP05 branches returned none. Issue #624 comment updated with these findings; no transfer inferred."
       ],
       "note": "A01–A70 adapters and manifest scene runtime are implemented; A57 remains prompt-derived because its HTML viewer was not found. PR #626 adds an isolated modular editor route and local Three.js viewport, but it is not a playable story region. Asset CI, Base44 security/build, and Game 3D entry checks pass. Suigen and WebGPU gates remain red; the WebGPU job log was unavailable through the connector. Transfer request #624 remains unanswered, so MAP01/atlas, active map packages, GameView and Temporary Platform paths remain untouched. Temporary Platform Mode remains until a replacement region is validated."
     },
