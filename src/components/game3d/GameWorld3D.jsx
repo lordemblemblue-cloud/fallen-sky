@@ -247,6 +247,7 @@ import { createWorldEnvironmentSystem } from './WorldEnvironmentSystem';
 import { createCharacterReadabilityLights } from './CharacterReadabilityLights';
 import { getCharacterDodge, getCharacterPlanarVectors, getInputDodge, getPlanarBasisFromYaw } from './player/characterDodgeVector';
 import { getEightWayDodgeMove } from './player/game3dEightWayDodge.mjs';
+import { DODGE_TRAVEL, dodgeTravelStep } from './player/dodgeMoves.js';
 import { game3dInputKey, game3dMoveAxes } from './player/Game3DMovementInput.mjs';
 import { recordGame3DCombatEvent } from './combat/Game3DCombatLog.mjs';
 import { AXE_CLICK_TO_MOVE_CONFIG, classifyAXEClick, createAXEClickToMove } from './axe/player/AXEClickToMove';
@@ -2505,7 +2506,65 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // The bow's combo joins the dodge's cancel (player/bowManifestationRuntime.mjs; this replaces the Phantom Blade
       // hook set above): a dodge first ends a Phantom Blade attack, else a bow hop or spirit, where the hero is.
       playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge());
-      const unrealMontagePlayer = createUnrealAnimationMontagePlayer({ target: fbx, mixer });
+      let previewAirDodgeMove = null;
+      const getPreviewDodgeIntent = (scenario) => {
+        const direction = String(scenario?.direction || 'forward').toLowerCase();
+        const input = {
+          forward: /forward|front/.test(direction), backward: /back/.test(direction),
+          left: /left/.test(direction), right: /right/.test(direction),
+        };
+        return getInputDodge(fbx, orbit.current.yaw, input,
+          { fallback: input.backward ? 'backward' : 'forward' });
+      };
+      const waitForPreviewAirborne = () => new Promise((resolve) => {
+        const startedAt = performance.now();
+        const poll = () => {
+          const phase = playerAnim?.getDebugState?.()?.jumpPhase;
+          if (phase === 'airborne') { resolve(true); return; }
+          if (performance.now() - startedAt >= 1800) { resolve(false); return; }
+          setTimeout(poll, 16);
+        };
+        poll();
+      });
+      const beginPreviewJump = () => {
+        const phase = playerAnim?.getDebugState?.()?.jumpPhase;
+        if (phase === 'airborne') return Promise.resolve(true);
+        if (phase !== 'takeoff' && !playerAnim?.requestJump?.()) return Promise.resolve(false);
+        return waitForPreviewAirborne();
+      };
+      const onPreviewScenarioStart = async (scenario) => {
+        if (!animationPreview || !scenario) return true;
+        if (scenario.kind === 'air-attack') return beginPreviewJump();
+        if (scenario.kind === 'jump') return !!playerAnim?.requestJump?.();
+        const intent = getPreviewDodgeIntent(scenario);
+        if (scenario.kind === 'dodge') {
+          if (!scenario.airborne) return !!playerAnim?.requestDodge?.(intent.vector, intent.direction);
+          if (!await beginPreviewJump()) return false;
+          const direction = String(scenario.direction || 'forward').toLowerCase();
+          const travel = DODGE_TRAVEL[/left/.test(direction) ? 'Flip_Left'
+            : /right/.test(direction) ? 'Flip_Right' : /back/.test(direction) ? 'Back_Flip' : 'Front_Roll'];
+          previewAirDodgeMove = {
+            dir: intent.vector.clone().setY(0).normalize(), travel,
+            duration: Math.max(0.25, Number(scenario.duration) || 0.933), elapsed: 0,
+            distance: travel.distance * Math.max(0.5, (window.__gw3dPlayerHeight || 1.7) / 1.7),
+          };
+          return true;
+        }
+        if (scenario.kind === 'roll') return !!playerAnim?.requestRoll?.(intent.vector, intent.direction);
+        return true;
+      };
+      const unrealMontagePlayer = createUnrealAnimationMontagePlayer({
+        target: fbx, mixer,
+        onScenarioStart: onPreviewScenarioStart,
+        onScenarioUpdate: (deltaSeconds, { scenario } = {}) => {
+          if (!animationPreview || scenario?.kind !== 'dodge' || !scenario.airborne || !previewAirDodgeMove) return;
+          const move = previewAirDodgeMove;
+          const [dx, dz] = dodgeTravelStep(move, deltaSeconds);
+          moveWorldActor(fbx, dx, dz);
+          if (move.elapsed >= move.duration) previewAirDodgeMove = null;
+        },
+        onScenarioStop: () => { previewAirDodgeMove = null; },
+      });
       const montageCatalog = {
         listClips: (filters) => listUnrealMontageClips(fbx, filters),
         listSets: (filters) => listUnrealMontageSets(fbx, filters),
