@@ -155,32 +155,30 @@ test('existing actor-native dodge clips take priority when the rig supplies them
   assert.equal(nativePlayerAnimationClips(actor).dodgeRollBackward,native);
 });
 
-test('world and controller implement real stamina-limited, collision-checked 360 dodge',()=>{
-  // Owner, 2026-11: dodge keys point on screen (dashboard controls); the eight-way move follows the body.
-  // Owner, 2026-11-28: a double tap is the blink dodge (tests/game3d-blink-dodge.test.mjs) and the R roll is switched
-  // off for now. The roll's own path below stays in the world, behind GAME3D_ROLL_KEY_ENABLED.
-  assert.match(world,/getInputDodge\(model, orbit\.current\.yaw, \{/);
-  assert.match(world,/fallback: key === 'r' \? 'backward' : 'forward'/);
-  assert.match(world,/const roll=getDodgeVectorAndName\('r'\);/,'R alone rolls backward');
-  // The lock is the duration of the move that actually plays (game3dDodgeProfiles.mjs: the forward sidestep /
-  // back roll variants when the body has their clips, otherwise the eight-way move).
-  assert.match(world,/if\(GAME3D_ROLL_KEY_ENABLED && !e\.repeat && !isMountedRef\.current && playerStateMachine\.canStart\('dodge'\)\)\{/);
-  assert.match(controller,/const requestDodge = \(directionVector, directionName = 'forward', \{ rollDodges = false, animationKey = null, duration = null, distance = null, airborne = false \} = \{\}\) => \{/,
-    'the eight-way double-tap moves stay in the controller');
-  assert.match(world,/playerAnim\?\.requestRoll\?\.\(roll.vector,roll.direction\)/);
-  assert.match(world,/dodgeMoveFor\(roll\.direction,\{rollKey:true\}\)\.duration/);
-  assert.match(world,/\|\| getEightWayDodgeMove\(direction, \{ roll: !!options\.rollKey \}\)/);
+test('world and controller wire weapon-specific 360 dodges with collision and air support',()=>{
+  assert.match(world,/const dodgeTaps = createDirectionalDodgeTapTracker\(\);/);
+  assert.match(world,/const dodgeTap = dodgeTaps\.keyDown\(k, performance\.now\(\),/);
+  assert.match(world,/if \(dodgeTap\) \{\s*startDirectionalDodge\(dodgeTap\);/);
+  assert.match(world,/const startDirectionalDodge = \(tap\) =>/);
+  assert.match(world,/getActiveWeaponPath\(\) === 'ranged' \? 'Archer' : 'Dagger'/);
+  assert.match(world,/findWeaponDodgeAction\(pack, direction, airborne, combat\)/);
+  assert.match(world,/data\.dodgeDirection === direction && !data\.dodgeTransition/);
+  assert.match(world,/const airborne = !!airState\.airborne/);
+  assert.match(world,/playerAnim\?\.requestDodge\?\.\(vector, direction,/);
+  assert.match(world,/animationKey: selected\?\.key \|\| null, duration, distance, airborne/);
+  assert.match(world,/startDodgeVanish\(\{ hideModel: false \}\)/);
   assert.match(world,/canSpendCombatResource\('dodge'\)/);
   assert.match(world,/spendCombatResource\('dodge'\)/);
-  assert.match(world,/startDodgeVanish\(\{ hideModel: false \}\)/);
-  assert.match(controller,/getEightWayDodgeMove\(directionName,\{roll:true\}\)/);
-  assert.match(controller,/getEightWayDodgeMove\(directionName\)/);
-  assert.match(controller,/moveWithCollision\(specialMoveVelocity.x\*step,specialMoveVelocity.z\*step\)/);
-  assert.match(controller,/specialMoveTimer = Math.min\(\.68,timing.duration\)/);
-  // (swimming refuses the dodge as well: player/playerSwimState.mjs)
-  // (gliding and falling refuse it too: player/playerGlide.mjs)
-  assert.match(controller,/isDead \|\| isMounted \|\| isSwimming \|\| isGliding \|\| \(isFalling && !allowAir\) \|\| isBusy/);
-  assert.match(library,/^.*createPlayerMovementFallbackClips\(target\)/m);
-  assert.match(library,/!\/\^dodge\(\?:Roll\|Step\)\//);
-  assert.doesNotMatch(world,/dodgeVanish\.active[^\n]*model\.visible=false/);
+  assert.match(world,/planAirBlink\(/);
+  assert.match(world,/moveWorldActor\(blinkProbe,/);
+  assert.match(world,/blinkDodgeVfx\.play\(/);
+  assert.match(world,/landing\?\.travelled \|\| 0\) >= 0\.0762/);
+  assert.match(controller,/const requestDodge = \(directionVector, directionName = 'forward', \{/);
+  assert.match(controller,/animationKey = null, duration = null, distance = null, airborne = false/);
+  assert.match(controller,/startSpecialMove\(animationKey, directionVector, move\.speed,/);
+  assert.match(controller,/\{ allowAir: airborne, distance \}/);
+  assert.match(controller,/moveWithCollision\(specialMoveVelocity\.x \* step, specialMoveVelocity\.z \* step\)/);
+  assert.match(library,/listUnrealMontageClips\(target, \{ category: 'dodge' \}\)/);
+  assert.match(library,/keyPart\(entry\.name\)/,'same-direction animation variants keep unique keys');
+  assert.match(library,/dodgeAirborne: airborne/);
 });
