@@ -54,7 +54,7 @@ export async function loadUnrealMontageClip(target, clipId, { readCatalog = fetc
 const isAnimationClip = (clip) => clip instanceof THREE.AnimationClip
   || (!!clip && Array.isArray(clip.tracks) && Number.isFinite(clip.duration));
 
-function makeInPlacePreviewClip(clip, target) {
+function makeInPlacePreviewClip(clip, target, { lockVerticalRootMotion = false } = {}) {
   const preview = clip.clone();
   const rootNames = new Set();
   target?.traverse?.((node) => {
@@ -73,9 +73,11 @@ function makeInPlacePreviewClip(clip, target) {
     const stride = track.getValueSize?.() || 3;
     if (stride < 3) return;
     const startX = track.values[0];
+    const startY = track.values[1];
     const startZ = track.values[2];
     for (let offset = 0; offset + 2 < track.values.length; offset += stride) {
       track.values[offset] = startX;
+      if (lockVerticalRootMotion) track.values[offset + 1] = startY;
       track.values[offset + 2] = startZ;
     }
   });
@@ -102,6 +104,9 @@ export function createUnrealAnimationMontagePlayer({
   onWeaponChange = null,
   onStep = null,
   onComplete = null,
+  onScenarioStart = null,
+  onScenarioUpdate = null,
+  onScenarioStop = null,
   crossFadeSeconds = DEFAULT_MONTAGE_CROSSFADE_SECONDS,
 } = {}) {
   let sequence = [];
@@ -111,7 +116,9 @@ export function createUnrealAnimationMontagePlayer({
   let activeWeaponChange = onWeaponChange;
   let prepared = new Map();
   let lastError = null;
-  let currentOptions = { isolate: false, lockRootMotion: false, onComplete };
+  let currentOptions = { isolate: false, lockRootMotion: false, onComplete, scenario: null,
+    onScenarioUpdate: null, onScenarioStop: null };
+  let scenarioRunActive = false;
 
   const prepare = (index, runId) => {
     if (index >= sequence.length) return Promise.resolve(null);
@@ -131,7 +138,10 @@ export function createUnrealAnimationMontagePlayer({
     if (!step || runId !== generation) return false;
     const sourceClip = await prepare(index, runId);
     if (!sourceClip || runId !== generation) return false;
-    const clip = currentOptions.lockRootMotion ? makeInPlacePreviewClip(sourceClip, target) : sourceClip;
+    const lockVerticalRootMotion = currentOptions.scenario?.kind === 'air-attack'
+      || currentOptions.scenario?.kind === 'jump' || currentOptions.scenario?.airborne;
+    const clip = currentOptions.lockRootMotion
+      ? makeInPlacePreviewClip(sourceClip, target, { lockVerticalRootMotion }) : sourceClip;
     if (currentOptions.isolate && index === 0) mixer.stopAllAction();
     if (step.weaponId && step.weaponId !== currentWeaponId) {
       await activeWeaponChange?.(step.weaponId, { index, step, previous: sequence[index - 1] || null });
@@ -181,10 +191,17 @@ export function createUnrealAnimationMontagePlayer({
     });
   };
 
+  const stopScenario = (details = {}) => {
+    if (!scenarioRunActive) return;
+    scenarioRunActive = false;
+    currentOptions.onScenarioStop?.({ scenario: currentOptions.scenario, ...details });
+  };
+
   const finish = (runId, completed) => {
     if (runId !== generation) return;
     const last = active;
     active = null;
+    stopScenario({ completed, step: last?.step || null });
     if (completed) {
       if (last?.isolated) last.action.fadeOut(0.14);
       currentOptions.onComplete?.({ step: last?.step || null, index: last?.index ?? -1 });
@@ -197,6 +214,10 @@ export function createUnrealAnimationMontagePlayer({
     isolate = false,
     lockRootMotion = false,
     onComplete: onCompleteForRun = onComplete,
+    scenario = null,
+    onScenarioStart: onScenarioStartForRun = onScenarioStart,
+    onScenarioUpdate: onScenarioUpdateForRun = onScenarioUpdate,
+    onScenarioStop: onScenarioStopForRun = onScenarioStop,
   } = {}) => {
     if (!mixer || !target?.isObject3D || !Array.isArray(steps) || !steps.length || !steps.every(validStep)) return false;
     stop(0);
@@ -204,15 +225,30 @@ export function createUnrealAnimationMontagePlayer({
     sequence = steps.map((step) => ({ ...step }));
     prepared = new Map();
     lastError = null;
-    currentOptions = { isolate, lockRootMotion, onComplete: onCompleteForRun };
+    currentOptions = { isolate, lockRootMotion, onComplete: onCompleteForRun, scenario,
+      onScenarioUpdate: onScenarioUpdateForRun, onScenarioStop: onScenarioStopForRun };
     currentWeaponId = startWeaponId;
     activeWeaponChange = onWeaponChangeForRun;
-    return enterStep(0, null, runId, crossFadeSeconds);
+    if (scenario && onScenarioStartForRun) {
+      scenarioRunActive = true;
+      let ready;
+      try { ready = await onScenarioStartForRun(scenario, sequence[0]); }
+      catch (error) { lastError = error; ready = false; }
+      if (runId !== generation) return false;
+      if (ready === false) { stopScenario({ completed: false, rejected: true }); return false; }
+    }
+    const started = await enterStep(0, null, runId, crossFadeSeconds);
+    if (!started) stopScenario({ completed: false, failed: true });
+    return started;
   };
 
   const update = (deltaSeconds = 0) => {
-    if (!active || !Number.isFinite(active.duration)) return false;
-    active.elapsed += Math.max(0, Number(deltaSeconds) || 0);
+    if (!active) return false;
+    const delta = Math.max(0, Number(deltaSeconds) || 0);
+    active.elapsed += delta;
+    currentOptions.onScenarioUpdate?.(delta, { scenario: currentOptions.scenario, step: active.step,
+      elapsed: active.elapsed, duration: active.duration });
+    if (!Number.isFinite(active.duration)) return false;
     const nextIndex = active.index + 1;
     const next = sequence[nextIndex];
     const fade = Number.isFinite(next?.blendSeconds) ? Math.max(0, next.blendSeconds) : Math.max(0, crossFadeSeconds);
@@ -223,6 +259,7 @@ export function createUnrealAnimationMontagePlayer({
 
   const stop = (fadeSeconds = 0.08) => {
     generation++;
+    stopScenario({ completed: false, cancelled: true, step: active?.step || null });
     if (active?.action) {
       if (fadeSeconds > 0) active.action.fadeOut(fadeSeconds);
       else active.action.stop();
@@ -230,7 +267,8 @@ export function createUnrealAnimationMontagePlayer({
     active = null;
     sequence = [];
     prepared = new Map();
-    currentOptions = { isolate: false, lockRootMotion: false, onComplete: null };
+    currentOptions = { isolate: false, lockRootMotion: false, onComplete: null, scenario: null,
+      onScenarioUpdate: null, onScenarioStop: null };
     return true;
   };
 
