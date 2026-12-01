@@ -121,6 +121,34 @@ test("scene runtime streams chunks and supports save, restore, undo and redo", (
   assert.equal(scene.children.length, 0);
 });
 
+test("world editor runtime places, duplicates, removes and undoes module instances", () => {
+  const scene = new THREE.Scene();
+  const runtime = createFallenSkySceneRuntime(THREE, scene, {
+    schemaVersion: 1,
+    entries: [],
+  }, { chunkRadius: 0 });
+  const first = runtime.addModule({ uploadId: "A03", position: { x: 0, y: 0, z: 0 }, state: { seed: 31 } });
+  assert.equal(first.instanceId, "a03-1");
+  assert.deepEqual(runtime.loadedInstanceIds, ["a03-1"]);
+  assert.equal(runtime.getEditorControls(first.instanceId).length, 0);
+  const copy = runtime.duplicateModule(first.instanceId, { offset: { x: 4, z: 0 } });
+  assert.equal(copy.uploadId, "A03");
+  assert.equal(runtime.serialize().entries.length, 2);
+  assert.equal(runtime.removeModule(copy.instanceId), true);
+  assert.equal(runtime.serialize().entries.length, 1);
+  assert.equal(runtime.undo(), true);
+  assert.equal(runtime.serialize().entries.length, 2);
+  assert.equal(runtime.redo(), true);
+  assert.equal(runtime.serialize().entries.length, 1);
+  assert.equal(runtime.undo(), true);
+  assert.equal(runtime.undo(), true);
+  assert.equal(runtime.serialize().entries.length, 0);
+  assert.equal(runtime.redo(), true);
+  assert.equal(runtime.serialize().entries.length, 1);
+  runtime.dispose();
+  assert.equal(scene.children.length, 0);
+});
+
 test("seeded road geometry is stable and unknown modules fail closed", () => {
   const first = createFallenSkyTerrainModule(THREE, "A03", { seed: 401, variation: 2 });
   const second = createFallenSkyTerrainModule(THREE, "A03", { seed: 401, variation: 2 });
