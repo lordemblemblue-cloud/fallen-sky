@@ -648,7 +648,7 @@ test('the world: the shot is planned before the cooldown, arrows leave from the 
   assert.ok(world.indexOf('phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge()') > world.indexOf('playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge());'));
   assert.match(world, /launchHop: \(options\) => playerAnim\?\.launchBowHop\?\.\(options\) === true,/);
   assert.match(world, /playerAnim\.setDodgeCancel\?\.\(\(\) => phantomBlade\.cancelForDodge\(\) \|\| bowSpirit\.cancelForDodge\(\)\);/);
-  assert.match(world, /!phantomBlade\.hidesModel\(\) && !bowSpirit\.hidesModel\(\)\) model\.visible = true;/);
+  assert.match(world, /\(!dodgeVanish\.active \|\| !dodgeVanish\.hideModel\) && !phantomBlade\.hidesModel\(\) && !bowSpirit\.hidesModel\(\)\) model\.visible = true;/);
   assert.match(world, /const inked = bowSpirit\.ownsInk\(cue\) \|\| sumiInk\.onCue\(/);
   assert.match(world, /bowSpiritVfx\.bind\(fbx\);/);
   assert.match(world, /bowSpirit\.cancel\(\); bowSpiritVfx\.release\(old\);/);
