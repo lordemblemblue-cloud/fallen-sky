@@ -1631,11 +1631,11 @@
       "agentLabel": "Codex",
       "promptId": "owner-world-construction-handoff-20261201",
       "taskId": "FS_ASSET_INTEGRATION_A01_A70",
-      "stage": "Claimed disjoint reusable module-generator paths; asset audit found A57 absent locally, so implementation will proceed only for source-present modules and retain an explicit A57 blocker.",
+      "stage": "Draft PR #626 opened with A01-A36 native Three.js adapters; A37-A70 remain pending, A57 source is missing, and active-map/world-entry integration is deferred pending the MAP01 owner handoff.",
       "state": "CLAIMED",
-      "baseMainSha": "577eda415f3360e57553e2c7127529520d5a6601",
-      "branch": "codex/fallen-sky-assets-a01-a70",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/624",
+      "baseMainSha": "f5b816ccde6468be076f395d22a8cf47a06e3c21",
+      "branch": "codex/fallen-sky-assets-a01-a70-main-20261201",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/626",
       "exclusivePaths": [
         "src/components/game3d/worlds/fallenSkyAssets/",
         "tests/game3d/worlds/fallenSkyAssets/",
@@ -1650,7 +1650,7 @@
         "Asset crosswalk and source HTML intake: 68 unique IDs in the A01–A37 folder, A66 present separately, A57 not found; A57 generator cannot be implemented until its source is supplied.",
         "Story map placement and activation depend on the MAP01 atlas handoff; this task is limited to reusable asset modules."
       ],
-      "lastCheckedUtc": "2026-12-01 16:58:32 UTC",
+      "lastCheckedUtc": "2026-12-01 17:37:59 UTC",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1673,9 +1673,11 @@
         "Current workboard claims checked; MAP01, MAP02/03, MAP04, MAP05 and MAP21 remain separately owned and none intersects the three claimed fallenSkyAssets paths.",
         "Open PR search for A01 A70 and modular asset integration returned no matching PR; asset branch search found no fallen-sky asset implementation branch.",
         "Local source inventory: 71 HTML files in module folder with 68 unique IDs; A66 separate; A57 missing; crosswalk marks module intake static-only.",
-        "Claim read back from coordination/fallen-sky-workboard after the first CAS write."
+        "Claim read back from coordination/fallen-sky-workboard after the first CAS write.",
+        "Fresh review branch is based on main f5b816ccde6468be076f395d22a8cf47a06e3c21 and points to draft PR #626; compare reports 6 ahead, 0 behind, and four added paths all under the isolated fallenSkyAssets package.",
+        "A01-A36 native adapter tranche is committed at 97aec72c6afd6a169e87fb2a07b5be6d0fd3dc87. Node syntax checks and catalog coverage assertion passed; focused Three.js geometry tests remain pending because the local staging folder lacks the three package."
       ],
-      "note": "This claim is disjoint from all current MAPxx package and MAP01 atlas paths. No world entry, map registration, renderer, GameView or Temporary Platform file is claimed. Handoff request #624 is open; pending reply does not block this isolated asset-library task. No next task reserved."
+      "note": "Disjoint asset-library claim remains active. Draft PR #626 is open and unmerged. MAP01 atlas/map-entry files, renderer, GameView and Temporary Platform remain untouched pending owner response to handoff issue #624. Complete A01-A70 adapters and playable-world integration remain outstanding."
     },
     {
       "agentSessionId": "chatgpt-owner-animation-correction-20261201-a",
