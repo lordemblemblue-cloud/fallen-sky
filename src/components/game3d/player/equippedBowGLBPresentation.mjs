@@ -8,10 +8,11 @@ const LOCAL_BOW = /^\/game3d\/test-gear\/[a-z0-9-]+\.glb$/i;
 const norm = name => String(name || '').toLowerCase().replace(/^mixamorig/, '').replace(/[^a-z0-9]/g, '');
 
 function findHand(player) {
-  const names = ['LeftHandSocket', 'LeftHand', 'hand_l', 'Bip01_L_Hand'].map(norm);
+  const names = ['LeftHand', 'hand_l', 'Bip01_L_Hand', 'LeftHandSocket'].map(norm);
   const found = [];
   player?.traverse(node => { if (names.includes(norm(node.name))) found.push(node); });
-  return names.map(name => found.find(node => norm(node.name) === name)).find(Boolean) || null;
+  return names.map(name => found.find(node => node.isBone && norm(node.name) === name)).find(Boolean)
+    || names.map(name => found.find(node => norm(node.name) === name)).find(Boolean) || null;
 }
 
 function handAlreadyHasWeapon(hand) {
@@ -52,6 +53,27 @@ export function createEquippedBowGLBPresentation({ player, bodyHeight = 1.7 } = 
     hand: 'left', class: 'bow', handleRadius: 0.02,
   }, ['carry', 'combat'], bodyHeight);
   const gripTransforms = solvedGrip?.grips || null;
+  // On rigs without a solved grip, calibrate the legacy wrist-centered pose
+  // once. Retain that local matrix instead of cancelling the animated hand's
+  // rotation every frame. The hand remains the sole parent transform.
+  let fallbackLocal = null;
+  if (hand && !gripTransforms) {
+    player.updateWorldMatrix(true, true);
+    if (Math.abs(hand.matrixWorld.determinant()) >= 1e-12) {
+      const position = hand.getWorldPosition(new THREE.Vector3());
+      const up = new THREE.Vector3(0, 1, 0);
+      const forward = new THREE.Vector3(0, 0, 1)
+        .applyQuaternion(player.getWorldQuaternion(new THREE.Quaternion())).setY(0);
+      if (forward.lengthSq() < 1e-8) forward.set(0, 0, 1);
+      forward.normalize();
+      const right = up.clone().cross(forward).normalize();
+      const rotation = new THREE.Quaternion().setFromRotationMatrix(
+        new THREE.Matrix4().makeBasis(right, up, forward),
+      );
+      const world = new THREE.Matrix4().compose(position, rotation, new THREE.Vector3(1, 1, 1));
+      fallbackLocal = hand.matrixWorld.clone().invert().multiply(world);
+    }
+  }
   let root = null, activeId = null, request = 0, disposed = false;
   const clear = () => {
     request += 1;
@@ -88,7 +110,12 @@ export function createEquippedBowGLBPresentation({ player, bodyHeight = 1.7 } = 
         root.name = 'AXE_Equipped_Training_Bow';
         root.userData.axeHeldBowGLB = true;
         root.userData.isWeapon = true;
-        root.matrixAutoUpdate = !gripTransforms;
+        root.matrixAutoUpdate = true;
+        if (fallbackLocal) {
+          root.matrixAutoUpdate = false;
+          root.matrix.copy(fallbackLocal);
+          root.matrixWorldNeedsUpdate = true;
+        }
         root.traverse(obj => { if (obj.isMesh) obj.castShadow = true; });
         hand.add(root);
       }, undefined, () => {
@@ -107,24 +134,7 @@ export function createEquippedBowGLBPresentation({ player, bodyHeight = 1.7 } = 
       return;
     }
 
-    // Unsupported rigs keep the prior wrist-centered fallback.
-    root.matrixAutoUpdate = false;
-    player.updateWorldMatrix(true, true);
-    const worldPosition = hand.getWorldPosition(new THREE.Vector3());
-    const up = new THREE.Vector3(0, 1, 0);
-    const forward = new THREE.Vector3(0, 0, 1)
-      .applyQuaternion(player.getWorldQuaternion(new THREE.Quaternion()));
-    forward.y = 0;
-    if (forward.lengthSq() < 1e-8) forward.set(0, 0, 1);
-    forward.normalize();
-    const right = up.clone().cross(forward).normalize();
-    const rotation = new THREE.Quaternion().setFromRotationMatrix(
-      new THREE.Matrix4().makeBasis(right, up, forward),
-    );
-    const matrix = new THREE.Matrix4().compose(worldPosition, rotation, new THREE.Vector3(1, 1, 1));
-    if (Math.abs(hand.matrixWorld.determinant()) < 1e-12) return;
-    root.matrix.copy(hand.matrixWorld).invert().multiply(matrix);
-    root.matrixWorldNeedsUpdate = true;
+    // The calibrated fallback is hand-local and needs no per-frame orientation override.
   };
   return { supported: !!hand, update, dispose: () => { disposed = true; clear(); } };
 }
