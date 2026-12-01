@@ -67,6 +67,7 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
   const redoStack = [];
   let focus = { x: finite(options.initialFocus?.x), z: finite(options.initialFocus?.z) };
   let selectedId = null;
+  let generatedInstanceId = 1;
   let disposed = false;
 
   function assertLive() {
@@ -80,6 +81,38 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
     if (!entriesByChunk.has(entry.chunkId)) entriesByChunk.set(entry.chunkId, new Set());
     entriesByChunk.get(entry.chunkId).add(entry.instanceId);
     return entry;
+  }
+  function snapshotEntry(entry) {
+    return {
+      instanceId: entry.instanceId,
+      uploadId: entry.uploadId,
+      position: clone(entry.position),
+      state: clone(loaded.get(entry.instanceId)?.module.state || entry.state),
+    };
+  }
+  function pushHistory(change) {
+    undoStack.push(change);
+    if (undoStack.length > historyLimit) undoStack.shift();
+    redoStack.length = 0;
+  }
+  function removeEntry(instanceId) {
+    const entry = entries.get(String(instanceId));
+    if (!entry) return null;
+    const snapshot = snapshotEntry(entry);
+    unloadEntry(entry.instanceId);
+    entries.delete(entry.instanceId);
+    const chunkEntries = entriesByChunk.get(entry.chunkId);
+    chunkEntries?.delete(entry.instanceId);
+    if (chunkEntries?.size === 0) entriesByChunk.delete(entry.chunkId);
+    if (selectedId === entry.instanceId) selectedId = null;
+    return snapshot;
+  }
+  function createInstanceId(uploadId) {
+    let instanceId;
+    do {
+      instanceId = String(uploadId).toLowerCase() + "-" + generatedInstanceId++;
+    } while (entries.has(instanceId));
+    return instanceId;
   }
   function loadEntry(entry) {
     if (loaded.has(entry.instanceId)) return loaded.get(entry.instanceId);
@@ -178,6 +211,49 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
     syncEntryState(entry, record.module.state);
     return clone(entry.state);
   }
+  function addModule(raw = {}) {
+    assertLive();
+    const stateTransform = raw.state?.transform || {};
+    const position = raw.position || {
+      x: finite(stateTransform.posX, focus.x),
+      y: finite(stateTransform.posY, 0),
+      z: finite(stateTransform.posZ, focus.z),
+    };
+    const uploadId = String(raw.uploadId || "").toUpperCase();
+    if (!uploadId) throw new TypeError("Adding a world module requires an uploadId.");
+    const entry = registerEntry({
+      instanceId: raw.instanceId || createInstanceId(uploadId),
+      uploadId,
+      position,
+      state: raw.state || {},
+    });
+    updateFocus(focus);
+    loadEntry(entry);
+    selectedId = entry.instanceId;
+    pushHistory({ type: "add", entry: snapshotEntry(entry) });
+    return { instanceId: entry.instanceId, uploadId: entry.uploadId, chunkId: entry.chunkId };
+  }
+  function removeModule(instanceId) {
+    assertLive();
+    const removed = removeEntry(instanceId);
+    if (!removed) return false;
+    pushHistory({ type: "remove", entry: removed });
+    return true;
+  }
+  function duplicateModule(instanceId, options = {}) {
+    assertLive();
+    const entry = getEntry(instanceId);
+    const offset = options.offset || {};
+    return addModule({
+      uploadId: entry.uploadId,
+      position: {
+        x: entry.position.x + finite(offset.x, 4),
+        y: entry.position.y + finite(offset.y, 0),
+        z: entry.position.z + finite(offset.z, 0),
+      },
+      state: getState(instanceId),
+    });
+  }
   function updateModule(instanceId, patch = {}) {
     assertLive();
     const entry = getEntry(instanceId);
@@ -186,16 +262,42 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
     record.module.update(patch);
     const after = record.module.state;
     syncEntryState(entry, after);
-    undoStack.push({ instanceId: entry.instanceId, before, after: clone(after) });
-    if (undoStack.length > historyLimit) undoStack.shift();
-    redoStack.length = 0;
+    pushHistory({ type: "update", instanceId: entry.instanceId, before, after: clone(after) });
     return clone(after);
+  }
+  function resetModule(instanceId) {
+    assertLive();
+    const entry = getEntry(instanceId);
+    const record = loaded.get(entry.instanceId) || loadEntry(entry);
+    const before = clone(record.module.state);
+    record.module.reset();
+    const after = record.module.state;
+    syncEntryState(entry, after);
+    pushHistory({ type: "update", instanceId: entry.instanceId, before, after: clone(after) });
+    return clone(after);
+  }
+  function getEditorControls(instanceId) {
+    assertLive();
+    const entry = getEntry(instanceId);
+    return (loaded.get(entry.instanceId) || loadEntry(entry)).module.getEditorControls();
+  }
+  function validateModuleUpdate(instanceId, patch = {}) {
+    assertLive();
+    const entry = getEntry(instanceId);
+    return (loaded.get(entry.instanceId) || loadEntry(entry)).module.getValidation(patch);
   }
   function undo() {
     assertLive();
     const change = undoStack.pop();
     if (!change) return false;
-    applyState(change.instanceId, change.before);
+    if (change.type === "update") applyState(change.instanceId, change.before);
+    else if (change.type === "add") removeEntry(change.entry.instanceId);
+    else if (change.type === "remove") {
+      const entry = registerEntry(change.entry);
+      updateFocus(focus);
+      loadEntry(entry);
+      selectedId = entry.instanceId;
+    }
     redoStack.push(change);
     return true;
   }
@@ -203,7 +305,14 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
     assertLive();
     const change = redoStack.pop();
     if (!change) return false;
-    applyState(change.instanceId, change.after);
+    if (change.type === "update") applyState(change.instanceId, change.after);
+    else if (change.type === "add") {
+      const entry = registerEntry(change.entry);
+      updateFocus(focus);
+      loadEntry(entry);
+      selectedId = entry.instanceId;
+    }
+    else if (change.type === "remove") removeEntry(change.entry.instanceId);
     undoStack.push(change);
     return true;
   }
@@ -289,7 +398,13 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
     get loadedChunkIds() { return [...new Set([...loaded.values()].map(({ entry }) => entry.chunkId))].sort(); },
     updateFocus,
     selectModule,
+    addModule,
+    removeModule,
+    duplicateModule,
     updateModule,
+    resetModule,
+    getEditorControls,
+    validateModuleUpdate,
     getState,
     getBounds,
     getAnchors,
