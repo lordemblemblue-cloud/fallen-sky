@@ -1,0 +1,525 @@
+const SIZE = {
+  A37: [120, 100, 32], A38: [180, 44, 24], A39: [22, 18, 16],
+  A40: [42, 38, 26], A41: [92, 48, 38], A42: [180, 180, 95],
+  A43: [14, 24, 3.2], A44: [24, 24, 5.5], A45: [14, 16, 18],
+  A46: [3, 16, 3.4], A47: [4.2, 8, 4.6], A48: [4, 4, 0.25],
+  A49: [4, 4, 0.22], A50: [0.85, 0.45, 2.35], A51: [12, 2, 2.6],
+  A52: [4.6, 1.4, 4.2], A53: [12, 10, 8], A54: [12, 8, 5],
+  A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [12, 12, 5],
+  A59: [10, 10, 8], A60: [16, 16, 10], A61: [18, 18, 8],
+  A62: [20, 20, 8], A63: [24, 24, 14], A64: [12, 12, 7],
+  A65: [24, 18, 12], A66: [48, 24, 12], A67: [24, 24, 12],
+  A68: [16, 16, 5], A69: [32, 32, 8], A70: [48, 48, 12],
+};
+const makeRng = (seed) => {
+  let value = seed >>> 0;
+  return () => {
+    value = (value + 0x6d2b79f5) | 0;
+    let t = Math.imul(value ^ value >>> 15, 1 | value);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+};
+function addSocket(THREE, sockets, name, position, metadata = {}) {
+  const socket = new THREE.Object3D();
+  socket.name = name;
+  socket.position.set(position[0], position[1], position[2]);
+  socket.userData = { ...metadata };
+  sockets.add(socket);
+  return socket;
+}
+function addNativeMesh(THREE, render, collision, geometry, color, position, options = {}) {
+  const material = options.material || new THREE.MeshStandardMaterial({
+    color, roughness: options.roughness ?? 0.84, metalness: options.metalness ?? 0.03,
+    flatShading: options.flatShading ?? true, transparent: options.transparent ?? false,
+    opacity: options.opacity ?? 1, emissive: options.emissive ?? "#000000",
+    emissiveIntensity: options.emissiveIntensity ?? 0,
+    side: options.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = options.name || "native-module-mesh";
+  mesh.position.set(position[0], position[1], position[2]);
+  if (options.rotation) mesh.rotation.set(...options.rotation);
+  if (options.scale) mesh.scale.set(...options.scale);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData = { role: options.role || "environment-prop" };
+  render.add(mesh);
+  if (options.collidable) {
+    const proxy = new THREE.Mesh(geometry.clone(), new THREE.MeshBasicMaterial({
+      colorWrite: false, depthWrite: false, transparent: true, opacity: 0, side: THREE.DoubleSide,
+    }));
+    proxy.name = mesh.name + "-collision";
+    proxy.position.copy(mesh.position);
+    proxy.rotation.copy(mesh.rotation);
+    proxy.scale.copy(mesh.scale);
+    proxy.userData.role = options.role === "walkable" ? "walkable-collider" : "collider";
+    collision.add(proxy);
+  }
+  return mesh;
+}
+function box(THREE, render, collision, color, size, pos, opts = {}) {
+  return addNativeMesh(THREE, render, collision, new THREE.BoxGeometry(...size), color, pos, opts);
+}
+function cyl(THREE, render, collision, color, radiusTop, radiusBottom, height, pos, opts = {}) {
+  return addNativeMesh(THREE, render, collision,
+    new THREE.CylinderGeometry(radiusTop, radiusBottom, height, opts.radialSegments || 10),
+    color, pos, opts);
+}
+function plane(THREE, render, collision, color, width, depth, pos, opts = {}) {
+  const geometry = new THREE.PlaneGeometry(width, depth, opts.segments || 24, opts.segments || 24);
+  geometry.rotateX(-Math.PI / 2);
+  if (opts.heightAt) {
+    const attr = geometry.attributes.position;
+    for (let i = 0; i < attr.count; i++) {
+      const x = attr.getX(i), z = attr.getZ(i);
+      attr.setY(i, opts.heightAt(x, z));
+    }
+    geometry.computeVertexNormals();
+  }
+  return addNativeMesh(THREE, render, collision, geometry, color, pos, {
+    ...opts, rotation: undefined, collidable: opts.collidable ?? true, role: "walkable",
+  });
+}
+function cone(THREE, render, collision, color, radius, height, pos, opts = {}) {
+  return addNativeMesh(THREE, render, collision, new THREE.ConeGeometry(radius, height, opts.radialSegments || 7),
+    color, pos, opts);
+}
+function ring(THREE, render, collision, color, radius, tube, pos, opts = {}) {
+  return addNativeMesh(THREE, render, collision, new THREE.TorusGeometry(radius, tube, 8, 32, opts.arc || Math.PI * 2),
+    color, pos, { ...opts, rotation: opts.rotation || [Math.PI / 2, 0, 0] });
+}
+function rock(THREE, render, collision, rng, radius, color, pos, opts = {}) {
+  const mesh = addNativeMesh(THREE, render, collision,
+    new THREE.DodecahedronGeometry(radius, opts.detail || 0), color, pos, opts);
+  mesh.scale.set(0.86 + rng() * 0.4, 0.6 + rng() * 0.45, 0.82 + rng() * 0.36);
+  return mesh;
+}
+function pathRibbon(THREE, render, collision, name, points, width, color) {
+  const positions = [], indices = [];
+  const half = width / 2;
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i], before = points[Math.max(0, i - 1)], after = points[Math.min(points.length - 1, i + 1)];
+    const dx = after[0] - before[0], dz = after[2] - before[2], len = Math.hypot(dx, dz) || 1;
+    const ox = -dz / len * half, oz = dx / len * half;
+    positions.push(p[0] + ox, p[1] + 0.015, p[2] + oz, p[0] - ox, p[1] + 0.015, p[2] - oz);
+    if (i < points.length - 1) {
+      const n = i * 2;
+      indices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  addNativeMesh(THREE, render, collision, geometry, color, [0, 0, 0], {
+    name, collidable: true, doubleSided: true, role: "walkable",
+  });
+}
+export function buildAdvancedFallenSkyModule(THREE, record, state, render, collision, sockets) {
+  const id = record.uploadId;
+  if (Number(id.slice(1)) < 37) return false;
+  const dims = SIZE[id] || [4, 4, 2];
+  const sourceDim = record.sourceSpec?.dimensions || {};
+  const isCaveRight = id === "A57";
+  const width = isCaveRight ? Number(state.passageWidth ?? 4) + Number(state.overhang ?? 0.5) * 2 : Number(sourceDim.width ?? sourceDim.w ?? dims[0]);
+  const depth = isCaveRight ? Number(state.width ?? 4) : Number(sourceDim.depth ?? sourceDim.d ?? dims[1]);
+  const height = isCaveRight ? Number(state.height ?? 4) : Number(sourceDim.height ?? sourceDim.h ?? dims[2]);
+  const y = state.baseY || 0, rng = makeRng((state.seed + state.variation * 97) >>> 0);
+  const stone = "#767b82", lightStone = "#aaa79e", darkStone = "#3e4349";
+  const soil = "#72614c", green = "#496b3a", water = "#398d9b";
+  const addNamedAnchor = (index, name) => {
+    const x = (index % 2 ? 1 : -1) * Math.min(width * 0.28, 8);
+    const z = (index % 3 - 1) * Math.min(depth * 0.24, 6);
+    addSocket(THREE, sockets, "anchor-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      [x, y + height * 0.5, z], { anchorId: name, locked: true });
+  };
+  const anchors = record.sourceSpec?.anchors || [];
+  for (let i = 0; i < anchors.length; i++) addNamedAnchor(i, anchors[i]);
+  for (const [name, x, z, direction] of [
+    ["north", 0, -depth / 2, "N"], ["south", 0, depth / 2, "S"],
+    ["east", width / 2, 0, "E"], ["west", -width / 2, 0, "W"],
+  ]) addSocket(THREE, sockets, "edge-" + name, [x, y, z], {
+    direction, edgeType: record.sourceSpec?.edgeTypes?.[direction] || (isCaveRight ? "untyped-prompt-derived" : "untyped"),
+    ...(isCaveRight ? { locked: true, promptDerived: true } : {}),
+  });
+
+  if (id === "A57") {
+    const moduleLength = Number(state.width ?? 4);
+    const passageWidth = Number(state.passageWidth ?? 4);
+    const edgeClearance = Number(state.height ?? 4);
+    const overhang = Number(state.overhang ?? 0.5);
+    const ceilingRise = Number(state.ceilingCurve ?? 0.55);
+    const halfPassage = passageWidth / 2;
+    const roofHalfSpan = halfPassage + overhang;
+    const pigment = String(state.pigment || "#575b60");
+    const detailScale = state.lod === "2" ? 0.55 : state.lod === "0" ? 1.35 : 1;
+    const rngCave = makeRng((state.seed + state.variation * 97 + 57057) >>> 0);
+    const rough = (a, b, salt = 0) => {
+      const value = Math.sin(a * 127.1 + b * 311.7 + state.seed * 0.013 + salt * 74.7) * 43758.5453;
+      return value - Math.floor(value) - 0.5;
+    };
+    const roofHeightAt = (x) => {
+      const ax = Math.abs(x);
+      if (ax <= halfPassage) return edgeClearance + ceilingRise * (1 - (x / halfPassage) ** 2);
+      if (overhang <= 0) return edgeClearance;
+      return edgeClearance - 0.12 * ((ax - halfPassage) / overhang) ** 2;
+    };
+    const roofSlopeAt = (x) => {
+      const ax = Math.abs(x);
+      if (ax <= halfPassage) return -2 * ceilingRise * x / (halfPassage * halfPassage);
+      if (overhang <= 0) return 0;
+      return -0.24 * Math.sign(x) * (ax - halfPassage) / (overhang * overhang);
+    };
+    const makeGrid = (columns, rows, pointAt) => {
+      const positions = [], indices = [];
+      for (let row = 0; row <= rows; row++) {
+        for (let column = 0; column <= columns; column++) positions.push(...pointAt(column / columns, row / rows));
+      }
+      for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++) {
+          const a = row * (columns + 1) + column, b = a + 1, c = a + columns + 1, d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      return geometry;
+    };
+    const addPigmentSurface = (name, geometry) => {
+      const material = new THREE.MeshStandardMaterial({
+        color: pigment, roughness: 0.97, flatShading: true, side: THREE.DoubleSide,
+      });
+      material.userData.modulePigment = true;
+      return addNativeMesh(THREE, render, collision, geometry, pigment, [0, 0, 0], {
+        name, doubleSided: true, material, role: "cave-surface",
+      });
+    };
+    const addLine = (name, points, color = "#292d31") => {
+      const geometry = new THREE.BufferGeometry().setFromPoints(points);
+      const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color }));
+      line.name = name;
+      line.userData.role = "cave-crevice";
+      render.add(line);
+      return line;
+    };
+    const addColliderBox = (name, size, position, rotationZ = 0) => {
+      const material = new THREE.MeshBasicMaterial({
+        colorWrite: false, depthWrite: false, transparent: true, opacity: 0, side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+      mesh.name = name;
+      mesh.position.set(position[0], position[1], position[2]);
+      mesh.rotation.z = rotationZ;
+      mesh.userData.role = "simplified-cave-collider";
+      collision.add(mesh);
+      return mesh;
+    };
+
+    const wall = makeGrid(16, 10, (u, v) => {
+      const z = (u - 0.5) * moduleLength, wallY = v * edgeClearance;
+      return [halfPassage + rough(u * 29, v * 19, 57) * (0.025 + v * 0.035), wallY, z];
+    });
+    addPigmentSurface("A57-right-wall-interior", wall);
+    const roofInner = makeGrid(24, 20, (u, v) => {
+      const x = (u * 2 - 1) * roofHalfSpan, z = (v - 0.5) * moduleLength;
+      return [x, roofHeightAt(x) + rough(u * 31, v * 23, 571) * 0.035, z];
+    });
+    addPigmentSurface("A57-curved-ceiling-interior", roofInner);
+    const roofOuter = makeGrid(24, 20, (u, v) => {
+      const x = (u * 2 - 1) * roofHalfSpan, z = (v - 0.5) * moduleLength;
+      return [x, roofHeightAt(x) + 0.42 + rough(u * 37, v * 29, 572) * 0.035, z];
+    });
+    addPigmentSurface("A57-curved-ceiling-exterior", roofOuter);
+    const wallSlabs = state.lod === "2" ? 7 : state.lod === "0" ? 18 : 12;
+    for (let index = 0; index < wallSlabs; index++) {
+      const z = (rngCave() - 0.5) * moduleLength * 0.88;
+      const slabY = 0.28 + rngCave() * Math.max(0.35, edgeClearance - 0.56);
+      const radius = (0.16 + rngCave() * 0.25) * detailScale;
+      const slab = rock(THREE, render, collision, rngCave, radius,
+        index % 3 === 0 ? "#474b50" : index % 2 === 0 ? "#676b70" : "#85827b",
+        [halfPassage - 0.06, slabY, z], { name: "A57-irregular-wall-slab" });
+      slab.scale.set(0.35 + rngCave() * 0.3, 0.8 + rngCave() * 0.7, 0.8 + rngCave() * 0.6);
+    }
+    const ceilingSlabs = state.lod === "2" ? 5 : state.lod === "0" ? 14 : 9;
+    for (let index = 0; index < ceilingSlabs; index++) {
+      const x = (rngCave() * 2 - 1) * halfPassage * 0.92;
+      const z = (rngCave() - 0.5) * moduleLength * 0.9;
+      const radius = (0.12 + rngCave() * 0.18) * detailScale;
+      rock(THREE, render, collision, rngCave, radius,
+        index % 2 === 0 ? "#5a5d61" : "#77766f",
+        [x, roofHeightAt(x) - 0.14, z], { name: "A57-ceiling-slab-detail" });
+    }
+
+    const mineralPalette = ["#9a8060", "#718c92", "#988d72", "#667d7a"];
+    for (let layer = 0; layer < Number(state.mineralLayers); layer++) {
+      const baseY = 0.45 + ((layer + 1) / (Number(state.mineralLayers) + 1)) * (edgeClearance - 0.9);
+      const points = [];
+      for (let step = 0; step <= 18; step++) {
+        const u = step / 18, z = (u - 0.5) * moduleLength * 0.88;
+        const lineY = baseY + rough(u * 25, layer + 1, 580) * 0.17;
+        points.push(new THREE.Vector3(halfPassage - 0.025, lineY, z));
+      }
+      addLine("A57-mineral-layer-" + (layer + 1), points, mineralPalette[layer % mineralPalette.length]);
+    }
+    for (let seam = 0; seam < 5; seam++) {
+      const zOffset = (seam - 2) * moduleLength * 0.19, points = [];
+      for (let step = 0; step <= 8; step++) {
+        const v = step / 8, z = zOffset + rough(v * 17, seam, 585) * 0.09;
+        points.push(new THREE.Vector3(halfPassage - 0.018, v * edgeClearance, z));
+      }
+      addLine("A57-dark-wall-crevice-" + (seam + 1), points);
+    }
+
+    addColliderBox("A57-right-wall-collider", [0.42, edgeClearance, moduleLength],
+      [halfPassage + 0.16, edgeClearance / 2, 0]);
+    const roofSegments = 10, segmentWidth = roofHalfSpan * 2 / roofSegments;
+    for (let segment = 0; segment < roofSegments; segment++) {
+      const x = -roofHalfSpan + (segment + 0.5) * segmentWidth;
+      addColliderBox("A57-ceiling-collider-" + (segment + 1),
+        [segmentWidth + 0.06, 0.48, moduleLength],
+        [x, roofHeightAt(x) + 0.2, 0], Math.atan(roofSlopeAt(x)));
+    }
+    addSocket(THREE, sockets, "ceiling-center", [0, edgeClearance + ceilingRise, 0], {
+      role: "clearance-reference", locked: true, promptDerived: true,
+    });
+    render.userData.promptDerived = true;
+    render.userData.hasBakedGround = false;
+    return true;
+  }
+
+  if (id === "A37") {
+    const peak = (x, z) => y + 2 + Math.max(0, 24 - Math.hypot(x - 22, z + 5) * 0.58)
+      + Math.max(0, 17 - Math.hypot(x + 26, z - 12) * 0.62)
+      + (rngNoise(x, z, state.seed) - 0.5) * 2.2;
+    plane(THREE, render, collision, "#ffffff", width, depth, [0, 0, 0], {
+      segments: 48, collidable: true, name: "A37-mountain-elevation-surface",
+      material: new THREE.MeshStandardMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.98 }),
+      heightAt: peak,
+    });
+    for (let i = 0; i < 20; i++) rock(THREE, render, collision, rng, 1.2 + rng() * 2.2, i % 2 ? "#807c74" : "#666a70",
+      [(rng() - 0.5) * width * 0.8, y + 1 + rng() * 3, (rng() - 0.5) * depth * 0.8], { collidable: true, name: "mountain-outcrop" });
+    pathRibbon(THREE, render, collision, "A37-elevation-register-trail",
+      Array.from({ length: 18 }, (_, i) => [-42 + i * 4.8, y + 1 + i * 0.55, 28 * Math.sin(i / 5)]), 3.2, "#bba77f");
+  } else if (id === "A38") {
+    const heightAt = (x, z) => y + 3 + 18 * Math.exp(-Math.pow(x / 44, 2)) * Math.exp(-Math.pow(z / 58, 2))
+      + 5 * Math.sin(z / 24) + (rngNoise(x, z, state.seed) - 0.5) * 1.8;
+    plane(THREE, render, collision, "#68736f", width, depth, [0, 0, 0], { heightAt, segments: 40, name: "A38-ridge-surface" });
+    const trail = Array.from({ length: 100 }, (_, i) => {
+      const t = i / 99, z = depth / 2 - t * depth, x = Math.sin(t * Math.PI * 7) * width * 0.31;
+      return [x, heightAt(x, z) + 0.06, z];
+    });
+    pathRibbon(THREE, render, collision, "A38-switchback-nav-ribbon", trail, 3.2, "#b39a72");
+    for (let i = 0; i < 9; i++) rock(THREE, render, collision, rng, 0.7 + rng(), "#666d70",
+      [Math.sin(i * 2.2) * 20, heightAt(Math.sin(i * 2.2) * 20, -30 + i * 7), -30 + i * 7], { collidable: true, name: "ridge-outcrop" });
+    cyl(THREE, render, collision, "#7e7466", 1.2, 1.2, 1.8, [0, heightAt(0, 0) + 0.9, 0], { collidable: true, name: "locked-ridge-cairn" });
+    ring(THREE, render, collision, "#34d399", 2.4, 0.14, [0, heightAt(0, 0) + 0.1, 0]);
+  } else if (id === "A39") {
+    const shelfY = y + 16;
+    box(THREE, render, collision, "#666b73", [width, 7, depth], [0, shelfY - 3.5, 0], { collidable: true, name: "plateau-rock-mass" });
+    box(THREE, render, collision, "#849078", [width * 0.92, 0.9, depth * 0.88], [0, shelfY + 0.45, 0], { collidable: true, name: "high-plateau-shelf" });
+    for (let i = 0; i < 4; i++) rock(THREE, render, collision, rng, 1 + rng() * 1.4, "#626970",
+      [(i - 1.5) * 4.2, shelfY + 0.7, (i % 2 ? -1 : 1) * 6], { collidable: true, name: "plateau-ridge-buttress" });
+    cyl(THREE, render, collision, "#8f8474", 0.55, 0.7, 1.2, [0, shelfY + 0.6, -depth * 0.38], { collidable: true, name: "protected-plateau-beacon" });
+    cone(THREE, render, collision, "#f5b963", 0.36, 0.65, [0, shelfY + 1.5, -depth * 0.38], { emissive: "#f5b963", emissiveIntensity: 0.65, name: "beacon-glow" });
+    ring(THREE, render, collision, "#34d399", 0.85, 0.06, [0, shelfY + 0.08, -depth * 0.38]);
+  } else if (id === "A40" || id === "A41") {
+    const top = y + height * 0.58;
+    const mass = addNativeMesh(THREE, render, collision, new THREE.DodecahedronGeometry(Math.min(width, depth) * 0.46, 1),
+      "#515963", [0, y + height * 0.22, 0], { scale: [1, height / width, depth / width], collidable: true, name: "aerial-ridge-mass" });
+    box(THREE, render, collision, "#8b8a79", [width * 0.45, 0.6, depth * 0.42], [0, top, 0], { collidable: true, name: "mountain-landing-shelf" });
+    pathRibbon(THREE, render, collision, "mountain-access-trail",
+      Array.from({ length: 16 }, (_, i) => [-width * 0.38 + i * width * 0.05, top + Math.sin(i / 15 * Math.PI) * height * 0.1, depth * 0.38 - i * depth * 0.05]), 4, "#b79e75");
+    box(THREE, render, collision, "#9b8e78", [8, 0.45, 10], [-width * 0.28, top + 0.38, 0], { collidable: true, name: "launch-pad" });
+    box(THREE, render, collision, "#61666b", [11, 5, 8], [width * 0.18, top - 2.4, -depth * 0.18], { collidable: true, name: "mineral-cave-chamber" });
+    cone(THREE, render, collision, "#96754d", 1.3, 3.2, [width * 0.28, top + 1.5, depth * 0.12], { collidable: true, name: "watchtower" });
+    for (let i = 0; i < 3; i++) cone(THREE, render, collision, "#a7dcf2", 0.45, 3.5, [(i - 1) * 3, top + 2, -depth * 0.34], { emissive: "#76c7ed", emissiveIntensity: 0.2, name: "sky-glint" });
+  } else if (id === "A42") {
+    for (let i = 0; i < 7; i++) {
+      const cloud = new THREE.Mesh(new THREE.SphereGeometry(11 + rng() * 9, 12, 8),
+        new THREE.MeshStandardMaterial({ color: "#d5e1ec", transparent: true, opacity: 0.24, roughness: 1 }));
+      cloud.position.set((rng() - 0.5) * width * 0.7, y + 25 + i * 6, (rng() - 0.5) * depth * 0.7);
+      render.add(cloud);
+    }
+    box(THREE, render, collision, "#475569", [width, 1, depth], [0, y - 22, 0], { collidable: true, name: "fall-recovery-floor" });
+    box(THREE, render, collision, "#58a6b7", [width * 0.92, 1, 0.8], [0, y + 3, -depth * 0.46], { collidable: true, name: "soft-boundary-buffer" });
+    render.userData.flightBounds = { width, depth, height, pushback: true, recoveryFloor: true };
+  } else if (id === "A43" || id === "A44") {
+    plane(THREE, render, collision, "#7b725f", width, depth, [0, y, 0], { name: "waterway-bank", segments: 24 });
+    if (id === "A43") {
+      plane(THREE, render, collision, water, 4.2, depth * 0.94, [0, y + 0.12, 0], { collidable: false, name: "stream-water", transparent: true, opacity: 0.78 });
+      box(THREE, render, collision, "#8e887c", [width * 0.82, 0.32, 2.3], [0, y + 0.22, 0], { collidable: true, name: "shallow-crossing" });
+      pathRibbon(THREE, render, collision, "dry-bypass-trail", [[-width * 0.42,y+0.05,-depth/2],[-width * 0.3,y+0.05,-5],[-width*0.3,y+0.05,5],[-width*0.42,y+0.05,depth/2]], 1.8, "#ae9977");
+    } else {
+      const lake = new THREE.CircleGeometry(width * 0.38, 40);
+      lake.rotateX(-Math.PI / 2);
+      addNativeMesh(THREE, render, collision, lake, water, [0, y + 0.2, 0], { transparent: true, opacity: 0.82, collidable: false, name: "shoreline-lake" });
+      box(THREE, render, collision, "#ab9978", [3, 0.3, depth * 0.34], [width * 0.35, y + 0.22, 0], { collidable: true, name: "lake-exit-ramp" });
+      for (let i = 0; i < 10; i++) cyl(THREE, render, collision, "#5e8b55", 0.035, 0.07, 1.1, [(rng()-0.5)*width*0.82, y+0.55, (rng()-0.5)*depth*0.82], { name: "shore-reed" });
+    }
+  } else if (id === "A45") {
+    box(THREE, render, collision, "#555a60", [width, height * 0.85, 2.5], [0, y + height * 0.42, -depth * 0.36], { collidable: true, name: "waterfall-cliff" });
+    box(THREE, render, collision, "#55bed0", [Math.min(width * 0.55, 7), height * 0.76, 0.28], [0, y + height * 0.45, -depth * 0.2], { transparent: true, opacity: 0.62, name: "waterfall-ribbon" });
+    cyl(THREE, render, collision, "#4298a6", 5.2, 5.8, 0.42, [0, y + 0.2, depth * 0.2], { transparent: true, opacity: 0.8, name: "plunge-pool" });
+    for (let i = 0; i < 7; i++) rock(THREE, render, collision, rng, 0.55 + rng(), "#626a6d", [(rng()-0.5)*width, y+0.5, depth*0.2+(rng()-0.5)*5], { collidable: true, name: "wet-rock" });
+  } else if (id === "A46" || id === "A47") {
+    const span = depth;
+    box(THREE, render, collision, id === "A46" ? "#8a6545" : "#777a7e", [width, 0.42, span], [0, y + 1.7, 0], { collidable: true, name: "bridge-deck" });
+    for (let i = 0; i < 8; i++) {
+      const z = -span / 2 + i * span / 7;
+      cyl(THREE, render, collision, id === "A46" ? "#65472f" : "#6b6d70", 0.18, 0.24, 3.1, [0, y + 0.1, z], { rotation: [0, 0, Math.PI / 2], collidable: true, name: "bridge-support" });
+    }
+    for (const side of [-1, 1]) {
+      box(THREE, render, collision, id === "A46" ? "#765438" : "#888b8e", [0.22, 1.1, span], [side * (width/2 - 0.18), y + 2.25, 0], { collidable: true, name: "bridge-railing" });
+    }
+    if (id === "A47") {
+      ring(THREE, render, collision, "#6d7073", 2.2, 0.35, [0, y + 0.8, 0], { arc: Math.PI, collidable: true, name: "stone-culvert-arch" });
+      for (let side = -1; side <= 1; side += 2) box(THREE, render, collision, "#797c80", [0.9, 3, 1], [side * width * 0.42, y + 1.5, 0], { collidable: true, name: "bridge-abutment" });
+    }
+  } else if (id === "A48" || id === "A49") {
+    plane(THREE, render, collision, id === "A48" ? "#888c90" : "#a35f43", width, depth, [0, y, 0], { name: "continuous-pavement-collider", segments: 2 });
+    const n = id === "A48" ? 6 : 12;
+    for (let row = 0; row < n; row++) for (let col = 0; col < n; col++) {
+      const w = width / n * 0.92, d = depth / n * 0.92;
+      box(THREE, render, collision, id === "A48" ? (rng() > .5 ? "#a2a4a5" : "#777c80") : (rng() > .45 ? "#a65f43" : "#824c39"),
+        [w, 0.08, d], [-width/2+(col+.5)*width/n,y+0.05,-depth/2+(row+.5)*depth/n],
+        { collidable: false, name: id === "A48" ? "paving-slab" : "terracotta-brick" });
+    }
+  } else if (id === "A50") {
+    cyl(THREE, render, collision, "#584637", 0.09, 0.15, 2.1, [0, y + 1.05, 0], { collidable: true, name: "lantern-post" });
+    box(THREE, render, collision, "#60492f", [0.75, 0.09, 0.09], [0.3, y + 1.95, 0], { name: "lamp-arm" });
+    box(THREE, render, collision, "#e4a84f", [0.34, 0.48, 0.34], [0.64, y + 1.7, 0], { emissive: "#dd8e2f", emissiveIntensity: 0.7, name: "amber-lantern" });
+    addSocket(THREE, sockets, "swing-pivot", [0.3, y + 2.05, 0], { kind: "hinge" });
+  } else if (id === "A51") {
+    for (const side of [-1, 1]) cyl(THREE, render, collision, "#735b43", 0.12, 0.16, 2.2, [side*width*.45,y+1.1,0], { collidable: true, name: "fence-post" });
+    for (const h of [0.7, 1.4]) box(THREE, render, collision, "#866847", [width*0.9,0.14,0.16],[0,y+h,0],{collidable:true,name:"fence-rail"});
+    box(THREE, render, collision, "#9c8059", [1.6,1.6,0.16],[0,y+1,0],{collidable:true,name:"gate-panel"});
+    box(THREE, render, collision, "#765b3d", [0.12,2.4,0.12],[width*.3,y+1.2,depth*.25],{collidable:true,name:"signpost"});
+    box(THREE, render, collision, "#d1bd91", [1.2,0.45,0.12],[width*.3,y+2.25,depth*.25],{name:"wooden-sign"});
+  } else if (id === "A52") {
+    for (const side of [-1,1]) box(THREE, render, collision, "#8a8277", [0.8,height,1.2],[side*width*.38,y+height/2,0],{collidable:true,name:"gateway-pillar"});
+    box(THREE, render, collision, "#969086", [width*0.92,0.7,1.4],[0,y+height-0.35,0],{collidable:true,name:"gateway-lintel"});
+    ring(THREE, render, collision, "#d5b06b", 1.1, 0.08,[0,y+1.1,0],{name:"gateway-seal"});
+  } else if (id === "A53") {
+    box(THREE, render, collision, "#9b8465", [width*.75,height*.55,depth*.72],[0,y+height*.28,0],{collidable:true,name:"town-house-body"});
+    const roof=box(THREE,render,collision,"#704b42",[width*.92,.55,depth*.82],[0,y+height*.57,0],{rotation:[0,0,.22],collidable:true,name:"house-roof"});
+    roof.rotation.z=.22;
+    box(THREE, render, collision, "#573f34",[1.25,2.4,.18],[0,y+1.2,depth*.37],{collidable:true,name:"house-door"});
+    for (const side of [-1,1]) box(THREE,render,collision,"#83afad",[1.2,1.1,.12],[side*2,y+3,depth*.38],{name:"house-window"});
+  } else if (id === "A54") {
+    for (let i=0;i<4;i++) {
+      const x=(i-1.5)*2.2;
+      box(THREE,render,collision,"#825b3c",[1.4,0.8,1],[x,y+.4,0],{collidable:true,name:"market-crate"});
+      cyl(THREE,render,collision,"#845f40",.45,.5,1.1,[x,y+.55,2.4],{collidable:true,name:"market-barrel"});
+    }
+    box(THREE,render,collision,"#725138",[5,.15,1.2],[0,y+1.1,-2],{collidable:true,name:"market-table"});
+    box(THREE,render,collision,"#a94f47",[5,.18,2.5],[0,y+2.8,-2],{name:"market-awning"});
+  } else if (id === "A55") {
+    cyl(THREE,render,collision,"#89877e",2.2,2.6,1.1,[0,y+.55,0],{collidable:true,name:"fountain-basin"});
+    cyl(THREE,render,collision,"#75bcc3",1.8,2.0,.14,[0,y+1.15,0],{transparent:true,opacity:.72,name:"fountain-water"});
+    cyl(THREE,render,collision,"#7d786f",.5,.7,5,[5,y+2.5,0],{collidable:true,name:"well-stone-shaft"});
+    box(THREE,render,collision,"#7d786f",[4,8,4],[-5,4,0],{collidable:true,name:"bell-tower"});
+    cone(THREE,render,collision,"#874f44",2.8,2,[-5,9,0],{collidable:true,name:"bell-tower-roof"});
+  } else if (id === "A56") {
+    box(THREE,render,collision,"#4b4f54",[2.4,7,8],[-4,y+3.5,0],{collidable:true,name:"cave-left-wall"});
+    box(THREE,render,collision,"#5a5c60",[8,1.3,8],[0,y+6.6,0],{collidable:true,name:"cave-entry-lintel"});
+    box(THREE,render,collision,"#81735f",[4,0.3,8],[0,y+.15,0],{collidable:true,name:"cave-entry-floor"});
+    ring(THREE,render,collision,"#9e9a8e",2.4,.5,[0,y+2.8,-.5],{arc:Math.PI,collidable:true,name:"cave-entry-arch"});
+  } else if (id === "A58") {
+    plane(THREE,render,collision,"#575b60",width,depth,[0,y,0],{name:"cave-floor",segments:20});
+    for(let i=0;i<7;i++) box(THREE,render,collision,"#777a7c",[width*.7,.28,1.3],[0,y+.18+i*.48,depth*.4-i*1.25],{collidable:true,name:"natural-cave-step"});
+  } else if (id === "A59") {
+    for(let i=0;i<12;i++){
+      const x=(rng()-.5)*width*.8,z=(rng()-.5)*depth*.8, h=1+rng()*4;
+      cone(THREE,render,collision,i%2?"#62d5d4":"#88a5cf",.45+rng()*.4,h,[x,y+h/2,z],{collidable:true,emissive:"#4abacb",emissiveIntensity:.25,name:i%3?"cave-stalagmite":"crystal-formation"});
+      if(i%3===0) cone(THREE,render,collision,"#707881",.35,h*.8,[x,y+height-h*.4,z],{rotation:[Math.PI,0,0],name:"cave-stalactite"});
+    }
+  } else if (id === "A60") {
+    box(THREE,render,collision,"#4a5059",[width,height*.55,depth],[0,y+height*.28,0],{collidable:true,name:"cave-lake-chamber"});
+    const geo=new THREE.CircleGeometry(width*.36,40);geo.rotateX(-Math.PI/2);
+    addNativeMesh(THREE,render,collision,geo,water,[0,y+1,0],{transparent:true,opacity:.82,name:"cave-lake"});
+    for(let i=0;i<5;i++) cone(THREE,render,collision,"#68717a",.12,1.8,[(i-2)*2,y+height*.68,0],{rotation:[Math.PI,0,0],name:"drip-point"});
+    ring(THREE,render,collision,"#75d2dc",2,.05,[0,y+1.05,0],{name:"drip-ripple"});
+  } else if (id === "A61") {
+    cyl(THREE,render,collision,"#50555a",width*.46,width*.5,height,[0,y+height/2,0],{collidable:true,name:"hidden-chamber-wall"});
+    cyl(THREE,render,collision,"#746e64",width*.34,width*.34,.35,[0,y+.2,0],{collidable:true,name:"secret-chamber-floor"});
+    box(THREE,render,collision,"#5c6266",[1.2,5,.45],[0,y+2,depth*.46],{collidable:true,name:"concealed-opening-door"});
+    ring(THREE,render,collision,"#8ddde2",2,.13,[0,y+3,depth*.24],{name:"secret-opening-seal"});
+  } else if (id === "A62") {
+    const geo=new THREE.CircleGeometry(width*.46,48);geo.rotateX(-Math.PI/2);
+    addNativeMesh(THREE,render,collision,geo,"#5e6062",[0,y,0],{collidable:true,name:"boss-arena-floor",role:"walkable"});
+    ring(THREE,render,collision,"#d4bd82",width*.4,.28,[0,y+.12,0],{name:"safe-edge-ring",collidable:true});
+    for(let i=0;i<8;i++){
+      const a=i/8*Math.PI*2;
+      cyl(THREE,render,collision,"#66666a",.65,.8,5,[Math.cos(a)*width*.41,y+2.5,Math.sin(a)*depth*.41],{collidable:true,name:"arena-boundary-pillar"});
+    }
+  } else if (id === "A63") {
+    cyl(THREE,render,collision,"#6b7180",6,6.5,.8,[0,y+.4,0],{collidable:true,name:"moon-sanctuary-platform"});
+    ring(THREE,render,collision,"#d9c3ed",4,.14,[0,y+.86,0],{name:"lunar-seal-ring"});
+    for(let i=0;i<6;i++){
+      const a=i/6*Math.PI*2;
+      cyl(THREE,render,collision,"#85838a",.35,.55,5,[Math.cos(a)*7,y+2.5,Math.sin(a)*7],{collidable:true,name:"sanctuary-column"});
+    }
+    cone(THREE,render,collision,"#e8d1f6",1.1,2.2,[0,y+3,0],{emissive:"#af91d5",emissiveIntensity:.35,name:"moon-seal"});
+  } else if (id === "A64") {
+    box(THREE,render,collision,"#767068",[2.4,1.2,2.4],[0,y+.6,0],{collidable:true,name:"relic-pedestal"});
+    const relic=new THREE.OctahedronGeometry(.72,1);
+    addNativeMesh(THREE,render,collision,relic,"#d5b16f",[0,y+2,0],{emissive:"#987340",emissiveIntensity:.5,name:"ritual-relic"});
+    for(let i=0;i<8;i++) rock(THREE,render,collision,rng,.35,"#776b5d",[(rng()-.5)*width*.7,y+.18,(rng()-.5)*depth*.7],{name:"environmental-clue-stone"});
+  } else if (id === "A65") {
+    box(THREE,render,collision,"#363943",[width,height*.75,depth*.5],[0,y+height*.35,-depth*.22],{collidable:true,name:"severance-cave-wall"});
+    ring(THREE,render,collision,"#8e78d9",4,.22,[0,y+height*.45,depth*.05],{name:"reality-boundary"});
+    for(let i=0;i<10;i++) rock(THREE,render,collision,rng,.35+rng()*.65,"#685d88",[(rng()-.5)*width*.8,y+1+rng()*height*.7,(rng()-.5)*depth*.5],{name:"boundary-shard"});
+  } else if (id === "A66") {
+    for(const [index,color] of ["#526d4c","#5f526f"].entries()){
+      const x=(index?1:-1)*width*.24;
+      const g=new THREE.CircleGeometry(width*.21,32);g.rotateX(-Math.PI/2);
+      addNativeMesh(THREE,render,collision,g,color,[x,y,0],{collidable:true,name:index?"paired-world-state-b":"paired-world-state-a",role:"walkable"});
+      ring(THREE,render,collision,index?"#a898d5":"#d1bd89",width*.14,.12,[x,y+.08,0],{name:"paired-state-seal"});
+    }
+    ring(THREE,render,collision,"#a9d2e2",1.5,.16,[0,y+3,0],{name:"world-state-transition"});
+    render.userData.pairedWorlds = ["state-a","state-b"];
+  } else if (id === "A67") {
+    for(let i=0;i<9;i++){
+      const x=(rng()-.5)*width*.7,z=(rng()-.5)*depth*.7,h=.8+rng()*2.4;
+      const marker=addNativeMesh(THREE,render,collision,new THREE.SphereGeometry(.16,8,6),i%2?"#74c6d1":"#cfb071",
+        [x,y+h,z],{emissive:i%2?"#42b6ce":"#c28c3a",emissiveIntensity:.35,name:"environment-effect-anchor"});
+      marker.userData.eventId="ambient-"+i;
+      addSocket(THREE,sockets,"effect-anchor-"+i,[x,y+h,z],{eventId:marker.userData.eventId});
+    }
+    render.userData.environmentLibrary = { vfxAnchors: 9, audioAssetsAvailable: false };
+  } else if (id === "A68") {
+    plane(THREE,render,collision,"#66705d",width,depth,[0,y,0],{name:"prop-anchoring-ground"});
+    for(let i=0;i<8;i++){
+      const a=i/8*Math.PI*2,x=Math.cos(a)*width*.3,z=Math.sin(a)*depth*.3;
+      addSocket(THREE,sockets,"terrain-prop-anchor-"+i,[x,y+.05,z],{anchorIndex:i,terrainBound:true});
+      ring(THREE,render,collision,"#84c8bb",.32,.035,[x,y+.06,z],{name:"terrain-anchor-marker"});
+    }
+  } else if (id === "A69") {
+    plane(THREE,render,collision,"#426b3a",width,depth,[0,y,0],{name:"biome-painter-ground",segments:32});
+    const count=Math.floor(64*state.density);
+    for(let i=0;i<count;i++){
+      const x=(rng()-.5)*width*.9,z=(rng()-.5)*depth*.9,h=.6+rng()*2.4;
+      if(i%4===0) rock(THREE,render,collision,rng,.22+rng()*.4,"#76776d",[x,y+h*.25,z],{name:"biome-scatter-rock"});
+      else cone(THREE,render,collision,i%2?"#47734a":"#5b8249",.12+rng()*.22,h,[x,y+h/2,z],{name:"biome-scatter-plant"});
+    }
+    render.userData.scatterSeed=state.seed;
+  } else if (id === "A70") {
+    const cell=width/4;
+    for(let row=0;row<4;row++) for(let col=0;col<4;col++){
+      const active=(row===1&&col===1)||(row===1&&col===2)||(row===2&&col===2);
+      const x=-width/2+(col+.5)*cell,z=-depth/2+(row+.5)*cell;
+      box(THREE,render,collision,active?"#596c57":"#39414b",[cell*.94,.24,cell*.94],[x,y+.12,z],
+        {collidable:true,name:"atlas-cell-"+row+"-"+col});
+      addSocket(THREE,sockets,"stream-cell-"+row+"-"+col,[x,y+.28,z],{row,col,initiallyLoaded:active});
+    }
+    render.userData.streamingAtlas={rows:4,columns:4,initialLoadedCells:3,usesExternalWorldEntry:false};
+  }
+  return true;
+}
+function rngNoise(x, z, seed) {
+  const v = Math.sin(x * 127.1 + z * 311.7 + seed * 74.7) * 43758.5453123;
+  return v - Math.floor(v);
+}
