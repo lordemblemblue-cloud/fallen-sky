@@ -1,6 +1,8 @@
 export class CoreAnimationController {
-  constructor({ legacyController }) {
+  constructor({ legacyController, unrealMontagePlayer = null, montageCatalog = null }) {
     this.legacy = legacyController;
+    this.unrealMontagePlayer = unrealMontagePlayer;
+    this.montageCatalog = montageCatalog;
     this.currentBase = null;
     this.currentMontage = null;
     this.queueList = [];
@@ -36,7 +38,33 @@ export class CoreAnimationController {
     return this.playMontage(name, options);
   }
 
-  update(stateSnapshot, movementIntent) {
+  playUnrealMontage(steps, options = {}) {
+    if (this.locked && !options.force) return false;
+    return this.unrealMontagePlayer?.play(steps, options) ?? false;
+  }
+
+  stopUnrealMontage(fadeSeconds = 0.08) {
+    return this.unrealMontagePlayer?.stop(fadeSeconds) ?? false;
+  }
+
+  getUnrealMontageStep() {
+    return this.unrealMontagePlayer?.getCurrentStep() ?? null;
+  }
+
+  listUnrealMontageClips(filters = {}) {
+    return this.montageCatalog?.listClips?.(filters) ?? Promise.resolve([]);
+  }
+
+  listUnrealMontageSets(filters = {}) {
+    return this.montageCatalog?.listSets?.(filters) ?? Promise.resolve([]);
+  }
+
+  loadUnrealMontageClip(clipId) {
+    return this.montageCatalog?.loadClip?.(clipId) ?? Promise.resolve(null);
+  }
+
+  update(stateSnapshot, movementIntent, deltaSeconds = 0) {
+    this.unrealMontagePlayer?.update(deltaSeconds);
     if (!this.legacy) return;
     if (typeof stateSnapshot.grounded === 'boolean') {
       this.legacy.setAirborneState?.({ grounded: stateSnapshot.grounded, justLanded: !!stateSnapshot.justLanded });
