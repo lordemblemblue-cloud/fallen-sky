@@ -254,7 +254,7 @@ import { AXE_CLICK_TO_MOVE_CONFIG, classifyAXEClick, createAXEClickToMove } from
 import { createAXEClickToMoveMarker, pickAXEClickToMoveGround } from './axe/player/AXEClickToMoveScene';
 import { isAXEClickToMoveEnabled } from './axe/player/AXEControlSettingsStore';
 import { dodgeMoveCandidates, pickDodgeMove } from './player/game3dDodgeProfiles.mjs';
-import { BLINK_DODGE, BLINK_DODGE_ANIM, GAME3D_ROLL_KEY_ENABLED, blinkDirectionVector, createBlinkDodge, createBlinkTapTracker,
+import { BLINK_DODGE, BLINK_DODGE_ANIM, GAME3D_ROLL_KEY_ENABLED, createBlinkDodge, createDirectionalDodgeTapTracker,
   planBlinkDestination } from './player/game3dBlinkDodge.mjs';
 import { createBlinkDodgeVfx } from './vfx/Game3DBlinkDodgeVfx.mjs';
 import { createPlayerSwimState, createSwimNotice, SWIM } from './player/playerSwimState.mjs';
@@ -2164,12 +2164,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     skillChargeHud.appendChild(skillChargeTrack);
     container.appendChild(skillChargeHud);
     const hideSkillCharge=()=>{skillChargeHud.style.opacity='0';};
-    const dodgeVanish = { active: false, timer: 0, duration: 0.45 };
+    const dodgeVanish = { active: false, timer: 0, duration: 0.45, hideModel: false };
     const crouchTogglePressed = { current: false };
     let wasAirborneLastFrame=false; // one-shot landing transition, not repeated montage
-    // Double taps of W / A / S / D: a press, its release, a second press in the window. A double tap is the blink
-    // dodge (player/game3dBlinkDodge.mjs): the hero vanishes and reappears a short way off, by the body's own facing.
-    const dodgeTaps = createBlinkTapTracker();
+    // Double-tap WASD groups directional chords, so W+D selects the diagonal dodge as one input.
+    const dodgeTaps = createDirectionalDodgeTapTracker();
     const blinkDodge = createBlinkDodge();
     const blinkProbe = { position: new THREE.Vector3() }; // walks a blink's line through the hero's own collision
     let blinkTravelLocked = false; // a storm, a boss or a duel worker holds the hero where they stand (set each frame)
@@ -2893,25 +2892,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const dodgeMoveFor = (direction, options = {}) => pickDodgeMove(dodgeMoveCandidates(direction, options),
       key => !!playerAnim?.has?.(key)) || getEightWayDodgeMove(direction, { roll: !!options.rollKey });
 
-    // Dodge invulnerability is a gameplay window (dodgeVanish.duration), longer than the moment the blink keeps
-    // the hero unseen (BLINK_DODGE.vanishSeconds).
-    const startDodgeVanish = () => {
+    // Dodge invulnerability lasts 0.45 s. The new animation dodge keeps the hero visible; only legacy callers may
+    // request a hidden transition.
+    const startDodgeVanish = ({ duration = dodgeVanish.duration, hideModel = false } = {}) => {
       if (!model) return;
       dodgeVanish.active = true;
       dodgeVanish.timer = 0;
+      dodgeVanish.duration = Number.isFinite(duration) ? Math.max(0, duration) : 0.45;
+      dodgeVanish.hideModel = !!hideModel;
+      if (dodgeVanish.hideModel) model.visible = false;
     };
 
-    // The blink dodge (player/game3dBlinkDodge.mjs, owner 2026-11-28): the hero vanishes and reappears about 3.5 m
-    // off, an afterimage left where they stood and a light trail to where they arrive. The dodge's own stamina,
-    // invulnerability window and state lock apply. The landing spot is the far end of the longest run the hero could
-    // have walked along the line: a probe takes it a step at a time through moveWorldActor (bounds, buildings, trunks,
-    // rails, veils) and over the feet's own ground, so a blink never ends inside a wall, past the ground's edge or
-    // off a ledge.
-    const bodyFacingYaw = () => {
-      if (!model) return 0;
-      const { forward } = getCharacterPlanarVectors(model);
-      return Math.atan2(forward.x, forward.z);
-    };
     const blinkGroundAt = (position) => (naturalZones?.playerGroundY(position)
       ?? (suigenActive ? null : wolfveilVillage?.playerPalaceGroundY(position)))
       ?? sampleGroundY(position.x, position.z, position.y);
@@ -2921,46 +2912,85 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       return { x: blinkProbe.position.x, z: blinkProbe.position.z,
         y: mapReady ? blinkGroundAt(blinkProbe.position) : from.y };
     };
-    // In the jump's air (player/airBlinkDodge.mjs, owner 2026-11-29: dodging while jumping) the probe walks the line at
-    // the feet's own height through the same mover: walls, rails and bounds stop it as on the ground, a drop does not,
-    // and ground the jump may not land on ends it (the reach rule in moveWorldActor).
+    // The same collision sweep previews the Sumi-E trail endpoint. During any airborne dodge the trail stays at the
+    // current feet height; the actual vertical arc remains owned by jump/fall physics.
     const blinkAirProbe = (from, to) => {
       blinkProbe.position.set(from.x, from.y, from.z);
       moveWorldActor(blinkProbe, to.x - from.x, to.z - from.z, false);
       return { x: blinkProbe.position.x, z: blinkProbe.position.z,
         ground: mapReady ? blinkGroundAt(blinkProbe.position) : from.y };
     };
-    const startBlinkDodge = (tap) => {
+
+    const findWeaponDodgeAction = (pack, direction, airborne, combat) => {
+      const candidates = Object.entries(playerAnim?.actions || {}).map(([key, action]) => {
+        const clip = action?.getClip?.();
+        return { key, clip, data: clip?.userData || {} };
+      }).filter(({ data }) => data.weaponDodge && data.dodgePack === pack &&
+        data.dodgeDirection === direction && !data.dodgeTransition);
+      if (!candidates.length) return null;
+      const exactAir = candidates.filter(({ data }) => !!data.dodgeAirborne === !!airborne);
+      const pool = exactAir.length ? exactAir : candidates;
+      pool.sort((a, b) => {
+        const combatScore = Number(!!a.data.dodgeCombat !== !!combat) - Number(!!b.data.dodgeCombat !== !!combat);
+        if (combatScore) return combatScore;
+        const variantScore = (a.data.dodgeVariant === 'in-place' ? 0 : a.data.dodgeVariant === 'default' ? 1 : 2)
+          - (b.data.dodgeVariant === 'in-place' ? 0 : b.data.dodgeVariant === 'default' ? 1 : 2);
+        return variantScore || a.key.localeCompare(b.key);
+      });
+      return pool[0];
+    };
+
+    // Double-taps choose the action pack currently in hand, resolve the direction against the player's facing/camera
+    // basis, and move through the same world collision sweep as ordinary locomotion.
+    const startDirectionalDodge = (tap) => {
       if (!model || blinkDodge.isActive()) return false;
       if (!canSpendCombatResource('dodge').ok) { showCombatNotice('Not enough stamina to dodge'); return false; }
-      if (!playerStateMachine.canStart('dodge') || !playerAnim?.requestBlink?.(BLINK_DODGE.vanishSeconds) ||
-          !playerStateMachine.startCombat('dodge', { lock: BLINK_DODGE.lockSeconds, cancel: 0.18 })) return false;
-      // Where walking turns the body toward the keys (exploration: player/strafeLocomotion.mjs holdsFacing), the first
-      // tap has begun turning it: the blink goes by how the hero stood before that tap, and they are put back so. Where
-      // the body keeps its facing (a weapon in hand, in combat, locked on or aiming), the keys do not turn it.
-      const keysTurnBody = !playerHoldsFacing;
-      const facingYaw = keysTurnBody ? tap.facingYaw : bodyFacingYaw();
-      const from = { x: model.position.x, y: model.position.y, z: model.position.z };
-      // In a jump, a hover or one of the bow's hops the hero is carried across at their own height and the jump flies
-      // on (its height step below keeps the body's height); about to touch down, the blink is the ground's.
-      const flight = airBlinkFlight(playerAnim?.getAirState?.(), from, BLINK_DODGE.vanishSeconds);
-      const landing = flight
-        ? planAirBlink({ from, dir: blinkDirectionVector(facingYaw, tap.direction),
-          distance: blinkTravelLocked ? 0 : BLINK_DODGE.distance, heights: flight, probe: blinkAirProbe })
-        : planBlinkDestination({ from, dir: blinkDirectionVector(facingYaw, tap.direction),
-          distance: blinkTravelLocked ? 0 : BLINK_DODGE.distance,
-          maxStepUp: WOLFVEIL_FLOOR_STEP_UP, maxStepDown: WOLFVEIL_FLOOR_STEP_UP, stepTo: blinkStepTo });
+      if (!playerStateMachine.canStart('dodge')) return false;
+
+      const move = getDodgeVectorAndName(tap.key);
+      const direction = move.direction || tap.direction || 'forward';
+      const rawVector = tap.vector || move.vector;
+      const vector = rawVector?.clone?.() || new THREE.Vector3(rawVector?.x || 0, 0, rawVector?.z || 0);
+      vector.y = 0;
+      if (vector.lengthSq() < 1e-6) vector.set(0, 0, 1);
+      vector.normalize();
+
+      const airState = playerAnim?.getAirState?.() || {};
+      const airborne = !!airState.airborne;
+      const combat = isInCombat() || playerStateMachine.current?.combat !== 'none';
+      const pack = getActiveWeaponPath() === 'ranged' ? 'Archer' : 'Dagger';
+      const selected = findWeaponDodgeAction(pack, direction, airborne, combat);
+      const clip = selected?.clip;
+      const data = clip?.userData || {};
+      const duration = Number.isFinite(clip?.duration) && clip.duration > 0 ? clip.duration : null;
+      const distance = blinkTravelLocked ? 0
+        : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : null;
+
+      if (!playerAnim?.requestDodge?.(vector, direction, {
+        animationKey: selected?.key || null, duration, distance, airborne,
+      })) return false;
+      const lock = duration ? Math.max(BLINK_DODGE.lockSeconds, Math.min(duration, 1.25)) : BLINK_DODGE.lockSeconds;
+      if (!playerStateMachine.startCombat('dodge', { lock, cancel: 0.18 })) return false;
+
       spendCombatResource('dodge');
       window.dispatchEvent(new CustomEvent('playerSkillCastCancel'));
-      startDodgeVanish();
+      startDodgeVanish({ hideModel: false });
       playerDodgeSequence += 1;
       gainAXEBuddhaEssenceExperience('dexterity', 2);
       playActionSound('player_jump');
-      // the afterimage is the body as it was last drawn; from here the hero is unseen until they land
-      blinkDodgeVfx.play({ source: model, from, to: landing, seconds: BLINK_DODGE.vanishSeconds });
-      if (keysTurnBody) model.quaternion.setFromAxisAngle(DODGE_FACING_AXIS, facingYaw);
-      model.visible = false;
-      blinkDodge.start({ from, to: landing });
+
+      const from = { x: model.position.x, y: model.position.y, z: model.position.z };
+      const trailDistance = blinkTravelLocked ? 0
+        : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : BLINK_DODGE.distance;
+      const directionXZ = { x: vector.x, z: vector.z };
+      const landing = airborne
+        ? planAirBlink({ from, dir: directionXZ, distance: trailDistance,
+          heights: { lowestY: from.y, endY: from.y }, probe: blinkAirProbe })
+        : planBlinkDestination({ from, dir: directionXZ, distance: trailDistance,
+          maxStepUp: WOLFVEIL_FLOOR_STEP_UP, maxStepDown: WOLFVEIL_FLOOR_STEP_UP, stepTo: blinkStepTo });
+      if ((landing?.travelled || 0) >= 0.0762) {
+        blinkDodgeVfx.play({ source: model, from, to: landing, seconds: duration || BLINK_DODGE.vanishSeconds });
+      }
       return true;
     };
 
@@ -3103,15 +3133,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // Game 2/Luna camera fallback: arrow keys steer camera yaw/pitch.
       if (k.startsWith('arrow')) e.preventDefault();
       clickToMove.noteKey(k); // any WASD key cancels a click move
-      // Double-tap W / A / S / D: the blink dodge (player/game3dBlinkDodge.mjs, owner 2026-11-28). The hero vanishes
-      // and reappears a short way off, by the BODY's facing, never the camera's: W the way they face, S behind them,
-      // A to their left, D to their right. A tap needs its release in between. (The eight-way moves these keys
-      // played before stay in player/game3dDodgeProfiles.mjs, unused.)
-      const blinkTap = dodgeTaps.keyDown(k, performance.now(), { repeat: e.repeat, facingYaw: bodyFacingYaw() });
-      if (blinkTap) {
-          startBlinkDodge(blinkTap);
-          e.preventDefault();
-          return;
+      // Double-tap any WASD direction (or chord such as W+D) to play the selected weapon's matching dodge.
+      const dodgeTap = dodgeTaps.keyDown(k, performance.now(), {
+        repeat: e.repeat, vector: ['w','a','s','d'].includes(k) ? getDodgeVectorAndName(k).vector : null,
+      });
+      if (dodgeTap) {
+        startDirectionalDodge(dodgeTap);
+        e.preventDefault();
+        return;
       }
       // Space: angled Air Jump -> earned wing glide -> kick/hold to Skywalk.
       // Double-tap the kick button while boosting to finish in a forward
@@ -3326,7 +3355,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (e.key === 'Alt') { keyboardFocus.onKey(e); altCursorHeld.current = false; return; }
       const k = game3dInputKey(e);
       keys.current[k] = false;
-      dodgeTaps.keyUp(k);
+      dodgeTaps.keyUp(k, performance.now());
       if(k===' ')playerAnim?.setAirWalkHeld?.(false);
       // Release of a charged/held input while navigating the ESC menu must
       // never cast a queued skill when the player returns to the world.
@@ -4179,8 +4208,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (dodgeVanish.active) {
         dodgeVanish.timer += delta;
         if (dodgeVanish.timer >= dodgeVanish.duration) {
-          if (model) model.visible = true;
+          if (model && dodgeVanish.hideModel) model.visible = true;
           dodgeVanish.active = false;
+          dodgeVanish.hideModel = false;
         }
       }
       blinkDodgeVfx.update(delta); // the blink dodge's afterimage and trail fade
@@ -4218,7 +4248,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               -Math.sin(compGroup.rotation.y) * 1.2, false);
             const groundY = sampleGroundY(model.position.x, model.position.z);
             if (groundY !== null) model.position.y = groundY;
-            if (!dodgeVanish.active) model.visible = true;
+            if (!dodgeVanish.active || !dodgeVanish.hideModel) model.visible = true;
           }
           isMountedRef.current = false;
           setIsMounted(false);
@@ -4656,7 +4686,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           if (mountFlight.isFlying()) mountFlight.land(true); // dismounted: no flight state lingers
           window.__localMountFlying = false;
           // Not mounted — steering-based companion AI prevents snap/micro-jitter near the player.
-          if (!dodgeVanish.active && !phantomBlade.hidesModel() && !bowSpirit.hidesModel()) model.visible = true;
+          if ((!dodgeVanish.active || !dodgeVanish.hideModel) && !phantomBlade.hidesModel() && !bowSpirit.hidesModel()) model.visible = true;
           companionSystem.update(delta, { ownerMoving: isMoving, ownerRunning: isRunning, ownerYaw: orbit.current.yaw });
         }
 
@@ -6422,7 +6452,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           weaponSummon?.constructOn(mountedWeaponObject, inferAXEMasteryWeaponId(equippedWeapon) === 'bow' ? 'bow' : 'blade');
         lastMountedWeaponObject = mountedWeaponObject;
         mountAppearanceSeconds = Math.max(0, mountAppearanceSeconds - delta);
-        if (!dodgeVanish.active) model.visible = mountAppearanceSeconds === 0;
+        if (!dodgeVanish.active || !dodgeVanish.hideModel) model.visible = mountAppearanceSeconds === 0;
       } else if (mountedRider) {
         restoreMountedRider();
       }
