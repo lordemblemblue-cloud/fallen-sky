@@ -177,7 +177,7 @@ test('world and controller wire weapon-specific 360 dodges with collision and ai
   assert.match(controller,/animationKey = null, duration = null, distance = null, airborne = false/);
   assert.match(controller,/startSpecialMove\(animationKey, directionVector, move\.speed,/);
   assert.match(controller,/\{ allowAir: airborne, distance \}/);
-  assert.match(controller,/moveWithCollision\(specialMoveVelocity\.x \* step, specialMoveVelocity\.z \* step\)/);
+  assert.match(controller,/moveWithCollision\(specialMoveVelocity\.x\*step,specialMoveVelocity\.z\*step\)/);
   assert.match(library,/listUnrealMontageClips\(target, \{ category: 'dodge' \}\)/);
   assert.match(library,/keyPart\(entry\.name\)/,'same-direction animation variants keep unique keys');
   assert.match(library,/dodgeAirborne: airborne/);
