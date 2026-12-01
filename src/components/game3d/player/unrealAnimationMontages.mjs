@@ -230,6 +230,8 @@ export function createUnrealAnimationMontagePlayer({
     currentWeaponId = startWeaponId;
     activeWeaponChange = onWeaponChangeForRun;
     if (scenario && onScenarioStartForRun) {
+      const firstClip = await prepare(0, runId);
+      if (!firstClip || runId !== generation) return false;
       scenarioRunActive = true;
       let ready;
       try { ready = await onScenarioStartForRun(scenario, sequence[0]); }
