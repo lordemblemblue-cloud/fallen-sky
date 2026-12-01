@@ -142,6 +142,7 @@ test("world editor runtime places, duplicates, removes and undoes module instanc
   assert.equal(runtime.serialize().entries.length, 1);
   assert.equal(runtime.undo(), true);
   assert.equal(runtime.undo(), true);
+  assert.equal(runtime.undo(), true);
   assert.equal(runtime.serialize().entries.length, 0);
   assert.equal(runtime.redo(), true);
   assert.equal(runtime.serialize().entries.length, 1);
