@@ -80,6 +80,7 @@ export function createUnrealAnimationMontagePlayer({
   let active = null;
   let generation = 0;
   let currentWeaponId = null;
+  let activeWeaponChange = onWeaponChange;
   let prepared = new Map();
   let lastError = null;
 
@@ -102,7 +103,7 @@ export function createUnrealAnimationMontagePlayer({
     const clip = await prepare(index, runId);
     if (!clip || runId !== generation) return false;
     if (step.weaponId && step.weaponId !== currentWeaponId) {
-      await onWeaponChange?.(step.weaponId, { index, step, previous: sequence[index - 1] || null });
+      await activeWeaponChange?.(step.weaponId, { index, step, previous: sequence[index - 1] || null });
       if (runId !== generation) return false;
       currentWeaponId = step.weaponId;
     }
@@ -156,7 +157,7 @@ export function createUnrealAnimationMontagePlayer({
     if (completed) onComplete?.({ step: last?.step || null, index: last?.index ?? -1 });
   };
 
-  const play = async (steps, { startWeaponId = currentWeaponId } = {}) => {
+  const play = async (steps, { startWeaponId = currentWeaponId, onWeaponChange: onWeaponChangeForRun = onWeaponChange } = {}) => {
     if (!mixer || !target?.isObject3D || !Array.isArray(steps) || !steps.length || !steps.every(validStep)) return false;
     stop(0);
     const runId = ++generation;
@@ -164,6 +165,7 @@ export function createUnrealAnimationMontagePlayer({
     prepared = new Map();
     lastError = null;
     currentWeaponId = startWeaponId;
+    activeWeaponChange = onWeaponChangeForRun;
     return enterStep(0, null, runId, crossFadeSeconds);
   };
 
