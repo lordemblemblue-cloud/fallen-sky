@@ -1682,11 +1682,11 @@
       "agentLabel": "ChatGPT",
       "promptId": "owner-direct-animation-correction-20261201",
       "taskId": "OWNER-20261201-ANIMATION-PRESENTATION",
-      "stage": "isolated bow and idle selection commits made; expand only to nonoverlapping natural-turn section and its existing regression",
-      "state": "IN_PROGRESS",
+      "stage": "draft PR #625 opened; 9 commits, 8 files; source readback and comparison done; lint, tests, build and live visual QA not run",
+      "state": "REVIEW",
       "baseMainSha": "577eda415f3360e57553e2c7127529520d5a6601",
       "branch": "fix/fallen-sky-animation-presentation-20261201",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/issues/513",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/625",
       "exclusivePaths": [
         "src/components/game3d/player/equippedBowGLBPresentation.mjs",
         "src/components/game3d/player/playerNativeAnimationClips.js",
@@ -1722,9 +1722,10 @@
       ],
       "evidence": [
         "Main 577eda415f3360e57553e2c7127529520d5a6601; studio air dodge, ground dodge, bow spirit, jump and locomotion branches compare ahead=0. 79 open PR file lists checked with targeted retries; no overlap on claimed paths.",
-        "Issue #513 comments 7318342008 and 7318567687; new owner requests direct implementation and natural subtle turning, not rigid body."
+        "Issue #513 comments 7318342008 and 7318567687; new owner requests direct implementation and natural subtle turning, not rigid body.",
+        "PR #625 head 124029af2048cd2eb7cacd46aa35f7091c3fa9d4; base 577eda415f3360e57553e2c7127529520d5a6601; 9 commits; 8 files; 0 behind at comparison. Draft; not merged."
       ],
-      "note": "No merge/publish or spend. No next reservation. Scoped to non-overlapping files; all other claims preserved."
+      "note": "No next reservation; preserve other claims. Two SVG references and code corrections committed; pending review and actual tests. Remaining animation work must be separately coordinated."
     }
   ],
   "history": [
