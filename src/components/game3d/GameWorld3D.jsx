@@ -1226,7 +1226,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const grassGround=flatPlatform?createTemporaryPlatform(THREE,scene):(wolfveilVillage?.ground||lunarDungeon?.ground||astralDungeon?.ground||wolfveilCaveDestination?.floor||buildGrassEnvironment(scene));
     const forestBiome = grassGround.userData.forestBiome;
     if(wolfveilCaveDestination)groundMeshes.push(...wolfveilCaveDestination.walkableSurfaces);
-    else groundMeshes.push(grassGround);
+    else groundMeshes.push(...(grassGround.userData.walkableSurfaces || [grassGround]));
     // The owner's Japanese-Egyptian artisan town now replaces the old 80-tile
     // Blender town, while the authoritative Wolfveil terrain stays intact.
     const importedSpawnTown=region==='wolfveil'&&worldArea==='town'?installWolfveilArtisanTown(scene,{renderer,onReady:()=>{livingInkWorld?.refresh();for(const npc of questNPCs)snapToGround(npc.group,0);}}):null;
