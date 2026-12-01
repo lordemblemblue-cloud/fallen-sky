@@ -112,7 +112,7 @@ export default function FallenSkyWorldEditor({
   if (selected) {
     try {
       moduleControls = runtime.getEditorControls(selected.instanceId) || [];
-    } catch (error) {
+    } catch {
       moduleControls = [];
     }
   }
@@ -190,12 +190,12 @@ export default function FallenSkyWorldEditor({
     }
   }
 
-  function saveDraft() {
+  async function saveDraft() {
     try {
       const current = runtime.serialize();
       if (typeof window !== "undefined") window.localStorage.setItem(storageKey, JSON.stringify(current));
       setSavedDraft(current);
-      onSave?.(current);
+      await onSave?.(current);
       setStatus("Saved a local world draft (" + current.entries.length + " modules).");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error));
@@ -272,7 +272,7 @@ export default function FallenSkyWorldEditor({
             const record = getFallenSkyAssetRecord(entry.uploadId);
             return (
               <button key={entry.instanceId} type="button" style={{ ...buttonStyle, textAlign: "left", borderColor: entry.instanceId === activeId ? "#ffd47f" : "#56627a" }} onClick={() => selectInstance(entry.instanceId)}>
-                {record.uploadedTitle || entry.uploadId} · {entry.instanceId} · chunk {entry.chunkId}
+                {record.uploadedTitle || entry.uploadId} · {entry.instanceId} · chunk {Math.floor(entry.position.x / runtime.chunkSize)},{Math.floor(entry.position.z / runtime.chunkSize)}
               </button>
             );
           })}
