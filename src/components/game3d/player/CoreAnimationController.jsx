@@ -7,6 +7,7 @@ export class CoreAnimationController {
     this.currentMontage = null;
     this.queueList = [];
     this.locked = false;
+    this.previewMode = false;
   }
 
   play(name, options = {}) {
@@ -40,11 +41,43 @@ export class CoreAnimationController {
 
   playUnrealMontage(steps, options = {}) {
     if (this.locked && !options.force) return false;
-    return this.unrealMontagePlayer?.play(steps, options) ?? false;
+    const preview = options.preview === true;
+    if (preview) this.previewMode = true;
+    const onComplete = options.onComplete;
+    const result = this.unrealMontagePlayer?.play(steps, {
+      ...options,
+      isolate: preview,
+      lockRootMotion: preview && options.lockRootMotion !== false,
+      onComplete: (details) => {
+        if (preview) this.resumePreview();
+        onComplete?.(details);
+      },
+    }) ?? false;
+
+    if (result && typeof result.then === 'function') {
+      return result.then((started) => {
+        if (preview && !started) this.resumePreview(0);
+        return started;
+      }, (error) => {
+        if (preview) this.resumePreview(0);
+        throw error;
+      });
+    }
+    if (preview && !result) this.resumePreview(0);
+    return result;
+  }
+
+  resumePreview(fadeSeconds = 0.14) {
+    if (!this.previewMode) return false;
+    this.previewMode = false;
+    this.legacy?.ChangeState?.('idle', { force: true, fade: Math.max(0, fadeSeconds) });
+    return true;
   }
 
   stopUnrealMontage(fadeSeconds = 0.08) {
-    return this.unrealMontagePlayer?.stop(fadeSeconds) ?? false;
+    const stopped = this.unrealMontagePlayer?.stop(fadeSeconds) ?? false;
+    if (this.previewMode) this.resumePreview(fadeSeconds);
+    return stopped;
   }
 
   getUnrealMontageStep() {
@@ -65,7 +98,7 @@ export class CoreAnimationController {
 
   update(stateSnapshot, movementIntent, deltaSeconds = 0) {
     this.unrealMontagePlayer?.update(deltaSeconds);
-    if (!this.legacy) return;
+    if (!this.legacy || this.previewMode) return;
     if (typeof stateSnapshot.grounded === 'boolean') {
       this.legacy.setAirborneState?.({ grounded: stateSnapshot.grounded, justLanded: !!stateSnapshot.justLanded });
     }
