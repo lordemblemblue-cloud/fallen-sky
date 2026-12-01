@@ -261,7 +261,7 @@ export async function loadPlayerAnimationClips(loader, target, { onMontageReady 
   // An explicitly named unarmed idle is an owner-approved exception to
   // generic native precedence. Keep the retargeted upload when present;
   // the validated montage below can still supply its canonical unarmed idle.
-  const unarmedUpload = /^unarmedidle(?:01|zeroone)$/.test(norm(chosen.get('idle')?.name || ''))
+  const unarmedUpload = /^unarmedidle(?:01|zeroone)$/.test(String(chosen.get('idle')?.name || '').toLowerCase().replace(/\.fbx$/i, '').replace(/[^a-z0-9]/g, ''))
     ? clipsByKey.idle : null;
   Object.assign(clipsByKey,withUprightStanding(target, nativePlayerAnimationClips(target)));
   if (unarmedUpload) clipsByKey.idle = unarmedUpload;
