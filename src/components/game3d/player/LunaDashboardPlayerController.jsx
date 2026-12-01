@@ -756,8 +756,9 @@ export function createLunaDashboardPlayerController({
   };
 
   const resetBusy = () => {
-    const resumeAirDodge = jumpAir() && !!actions[currentState]?.getClip()?.userData?.weaponDodge
-      && !!actions[currentState]?.getClip()?.userData?.airborne;
+    const currentClipData = actions[currentState]?.getClip()?.userData || {};
+    const resumeAirDodge = !!currentClipData.weaponDodge && !!currentClipData.airborne;
+    const resumeFallingDodge = resumeAirDodge && (isFalling || externallyAirborne);
     isBusy = false;
     bowAttackAllowsMovement = false;
     busyResetAt = 0;
@@ -776,6 +777,10 @@ export function createLunaDashboardPlayerController({
     if (resumeAirDodge && jumpAir()) {
       const resume = jumpVelocity < -JUMP.fallPoseSpeed && hasAction('fallLoop') ? 'fallLoop' : STATES.JUMP_LOOP;
       if (hasAction(resume)) playState(resume, { force: true, fade: 0.12 });
+      return;
+    }
+    if (resumeFallingDodge && hasAction('fallLoop')) {
+      playState('fallLoop', { force: true, fade: 0.12 });
       return;
     }
     handleMovement(lastMovement);
@@ -968,7 +973,7 @@ export function createLunaDashboardPlayerController({
     // ...and a Phantom Blade attack, at any stage (owner spec §9), a swing on screen or not (a phantom standing
     // between cuts, or one passing through an enemy): the world ends it where the hero is and materializes them first
     if (dodgeCancel && hasAction(state) && !isDead && !isMounted) dodgeCancel();
-    if (isDead || isMounted || isSwimming || isGliding || isFalling || isBusy || !hasAction(state)) return false;
+    if (isDead || isMounted || isSwimming || isGliding || (isFalling && !allowAir) || isBusy || !hasAction(state)) return false;
     const dir = directionVector?.clone?.() || new THREE.Vector3(0, 0, -1);
     if (dir.lengthSq() === 0) dir.set(0, 0, -1);
     dir.y = 0;
