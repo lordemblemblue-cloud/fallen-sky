@@ -228,6 +228,7 @@ import { syncFusedLocomotion } from './player/fusedLocomotionSync';
 import { createLunaDashboardPlayerController as createPlayerAnimationController } from './player/LunaDashboardPlayerController';
 import { CorePlayerStateMachine } from './player/CorePlayerStateMachine';
 import { CoreAnimationController } from './player/CoreAnimationController';
+import AnimationPreviewPanel from './animation-preview/AnimationPreviewPanel';
 import { PlayerCameraSystem } from './player/PlayerCameraSystem'; import { OTS_AIM, createOTSAimState, applyOTSAimFacing } from './player/otsAim.mjs'; import { createOTSCameraColliders } from './player/otsCameraColliders.mjs'; import { updateOTSAimFrame } from './player/otsAimRuntime'; import OTSAimReticle from './hud/OTSAimReticle';
 import { holdsFacing, travelAngle, createStrafeDirection, faceYaw, cameraForwardYaw } from './player/strafeLocomotion.mjs';
 import { createHover, jumpMoveBlocked } from './player/jumpHover.mjs';
@@ -296,7 +297,7 @@ export default function GameWorld3D(props) {
     recoveryReason={recoveryReason} onRendererFailure={setRecoveryReason}/>;
 }
 
-function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worldArea='town',portalLanding=null,initialWorkflowTarget=null,workflowAllowed=false,portalReturn=false,portalSpawnAtGate=false,entryCinematic=false,entryMode=false,entryPreviewMode='start',resumeCheckpoint=null} = {}) {
+function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worldArea='town',portalLanding=null,initialWorkflowTarget=null,workflowAllowed=false,portalReturn=false,portalSpawnAtGate=false,entryCinematic=false,entryMode=false,entryPreviewMode='start',resumeCheckpoint=null,animationPreview=false} = {}) {
   const avatarConfig=useGameAvatar();
   const appearanceRef=useRef(avatarConfig);appearanceRef.current=avatarConfig;
   // The world is built once per mount. A new body chosen on the character screens is swapped into the running
@@ -316,6 +317,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
   const checkpointTeleporterRef = useRef(null);
   const checkpointOwnerRef = useRef('');
   const [loading, setLoading] = useState(true);
+  const [animationPreviewRuntime, setAnimationPreviewRuntime] = useState(null);
   // Manual clone-only GLB / pure-source exporter status. No auto-downloads.
   const [mapExportState,setMapExportState]=useState('idle');
   const [mapExportError,setMapExportError]=useState('');
@@ -2519,6 +2521,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         stop: (fadeSeconds) => coreAnimationController.stopUnrealMontage(fadeSeconds),
         getCurrentStep: () => coreAnimationController.getUnrealMontageStep(),
       };
+      if (animationPreview) setAnimationPreviewRuntime(playerAnim.unrealMontages);
       if (import.meta.env?.DEV) window.__gw3dWeaponDebug = {
         model: fbx, runtime: weaponRuntime, summon: weaponSummon, combos: weaponCombos,
         anim: playerAnim, montages: playerAnim.unrealMontages,
@@ -6673,6 +6676,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
   return (
     <div className="relative w-full h-full">
       <div ref={containerRef} className="w-full h-full" />
+      {animationPreview && animationPreviewRuntime && <AnimationPreviewPanel runtime={animationPreviewRuntime} />}
       {!entryMode && !loading && flatPlatform && (
         <section aria-label="Bow training controls" className="absolute top-28 right-3 z-[70] w-[min(245px,80vw)] rounded-xl bg-slate-950/85 border border-amber-300/40 p-3 text-xs text-amber-100" onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>
           <h2 className="font-semibold tracking-wider mb-2">BOW TRAINING</h2>
