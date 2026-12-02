@@ -47,6 +47,7 @@ jobs:
           node --check tests/game3d/worlds/fallenSkyAssets/a51FenceGateSignpost.test.mjs
           node --check tests/game3d/worlds/fallenSkyAssets/a52StoneGateway.test.mjs
           node --check tests/game3d/worlds/fallenSkyAssets/a53TownHouse.test.mjs
+          node --check tests/game3d/worlds/fallenSkyAssets/a54TownMarket.test.mjs
       - name: Test native asset modules
         run: node --test tests/game3d/worlds/fallenSkyAssets/terrainModules.test.mjs
       - name: Test Play world collision, spawn and streaming
@@ -77,3 +78,5 @@ jobs:
         run: node --test tests/game3d/worlds/fallenSkyAssets/a52StoneGateway.test.mjs
       - name: Test the owner's A53 town house port
         run: node --test tests/game3d/worlds/fallenSkyAssets/a53TownHouse.test.mjs
+      - name: Test the owner's A54 town market port
+        run: node --test tests/game3d/worlds/fallenSkyAssets/a54TownMarket.test.mjs

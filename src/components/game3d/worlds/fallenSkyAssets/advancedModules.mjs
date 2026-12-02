@@ -2,6 +2,7 @@ import { A37_CLASS_PRESETS, createA37ElevationRegister } from "./a37ElevationReg
 import { buildA51FenceGateSignpost } from "./owner/a51FenceGateSignpost.mjs";
 import { buildA52StoneGateway } from "./owner/a52StoneGateway.mjs";
 import { buildA53TownHouse } from "./owner/a53TownHouse.mjs";
+import { buildA54TownMarket } from "./owner/a54TownMarket.mjs";
 import { buildA56CaveEntrance } from "./owner/a56CaveEntrance.mjs";
 import { buildA58CaveFloorSteps } from "./owner/a58CaveFloorSteps.mjs";
 import { buildA59CaveFormation } from "./owner/a59CaveFormations.mjs";
@@ -18,7 +19,7 @@ const SIZE = {
   A43: [14, 24, 3.2], A44: [24, 24, 5.5], A45: [14, 16, 18],
   A46: [3, 16, 3.4], A47: [4.2, 8, 4.6], A48: [4, 4, 0.25],
   A49: [4, 4, 0.22], A50: [0.85, 0.45, 2.35], A51: [5.05, 1.35, 1.84],
-  A52: [5.86, 1.34, 5.5], A53: [6.8, 8.9, 6], A54: [12, 8, 5],
+  A52: [5.86, 1.34, 5.5], A53: [6.8, 8.9, 6], A54: [7.5, 6.5, 2.8],
   A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [4, 4, 0.9144],
   A59: [1.2, 1.5, 1.5], A60: [14.4, 14.4, 4], A61: [13.5, 12, 5.5],
   A62: [35.2, 40.4, 4], A63: [14.1, 14.4, 4.1], A64: [0.9, 0.6, 1],
@@ -467,13 +468,11 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
     render.userData.ownerModule = { id: "A53", source: "a53_town_house_and_roof_kit.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A54") {
-    for (let i=0;i<4;i++) {
-      const x=(i-1.5)*2.2;
-      box(THREE,render,collision,"#825b3c",[1.4,0.8,1],[x,y+.4,0],{collidable:true,name:"market-crate"});
-      cyl(THREE,render,collision,"#845f40",.45,.5,1.1,[x,y+.55,2.4],{collidable:true,name:"market-barrel"});
-    }
-    box(THREE,render,collision,"#725138",[5,.15,1.2],[0,y+1.1,-2],{collidable:true,name:"market-table"});
-    box(THREE,render,collision,"#a94f47",[5,.18,2.5],[0,y+2.8,-2],{name:"market-awning"});
+    // The owner's A54 (owner/a54TownMarket.mjs): stall west of an NPC lane along Z, cart east of it.
+    const built = buildA54TownMarket(THREE, {
+      preset: state.preset, assetId: state.assetId, seed: state.seed, geom: state.geom, placement: state.placement, pigment: state.pigment, layers: state.layers,
+    }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A54", source: "module_a54_town_clutter_and_market_props_sumi_e_stylized_low_poly.html", theme: built.state.pigment.theme, checks: built.checks };
   } else if (id === "A55") {
     cyl(THREE,render,collision,"#89877e",2.2,2.6,1.1,[0,y+.55,0],{collidable:true,name:"fountain-basin"});
     cyl(THREE,render,collision,"#75bcc3",1.8,2.0,.14,[0,y+1.15,0],{transparent:true,opacity:.72,name:"fountain-water"});
