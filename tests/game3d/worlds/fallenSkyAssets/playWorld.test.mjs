@@ -32,6 +32,7 @@ test("the Play world manifest includes the streamed atlas and opening landmarks"
   assert.equal(new Set(ids).size, ids.length, "world entry IDs must be unique");
   assert.ok(ids.some((id) => id.startsWith("terrain:forest:")));
   assert.ok(ids.includes("map02:merchant-staging"));
+  assert.equal(ids.filter((id) => id.startsWith("map02:road:")).length, 6, "the source-sized A01 opening trail should be included in Play");
   assert.ok(ids.some((id) => id.startsWith("map02:canopy:")), "opening canopy modules should be in the Play manifest");
   assert.ok(ids.filter((id) => id.startsWith("map02:canopy:") || id.startsWith("map02:canopy-cluster:")).length >= 36, "the opening should load a closer, layered A20/A21 forest edge");
   const openingConnector = manifest.entries
