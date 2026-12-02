@@ -1022,11 +1022,18 @@ export function buildFadedOnesEnvironment(THREE) {
     const step = Math.sign(targetFloor - floor) * Math.min(Math.abs(targetFloor - floor), Math.min(dt, .1) * 2.2);
     // The host can veto cabin movement if a rider's destination is obstructed.
     if(step && !canMove(floor,floor+step))return 0;
-    floor += step;
-    setWorldPos(elevatorCabinGroup, 34, 62, floor);
-    elevCollider.minZ = floor - .24; elevCollider.maxZ = floor;
-    for(const c of elevatorShell){c.minZ+=step;c.maxZ+=step;}
+    setElevatorFloor(floor + step);
     return step;
+  }
+  // Only restore an internally captured, legal cabin position.
+  function setElevatorFloor(value) {
+    if(!Number.isFinite(value)||value<7.2-1e-6||value>12+1e-6)return false;
+    const next=Math.max(7.2,Math.min(12,value)),delta=next-floor;
+    floor=next;
+    setWorldPos(elevatorCabinGroup,34,62,floor);
+    elevCollider.minZ=floor-.24; elevCollider.maxZ=floor;
+    for(const c of elevatorShell){c.minZ+=delta;c.maxZ+=delta;}
+    return true;
   }
   function dispose() {
     const geometries = new Set(), materials = new Set(), textures = new Set();
@@ -1044,7 +1051,7 @@ export function buildFadedOnesEnvironment(THREE) {
     for (const t of textures) t.dispose();
     root.removeFromParent();
   }
-  return {root, layers, colliders, slopeSolids, markers, toThreePos, toWorldPos, applyState, tick, dispose,
+  return {root, layers, colliders, slopeSolids, markers, toThreePos, toWorldPos, applyState, tick, setElevatorFloor, dispose,
     get elevatorFloor() { return floor; },
     bike: hoverBikeGroup, bikeHomePos: {...bikeHomePos}, escapePoints, bikeEscapePoints};
 }

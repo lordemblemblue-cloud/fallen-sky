@@ -138,23 +138,26 @@ test('local Faded Ones plays all 23 story objectives with actual spawns, combat,
  const s=createStorySession(env),v=()=>s.view(),stage=()=>v().stage?.id;
  const walk=(x,y)=>walkPreview({view:s.view,tick:(dt,dx,dy)=>s.tick(dt,dx,dy,true)},x,y);
  const route=pts=>pts.forEach(p=>walk(...p));
+ const checked=new Set();
+ const recover=()=>{const before=v();assert.equal(s.retry(),true,before.stage?.id);const after=v();assert.equal(after.stage.id,before.stage.id);assert.deepEqual(after.world,before.world);assert.ok(after.recoveryNotice);assert.ok(after.position.every(Number.isFinite));checked.add(after.stage.id);};
  const f=()=>{const old=stage();for(let i=0;i<6&&stage()===old&&!v().cinematic;i++)s.interact();assert.ok(stage()!==old||v().cinematic,'interaction failed: '+old);};
+ const arrive=(x,y,next)=>{for(let i=0;i<5000&&stage()!==next&&!v().cinematic;i++){const p=v().position,d=Math.hypot(x-p[0],y-p[1]);if(d<.001)break;s.tick(.05,(x-p[0])*Math.min(1,.12/d),(y-p[1])*Math.min(1,.12/d),true);} };
  const wait=(seconds,guard=false)=>{for(let i=0;i<Math.ceil(seconds/.05);i++)s.tick(.05,0,0,guard);};
  assert.equal(v().actors.filter(a=>a.active).map(a=>a.id).join(','),'aya');
- assert.ok(v().dialogue);const origin=v().position; s.tick(.05,0,.15);assert.ok(v().position[1]>origin[1]);assert.equal(stage(),'briefing');
- f();walk(-10,18);f();route([[-10,49],[-8.6,49.8]]);f();
+ assert.ok(v().dialogue);const origin=v().position; s.tick(.05,0,.15);assert.ok(v().position[1]>origin[1]);assert.equal(stage(),'briefing');recover();
+ f();recover();walk(-10,18);f();recover();route([[-10,49],[-8.6,49.8]]);f();recover();
  assert.equal(v().actors.filter(a=>a.active&&a.kind==='guard').length,3);
  route([[-8.6,61.1],[8,61.1],[8,52],[8,48.5],[8,42.5]]);
- assert.equal(stage(),'shipment');route([[11,42.5],[19.5,46],[49,45],[51,44]]);f();
- route([[45.5,46.5],[44.5,49.5],[22,60.5],[21.5,60.5],[18,56]]);f();assert.equal(v().world.disguised,true);
- if(v().crouched)s.toggleCrouch();route([[14.5,53.5],[8,40],[4,35.5],[2.8,35.5],[2.8,48],[2.8,58.8],[1.5,58.8],[1.5,62]]);f();
- route([[5,62],[17,62]]);f();if(!v().crouched)s.toggleCrouch();
- route([[20,62],[28,62],[31,62],[34,62]]);f();wait(3);assert.equal(stage(),'office');
- if(v().crouched)s.toggleCrouch();route([[38,62],[67,62]]);f();route([[69,62],[83,60],[83,55]]);f();
+ assert.equal(stage(),'shipment');recover();route([[11,42.5],[19.5,46],[49,45],[51,44]]);assert.match(v().dialogue,/Shipment guard|Cargo supervisor|Aya:/);f();recover();
+ route([[45.5,46.5],[44.5,49.5],[22,60.5],[21.5,60.5],[18,56]]);f();assert.equal(v().world.disguised,true);recover();
+ if(v().crouched)s.toggleCrouch();route([[14.5,53.5],[8,40],[4,35.5],[2.8,35.5],[2.8,48],[2.8,58.8],[1.5,58.8],[1.5,62]]);f();recover();
+ route([[5,62],[17,62]]);f();recover();if(!v().crouched)s.toggleCrouch();
+ route([[20,62],[28,62],[31,62],[34,62]]);f();wait(.6);assert.ok(env.elevatorFloor>7.2);recover();near(v().position,7.2);assert.equal(env.elevatorFloor,7.2);wait(3);assert.equal(stage(),'office');recover();
+ if(v().crouched)s.toggleCrouch();route([[38,62],[67,62]]);f();recover();route([[69,62],[83,60],[83,55]]);f();
  assert.equal(v().cinematic.type,'download');assert.equal(v().world.intelDownloaded,false);wait(3.1);
- assert.equal(v().world.intelDownloaded,true);walk(94.5,52);f();wait(6.1);
- assert.equal(stage(),'reentry');assert.equal(v().phase,'extraction');
- route([[47.5,2.5],[46,3]]);f();
+ assert.equal(v().world.intelDownloaded,true);recover();walk(94.5,52);f();wait(1);recover();assert.equal(v().cinematic.type,'escape');wait(6.1);
+ assert.equal(stage(),'reentry');assert.equal(v().phase,'extraction');recover();
+ route([[47.5,2.5]]);arrive(46,3,'combat');assert.equal(stage(),'combat');assert.match(v().dialogue,/Security is coming/);recover();
  assert.equal(v().enemies,5);assert.equal(v().actors.find(a=>a.id==='captain').active,false);
  assert.equal(s.interact(),false);assert.equal(v().world.codefenGateOpen,false);assert.equal(v().sample,false);
  // Exercise checkpoint restoration with an explicit test-only defeated fighter fixture.
@@ -170,15 +173,15 @@ test('local Faded Ones plays all 23 story objectives with actual spawns, combat,
   s.tick(1/60,0,0,false,input);
  }
  assert.equal(bossSeen,true);assert.equal(stage(),'case');assert.equal(v().actors.find(a=>a.id==='captain').dead,true);
- assert.equal(v().world.codefenGateOpen,true);
- route([[50,35],[68,44.5],[84.5,48.5]]);f();f();
+ assert.equal(v().world.codefenGateOpen,true);recover();
+ route([[50,35],[68,44.5],[84.5,48.5]]);f();recover();f();recover();
  assert.equal(v().sample,true);assert.equal(v().world.sampleCollected,true);
- route([[67.5,44.5],[32,-24]]);f();wait(7.1);assert.equal(stage(),'aya');f();
+ route([[67.5,44.5]]);arrive(32,-24,'aya');assert.equal(v().cinematic?.type,'aircraft');wait(7.1);assert.equal(stage(),'aya');recover();f();recover();
  assert.equal(v().actors.find(a=>a.id==='aya').active,false);
  route([[70,-24],[90,-37],[94,-37],[99,-37],[104.5,-37]]);f();
- assert.equal(v().mode,'bike');route([[118,-37],[198,-37],[314,-37],[314,71],[414,71]]);
- assert.equal(stage(),'rendezvous');assert.equal(v().actors.find(a=>a.id==='rendezvous').active,true);
- f();assert.equal(v().complete,true);assert.equal(v().index,23);
+ assert.equal(v().mode,'bike');recover();route([[118,-37],[198,-37]]);const saved=v().position;walk(220,-37);recover();assert.ok(Math.hypot(...v().position.map((x,i)=>x-saved[i]))<2.3);route([[314,-37],[314,71],[414,71]]);
+ assert.equal(stage(),'rendezvous');assert.equal(v().actors.find(a=>a.id==='rendezvous').active,true);recover();
+ f();assert.equal(v().complete,true);assert.equal(v().index,23);assert.equal(s.retry(),false);assert.equal(checked.size,23);
 }));
 
 test('normal Duelist keyboard movement works without canvas focus; F is a native hold action',()=>{
@@ -194,4 +197,36 @@ test('normal Duelist keyboard movement works without canvas focus; F is a native
   key('keydown','KeyF');assert.equal(controls.read().interact,true);
   key('keyup','KeyF');assert.equal(controls.read().interact,false);
  }finally{controls?.dispose();if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;}
+});
+
+test('unsupported edges and lower city cannot pull a player off an elevated platform',()=>withMap((env,t)=>{
+ env.applyState(open);
+ for(const [p,dx,dy] of [[[8,-42,0],0,-4],[[32,-42,0],0,-4],[[75,-42,0],0,-4],[[2.8,30,7.2],4,0]]){
+  const out=t.moveGrounded(p,dx,dy);assert.equal(out.blocked,true);assert.ok(Math.abs(out.position[2]-p[2])<.31);
+ }
+ assert.equal(env.setElevatorFloor(-12),false);assert.equal(env.setElevatorFloor(100),false);
+}));
+
+test('native NPC rig preparation blocks invisible combat and retries a failed boss rig',async()=>{
+ const THREE=await import('three');
+ const {createStoryActors}=await import('./storyActors.mjs');
+ const old=globalThis.document;
+ globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
+ const calls=[],errors=[];let failedBoss=false;
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ const actors=createStoryActors(new THREE.Scene(),{onAssetError:(name)=>errors.push(name),loadRig:async(seat,{uniform})=>{
+  calls.push(seat.id+(uniform?':uniform':''));
+  if(seat.id==='captain'&&!failedBoss){failedBoss=true;throw Error('test model unavailable');}
+  return {model:new THREE.Group(),update(){},dispose(){}};
+ }});
+ try{
+  const state={stage:{id:'window'},actors:CAST.map(a=>({...a,active:a.id==='aya',dead:false}))};
+  actors.prepare(state);await flush();
+  assert.ok(calls.includes('captain'));assert.equal(errors.length,1);
+  state.stage={id:'combat'};state.actors=state.actors.map(a=>({...a,active:a.id==='aya'||a.kind==='enemy'}));
+  const blocked=actors.prepare(state);assert.equal(blocked.ready,false);assert.match(blocked.errors.join(' '),/Security captain/);
+  actors.retryMissing();assert.equal(actors.prepare(state).ready,false);
+  await flush();assert.equal(actors.prepare(state).ready,true);
+  assert.equal(calls.filter(x=>x==='captain').length,2);
+ }finally{actors.dispose();if(old===undefined)delete globalThis.document;else globalThis.document=old;}
 });

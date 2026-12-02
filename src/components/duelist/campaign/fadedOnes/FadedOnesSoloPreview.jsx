@@ -29,7 +29,9 @@ function SoloScene({mode,api,onView,onStatus}){
  useEffect(()=>{
   const host=mount.current,prefs=readPrefs();
   let disposed=false,frame=0,renderer,env,controls,voices,actors,vfx,rig,uniform,session,resizeObserver,offLost=()=>{};
-  let lastTime=0,lastHud=0,lastDialogue='',interacting=false,guarding=false;
+  let lastTime=0,lastHud=0,lastDialogue='',interacting=false,guarding=false,lastAssetGate='';
+  const recover=e=>{if(e.code==='F8'&&!e.repeat&&session?.view().canReset){e.preventDefault();guarding=false;interacting=false;session.retry();}};
+  window.addEventListener('keydown',recover);
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x101b30);scene.fog=new THREE.FogExp2(0x101b30,.006);
   const camera=new THREE.PerspectiveCamera(66,1,.07,650);
   const player=new THREE.Group();scene.add(player);
@@ -44,6 +46,10 @@ function SoloScene({mode,api,onView,onStatus}){
     const dt=Math.min(.05,Math.max(.001,(now-(lastTime||now-16))/1000));lastTime=now;
     const before=session.view();
     const input=controls.read();
+    const assets=actors?.prepare(before);
+    const combatLoading=before.stage?.id==='combat'&&(!rig||!assets?.ready);
+    const assetGate=combatLoading?(!rig?'Commander rig pending; ':'')+(assets?.errors.length?'Asset error: '+assets.errors.join('; '):assets?.pending.length?'Loading '+assets.pending.join(', '):'Waiting for combat assets'):'';
+    if(assetGate!==lastAssetGate){lastAssetGate=assetGate;onStatus(s=>({...s,combatLoading:assetGate}));}
     const yawWorld=controls.yaw(),yaw=Math.PI-yawWorld;
     if(input.interact&&!interacting)session.interact();
     interacting=input.interact;
@@ -54,7 +60,7 @@ function SoloScene({mode,api,onView,onStatus}){
      // All combat presses go to the native world exactly once, via session.tick.
     }
     const speed=before.mode==='bike'?(input.sprint?19:11):before.crouched?2:input.sprint?6:3.4;
-    session.tick(dt,input.move.x*speed*dt,-input.move.z*speed*dt,guarding,input);
+    if(!combatLoading)session.tick(dt,input.move.x*speed*dt,-input.move.z*speed*dt,guarding,input);
     const state=session.view(),[x,y,z]=state.position;
     player.position.set(x,z,-y);
     const dx=x-before.position[0],dy=y-before.position[1],moving=Math.hypot(dx,dy)>.001;
@@ -105,22 +111,32 @@ function SoloScene({mode,api,onView,onStatus}){
     controls.setYaw(mode==='bike'?Math.PI/2:Math.PI);
     voices=createVoices({enabled:prefs.voices!==false});
     if(mode==='story'){actors=createStoryActors(scene,{ayaBody:AYA_BODY_CANDIDATE,onAssetError:assetError});vfx=createDuelVfx(scene,{camera});}
-    api.current={interact:()=>session.interact(),retry:()=>session.retry?.(),crouch:()=>session.toggleCrouch()};
+    const seat={id:'you',body:prefs.fighter,weapon:'sword'};
+    let rigPending=false,uniformPending=false;
+    function requestPlayerRig(isUniform=false){
+     if(disposed||(isUniform?(uniform||uniformPending):(rig||rigPending)))return;
+     if(isUniform)uniformPending=true;else{rigPending=true;onStatus(s=>({...s,modelPending:true}));}
+     loadStoryRig(seat,{uniform:isUniform}).then(loaded=>{
+      if(isUniform)uniformPending=false;else rigPending=false;
+      if(disposed){loaded.dispose();return;}
+      if(isUniform){uniform=loaded;uniform.model.visible=false;player.add(uniform.model);}
+      else{rig=loaded;player.add(rig.model);onStatus(s=>({...s,modelPending:false}));}
+     }).catch(error=>{
+      if(isUniform)uniformPending=false;else rigPending=false;
+      assetError(isUniform?'Commander disguise':'Commander',error);
+      if(!disposed&&!isUniform)onStatus(s=>({...s,modelPending:false}));
+     });
+    }
+    api.current={interact:()=>session.interact(),retry:()=>{guarding=false;interacting=false;return session.retry?.();},crouch:()=>session.toggleCrouch(),retryAssets:()=>{
+     onStatus(s=>({...s,assetError:null}));requestPlayerRig();if(mode==='story')requestPlayerRig(true);actors?.retryMissing();
+    }};
     onView(session.view());onStatus({loading:false,modelPending:true,keys:controls.keys});
     frame=requestAnimationFrame(animate);
-    const seat={id:'you',body:prefs.fighter,weapon:'sword'};
-    loadStoryRig(seat).then(loaded=>{
-     if(disposed){loaded.dispose();return;}
-     rig=loaded;player.add(rig.model);onStatus(s=>({...s,modelPending:false}));
-    }).catch(error=>{assetError('Commander',error);if(!disposed)onStatus(s=>({...s,modelPending:false}));});
-    if(mode==='story')loadStoryRig(seat,{uniform:true}).then(loaded=>{
-     if(disposed){loaded.dispose();return;}
-     uniform=loaded;uniform.model.visible=false;player.add(uniform.model);
-    }).catch(error=>assetError('Commander disguise',error));
+    requestPlayerRig();if(mode==='story')requestPlayerRig(true);
    }catch(error){fail(error);}
   }
   start();
-  return ()=>{disposed=true;api.current=null;cancelAnimationFrame(frame);offLost();resizeObserver?.disconnect();controls?.dispose();voices?.dispose();rig?.dispose();uniform?.dispose();vfx?.dispose();actors?.dispose();env?.dispose();beacon.geometry.dispose();beacon.material.dispose();if(renderer){renderer.domElement.remove();destroySceneRenderer(renderer);}};
+  return ()=>{disposed=true;api.current=null;window.removeEventListener('keydown',recover);cancelAnimationFrame(frame);offLost();resizeObserver?.disconnect();controls?.dispose();voices?.dispose();rig?.dispose();uniform?.dispose();vfx?.dispose();actors?.dispose();env?.dispose();beacon.geometry.dispose();beacon.material.dispose();if(renderer){renderer.domElement.remove();destroySceneRenderer(renderer);}};
  },[mode,api,onView,onStatus]);
  return <div ref={mount} aria-label="Duelist Adventure mission scene" style={{position:'absolute',inset:0}}/>;
 }
@@ -136,17 +152,20 @@ export default function FadedOnesSoloPreview(){
    <Link to="/duelist-next" style={button}>Return to Duelist</Link>
    <button style={button} onClick={()=>launch('story')}>Story campaign</button>
    <button style={button} onClick={()=>launch('bike')}>Motorcycle test</button>
-   <button style={button} onClick={()=>launch(mode)}>Restart</button>
+   {mode==='story'&&<button style={button} disabled={!view?.canReset} onClick={()=>api.current?.retry()}>Recover checkpoint (F8)</button>}
+   <button style={button} onClick={()=>launch(mode)}>Restart mission</button>
   </header>
   <section style={{...panel,position:'absolute',top:72,left:12,maxWidth:380}} aria-live="polite">
    <strong>The Faded Ones</strong>
    <p>{mode==='bike'?'Motorcycle test':view?.phase==='infiltration'?'Mission I — The Faded Ones':'Mission II — The Lower Pad'}</p>
    {mode==='story'&&view&&<><p>HP {Math.ceil(view.health??100)}/{Math.ceil(view.maxHealth??100)} · {view.sample?'Codefen recovered':'Sample pending'}</p>{s?.id==='combat'&&<p>Hostiles remaining: {view.enemies}</p>}</>}
    {status.loading?<p>Loading the 3D map…</p>:status.error?<p>Could not start: {status.error}</p>:view?.failed?<><p>Commander down.</p><button style={button} onClick={()=>api.current?.retry()}>Retry encounter</button></>:view?.complete?<p>Operation complete — local campaign. No account rewards awarded.</p>:s?<><p>Objective {view.index+1}/{view.total}: {s.title}</p><p>{s.objective}</p>{view.guide&&<p>{Math.round(view.distance)} m · {Math.abs(view.bearing||0)<15?'Ahead':(view.bearing||0)>0?'Turn right':'Turn left'}</p>}{(view.canInteract||view.dialogue)&&<button type="button" style={button} onClick={()=>api.current?.interact()}>{view.dialogue?'Continue dialogue':'Interact'} ({useKey})</button>}{view.crouched&&<p>Crouched</p>}{s.id==='shipment'&&!view.crouched&&<button style={button} onClick={()=>api.current?.crouch()}>Crouch to listen</button>}</>:null}
+   {view?.recoveryNotice&&<p role="status">{view.recoveryNotice}</p>}
    {view?.cinematic&&<p>{view.cinematic.type==='escape'?'Escaping the office…':view.cinematic.type==='download'?'Downloading intelligence…':'Friendly aircraft engaging hostile craft…'}</p>}
-   {status.modelPending&&<small>Loading Duelist rig and animations…</small>}{status.assetError&&<p role="alert">Asset unavailable: {status.assetError}</p>}
+   {status.combatLoading&&<p role="status">Combat paused until all required character rigs are available. {status.combatLoading}. If a model fails, retry its assets below without losing mission progress.</p>}
+   {status.modelPending&&<small>Loading Duelist rig and animations…</small>}{status.assetError&&<><p role="alert">Asset unavailable: {status.assetError}</p><button style={button} onClick={()=>api.current?.retryAssets()}>Retry character assets</button></>}
   </section>
   {line&&<Comms view={{comms:line,phase:'live'}}/>}
-  <div style={{...panel,position:'absolute',bottom:12,left:12,right:12,pointerEvents:'none'}}>WASD movement · Click scene for mouse look · Shift sprint · {useKey} interact · C crouch during infiltration · Left click / E strike · Right mouse guard · 1–4 powers · Space jump</div>
+  <div style={{...panel,position:'absolute',bottom:12,left:12,right:12,pointerEvents:'none'}}>WASD movement · Click scene for mouse look · Shift sprint · {useKey} interact · C crouch during infiltration · Left click / E strike · Right mouse guard · 1–4 powers · Space jump during combat · F8 recover checkpoint</div>
  </main>;
 }
