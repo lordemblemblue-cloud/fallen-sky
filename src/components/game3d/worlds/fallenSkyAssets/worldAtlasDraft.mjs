@@ -49,19 +49,19 @@ export const FALLEN_SKY_A37_MOUNTAIN_SITES = Object.freeze([
   { x: 1120, z: 3040, scale: 1.6 },
   // Repeated A37 profiles overlap into a sculpted horseshoe ridge around the MAP02 opening.
   // Each source peak shapes the shared heightfield; the south-facing valley stays open for exploration.
-  { id: "opening-west-south", region: "map02", x: -260, z: 180, scale: 2.6 },
-  { id: "opening-east-south", region: "map02", x: 260, z: 180, scale: 2.6 },
-  { id: "opening-west-entry", region: "map02", x: -320, z: 20, scale: 2.6 },
-  { id: "opening-east-entry", region: "map02", x: 320, z: 20, scale: 2.6 },
-  { id: "opening-west-heart", region: "map02", x: -340, z: -140, scale: 2.6 },
-  { id: "opening-east-heart", region: "map02", x: 340, z: -140, scale: 2.6 },
-  { id: "opening-west-north", region: "map02", x: -320, z: -300, scale: 2.6 },
-  { id: "opening-east-north", region: "map02", x: 320, z: -300, scale: 2.6 },
-  { id: "opening-west-back", region: "map02", x: -260, z: -460, scale: 2.6 },
-  { id: "opening-east-back", region: "map02", x: 260, z: -460, scale: 2.6 },
-  { id: "opening-northwest-ridge", region: "map02", x: -160, z: -600, scale: 2.7 },
-  { id: "opening-north-ridge", region: "map02", x: 0, z: -650, scale: 2.9 },
-  { id: "opening-northeast-ridge", region: "map02", x: 160, z: -600, scale: 2.7 },
+  { id: "opening-west-south", region: "map02", x: -260, z: 180, scale: 3.8 },
+  { id: "opening-east-south", region: "map02", x: 260, z: 180, scale: 3.8 },
+  { id: "opening-west-entry", region: "map02", x: -320, z: 20, scale: 3.8 },
+  { id: "opening-east-entry", region: "map02", x: 320, z: 20, scale: 3.8 },
+  { id: "opening-west-heart", region: "map02", x: -340, z: -140, scale: 3.8 },
+  { id: "opening-east-heart", region: "map02", x: 340, z: -140, scale: 3.8 },
+  { id: "opening-west-north", region: "map02", x: -320, z: -300, scale: 3.8 },
+  { id: "opening-east-north", region: "map02", x: 320, z: -300, scale: 3.8 },
+  { id: "opening-west-back", region: "map02", x: -260, z: -460, scale: 3.8 },
+  { id: "opening-east-back", region: "map02", x: 260, z: -460, scale: 3.8 },
+  { id: "opening-northwest-ridge", region: "map02", x: -160, z: -600, scale: 4.2 },
+  { id: "opening-north-ridge", region: "map02", x: 0, z: -650, scale: 4.4 },
+  { id: "opening-northeast-ridge", region: "map02", x: 160, z: -600, scale: 4.2 },
 
 ].map((site) => Object.freeze({ ...site, seed: entrySeed(site.x, site.z, "A37") })));
 
