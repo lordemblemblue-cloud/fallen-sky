@@ -343,9 +343,10 @@ export function createLunaDashboardPlayerController({
     const segment = actions[state]?.getClip().userData || {};
     const speed = Math.max(0.7, Math.min(2.2, Number(config.speed) || 1)) * (Number(segment.speedScale) || 1);
     queuedCombo = null;
-    // ...and, played in the jump's air, a hang: its start stops the fall with a small upward pop, and gravity is lighter
-    // while it plays (airComboGravityScale), so a chain of air steps holds the hero up about where it began
-    if (segment.airHang && jumpAir()) jumpVelocity = Math.max(jumpVelocity, Number(segment.airHang.pop) || 0);
+    // ...and, played in the jump's air, a hang: its start sets the vertical speed to a small upward pop (a rise or a fall
+    // under way stops there), and gravity is lighter while it plays (airComboGravityScale), so a chain of air steps holds
+    // the hero up about where it began
+    if (segment.airHang && jumpAir()) jumpVelocity = Number(segment.airHang.pop) || 0;
     // a montage: a chain's next hit cuts in quickly, the first one blends in from the walk / idle
     const fade = UPPER_BODY_STATES.has(currentState) ? 0.06 : MONTAGE_BLEND.inSeconds;
     if (!playState(state, { force: true, fade, timeScale: speed, startAt: config.startAt })) return false;

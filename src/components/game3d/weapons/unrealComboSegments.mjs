@@ -25,7 +25,7 @@ export const UNREAL_COMBOS = Object.freeze({
   speed: Object.freeze({ bowGround: 1.2, bowAir: 1.25, daggerAir: 1.2, phantom: 1 }),
   // share of each segment's own hip travel the body follows (0: in place)
   rootMotionScale: 1,
-  // the hang of an air step: its start stops the fall with this upward speed (m/s), and gravity is this share of the jump's
+  // the hang of an air step: its start sets the vertical speed to this pop (m/s), and gravity is this share of the jump's
   // while it plays, so a chain of air steps holds the hero up about where it began
   airHang: Object.freeze({ pop: 1.5, gravityScale: 0.2 }),
   // a dagger segment's cutting arc around its strike, for the ink stroke and the blade trail (seconds before, after)

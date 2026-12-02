@@ -224,7 +224,10 @@ for (const [rigId, bodyName] of BODIES) {
     }
     const air = states.slice(before).map((s) => s.state).filter((s) => /^bowAir\d$/.test(s));
     assert.deepEqual(air, UNREAL_COMBO_CHAINS.bowAir, 'the air chain in order');
-    assert.ok(holder.position.y > 2, `still up after four air steps: ${holder.position.y.toFixed(2)} m (each pops ${UNREAL_COMBOS.airHang.pop} m/s, gravity x${UNREAL_COMBOS.airHang.gravityScale})`);
+    // the hang: the chain holds the hero about where it began (each step pops, gravity is lighter), sinking a little
+    const began = states.slice(before).find((s) => s.state === 'bowAir1').y;
+    assert.ok(holder.position.y > 1 && Math.abs(holder.position.y - began) < 0.8,
+      `held: began at ${began.toFixed(2)} m, ${holder.position.y.toFixed(2)} m after four air steps (pop ${UNREAL_COMBOS.airHang.pop} m/s, gravity x${UNREAL_COMBOS.airHang.gravityScale})`);
     assert.deepEqual(cues.filter((c) => c.type === 'hit').slice(4).map((c) => c.kind), ['bowAir', 'bowAir', 'bowAir', 'bowAir']);
     step(3);
     assert.ok(holder.position.y < 1e-6, 'and lands');
