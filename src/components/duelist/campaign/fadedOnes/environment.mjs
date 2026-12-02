@@ -221,6 +221,8 @@ export function buildFadedOnesEnvironment(THREE) {
     };
 
     const colliders = [];
+    // A sloped solid has exact authored top/bottom at the queried horizontal coordinate.
+    const slopeSolids = [];
     const inspectableMeshes = [];
     const roofCutawayObjects = [];
     const allBuiltMeshes = [];
@@ -301,6 +303,22 @@ export function buildFadedOnesEnvironment(THREE) {
       return pl;
     }
 
+    function addSlopeBox(layerId, x1, x2, y1, y2, topStart, topEnd, thickness, axis, mat, name) {
+      const length = axis === 'x' ? x2-x1 : y2-y1;
+      const rise = topEnd-topStart;
+      const angle = Math.atan2(rise,length);
+      const depth = thickness * Math.cos(angle);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(axis==='x'?Math.hypot(length,rise):x2-x1, depth, axis==='y'?Math.hypot(length,rise):y2-y1),mat);
+      // Shift centre along the surface normal so the top face has the specified endpoints.
+      const offset = depth * Math.sin(angle)/2;
+      setWorldPos(mesh,(x1+x2)/2+(axis==='x'?offset:0),(y1+y2)/2+(axis==='y'?offset:0),(topStart+topEnd)/2-depth*Math.cos(angle)/2);
+      if(axis==='x') mesh.rotation.z=angle; else mesh.rotation.x=angle;
+      mesh.name=name; mesh.userData={name,layerId,zone:layers[layerId].label}; mesh.receiveShadow=true;
+      layers[layerId].group.add(mesh); inspectableMeshes.push(mesh); allBuiltMeshes.push(mesh);
+      const solid={name,layerId,active:true,minX:x1,maxX:x2,minY:y1,maxY:y2,minZ:Math.min(topStart,topEnd)-thickness,maxZ:Math.max(topStart,topEnd),slope:{axis,start:axis==='x'?x1:y1,end:axis==='x'?x2:y2,topStart,topEnd,thickness}};
+      colliders.push(solid); slopeSolids.push(solid); return mesh;
+    }
+
     function buildStairFlight(x1, y1, z1, x2, y2, z2, width, baseName, layerId = '17_Platform_Shelter_Booth') {
       const steps = Math.max(6, Math.round(Math.abs(z2 - z1) / 0.22));
       const alongX = Math.abs(x2 - x1) >= Math.abs(y2 - y1);
@@ -311,11 +329,11 @@ export function buildFadedOnesEnvironment(THREE) {
         const szTop = z1 + (z2 - z1) * t1;
         if (alongX) {
           addWorldBox(layerId, sx1, sx2, y1 - width * 0.5, y1 + width * 0.5, szTop - 0.18, szTop, mats.diamondPlate, {
-            name: `${baseName}_Step_${i + 1}`, collide: false
+            name: `${baseName}_Step_${i + 1}`
           });
         } else {
           addWorldBox(layerId, x1 - width * 0.5, x1 + width * 0.5, sy1, sy2, szTop - 0.18, szTop, mats.diamondPlate, {
-            name: `${baseName}_Step_${i + 1}`, collide: false
+            name: `${baseName}_Step_${i + 1}`
           });
         }
       }
@@ -368,7 +386,7 @@ export function buildFadedOnesEnvironment(THREE) {
       name: 'Blast_Door_Leaf_Left (1300×3200mm)', colliderId: 'blastDoor', interactAction: 'blastDoor'
     });
     const doorLeafRight = addWorldBox('02_Reinforced_Entrance', -9.99, -8.7, 19.42, 19.58, 0.02, 3.18, mats.steelPanelAlt, {
-      name: 'Blast_Door_Leaf_Right (1300×3200mm)', collide: false, interactAction: 'blastDoor'
+      name: 'Blast_Door_Leaf_Right (1300×3200mm)', colliderId: 'blastDoor', interactAction: 'blastDoor'
     });
     const accessStatusMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
     addWorldBox('02_Reinforced_Entrance', -8.35, -8.05, 19.38, 19.48, 1.15, 1.55, accessStatusMat, {
@@ -411,8 +429,17 @@ export function buildFadedOnesEnvironment(THREE) {
     colliders.push({ id: 'ventGrille', active: true, minX: -9.5, maxX: -7.7, minY: 51.2, maxY: 51.6, minZ: 1.4, maxZ: 3.2 });
 
     // Galvanized Shaft Route -> Northwestern Hangar Ledge (X: 8.0m, Y: 52.0m, Z: +3.2m)
-    buildVentSegment(-9.5, -7.7, 51.5, 62.0, 1.4, 3.2, { south: true, east: true }, 'Vent_Shaft_Leg1_North', '04_Vent_Chamber_Network');
-    buildVentSegment(-7.7, 8.9, 60.2, 62.0, 3.2, 5.0, { west: true, south: true }, 'Vent_Shaft_Leg2_East', '04_Vent_Chamber_Network');
+    // Raise the first duct over 8.7m, ending at a level corner instead of a 1.8m discontinuity.
+    const primaryVentLayer='04_Vent_Chamber_Network';
+    addSlopeBox(primaryVentLayer,-9.5,-7.7,51.5,60.2,1.4,3.2,.08,'y',mats.galvanized,'PrimaryVent_Incline_Floor');
+    addSlopeBox(primaryVentLayer,-9.5,-7.7,51.5,60.2,3.28,5.08,.08,'y',mats.galvanized,'PrimaryVent_Incline_Roof');
+    addWorldBox(primaryVentLayer,-9.58,-9.5,51.5,60.2,1.32,5.08,mats.galvanized,{name:'PrimaryVent_Incline_West'});
+    addWorldBox(primaryVentLayer,-7.7,-7.62,51.5,60.2,1.32,5.08,mats.galvanized,{name:'PrimaryVent_Incline_East'});
+    buildVentSegment(-9.5,-7.7,60.2,62,3.2,5.0,{south:true,east:true},'PrimaryVent_Turn',primaryVentLayer);
+    // Continuous climb cabinet-to-duct floor: retain explicit climb animation for the 1.38m cabinet.
+    addWorldBox(primaryVentLayer,-9.5,-7.7,51.35,51.5,1.32,1.4,mats.galvanized,{name:'PrimaryVent_Entry_Threshold'});
+    buildVentSegment(-7.7,7.1,60.2,62.0,3.2,5.0,{west:true,east:true},'Vent_Shaft_Leg2_East',primaryVentLayer);
+    buildVentSegment(7.1,8.9,60.2,62.0,3.2,5.0,{west:true,south:true},'PrimaryVent_Exit_Turn',primaryVentLayer);
     buildVentSegment(7.1, 8.9, 52.0, 60.2, 3.2, 5.0, { north: true, south: true }, 'Vent_Shaft_Leg3_HangarExit', '04_Vent_Chamber_Network');
     // Northwestern Maintenance Ledge inside Hangar at (X: 8.0m, Y: 52.0m, Z: +3.2m)
     addWorldBox('04_Vent_Chamber_Network', 5.0, 11.0, 48.5, 52.0, 2.95, 3.2, mats.diamondPlate, {
@@ -431,7 +458,11 @@ export function buildFadedOnesEnvironment(THREE) {
     });
     // North, West, East & South Structural Hangar Walls (Preserving Door & Window Openings)
     addWorldBox('05_Main_Hangar_Shell', 0, 96, 64.0, 64.5, 0, 24.0, mats.corrugatedGray, { name: 'Hangar_North_Wall (96m)' });
-    addWorldBox('05_Main_Hangar_Shell', -0.5, 0, 0, 64.0, 0, 24.0, mats.corrugatedGray, { name: 'Hangar_West_Wall (64m)' });
+    // Frame a real 1.96m wide duct penetration at the west wall.
+    addWorldBox('05_Main_Hangar_Shell',-.5,0,0,60.12,0,24,mats.corrugatedGray,{name:'Hangar_West_Wall_S'});
+    addWorldBox('05_Main_Hangar_Shell',-.5,0,62.08,64,0,24,mats.corrugatedGray,{name:'Hangar_West_Wall_N'});
+    addWorldBox('05_Main_Hangar_Shell',-.5,0,60.12,62.08,0,3.12,mats.corrugatedGray,{name:'Hangar_Vent_Aperture_Sill'});
+    addWorldBox('05_Main_Hangar_Shell',-.5,0,60.12,62.08,5.08,24,mats.corrugatedGray,{name:'Hangar_Vent_Aperture_Header'});
     // East Wall (with 24×14m Main Aircraft Bay Opening at Y: 20..44m, Z: 0..14m)
     addWorldBox('05_Main_Hangar_Shell', 96.0, 96.5, 0, 20.0, 0, 24.0, mats.corrugatedGray, { name: 'Hangar_East_Wall_S' });
     addWorldBox('05_Main_Hangar_Shell', 96.0, 96.5, 44.0, 64.0, 0, 24.0, mats.corrugatedGray, { name: 'Hangar_East_Wall_N' });
@@ -573,9 +604,16 @@ export function buildFadedOnesEnvironment(THREE) {
     // ============================================================================
     // 13. LAYER 10: SECOND-FLOOR CATWALK NETWORK (Z +7.2m) & STAIRCASES
     // ============================================================================
-    addWorldBox('10_Catwalks_Z7_2m', 1.0, 4.5, 4.0, 63.0, 7.0, 7.2, mats.diamondPlate, { name: 'West_Perimeter_Catwalk (Z+7.2m)' });
+    // Split deck above the stairs so the ascending player is not blocked by its underside.
+    addWorldBox('10_Catwalks_Z7_2m',1,4.5,4,36,7,7.2,mats.diamondPlate,{name:'West_Catwalk_South'});
+    addWorldBox('10_Catwalks_Z7_2m',1,4.5,48,63,7,7.2,mats.diamondPlate,{name:'West_Catwalk_North'});
+    addWorldBox('10_Catwalks_Z7_2m',1,1.8,36,48,7,7.2,mats.diamondPlate,{name:'West_Catwalk_Stair_Outer_Trim'});
+    addWorldBox('10_Catwalks_Z7_2m',3.8,4.5,36,48,7,7.2,mats.diamondPlate,{name:'West_Catwalk_Stair_Inner_Trim'});
     addWorldBox('10_Catwalks_Z7_2m', 1.0, 95.0, 1.0, 4.5, 7.0, 7.2, mats.diamondPlate, { name: 'South_Perimeter_Catwalk (Z+7.2m)' });
-    addWorldBox('10_Catwalks_Z7_2m', 91.5, 95.0, 4.0, 43.0, 7.0, 7.2, mats.diamondPlate, { name: 'East_Perimeter_Catwalk (Z+7.2m)' });
+    addWorldBox('10_Catwalks_Z7_2m',91.5,95,4,12,7,7.2,mats.diamondPlate,{name:'East_Catwalk_South'});
+    addWorldBox('10_Catwalks_Z7_2m',91.5,95,24,43,7,7.2,mats.diamondPlate,{name:'East_Catwalk_North'});
+    addWorldBox('10_Catwalks_Z7_2m',91.5,92.2,12,24,7,7.2,mats.diamondPlate,{name:'East_Catwalk_Stair_Inner_Trim'});
+    addWorldBox('10_Catwalks_Z7_2m',94.2,95,12,24,7,7.2,mats.diamondPlate,{name:'East_Catwalk_Stair_Outer_Trim'});
     // Safety Railings (1.15m tall)
     addWorldBox('10_Catwalks_Z7_2m', 4.35, 4.5, 4.5, 63.0, 7.2, 8.35, mats.hazard, { name: 'West_Catwalk_Railing' });
     addWorldBox('10_Catwalks_Z7_2m', 4.5, 91.5, 4.35, 4.5, 7.2, 8.35, mats.hazard, { name: 'South_Catwalk_Railing' });
@@ -603,7 +641,11 @@ export function buildFadedOnesEnvironment(THREE) {
     // ============================================================================
     // 15. LAYER 12: SERVICE ELEVATOR LOBBY & ACTIVE CABIN ELEV-01 (Z +7.2m ↔ Z +12.0m)
     // ============================================================================
-    addWorldBox('12_Service_Elevator_Shaft', 28.0, 36.0, 57.0, 64.0, 7.0, 7.2, mats.diamondPlate, { name: 'Elevator_Lobby_Floor_Z7 (8×7m)' });
+    // Keep the floor out of the moving cabin's footprint; a static deck must not bridge its shaft.
+    addWorldBox('12_Service_Elevator_Shaft',28,32.25,57,64,7,7.2,mats.diamondPlate,{name:'Elevator_Lobby_West_Deck'});
+    addWorldBox('12_Service_Elevator_Shaft',32.25,36,57,60,7,7.2,mats.diamondPlate,{name:'Elevator_Lobby_South_Deck'});
+    addWorldBox('12_Service_Elevator_Shaft',35.75,36,60,64,7,7.2,mats.diamondPlate,{name:'Elevator_Lobby_East_Trim'});
+    addWorldBox('12_Service_Elevator_Shaft',35.75,36,60,64,11.75,12,mats.diamondPlate,{name:'Elevator_Upper_Threshold'});
     addWorldBox('12_Service_Elevator_Shaft', 28.0, 36.0, 56.8, 57.0, 7.2, 16.0, mats.steelPanel, { name: 'Elevator_Lobby_South_Wall' });
     addWorldBox('12_Service_Elevator_Shaft', 32.0, 36.0, 57.0, 60.0, 7.2, 16.0, mats.darkIron, { name: 'Disabled_Elevator_Shaft_ELEV02' });
 
@@ -629,6 +671,12 @@ export function buildFadedOnesEnvironment(THREE) {
     elevatorCabinGroup.add(elevWallS);
     const elevCollider = { id: 'elevatorFloor', active: true, minX: 32.25, maxX: 35.75, minY: 60.0, maxY: 64.0, minZ: 6.9, maxZ: 7.2 };
     colliders.push(elevCollider);
+    const elevatorShell=[
+      {id:'elevatorRoof',active:true,minX:32.25,maxX:35.75,minY:60,maxY:64,minZ:10.12,maxZ:10.28},
+      {id:'elevatorNorth',active:true,minX:32.25,maxX:35.75,minY:63.86,maxY:64,minZ:7.2,maxZ:10.2},
+      {id:'elevatorSouth',active:true,minX:32.25,maxX:35.75,minY:60,maxY:60.14,minZ:7.2,maxZ:10.2}
+    ];
+    colliders.push(...elevatorShell);
 
     // ============================================================================
     // 16. LAYER 13: EXECUTIVE RECEPTION & CORRIDOR + SECURITY ROOMS (Z +12.0m)
@@ -672,7 +720,7 @@ export function buildFadedOnesEnvironment(THREE) {
     // Panoramic Exterior Window (12×3.8m at X 76..88m, Y 44.0m, Z 12.4..16.2m)
     addWorldBox('14_Cranes_Executive_Suite', 68.0, 76.0, 43.8, 44.1, 12.0, 17.0, mats.steelPanel, { name: 'Cranes_South_Wall_W' });
     addWorldBox('14_Cranes_Executive_Suite', 88.0, 96.0, 43.8, 44.1, 12.0, 17.0, mats.steelPanel, { name: 'Cranes_South_Wall_E' });
-    addWorldBox('14_Cranes_Executive_Suite', 76.0, 82.0, 43.92, 44.0, 12.4, 16.2, mats.rainWindow, { name: 'Panoramic_Glass_Fixed_West', collide: false });
+    addWorldBox('14_Cranes_Executive_Suite', 76.0, 82.0, 43.92, 44.0, 12.4, 16.2, mats.rainWindow, { name: 'Panoramic_Glass_Fixed_West' });
     const escapeWindowGlass = addWorldBox('14_Cranes_Executive_Suite', 82.0, 88.0, 43.92, 44.0, 12.4, 16.2, mats.rainWindow, {
       name: 'DA_M01_OfficeEscapeWindow (6×3.8m)', colliderId: 'escapeWindow', interactAction: 'escapeWindow'
     });
@@ -756,16 +804,16 @@ export function buildFadedOnesEnvironment(THREE) {
       name: 'DA_M02_MainHangarDoor_West (12×14m)', colliderId: 'southBayDoor', interactAction: 'southBay'
     });
     const southBayDoorE = addWorldBox('18_South_Hangar_Doors', 46.02, 58.0, -0.32, -0.08, 0.02, 13.98, mats.steelPanelAlt, {
-      name: 'DA_M02_MainHangarDoor_East (12×14m)', collide: false, interactAction: 'southBay'
+      name: 'DA_M02_MainHangarDoor_East (12×14m)', colliderId: 'southBayDoor', interactAction: 'southBay'
     });
     const southCargoDoor = addWorldBox('18_South_Hangar_Doors', 20.0, 28.0, -0.3, -0.1, 0.02, 5.98, mats.steelPanel, {
       name: 'South_Cargo_Bay_Door (8×6m)', colliderId: 'southCargoDoor', interactAction: 'southCargo'
     });
     const southPersDoorW = addWorldBox('18_South_Hangar_Doors', 15.0, 17.0, -0.25, -0.1, 0.02, 2.8, mats.brushedSteel, {
-      name: 'South_Personnel_Door_West', collide: false, interactAction: 'southCargo'
+      name: 'South_Personnel_Door_West', colliderId: 'southCargoDoor', interactAction: 'southCargo'
     });
     const southPersDoorE = addWorldBox('18_South_Hangar_Doors', 64.0, 66.0, -0.25, -0.1, 0.02, 2.8, mats.brushedSteel, {
-      name: 'South_Personnel_Door_East', collide: false, interactAction: 'southCargo'
+      name: 'South_Personnel_Door_East', colliderId: 'southCargoDoor', interactAction: 'southCargo'
     });
 
     // ============================================================================
@@ -820,18 +868,17 @@ export function buildFadedOnesEnvironment(THREE) {
     // ============================================================================
     // 23. LAYER 21: DESCENDING INDUSTRIAL TRANSPORTATION RAMP (80×10m: Z 0m → Z -12.0m)
     // ============================================================================
+    // Continuous 80m, 15% grade; no stair-step deck or fake X-only floor.
+    addSlopeBox('21_Descending_Ramp_80m',118,198,-42,-32,0,-12,.8,'x',mats.wetAsphalt,'Descending_Ramp_Continuous_Deck');
+    addSlopeBox('21_Descending_Ramp_80m',118,198,-42.4,-42,1.1,-10.9,1.1,'x',mats.hazard,'Ramp_South_Continuous_Barrier');
+    addSlopeBox('21_Descending_Ramp_80m',118,198,-32,-31.6,1.1,-10.9,1.1,'x',mats.hazard,'Ramp_North_Continuous_Barrier');
     const rampSegments = 16;
     for (let i = 0; i < rampSegments; i++) {
       const t0 = i / rampSegments;
       const t1 = (i + 1) / rampSegments;
       const rx1 = 118.0 + t0 * 80.0;
-      const rx2 = 118.0 + t1 * 80.0;
       const rz = -(t0 + t1) * 0.5 * 12.0;
-      addWorldBox('21_Descending_Ramp_80m', rx1, rx2 + 0.1, -42.0, -32.0, rz - 0.8, rz, mats.wetAsphalt, {
-        name: `Descending_Ramp_Deck_Seg_${i + 1} (15% Grade)`
-      });
-      addWorldBox('21_Descending_Ramp_80m', rx1, rx2, -42.4, -42.0, rz, rz + 1.1, mats.hazard, { name: `Ramp_Crash_Barrier_S_${i + 1}` });
-      addWorldBox('21_Descending_Ramp_80m', rx1, rx2, -32.0, -31.6, rz, rz + 1.1, mats.hazard, { name: `Ramp_Crash_Barrier_N_${i + 1}` });
+      // Reuse supporting piers only; deck and barriers are continuous above.
       if (i % 4 === 0) {
         addWorldBox('21_Descending_Ramp_80m', rx1, rx1 + 1.2, -41.5, -32.5, -12.0, rz - 0.8, mats.darkIron, { name: `Ramp_Steel_Bent_Pier_${i + 1}` });
       }
@@ -966,7 +1013,8 @@ export function buildFadedOnesEnvironment(THREE) {
     const step = Math.sign(targetFloor - floor) * Math.min(Math.abs(targetFloor - floor), Math.min(dt, .1) * 2.2);
     floor += step;
     setWorldPos(elevatorCabinGroup, 34, 62, floor);
-    elevCollider.minZ = floor - .3; elevCollider.maxZ = floor;
+    elevCollider.minZ = floor - .24; elevCollider.maxZ = floor;
+    for(const c of elevatorShell){c.minZ+=step;c.maxZ+=step;}
     return step;
   }
   function dispose() {
@@ -985,7 +1033,7 @@ export function buildFadedOnesEnvironment(THREE) {
     for (const t of textures) t.dispose();
     root.removeFromParent();
   }
-  return {root, layers, colliders, markers, toThreePos, toWorldPos, applyState, tick, dispose,
+  return {root, layers, colliders, slopeSolids, markers, toThreePos, toWorldPos, applyState, tick, dispose,
     get elevatorFloor() { return floor; },
     bike: hoverBikeGroup, bikeHomePos: {...bikeHomePos}, escapePoints, bikeEscapePoints};
 }
