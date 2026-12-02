@@ -231,6 +231,18 @@ for (const [rigId, bodyName] of BODIES) {
   });
 }
 
+test('after a plain jump (not a hop) the air chain takes the press once the take-off is over', async () => {
+  const { ctl, step } = await liveController('fused-female-v1', 'Female');
+  step(0.5);
+  assert.equal(ctl.requestJump(), true);
+  step(0.05);
+  assert.equal(ctl.HandleCombat('bowQuick', { speed: 1, combo: false }), false, 'the take-off still refuses it');
+  step(0.4);
+  assert.equal(ctl.getCurrent(), 'jumpLoop');
+  assert.equal(ctl.HandleCombat('bowQuick', { speed: 1, combo: false }), true);
+  assert.equal(ctl.getCurrent(), 'bowAir1');
+});
+
 test('daggers: in the air left click chains the air combo; on the ground the press stays the game\'s (Phantom Blade\'s)', async () => {
   const { ctl, step, states } = await liveController('fused-male-v1', 'Male');
   ctl.setEquipmentContext({ weaponType: 'dual_blades', equipped: true, summon: true });

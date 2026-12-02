@@ -42,6 +42,8 @@ const BOW_SHOT_KINDS = new Set(['bowRelease', 'bowQuick']);
 const BOW_HOP_STATE_SET = new Set(BOW_HOP_STATES);
 const BOW_AIR_SHOT = 'bowAirRelease';
 const BOW_SPIN_SHOT = 'bowSpinShot';
+// The retargeted packs' air chains (weapons/unrealComboSegments.mjs): taken in a jump's air like a bow shot.
+const PACK_AIR_KINDS = new Set(['bowAir', 'daggerAir']);
 // Every bow shot in the air plays the aerial release (owner 2026-11-29, "Yes, all air shots"): a jump, the hover, a
 // ledge fall, a skill's shots. A release from the held draw looses with it at once; a quick shot draws as before and
 // carries on into it at its own release frame, so the arrow keeps its time. false: only the hop combo's shots do.
@@ -483,7 +485,8 @@ export function createLunaDashboardPlayerController({
   // A bow shot in the jump's own air takes over from its airborne pose and plays the aerial release (owner 2026-11-29,
   // "Yes, all air shots"), as a bow hop does (launchBowHop); before, the controller refused it and the arrow flew with no
   // shot. Not in the take-off, whose end plays the airborne loop over whatever is on.
-  const bowShotOverJump = (kind) => BOW_AERIAL_RELEASE_IN_AIR && BOW_SHOT_KINDS.has(kind) && hasAction(BOW_AIR_SHOT)
+  // (the retargeted packs' air chains take over the same way: weapons/unrealComboSegments.mjs)
+  const bowShotOverJump = (kind) => ((BOW_AERIAL_RELEASE_IN_AIR && BOW_SHOT_KINDS.has(kind) && hasAction(BOW_AIR_SHOT)) || PACK_AIR_KINDS.has(kind))
     && jumpPhase === 'airborne' && !externallyAirborne && (currentState === STATES.JUMP_LOOP || currentState === 'fallLoop');
   // Starts a buffered press once the current swing reaches its cancel point (or ends).
   const pumpWeaponCombo = () => {
