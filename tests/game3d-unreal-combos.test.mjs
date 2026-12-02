@@ -17,6 +17,7 @@ import { skillCombatFamily } from '../src/components/game3d/combat/ChargedSkillR
 import { duelSkillProfile } from '../base44/shared/duelComboPolicy.mjs';
 import { serverChargeFamily } from '../base44/shared/duelChargePolicy.mjs';
 import { createAirJuggle, AIR_JUGGLE } from '../src/components/game3d/combat/airJuggle.mjs';
+import { PACK_DODGE_FEEL, PACK_DODGE_TIMING, packDodgeTiming, packDodgePlan } from '../src/components/game3d/player/packDodgeTiming.mjs';
 import { createWeaponComboBinder } from '../src/components/game3d/weapons/weaponComboBinder.js';
 import { BOW_RELEASE_CUE_KINDS } from '../src/components/game3d/combat/ArcheryChargeRules.mjs';
 import { BASIC_MELEE_COMBOS } from '../src/components/game3d/player/weaponRightClick.mjs';
@@ -155,7 +156,7 @@ const built = buildSync({
   entryPoints: ['src/components/game3d/player/LunaDashboardPlayerController.jsx'],
   bundle: true, platform: 'node', format: 'cjs', write: false, outdir: 'unused', external: ['three'],
 }).outputFiles;
-async function liveController(rigId, bodyName) {
+async function liveController(rigId, bodyName, { extra = null } = {}) {
   const clock = { seconds: 0 };
   const runtime = { exports: {} };
   new Function('module', 'exports', 'require', 'performance', built[0].text)(
@@ -166,7 +167,8 @@ async function liveController(rigId, bodyName) {
   const mixer = new THREE.AnimationMixer(model);
   const ctl = runtime.exports.createLunaDashboardPlayerController({ mixer });
   const native = (name) => model.animations.find((c) => c.name === name);
-  ctl.bindClips({ ...createPlayerMovementFallbackClips(model), idle: native('Stand'), walk: native('Walk'), run: native('Run') });
+  ctl.bindClips({ ...createPlayerMovementFallbackClips(model), idle: native('Stand'), walk: native('Walk'), run: native('Run'),
+    ...(extra ? await extra(model) : {}) });
   const binder = createWeaponComboBinder({ model, controller: ctl });
   const segments = await loadUnrealComboSegments(model, { load: localPackClip, segments: archerOnly });
   // the daggers' air chain, for the routing: the bow's air segments under the dagger states (the Dagger pack's attack
@@ -198,7 +200,8 @@ async function liveController(rigId, bodyName) {
       if (states.at(-1)?.state !== state) states.push({ state, at: clock.seconds, y: holder.position.y });
       const r = ctl.consumeRootMotion();
       if (r) travel += Math.hypot(r.x, r.z);
-      ctl.updateMotion(holder, 1 / 60, 0);
+      // the world's mover, without walls (a dodge's travel goes through it)
+      ctl.updateMotion(holder, 1 / 60, 0, (dx, dz) => { holder.position.x += dx; holder.position.z += dz; return 0; });
       ctl.updateActionState({ moving: false, running: false, direction: 'forward', aiming: false, strafe: true });
     }
   };
@@ -668,4 +671,84 @@ test('the world: S + left click launches on the ground and slams in the air; hit
     assert.deepEqual([...WEAPON_COMBO_STATES[state]], [state]);
   }
   assert.ok(UNREAL_COMBO_SEGMENTS.bowSlam.slam && UNREAL_COMBO_SEGMENTS.daggerSlam.slam);
+});
+
+// ---------------------------------------------------------------------------------------------- slice 5: fast, fluid dodges
+
+const DODGE_DIRS = { back: 'backward', 'back-left': 'backwardLeft', 'back-right': 'backwardRight', forward: 'forward',
+  'forward-left': 'forwardLeft', 'forward-right': 'forwardRight', left: 'left', right: 'right' };
+const dodgeGroupOf = (c) => (String(c.sourcePath || '').split('\\').join('/').match(/06_Dodge\/([^/]+)/) || [])[1];
+
+test('every pack dodge (both packs, ground and air, every direction) has its measured timing, inside its clip', () => {
+  let n = 0;
+  for (const c of catalog.clips.filter((x) => x.category === 'dodge')) {
+    const group = dodgeGroupOf(c);
+    if (!group || /to_Run/.test(group)) continue;
+    const data = { weaponDodge: true, dodgePack: c.pack, dodgeGroup: group, dodgeDirection: DODGE_DIRS[c.direction] };
+    const t = packDodgeTiming(data);
+    assert.ok(t, `${c.pack} ${group} ${c.direction}: measured`);
+    assert.ok(t.start > 0 && t.start < t.end && t.end <= c.duration + 1e-3 && t.up > t.start && t.up <= c.duration + 1e-3, `${c.pack} ${group} ${c.direction}: times inside`);
+    assert.ok(t.distance > 2 && t.distance < 4, `${c.pack} ${group} ${c.direction}: ${t.distance} m`);
+    n++;
+  }
+  assert.ok(n >= 96, `${n} clips`); // 32 Archer, 65 Dagger (its in-place and root-motion sets)
+  assert.equal(packDodgeTiming({ weaponDodge: true, dodgeTransition: true, dodgePack: 'Archer', dodgeGroup: '05_Dodge_to_Run', dodgeDirection: 'forward' }), null);
+  assert.equal(packDodgeTiming({ dodgePack: 'Archer', dodgeGroup: '01_Dodge', dodgeDirection: 'forward' }), null, 'only the pack dodges');
+});
+
+test('a planned dodge starts at its first motion and returns control after 0.6 s on the ground, 0.45 s in the air', () => {
+  for (const [key, timing] of Object.entries(PACK_DODGE_TIMING)) {
+    const [pack, group, direction] = key.split('|');
+    const air = /Air/.test(group);
+    const plan = packDodgePlan({ weaponDodge: true, dodgePack: pack, dodgeGroup: group, dodgeDirection: direction }, { airborne: air });
+    assert.ok(plan, key);
+    assert.ok(close(plan.startAt, Math.max(0, timing.start - PACK_DODGE_FEEL.lead), 1e-9), `${key}: from its first motion`);
+    assert.ok(plan.timeScale >= PACK_DODGE_FEEL.minScale && plan.timeScale <= PACK_DODGE_FEEL.maxScale, `${key}: x${plan.timeScale.toFixed(2)}`);
+    const want = air ? PACK_DODGE_FEEL.seconds.air : PACK_DODGE_FEEL.seconds.ground;
+    assert.ok(close(plan.duration, want, 0.01) || plan.timeScale === PACK_DODGE_FEEL.maxScale || plan.timeScale === PACK_DODGE_FEEL.minScale, `${key}: ${plan.duration.toFixed(2)} s`);
+    assert.ok(plan.travel.start >= 0 && plan.travel.start < plan.travel.end && plan.travel.end <= 1, `${key}: travel inside`);
+    assert.equal(plan.distance, timing.distance);
+  }
+  assert.equal(packDodgePlan({ weaponDodge: true, dodgePack: 'Archer', dodgeGroup: '01_Dodge', dodgeDirection: 'forward' },
+    { config: { ...PACK_DODGE_FEEL, enabled: false } }), null);
+});
+
+for (const [rigId, bodyName] of BODIES) {
+  test(`${bodyName}: the bow's forward roll travels its measured distance in its window and hands back to the stance at 0.6 s`, async () => {
+    const entry = catalog.clips.find((c) => c.category === 'dodge' && c.pack === 'Archer' && dodgeGroupOf(c) === '01_Dodge' && c.direction === 'forward');
+    let key = null, plan = null;
+    const { ctl, holder, step, clock } = await liveController(rigId, bodyName, { extra: async (model) => {
+      const source = await localPackClip(model, 'Archer', entry.name);
+      const clip = source.clone();
+      key = 'unrealDodge_test_forward'; clip.name = key;
+      clip.userData = { weaponDodge: true, dodgePack: 'Archer', dodgeGroup: '01_Dodge', dodgeDirection: 'forward', dodgeAirborne: false,
+        dodgeTravel: { distance: 3.6, start: 0.05, end: 0.82 }, dodgeDistance: 3.6, airborne: false };
+      plan = packDodgePlan(clip.userData);
+      return { [key]: clip };
+    } });
+    ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
+    step(0.5);
+    const from = holder.position.clone();
+    const t0 = clock.seconds;
+    assert.equal(ctl.requestDodge(new THREE.Vector3(0, 0, 1), 'forward', { animationKey: key, duration: plan.duration, distance: plan.distance, plan }), true);
+    assert.equal(ctl.getCurrent(), key);
+    assert.ok(close(ctl.actions[key].time, plan.startAt, 0.02), `from its first motion (${ctl.actions[key].time.toFixed(3)} s)`);
+    step(plan.travel.end * plan.duration + 0.04);
+    const travelled = Math.hypot(holder.position.x - from.x, holder.position.z - from.z);
+    assert.ok(close(travelled, plan.distance, 0.12), `${travelled.toFixed(2)} m of ${plan.distance} m by the end of its window`);
+    step(plan.duration - (clock.seconds - t0) + 0.1);
+    assert.notEqual(ctl.getCurrent(), key, `back in the stance by ${(clock.seconds - t0).toFixed(2)} s (now ${ctl.getCurrent()})`);
+    const after = Math.hypot(holder.position.x - from.x, holder.position.z - from.z);
+    assert.ok(after - travelled < 0.05, 'no slide after the roll');
+    assert.equal(ctl.requestDodge(new THREE.Vector3(1, 0, 0), 'right', { animationKey: key, duration: plan.duration, distance: plan.distance, plan }), true, 'another dodge at once');
+  });
+}
+
+test('the world plays each pack dodge by its plan (the old whole clip only without one)', () => {
+  const world = read('src/components/game3d/GameWorld3D.jsx');
+  assert.match(world, /const plan = packDodgePlan\(data, \{ airborne \}\);/);
+  assert.match(world, /animationKey: selected\?\.key \|\| null, duration, distance, airborne, plan,/);
+  const controller = read('src/components/game3d/player/LunaDashboardPlayerController.jsx');
+  assert.match(controller, /const timing=plan\?\{timeScale:plan\.timeScale,duration:plan\.duration\}/);
+  assert.match(controller, /const travel = plan\?\.travel \|\| clipData\.dodgeTravel;/);
 });

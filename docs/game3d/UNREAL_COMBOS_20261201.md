@@ -231,18 +231,51 @@ Live (Adam, dev server, the staging platform's training dummy):
 - Known limits: a slam from the hover does not dive (the hover keeps its own fall). Whether other players see an enemy
   go up was not checked.
 
+## Fast, fluid dodges (slice 5, first half, 2026-12-02)
+
+Main already plays the packs' eight-way dodges on a double tap: the weapon in hand picks the pack, with ground or air
+and combat variants, and the ink trail. Measured on both bodies, they were slow and slid:
+- **Too long:** a ground dodge played its whole 1.68 s clip, and the hero was locked for up to 1.25 s. An air dodge played
+  0.93 s.
+- **Sliding:** the body travelled from 5% to 82% of the clip, but the roll itself travels from about 0.2 s to 0.95 s. So the
+  hero kept sliding for about 0.4 s after the roll had visibly ended.
+- **Guessed distances:** 3.0-3.6 m. The daggers' back and side rolls really travel 2.4 m, the rest 3.5 m.
+
+Now each pack dodge has its own measured timing (`player/packDodgeTiming.mjs`, 97 clips: both packs, every direction,
+ground, air and combat):
+- It starts at its first motion (the wind-up before it is skipped).
+- It plays so the hero is back in control after **0.6 s on the ground and 0.45 s in the air** (the game's own mobility
+  timing was 0.50-0.52 s).
+- The body travels only during the roll's measured window, and exactly its measured distance.
+- The slow getting-up is cut: the stance or the run blends in from there, and another dodge, attack or jump can follow at
+  once.
+- Without a measured timing (any other clip), a dodge plays as before.
+
+Tests: every pack dodge has its timing inside its clip; every plan returns control at 0.6 s (0.45 s in the air); on both
+bodies, the bow's forward roll starts at its first motion, travels its measured 3.5 m inside its window, no further, hands
+back to the stance at 0.6 s and lets a second dodge start at once.
+
+Live (Adam, dev server, real key double taps):
+- Ground, bow: the right dodge played for 0.56 s (it was 1.68 s), travelled 3.8 m (a little of it walking on the held key)
+  by 0.39 s, then the bow stance.
+- Air: in a jump at 3.1 m, the pack's air dodge played for 0.41 s (it was 0.93 s) and travelled 3.4 m, then the fall and
+  the landing.
+- Not used yet: the packs' dodge-into-run clips (`05_Dodge_to_Run`). The cut into the run covers that for now.
+
 ## Still to build (in order, one at a time)
 
 1. ~~Switching weapons mid-combo~~ (slice 2, above).
 2. ~~The four skills~~ (slice 3, above).
 3. ~~Launch, juggle and slam~~ (slice 4, above).
-4. Dodges and runs, in the air and on the ground: fast and fluid.
+4. ~~Dodges~~ (slice 5, first half, above). Runs: the packs' run cycles for the bow and daggers (start, loop and stop in
+   eight directions, relaxed and combat), fast and fluid.
 5. Duelist Adventure: long reverse-grip daggers, left and right swings, air combos and slams.
 
 ## Owner requests
 
 - **MI-UC-01 The hop combo:** keep it off while the pack's bow combo runs, or bring it back as the bow's 3-hit skill?
 - **MI-UC-02 The defaults above** (time scales, the hang): tune after playing.
+- **MI-UC-09 The dodge's feel:** 0.6 s on the ground, 0.45 s in the air (`PACK_DODGE_FEEL`). Tune after playing.
 - **MI-UC-07 The juggle's values** (the table above): tune after playing.
 - **MI-UC-08 Limits:** today a body can be juggled for as long as the hits keep coming (the float ends after 6 s), and
   slams deal ordinary damage. Add a juggle limit, or extra damage for a slam?

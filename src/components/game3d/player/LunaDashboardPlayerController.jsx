@@ -981,7 +981,8 @@ export function createLunaDashboardPlayerController({
     return true;
   };
 
-  const startSpecialMove = (state, directionVector, speed, duration = ONE_SHOT_DURATION[state], { allowAir = false, distance = null } = {}) => {
+  // plan: a pack dodge's fast timing (player/packDodgeTiming.mjs packDodgePlan): { startAt, timeScale, duration, travel }
+  const startSpecialMove = (state, directionVector, speed, duration = ONE_SHOT_DURATION[state], { allowAir = false, distance = null, plan = null } = {}) => {
     // Ordinary rolls stay grounded. Imported airborne dodge clips keep jump height and only add a collision-swept planar move.
     const inJumpAir = jumpAir();
     if (inJumpAir && !allowAir) return false;
@@ -1000,16 +1001,18 @@ export function createLunaDashboardPlayerController({
     if (dir.lengthSq() === 0) dir.set(0, 0, -1);
     dir.y = 0;
     dir.normalize();
-    const timing=fitGame3DMobilityTiming(actions[state].getClip()?.duration,duration);
+    // (a planned pack dodge starts at its first motion and ends when the body is back up; its tail blends into the stride)
+    const timing=plan?{timeScale:plan.timeScale,duration:plan.duration}
+      :fitGame3DMobilityTiming(actions[state].getClip()?.duration,duration);
     // Only this clip plays, from its authored initial frame. Its own duration
     // controls recovery, not an arbitrary shorter timer that cuts off Eve.
-    if(!playState(state,{force:true,fade:.045,timeScale:timing.timeScale}))return false;
+    if(!playState(state,{force:true,fade:.045,timeScale:timing.timeScale,...(plan?{startAt:plan.startAt}:{})}))return false;
     isBusy = true;
     bowAttackAllowsMovement = false;
     busyResetAt = now() + timing.duration;
     if (oneShotRef) oneShotRef.current = true;
     const clipData = actions[state].getClip()?.userData || {};
-    const travel = clipData.dodgeTravel;
+    const travel = plan?.travel || clipData.dodgeTravel;
     if (allowAir) blinkBusyUntil = busyResetAt;
     if (travel) {
       // Keep root travel in the world's collision sweep, using the mapped clip reach curve.
@@ -1033,7 +1036,7 @@ export function createLunaDashboardPlayerController({
   // rollDodges: the player's "Roll dodges" setting. The forward sidestep / back roll variants
   // (game3dDodgeProfiles.mjs) play when this body has their clips; otherwise the eight-way move does.
   const requestDodge = (directionVector, directionName = 'forward', {
-    rollDodges = false, animationKey = null, duration = null, distance = null, airborne = false,
+    rollDodges = false, animationKey = null, duration = null, distance = null, airborne = false, plan = null,
   } = {}) => {
     yieldRunStop();
     if (animationKey && hasAction(animationKey)) {
@@ -1041,7 +1044,7 @@ export function createLunaDashboardPlayerController({
       const clipDuration = actions[animationKey].getClip()?.duration;
       return startSpecialMove(animationKey, directionVector, move.speed,
         Number.isFinite(duration) && duration > 0 ? duration : clipDuration || move.duration,
-        { allowAir: airborne, distance });
+        { allowAir: airborne, distance, plan });
     }
     const move=pickDodgeMove(dodgeMoveCandidates(directionName,{rollDodges}),hasAction)||getEightWayDodgeMove(directionName);
     // All eight named generated clips remain a fallback if an imported pack cannot bind on this body.

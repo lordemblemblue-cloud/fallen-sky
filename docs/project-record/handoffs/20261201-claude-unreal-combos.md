@@ -131,3 +131,26 @@ Live / visual checks:         Adam on the staging platform: the daggers' launche
                               hero diving. The bow's launcher/slam and real enemies were not seen live.
 Missing information filed:    MI-UC-07 (values), MI-UC-08 (juggle limit, slam damage).
 ```
+
+## Slice 5, first half (2026-12-02): fast, fluid dodges
+
+```text
+What changed:                 player/packDodgeTiming.mjs (new): the 64 measured timings (pack, folder, direction) of the
+                              97 pack dodge clips and packDodgePlan (start at the first motion, control back at 0.6 s /
+                              0.45 s in the air, travel only in the measured window, the measured distance). The world's
+                              double-tap dodge passes the plan; the controller's requestDodge / startSpecialMove take it
+                              (startAt, timeScale, duration, travel). No plan: as before.
+Files:                        src/components/game3d/player/packDodgeTiming.mjs (new), src/components/game3d/player/
+                              LunaDashboardPlayerController.jsx (requestDodge, startSpecialMove: the plan only),
+                              src/components/game3d/GameWorld3D.jsx (startDirectionalDodge), tests/game3d-unreal-combos
+                              (5 new; the harness's mover), tests/game3d-eight-way-dodge-roll-20261117 (one pin widened).
+Tests performed:              Windows 11, Node v26.13.0. game3d-unreal-combos 32/32. The wide set plus every dodge test
+                              (126 files, 1087 tests): no new failing name (the blink trail test fails with and without
+                              this change). ESLint 0 errors.
+Live / visual checks:         Adam: ground bow dodge 0.56 s on screen (was 1.68 s), travel done at 0.39 s; air dodge
+                              0.41 s at 3.1 m (was 0.93 s). The dodge-into-run clips are not used yet.
+Missing information filed:    MI-UC-09 (the dodge's feel).
+Shared interface note:        requestDodge / startSpecialMove were listed as other claims' lines; those claims (air dodge,
+                              dodge cancel) are in main, and the owner gave this session the dodge polish. Only an
+                              optional plan argument was added.
+```

@@ -80,6 +80,7 @@ import { AXE_AOE_CHANNEL, isAOEChannelUnlocked } from './combat/ContinuousAOERul
 import { pickForwardCombatTargets } from './combat/FreeAimCombatTargets';
 import { createPhantomBladeRuntime } from './combat/phantomBlade/phantomBladeRuntime.mjs';
 import { createAirJuggle } from './combat/airJuggle.mjs';
+import { packDodgePlan } from './player/packDodgeTiming.mjs';
 import { BOW_PVE_RANGE, selectCameraBowTarget, selectLockedBowAbilityTarget, cameraBowImpactPoint } from './combat/BowCameraAim.mjs';
 import { getBowChargeStatus, applyBowImpactDamage, BOW_ARROW_ON_RELEASE_FRAME, bowReleaseContactIndex } from './combat/ArcheryChargeRules.mjs';
 import { holdChargeMultiplier, holdChargeStatus, isChargePassiveMaxed } from './combat/HoldChargeRules.mjs';
@@ -2993,12 +2994,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const selected = findWeaponDodgeAction(pack, direction, airborne, combat);
       const clip = selected?.clip;
       const data = clip?.userData || {};
-      const duration = Number.isFinite(clip?.duration) && clip.duration > 0 ? clip.duration : null;
+      // fast and fluid (owner 2026-12-01; player/packDodgeTiming.mjs): from its first motion, back in control after 0.6 s
+      // (0.45 s in the air), travelling only while and as far as the clip does; null: the whole clip, as before
+      const plan = packDodgePlan(data, { airborne });
+      const duration = plan ? plan.duration : Number.isFinite(clip?.duration) && clip.duration > 0 ? clip.duration : null;
       const distance = blinkTravelLocked ? 0
-        : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : null;
+        : plan ? plan.distance : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : null;
 
       if (!playerAnim?.requestDodge?.(vector, direction, {
-        animationKey: selected?.key || null, duration, distance, airborne,
+        animationKey: selected?.key || null, duration, distance, airborne, plan,
       })) return false;
       const lock = duration ? Math.max(BLINK_DODGE.lockSeconds, Math.min(duration, 1.25)) : BLINK_DODGE.lockSeconds;
       if (!playerStateMachine.startCombat('dodge', { lock, cancel: 0.18 })) return false;
@@ -3012,7 +3016,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
 
       const from = { x: model.position.x, y: model.position.y, z: model.position.z };
       const trailDistance = blinkTravelLocked ? 0
-        : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : BLINK_DODGE.distance;
+        : plan ? plan.distance : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : BLINK_DODGE.distance;
       const directionXZ = { x: vector.x, z: vector.z };
       const landing = airborne
         ? planAirBlink({ from, dir: directionXZ, distance: trailDistance,
