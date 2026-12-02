@@ -191,8 +191,8 @@ function worldHeight(x, z) {
     const localX = (x - site.x) / site.scale;
     const localZ = (z - site.z) / site.scale;
     const sourcePeak = Math.max(0, sampleA37MountainRelief(localX, localZ, site.seed)) * site.scale;
-    const skirtRadius = Math.hypot(localX / 120, localZ / 100);
-    const sourceSkirt = 7.5 * site.scale * (1 - smoothstep(0.72, 2.1, skirtRadius));
+    const skirtRadius = Math.hypot(localX / 74, localZ / 62);
+    const sourceSkirt = 6 * site.scale * (1 - smoothstep(0.76, 1.28, skirtRadius));
     return smoothMaximum(height, Math.max(sourcePeak, sourceSkirt));
   }, 0);
   return baseWorldHeight(x, z) + mountainRelief;
