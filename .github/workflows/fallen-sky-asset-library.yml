@@ -31,5 +31,8 @@ jobs:
           node --check src/components/game3d/worlds/fallenSkyAssets/catalog.mjs
           node --check src/components/game3d/worlds/fallenSkyAssets/terrainModules.mjs
           node --check tests/game3d/worlds/fallenSkyAssets/terrainModules.test.mjs
+          node --check tests/game3d/worlds/fallenSkyAssets/playWorld.test.mjs
       - name: Test native asset modules
         run: node --test tests/game3d/worlds/fallenSkyAssets/terrainModules.test.mjs
+      - name: Test Play world collision, spawn and streaming
+        run: node --test tests/game3d/worlds/fallenSkyAssets/playWorld.test.mjs

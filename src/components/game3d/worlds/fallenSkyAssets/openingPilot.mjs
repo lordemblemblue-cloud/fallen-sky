@@ -75,13 +75,22 @@ export function createFallenSkyOpeningPilotManifest() {
   // Repeat canopy source modules as a broken forest rim around the road and
   // clearing, leaving the center open for the MAP02 route.
   const canopyRing = [
-    [-46, 32, "A20", 1.35], [-28, 58, "A21", 1.25], [12, 66, "A20", 1.4], [46, 44, "A21", 1.35],
-    [68, 14, "A20", 1.45], [61, -22, "A21", 1.3], [42, -56, "A20", 1.4], [14, -75, "A21", 1.35],
-    [-22, -72, "A20", 1.4], [-50, -51, "A21", 1.45], [-71, -19, "A20", 1.4], [-66, 17, "A21", 1.35],
-    [-92, 53, "A20", 1.5], [93, 39, "A21", 1.5], [89, -47, "A20", 1.45], [-88, -60, "A21", 1.5],
+    [-46, 32, "A20", 2.05], [-28, 58, "A21", 2.15], [12, 66, "A20", 2.1], [46, 44, "A21", 2.2],
+    [68, 14, "A20", 2.3], [61, -22, "A21", 2.1], [42, -56, "A20", 2.2], [14, -75, "A21", 2.15],
+    [-22, -72, "A20", 2.2], [-50, -51, "A21", 2.3], [-71, -19, "A20", 2.2], [-66, 17, "A21", 2.15],
+    [-92, 53, "A20", 2.35], [93, 39, "A21", 2.35], [89, -47, "A20", 2.25], [-88, -60, "A21", 2.35],
   ];
   for (const [index, [x, z, uploadId, scale]] of canopyRing.entries()) {
     add("map02:canopy:" + (index + 1), uploadId, x, z, { scale });
+  }
+  // Fill the gaps between the first ring and the outer trees so the road opens into a forest, not an isolated prop circle.
+  const canopyClusters = [
+    [-54, 66, "A21", 2.05], [5, 84, "A20", 2.15], [40, 70, "A21", 2.1], [82, 45, "A20", 2.0],
+    [97, 4, "A21", 2.2], [83, -39, "A20", 2.1], [54, -78, "A21", 2.15], [3, -96, "A20", 2.0],
+    [-48, -86, "A21", 2.15], [-82, -46, "A20", 2.1], [-100, -1, "A21", 2.2], [-94, 42, "A20", 2.05],
+  ];
+  for (const [index, [x, z, uploadId, scale]] of canopyClusters.entries()) {
+    add("map02:canopy-cluster:" + (index + 1), uploadId, x, z, { scale });
   }
   for (const [x, z] of [[-36, 43], [36, 48], [-80, 3], [78, -8], [-40, -58], [38, -62]]) {
     add("map02:understory:" + (forestPropIndex++), "A23", x, z, { scale: 1.1 });
@@ -90,6 +99,16 @@ export function createFallenSkyOpeningPilotManifest() {
   for (const [x, z] of [
     [-8, 12], [8, 12], [-8, -8], [8, -8], [-16, 0],
   ]) add(`map02:understory:${forestPropIndex++}`, "A23", x, z);
+  const forestFloorDetails = [
+    ["A16", -4, 8, 0.65, 0.35], ["A16", 4, 8, 0.65, 0.35],
+    ["A16", -5, -8, 0.65, 0.35], ["A16", 5, -8, 0.65, 0.35],
+    ["A17", -7, 3, 1.2, 1], ["A17", 7, 3, 1.2, 1], ["A17", -6, -10, 1.2, 1], ["A17", 6, -10, 1.2, 1],
+    ["A18", -16, 8, 1.1, 1], ["A18", 16, 8, 1.1, 1], ["A18", -18, -8, 1.1, 1], ["A18", 18, -8, 1.1, 1],
+  ];
+  forestFloorDetails.forEach(([uploadId, x, z, scale, density], index) => {
+    add("map02:forest-detail:" + (index + 1), uploadId, x, z, { scale, density });
+  });
+
   add("map02:split-boulder", "A27", -6, -8);
   add("map02:east-cliff", "A28", 22, -2, { rotY: 90 });
   add("map02:west-cliff", "A28", -22, -2, { rotY: 90 });

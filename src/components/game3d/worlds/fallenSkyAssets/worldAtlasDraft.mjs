@@ -47,9 +47,11 @@ export const FALLEN_SKY_A37_MOUNTAIN_SITES = Object.freeze([
   { x: -1700, z: 2840, scale: 1.4 },
   { x: -420, z: 3160, scale: 1.5 },
   { x: 1120, z: 3040, scale: 1.6 },
-  { id: "opening-west", region: "map02", x: -248, z: 220, scale: 1.3 },
-  { id: "opening-north", region: "map02", x: 0, z: 292, scale: 1.35 },
-  { id: "opening-east", region: "map02", x: 248, z: 238, scale: 1.3 },
+  { id: "opening-west-foothill", region: "map02", x: -155, z: 118, scale: 0.9 },
+  { id: "opening-east-foothill", region: "map02", x: 155, z: 118, scale: 0.9 },
+  { id: "opening-west", region: "map02", x: -210, z: 218, scale: 1.5 },
+  { id: "opening-north", region: "map02", x: 0, z: 292, scale: 1.65 },
+  { id: "opening-east", region: "map02", x: 210, z: 218, scale: 1.5 },
 ].map((site) => Object.freeze({ ...site, seed: entrySeed(site.x, site.z, "A37") })));
 
 const smoothValueNoise = (x, z, cellSize, salt) => {
