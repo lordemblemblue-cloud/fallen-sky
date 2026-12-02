@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildFadedOnesEnvironment } from './environment.mjs';
+import { createSoloPreview } from './soloPreview.mjs';
 import { createTraversal, moveBike, insidePursuitRoute, WALK_PROFILE, CROUCH_PROFILE } from './traversal.mjs';
 
 // Geometry construction contract, deliberately not a real renderer or browser test.
@@ -81,3 +82,40 @@ test('height layers, ceiling and excessive deltas',()=>{
  assert.equal(t.moveGrounded([0,0,0],2,0,CROUCH_PROFILE).blocked,false);
  assert.equal(t.moveGrounded([0,0,0],8,0).blocked,true);
 });
+
+function walkPreview(session,x,y){
+ let q=session.view().position;
+ const limit=Math.ceil(Math.hypot(x-q[0],y-q[1])/.12)+4;
+ for(let i=0;i<limit;i++){
+  q=session.view().position;
+  const d=Math.hypot(x-q[0],y-q[1]);
+  if(d<.005)break;
+  session.tick(.05,(x-q[0])*Math.min(1,.12/d),(y-q[1])*Math.min(1,.12/d));
+ }
+ q=session.view().position;
+ assert.ok(Math.hypot(x-q[0],y-q[1])<.01,'unreachable waypoint '+x+','+y+': '+q);
+}
+test('actual solo preview reaches the office through gated interactions, vents, stairs and moving elevator',()=>withMap(env=>{
+ const s=createSoloPreview(env);
+ assert.equal(s.interact(),false);
+ walkPreview(s,-10,18);assert.equal(s.interact(),true);
+ walkPreview(s,-10,49);walkPreview(s,-8.6,49.8);assert.equal(s.interact(),true);
+ assert.equal(s.view().crouched,true);
+ walkPreview(s,-8.6,61.1);walkPreview(s,8,61.1);walkPreview(s,8,52);walkPreview(s,8,48.5);walkPreview(s,8,42.5);
+ assert.equal(s.view().stage.id,'admin');assert.equal(s.toggleCrouch(),true);
+ walkPreview(s,8,34);walkPreview(s,2.8,34);walkPreview(s,2.8,35.5);walkPreview(s,2.8,48);
+ walkPreview(s,2.8,58.8);walkPreview(s,1.5,58.8);walkPreview(s,1.5,62);assert.equal(s.interact(),true);
+ walkPreview(s,5,62);walkPreview(s,17,62);assert.equal(s.interact(),true);assert.equal(s.toggleCrouch(),true);
+ walkPreview(s,20,62);walkPreview(s,28,62);walkPreview(s,31,62);walkPreview(s,34,62);assert.equal(s.interact(),true);
+ for(let i=0;i<60;i++)s.tick(.05);
+ assert.equal(s.view().stage.id,'office');near(s.view().position,12);assert.equal(s.toggleCrouch(),true);
+ walkPreview(s,38,62);walkPreview(s,67,62);assert.equal(s.interact(),true);
+ walkPreview(s,69,62);walkPreview(s,83,60);walkPreview(s,83,55);assert.equal(s.interact(),true);
+ assert.equal(s.view().complete,true);assert.equal(s.view().index,10);
+}));
+test('local motorcycle test completes five ordered route checkpoints without a campaign completion award',()=>withMap(env=>{
+ const s=createSoloPreview(env,'bike');
+ assert.equal(s.interact(),false);
+ for(const [x,y] of [[118,-37],[198,-37],[314,-37],[314,71],[414,71]])walkPreview(s,x,y);
+ assert.equal(s.view().complete,true);assert.equal(s.view().total,5);near(s.view().position,-12);
+}));
