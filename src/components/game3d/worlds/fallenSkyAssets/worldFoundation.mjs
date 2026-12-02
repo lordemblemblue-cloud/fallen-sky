@@ -13,11 +13,11 @@ const smoothstep = (edge0, edge1, value) => {
 
 function makePalette(THREE) {
   return {
-    forest: [new THREE.Color("#4e793f"), new THREE.Color("#92b95b")],
-    snow: [new THREE.Color("#9bb9ca"), new THREE.Color("#e5eef3")],
-    desert: [new THREE.Color("#a87443"), new THREE.Color("#e7c68b")],
-    marsh: [new THREE.Color("#34594b"), new THREE.Color("#84936d")],
-    ash: [new THREE.Color("#49413b"), new THREE.Color("#958272")],
+    forest: [new THREE.Color("#5d8548"), new THREE.Color("#aac16a")],
+    snow: [new THREE.Color("#b6cbd4"), new THREE.Color("#f4f5ee")],
+    desert: [new THREE.Color("#b9854e"), new THREE.Color("#f0d69d")],
+    marsh: [new THREE.Color("#496b50"), new THREE.Color("#a0aa7d")],
+    ash: [new THREE.Color("#66554e"), new THREE.Color("#aa8d76")],
   };
 }
 
@@ -84,9 +84,9 @@ export function createFallenSkyWorldFoundation(THREE, options = {}) {
     const z = positions.getZ(index);
     const y = positions.getY(index);
     const variation = clamp01(
-      0.5 +
-      0.2 * Math.sin(x * 0.047 + z * 0.012) * Math.cos(z * 0.039 - x * 0.009) +
-      0.08 * Math.sin((x + z) * 0.12),
+      0.52 +
+      0.25 * Math.sin(x * 0.047 + z * 0.012) * Math.cos(z * 0.039 - x * 0.009) +
+      0.12 * Math.sin((x + z) * 0.12),
     );
     const weights = sampleFallenSkyWorldDraftBiomeWeights(x, z);
     color.setRGB(0, 0, 0);
@@ -120,6 +120,8 @@ export function createFallenSkyWorldFoundation(THREE, options = {}) {
     new THREE.MeshStandardMaterial({
       color: "#ffffff",
       vertexColors: true,
+      emissive: "#1a2116",
+      emissiveIntensity: 0.28,
       roughness: 0.96,
       metalness: 0,
       side: THREE.DoubleSide,
