@@ -339,11 +339,19 @@ function buildModule(THREE, record, state, render, collision, sockets) {
       render.add(foundation);
     }
   } else if (["A01","A02","A03","A04","A05","A13"].includes(id)) {
+    const routeTransform = state.transform || {};
+    const routeScale = Math.max(0.01, Number(routeTransform.scale) || 1);
+    const routeOriginX = Number(routeTransform.posX) || 0;
+    const routeOriginY = Number(routeTransform.posY) || 0;
+    const routeOriginZ = Number(routeTransform.posZ) || 0;
     const heightAt = (x, z) => {
       const distance = roadDistance(id, x, z);
       const w = 1.15 + (noise(x * 1.4, z * 1.4, seed) - 0.5) * 0.24;
       const rut = distance < w ? -0.055 * Math.exp(-Math.pow((distance - 0.45) / 0.22, 2)) : 0.04;
-      return baseHeight(x, z) + rut;
+      const sampledGround = state.worldRouteSurface
+        ? (sampleFallenSkyWorldDraftHeight(routeOriginX + x * routeScale, routeOriginZ + z * routeScale) - routeOriginY) / routeScale
+        : baseHeight(x, z);
+      return sampledGround + rut;
     };
     addSurface(heightAt, (x, y, z, color) => {
       const n = noise(x * 1.6, z * 1.6, seed);
