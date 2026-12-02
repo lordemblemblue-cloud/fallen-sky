@@ -1,5 +1,9 @@
 import { getFallenSkyAssetRecord } from "./catalog.mjs";
 import { buildAdvancedFallenSkyModule } from "./advancedModules.mjs";
+import { A56_DEFAULT_STATE } from "./owner/a56CaveEntrance.mjs";
+
+// Default seeds of the owner's ported modules (their pages' DEFAULT_STATE).
+const OWNER_MODULE_DEFAULT_SEEDS = Object.freeze({ A56: A56_DEFAULT_STATE.seed });
 import {
   sampleFallenSkyWorldDraftBiomeWeights,
   sampleFallenSkyWorldDraftHeight,
@@ -660,7 +664,7 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
   root.add(renderRoot, colliderRoot, socketRoot);
 
   const defaults = {
-    seed: record.sourceSpec?.seed ?? 1037, variation: 0, baseY: 0, relief: 0.18,
+    seed: record.sourceSpec?.seed ?? OWNER_MODULE_DEFAULT_SEEDS[id] ?? 1037, variation: 0, baseY: 0, relief: 0.18,
     slopeNS: 0, slopeEW: 0, density: 1, materialTint: "#ffffff", lod: "auto",
     surfaceEdits: [],
     ...(id === "A57" ? {

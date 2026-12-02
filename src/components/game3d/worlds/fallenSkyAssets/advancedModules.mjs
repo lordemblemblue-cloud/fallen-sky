@@ -1,4 +1,5 @@
 import { A37_CLASS_PRESETS, createA37ElevationRegister } from "./a37ElevationRegister.mjs";
+import { buildA56CaveEntrance } from "./owner/a56CaveEntrance.mjs";
 import { sampleFallenSkyWorldDraftHeight } from "./worldAtlasDraft.mjs";
 
 const SIZE = {
@@ -464,10 +465,12 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     box(THREE,render,collision,"#7d786f",[4,8,4],[-5,4,0],{collidable:true,name:"bell-tower"});
     cone(THREE,render,collision,"#874f44",2.8,2,[-5,9,0],{collidable:true,name:"bell-tower-roof"});
   } else if (id === "A56") {
-    box(THREE,render,collision,"#4b4f54",[2.4,7,8],[-4,y+3.5,0],{collidable:true,name:"cave-left-wall"});
-    box(THREE,render,collision,"#5a5c60",[8,1.3,8],[0,y+6.6,0],{collidable:true,name:"cave-entry-lintel"});
-    box(THREE,render,collision,"#81735f",[4,0.3,8],[0,y+.15,0],{collidable:true,role:"walkable",name:"cave-entry-floor"});
-    ring(THREE,render,collision,"#9e9a8e",2.4,.5,[0,y+2.8,-.5],{arc:Math.PI,collidable:true,name:"cave-entry-arch"});
+    // The owner's A56 (owner/a56CaveEntrance.mjs): presets, params and material from the entry state.
+    const built = buildA56CaveEntrance(THREE, {
+      preset: state.preset, assetId: state.assetId, seed: state.seed,
+      params: state.params, material: state.material, layers: state.layers,
+    }, { render, collision, sockets }, { lod: state.lod === "auto" ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A56", source: "a56_cave_entrance_and_left_wall.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A58") {
     plane(THREE,render,collision,"#575b60",width,depth,[0,y,0],{name:"cave-floor",segments:20});
     for(let i=0;i<7;i++) box(THREE,render,collision,"#777a7c",[width*.7,.28,1.3],[0,y+.18+i*.48,depth*.4-i*1.25],{collidable:true,role:"walkable",name:"natural-cave-step"});
