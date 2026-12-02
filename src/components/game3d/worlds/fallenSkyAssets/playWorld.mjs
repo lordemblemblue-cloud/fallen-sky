@@ -58,7 +58,7 @@ export function isFallenSkyPlayFootprintBlocked(position, radius, blockers, acto
     return isFallenSkyCapsuleBlocked(position, radius, blockers, { height: actorHeight });
   }
   if (!Array.isArray(blockers)) return true;
-  if (blockers.length && blockers.every((shape) => shape?.kind === "obb")) {
+  if (blockers.length && blockers.every((shape) => shape?.kind === "obb" || shape?.kind === "cylinder")) {
     return isFallenSkyCapsuleBlocked(position, radius, blockers, { height: actorHeight });
   }
   return blockers.some((box) =>

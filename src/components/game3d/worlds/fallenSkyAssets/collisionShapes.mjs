@@ -4,7 +4,9 @@
 // local frame (its geometry's bounding box carried by its world matrix), not a
 // world-aligned box around it. A rotated plank, a leaning trunk or a diagonal
 // wall therefore blocks only where it is. Torus arcs (arches, rings) are split
-// into short segments so the opening they frame stays open.
+// into short segments so the opening they frame stays open. Upright cylinders
+// and cones (pillars, posts, trunks) stay round: a box around one would block
+// up to 0.41 x its radius beyond the drawn surface at the corners.
 //
 // The player is an upright column from just above step height to head height: things
 // lower than the step (pebbles, roots, slab lips) never stop the feet, and
@@ -67,6 +69,25 @@ function multiply(a, b) {
   return out;
 }
 
+// An upright, round cylinder or cone (local Y kept vertical, equal X / Z scale, full turn): its axis
+// and radii in world units. Anything else returns null and is treated as an oriented box.
+function uprightCylinder(mesh, label) {
+  const p = mesh.geometry.parameters || {};
+  const isCone = mesh.geometry.type === "ConeGeometry";
+  const top = isCone ? 0 : Number(p.radiusTop), bottom = isCone ? Number(p.radius) : Number(p.radiusBottom);
+  const height = Number(p.height);
+  if (![top, bottom, height].every(Number.isFinite) || height <= 0) return null;
+  if (Number.isFinite(p.thetaLength) && p.thetaLength < Math.PI * 2 - 1e-6) return null;
+  const e = mesh.matrixWorld.elements;
+  const sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]);
+  if (!(sx > 1e-9 && sy > 1e-9 && sz > 1e-9) || Math.abs(sx - sz) > 1e-6 * Math.max(sx, sz)) return null;
+  if (Math.abs(e[1]) > 1e-6 * sx || Math.abs(e[9]) > 1e-6 * sz || e[5] <= 0 || Math.hypot(e[4], e[6]) > 1e-6 * sy) return null;
+  const yLow = e[13] - e[5] * height / 2, yHigh = e[13] + e[5] * height / 2;
+  const rLow = bottom * sx, rHigh = top * sx, reach = Math.max(rLow, rHigh);
+  return { kind: "cylinder", x: e[12], z: e[14], yLow, yHigh, rLow, rHigh, label,
+    minX: e[12] - reach, maxX: e[12] + reach, minY: yLow, maxY: yHigh, minZ: e[14] - reach, maxZ: e[14] + reach };
+}
+
 function torusSegments(mesh, label) {
   const p = mesh.geometry.parameters || {};
   const radius = Number(p.radius) || 1, tube = Number(p.tube) || 0.4;
@@ -102,6 +123,10 @@ export function collectFallenSkyBlockerShapes(meshes) {
     if (geometry.type === "TorusGeometry") {
       shapes.push(...torusSegments(mesh, label));
       continue;
+    }
+    if (geometry.type === "CylinderGeometry" || geometry.type === "ConeGeometry") {
+      const cylinder = uprightCylinder(mesh, label);
+      if (cylinder) { shapes.push(cylinder); continue; }
     }
     if (!geometry.boundingBox) geometry.computeBoundingBox();
     const bb = geometry.boundingBox;
@@ -172,6 +197,15 @@ export function fallenSkyCapsuleContacts(position, radius, index, options = {}) 
   for (const shape of candidates) {
     if (x + radius <= shape.minX || x - radius >= shape.maxX || z + radius <= shape.minZ || z - radius >= shape.maxZ) continue;
     if (top <= shape.minY || bottom >= shape.maxY) continue;
+    if (shape.kind === "cylinder") {
+      // Upright column against upright round solid: overlap in height, then compare the
+      // horizontal distance with the solid's radius at heights both share.
+      const lo = Math.max(bottom, shape.yLow), hi = Math.min(top, shape.yHigh);
+      const d = Math.hypot(x - shape.x, z - shape.z);
+      const radiusAt = (h) => shape.rLow + (shape.rHigh - shape.rLow) * (h - shape.yLow) / (shape.yHigh - shape.yLow);
+      if (d < Math.max(radiusAt(lo), radiusAt(hi)) + radius) contacts.push(shape);
+      continue;
+    }
     // Sample the column's axis every 0.2 m. A contact counts only where the
     // box's nearest point is itself between step and head height.
     const samples = Math.max(2, Math.ceil((top - bottom) / 0.2) + 1);

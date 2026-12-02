@@ -100,3 +100,24 @@ test("collision roles survive a rebuild", () => {
   assert.equal(walls, 0);
   stair.dispose();
 });
+
+test("upright pillars and cones stay round; tilted ones fall back to an oriented box", () => {
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 3, 7));
+  pillar.position.set(0, 1.5, 0);
+  const index = indexFor(pillar);
+  assert.equal(index.shapes[0].kind, "cylinder");
+  assert.equal(isFallenSkyCapsuleBlocked({ x: 1.2, y: 0, z: 0 }, 0.28, index), true, "touching the side");
+  assert.equal(isFallenSkyCapsuleBlocked({ x: 1.3, y: 0, z: 0 }, 0.28, index), false, "just clear of the side");
+  // A box around the pillar would reach 1.41 m along the diagonal; the drawn pillar reaches 1 m.
+  assert.equal(isFallenSkyCapsuleBlocked({ x: 0.95, y: 0, z: 0.95 }, 0.28, index), false, "no square corner");
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 4, 8));
+  cone.position.set(10, 2, 0);
+  const coneIndex = indexFor(cone);
+  assert.equal(isFallenSkyCapsuleBlocked({ x: 11.1, y: 0, z: 0 }, 0.28, coneIndex), true, "wide foot of the cone");
+  assert.equal(isFallenSkyCapsuleBlocked({ x: 11.1, y: 3, z: 0 }, 0.28, coneIndex), false, "narrow top of the cone");
+  const leaning = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 3));
+  leaning.position.set(20, 1.5, 0);
+  leaning.rotation.z = 0.3;
+  assert.equal(indexFor(leaning).shapes[0].kind, "obb");
+  assert.equal(isFallenSkyPlayFootprintBlocked({ x: 1.2, y: 0, z: 0 }, 0.28, index.shapes), true, "shape arrays with cylinders");
+});
