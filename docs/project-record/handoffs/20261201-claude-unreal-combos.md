@@ -37,8 +37,20 @@ Assets required:              None new. The Dagger pack's attacks are fetched fr
                               manifest's completion chunks); where they cannot be had, Phantom Blade keeps the studio's
                               segments and the daggers' air press keeps the game's own moves.
 Unresolved dependencies:      None.
-Tests performed:              (filled in after the full suite)
-Live / visual checks:         (filled in after the live check)
+Tests performed:              Windows 11, Node v26.13.0. Full suite (node --test tests/ server/game3d/tests/) against
+                              main d4fe130a by failing-test name: main 5345 tests / 226 failing; the branch's only new
+                              names were two pins this change moves (the bow release kinds; Phantom Blade's manifest
+                              check), both widened and passing. game3d-unreal-combos 8/8 (both bodies, the real
+                              controller and the real Archer segments). One bow-spirit pin (arrowFrom) already fails on
+                              main and is unchanged. ESLint on the changed files: 0 errors.
+Live / visual checks:         Dev server (WebGPU), own background tab, audio muted, a new test character on Eve:
+                              bow on the ground: four clicks played bowGround 1-4 in order, four arrows each on its
+                              step's release, the body following an 11 m path of lunges and rolls; bow in the air
+                              after a plain jump: the air steps in order with their arrows; daggers on the ground:
+                              Phantom Blade's four cuts on the pack's segments; daggers in the air: daggerAir 1-4 into
+                              the somersault, the hang holding 2.2-3.1 m. No errors from this work. Found and fixed on
+                              the way: main sends a basic bow press as 'bowQuick'; a plain jump kept the air chains
+                              out; an air step kept a jump's rise. Adam: the real controller tests only (both bodies).
 Remaining problems:           See "Owner requests" in the doc.
 Missing information filed:    MI-UC-01 (the hop combo), MI-UC-02 (defaults), MI-UC-03 (several releases per step).
 ```

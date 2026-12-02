@@ -102,6 +102,20 @@ as soon as the pack's combo is missing. Whether it should return as a skill is a
 The Dagger segments' own clips are not in the repository, so the tests check their routing with stand-in clips. The
 live check covers them.
 
+## Live (2026-12-01)
+
+On the dev server (WebGPU), with a new test character on Eve:
+- **Bow on the ground:** four clicks played the ground chain in order. Each step loosed one arrow on its release (0.08
+  to 0.22 s into the step, as measured), and the body followed an 11 m path of lunges and rolls.
+- **Bow in the air,** after a plain jump: the air chain's steps with their arrows.
+- **Daggers on the ground:** Phantom Blade's cuts on the pack's segments, in its order.
+- **Daggers in the air:** the four air steps into the somersault, the hang holding the hero between 2.2 and 3.1 m.
+
+Three things the live check found, fixed and tested:
+- main now sends a basic bow press as `bowQuick`;
+- a plain jump kept the air chains out;
+- an air step kept a jump's rise, so the hero drifted up instead of hanging.
+
 ## Still to build (in order, one at a time)
 
 1. Switching weapons mid-combo (daggers to bow and back), the chain continuing.
