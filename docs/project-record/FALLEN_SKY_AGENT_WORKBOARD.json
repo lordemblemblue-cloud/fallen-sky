@@ -1905,6 +1905,44 @@
         "node --test tests/game3d/worlds/fallenSkyAssets/ tests/game3d/world-atlas/ on e5db0372: 29 tests, 28 pass, 1 fail (opening canopy assertion)"
       ],
       "note": "Claude local side session started by the hub for the owner's request to build the new Fallen Sky map from the 70 modules with no invisible walls. Docs only so far; no edits to other claims' files. No merge, publish or main push. | Owner decision 2026-12-02 in the Claude modular-map session (\"Yes, as recommended\"): Claude takes over the A01-A70 map files and fixes them in place (Codex to stop editing them); keep the current 8 km layout as the starting point and replace its pieces; template-only A40-A50: older real pieces for A46/A48/A49/A50, A43-A45/A47 from the prompt book marked prompt-derived, A40-A42 left out; A57 source still unknown."
+    },
+    {
+      "agentSessionId": "chatgpt-faded-ones-menu-20261202",
+      "agentLabel": "ChatGPT",
+      "promptId": "owner-story-menu-missing-faded-ones",
+      "taskId": "DA-Faded-Ones-Menu-Visibility",
+      "state": "IN_PROGRESS",
+      "stage": "Expose actual campaign briefing as in-development operation; prevent incorrect deployment",
+      "baseMainSha": "aff993c1d49f7407f14e3d2262716d24ecefcc80",
+      "branch": "feat/duelist-faded-ones-story-menu-20261202",
+      "exclusivePaths": [
+        "src/components/duelist/menu/DuelistStoryMenu.jsx",
+        "tests/duelist-faded-ones-menu.test.mjs"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "PR #636 merged; owner reports missing Story listing; no gameplay activation until runtime gates pass; #340 missions.js untouched"
+      ],
+      "lastCheckedUtc": "2026-12-02T15:05:43.012Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Full campaign runtime remains unimplemented; this is menu visibility only."
+      ],
+      "evidence": [
+        "Read current AGENTS and project records/parallel rules. Checked ten relevant open PR file lists including #340; no target overlap. #636 merged. Current main aff993c1d49f7407f14e3d2262716d24ecefcc80"
+      ],
+      "note": "No merge or publish authorization in this turn; preserve existing missions and menu controls."
     }
   ],
   "history": [
