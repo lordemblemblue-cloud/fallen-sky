@@ -1,4 +1,5 @@
 import { A37_CLASS_PRESETS, createA37ElevationRegister } from "./a37ElevationRegister.mjs";
+import { buildA51FenceGateSignpost } from "./owner/a51FenceGateSignpost.mjs";
 import { buildA56CaveEntrance } from "./owner/a56CaveEntrance.mjs";
 import { buildA58CaveFloorSteps } from "./owner/a58CaveFloorSteps.mjs";
 import { buildA59CaveFormation } from "./owner/a59CaveFormations.mjs";
@@ -14,7 +15,7 @@ const SIZE = {
   A40: [42, 38, 26], A41: [92, 48, 38], A42: [180, 180, 95],
   A43: [14, 24, 3.2], A44: [24, 24, 5.5], A45: [14, 16, 18],
   A46: [3, 16, 3.4], A47: [4.2, 8, 4.6], A48: [4, 4, 0.25],
-  A49: [4, 4, 0.22], A50: [0.85, 0.45, 2.35], A51: [12, 2, 2.6],
+  A49: [4, 4, 0.22], A50: [0.85, 0.45, 2.35], A51: [5.05, 1.35, 1.84],
   A52: [4.6, 1.4, 4.2], A53: [12, 10, 8], A54: [12, 8, 5],
   A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [4, 4, 0.9144],
   A59: [1.2, 1.5, 1.5], A60: [14.4, 14.4, 4], A61: [13.5, 12, 5.5],
@@ -442,11 +443,14 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     box(THREE, render, collision, "#e4a84f", [0.34, 0.48, 0.34], [0.64, y + 1.7, 0], { emissive: "#dd8e2f", emissiveIntensity: 0.7, name: "amber-lantern" });
     addSocket(THREE, sockets, "swing-pivot", [0.3, y + 2.05, 0], { kind: "hinge" });
   } else if (id === "A51") {
-    for (const side of [-1, 1]) cyl(THREE, render, collision, "#735b43", 0.12, 0.16, 2.2, [side*width*.45,y+1.1,0], { collidable: true, name: "fence-post" });
-    for (const h of [0.7, 1.4]) box(THREE, render, collision, "#866847", [width*0.9,0.14,0.16],[0,y+h,0],{collidable:true,name:"fence-rail"});
-    box(THREE, render, collision, "#9c8059", [1.6,1.6,0.16],[0,y+1,0],{collidable:true,name:"gate-panel"});
-    box(THREE, render, collision, "#765b3d", [0.12,2.4,0.12],[width*.3,y+1.2,depth*.25],{collidable:true,name:"signpost"});
-    box(THREE, render, collision, "#d1bd91", [1.2,0.45,0.12],[width*.3,y+2.25,depth*.25],{name:"wooden-sign"});
+    // The owner's A51 viewer version (owner/a51FenceGateSignpost.mjs): fence along X, gate at +X, signpost beside it.
+    const fenceInput = { seed: state.seed, assetId: state.assetId, layers: state.layers };
+    for (const key of ["fenceLengthM", "postSpacingM", "fenceHeightM", "railCount", "gateAngleDeg", "gateWidthM", "hingeSide", "signText", "signStyle",
+      "signAnchorHeightM", "signOffsetX", "signOffsetZ", "signYawDeg", "palette", "weatheringPct", "mossPct", "rustPct", "instanceVarPct", "sourceLock"]) {
+      if (state[key] !== undefined) fenceInput[key] = state[key];
+    }
+    const built = buildA51FenceGateSignpost(THREE, fenceInput, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A51", source: "a51_fence_gate_and_signpost_viewer_inspector.html", gate: built.gateOpenState, checks: built.checks };
   } else if (id === "A52") {
     for (const side of [-1,1]) box(THREE, render, collision, "#8a8277", [0.8,height,1.2],[side*width*.38,y+height/2,0],{collidable:true,name:"gateway-pillar"});
     box(THREE, render, collision, "#969086", [width*0.92,0.7,1.4],[0,y+height-0.35,0],{collidable:true,name:"gateway-lintel"});
