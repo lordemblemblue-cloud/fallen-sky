@@ -49,15 +49,15 @@ function SoloScene({mode,api,onView,onStatus}){
      if(press==='blockDown')guarding=true;
      if(press==='blockUp')guarding=false;
      if(press==='roll'&&before.stage?.id!=='combat')session.toggleCrouch();
-     if(press==='light'||press==='heavy')session.attack?.(yaw,false);
-     if(press==='ability1')session.attack?.(yaw,true);
+     // All combat presses go to the native world exactly once, via session.tick.
     }
     const speed=before.mode==='bike'?(input.sprint?19:11):before.crouched?2:input.sprint?6:3.4;
     session.tick(dt,input.move.x*speed*dt,-input.move.z*speed*dt,guarding,input);
     const state=session.view(),[x,y,z]=state.position;
     player.position.set(x,z,-y);
     const dx=x-before.position[0],dy=y-before.position[1],moving=Math.hypot(dx,dy)>.001;
-    if(state.attackPulse>0||state.guarding)player.rotation.y=yawWorld;
+    if(state.nativeActors?.you)player.rotation.y=state.nativeActors.you.body.yaw;
+    else if(state.attackPulse>0||state.guarding)player.rotation.y=yawWorld;
     else if(moving)player.rotation.y=Math.atan2(dx,-dy);
     if(state.mode==='bike'){env.bike.position.set(x,z+.28,-y);if(moving)env.bike.rotation.y=Math.atan2(dy,dx);player.position.y=z+.55;}
     const disguised=!!(state.world?.disguised&&state.phase==='infiltration'&&uniform);
@@ -138,12 +138,12 @@ export default function FadedOnesSoloPreview(){
   <section style={{...panel,position:'absolute',top:72,left:12,maxWidth:380}} aria-live="polite">
    <strong>The Faded Ones</strong>
    <p>{mode==='bike'?'Motorcycle test':view?.phase==='infiltration'?'Mission I — The Faded Ones':'Mission II — The Lower Pad'}</p>
-   {mode==='story'&&view&&<><p>HP {Math.ceil(view.health??100)}/100 · {view.sample?'Codefen recovered':'Sample pending'}</p>{s?.id==='combat'&&<p>Hostiles remaining: {view.enemies}</p>}</>}
+   {mode==='story'&&view&&<><p>HP {Math.ceil(view.health??100)}/{Math.ceil(view.maxHealth??100)} · {view.sample?'Codefen recovered':'Sample pending'}</p>{s?.id==='combat'&&<p>Hostiles remaining: {view.enemies}</p>}</>}
    {status.loading?<p>Loading the 3D map…</p>:status.error?<p>Could not start: {status.error}</p>:view?.failed?<><p>Commander down.</p><button style={button} onClick={()=>api.current?.retry()}>Retry encounter</button></>:view?.complete?<p>Operation complete — local campaign. No account rewards awarded.</p>:s?<><p>Objective {view.index+1}/{view.total}: {s.title}</p><p>{s.objective}</p>{view.guide&&<p>{Math.round(view.distance)} m · {Math.abs(view.bearing||0)<15?'Ahead':(view.bearing||0)>0?'Turn right':'Turn left'}</p>}{(view.canInteract||view.dialogue)&&<button type="button" style={button} onClick={()=>api.current?.interact()}>{view.dialogue?'Continue dialogue':'Interact'} ({useKey})</button>}{view.crouched&&<p>Crouched</p>}{s.id==='shipment'&&!view.crouched&&<button style={button} onClick={()=>api.current?.crouch()}>Crouch to listen</button>}</>:null}
    {view?.cinematic&&<p>{view.cinematic.type==='escape'?'Escaping the office…':view.cinematic.type==='download'?'Downloading intelligence…':'Friendly aircraft engaging hostile craft…'}</p>}
    {status.modelPending&&<small>Loading Duelist rig and animations…</small>}{status.assetError&&<p role="alert">Asset unavailable: {status.assetError}</p>}
   </section>
   {line&&<Comms view={{comms:line,phase:'live'}}/>}
-  <div style={{...panel,position:'absolute',bottom:12,left:12,right:12,pointerEvents:'none'}}>WASD movement · Click scene for mouse look · Shift sprint · {useKey} interact · C crouch during infiltration · Left click / E strike · Right mouse guard · Ability 1 ranged attack</div>
+  <div style={{...panel,position:'absolute',bottom:12,left:12,right:12,pointerEvents:'none'}}>WASD movement · Click scene for mouse look · Shift sprint · {useKey} interact · C crouch during infiltration · Left click / E strike · Right mouse guard · 1–4 powers · Space jump</div>
  </main>;
 }
