@@ -190,11 +190,52 @@ host); casting Ranged Art 2 and Double Shot with the bow played `bowSingleTier1`
 Blow and Twin Fang with the daggers played `daggerSingleTier1` and `daggerTripleTier1Hit1-3`. The pane was hidden (about
 1.3 frames a second), so timing and the arrows were checked by the tests, not live. Tiers 2-4 were not seen live.
 
+## Launch, juggle and slam (slice 4, 2026-12-02)
+
+The owner chose "Back + click":
+- **Launch:** hold S and left click on the ground (bow or daggers). The hero plays the pack's launcher, a rising shot or an
+  uppercut (`Attack_Up_01`). On its strike the enemy goes up, about as high as the hero's own jump. The hero jumps after it.
+- **Juggle:** any hit on an enemy that is up (the air chain, a skill, an arrow) gives it a small pop and a moment of lighter
+  gravity, so a chain of air hits keeps it up.
+- **Slam:** hold S and left click in the air. The hero dives (22 m/s) into the pack's air-to-floor impact
+  (`Attack_Air_to_Floor_01_End`), whose strike comes about when the ground does. The enemy is driven into the ground,
+  lies there and gets up. A slam on an enemy on its feet knocks it down where it stands.
+- While up, lying or getting up, an enemy does nothing: no strike, step or turn. It leans back while up, and lies back
+  when down.
+- The bow's launcher and slam loose their arrows on their release frames; the daggers' land on their contact frames.
+- **Who:** PvE enemies and, on the staging platform, the training dummy (which still takes no damage). Never bosses, bodies
+  wider than 1.2 m, or anyone in a duel.
+- **Damage is unchanged.** A launch, juggle or slam moves the enemy; its damage is the ordinary strike's.
+
+Values (one place: `AIR_JUGGLE` in `combat/airJuggle.mjs`; defaults for this build):
+
+| Value | Default |
+|---|---|
+| Launch height | 3.2 m (gravity 22 m/s²) |
+| A hit while up | at least 3.2 m/s upward, gravity x0.3 for 0.4 s |
+| Slam | 24 m/s down; the hero dives at 22 m/s |
+| Lying after a slam / after a plain landing | 1.4 s / 0.7 s, then 0.35 s getting up |
+| Longest float | 6 s, then the body falls without its float |
+
+Tests: the rules on their own (the launch height, six hits holding a body above 1.5 m, the slam's speed, lying and getting
+up, bosses and the dead); the real controller on both bodies (the bow's launcher with its release, the slam diving the
+hero from about 2 m to the ground within 0.25 s and playing on through the landing; the daggers' launcher and slam); the
+world's wiring.
+
+Live (Adam, dev server, the staging platform's training dummy):
+- S + left click with the daggers: `daggerLaunch`, and the dummy rose to 3.2 m, fell, lay down and got up.
+- An air combo on it in the pane: `daggerAir2` with the hero at 2.5 m and the dummy juggled at 1.75 m, then `daggerSlam`.
+  The hero dived to the ground, and the dummy went from 1.66 m to lying down in about 0.1 s.
+- Not checked live: the bow's launcher and slam (they need the dummy under the reticle), and real enemies (the staging map
+  has none). The enemies' pause while held is pinned by the tests, not seen.
+- Known limits: a slam from the hover does not dive (the hover keeps its own fall). Whether other players see an enemy
+  go up was not checked.
+
 ## Still to build (in order, one at a time)
 
 1. ~~Switching weapons mid-combo~~ (slice 2, above).
 2. ~~The four skills~~ (slice 3, above).
-3. Hitting enemies into the air, juggling them, and slamming them down (the packs' launchers and air-to-floor moves).
+3. ~~Launch, juggle and slam~~ (slice 4, above).
 4. Dodges and runs, in the air and on the ground: fast and fluid.
 5. Duelist Adventure: long reverse-grip daggers, left and right swings, air combos and slams.
 
@@ -202,6 +243,9 @@ Blow and Twin Fang with the daggers played `daggerSingleTier1` and `daggerTriple
 
 - **MI-UC-01 The hop combo:** keep it off while the pack's bow combo runs, or bring it back as the bow's 3-hit skill?
 - **MI-UC-02 The defaults above** (time scales, the hang): tune after playing.
+- **MI-UC-07 The juggle's values** (the table above): tune after playing.
+- **MI-UC-08 Limits:** today a body can be juggled for as long as the hits keep coming (the float ends after 6 s), and
+  slams deal ordinary damage. Add a juggle limit, or extra damage for a slam?
 - **MI-UC-05 The skills' names:** Double Shot now looses three arrows, and "Ranged Art 2" is the ladder's generated
   name. Rename them (display names only; the ids stay)?
 - **MI-UC-06 Deploy the duel rules** (`base44/shared/duelComboPolicy.mjs`, `duelChargePolicy.mjs`) with this branch, to

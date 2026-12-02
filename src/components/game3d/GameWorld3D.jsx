@@ -79,6 +79,7 @@ import { createKillFlowCounter, isKillFlowCastEligible } from './combat/KillFlow
 import { AXE_AOE_CHANNEL, isAOEChannelUnlocked } from './combat/ContinuousAOERules.mjs';
 import { pickForwardCombatTargets } from './combat/FreeAimCombatTargets';
 import { createPhantomBladeRuntime } from './combat/phantomBlade/phantomBladeRuntime.mjs';
+import { createAirJuggle } from './combat/airJuggle.mjs';
 import { BOW_PVE_RANGE, selectCameraBowTarget, selectLockedBowAbilityTarget, cameraBowImpactPoint } from './combat/BowCameraAim.mjs';
 import { getBowChargeStatus, applyBowImpactDamage, BOW_ARROW_ON_RELEASE_FRAME, bowReleaseContactIndex } from './combat/ArcheryChargeRules.mjs';
 import { holdChargeMultiplier, holdChargeStatus, isChargePassiveMaxed } from './combat/HoldChargeRules.mjs';
@@ -2120,6 +2121,29 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const bowPracticeDummy=flatPlatform ? createBowPracticeDummy(THREE,scene,getAXEEnemyStats(1,'normal'),{x:0,y:sampleGroundY(0,5)??0,z:5}) : null;
     const practiceAvailable=()=>!!bowPracticeDummy&&!entryModeRef.current&&!window.__activeDuel&&!dedicatedMode;
     const practiceTargets=()=>practiceAvailable()?[bowPracticeDummy]:[];
+    // Launch, juggle and slam (owner 2026-12-02, "Back + click"; combat/airJuggle.mjs): who is up, lying or getting up.
+    // Each frame every such body stands at its ground height plus its height in the air, leaning back as it says.
+    const airJuggle=createAirJuggle();
+    if(import.meta.env?.DEV)window.__gw3dAirJuggle=airJuggle; // QA: stateOf(target), heightOf(target)
+    const juggleEuler=new THREE.Euler(0,0,0,'YXZ');
+    const juggleYaw=new WeakMap(); // each body's facing when it left its feet
+    const placeJuggled=(events)=>{
+      const at=performance.now()/1000;
+      for(const target of airJuggle.targets()){
+        const g=target.group;
+        if(!juggleYaw.has(target))juggleYaw.set(target,juggleEuler.setFromQuaternion(g.quaternion,'YXZ').y);
+        const ground=sampleGroundY(g.position.x,g.position.z);
+        if(ground!==null&&ground!==undefined)g.position.y=ground+airJuggle.heightOf(target);
+        g.quaternion.setFromEuler(juggleEuler.set(-airJuggle.tiltOf(target,at),juggleYaw.get(target),0,'YXZ'));
+      }
+      for(const event of events){
+        if(event.type!=='recovered'&&airJuggle.holds(event.target))continue;
+        // back on its feet (or dead on the ground): upright, facing as it was
+        const yaw=juggleYaw.get(event.target);
+        if(yaw!==undefined)event.target.group.quaternion.setFromEuler(juggleEuler.set(0,yaw,0,'YXZ'));
+        juggleYaw.delete(event.target);
+      }
+    };
     // Explicit selection only; never put this actor in normal AI/reward or auto-target arrays.
     const practiceLocked=()=>practiceAvailable()&&lockOnTargetRef.current?.id===bowPracticeDummy.id;
     const markPracticeLock=target=>target&&bowPracticeDummy&&target.id===bowPracticeDummy.id?{...target,practiceDummy:true}:target;
@@ -5106,6 +5130,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         }
 
         zombieCamps?.update(delta,model.position);
+        // Launched, juggled and slammed bodies (combat/airJuggle.mjs) are placed before the AI, which leaves them alone.
+        placeJuggled(airJuggle.update(delta, performance.now() / 1000));
         // ─── Enemy AI: wander state machine (walk ~3s → idle ~5s → repeat) ───
         enemies.forEach((enemy) => {
           // Dying enemies must keep processing so the death animation, fade-out
@@ -5197,6 +5223,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             enemy.attacking = false;
             enemy.attackPlan = null;
             if (enemy.attackAction) enemy.attackAction.fadeOut(0.1);
+            return;
+          }
+          // Up in the air, lying after a slam or getting up (combat/airJuggle.mjs): no strike, no step, no turn.
+          if (airJuggle.holds(enemy)) {
+            enemyTelegraphs.clear(enemy);
+            enemy.attacking = false;
+            enemy.attackPlan = null;
+            enemy.attackAction?.fadeOut(0.1);
+            enemy.walkAction?.fadeOut(0.1);
+            enemy.runAction?.fadeOut(0.1);
+            if (enemy.hitCooldown > 0) enemy.hitCooldown -= delta;
             return;
           }
           const profile = combatEnemyProfile(enemy);
@@ -5488,7 +5525,22 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           // Phantom Blade (combat/phantomBlade): outside duels a basic dagger left click is a step of its combination,
           // a cut ({ hitIndex, speed }) or the passage through the enemy
           // (in the air, the Dagger pack's air combo takes the press: weapons/unrealComboSegments.mjs)
-          const phantomPress = basicBudget.ok && !isSkillStrike && !activeDuel && !isRangedClickAttack &&
+          // Launch and slam (owner 2026-12-02, "Back + click"; combat/airJuggle.mjs): S held with a basic left click is the
+          // launcher on the ground and the slam in the air, for the bow and the daggers, outside duels, when this body has
+          // the packs' moves (weapons/unrealComboSegments.mjs). Any other hit on a body that is up juggles it.
+          const juggleWeapon = activeWeaponPath === 'ranged' ? 'bow' : basicMeleeKind === 'daggerLight' ? 'dagger' : null;
+          const juggleWanted = basicBudget.ok && !isSkillStrike && !activeDuel && !isMountedRef.current && juggleWeapon
+            && !!keys.current['s'] && (juggleWeapon === 'bow') === !!isRangedClickAttack
+            ? juggleWeapon + (playerAnim?.getAirState?.().airborne ? 'Slam' : 'Launch') : null;
+          const launchSlam = juggleWanted && playerAnim?.hasPackCombo?.(juggleWanted) ? juggleWanted : null;
+          const juggleAction = launchSlam ? (/Launch$/.test(launchSlam) ? 'launch' : 'slam') : 'hit';
+          const juggleStruck = (target) => {
+            const at = performance.now() / 1000;
+            if (juggleAction === 'launch') airJuggle.launch(target, at);
+            else if (juggleAction === 'slam') airJuggle.slam(target, at);
+            else airJuggle.hit(target, at);
+          };
+          const phantomPress = basicBudget.ok && !isSkillStrike && !activeDuel && !isRangedClickAttack && !launchSlam &&
             basicMeleeKind === 'daggerLight' && !isMountedRef.current
             && !(playerAnim?.getAirState?.().airborne && playerAnim?.hasPackCombo?.('daggerAir'))
             // (a switch from the bow mid-combo carries the count: its cuts go on from the next step, weapons/weaponSwitchCombo.mjs)
@@ -5617,8 +5669,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 getSkillById(pendingSkillStrike.skillId)?.max_level):null;
             // A basic melee click swings the held weapon's own combo (player/weaponRightClick.mjs): a sword's
             // three hits (two-handed in the stance), daggers' light chain or stab; empty hands punch and kick.
-            const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? (packSkillKind || 'bowCombo') : 'bowQuick')
-              : !isRangedClickAttack ? (swordSkillKind||packSkillKind||basicMeleeKind) : null) : null;
+            const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? (packSkillKind || 'bowCombo') : (launchSlam || 'bowQuick'))
+              : !isRangedClickAttack ? (swordSkillKind||packSkillKind||launchSlam||basicMeleeKind) : null) : null;
             const montage = comboKind || (isRangedClickAttack || activeWeaponPath === 'ranged' ? 'attack' : 'kick');
             let swingAccepted = false;
             if (playerAnim?.HandleCombat) {
@@ -5732,6 +5784,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // Single-target attacks pick only the leading foe in front of the
             // model; AoE may hit up to 12 living enemies in its radius.
             // Never select a remote player in this PvE path.
+            // the training dummy on the staging platform takes launches, juggles and slams too (presentation only; its own
+            // hits and misses are counted as before)
+            if (practiceAvailable() && (launchSlam || airJuggle.holds(bowPracticeDummy))) {
+              const dummyStruck = activeWeaponPath === 'ranged' ? bowAimTarget?.target?.id === bowPracticeDummy.id
+                : pickForwardCombatTargets({ enemies: practiceTargets(), origin: model.position, yaw: heroFacingYaw(model),
+                  maxRange: attackRange }).length > 0;
+              if (dummyStruck) juggleStruck(bowPracticeDummy);
+            }
             for (const chosen of targetChoices) {
             const closestEnemy = chosen.target;
             const closestEnemyDist = chosen.distance;
@@ -5793,6 +5853,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               sound: selectCombatImpactSound({ kind: feedbackKind, hasSound: hasCombatSound }),
               crit: !!strike.critical, lethal: !!strike.lethal,
             });
+            // the launcher sends it up, the slam down; any other hit keeps a body that is up in the air (combat/airJuggle.mjs)
+            if(appliedDamage>0&&!closestEnemy.practiceDummy)juggleStruck(closestEnemy);
             if(appliedDamage>0)recordGame3DCombatEvent('dealt',appliedDamage,{
               target:closestEnemy.bossName||closestEnemy.name||'Enemy',
             });
@@ -5960,13 +6022,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // (a retargeted Archer pack's step waits for its own release too: weapons/unrealComboSegments.mjs)
             // (the press may wait behind another step: a bow step queued after a dagger cut, a switch mid-combo)
             const packComboNow = playerAnim?.getComboState?.();
-            const packBowShot = comboKind === 'bowQuick'
-              && /^bow(Ground|Air)$/.test((packComboNow?.queued ? packComboNow.queuedKind : packComboNow?.kind) || '');
+            // (and the bow's launcher and slam: combat/airJuggle.mjs)
+            const packBowShot = (comboKind === 'bowQuick'
+              && /^bow(Ground|Air)$/.test((packComboNow?.queued ? packComboNow.queuedKind : packComboNow?.kind) || ''))
+              || (!!launchSlam && comboKind === launchSlam && activeWeaponPath === 'ranged');
             // (a bow skill's pack move looses its arrow on its own release too, at most PACK_SKILL_RELEASE_WAIT_MS later:
             // weapons/unrealComboSegments.mjs; a dagger skill's cut lands when cast, as the sword's)
             const packBowSkill = isSkillStrike && activeWeaponPath === 'ranged' && !!packSkillKind && comboKind === packSkillKind;
             const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && (comboKind === 'bowCombo' || packBowShot || packBowSkill);
-            const contactSerial = swingAccepted && (!isSkillStrike || packBowSkill) && comboKind && (comboKind === basicMeleeKind || bowShotWaits) &&
+            const contactSerial = swingAccepted && (!isSkillStrike || packBowSkill) && comboKind && (comboKind === basicMeleeKind || comboKind === launchSlam || bowShotWaits) &&
               playerAnim?.getComboState?.() ? playerAnim.getLastSwingSerial?.() : null;
             if (contactSerial) pendingMeleeContacts.push({ serial: contactSerial, at: performance.now(), land: landStrike, bow: bowShotWaits, skill: packBowSkill });
             else if (!practiceBow || swingAccepted) landStrike();

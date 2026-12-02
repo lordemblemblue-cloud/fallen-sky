@@ -70,6 +70,12 @@ export const WEAPON_COMBO_STATES = Object.freeze({
   bowGround: Object.freeze(['bowGround1', 'bowGround2', 'bowGround3', 'bowGround4']),
   bowAir: Object.freeze(['bowAir1', 'bowAir2', 'bowAir3', 'bowAir4']),
   daggerAir: Object.freeze(['daggerAir1', 'daggerAir2', 'daggerAir3', 'daggerAir4']),
+  // Launch and slam (owner 2026-12-02, "Back + click"; combat/airJuggle.mjs): S held with a left click on the ground
+  // launches the enemy, in the air slams it down. The packs' segments only.
+  bowLaunch: Object.freeze(['bowLaunch']),
+  daggerLaunch: Object.freeze(['daggerLaunch']),
+  bowSlam: Object.freeze(['bowSlam']),
+  daggerSlam: Object.freeze(['daggerSlam']),
   // The bow's and daggers' single-hit and 3-hit skills (owner 2026-12-02, "Rework first slots"): one move per mastery tier,
   // as the sword's (weaponSkillComboKind), made only from the packs' segments.
   ...Object.fromEntries([1, 2, 3, 4].flatMap((tier) => [
@@ -92,6 +98,7 @@ export const PACK_ONLY_COMBO_STATES = Object.freeze([
   ...BOW_HOP_STATES, ...WEAPON_COMBO_STATES.bowAirRelease, ...WEAPON_COMBO_STATES.bowSpinShot,
   ...WEAPON_COMBO_STATES.bowGround, ...WEAPON_COMBO_STATES.bowAir, ...WEAPON_COMBO_STATES.daggerAir,
   ...PACK_SKILL_COMBO_KINDS.flatMap((kind) => WEAPON_COMBO_STATES[kind]),
+  'bowLaunch', 'daggerLaunch', 'bowSlam', 'daggerSlam',
 ]);
 // Other players' avatars bake the code-made clips only (weapons/remoteWeaponCombos.js), not the pack:
 // - a frontal cut they are sent plays the dagger hook that cut played before the studio's segments (combat/phantomBlade
@@ -105,6 +112,8 @@ export const PACK_ONLY_REMOTE_STAND_INS = Object.freeze({
   // the packs' combos: each bow step a quick shot, each dagger air step a hook, alternating
   ...Object.fromEntries([...WEAPON_COMBO_STATES.bowGround, ...WEAPON_COMBO_STATES.bowAir].map((state) => [state, 'bowQuick'])),
   ...Object.fromEntries(WEAPON_COMBO_STATES.daggerAir.map((state, i) => [state, WEAPON_COMBO_STATES.daggerLight[(i + 1) % 2]])),
+  // launch and slam: the bow's a quick shot, the daggers' a hook
+  bowLaunch: 'bowQuick', bowSlam: 'bowQuick', daggerLaunch: 'daggerLight2', daggerSlam: 'daggerLight1',
   // the skills: each bow skill shot a quick shot, each dagger skill step a hook, alternating
   ...Object.fromEntries(PACK_SKILL_COMBO_KINDS.flatMap((kind) => WEAPON_COMBO_STATES[kind].map((state, i) =>
     [state, kind.startsWith('bow') ? 'bowQuick' : WEAPON_COMBO_STATES.daggerLight[i % 2]]))),

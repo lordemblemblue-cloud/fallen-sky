@@ -16,6 +16,7 @@ import { WEAPON_COMBO_STATES, PACK_ONLY_COMBO_STATES, PACK_ONLY_REMOTE_STAND_INS
 import { skillCombatFamily } from '../src/components/game3d/combat/ChargedSkillRules.mjs';
 import { duelSkillProfile } from '../base44/shared/duelComboPolicy.mjs';
 import { serverChargeFamily } from '../base44/shared/duelChargePolicy.mjs';
+import { createAirJuggle, AIR_JUGGLE } from '../src/components/game3d/combat/airJuggle.mjs';
 import { createWeaponComboBinder } from '../src/components/game3d/weapons/weaponComboBinder.js';
 import { BOW_RELEASE_CUE_KINDS } from '../src/components/game3d/combat/ArcheryChargeRules.mjs';
 import { BASIC_MELEE_COMBOS } from '../src/components/game3d/player/weaponRightClick.mjs';
@@ -175,7 +176,7 @@ async function liveController(rigId, bodyName) {
     segments[state] = clip;
   }
   // ...and the daggers' skill moves, for their routing: the bow's skill segments under the dagger states
-  for (const kind of PACK_SKILL_COMBO_KINDS.filter((k) => k.startsWith('dagger'))) {
+  for (const kind of [...PACK_SKILL_COMBO_KINDS.filter((k) => k.startsWith('dagger')), 'daggerLaunch', 'daggerSlam']) {
     for (const [i, state] of WEAPON_COMBO_STATES[kind].entries()) {
       const from = segments[WEAPON_COMBO_STATES[kind.replace('dagger', 'bow')][i]];
       const clip = from.clone(); clip.name = state; clip.userData = { ...from.userData }; segments[state] = clip;
@@ -285,7 +286,7 @@ test('the world loads the segments over the weapon pack, applies their travel th
   assert.match(world, /const all = \{ \.\.\.clips, \.\.\.segments \};/);
   assert.match(world, /const rootStep = playerAnim\?\.consumeRootMotion\?\.\(\);\s*if \(rootStep\) \{\s*comboRootStep\.set\(rootStep\.x, 0, rootStep\.z\)\.applyQuaternion\(model\.quaternion\)\.multiply\(model\.scale\);\s*moveWorldActor\(model, comboRootStep\.x, comboRootStep\.z\);/);
   assert.match(world, /&& !playerAnim\?\.hasPackCombo\?\.\('bowGround'\)\s*\?\s*bowSpirit\.planShot/);
-  assert.match(world, /const packComboNow = playerAnim\?\.getComboState\?\.\(\);\s*const packBowShot = comboKind === 'bowQuick'\s*&& \/\^bow\(Ground\|Air\)\$\/\.test\(\(packComboNow\?\.queued \? packComboNow\.queuedKind : packComboNow\?\.kind\) \|\| ''\);\s*(\/\/[^\n]*\s*)*const packBowSkill = [^\n]*\s*const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && \(comboKind === 'bowCombo' \|\| packBowShot \|\| packBowSkill\);/);
+  assert.match(world, /const packComboNow = playerAnim\?\.getComboState\?\.\(\);\s*(\/\/[^\n]*\s*)?const packBowShot = \(comboKind === 'bowQuick'\s*&& \/\^bow\(Ground\|Air\)\$\/\.test\(\(packComboNow\?\.queued \? packComboNow\.queuedKind : packComboNow\?\.kind\) \|\| ''\)\)\s*\|\| \(!!launchSlam && comboKind === launchSlam && activeWeaponPath === 'ranged'\);\s*(\/\/[^\n]*\s*)*const packBowSkill = [^\n]*\s*const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && \(comboKind === 'bowCombo' \|\| packBowShot \|\| packBowSkill\);/);
   assert.match(world, /&& !\(playerAnim\?\.getAirState\?\.\(\)\.airborne && playerAnim\?\.hasPackCombo\?\.\('daggerAir'\)\)\s*(\/\/[^\n]*\s*)?\?\s*phantomBlade\.press/);
   // a switch from the bow mid-combo: Phantom Blade's cuts go on from the next step (slice 2)
   assert.match(world, /phantomBlade\.press\(\{ attackSpeed: getAXEAttackSpeedMult\(getPlayerHUD\(\)\.derived\),\s*carry: playerAnim\?\.comboCarryFor\?\.\('daggerPhantom'\) \?\? null \}\)/);
@@ -530,12 +531,141 @@ test('the world picks the skill move for the weapon in hand, and a bow skill\'s 
   const world = read('src/components/game3d/GameWorld3D.jsx');
   assert.match(world, /weaponSkillComboKind\(pendingSkillStrike\.skillId, getSkillMasteryLevel\(pendingSkillStrike\.skillId\),\s*getSkillById\(pendingSkillStrike\.skillId\)\?\.max_level, styleFamily\)/);
   assert.match(world, /const packSkillKind = packSkillWanted && playerAnim\?\.hasPackCombo\?\.\(packSkillWanted\) \? packSkillWanted : null;/);
-  assert.equal(world.split("(isSkillStrike ? (packSkillKind || 'bowCombo') : 'bowQuick')").length - 1, 2, 'duels and the world alike');
-  assert.equal(world.split('(swordSkillKind||packSkillKind||basicMeleeKind)').length - 1, 2);
+  // duels and the world alike (the world's also takes the launcher and the slam: slice 4)
+  assert.equal(world.split("(isSkillStrike ? (packSkillKind || 'bowCombo') : 'bowQuick')").length - 1, 1, 'duels');
+  assert.equal(world.split("(isSkillStrike ? (packSkillKind || 'bowCombo') : (launchSlam || 'bowQuick'))").length - 1, 1, 'the world');
+  assert.equal(world.split('(swordSkillKind||packSkillKind||basicMeleeKind)').length - 1, 1);
+  assert.equal(world.split('(swordSkillKind||packSkillKind||launchSlam||basicMeleeKind)').length - 1, 1);
   assert.match(world, /const packBowSkill = isSkillStrike && activeWeaponPath === 'ranged' && !!packSkillKind && comboKind === packSkillKind;/);
   assert.match(world, /const contactSerial = swingAccepted && \(!isSkillStrike \|\| packBowSkill\)/);
   assert.match(world, /const PACK_SKILL_RELEASE_WAIT_MS=700;/);
   assert.match(world, /if \(pendingMeleeContacts\[i\]\.skill && waited > PACK_SKILL_RELEASE_WAIT_MS\) pendingMeleeContacts\.splice\(i, 1\)\[0\]\.land\(1\);/);
   const executor = read('src/components/game3d/skills/skillExecutor.jsx');
   assert.match(executor, /const isDoubleShot = skill\.skill_id === 'ranged_double_shot';\s*for \(let i = 0; i < skill\.hit_count; i \+= 1\) \{/, 'Double Shot rides the 3-hit schedule with its bow sound');
+});
+
+// ---------------------------------------------------------------------------------------------- slice 4: launch, juggle, slam
+
+const foe = (extra = {}) => ({ id: 'e1', alive: true, dying: false, group: { position: { x: 0, y: 0, z: 0 } }, ...extra });
+const run = (juggle, seconds, from, events = []) => {
+  let t = from;
+  for (let i = 0; i < Math.round(seconds * 60); i++) { t += 1 / 60; events.push(...juggle.update(1 / 60, t)); }
+  return t;
+};
+
+test('a launch carries a body about as high as the hero\'s jump and lets it fall; a plain landing lies it down briefly', () => {
+  const j = createAirJuggle();
+  const e = foe();
+  assert.equal(j.launch(e, 0), true);
+  assert.equal(j.isAirborne(e), true);
+  let peak = 0, t = 0;
+  for (let i = 0; i < 120 && j.isAirborne(e); i++) { t += 1 / 60; j.update(1 / 60, t); peak = Math.max(peak, j.heightOf(e)); }
+  assert.ok(close(peak, AIR_JUGGLE.launch.rise, 0.1), `peak ${peak.toFixed(2)} m`);
+  assert.equal(j.stateOf(e), 'down');
+  assert.ok(j.holds(e) && j.tiltOf(e, t) === AIR_JUGGLE.tilt.down);
+  const events = [];
+  run(j, AIR_JUGGLE.downSeconds * 0.5 + AIR_JUGGLE.riseSeconds + 0.05, t, events);
+  assert.deepEqual(events.map((ev) => ev.type), ['recovered']);
+  assert.equal(j.holds(e), false);
+});
+
+test('hits on a body that is up keep it up (the juggle); a slam drives it into the ground, where it lies and gets up', () => {
+  const j = createAirJuggle();
+  const e = foe();
+  j.launch(e, 0);
+  let t = run(j, 0.5, 0); // about the top
+  // an air chain: a hit every 0.35 s for 2 s
+  let lowest = Infinity;
+  for (let k = 0; k < 6; k++) {
+    assert.equal(j.hit(e, t), true, `hit ${k + 1}`);
+    for (let i = 0; i < 21; i++) { t += 1 / 60; j.update(1 / 60, t); lowest = Math.min(lowest, j.heightOf(e)); }
+  }
+  assert.ok(j.isAirborne(e) && lowest > 1.5, `held up: never below ${lowest.toFixed(2)} m over six hits`);
+  const events = [];
+  assert.equal(j.slam(e, t), true);
+  const before = t;
+  t = run(j, 0.5, t, events);
+  const slammed = events.find((ev) => ev.type === 'slammed');
+  assert.ok(slammed && slammed.speed > AIR_JUGGLE.slam.speed * 0.9, 'slammed into the ground at the slam\'s speed');
+  assert.equal(j.stateOf(e), 'down');
+  t = run(j, AIR_JUGGLE.downSeconds + AIR_JUGGLE.riseSeconds, t, events);
+  assert.equal(events.at(-1).type, 'recovered');
+  assert.ok(t - before > AIR_JUGGLE.downSeconds, 'lay for its time');
+  // a hit on a body on its feet does nothing; a slam on one knocks it down where it stands
+  assert.equal(j.hit(e, t), false);
+  assert.equal(j.slam(e, t), true);
+  assert.equal(j.stateOf(e), 'down');
+});
+
+test('bosses, wide bodies and the dead are never launched; a body killed while up falls and is let go', () => {
+  const j = createAirJuggle();
+  assert.equal(j.launch(foe({ isBoss: true }), 0), false);
+  assert.equal(j.launch(foe({ bodyRadius: 2 }), 0), false);
+  assert.equal(j.launch(foe({ alive: false }), 0), false);
+  assert.equal(j.launch(foe({ bodyRadius: 0.6, practiceDummy: true }), 0), true, 'the training dummy can be');
+  const e = foe();
+  j.launch(e, 0);
+  run(j, 0.3, 0);
+  e.alive = false; e.dying = true;
+  const events = [];
+  run(j, 1.5, 0.3, events);
+  assert.equal(j.holds(e), false);
+  assert.deepEqual(events.filter((ev) => ev.target === e).map((ev) => ev.type), ['landed']);
+});
+
+for (const [rigId, bodyName] of BODIES) {
+  test(`${bodyName}: the bow's launcher plays on the ground; in a jump's air its slam dives the hero to the ground`, async () => {
+    const { ctl, holder, step, cues } = await liveController(rigId, bodyName);
+    step(0.5);
+    assert.equal(ctl.HandleCombat('bowLaunch', { speed: 1, combo: false }), true);
+    assert.equal(ctl.getCurrent(), 'bowLaunch');
+    step(1.4);
+    assert.ok(cues.some((c) => c.type === 'hit' && c.kind === 'bowLaunch'), 'the launcher\'s release cue (its arrow lifts the enemy)');
+    assert.equal(ctl.requestJump(), true);
+    step(0.55);
+    const high = holder.position.y;
+    assert.ok(high > 1.5, `up at ${high.toFixed(2)} m`);
+    assert.equal(ctl.HandleCombat('bowSlam', { speed: 1, combo: false }), true);
+    assert.equal(ctl.getCurrent(), 'bowSlam');
+    step(0.25);
+    assert.ok(holder.position.y < 1e-6, `dived to the ground from ${high.toFixed(2)} m within 0.25 s (now ${holder.position.y.toFixed(2)} m)`);
+    assert.equal(ctl.getCurrent(), 'bowSlam', 'the slam plays on through the landing');
+    step(0.6);
+    assert.ok(cues.some((c) => c.type === 'hit' && c.kind === 'bowSlam'));
+  });
+}
+
+test('daggers: the launcher on the ground, the slam in the air; on the ground a slam press is refused by the controller', async () => {
+  const { ctl, step } = await liveController('fused-male-v1', 'Male');
+  ctl.setEquipmentContext({ weaponType: 'dual_blades', equipped: true, summon: true });
+  step(0.5);
+  assert.equal(ctl.HandleCombat('daggerLaunch', { speed: 1, combo: false }), true);
+  assert.equal(ctl.getCurrent(), 'daggerLaunch');
+  step(1.5);
+  assert.equal(ctl.launchBowHop({ rise: 3.24 }), true);
+  step(0.3);
+  assert.equal(ctl.HandleCombat('daggerSlam', { speed: 1, combo: false }), true);
+  assert.equal(ctl.getCurrent(), 'daggerSlam');
+});
+
+test('the world: S + left click launches on the ground and slams in the air; hits move the struck body; held bodies do not act', () => {
+  const world = read('src/components/game3d/GameWorld3D.jsx');
+  assert.match(world, /import \{ createAirJuggle \} from '\.\/combat\/airJuggle\.mjs';/);
+  assert.match(world, /&& !!keys\.current\['s'\] && \(juggleWeapon === 'bow'\) === !!isRangedClickAttack\s*\? juggleWeapon \+ \(playerAnim\?\.getAirState\?\.\(\)\.airborne \? 'Slam' : 'Launch'\) : null;/);
+  assert.match(world, /const juggleWanted = basicBudget\.ok && !isSkillStrike && !activeDuel && !isMountedRef\.current && juggleWeapon/);
+  assert.match(world, /const launchSlam = juggleWanted && playerAnim\?\.hasPackCombo\?\.\(juggleWanted\) \? juggleWanted : null;/);
+  assert.match(world, /const phantomPress = basicBudget\.ok && !isSkillStrike && !activeDuel && !isRangedClickAttack && !launchSlam &&/);
+  assert.match(world, /\(launchSlam \|\| 'bowQuick'\)\)\s*: !isRangedClickAttack \? \(swordSkillKind\|\|packSkillKind\|\|launchSlam\|\|basicMeleeKind\)/);
+  assert.match(world, /\|\| \(!!launchSlam && comboKind === launchSlam && activeWeaponPath === 'ranged'\);/, 'the bow\'s launcher and slam loose on their release');
+  assert.match(world, /\(comboKind === basicMeleeKind \|\| comboKind === launchSlam \|\| bowShotWaits\)/, 'the daggers\' land on their contact');
+  assert.match(world, /if\(appliedDamage>0&&!closestEnemy\.practiceDummy\)juggleStruck\(closestEnemy\);/);
+  assert.match(world, /placeJuggled\(airJuggle\.update\(delta, performance\.now\(\) \/ 1000\)\);\s*\/\/ ─── Enemy AI/);
+  assert.match(world, /if \(airJuggle\.holds\(enemy\)\) \{\s*enemyTelegraphs\.clear\(enemy\);\s*enemy\.attacking = false;/);
+  for (const kind of ['bowLaunch', 'bowSlam']) assert.ok(BOW_RELEASE_CUE_KINDS.has(kind), kind);
+  for (const kind of ['daggerLaunch', 'daggerSlam']) assert.ok(BASIC_MELEE_COMBOS.has(kind), kind);
+  for (const state of ['bowLaunch', 'daggerLaunch', 'bowSlam', 'daggerSlam']) {
+    assert.ok(PACK_ONLY_COMBO_STATES.includes(state) && PACK_ONLY_REMOTE_STAND_INS[state], state);
+    assert.deepEqual([...WEAPON_COMBO_STATES[state]], [state]);
+  }
+  assert.ok(UNREAL_COMBO_SEGMENTS.bowSlam.slam && UNREAL_COMBO_SEGMENTS.daggerSlam.slam);
 });

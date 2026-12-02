@@ -109,3 +109,25 @@ Live / visual checks:         Adam, dev server 5386: all 16 skill kinds loaded; 
                               their tier-1 pack moves in order. Pane hidden (~1.3 fps): timing and arrows by the tests.
 Missing information filed:    MI-UC-05 (names), MI-UC-06 (deploy the duel rules).
 ```
+
+## Slice 4 (2026-12-02): launch, juggle and slam
+
+```text
+Owner decision:               "Back + click": hold S + left click on the ground launches, in the air slams.
+What changed:                 combat/airJuggle.mjs (new: who is up, lying or getting up; launch, hit, slam, update);
+                              4 pack segments (bow/dagger launcher Attack_Up_01, slam Air_to_Floor_01_End) with a dive
+                              (slamDive 22 m/s); the world places held bodies, skips their AI, routes S + click, applies
+                              launch / juggle / slam on a strike's hit; the staging dummy takes them (no damage).
+Files:                        src/components/game3d/combat/airJuggle.mjs (new), src/components/game3d/weapons/
+                              {unrealComboSegments.mjs, weaponComboClips.js}, src/components/game3d/player/
+                              {LunaDashboardPlayerController.jsx (slams in the air, the dive), weaponRightClick.mjs},
+                              src/components/game3d/combat/ArcheryChargeRules.mjs, src/components/game3d/vfx/sumiInk/
+                              sumiInkTiming.mjs, src/components/game3d/GameWorld3D.jsx, tests/game3d-unreal-combos
+                              (7 new), tests/game3d-bow-directional (release kinds pin).
+Tests performed:              Windows 11, Node v26.13.0. game3d-unreal-combos 27/27. The wide set (122 files, 1041
+                              tests): the same failing names as before slice 3 (main's), none new. ESLint 0 errors.
+Live / visual checks:         Adam on the staging platform: the daggers' launcher lifted the dummy to 3.2 m (down,
+                              up again); an air combo juggled it at 1.75 m and the slam drove it down in ~0.1 s with the
+                              hero diving. The bow's launcher/slam and real enemies were not seen live.
+Missing information filed:    MI-UC-07 (values), MI-UC-08 (juggle limit, slam damage).
+```

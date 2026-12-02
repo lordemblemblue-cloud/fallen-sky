@@ -43,8 +43,9 @@ const BOW_SHOT_KINDS = new Set(['bowRelease', 'bowQuick']);
 const BOW_HOP_STATE_SET = new Set(BOW_HOP_STATES);
 const BOW_AIR_SHOT = 'bowAirRelease';
 const BOW_SPIN_SHOT = 'bowSpinShot';
-// The retargeted packs' air chains (weapons/unrealComboSegments.mjs): taken in a jump's air like a bow shot.
-const PACK_AIR_KINDS = new Set(['bowAir', 'daggerAir']);
+// The retargeted packs' air chains (weapons/unrealComboSegments.mjs): taken in a jump's air like a bow shot; so are the
+// slams (combat/airJuggle.mjs).
+const PACK_AIR_KINDS = new Set(['bowAir', 'daggerAir', 'bowSlam', 'daggerSlam']);
 // Every bow shot in the air plays the aerial release (owner 2026-11-29, "Yes, all air shots"): a jump, the hover, a
 // ledge fall, a skill's shots. A release from the held draw looses with it at once; a quick shot draws as before and
 // carries on into it at its own release frame, so the arrow keeps its time. false: only the hop combo's shots do.
@@ -355,6 +356,8 @@ export function createLunaDashboardPlayerController({
     // under way stops there), and gravity is lighter while it plays (airComboGravityScale), so a chain of air steps holds
     // the hero up about where it began
     if (segment.airHang && jumpAir()) jumpVelocity = Number(segment.airHang.pop) || 0;
+    // ...and a slam dives: its start sends the hero down fast, so the ground comes about with its strike
+    if (segment.airSlam && jumpAir()) jumpVelocity = -Math.abs(Number(segment.airSlam.speed) || 0);
     // a montage: a chain's next hit cuts in quickly, the first one blends in from the walk / idle
     const fade = UPPER_BODY_STATES.has(currentState) ? 0.06 : MONTAGE_BLEND.inSeconds;
     if (!playState(state, { force: true, fade, timeScale: speed, startAt: config.startAt })) return false;

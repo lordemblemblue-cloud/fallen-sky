@@ -22,21 +22,24 @@ const D = (folder, part) => `Dagger_Animations_Sequence_02_Attack_${folder}_AS_$
 export const UNREAL_COMBOS = Object.freeze({
   enabled: true,
   // time scale of each chain's segments (on top of the attack-speed stat); Phantom Blade fits its own
-  speed: Object.freeze({ bowGround: 1.2, bowAir: 1.25, daggerAir: 1.2, phantom: 1, bowSkill: 1.2, daggerSkill: 1.2 }),
+  speed: Object.freeze({ bowGround: 1.2, bowAir: 1.25, daggerAir: 1.2, phantom: 1, bowSkill: 1.2, daggerSkill: 1.2, launch: 1.1, slam: 1 }),
   // share of each segment's own hip travel the body follows (0: in place); a segment may scale its own further
   // (`rootScale`: the long dashes of a few skill moves)
   rootMotionScale: 1,
   // the hang of an air step: its start sets the vertical speed to this pop (m/s), and gravity is this share of the jump's
   // while it plays, so a chain of air steps holds the hero up about where it began
   airHang: Object.freeze({ pop: 1.5, gravityScale: 0.2 }),
+  // a slam's dive (owner 2026-12-02, "Back + click"): its start sets the hero's vertical speed to this (m/s, downward), so
+  // the hero reaches the ground about when the slam strikes
+  slamDive: 22,
   // a dagger segment's cutting arc around its strike, for the ink stroke and the blade trail (seconds before, after)
   sweep: Object.freeze([0.06, 0.08]),
   // the rate each segment is resampled at
   fps: 60,
 });
 
-function segment(pack, name, { from = 0, to, hits, cancel, chain, root = 'displace', air = false, rootScale = 1 }) {
-  return Object.freeze({ pack, name, from, to, hits: Object.freeze(hits), cancel, chain, root, air, rootScale });
+function segment(pack, name, { from = 0, to, hits, cancel, chain, root = 'displace', air = false, rootScale = 1, slam = false }) {
+  return Object.freeze({ pack, name, from, to, hits: Object.freeze(hits), cancel, chain, root, air, rootScale, slam });
 }
 const ULT_D_END = 'Dagger_Animations_Sequence_02_Attack_11_Ultimate_Attack_01_Ultimate_Attack_AS_Speed_Attack_End_Seq';
 
@@ -108,6 +111,15 @@ export const UNREAL_COMBO_SEGMENTS = Object.freeze({
   daggerTripleTier4Hit1: segment('Dagger', D('05_Combo_Attack_05', 'Combo_Attack_05_02'), { from: 0.2, to: 0.9, hits: [0.383], cancel: 0.45, chain: 'daggerSkill' }),
   daggerTripleTier4Hit2: segment('Dagger', D('05_Combo_Attack_05', 'Combo_Attack_05_03'), { from: 0.1, to: 0.9, hits: [0.267], cancel: 0.38, chain: 'daggerSkill' }),
   daggerTripleTier4Hit3: segment('Dagger', D('05_Combo_Attack_05', 'Combo_Attack_05_04'), { from: 0.1, to: 1.4, hits: [0.267, 0.517], cancel: 0.6, chain: 'daggerSkill' }),
+
+  // ---- launch and slam (slice 2026-12-02; owner "Back + click": hold S and left click on the ground to launch, in the
+  // air to slam; combat/airJuggle.mjs moves the enemy) ----
+  // the launchers: a grounded rising shot (bow) and an uppercut (daggers); the enemy goes up on the strike
+  bowLaunch: segment('Archer', A('14_Attack_Up', 'Attack_Up_01'), { to: 1.2, hits: [0.183], cancel: 0.433, chain: 'launch' }),
+  daggerLaunch: segment('Dagger', D('15_Attack_Up', 'Attack_Up_01'), { to: 1.2, hits: [0.3], cancel: 0.433, chain: 'launch' }),
+  // the slams: the packs' air-to-floor impact; the hero dives (slamDive) and strikes about as the ground is reached
+  bowSlam: segment('Archer', A('11_Attack_Air_to_Floor_01', 'Attack_Air_to_Floor_01_End'), { to: 1.1, hits: [0.083], cancel: 0.45, chain: 'slam', slam: true }),
+  daggerSlam: segment('Dagger', D('12_Attack_Air_to_Floor_01', 'Attack_Air_to_Floor_01_End'), { to: 1.0, hits: [0.05], cancel: 0.4, chain: 'slam', slam: true }),
 });
 
 // The chains a left click walks through, step by step (the player controller's combo kinds).
@@ -115,6 +127,11 @@ export const UNREAL_COMBO_CHAINS = Object.freeze({
   bowGround: Object.freeze(['bowGround1', 'bowGround2', 'bowGround3', 'bowGround4']),
   bowAir: Object.freeze(['bowAir1', 'bowAir2', 'bowAir3', 'bowAir4']),
   daggerAir: Object.freeze(['daggerAir1', 'daggerAir2', 'daggerAir3', 'daggerAir4']),
+  // launch and slam, one step each
+  bowLaunch: Object.freeze(['bowLaunch']),
+  daggerLaunch: Object.freeze(['daggerLaunch']),
+  bowSlam: Object.freeze(['bowSlam']),
+  daggerSlam: Object.freeze(['daggerSlam']),
   // the skills: one kind per weapon, skill and mastery tier (a single hit is one step; a 3-hit skill's hits are its steps)
   ...Object.fromEntries([1, 2, 3, 4].flatMap((tier) => [
     [`bowSingleTier${tier}`, Object.freeze([`bowSingleTier${tier}`])],
@@ -182,6 +199,7 @@ export function buildSegmentClip(source, state, seg, { frame = null, config = UN
     hit: hits[0], hits, cancel: Math.min(clip.duration, Math.max(hits.at(-1), seg.cancel - from)),
     ...(isDagger ? { sweep: [Math.max(0, hits[0] - config.sweep[0]), Math.min(clip.duration, hits[0] + config.sweep[1])] } : {}),
     ...(seg.air ? { airborne: true, airHang: { ...config.airHang } } : {}),
+    ...(seg.slam ? { airSlam: { speed: config.slamDive } } : {}),
     ...(speedKey ? { speedScale: config.speed[speedKey] } : {}),
     rootMotion,
   };

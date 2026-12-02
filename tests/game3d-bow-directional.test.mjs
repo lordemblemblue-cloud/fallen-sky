@@ -27,9 +27,9 @@ const at = (x = 0, y = 0, z = 0) => ({ x, y, z });
 test('a release cue looses the oldest waiting basic arrow pressed no later than its shot, one per release', () => {
   assert.equal(BOW_ARROW_ON_RELEASE_FRAME, true);
   // (the bow hop combo's shot in the air and its spin shot loose their arrows the same way: tests/game3d-bow-hop-clips)
-  // (and the Archer pack's skill moves, one per mastery tier: unreal combos slice 3)
+  // (and the Archer pack's skill moves, one per mastery tier: unreal combos slice 3; its launcher and slam: slice 4)
   assert.deepEqual([...BOW_RELEASE_CUE_KINDS].sort(), ['bowAir', 'bowAirRelease', 'bowGround', 'bowQuick', 'bowRelease',
-    ...[1, 2, 3, 4].flatMap((t) => ['bowSingleTier' + t, 'bowTripleTier' + t]), 'bowSpinShot'].sort());
+    ...[1, 2, 3, 4].flatMap((t) => ['bowSingleTier' + t, 'bowTripleTier' + t]), 'bowSpinShot', 'bowLaunch', 'bowSlam'].sort());
   const melee = { serial: 3, bow: false };
   const pending = [melee, { serial: 4, bow: true }, { serial: 5, bow: true }];
   assert.equal(bowReleaseContactIndex(pending, { type: 'hit', kind: 'bowQuick', serial: 5 }), 1, 'the oldest bow arrow first');
