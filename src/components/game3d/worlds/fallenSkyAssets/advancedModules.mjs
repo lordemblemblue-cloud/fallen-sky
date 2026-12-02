@@ -4,6 +4,7 @@ import { buildA58CaveFloorSteps } from "./owner/a58CaveFloorSteps.mjs";
 import { buildA59CaveFormation } from "./owner/a59CaveFormations.mjs";
 import { buildA60CaveLake } from "./owner/a60CaveLake.mjs";
 import { buildA61HiddenChamber } from "./owner/a61HiddenChamber.mjs";
+import { buildA62BossArena } from "./owner/a62BossArena.mjs";
 import { sampleFallenSkyWorldDraftHeight } from "./worldAtlasDraft.mjs";
 
 const SIZE = {
@@ -15,7 +16,7 @@ const SIZE = {
   A52: [4.6, 1.4, 4.2], A53: [12, 10, 8], A54: [12, 8, 5],
   A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [4, 4, 0.9144],
   A59: [1.2, 1.5, 1.5], A60: [14.4, 14.4, 4], A61: [13.5, 12, 5.5],
-  A62: [20, 20, 8], A63: [24, 24, 14], A64: [12, 12, 7],
+  A62: [35.2, 40.4, 4], A63: [24, 24, 14], A64: [12, 12, 7],
   A65: [24, 18, 12], A66: [48, 24, 12], A67: [24, 24, 12],
   A68: [16, 16, 5], A69: [32, 32, 8], A70: [48, 48, 12],
 };
@@ -504,13 +505,14 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
     render.userData.ownerModule = { id: "A61", source: "a61_hidden_chamber_and_secret_opening.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A62") {
-    const geo=new THREE.CircleGeometry(width*.46,48);geo.rotateX(-Math.PI/2);
-    addNativeMesh(THREE,render,collision,geo,"#5e6062",[0,y,0],{collidable:true,name:"boss-arena-floor",role:"walkable"});
-    ring(THREE,render,collision,"#d4bd82",width*.4,.28,[0,y+.12,0],{name:"safe-edge-ring",collidable:true});
-    for(let i=0;i<8;i++){
-      const a=i/8*Math.PI*2;
-      cyl(THREE,render,collision,"#66666a",.65,.8,5,[Math.cos(a)*width*.41,y+2.5,Math.sin(a)*depth*.41],{collidable:true,name:"arena-boundary-pillar"});
+    // The owner's A62 (owner/a62BossArena.mjs): entrance checkpoint at +Z, exit gate at -Z.
+    const arenaInput = { preset: state.preset, assetId: state.assetId, seed: state.seed, layers: state.layers };
+    for (const key of ["instanceVar", "diameter", "safeEdgeWidth", "rimElevation", "obstacleSlots", "safeLanes", "cameraBounds", "hazardMask",
+      "hazardPattern", "primaryStone", "ritualPigment", "ritualGlow", "inkWear", "embersEnabled", "hazardMistEnabled", "fxIntensity", "sourceLock"]) {
+      if (state[key] !== undefined) arenaInput[key] = state[key];
     }
+    const built = buildA62BossArena(THREE, arenaInput, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A62", source: "a62_boss_arena_floor_and_safe_edge.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A63") {
     cyl(THREE,render,collision,"#6b7180",6,6.5,.8,[0,y+.4,0],{collidable:true,name:"moon-sanctuary-platform"});
     ring(THREE,render,collision,"#d9c3ed",4,.14,[0,y+.86,0],{name:"lunar-seal-ring"});
