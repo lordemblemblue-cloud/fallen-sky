@@ -47,6 +47,9 @@ export const FALLEN_SKY_A37_MOUNTAIN_SITES = Object.freeze([
   { x: -1700, z: 2840, scale: 1.4 },
   { x: -420, z: 3160, scale: 1.5 },
   { x: 1120, z: 3040, scale: 1.6 },
+  { id: "opening-west", region: "map02", x: -248, z: 220, scale: 1.3 },
+  { id: "opening-north", region: "map02", x: 0, z: 292, scale: 1.35 },
+  { id: "opening-east", region: "map02", x: 248, z: 238, scale: 1.3 },
 ].map((site) => Object.freeze({ ...site, seed: entrySeed(site.x, site.z, "A37") })));
 
 const smoothValueNoise = (x, z, cellSize, salt) => {
@@ -358,7 +361,10 @@ function addOpeningAndLandmarks(entries) {
   makeEntry(entries, "map23:wooden-bridge-entrance", "A08", 1932, -856, { y: worldHeight(1932, -856) + 0.8, yaw: 22, scale: 4 });
   makeEntry(entries, "map23:stone-culvert", "A47", 2920, -1320, { y: worldHeight(2920, -1320) + 1, yaw: 90, scale: 1.4 });
   for (const [index, site] of FALLEN_SKY_A37_MOUNTAIN_SITES.entries()) {
-    makeEntry(entries, `map38:mountain:${index + 1}`, "A37", site.x, site.z, {
+    const mountainId = site.region === "map02"
+      ? `map02:opening-mountain:${site.id}`
+      : `map38:mountain:${index + 1}`;
+    makeEntry(entries, mountainId, "A37", site.x, site.z, {
       scale: site.scale,
       worldMountainCarve: true,
       y: worldHeight(site.x, site.z),
