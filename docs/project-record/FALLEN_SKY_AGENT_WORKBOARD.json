@@ -1824,10 +1824,10 @@
       "agentLabel": "ChatGPT",
       "promptId": "owner-faded-ones-map-intake",
       "taskId": "DA-07-Faded-Ones-Intake",
-      "state": "REVIEW",
-      "stage": "Native input, asset, animation, dialogue and combat correction; tests passed, browser/asset assignment gates remain",
-      "baseMainSha": "d2ffd506d3c6272ef11b8e8ad1e96ecdb55ac000",
-      "branch": "fix/duelist-faded-ones-native-assets-input-20261202",
+      "state": "IN_PROGRESS",
+      "stage": "Owner-requested progression, checkpoint and geometry QA",
+      "baseMainSha": "10fb4f665974e53da2814a68db9736657bf3321d",
+      "branch": "fix/duelist-faded-ones-progression-recovery-20261202",
       "exclusivePaths": [
         "src/components/duelist/campaign/fadedOnes/"
       ],
@@ -1835,7 +1835,7 @@
       "dependencies": [
         "Owner supplied map and requested new mission; existing DA-D4/#340 preserved; 3D physics/actor integration not authorized by intake alone"
       ],
-      "lastCheckedUtc": "2026-12-02T18:29:50.424Z",
+      "lastCheckedUtc": "2026-12-02T18:45:37.686Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1861,7 +1861,8 @@
         "Owner confirmed need for NPCs, hostile spawns, boss and full story. #639 merged. 8 related open PR file sets checked; no overlap. Preserve other modes; no unapproved merge/publish.",
         "Head 3a70608aa642fb0f335182bdefd1de41a87ffceb; native Node 16/16 focused tests; Babel parse; actual Three.js scene construction 420 meshes/344 colliders with mock Canvas. Full 23 local stages, boss, failure retry and pursuit exercised. Base44 app source unchanged.",
         "Owner reports wrong companion and broken movement/animation/dialogue; #641 merged; 8 relevant open PR file sets checked; no overlap. Exact Aya assignment not found; no claim of final identity. Existing assets and engines are source of truth.",
-        "PR https://github.com/lordemblemblue-cloud/fallen-sky/pull/642 head bb2cb8d3cd465c4ecf859477f3699748f6a7075f; 17/17 focused native Node tests; actual GLBs and retargeted motion pack loaded with mock image decode; no browser GPU run; Base44 live unchanged."
+        "PR https://github.com/lordemblemblue-cloud/fallen-sky/pull/642 head bb2cb8d3cd465c4ecf859477f3699748f6a7075f; 17/17 focused native Node tests; actual GLBs and retargeted motion pack loaded with mock image decode; no browser GPU run; Base44 live unchanged.",
+        "PR #642 merged; current main 10fb4f665974e53da2814a68db9736657bf3321d; checked 8 related open PR file sets; no overlap. Owner requested spatial triggers, recovery and map QA."
       ],
       "note": "Owner correction uses native shared systems; no production-readiness claim; next verify browser and asset/script mapping.",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/642"
