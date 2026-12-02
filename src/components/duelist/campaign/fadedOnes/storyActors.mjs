@@ -1,10 +1,9 @@
 import * as THREE from 'three';
-import { loadFighterBody } from '../../client/assets.mjs';
-import { dressGuard, KITS } from '../../client/guardKit.mjs';
+import { loadStoryRig, storySeat } from './storyRig.mjs';
 
 // Actors use the game's existing rigged bodies and armor. Drone and aircraft are
 // temporary procedural models, not approved final art.
-export function createStoryActors(scene){
+export function createStoryActors(scene,{ayaBody,onAssetError=()=>{}}={}){
  const root=new THREE.Group();root.name='FadedOnesStoryActors';scene.add(root);
  const entries=new Map(),ownedGeometry=new Set(),ownedMaterials=new Set(),ownedTextures=new Set();
  let disposed=false;
@@ -57,21 +56,18 @@ export function createStoryActors(scene){
   piece(health,box,barBack,0,0,0,1.1,.065,.035);
   const fill=piece(health,box,barFront,0,0,.023,1.08,.045,.025);
   const pulse=piece(group,ball,friend?friendlyGlow:glow,0,1.18,.65,.12,.12,.12);pulse.visible=false;
-  const entry={group,fallback,label,health,fill,pulse,model:null,mixer:null,clips:{},action:null,uniform:null,uniformMixer:null,uniformClips:{},uniformAction:null};entries.set(a.id,entry);
-  if(a.kind!=='drone'){
-   loadFighterBody('male').then(({model,clips})=>{
-    if(disposed)return;
-    if(a.kind!=='companion')dressGuard(model,KITS[a.kit]||KITS.gunner);
-    entry.model=model;group.remove(fallback);group.add(model);
-    if(a.kind==='boss')model.scale.multiplyScalar(1.12);
-    entry.mixer=new THREE.AnimationMixer(model);for(const [key,clip] of Object.entries(clips))if(clip)entry.clips[key]=entry.mixer.clipAction(clip);
-   }).catch(()=>{entry.assetMissing=true;});
-  }
-  if(a.kind==='companion')loadFighterBody('male').then(({model,clips})=>{
-   if(disposed)return;dressGuard(model,KITS.gunner);model.visible=false;group.add(model);
-   entry.uniform=model;entry.uniformMixer=new THREE.AnimationMixer(model);
-   for(const [key,clip] of Object.entries(clips))if(clip)entry.uniformClips[key]=entry.uniformMixer.clipAction(clip);
-  }).catch(()=>{});
+  const entry={group,fallback,label,health,fill,pulse,rig:null,uniform:null};entries.set(a.id,entry);
+  // Use the same seat resolver and assets as Contraband/Saltmarch, never a generic hard-coded male body.
+  fallback.visible=false;
+  const seat=storySeat(a,ayaBody);
+  loadStoryRig(seat).then(rig=>{
+   if(disposed){rig.dispose();return;}
+   entry.rig=rig;group.add(rig.model);
+  }).catch(error=>onAssetError(a.name,error));
+  if(a.kind==='companion')loadStoryRig(seat,{uniform:true}).then(rig=>{
+   if(disposed){rig.dispose();return;}
+   entry.uniform=rig;rig.model.visible=false;group.add(rig.model);
+  }).catch(error=>onAssetError(a.name+' disguise',error));
   return entry;
  }
  function aircraft(friend){
@@ -102,15 +98,11 @@ export function createStoryActors(scene){
    // Turn the label and health strip toward the active camera.
    e.health.rotation.y=Math.atan2(camera.position.x-e.group.position.x,camera.position.z-e.group.position.z)-e.group.rotation.y;
    const uniform=!!(a.kind==='companion'&&state.world?.disguised&&state.phase==='infiltration'&&e.uniform);
-   if(e.uniform)e.uniform.visible=uniform;if(e.model)e.model.visible=!uniform;
+   if(e.uniform)e.uniform.model.visible=uniform;if(e.rig)e.rig.model.visible=!uniform;
    e.pulse.visible=a.attackPulse>0;e.pulse.scale.setScalar(.12+(a.attackPulse||0)*1.6);
-   const next=e.clips[a.moving?'walk':'idle']||e.clips.idle;
-   if(next&&next!==e.action){e.action?.fadeOut(.12);next.reset().fadeIn(.12).play();e.action=next;}
-   if(!uniform)e.mixer?.update(dt);
-   if(uniform){const n=e.uniformClips[a.moving?'walk':'idle']||e.uniformClips.idle;if(n&&n!==e.uniformAction){e.uniformAction?.fadeOut(.12);n.reset().fadeIn(.12).play();e.uniformAction=n;}e.uniformMixer?.update(dt);}
-   e.group.scale.y=a.kind==='companion'&&state.crouched?.76:1;
-   if(a.kind==='drone')e.fallback.position.y=Math.sin(performance.now()*.004)*.1;
-   e.fallback.rotation.z=a.hit>0?.09:0;
+   const rig=uniform?e.uniform:e.rig;
+   rig?.update(dt,{position:a.position,yaw:a.yaw,crouched:a.kind==='companion'&&state.crouched,attackPulse:a.attackPulse,armed:state.stage?.id==='combat'||!['companion','friendly'].includes(a.kind),native:state.nativeActors?.[a.id]});
+
   }
   for(const [id,e] of entries)if(!shown.has(id))e.group.visible=false;
   const c=state.cinematic;
@@ -128,7 +120,7 @@ export function createStoryActors(scene){
   }else if(state.stage?.id==='aya'){craft.visible=true;set(craft,32,-24,1.05);craft.rotation.y=Math.PI;}
  }
  function dispose(){
-  disposed=true;for(const e of entries.values()){e.mixer?.stopAllAction();if(e.model)e.mixer?.uncacheRoot(e.model);e.uniformMixer?.stopAllAction();if(e.uniform)e.uniformMixer?.uncacheRoot(e.uniform);}
+  disposed=true;for(const e of entries.values()){e.rig?.dispose();e.uniform?.dispose();}
   root.removeFromParent();for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();for(const t of ownedTextures)t.dispose();entries.clear();
  }
  return {sync,dispose};
