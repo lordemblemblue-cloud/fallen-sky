@@ -116,12 +116,12 @@ const RIVER_PATH = Object.freeze([
 ]);
 
 const MAIN_ROUTE = Object.freeze([
-  [0, -45.6], [100, -60], [260, 15], [420, 175], [560, 360], [800, 500],
+  [0, -45.5], [100, -60], [260, 15], [420, 175], [560, 360], [800, 500],
   [1060, 720], [1320, 1080], [1720, 1240],
 ]);
 
 const OPENING_ROAD_PATH = Object.freeze([[0, 14], [0, -10]]);
-const OPENING_CONNECTOR_PATH = Object.freeze([[0, -12], [0, -45.6]]);
+const OPENING_CONNECTOR_PATH = Object.freeze([[0, -12], [0, -45.5]]);
 
 const WORLD_ROUTES = Object.freeze([
   Object.freeze({ id: "opening-connector", path: OPENING_CONNECTOR_PATH }),
