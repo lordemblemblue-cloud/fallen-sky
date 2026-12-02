@@ -111,18 +111,28 @@ function SoloScene({mode,api,onView,onStatus}){
     controls.setYaw(mode==='bike'?Math.PI/2:Math.PI);
     voices=createVoices({enabled:prefs.voices!==false});
     if(mode==='story'){actors=createStoryActors(scene,{ayaBody:AYA_BODY_CANDIDATE,onAssetError:assetError});vfx=createDuelVfx(scene,{camera});}
-    api.current={interact:()=>session.interact(),retry:()=>{guarding=false;interacting=false;return session.retry?.();},crouch:()=>session.toggleCrouch()};
+    const seat={id:'you',body:prefs.fighter,weapon:'sword'};
+    let rigPending=false,uniformPending=false;
+    function requestPlayerRig(isUniform=false){
+     if(disposed||(isUniform?(uniform||uniformPending):(rig||rigPending)))return;
+     if(isUniform)uniformPending=true;else{rigPending=true;onStatus(s=>({...s,modelPending:true}));}
+     loadStoryRig(seat,{uniform:isUniform}).then(loaded=>{
+      if(isUniform)uniformPending=false;else rigPending=false;
+      if(disposed){loaded.dispose();return;}
+      if(isUniform){uniform=loaded;uniform.model.visible=false;player.add(uniform.model);}
+      else{rig=loaded;player.add(rig.model);onStatus(s=>({...s,modelPending:false}));}
+     }).catch(error=>{
+      if(isUniform)uniformPending=false;else rigPending=false;
+      assetError(isUniform?'Commander disguise':'Commander',error);
+      if(!disposed&&!isUniform)onStatus(s=>({...s,modelPending:false}));
+     });
+    }
+    api.current={interact:()=>session.interact(),retry:()=>{guarding=false;interacting=false;return session.retry?.();},crouch:()=>session.toggleCrouch(),retryAssets:()=>{
+     onStatus(s=>({...s,assetError:null}));requestPlayerRig();if(mode==='story')requestPlayerRig(true);actors?.retryMissing();
+    }};
     onView(session.view());onStatus({loading:false,modelPending:true,keys:controls.keys});
     frame=requestAnimationFrame(animate);
-    const seat={id:'you',body:prefs.fighter,weapon:'sword'};
-    loadStoryRig(seat).then(loaded=>{
-     if(disposed){loaded.dispose();return;}
-     rig=loaded;player.add(rig.model);onStatus(s=>({...s,modelPending:false}));
-    }).catch(error=>{assetError('Commander',error);if(!disposed)onStatus(s=>({...s,modelPending:false}));});
-    if(mode==='story')loadStoryRig(seat,{uniform:true}).then(loaded=>{
-     if(disposed){loaded.dispose();return;}
-     uniform=loaded;uniform.model.visible=false;player.add(uniform.model);
-    }).catch(error=>assetError('Commander disguise',error));
+    requestPlayerRig();if(mode==='story')requestPlayerRig(true);
    }catch(error){fail(error);}
   }
   start();
@@ -152,8 +162,8 @@ export default function FadedOnesSoloPreview(){
    {status.loading?<p>Loading the 3D map…</p>:status.error?<p>Could not start: {status.error}</p>:view?.failed?<><p>Commander down.</p><button style={button} onClick={()=>api.current?.retry()}>Retry encounter</button></>:view?.complete?<p>Operation complete — local campaign. No account rewards awarded.</p>:s?<><p>Objective {view.index+1}/{view.total}: {s.title}</p><p>{s.objective}</p>{view.guide&&<p>{Math.round(view.distance)} m · {Math.abs(view.bearing||0)<15?'Ahead':(view.bearing||0)>0?'Turn right':'Turn left'}</p>}{(view.canInteract||view.dialogue)&&<button type="button" style={button} onClick={()=>api.current?.interact()}>{view.dialogue?'Continue dialogue':'Interact'} ({useKey})</button>}{view.crouched&&<p>Crouched</p>}{s.id==='shipment'&&!view.crouched&&<button style={button} onClick={()=>api.current?.crouch()}>Crouch to listen</button>}</>:null}
    {view?.recoveryNotice&&<p role="status">{view.recoveryNotice}</p>}
    {view?.cinematic&&<p>{view.cinematic.type==='escape'?'Escaping the office…':view.cinematic.type==='download'?'Downloading intelligence…':'Friendly aircraft engaging hostile craft…'}</p>}
-   {status.combatLoading&&<p role="status">Combat paused until all required character rigs are available. {status.combatLoading}. If an asset fails, restart the mission to retry loading.</p>}
-   {status.modelPending&&<small>Loading Duelist rig and animations…</small>}{status.assetError&&<p role="alert">Asset unavailable: {status.assetError}</p>}
+   {status.combatLoading&&<p role="status">Combat paused until all required character rigs are available. {status.combatLoading}. If a model fails, retry its assets below without losing mission progress.</p>}
+   {status.modelPending&&<small>Loading Duelist rig and animations…</small>}{status.assetError&&<><p role="alert">Asset unavailable: {status.assetError}</p><button style={button} onClick={()=>api.current?.retryAssets()}>Retry character assets</button></>}
   </section>
   {line&&<Comms view={{comms:line,phase:'live'}}/>}
   <div style={{...panel,position:'absolute',bottom:12,left:12,right:12,pointerEvents:'none'}}>WASD movement · Click scene for mouse look · Shift sprint · {useKey} interact · C crouch during infiltration · Left click / E strike · Right mouse guard · 1–4 powers · Space jump during combat · F8 recover checkpoint</div>
