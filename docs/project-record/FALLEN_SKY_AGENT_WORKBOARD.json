@@ -1824,8 +1824,8 @@
       "agentLabel": "ChatGPT",
       "promptId": "owner-faded-ones-map-intake",
       "taskId": "DA-07-Faded-Ones-Intake",
-      "state": "REVIEW",
-      "stage": "isolated map and objective modules committed; native runtime remains blocked",
+      "state": "IN_PROGRESS",
+      "stage": "owner continuation: isolated height-aware traversal and physical repair",
       "baseMainSha": "e5db03720ee1cb7924b716b6549b8e3f06451e27",
       "branch": "feat/duelist-faded-ones-intake-20261202",
       "exclusivePaths": [
@@ -1835,7 +1835,7 @@
       "dependencies": [
         "Owner supplied map and requested new mission; existing DA-D4/#340 preserved; 3D physics/actor integration not authorized by intake alone"
       ],
-      "lastCheckedUtc": "2026-12-02T06:21:53.957Z",
+      "lastCheckedUtc": "2026-12-02T07:58:12.554Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1853,7 +1853,8 @@
       ],
       "evidence": [
         "main e5db03720ee1cb7924b716b6549b8e3f06451e27; 100 open PRs surveyed; exact files checked for 632, 384, 361, 357, 346, 340, 338, 333, 232, 230, 160, 635; no overlap with new isolated path; no faded branch found; board checked",
-        "PR #636 head 2aba4eaf311001b5561bf549a263fd8284892d62; exact files src/components/duelist/campaign/fadedOnes/README.md, src/components/duelist/campaign/fadedOnes/campaign.mjs, src/components/duelist/campaign/fadedOnes/campaign.test.mjs, src/components/duelist/campaign/fadedOnes/environment.mjs; 78 precommit reducer assertions; readback {\"geometrySyntax\":\"parsed\",\"committedReducerAssertions\":77}"
+        "PR #636 head 2aba4eaf311001b5561bf549a263fd8284892d62; exact files src/components/duelist/campaign/fadedOnes/README.md, src/components/duelist/campaign/fadedOnes/campaign.mjs, src/components/duelist/campaign/fadedOnes/campaign.test.mjs, src/components/duelist/campaign/fadedOnes/environment.mjs; 78 precommit reducer assertions; readback {\"geometrySyntax\":\"parsed\",\"committedReducerAssertions\":77}",
+        "Continuation owner approved; main 2a438a8181864030a34dd086768a426fd253a78f, PR #636 head 2aba4eaf311001b5561bf549a263fd8284892d62; 11 Duelist-relevant PR file lists checked, no overlap; no shared runtime edits"
       ],
       "note": "Owner review / native integration handoff pending; retain review claim; no next reservation or merge. Existing #340 untouched.",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/636"
