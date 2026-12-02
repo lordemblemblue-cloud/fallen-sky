@@ -3,6 +3,7 @@ import { buildA56CaveEntrance } from "./owner/a56CaveEntrance.mjs";
 import { buildA58CaveFloorSteps } from "./owner/a58CaveFloorSteps.mjs";
 import { buildA59CaveFormation } from "./owner/a59CaveFormations.mjs";
 import { buildA60CaveLake } from "./owner/a60CaveLake.mjs";
+import { buildA61HiddenChamber } from "./owner/a61HiddenChamber.mjs";
 import { sampleFallenSkyWorldDraftHeight } from "./worldAtlasDraft.mjs";
 
 const SIZE = {
@@ -13,7 +14,7 @@ const SIZE = {
   A49: [4, 4, 0.22], A50: [0.85, 0.45, 2.35], A51: [12, 2, 2.6],
   A52: [4.6, 1.4, 4.2], A53: [12, 10, 8], A54: [12, 8, 5],
   A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [4, 4, 0.9144],
-  A59: [1.2, 1.5, 1.5], A60: [14.4, 14.4, 4], A61: [18, 18, 8],
+  A59: [1.2, 1.5, 1.5], A60: [14.4, 14.4, 4], A61: [13.5, 12, 5.5],
   A62: [20, 20, 8], A63: [24, 24, 14], A64: [12, 12, 7],
   A65: [24, 18, 12], A66: [48, 24, 12], A67: [24, 24, 12],
   A68: [16, 16, 5], A69: [32, 32, 8], A70: [48, 48, 12],
@@ -496,10 +497,12 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     const built = buildA60CaveLake(THREE, lakeInput, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
     render.userData.ownerModule = { id: "A60", source: "a60_cave_lake_and_dripping_water.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A61") {
-    cyl(THREE,render,collision,"#50555a",width*.46,width*.5,height,[0,y+height/2,0],{collidable:true,name:"hidden-chamber-wall"});
-    cyl(THREE,render,collision,"#746e64",width*.34,width*.34,.35,[0,y+.2,0],{collidable:true,name:"secret-chamber-floor"});
-    box(THREE,render,collision,"#5c6266",[1.2,5,.45],[0,y+2,depth*.46],{collidable:true,name:"concealed-opening-door"});
-    ring(THREE,render,collision,"#8ddde2",2,.13,[0,y+3,depth*.24],{name:"secret-opening-seal"});
+    // The owner's A61 (owner/a61HiddenChamber.mjs): entrance at z 0 facing +Z, chamber behind in -Z.
+    const built = buildA61HiddenChamber(THREE, {
+      preset: state.preset, assetId: state.assetId, seed: state.seed, cutawayCeiling: state.cutawayCeiling,
+      params: state.params, material: state.material, layers: state.layers,
+    }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A61", source: "a61_hidden_chamber_and_secret_opening.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A62") {
     const geo=new THREE.CircleGeometry(width*.46,48);geo.rotateX(-Math.PI/2);
     addNativeMesh(THREE,render,collision,geo,"#5e6062",[0,y,0],{collidable:true,name:"boss-arena-floor",role:"walkable"});
