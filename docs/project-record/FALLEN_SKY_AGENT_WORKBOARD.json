@@ -1911,8 +1911,8 @@
       "agentLabel": "ChatGPT",
       "promptId": "owner-story-menu-missing-faded-ones",
       "taskId": "DA-Faded-Ones-Menu-Visibility",
-      "state": "IN_PROGRESS",
-      "stage": "Expose actual campaign briefing as in-development operation; prevent incorrect deployment",
+      "state": "REVIEW",
+      "stage": "Menu briefing visible in proposed branch; awaiting merge and Base44 sync",
       "baseMainSha": "aff993c1d49f7407f14e3d2262716d24ecefcc80",
       "branch": "feat/duelist-faded-ones-story-menu-20261202",
       "exclusivePaths": [
@@ -1923,7 +1923,7 @@
       "dependencies": [
         "PR #636 merged; owner reports missing Story listing; no gameplay activation until runtime gates pass; #340 missions.js untouched"
       ],
-      "lastCheckedUtc": "2026-12-02T15:05:43.012Z",
+      "lastCheckedUtc": "2026-12-02T15:06:44.902Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1940,9 +1940,11 @@
         "Full campaign runtime remains unimplemented; this is menu visibility only."
       ],
       "evidence": [
-        "Read current AGENTS and project records/parallel rules. Checked ten relevant open PR file lists including #340; no target overlap. #636 merged. Current main aff993c1d49f7407f14e3d2262716d24ecefcc80"
+        "Read current AGENTS and project records/parallel rules. Checked ten relevant open PR file lists including #340; no target overlap. #636 merged. Current main aff993c1d49f7407f14e3d2262716d24ecefcc80",
+        "PR head e9bd26b53ec128208f2b8faac2b667112f14b1f2; 2/2 source contract tests, 13 assertions; actual catalog 3 operations; no native build or browser test."
       ],
-      "note": "No merge or publish authorization in this turn; preserve existing missions and menu controls."
+      "note": "No merge or publish in this turn. Full gameplay stays disabled, not reserved.",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/637"
     }
   ],
   "history": [
