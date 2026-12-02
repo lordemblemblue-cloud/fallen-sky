@@ -43,14 +43,6 @@ function normalizeEntry(raw) {
   };
 }
 
-function mergeState(current, patch) {
-  return {
-    ...current,
-    ...patch,
-    transform: { ...(current.transform || {}), ...(patch.transform || {}) },
-  };
-}
-
 export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}) {
   if (!scene?.add || !scene?.remove) throw new TypeError("Pass the existing Three.js scene.");
   if (!manifest || manifest.schemaVersion !== 1 || !Array.isArray(manifest.entries)) {
@@ -58,7 +50,7 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
   }
   const chunkSize = finite(options.chunkSize, 64);
   if (chunkSize <= 0) throw new RangeError("chunkSize must be greater than zero meters.");
-  const chunkRadius = Math.max(0, Math.min(8, Math.trunc(finite(options.chunkRadius, 1))));
+  let chunkRadius = Math.max(0, Math.min(32, Math.trunc(finite(options.chunkRadius, 1))));
   const historyLimit = Math.max(1, Math.min(500, Math.trunc(finite(options.historyLimit, 100))));
   const entries = new Map();
   const entriesByChunk = new Map();
@@ -195,6 +187,11 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
       loadedInstanceIds: [...loaded.keys()].sort(),
     };
   }
+  function setChunkRadius(value) {
+    assertLive();
+    chunkRadius = Math.max(0, Math.min(32, Math.trunc(finite(value, chunkRadius))));
+    return updateFocus(focus);
+  }
   function getEntry(instanceId) {
     const entry = entries.get(String(instanceId));
     if (!entry) throw new RangeError("Unknown world instanceId: " + instanceId);
@@ -328,6 +325,45 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
     const entry = getEntry(instanceId);
     return (loaded.get(entry.instanceId) || loadEntry(entry)).module.getBounds();
   }
+  function getSculptTargets(instanceId) {
+    assertLive();
+    const entry = getEntry(instanceId);
+    const module = (loaded.get(entry.instanceId) || loadEntry(entry)).module;
+    module.root.updateWorldMatrix(true, true);
+    const targets = [];
+    module.renderRoot.traverse((object) => {
+      if (object.isMesh && object.userData?.sculptableSurface) targets.push(object);
+    });
+    return targets;
+  }
+  function worldToModuleLocal(instanceId, worldPoint) {
+    assertLive();
+    const entry = getEntry(instanceId);
+    const module = (loaded.get(entry.instanceId) || loadEntry(entry)).module;
+    module.root.updateWorldMatrix(true, false);
+    return module.root.worldToLocal(worldPoint.clone());
+  }
+  function previewModuleUpdate(instanceId, patch = {}) {
+    assertLive();
+    const entry = getEntry(instanceId);
+    const record = loaded.get(entry.instanceId) || loadEntry(entry);
+    record.module.update(patch);
+    syncEntryState(entry, record.module.state);
+    return clone(entry.state);
+  }
+  function commitModulePreview(instanceId, beforeState) {
+    assertLive();
+    const entry = getEntry(instanceId);
+    const after = getState(entry.instanceId);
+    if (JSON.stringify(beforeState) === JSON.stringify(after)) return false;
+    pushHistory({ type: "update", instanceId: entry.instanceId, before: clone(beforeState), after: clone(after) });
+    return true;
+  }
+  function cancelModulePreview(instanceId, beforeState) {
+    assertLive();
+    applyState(instanceId, beforeState);
+    return true;
+  }
   function serialize() {
     assertLive();
     const serializedEntries = [...entries.values()]
@@ -390,13 +426,14 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
   }
   const runtime = {
     chunkSize,
-    chunkRadius,
+    get chunkRadius() { return chunkRadius; },
     get disposed() { return disposed; },
     get selectedId() { return selectedId; },
     get focus() { return clone(focus); },
     get loadedInstanceIds() { return [...loaded.keys()].sort(); },
     get loadedChunkIds() { return [...new Set([...loaded.values()].map(({ entry }) => entry.chunkId))].sort(); },
     updateFocus,
+    setChunkRadius,
     selectModule,
     addModule,
     removeModule,
@@ -407,6 +444,11 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
     validateModuleUpdate,
     getState,
     getBounds,
+    getSculptTargets,
+    worldToModuleLocal,
+    previewModuleUpdate,
+    commitModulePreview,
+    cancelModulePreview,
     getAnchors,
     getColliderRoots,
     getLoadedChunkIds,

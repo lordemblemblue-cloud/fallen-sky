@@ -4,6 +4,7 @@ import FallenSkyWorldEditorActions from "./FallenSkyWorldEditorActions";
 import FallenSkyWorldEditorInspector from "./FallenSkyWorldEditorInspector";
 import FallenSkyWorldEditorInstances from "./FallenSkyWorldEditorInstances";
 import FallenSkyWorldEditorPalette from "./FallenSkyWorldEditorPalette";
+import FallenSkyWorldEditorSculpt from "./FallenSkyWorldEditorSculpt";
 import { useFallenSkyWorldEditor } from "./useFallenSkyWorldEditor";
 
 export default function FallenSkyWorldEditor(props) {
@@ -17,8 +18,9 @@ export default function FallenSkyWorldEditor(props) {
       </header>
       <FallenSkyWorldEditorPalette assets={editor.matchingAssets} search={editor.search} setSearch={editor.setSearch} assetId={editor.assetId} setAssetId={editor.setAssetId} onAdd={editor.addSelectedAsset} />
       <FallenSkyWorldEditorInstances entries={editor.entries} selectedId={editor.selected?.instanceId} chunkSize={props.runtime.chunkSize} onSelect={editor.selectInstance} onDuplicate={editor.duplicateSelected} onRemove={editor.removeSelected} onReset={editor.resetSelected} />
+      <FallenSkyWorldEditorSculpt value={props.sculpt} onChange={props.onSculptChange} hasSelection={Boolean(editor.selected)} />
       <FallenSkyWorldEditorInspector state={editor.selectedState} moduleControls={editor.moduleControls} onChange={editor.edit} />
-      <FallenSkyWorldEditorActions status={editor.status} onUndo={() => editor.runHistory("undo")} onRedo={() => editor.runHistory("redo")} onSave={editor.saveDraft} onReload={editor.reloadDraft} onExport={editor.exportDraft} />
+      <FallenSkyWorldEditorActions status={editor.status} onUndo={() => editor.runHistory("undo")} onRedo={() => editor.runHistory("redo")} onSave={editor.saveDraft} onReload={editor.reloadDraft} onLoadOpeningPilot={editor.loadOpeningPilot} onLoadWorldAtlasDraft={editor.loadWorldAtlasDraft} onExport={editor.exportDraft} />
     </aside>
   );
 }

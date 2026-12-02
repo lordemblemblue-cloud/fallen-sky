@@ -1,5 +1,10 @@
 import { getFallenSkyAssetRecord } from "./catalog.mjs";
 import { buildAdvancedFallenSkyModule } from "./advancedModules.mjs";
+import {
+  applyTerrainSurfaceEditsToGeometry,
+  normalizeTerrainSurfaceEdits,
+  validateTerrainSurfaceEdits,
+} from "./terrainSculpt.mjs";
 
 const BUILT_MODULES = new Set(Array.from({ length: 70 }, (_, index) => "A" + String(index + 1).padStart(2, "0")));
 const TILE = 4;
@@ -228,7 +233,12 @@ function buildModule(THREE, record, state, render, collision, sockets) {
     const mesh = addMesh(THREE, render, collision, geo,
       material("#ffffff", { vertexColors: true, side: THREE.DoubleSide }), { x: 0, y: 0, z: 0 }, null, true);
     mesh.name = name;
-    mesh.userData = { moduleId: id, role: "walkable-surface" };
+    mesh.userData = { moduleId: id, role: "walkable-surface", sculptableSurface: true };
+    const collider = collision.children[collision.children.length - 1];
+    if (collider?.geometry) {
+      collider.name = name + "-collision";
+      collider.userData = { moduleId: id, role: "walkable-collider", sculptableSurface: true };
+    }
     return mesh;
   };
   const greenA = new THREE.Color("#345e38"), greenB = new THREE.Color("#6ca150");
@@ -552,6 +562,7 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
   const defaults = {
     seed: record.sourceSpec?.seed ?? 1037, variation: 0, baseY: 0, relief: 0.18,
     slopeNS: 0, slopeEW: 0, density: 1, materialTint: "#ffffff", lod: "auto",
+    surfaceEdits: [],
     ...(id === "A57" ? {
       width: 4, passageWidth: 4, height: 4, overhang: 0.5, ceilingCurve: 0.55,
       mineralLayers: 3, pigment: "#575b60",
@@ -573,6 +584,7 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
     merged.density = clamp(merged.density, 1, 0, 4);
     merged.materialTint = /^#[0-9a-f]{6}$/i.test(String(merged.materialTint)) ? String(merged.materialTint) : "#ffffff";
     merged.lod = ["auto","0","1","2"].includes(String(merged.lod)) ? String(merged.lod) : "auto";
+    merged.surfaceEdits = normalizeTerrainSurfaceEdits(merged.surfaceEdits || []);
     if (id === "A57") {
       merged.width = clamp(merged.width, 4, 2, 8);
       merged.passageWidth = clamp(merged.passageWidth, 4, 3, 6);
@@ -619,11 +631,31 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
     };
   }
 
+  function validate(patch = {}) {
+    const moduleValidation = validateA57(patch);
+    const surfaceEdits = Object.prototype.hasOwnProperty.call(patch, "surfaceEdits")
+      ? patch.surfaceEdits
+      : state?.surfaceEdits || defaults.surfaceEdits;
+    const sculptValidation = validateTerrainSurfaceEdits(surfaceEdits);
+    return {
+      valid: moduleValidation.valid && sculptValidation.valid,
+      errors: [...moduleValidation.errors, ...sculptValidation.errors],
+      warnings: moduleValidation.warnings,
+    };
+  }
+
   function rebuild() {
     disposeGroup(renderRoot);
     disposeGroup(colliderRoot);
     disposeGroup(socketRoot);
     buildModule(THREE, record, state, renderRoot, colliderRoot, socketRoot);
+    for (const surfaceRoot of [renderRoot, colliderRoot]) {
+      surfaceRoot.traverse((object) => {
+        if (object.isMesh && object.userData?.sculptableSurface) {
+          applyTerrainSurfaceEditsToGeometry(object.geometry, state.surfaceEdits);
+        }
+      });
+    }
     const preparedMaterials = new Set();
     const tintColor = new THREE.Color(state.materialTint);
     renderRoot.traverse((object) => {
@@ -647,7 +679,7 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
     get state() { return copy(state); },
     update(patch = {}) {
       if (disposed) throw new Error("Cannot update a disposed Fallen Sky module.");
-      const validation = validateA57(patch);
+      const validation = validate(patch);
       if (!validation.valid) throw new RangeError("Invalid " + id + " edit: " + validation.errors.join(" "));
       const patchKeys = Object.keys(patch);
       state = normalize(patch);
@@ -675,7 +707,7 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
       return handle;
     },
     getEditorControls() { return copy(record.editorControls || []); },
-    getValidation(patch = {}) { return validateA57(patch); },
+    getValidation(patch = {}) { return validate(patch); },
     reset() { return handle.update(copy(defaults)); },
     saveAsVariant(name) {
       const safeName = String(name || "A57 variant").trim().slice(0, 80);
@@ -716,7 +748,7 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
       if (root.parent) root.parent.remove(root);
     },
   };
-  const initialValidation = validateA57(initialState);
+  const initialValidation = validate(initialState);
   if (!initialValidation.valid) throw new RangeError("Invalid " + id + " initial state: " + initialValidation.errors.join(" "));
   state = normalize(initialState);
   rebuild();
