@@ -71,10 +71,17 @@ test("terrain cells share one sculpted heightfield and A37 peaks shape the range
   assert.ok(manifest.entries.filter((entry) => entry.instanceId.startsWith("forest-tree:")).length > 6000,
     "the 8 km forest should have layered tree dressing beyond the opening ring");
   const openingMountains = FALLEN_SKY_A37_MOUNTAIN_SITES.filter((site) => site.region === "map02");
-  assert.equal(openingMountains.length, 7);
-  assert.equal(carvedMountains.filter((entry) => entry.instanceId.startsWith("map02:opening-mountain:")).length, 7, "the opening should use seven repeated A37 relief profiles to shape its valley");
-  assert.ok(openingMountains.every((site) => Math.hypot(site.x, site.z) < 430),
-    "A37 source profiles should form a near ridge ring around the opening valley");
+  assert.equal(openingMountains.length, 13);
+  assert.equal(carvedMountains.filter((entry) => entry.instanceId.startsWith("map02:opening-mountain:")).length, 13, "the opening should use overlapping A37 relief profiles to shape its valley");
+  assert.ok(openingMountains.every((site) => Math.hypot(site.x, site.z) < 700),
+    "A37 source profiles should form a continuous near ridge around the opening valley");
+  const valleyRelief = sampleFallenSkyWorldDraftHeight(0, -140) - sampleFallenSkyWorldDraftBaseHeight(0, -140);
+  const westPeakX = -340 + 22 * 2.6, westPeakZ = -140 - 5 * 2.6;
+  const eastPeakX = 340 - 26 * 2.6, eastPeakZ = -140 + 12 * 2.6;
+  const westPeakRelief = sampleFallenSkyWorldDraftHeight(westPeakX, westPeakZ) - sampleFallenSkyWorldDraftBaseHeight(westPeakX, westPeakZ);
+  const eastPeakRelief = sampleFallenSkyWorldDraftHeight(eastPeakX, eastPeakZ) - sampleFallenSkyWorldDraftBaseHeight(eastPeakX, eastPeakZ);
+  assert.ok(westPeakRelief > valleyRelief + 30 && eastPeakRelief > valleyRelief + 20,
+    "fused A37 ridges should rise clearly above the open walkable valley floor");
   assert.ok(carvedMountains.every((entry) => entry.uploadId === "A37"));
 
   for (const site of FALLEN_SKY_A37_MOUNTAIN_SITES) {
@@ -87,8 +94,8 @@ test("terrain cells share one sculpted heightfield and A37 peaks shape the range
 
     assert.ok(sourcePeak > 20, "A37 contributes a visible mountain rise");
     if (site.region === "map02") assert.ok(sourcePeak > 45, "the opening A37 peaks should be large enough to frame the road and clearing");
-    assert.ok(Math.abs((sculptedPeak - unsculptedGround) - sourcePeak) < 1e-6,
-      "the terrain uses the same A37 relief profile as the source module");
+    assert.ok((sculptedPeak - unsculptedGround) >= sourcePeak - 1e-6,
+      "the shared terrain retains the A37 source peak while smoothly fusing overlaps");
     assert.equal(entry?.state.seed, site.seed, "the placed module and sculpted terrain share a deterministic seed");
   }
 });
