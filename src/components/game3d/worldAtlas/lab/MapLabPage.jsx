@@ -43,21 +43,22 @@ export default function MapLabPage() {
               <span>{s.fps} fps · {s.frameMs} ms · {s.triangles?.toLocaleString?.('en-US')} tris · {s.drawCalls} draws</span>
             </div>
             <div style={row}>
-              <label>Mode{' '}
+              <label>View{' '}
                 <select value={s.mode} onChange={(e) => lab?.setMode(e.target.value)}>
+                  <option value="play-world">Play world · opening valley</option>
                   <option value="package">One package (local frame)</option>
                   <option value="atlas">World atlas ({s.atlasPackages} placed)</option>
                 </select>
               </label>
             </div>
-            <div style={row}>
+            {s.mode === 'package' && <div style={row}>
               <label>Package{' '}
                 <select value={s.packageId || ''} onChange={(e) => lab?.selectPackage(e.target.value)} disabled={!s.packages.length}>
                   {!s.packages.length && <option value="">none registered yet</option>}
                   {s.packages.map((id) => <option key={id} value={id}>{id}</option>)}
                 </select>
               </label>
-            </div>
+            </div>}
             <div style={row}>
               <span>Reality: <b>{s.reality}</b></span>
               {['preserved', 'original', 'restored', 'fused'].filter((r) => r !== s.reality && (s.mode === 'atlas' || s.realities.includes(r))).map((r) => (
@@ -82,7 +83,7 @@ export default function MapLabPage() {
               <button type="button" style={button} onClick={() => lab?.setOverhead(!s.view.overhead)}>{s.view.overhead ? 'Walker view' : 'Overhead view'}</button>
               <span style={{ opacity: 0.7 }}>WASD/arrows walk, Shift run, Space jump, drag to orbit, wheel to zoom</span>
             </div>
-            <h2 style={{ fontSize: 13, margin: '10px 0 4px' }}>Loaded</h2>
+            <h2 style={{ fontSize: 13, margin: '10px 0 4px' }}>Loaded {s.mode === 'play-world' ? `(${s.totalLoadedEntries || 0} nearby modules)` : ''}</h2>
             <ul style={{ margin: 0, paddingLeft: 16 }}>
               {s.entries.map((e) => <li key={`${e.id}${e.reality}`}>{e.id} · {e.reality} · {e.state}{e.pinned ? ' · preloaded' : ''}{e.error ? ` · ${e.error}` : ''}</li>)}
               {!s.entries.length && <li>nothing (no package near, or none registered)</li>}
@@ -103,7 +104,9 @@ export default function MapLabPage() {
                 <ul style={{ margin: 0, paddingLeft: 16 }}>{s.problems.map((p) => <li key={p.path}>{p.id}: {p.errors.join('; ')}</li>)}</ul>
               </>
             )}
-            <p style={{ opacity: 0.65, marginTop: 10 }}>Materials {JSON.stringify(s.materials.materials)} · atlas {s.materials.atlas}</p>
+            <p style={{ opacity: 0.65, marginTop: 10 }}>
+              {s.mode === 'play-world' ? 'This is a read-only preview of the streamed Play world. Its 8 km extent and outer landmarks remain proposed.' : <>Materials {JSON.stringify(s.materials.materials)} · atlas {s.materials.atlas}</>}
+            </p>
           </>
         )}
       </section>
