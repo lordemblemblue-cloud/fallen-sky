@@ -12,6 +12,7 @@ import {
   isInsideFallenSkyPlayBounds,
 } from "../../../../src/components/game3d/worlds/fallenSkyAssets/playWorld.mjs";
 import { createFallenSkySceneRuntime } from "../../../../src/components/game3d/worlds/fallenSkyAssets/sceneRuntime.mjs";
+import { createFallenSkyWorldFoundation } from "../../../../src/components/game3d/worlds/fallenSkyAssets/worldFoundation.mjs";
 import {
   FALLEN_SKY_A37_MOUNTAIN_SITES,
   FALLEN_SKY_WORLD_ATLAS_DRAFT_INFO,
@@ -61,7 +62,12 @@ test("terrain cells share one sculpted heightfield and A37 peaks shape the range
   const carvedMountains = manifest.entries.filter((entry) => entry.state.worldMountainCarve);
 
   assert.equal(groundCells.length, FALLEN_SKY_WORLD_ATLAS_DRAFT_INFO.terrainTileCount);
-  assert.ok(groundCells.every((entry) => entry.uploadId === "A14"), "every biome uses the same continuous ground adapter");
+  const terrainModuleByBiome = { forest: "A14", marsh: "A14", snow: "A36", desert: "A30", ash: "A35" };
+  for (const cell of groundCells) {
+    const biome = cell.instanceId.split(":")[1];
+    assert.equal(cell.uploadId, terrainModuleByBiome[biome], biome + " terrain should repeat its matching source family");
+  }
+  assert.deepEqual(new Set(groundCells.map((entry) => entry.uploadId)), new Set(["A14", "A30", "A35", "A36"]));
   assert.equal(carvedMountains.length, FALLEN_SKY_A37_MOUNTAIN_SITES.length);
   const openingMountains = FALLEN_SKY_A37_MOUNTAIN_SITES.filter((site) => site.region === "map02");
   assert.equal(openingMountains.length, 5);
@@ -161,7 +167,7 @@ test("spawn has walkable ground and clear collision, and streaming follows the p
     root.traverse((object) => {
       if (object.name === "fallen-sky-terrain-foundation") foundationCount += 1;
     });
-    assert.ok(foundationCount > 0, "each loaded terrain cell has a non-colliding soil foundation below it");
+    assert.equal(foundationCount, 0, "streamed terrain cells must not create overlapping duplicate foundations");
   } finally {
     runtime.dispose();
   }
