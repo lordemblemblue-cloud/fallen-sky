@@ -1824,20 +1824,18 @@
       "agentLabel": "ChatGPT",
       "promptId": "owner-faded-ones-map-intake",
       "taskId": "DA-07-Faded-Ones-Intake",
-      "state": "REVIEW",
-      "stage": "Populated local story runtime and native focused tests passed; awaiting approved integration and live checks",
-      "baseMainSha": "459d4627ca14ee96d5dded8c8c77df72362efffd",
-      "branch": "feat/duelist-faded-ones-actors-story-20261202",
+      "state": "IN_PROGRESS",
+      "stage": "Fix nonmoving/T-pose campaign using existing Duelist controls, rig/motion pack, enemy seats and mission comms",
+      "baseMainSha": "d2ffd506d3c6272ef11b8e8ad1e96ecdb55ac000",
+      "branch": "fix/duelist-faded-ones-native-assets-input-20261202",
       "exclusivePaths": [
-        "src/components/duelist/campaign/fadedOnes/",
-        "src/components/duelist/menu/DuelistStoryMenu.jsx",
-        "tests/duelist-faded-ones-menu.test.mjs"
+        "src/components/duelist/campaign/fadedOnes/"
       ],
       "sharedInterfaces": [],
       "dependencies": [
         "Owner supplied map and requested new mission; existing DA-D4/#340 preserved; 3D physics/actor integration not authorized by intake alone"
       ],
-      "lastCheckedUtc": "2026-12-02T18:08:22.187Z",
+      "lastCheckedUtc": "2026-12-02T18:20:01.744Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1861,7 +1859,8 @@
         "Owner reports disabled play and requests completion; #636 and #637 merged; current main 65e24015ce97582f80b1685360e48acc6013559b; 10 relevant open PR file sets checked no overlap; same session continuation with merged menu handoff.",
         "Head 361716ed6d1024e39085b6c51ceb4d9ab465eef9; exact readback JS harness 14/14 cases, 502 assertions; no browser/build/device test.",
         "Owner confirmed need for NPCs, hostile spawns, boss and full story. #639 merged. 8 related open PR file sets checked; no overlap. Preserve other modes; no unapproved merge/publish.",
-        "Head 3a70608aa642fb0f335182bdefd1de41a87ffceb; native Node 16/16 focused tests; Babel parse; actual Three.js scene construction 420 meshes/344 colliders with mock Canvas. Full 23 local stages, boss, failure retry and pursuit exercised. Base44 app source unchanged."
+        "Head 3a70608aa642fb0f335182bdefd1de41a87ffceb; native Node 16/16 focused tests; Babel parse; actual Three.js scene construction 420 meshes/344 colliders with mock Canvas. Full 23 local stages, boss, failure retry and pursuit exercised. Base44 app source unchanged.",
+        "Owner reports wrong companion and broken movement/animation/dialogue; #641 merged; 8 relevant open PR file sets checked; no overlap. Exact Aya assignment not found; no claim of final identity. Existing assets and engines are source of truth."
       ],
       "note": "Owner requested populated campaign; implementation ready for review, provisional local story build not 100% production.",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/641"
