@@ -33,6 +33,8 @@ test("the Play world manifest includes the streamed atlas and opening landmarks"
   assert.ok(ids.some((id) => id.startsWith("terrain:forest:")));
   assert.ok(ids.includes("map02:merchant-staging"));
   assert.ok(ids.some((id) => id.startsWith("map02:canopy:")), "opening canopy modules should be in the Play manifest");
+  assert.ok(ids.filter((id) => id.startsWith("map02:canopy:") || id.startsWith("map02:canopy-cluster:")).length >= 28, "the opening should load its layered A20/A21 forest edge");
+  assert.ok(ids.filter((id) => id.startsWith("map02:forest-detail:")).length >= 12, "the opening should include A16/A17/A18 ground detail");
   assert.ok(ids.includes("map03:boss-arena"));
 });
 
@@ -44,6 +46,7 @@ test("terrain cells share one sculpted heightfield and A37 peaks shape the range
   assert.equal(groundCells.length, FALLEN_SKY_WORLD_ATLAS_DRAFT_INFO.terrainTileCount);
   assert.ok(groundCells.every((entry) => entry.uploadId === "A14"), "every biome uses the same continuous ground adapter");
   assert.equal(carvedMountains.length, FALLEN_SKY_A37_MOUNTAIN_SITES.length);
+  assert.ok(carvedMountains.filter((entry) => entry.instanceId.startsWith("map02:opening-mountain:")).length >= 5, "the opening should use repeated A37 relief to shape the surrounding terrain");
   assert.ok(carvedMountains.every((entry) => entry.uploadId === "A37"));
 
   for (const site of FALLEN_SKY_A37_MOUNTAIN_SITES) {

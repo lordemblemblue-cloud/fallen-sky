@@ -17,6 +17,9 @@ export const FALLEN_SKY_PLAY_START = Object.freeze({
 const OPENING_SCENERY_PREFIXES = Object.freeze([
   "map02:pine:",
   "map02:broadleaf:",
+  "map02:canopy:",
+  "map02:canopy-cluster:",
+  "map02:forest-detail:",
   "map02:understory:",
   "map02:split-boulder",
   "map02:east-cliff",
