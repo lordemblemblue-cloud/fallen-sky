@@ -56,7 +56,8 @@ export function createStoryActors(scene){
   const health=new THREE.Group();health.position.y=1.93;group.add(health);
   piece(health,box,barBack,0,0,0,1.1,.065,.035);
   const fill=piece(health,box,barFront,0,0,.023,1.08,.045,.025);
-  const entry={group,fallback,label,health,fill,model:null,mixer:null,clips:{},action:null,disguised:false};entries.set(a.id,entry);
+  const pulse=piece(group,ball,friend?friendlyGlow:glow,0,1.18,.65,.12,.12,.12);pulse.visible=false;
+  const entry={group,fallback,label,health,fill,pulse,model:null,mixer:null,clips:{},action:null,uniform:null,uniformMixer:null,uniformClips:{},uniformAction:null};entries.set(a.id,entry);
   if(a.kind!=='drone'){
    loadFighterBody('male').then(({model,clips})=>{
     if(disposed)return;
@@ -66,6 +67,11 @@ export function createStoryActors(scene){
     entry.mixer=new THREE.AnimationMixer(model);for(const [key,clip] of Object.entries(clips))if(clip)entry.clips[key]=entry.mixer.clipAction(clip);
    }).catch(()=>{entry.assetMissing=true;});
   }
+  if(a.kind==='companion')loadFighterBody('male').then(({model,clips})=>{
+   if(disposed)return;dressGuard(model,KITS.gunner);model.visible=false;group.add(model);
+   entry.uniform=model;entry.uniformMixer=new THREE.AnimationMixer(model);
+   for(const [key,clip] of Object.entries(clips))if(clip)entry.uniformClips[key]=entry.uniformMixer.clipAction(clip);
+  }).catch(()=>{});
   return entry;
  }
  function aircraft(friend){
@@ -95,10 +101,13 @@ export function createStoryActors(scene){
    e.fill.scale.x=Math.max(.001,1.08*a.hp/a.maxHp);e.fill.position.x=-(1.08-e.fill.scale.x)/2;
    // Turn the label and health strip toward the active camera.
    e.health.rotation.y=Math.atan2(camera.position.x-e.group.position.x,camera.position.z-e.group.position.z)-e.group.rotation.y;
-   if(a.kind==='companion'&&state.world?.disguised&&e.model&&!e.disguised){dressGuard(e.model,KITS.gunner);e.disguised=true;}
+   const uniform=!!(a.kind==='companion'&&state.world?.disguised&&state.phase==='infiltration'&&e.uniform);
+   if(e.uniform)e.uniform.visible=uniform;if(e.model)e.model.visible=!uniform;
+   e.pulse.visible=a.attackPulse>0;e.pulse.scale.setScalar(.12+(a.attackPulse||0)*1.6);
    const next=e.clips[a.moving?'walk':'idle']||e.clips.idle;
    if(next&&next!==e.action){e.action?.fadeOut(.12);next.reset().fadeIn(.12).play();e.action=next;}
-   e.mixer?.update(dt);
+   if(!uniform)e.mixer?.update(dt);
+   if(uniform){const n=e.uniformClips[a.moving?'walk':'idle']||e.uniformClips.idle;if(n&&n!==e.uniformAction){e.uniformAction?.fadeOut(.12);n.reset().fadeIn(.12).play();e.uniformAction=n;}e.uniformMixer?.update(dt);}
    e.group.scale.y=a.kind==='companion'&&state.crouched?.76:1;
    if(a.kind==='drone')e.fallback.position.y=Math.sin(performance.now()*.004)*.1;
    e.fallback.rotation.z=a.hit>0?.09:0;
@@ -119,7 +128,7 @@ export function createStoryActors(scene){
   }else if(state.stage?.id==='aya'){craft.visible=true;set(craft,32,-24,1.05);craft.rotation.y=Math.PI;}
  }
  function dispose(){
-  disposed=true;for(const e of entries.values()){e.mixer?.stopAllAction();if(e.model)e.mixer?.uncacheRoot(e.model);}
+  disposed=true;for(const e of entries.values()){e.mixer?.stopAllAction();if(e.model)e.mixer?.uncacheRoot(e.model);e.uniformMixer?.stopAllAction();if(e.uniform)e.uniformMixer?.uncacheRoot(e.uniform);}
   root.removeFromParent();for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();for(const t of ownedTextures)t.dispose();entries.clear();
  }
  return {sync,dispose};
