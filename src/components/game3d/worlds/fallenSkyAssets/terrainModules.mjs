@@ -6,9 +6,10 @@ import { A59_DEFAULT_STATE } from "./owner/a59CaveFormations.mjs";
 import { A60_DEFAULT_STATE } from "./owner/a60CaveLake.mjs";
 import { A61_DEFAULT_STATE } from "./owner/a61HiddenChamber.mjs";
 import { A62_DEFAULT_STATE } from "./owner/a62BossArena.mjs";
+import { A63_DEFAULT_STATE } from "./owner/a63MoonSanctuary.mjs";
 
 // Default seeds of the owner's ported modules (their pages' DEFAULT_STATE).
-const OWNER_MODULE_DEFAULT_SEEDS = Object.freeze({ A56: A56_DEFAULT_STATE.seed, A58: A58_DEFAULT_STATE.seed, A59: A59_DEFAULT_STATE.seed, A60: A60_DEFAULT_STATE.seed, A61: A61_DEFAULT_STATE.seed, A62: A62_DEFAULT_STATE.seed });
+const OWNER_MODULE_DEFAULT_SEEDS = Object.freeze({ A56: A56_DEFAULT_STATE.seed, A58: A58_DEFAULT_STATE.seed, A59: A59_DEFAULT_STATE.seed, A60: A60_DEFAULT_STATE.seed, A61: A61_DEFAULT_STATE.seed, A62: A62_DEFAULT_STATE.seed, A63: A63_DEFAULT_STATE.seed });
 import {
   sampleFallenSkyWorldDraftBiomeWeights,
   sampleFallenSkyWorldDraftHeight,

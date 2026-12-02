@@ -5,6 +5,7 @@ import { buildA59CaveFormation } from "./owner/a59CaveFormations.mjs";
 import { buildA60CaveLake } from "./owner/a60CaveLake.mjs";
 import { buildA61HiddenChamber } from "./owner/a61HiddenChamber.mjs";
 import { buildA62BossArena } from "./owner/a62BossArena.mjs";
+import { buildA63MoonSanctuary } from "./owner/a63MoonSanctuary.mjs";
 import { sampleFallenSkyWorldDraftHeight } from "./worldAtlasDraft.mjs";
 
 const SIZE = {
@@ -16,7 +17,7 @@ const SIZE = {
   A52: [4.6, 1.4, 4.2], A53: [12, 10, 8], A54: [12, 8, 5],
   A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [4, 4, 0.9144],
   A59: [1.2, 1.5, 1.5], A60: [14.4, 14.4, 4], A61: [13.5, 12, 5.5],
-  A62: [35.2, 40.4, 4], A63: [24, 24, 14], A64: [12, 12, 7],
+  A62: [35.2, 40.4, 4], A63: [14.1, 14.4, 4.1], A64: [12, 12, 7],
   A65: [24, 18, 12], A66: [48, 24, 12], A67: [24, 24, 12],
   A68: [16, 16, 5], A69: [32, 32, 8], A70: [48, 48, 12],
 };
@@ -514,13 +515,14 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     const built = buildA62BossArena(THREE, arenaInput, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
     render.userData.ownerModule = { id: "A62", source: "a62_boss_arena_floor_and_safe_edge.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A63") {
-    cyl(THREE,render,collision,"#6b7180",6,6.5,.8,[0,y+.4,0],{collidable:true,name:"moon-sanctuary-platform"});
-    ring(THREE,render,collision,"#d9c3ed",4,.14,[0,y+.86,0],{name:"lunar-seal-ring"});
-    for(let i=0;i<6;i++){
-      const a=i/6*Math.PI*2;
-      cyl(THREE,render,collision,"#85838a",.35,.55,5,[Math.cos(a)*7,y+2.5,Math.sin(a)*7],{collidable:true,name:"sanctuary-column"});
+    // The owner's A63 (owner/a63MoonSanctuary.mjs): dais, seal stones, barrier sockets, north lunar obelisk.
+    const sanctuaryInput = { preset: state.preset, assetId: state.assetId, seed: state.seed, layers: state.layers };
+    for (const key of ["instanceVar", "daisRadius", "sealPositions", "barrierSockets", "daisHeight", "lightIntensity", "effectIntensity",
+      "silverWash", "cyanAccent", "inkWash", "sourceLock"]) {
+      if (state[key] !== undefined) sanctuaryInput[key] = state[key];
     }
-    cone(THREE,render,collision,"#e8d1f6",1.1,2.2,[0,y+3,0],{emissive:"#af91d5",emissiveIntensity:.35,name:"moon-seal"});
+    const built = buildA63MoonSanctuary(THREE, sanctuaryInput, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A63", source: "a63_moon_goddess_sanctuary_and_seal_props.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A64") {
     box(THREE,render,collision,"#767068",[2.4,1.2,2.4],[0,y+.6,0],{collidable:true,name:"relic-pedestal"});
     const relic=new THREE.OctahedronGeometry(.72,1);
