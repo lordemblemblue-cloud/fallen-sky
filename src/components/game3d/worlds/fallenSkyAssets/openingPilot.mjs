@@ -71,7 +71,22 @@ export function createFallenSkyOpeningPilotManifest() {
   ]) add(`map02:pine:${forestPropIndex++}`, "A21", x, z);
   for (const [x, z] of [
     [-12, 12], [12, 12], [-12, -8], [12, -8],
-  ]) add(`map02:broadleaf:${forestPropIndex++}`, "A19", x, z);
+  ]) add(`map02:broadleaf:${forestPropIndex++}`, "A20", x, z);
+  // Repeat canopy source modules as a broken forest rim around the road and
+  // clearing, leaving the center open for the MAP02 route.
+  const canopyRing = [
+    [-46, 32, "A20", 1.35], [-28, 58, "A21", 1.25], [12, 66, "A20", 1.4], [46, 44, "A21", 1.35],
+    [68, 14, "A20", 1.45], [61, -22, "A21", 1.3], [42, -56, "A20", 1.4], [14, -75, "A21", 1.35],
+    [-22, -72, "A20", 1.4], [-50, -51, "A21", 1.45], [-71, -19, "A20", 1.4], [-66, 17, "A21", 1.35],
+    [-92, 53, "A20", 1.5], [93, 39, "A21", 1.5], [89, -47, "A20", 1.45], [-88, -60, "A21", 1.5],
+  ];
+  for (const [index, [x, z, uploadId, scale]] of canopyRing.entries()) {
+    add("map02:canopy:" + (index + 1), uploadId, x, z, { scale });
+  }
+  for (const [x, z] of [[-36, 43], [36, 48], [-80, 3], [78, -8], [-40, -58], [38, -62]]) {
+    add("map02:understory:" + (forestPropIndex++), "A23", x, z, { scale: 1.1 });
+  }
+
   for (const [x, z] of [
     [-8, 12], [8, 12], [-8, -8], [8, -8], [-16, 0],
   ]) add(`map02:understory:${forestPropIndex++}`, "A23", x, z);
