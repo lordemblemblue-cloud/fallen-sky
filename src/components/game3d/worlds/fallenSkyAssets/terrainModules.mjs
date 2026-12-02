@@ -161,7 +161,7 @@ function makeTree(THREE, seed, options = {}) {
     const rootGeometry = new THREE.CylinderGeometry(0.04, 0.11, 0.78, 5);
     rootGeometry.rotateZ(Math.PI / 2.6);
     const root = addMesh(THREE, visual, collision, rootGeometry, bark,
-      { x: Math.cos(angle) * 0.28, y: 0.12, z: Math.sin(angle) * 0.28 }, { y: -angle }, true);
+      { x: Math.cos(angle) * 0.28, y: 0.12, z: Math.sin(angle) * 0.28 }, { y: -angle }, false);
     root.name = "tree-root";
   }
   if (!options.trunkOnly) {
@@ -249,7 +249,8 @@ function buildModule(THREE, record, state, render, collision, sockets) {
   const addSurface = (heightAt, colorAt, name, normalAt = null) => {
     const geo = terrainGeometry(THREE, width, depth, segments, heightAt, colorAt, normalAt);
     const mesh = addMesh(THREE, render, collision, geo,
-      material("#ffffff", { vertexColors: true, side: THREE.DoubleSide }), { x: 0, y: 0, z: 0 }, null, true);
+      material("#ffffff", { vertexColors: true, side: THREE.DoubleSide,
+        ...(state.worldTerrainCell ? { emissive: "#1a2116", emissiveIntensity: 0.28 } : {}) }), { x: 0, y: 0, z: 0 }, null, true);
     mesh.name = name;
     mesh.userData = { moduleId: id, role: "walkable-surface", sculptableSurface: true };
     const collider = collision.children[collision.children.length - 1];
@@ -285,19 +286,19 @@ function buildModule(THREE, record, state, render, collision, sockets) {
       return new THREE.Vector3(-slopeX, 1, -slopeZ).normalize();
     };
     const terrainPalette = {
-      forest: [new THREE.Color("#4e793f"), new THREE.Color("#92b95b")],
-      snow: [new THREE.Color("#a9c3c8"), new THREE.Color("#e5eeeb")],
-      desert: [new THREE.Color("#a87443"), new THREE.Color("#e1bd82")],
-      marsh: [new THREE.Color("#34594b"), new THREE.Color("#78936a")],
-      ash: [new THREE.Color("#504344"), new THREE.Color("#91786b")],
+      forest: [new THREE.Color("#5d8548"), new THREE.Color("#aac16a")],
+      snow: [new THREE.Color("#b6cbd4"), new THREE.Color("#f4f5ee")],
+      desert: [new THREE.Color("#b9854e"), new THREE.Color("#f0d69d")],
+      marsh: [new THREE.Color("#496b50"), new THREE.Color("#a0aa7d")],
+      ash: [new THREE.Color("#66554e"), new THREE.Color("#aa8d76")],
     };
-    const rockPalette = [new THREE.Color("#625d55"), new THREE.Color("#978b79")];
-    const roadPalette = [new THREE.Color("#6b523b"), new THREE.Color("#a18156")];
+    const rockPalette = [new THREE.Color("#746d63"), new THREE.Color("#b8ab96")];
+    const roadPalette = [new THREE.Color("#896440"), new THREE.Color("#c3a273")];
     const shaded = new THREE.Color();
     addSurface(heightAt, (x, y, z, color) => {
       const world = worldXZ(x, z);
       const weights = sampleFallenSkyWorldDraftBiomeWeights(world.x, world.z);
-      const variation = 0.38 + 0.26 * (0.5 + 0.5 * Math.sin(world.x * 0.047 + world.z * 0.012)
+      const variation = 0.58 + 0.3 * (0.5 + 0.5 * Math.sin(world.x * 0.047 + world.z * 0.012)
         * Math.cos(world.z * 0.039 - world.x * 0.009));
       const biomeGrain = id === "A30"
         ? 0.12 * Math.sin(world.x * 0.018 + Math.sin(world.z * 0.051))
