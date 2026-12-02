@@ -14,6 +14,9 @@ import { anchorsForReality, anchorWorldPosition } from '../anchorManifest.mjs';
 import { WORLD_ATLAS_DATA } from '../data/worldAtlasData.mjs';
 import { PLAYER_SCALE } from '../playerScale.mjs';
 import { ATLAS_FRAME, allCellIds, cellBounds, cellIdAt, yawToRotationY } from '../atlasFrame.mjs';
+import { createFallenSkySceneRuntime } from '@/components/game3d/worlds/fallenSkyAssets/sceneRuntime.mjs';
+import { createFallenSkyWorldFoundation } from '@/components/game3d/worlds/fallenSkyAssets/worldFoundation.mjs';
+import { createFallenSkyPlayableWorldManifest, FALLEN_SKY_PLAY_START } from '@/components/game3d/worlds/fallenSkyAssets/playWorld.mjs';
 
 const SKY = { preserved: 0xa9c3d6, original: 0x8a6f68, restored: 0xc4d6e0, fused: 0xa7a8b8, unplaced: 0x9a9a9a };
 const GRAVITY = 18;
@@ -70,9 +73,15 @@ export function createMapLab({ canvas, onState = () => {} }) {
   const overlayOn = { cells: true, footprints: true, anchors: true, colliders: false };
 
   // ---------------------------------------------------------------------------------------------------------------
-  let mode = 'package'; // 'package': one package alone at the local origin | 'atlas': the world as placed by MAP01
+  let mode = registry.ids().length ? 'package' : 'play-world'; // preview the streamed world GameView uses when no MAP01 packages are registered
   let packageId = registry.ids()[0] || null;
   let streamer = null;
+  let playManifest = null;
+  let playEntriesById = null;
+  let playRuntime = null;
+  let playWorldRoot = null;
+  let playFoundation = null;
+  let playStreamChunkKey = null;
   let transfer = null;
   let pendingNote = '';
   let lastError = '';
@@ -122,7 +131,56 @@ export function createMapLab({ canvas, onState = () => {} }) {
     drawAnchors();
   }
 
+  function disposePlayWorld() {
+    playRuntime?.dispose();
+    playRuntime = null;
+    playFoundation?.dispose?.();
+    playFoundation = null;
+    if (playWorldRoot?.parent) scene.remove(playWorldRoot);
+    playWorldRoot = null;
+    playStreamChunkKey = null;
+    groundMeshes.length = 0;
+    colliderMeshes.length = 0;
+  }
+
+  function startPlayWorld() {
+    streamer?.dispose();
+    streamer = null;
+    disposePlayWorld();
+    if (!playManifest) {
+      playManifest = createFallenSkyPlayableWorldManifest();
+      playEntriesById = new Map(playManifest.entries.map((entry) => [entry.instanceId, entry]));
+    }
+    Object.assign(state, { x: FALLEN_SKY_PLAY_START.x, y: FALLEN_SKY_PLAY_START.y, z: FALLEN_SKY_PLAY_START.z, vy: 0, airborne: false, floorId: null });
+    playWorldRoot = new THREE.Group();
+    playWorldRoot.name = 'FallenSky_PlayWorldPreviewRoot';
+    scene.add(playWorldRoot);
+    playFoundation = createFallenSkyWorldFoundation(THREE);
+    playWorldRoot.add(playFoundation);
+    playRuntime = createFallenSkySceneRuntime(THREE, playWorldRoot, playManifest, {
+      initialFocus: { x: state.x, z: state.z }, chunkRadius: 4, historyLimit: 1,
+    });
+    playRuntime.updateFocus({ x: state.x, z: state.z });
+    scene.updateMatrixWorld(true);
+    groundMeshes.splice(0, groundMeshes.length, ...playRuntime.getWalkableSurfaces());
+    colliderMeshes.splice(0, colliderMeshes.length, ...playRuntime.getBlockingColliders());
+    playStreamChunkKey = Math.floor(state.x / 64) + ',' + Math.floor(state.z / 64);
+    scene.background.set(SKY.preserved);
+    scene.fog.color.set(SKY.preserved);
+    view.yaw = Math.PI;
+    view.pitch = 0.35;
+    view.distance = 340;
+    view.overhead = false;
+    for (const name of ['cells', 'footprints', 'anchors']) {
+      overlayOn[name] = false;
+      overlays[name].visible = false;
+    }
+    pendingNote = 'Preview only · same 8 km streamed Play-world draft. No save data is written.';
+    drawFootprints();
+  }
+
   function startStreamer(reality) {
+    disposePlayWorld();
     streamer?.dispose();
     transfer = null;
     streamer = createWorldStreamer({
@@ -297,15 +355,21 @@ export function createMapLab({ canvas, onState = () => {} }) {
   function report(now) {
     const info = renderer.info?.render || {};
     const drawn = measureObject(scene);
-    const snap = streamer?.snapshot() || [];
+    const snap = mode === 'play-world'
+      ? (playRuntime?.loadedInstanceIds || []).map((id) => {
+        const entry = playEntriesById?.get(id);
+        return entry ? { id, reality: 'preserved', state: entry.uploadId, pinned: false } : null;
+      }).filter(Boolean)
+      : streamer?.snapshot() || [];
     onState({
       backend, rendererKind: choice.kind, rendererReason: choice.reason,
       fps: frames ? Math.round(1000 / (frameMsSum / frames)) : 0, frameMs: frames ? +(frameMsSum / frames).toFixed(2) : 0,
       triangles: info.triangles ?? drawn.triangles, drawCalls: drawCallsOf(renderer),
       sceneTriangles: drawn.triangles, sceneMaterials: drawn.materials,
       mode, packageId, packages: registry.ids(), problems: registry.problems(),
-      reality: streamer?.activeReality, realities: packageId ? registry.meta(packageId)?.realities || [] : [],
-      entries: snap, transfer: transfer ? { state: transfer.state, toReality: transfer.toReality, ids: transfer.ids, error: transfer.error ? String(transfer.error.message || transfer.error) : null } : null,
+      reality: mode === 'play-world' ? 'preserved' : streamer?.activeReality, realities: packageId ? registry.meta(packageId)?.realities || [] : [],
+      entries: snap.slice(0, mode === 'play-world' ? 32 : snap.length), totalLoadedEntries: snap.length,
+      transfer: transfer ? { state: transfer.state, toReality: transfer.toReality, ids: transfer.ids, error: transfer.error ? String(transfer.error.message || transfer.error) : null } : null,
       position: [+state.x.toFixed(2), +state.y.toFixed(2), +state.z.toFixed(2)], cell: cellIdAt(state.x, state.z), floorId: state.floorId,
       anchors: [...placed.values()].flatMap(({ entry, placement }) => anchorsForReality(anchorCache.get(entry.id) || [], entry.reality)
         .map((r) => ({ id: r.anchorId, mapId: entry.id, reality: r.reality, variant: r.variant || 'base', world: anchorWorldPosition(r, placement), proposed: r.existingOrProposed === 'PROPOSED' }))),
@@ -321,7 +385,18 @@ export function createMapLab({ canvas, onState = () => {} }) {
     last = now;
     step(dt);
     streamTimer += dt;
-    if (streamer && streamTimer > 0.25) { streamTimer = 0; streamer.update({ x: state.x, z: state.z, floorPackageId: state.floorId }); }
+    if (mode === 'play-world' && playRuntime) {
+      const nextChunkKey = Math.floor(state.x / 64) + ',' + Math.floor(state.z / 64);
+      if (nextChunkKey !== playStreamChunkKey) {
+        playRuntime.updateFocus({ x: state.x, z: state.z });
+        playStreamChunkKey = nextChunkKey;
+        groundMeshes.splice(0, groundMeshes.length, ...playRuntime.getWalkableSurfaces());
+        colliderMeshes.splice(0, colliderMeshes.length, ...playRuntime.getBlockingColliders());
+      }
+    } else if (streamer && streamTimer > 0.25) {
+      streamTimer = 0;
+      streamer.update({ x: state.x, z: state.z, floorPackageId: state.floorId });
+    }
     for (const { entry } of placed.values()) entry.instance.update?.({ x: state.x, y: state.y, z: state.z });
     placeCamera();
     for (const c of colliderMeshes) c.visible = overlayOn.colliders;
@@ -331,13 +406,18 @@ export function createMapLab({ canvas, onState = () => {} }) {
   });
 
   drawCells();
-  startStreamer(packageId ? registry.meta(packageId).realities.find((r) => r !== 'unplaced') || 'preserved' : 'preserved');
+  if (mode === 'play-world') startPlayWorld();
+  else startStreamer(packageId ? registry.meta(packageId).realities.find((r) => r !== 'unplaced') || 'preserved' : 'preserved');
 
   const api = {
     setMode(next) {
-      mode = next === 'atlas' ? 'atlas' : 'package';
-      Object.assign(state, { x: 0, z: 0, y: 0, vy: 0, airborne: false });
-      startStreamer(streamer?.activeReality || 'preserved');
+      mode = next === 'atlas' ? 'atlas' : next === 'play-world' ? 'play-world' : 'package';
+      if (mode === 'play-world') {
+        startPlayWorld();
+      } else {
+        Object.assign(state, { x: 0, z: 0, y: 0, vy: 0, airborne: false });
+        startStreamer(streamer?.activeReality || 'preserved');
+      }
       drawCells();
     },
     selectPackage(id) {
@@ -383,7 +463,7 @@ export function createMapLab({ canvas, onState = () => {} }) {
     setEnforceSlope(on) { state.enforceSlope = !!on; },
     setOverhead(on) {
       view.overhead = !!on;
-      if (on) { view.pitch = 1.45; view.distance = 1400; } else { view.pitch = 0.35; view.distance = PLAYER_SCALE.cameraDistance; }
+      if (on) { view.pitch = 1.45; view.distance = 1400; } else { view.pitch = 0.35; view.distance = mode === 'play-world' ? 340 : PLAYER_SCALE.cameraDistance; }
     },
     snapshot: () => streamer?.snapshot() || [],
     groundAt: (x, z) => groundAt(x, z, 1e4),
@@ -397,6 +477,7 @@ export function createMapLab({ canvas, onState = () => {} }) {
       canvas.removeEventListener('pointerup', pointerUp);
       canvas.removeEventListener('wheel', wheel);
       streamer?.dispose();
+      disposePlayWorld();
       for (const g of Object.values(overlays)) clear(g);
       materials.dispose();
       renderer.dispose();
