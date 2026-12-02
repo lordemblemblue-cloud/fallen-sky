@@ -2,6 +2,7 @@ import { A37_CLASS_PRESETS, createA37ElevationRegister } from "./a37ElevationReg
 import { buildA56CaveEntrance } from "./owner/a56CaveEntrance.mjs";
 import { buildA58CaveFloorSteps } from "./owner/a58CaveFloorSteps.mjs";
 import { buildA59CaveFormation } from "./owner/a59CaveFormations.mjs";
+import { buildA60CaveLake } from "./owner/a60CaveLake.mjs";
 import { sampleFallenSkyWorldDraftHeight } from "./worldAtlasDraft.mjs";
 
 const SIZE = {
@@ -12,7 +13,7 @@ const SIZE = {
   A49: [4, 4, 0.22], A50: [0.85, 0.45, 2.35], A51: [12, 2, 2.6],
   A52: [4.6, 1.4, 4.2], A53: [12, 10, 8], A54: [12, 8, 5],
   A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [4, 4, 0.9144],
-  A59: [1.2, 1.5, 1.5], A60: [16, 16, 10], A61: [18, 18, 8],
+  A59: [1.2, 1.5, 1.5], A60: [14.4, 14.4, 4], A61: [18, 18, 8],
   A62: [20, 20, 8], A63: [24, 24, 14], A64: [12, 12, 7],
   A65: [24, 18, 12], A66: [48, 24, 12], A67: [24, 24, 12],
   A68: [16, 16, 5], A69: [32, 32, 8], A70: [48, 48, 12],
@@ -488,11 +489,12 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
     render.userData.ownerModule = { id: "A59", source: "a59_cave_formations_crystal_props.html", preset: built.state.preset, archetype: built.state.archetype, checks: built.checks };
   } else if (id === "A60") {
-    box(THREE,render,collision,"#4a5059",[width,height*.55,depth],[0,y+height*.28,0],{collidable:true,name:"cave-lake-chamber"});
-    const geo=new THREE.CircleGeometry(width*.36,40);geo.rotateX(-Math.PI/2);
-    addNativeMesh(THREE,render,collision,geo,water,[0,y+1,0],{transparent:true,opacity:.82,name:"cave-lake"});
-    for(let i=0;i<5;i++) cone(THREE,render,collision,"#68717a",.12,1.8,[(i-2)*2,y+height*.68,0],{rotation:[Math.PI,0,0],name:"drip-point"});
-    ring(THREE,render,collision,"#75d2dc",2,.05,[0,y+1.05,0],{name:"drip-ripple"});
+    // The owner's A60 (owner/a60CaveLake.mjs): 4 m water tiles in a cave basin, drips, mist and motes.
+    const lakeInput = { preset: state.preset, assetId: state.assetId, seed: state.seed, layers: state.layers };
+    for (const key of ["waterLevel", "depth", "bankGradient", "gridCount", "rippleAmp", "rippleFreq", "mist", "dripCadence",
+      "deepTeal", "silverBlue", "inkContour", "motesEnabled", "moteDensity", "anchorLocked"]) if (state[key] !== undefined) lakeInput[key] = state[key];
+    const built = buildA60CaveLake(THREE, lakeInput, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A60", source: "a60_cave_lake_and_dripping_water.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A61") {
     cyl(THREE,render,collision,"#50555a",width*.46,width*.5,height,[0,y+height/2,0],{collidable:true,name:"hidden-chamber-wall"});
     cyl(THREE,render,collision,"#746e64",width*.34,width*.34,.35,[0,y+.2,0],{collidable:true,name:"secret-chamber-floor"});

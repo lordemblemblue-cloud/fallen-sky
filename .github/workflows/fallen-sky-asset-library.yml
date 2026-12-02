@@ -5,6 +5,8 @@ on:
     paths:
       - "src/components/game3d/worlds/fallenSkyAssets/**"
       - "tests/game3d/worlds/fallenSkyAssets/**"
+      - "src/lib/webgpuMaterialTwins.js"
+      - "src/lib/webgpuNodeKit.js"
       - ".github/workflows/fallen-sky-asset-library.yml"
   workflow_dispatch:
 
@@ -37,6 +39,7 @@ jobs:
           node --check tests/game3d/worlds/fallenSkyAssets/a56CaveEntrance.test.mjs
           node --check tests/game3d/worlds/fallenSkyAssets/a58CaveFloorSteps.test.mjs
           node --check tests/game3d/worlds/fallenSkyAssets/a59CaveFormations.test.mjs
+          node --check tests/game3d/worlds/fallenSkyAssets/a60CaveLake.test.mjs
       - name: Test native asset modules
         run: node --test tests/game3d/worlds/fallenSkyAssets/terrainModules.test.mjs
       - name: Test Play world collision, spawn and streaming
@@ -51,3 +54,5 @@ jobs:
         run: node --test tests/game3d/worlds/fallenSkyAssets/a58CaveFloorSteps.test.mjs
       - name: Test the owner's A59 cave formations port
         run: node --test tests/game3d/worlds/fallenSkyAssets/a59CaveFormations.test.mjs
+      - name: Test the owner's A60 cave lake port
+        run: node --test tests/game3d/worlds/fallenSkyAssets/a60CaveLake.test.mjs
