@@ -43,6 +43,7 @@ jobs:
           node --check tests/game3d/worlds/fallenSkyAssets/a61HiddenChamber.test.mjs
           node --check tests/game3d/worlds/fallenSkyAssets/a62BossArena.test.mjs
           node --check tests/game3d/worlds/fallenSkyAssets/a63MoonSanctuary.test.mjs
+          node --check tests/game3d/worlds/fallenSkyAssets/a64RitualRelic.test.mjs
       - name: Test native asset modules
         run: node --test tests/game3d/worlds/fallenSkyAssets/terrainModules.test.mjs
       - name: Test Play world collision, spawn and streaming
@@ -65,3 +66,5 @@ jobs:
         run: node --test tests/game3d/worlds/fallenSkyAssets/a62BossArena.test.mjs
       - name: Test the owner's A63 moon sanctuary port
         run: node --test tests/game3d/worlds/fallenSkyAssets/a63MoonSanctuary.test.mjs
+      - name: Test the owner's A64 ritual relic port
+        run: node --test tests/game3d/worlds/fallenSkyAssets/a64RitualRelic.test.mjs

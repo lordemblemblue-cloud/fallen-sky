@@ -6,6 +6,7 @@ import { buildA60CaveLake } from "./owner/a60CaveLake.mjs";
 import { buildA61HiddenChamber } from "./owner/a61HiddenChamber.mjs";
 import { buildA62BossArena } from "./owner/a62BossArena.mjs";
 import { buildA63MoonSanctuary } from "./owner/a63MoonSanctuary.mjs";
+import { buildA64RitualRelic } from "./owner/a64RitualRelic.mjs";
 import { sampleFallenSkyWorldDraftHeight } from "./worldAtlasDraft.mjs";
 
 const SIZE = {
@@ -17,7 +18,7 @@ const SIZE = {
   A52: [4.6, 1.4, 4.2], A53: [12, 10, 8], A54: [12, 8, 5],
   A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [4, 4, 0.9144],
   A59: [1.2, 1.5, 1.5], A60: [14.4, 14.4, 4], A61: [13.5, 12, 5.5],
-  A62: [35.2, 40.4, 4], A63: [14.1, 14.4, 4.1], A64: [12, 12, 7],
+  A62: [35.2, 40.4, 4], A63: [14.1, 14.4, 4.1], A64: [0.9, 0.6, 1],
   A65: [24, 18, 12], A66: [48, 24, 12], A67: [24, 24, 12],
   A68: [16, 16, 5], A69: [32, 32, 8], A70: [48, 48, 12],
 };
@@ -524,10 +525,11 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     const built = buildA63MoonSanctuary(THREE, sanctuaryInput, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
     render.userData.ownerModule = { id: "A63", source: "a63_moon_goddess_sanctuary_and_seal_props.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A64") {
-    box(THREE,render,collision,"#767068",[2.4,1.2,2.4],[0,y+.6,0],{collidable:true,name:"relic-pedestal"});
-    const relic=new THREE.OctahedronGeometry(.72,1);
-    addNativeMesh(THREE,render,collision,relic,"#d5b16f",[0,y+2,0],{emissive:"#987340",emissiveIntensity:.5,name:"ritual-relic"});
-    for(let i=0;i<8;i++) rock(THREE,render,collision,rng,.35,"#776b5d",[(rng()-.5)*width*.7,y+.18,(rng()-.5)*depth*.7],{name:"environmental-clue-stone"});
+    // The owner's A64 (owner/a64RitualRelic.mjs): one relic (tablet, runestone, sigil disc, carved root or sword socket), face to +Z.
+    const built = buildA64RitualRelic(THREE, {
+      preset: state.preset, assetId: state.assetId, seed: state.seed, params: state.params, material: state.material, layers: state.layers,
+    }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A64", source: "a64_ritual_relic_and_environmental_clue_props.html", preset: built.state.preset, shape: built.state.params.shape, checks: built.checks };
   } else if (id === "A65") {
     box(THREE,render,collision,"#363943",[width,height*.75,depth*.5],[0,y+height*.35,-depth*.22],{collidable:true,name:"severance-cave-wall"});
     ring(THREE,render,collision,"#8e78d9",4,.22,[0,y+height*.45,depth*.05],{name:"reality-boundary"});
