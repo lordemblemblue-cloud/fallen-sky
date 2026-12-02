@@ -134,7 +134,7 @@ test('every story actor spawns on supported clear geometry and the exterior esca
 }));
 test('local Faded Ones plays all 23 story objectives with actual spawns, combat, sample and extraction',()=>withMap(env=>{
  const s=createStorySession(env),v=()=>s.view(),stage=()=>v().stage?.id;
- const walk=(x,y)=>walkPreview(s,x,y);
+ const walk=(x,y)=>walkPreview({view:s.view,tick:(dt,dx,dy)=>s.tick(dt,dx,dy,true)},x,y);
  const route=pts=>pts.forEach(p=>walk(...p));
  const f=()=>{const old=stage();for(let i=0;i<6&&stage()===old&&!v().cinematic;i++)s.interact();assert.ok(stage()!==old||v().cinematic,'interaction failed: '+old);};
  const wait=(seconds,guard=false)=>{for(let i=0;i<Math.ceil(seconds/.05);i++)s.tick(.05,0,0,guard);};
