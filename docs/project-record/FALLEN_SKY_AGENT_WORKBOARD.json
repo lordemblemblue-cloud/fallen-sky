@@ -1760,7 +1760,7 @@
       "agentLabel": "Claude",
       "promptId": "hub-owner-bow-spirit-combo-20261129",
       "taskId": "OWNER-20261201-UNREAL-COMBOS",
-      "stage": "claimed: Fallen Sky bow and dagger combos from the retargeted Unreal Archer/Dagger packs (ground and air, LMB montage of single-strike segments, weapon switch mid-combo, single-hit and 3-hit skills, launch/juggle/slam), then dodge/run polish, then Duelist Adventure long reverse-grip daggers; one piece at a time",
+      "stage": "slice 1 of 6 pushed (bcd9803b): left click chains the retargeted Archer pack on the ground and in the air, the Dagger pack in the air; Phantom Blade cuts play Dagger segments; root motion through moveWorldActor; air hang. Full suite vs main d4fe130a: no new failing names (two pins widened); live on Eve. Next: weapon switch mid-combo, skills, launch/juggle/slam, dodge/run polish, Duelist daggers",
       "state": "IN_PROGRESS",
       "baseMainSha": "d4fe130a",
       "branch": "claude/unreal-combos-20261201",
@@ -1784,21 +1784,23 @@
         "Owner answers 2026-12-01: dagger LMB \"Phantom Blade, new clips\"; skill values \"Match the sword skills\"; \"All here, one at a time\"; usage \"Continue here now\"",
         "Retargeted Unreal libraries in main (d39971f8, catalog 2d199edf/e3830165); the Dagger attack clips are in remote-only completion chunks (media.base44.com)"
       ],
-      "lastCheckedUtc": "2026-12-01T23:59:57Z",
+      "lastCheckedUtc": "2026-12-02T00:38:37Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": null,
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": [],
+      "evidence": [
+        "bcd9803b: game3d-unreal-combos 8/8 (both bodies, real controller, real Archer segments); full suite by name vs main d4fe130a (226 failing on main; no new names); live dev WebGPU Eve: bowGround 1-4 with arrows on releases and an 11 m root-motion path, bowAir after a plain jump, Phantom Blade cuts on pack segments, daggerAir 1-4 with the hang (2.2-3.1 m); ESLint 0 errors"
+      ],
       "note": "Claude local side session (local_f4a62544), working directly with the owner. Own topic branch only; no merge, publish or main push."
     }
   ],
@@ -14692,6 +14694,54 @@
       "nextDependencies": [],
       "blockers": [],
       "evidence": [],
+      "note": "Claude local side session (local_f4a62544), working directly with the owner. Own topic branch only; no merge, publish or main push."
+    },
+    {
+      "agentSessionId": "claude-local-bow-spirit-f4a62544-20261129",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-bow-spirit-combo-20261129",
+      "taskId": "OWNER-20261201-UNREAL-COMBOS",
+      "stage": "slice 1 of 6 pushed (bcd9803b): left click chains the retargeted Archer pack on the ground and in the air, the Dagger pack in the air; Phantom Blade cuts play Dagger segments; root motion through moveWorldActor; air hang. Full suite vs main d4fe130a: no new failing names (two pins widened); live on Eve. Next: weapon switch mid-combo, skills, launch/juggle/slam, dodge/run polish, Duelist daggers",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "d4fe130a",
+      "branch": "claude/unreal-combos-20261201",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/unreal-combos-20261201 (draft PR opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/weapons/unrealComboSegments.mjs",
+        "src/components/game3d/weapons/unrealComboTiming.json",
+        "tests/game3d-unreal-combos.test.mjs",
+        "docs/game3d/UNREAL_COMBOS_20261201.md",
+        "docs/project-record/handoffs/20261201-claude-unreal-combos.md"
+      ],
+      "sharedInterfaces": [
+        "LunaDashboardPlayerController.jsx (shared hot file): only the weapon combo selection and chaining for bow and dagger (ground vs air chain, cross-weapon chain); jump, fall, hover, dodge, blink, TURN_LEAN and idle lines stay other claims (studio, OWNER-20261201-ANIMATION-PRESENTATION)",
+        "GameWorld3D.jsx (shared hot file): only the basic bow/dagger attack lines and the segment loading next to loadWeaponClipPack",
+        "weapons/weaponComboClips.js and weaponComboBinder.js: new pack-only combo states for the segments",
+        "combat/phantomBlade: the owner chose \"Phantom Blade, new clips\" (2026-12-01): its cuts play pack segments; its rules unchanged",
+        "playerAnimationLibrary.jsx is OWNER-20261201-ANIMATION-PRESENTATION's (PR #625): not edited here; the Unreal pack modules (player/unrealAnimationPack.mjs, unrealAnimationMontages.mjs) are used as they are"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-01 (this session): combos from the new bow and dagger animations, in the air and on the ground; LMB plays a montage of single animations; bow and dagger single-hit and 3-hit skills; mix bow and dagger combos (switch weapons mid-combo and continue); air combos hitting enemies in the air; Duelist Adventure: long reverse-grip daggers, simple left/right swings, air combos, hit them down; dodge and run animations perfect, fast and fluid in the air and on the ground",
+        "Owner answers 2026-12-01: dagger LMB \"Phantom Blade, new clips\"; skill values \"Match the sword skills\"; \"All here, one at a time\"; usage \"Continue here now\"",
+        "Retargeted Unreal libraries in main (d39971f8, catalog 2d199edf/e3830165); the Dagger attack clips are in remote-only completion chunks (media.base44.com)"
+      ],
+      "lastCheckedUtc": "2026-12-02T00:38:37Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "bcd9803b: game3d-unreal-combos 8/8 (both bodies, real controller, real Archer segments); full suite by name vs main d4fe130a (226 failing on main; no new names); live dev WebGPU Eve: bowGround 1-4 with arrows on releases and an 11 m root-motion path, bowAir after a plain jump, Phantom Blade cuts on pack segments, daggerAir 1-4 with the hang (2.2-3.1 m); ESLint 0 errors"
+      ],
       "note": "Claude local side session (local_f4a62544), working directly with the owner. Own topic branch only; no merge, publish or main push."
     }
   ],
