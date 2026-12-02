@@ -3939,6 +3939,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       getController: () => playerAnim,
       isEnabled: () => !isMountedRef.current && !window.__activeDuel && !dedicatedMode && !playerSwim.isSwimming()
         && !playerGlide.isGliding() && inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon()) === 'dual_blades',
+      // another weapon drawn: a switch mid-combo keeps the swing and the count (weapons/weaponSwitchCombo.mjs)
+      switchedAway: () => inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon()) !== 'dual_blades',
       // presentation cues for the ink and camera stages; recorded for checks in development builds
       onCue: (cue) => {
         if (!import.meta.env?.DEV) return;
@@ -5478,7 +5480,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           const phantomPress = basicBudget.ok && !isSkillStrike && !activeDuel && !isRangedClickAttack &&
             basicMeleeKind === 'daggerLight' && !isMountedRef.current
             && !(playerAnim?.getAirState?.().airborne && playerAnim?.hasPackCombo?.('daggerAir'))
-            ? phantomBlade.press({ attackSpeed: getAXEAttackSpeedMult(getPlayerHUD().derived) }) : null;
+            // (a switch from the bow mid-combo carries the count: its cuts go on from the next step, weapons/weaponSwitchCombo.mjs)
+            ? phantomBlade.press({ attackSpeed: getAXEAttackSpeedMult(getPlayerHUD().derived),
+              carry: playerAnim?.comboCarryFor?.('daggerPhantom') ?? null }) : null;
           const phantomCut = phantomPress?.action === 'cut' ? phantomPress : null;
           if (!basicBudget.ok) {
             showCombatNotice('Not enough stamina to attack');
@@ -5943,7 +5947,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // swing's number. A basic bow shot looses its arrow on its shot clip's release frame the same way
             // (combat/ArcheryChargeRules.mjs). Anything else, or a press that started no combo swing, lands right away.
             // (a retargeted Archer pack's step waits for its own release too: weapons/unrealComboSegments.mjs)
-            const packBowShot = comboKind === 'bowQuick' && /^bow(Ground|Air)$/.test(playerAnim?.getComboState?.()?.kind || '');
+            // (the press may wait behind another step: a bow step queued after a dagger cut, a switch mid-combo)
+            const packComboNow = playerAnim?.getComboState?.();
+            const packBowShot = comboKind === 'bowQuick'
+              && /^bow(Ground|Air)$/.test((packComboNow?.queued ? packComboNow.queuedKind : packComboNow?.kind) || '');
             const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && (comboKind === 'bowCombo' || packBowShot);
             const contactSerial = swingAccepted && !isSkillStrike && comboKind && (comboKind === basicMeleeKind || bowShotWaits) &&
               playerAnim?.getComboState?.() ? playerAnim.getLastSwingSerial?.() : null;

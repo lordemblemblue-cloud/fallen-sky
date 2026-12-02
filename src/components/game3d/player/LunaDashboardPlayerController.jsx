@@ -8,6 +8,7 @@ import {dodgeTravelStep} from './dodgeMoves.js';
 import {DODGE_VARIANT_MOVES,dodgeMoveCandidates,pickDodgeMove} from './game3dDodgeProfiles.mjs';
 import {SWIM,SWIM_STATES} from './playerSwimState.mjs';
 import { WEAPON_COMBO_STATES, WEAPON_IDLE_STATES, BOW_POSE_STATES, CHARGE_STATE_FOR_KIND, BOW_HOP_STATES, weaponIdleState, findComboBones } from '../weapons/weaponComboClips.js';
+import { switchCarry } from '../weapons/weaponSwitchCombo.mjs';
 import { createLocomotionUnderlay } from './locomotionUnderlay.js';
 import { HOLD_CHARGE, chargeWindUpSpeed } from '../combat/HoldChargeRules.mjs';
 import {
@@ -335,9 +336,16 @@ export function createLunaDashboardPlayerController({
     const states = WEAPON_COMBO_STATES[kind];
     const hitIndex = config.hitIndex;
     const explicit = hitIndex !== undefined && hitIndex !== null && Number.isFinite(Number(hitIndex));
+    // a press with the other weapon while the chain is open continues the count on this weapon's chain
+    // (weapons/weaponSwitchCombo.mjs: daggers 1, 2, then the bow's step 3)
+    const carried = config.heavy ? null : switchCarry(comboChain, kind, at);
+    const continues = comboChain.kind === kind && at <= comboChain.until;
     const index = config.heavy ? states.length - 1
       : explicit ? Math.abs(Math.trunc(Number(hitIndex))) % states.length
-        : comboChain.kind === kind && at <= comboChain.until ? (comboChain.index + 1) % states.length : 0;
+        : carried !== null ? carried % states.length
+          : continues ? (comboChain.index + 1) % states.length : 0;
+    // the steps played in this combo so far, across switches (a heavy strike starts none)
+    const step = carried !== null ? carried + 1 : continues ? (comboChain.step || 0) + 1 : 1;
     const state = states[index];
     // a retargeted pack's segment (weapons/unrealComboSegments.mjs) carries its own time scale, on top of the attack speed
     const segment = actions[state]?.getClip().userData || {};
@@ -355,7 +363,7 @@ export function createLunaDashboardPlayerController({
     lastAttackAt = at;
     busyResetAt = at + duration;
     if (oneShotRef) oneShotRef.current = true;
-    comboChain = { kind, index, until: at + duration + WEAPON_COMBO_CHAIN_GRACE_SECONDS };
+    comboChain = { kind, index, step, until: at + duration + WEAPON_COMBO_CHAIN_GRACE_SECONDS };
     // a bow hop looses nothing (no contact, no 'hit' cue): it carries on into its shot in the air at config.releaseAt
     // (clip seconds, no later than the hop's own cancel point; continueWeaponCombo)
     const hop = BOW_HOP_STATE_SET.has(state);
@@ -533,7 +541,9 @@ export function createLunaDashboardPlayerController({
     if (!action) return null;
     const { hit = 0, cancel = action.getClip().duration, sweep = null } = action.getClip().userData || {};
     return { state: activeCombo.state, kind: activeCombo.kind, index: activeCombo.index, time: action.time,
-      duration: action.getClip().duration, hit, cancel, sweep, queued: !!queuedCombo };
+      duration: action.getClip().duration, hit, cancel, sweep, queued: !!queuedCombo,
+      // the press waiting behind it (a switch mid-combo queues the other weapon's step: weapons/weaponSwitchCombo.mjs)
+      queuedKind: queuedCombo?.kind ?? null };
   };
   // A combo clip's own timing at speed 1 (clip seconds), or null when this body has no such clip.
   const getWeaponComboTiming = (kind, index = 0) => {
@@ -1947,6 +1957,10 @@ export function createLunaDashboardPlayerController({
     // segment's travel since the last call (model space)
     hasPackCombo: (kind) => !!WEAPON_COMBO_STATES[kind]?.every(hasAction),
     consumeRootMotion,
+    // a switch mid-combo (weapons/weaponSwitchCombo.mjs): the steps a press of `kind` now would carry over from the other
+    // weapon's chain (Phantom Blade opens on the cut after them), or null
+    comboCarryFor: (kind) => switchCarry(comboChain, kind, now()),
+    getComboChain: () => ({ ...comboChain }),
     interruptWeaponCombo,
     setDodgeCancel: (fn) => { worldDodgeCancel = typeof fn === 'function' ? fn : null; },
     pollComboEvents,

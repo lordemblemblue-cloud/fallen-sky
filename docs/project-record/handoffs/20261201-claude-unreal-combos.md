@@ -54,3 +54,31 @@ Live / visual checks:         Dev server (WebGPU), own background tab, audio mut
 Remaining problems:           See "Owner requests" in the doc.
 Missing information filed:    MI-UC-01 (the hop combo), MI-UC-02 (defaults), MI-UC-03 (several releases per step).
 ```
+
+## Slice 2 (2026-12-02): switching weapons mid-combo
+
+```text
+Branch / head:                claude/unreal-combos-20261201 (main 76a5845b merged in first).
+What changed:                 A combo's step count carries across a bow <-> daggers switch inside the chain's window
+                              (weapons/weaponSwitchCombo.mjs, new); Phantom Blade takes it as a carry (its frontal cuts
+                              go on from the next cut); a weapon switch no longer makes Phantom Blade cut the swing and
+                              clear the chain; a bow step queued behind a dagger cut waits for its own release.
+Files:                        src/components/game3d/weapons/weaponSwitchCombo.mjs (new),
+                              src/components/game3d/player/LunaDashboardPlayerController.jsx (chain step, carry,
+                              comboCarryFor, getComboChain, queuedKind), src/components/game3d/combat/phantomBlade/
+                              {phantomBladeCombo.mjs (carry), phantomBladeRuntime.mjs (carry, switchedAway)},
+                              src/components/game3d/GameWorld3D.jsx (the carry into Phantom Blade, switchedAway, the
+                              queued bow step's release wait), tests/game3d-unreal-combos.test.mjs (5 new tests, 2 pins
+                              moved), tests/game3d-phantom-blade.test.mjs (one pin widened: it failed since slice 1),
+                              docs/game3d/UNREAL_COMBOS_20261201.md, this file.
+Tests performed:              Windows 11, Node v26.13.0. game3d-unreal-combos 13/13. Every test file that reads the
+                              controller, Phantom Blade or GameWorld3D (109 files, 940 tests) with and without this
+                              change: the same 67 failing names both ways (main's own: Base44 commits since d4fe130a),
+                              none new. One of them is in game3d-phantom-blade (main's dodge visibility line); its
+                              Phantom pin this slice touches passes. ESLint on the changed modules: 0 errors.
+Live / visual checks:         Adam, dev server 5386, real mouse/key events on the canvas, the guest cloud save blocked
+                              in the pane: bow 1, 2 -> Shift+1 -> Phantom Blade cut 3; daggers 1 -> Shift+2 -> bow
+                              step 2 with its arrows. Found and fixed: Phantom Blade's switch-off cut the dagger swing
+                              and cleared the chain. Air switch: the real-controller test only.
+Missing information filed:    MI-UC-04 (the switch window; swords).
+```

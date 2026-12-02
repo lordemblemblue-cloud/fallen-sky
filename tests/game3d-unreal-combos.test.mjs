@@ -17,6 +17,9 @@ import { BOW_RELEASE_CUE_KINDS } from '../src/components/game3d/combat/ArcheryCh
 import { BASIC_MELEE_COMBOS } from '../src/components/game3d/player/weaponRightClick.mjs';
 import { inkEffectForCue } from '../src/components/game3d/vfx/sumiInk/sumiInkTiming.mjs';
 import { createPlayerMovementFallbackClips } from '../src/components/game3d/player/playerMovementFallbackClips.js';
+import { WEAPON_SWITCH_COMBO, switchCarry, switchFamily } from '../src/components/game3d/weapons/weaponSwitchCombo.mjs';
+import { createPhantomBladeCombo } from '../src/components/game3d/combat/phantomBlade/phantomBladeCombo.mjs';
+import { PHANTOM_BLADE } from '../src/components/game3d/combat/phantomBlade/phantomBladeConfig.mjs';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const catalog = JSON.parse(read('public/models/animations/unreal-retargeted/montage-map.json'));
@@ -270,6 +273,127 @@ test('the world loads the segments over the weapon pack, applies their travel th
   assert.match(world, /const all = \{ \.\.\.clips, \.\.\.segments \};/);
   assert.match(world, /const rootStep = playerAnim\?\.consumeRootMotion\?\.\(\);\s*if \(rootStep\) \{\s*comboRootStep\.set\(rootStep\.x, 0, rootStep\.z\)\.applyQuaternion\(model\.quaternion\)\.multiply\(model\.scale\);\s*moveWorldActor\(model, comboRootStep\.x, comboRootStep\.z\);/);
   assert.match(world, /&& !playerAnim\?\.hasPackCombo\?\.\('bowGround'\)\s*\?\s*bowSpirit\.planShot/);
-  assert.match(world, /const packBowShot = comboKind === 'bowQuick' && \/\^bow\(Ground\|Air\)\$\/\.test\(playerAnim\?\.getComboState\?\.\(\)\?\.kind \|\| ''\);\s*const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && \(comboKind === 'bowCombo' \|\| packBowShot\);/);
-  assert.match(world, /&& !\(playerAnim\?\.getAirState\?\.\(\)\.airborne && playerAnim\?\.hasPackCombo\?\.\('daggerAir'\)\)\s*\?\s*phantomBlade\.press/);
+  assert.match(world, /const packComboNow = playerAnim\?\.getComboState\?\.\(\);\s*const packBowShot = comboKind === 'bowQuick'\s*&& \/\^bow\(Ground\|Air\)\$\/\.test\(\(packComboNow\?\.queued \? packComboNow\.queuedKind : packComboNow\?\.kind\) \|\| ''\);\s*const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && \(comboKind === 'bowCombo' \|\| packBowShot\);/);
+  assert.match(world, /&& !\(playerAnim\?\.getAirState\?\.\(\)\.airborne && playerAnim\?\.hasPackCombo\?\.\('daggerAir'\)\)\s*(\/\/[^\n]*\s*)?\?\s*phantomBlade\.press/);
+  // a switch from the bow mid-combo: Phantom Blade's cuts go on from the next step (slice 2)
+  assert.match(world, /phantomBlade\.press\(\{ attackSpeed: getAXEAttackSpeedMult\(getPlayerHUD\(\)\.derived\),\s*carry: playerAnim\?\.comboCarryFor\?\.\('daggerPhantom'\) \?\? null \}\)/);
+});
+
+// ---------------------------------------------------------------------------------------------- slice 2: switching mid-combo
+
+test('the switch rule: the other weapon inside the window carries the step count; the same weapon, a closed window or no chain does not', () => {
+  assert.equal(switchFamily('bowGround'), 'bow');
+  assert.equal(switchFamily('daggerPhantom'), 'dagger');
+  assert.equal(switchFamily('swordCombo'), null, 'swords are not part of it (yet)');
+  const chain = { kind: 'daggerAir', step: 2, until: 10 };
+  assert.equal(switchCarry(chain, 'bowAir', 10), 2);
+  assert.equal(switchCarry(chain, 'bowGround', 10 + WEAPON_SWITCH_COMBO.graceSeconds), 2, 'the extra grace for the switch');
+  assert.equal(switchCarry(chain, 'bowAir', 10 + WEAPON_SWITCH_COMBO.graceSeconds + 0.01), null, 'closed');
+  assert.equal(switchCarry(chain, 'daggerPhantom', 10), null, 'same weapon: its own chain rules');
+  assert.equal(switchCarry({ kind: null, index: -1, until: -Infinity }, 'bowAir', 0), null);
+  assert.equal(switchCarry(chain, 'bowAir', 10, { config: { ...WEAPON_SWITCH_COMBO, enabled: false } }), null);
+});
+
+test('Phantom Blade takes a carry: its frontal cuts go on from the step after it (fresh when idle), never as the passage', () => {
+  const combo = createPhantomBladeCombo();
+  const opened = combo.plan({ at: 0, carry: 2 });
+  assert.equal(opened.action, 'cut');
+  assert.deepEqual([opened.stage, opened.index, opened.fresh], ['frontal', 2, true]);
+  combo.commit(opened, 0);
+  combo.noteEvent(100);
+  const next = combo.plan({ at: 150 });
+  assert.deepEqual([next.stage, next.index], ['frontal', 3], 'then its own order');
+  assert.equal(combo.plan({ at: 150, carry: PHANTOM_BLADE.frontalCuts + 1 }).index, 1, 'wrapped to the frontal cuts');
+  // at the end of the frontal cuts a carry is a cut, not the passage
+  combo.commit(next, 150); combo.noteEvent(200);
+  assert.equal(combo.nextIsPassage({ at: 220 }), true);
+  assert.equal(combo.nextIsPassage({ at: 220, carry: 3 }), false);
+  assert.equal(combo.plan({ at: 220, carry: 3 }).action, 'cut');
+  // a passage under way still holds the press
+  combo.commit({ action: 'passage' }, 220);
+  assert.equal(combo.plan({ at: 230, carry: 1 }).action, 'hold');
+});
+
+test('Female: bow 1, 2 on the ground, then the daggers carry on (step 3), then the bow again plays its step 4', async () => {
+  const { ctl, step, states, cues } = await liveController('fused-female-v1', 'Female');
+  step(0.5);
+  for (let i = 0; i < 2; i++) {
+    assert.equal(ctl.HandleCombat('bowQuick', { speed: 1, combo: false }), true);
+    const seg = archerOnly[UNREAL_COMBO_CHAINS.bowGround[i]];
+    step((seg.cancel - seg.from) / UNREAL_COMBOS.speed.bowGround + 0.05);
+  }
+  assert.equal(ctl.getComboChain().step, 2);
+  // Shift+2: the daggers (the world then asks Phantom Blade, which takes the carry as its cut)
+  ctl.setEquipmentContext({ weaponType: 'dual_blades', equipped: true, summon: true });
+  const carry = ctl.comboCarryFor('daggerPhantom');
+  assert.equal(carry, 2, 'two steps played with the bow');
+  assert.equal(ctl.HandleCombat('daggerLight', { speed: 1, hitIndex: carry }), true);
+  assert.match(ctl.getCurrent(), /^daggerLight/);
+  assert.equal(ctl.getComboChain().step, 3, 'the count goes on');
+  step(0.45);
+  // and back to the bow: its step 4, not its first
+  ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
+  assert.equal(ctl.comboCarryFor('bowGround'), 3);
+  assert.equal(ctl.HandleCombat('bowQuick', { speed: 1, combo: false }), true);
+  step(0.05);
+  assert.equal(ctl.getCurrent(), 'bowGround4', states.map((s) => s.state).join(' > '));
+  assert.equal(ctl.getComboChain().step, 4);
+  // the bow step looses its arrow on its own release
+  step(1.4);
+  assert.equal(cues.filter((c) => c.type === 'hit' && c.kind === 'bowGround').length, 3);
+  // the window closed: a new combo starts at the bow's first step
+  step(2);
+  assert.equal(ctl.comboCarryFor('daggerPhantom'), null);
+  ctl.HandleCombat('bowQuick', { speed: 1, combo: false });
+  step(0.05);
+  assert.equal(ctl.getCurrent(), 'bowGround1');
+});
+
+test('Male: in the air, daggers 1, 2, then a bow press made during the dagger step waits for its cancel point and plays bow air step 3', async () => {
+  const { ctl, step, states, cues } = await liveController('fused-male-v1', 'Male');
+  ctl.setEquipmentContext({ weaponType: 'dual_blades', equipped: true, summon: true });
+  step(0.5);
+  assert.equal(ctl.launchBowHop({ rise: 3.24 }), true);
+  step(0.2);
+  assert.equal(ctl.HandleCombat('daggerLight', { speed: 1 }), true);
+  assert.equal(ctl.getCurrent(), 'daggerAir1');
+  const d1 = archerOnly.bowAir1; // the stand-in dagger air steps are the bow air segments
+  step((d1.cancel - d1.from) / UNREAL_COMBOS.speed.bowAir + 0.05);
+  assert.equal(ctl.HandleCombat('daggerLight', { speed: 1 }), true);
+  assert.equal(ctl.getCurrent(), 'daggerAir2');
+  step(0.4);
+  // switch and press during the dagger step (within the controller's press buffer of its cancel point): it waits behind it
+  ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
+  assert.equal(ctl.HandleCombat('bowQuick', { speed: 1, combo: false }), true);
+  const waiting = ctl.getComboState();
+  assert.equal(waiting.state, 'daggerAir2', 'the dagger step plays on');
+  assert.equal(waiting.queued, true);
+  assert.equal(waiting.queuedKind, 'bowAir', 'the world sees a bow step waiting (its arrow waits for the release)');
+  const d2 = archerOnly.bowAir2;
+  step((d2.cancel - d2.from) / UNREAL_COMBOS.speed.bowAir - 0.4 + 0.05);
+  assert.equal(ctl.getCurrent(), 'bowAir3', states.map((s) => s.state).join(' > '));
+  assert.equal(ctl.getComboChain().step, 3);
+  step(1.2);
+  assert.ok(cues.some((c) => c.type === 'hit' && c.kind === 'bowAir'), 'the bow step looses on its release');
+});
+
+test('Phantom Blade ended by a weapon switch keeps the cut on screen and the chain; any other end still cuts the swing', async () => {
+  const { createPhantomBladeRuntime } = await import('../src/components/game3d/combat/phantomBlade/phantomBladeRuntime.mjs');
+  let interrupts = 0, enabled = true, away = false, clock = 0;
+  const model = new THREE.Object3D();
+  const controller = { interruptWeaponCombo: () => { interrupts += 1; return null; }, getComboState: () => null,
+    getWeaponComboTiming: () => ({ duration: 0.4, hit: 0.1, cancel: 0.3 }) };
+  const runtime = createPhantomBladeRuntime({ getModel: () => model, getController: () => controller, isEnabled: () => enabled,
+    switchedAway: () => away, stepTo: (from, to) => ({ x: to.x, z: to.z, y: from.y }), now: () => clock });
+  const cut = runtime.press({ attackSpeed: 1 });
+  assert.equal(cut.action, 'cut');
+  runtime.started(cut, 1);
+  enabled = false; away = true; // Shift+2: the bow
+  runtime.update();
+  assert.equal(interrupts, 0, 'the switch leaves the swing and the chain to the bow');
+  enabled = true; away = false; clock += 10;
+  runtime.started(runtime.press({ attackSpeed: 1 }), 2);
+  enabled = false; // mounted, swimming, a duel...
+  runtime.update();
+  assert.equal(interrupts, 1, 'anything else cuts it as before');
 });

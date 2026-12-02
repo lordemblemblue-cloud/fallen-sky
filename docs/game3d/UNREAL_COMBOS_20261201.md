@@ -116,9 +116,40 @@ Three things the live check found, fixed and tested:
 - a plain jump kept the air chains out;
 - an air step kept a jump's rise, so the hero drifted up instead of hanging.
 
+## Switching weapons mid-combo (slice 2, 2026-12-02)
+
+The owner: "when you're doing hits with your dagger, you can switch to the bow, and ... continue with the combo".
+
+- **A combo keeps a running count of its steps** across weapons (`weapons/weaponSwitchCombo.mjs`, the player
+  controller's chain). A basic press with the other weapon (daggers to bow or back, Shift+1 / Shift+2), made while the
+  chain is open, plays the next step in the count on the new weapon's chain instead of its first. Daggers 1, 2, then the
+  bow: the bow's step 3. Back to the daggers: their step 4.
+- **The window** is the chain's own grace (0.55 s after the step ends) plus 0.6 s for the key and the new weapon forming
+  in the hand (`WEAPON_SWITCH_COMBO.graceSeconds`). Later, a press starts a new combo as before.
+- **Daggers on the ground:** Phantom Blade takes the count as a carry. Its frontal cuts go on from the cut after it
+  (wrapped to its frontal cuts), never as the passage; behind the enemy its rear cuts keep their order.
+- **A press during a step waits for that step's cancel point,** as within one weapon. A bow step waiting behind a dagger
+  cut still looses its arrow on its own release (the world reads the waiting step's kind).
+- **The switch itself no longer ends the combo.** Phantom Blade turns itself off when the daggers are put away; it used
+  to cut the swing on screen and clear the chain then. Now a weapon switch ends its combination but leaves the swing and
+  the count to the next weapon. A phantom passing through an enemy is still cut, and every other end (a dodge, a duel,
+  riding, swimming) is unchanged.
+- **Scope:** bow and daggers (the packs' chains and Phantom Blade's cuts). Swords and skills are not part of it.
+
+Tests: the rule, Phantom Blade's carry, the switch keeping the swing, and the real controller on both bodies (bow 1, 2
+then daggers 3 then bow 4 on the ground; daggers 1, 2 then a bow press queued during the dagger step playing bow air 3).
+
+Live (Adam, dev server, real mouse and key events on the game canvas, the cloud save blocked in the pane):
+- bow 1, 2, Shift+1, daggers: Phantom Blade's third cut (`pbCutRising`), step 3;
+- daggers 1, Shift+2 during the cut, bow: `bowGround2`, step 2, the dagger cut finishing first; the arrows flew (the
+  practice counter).
+- The live check found the Phantom Blade switch-off above; before the fix, daggers to bow restarted the bow at step 1.
+- The pane was hidden for part of the check (1.5 frames a second), which garbles quick inputs; the sequences above were
+  run at a normal frame rate.
+
 ## Still to build (in order, one at a time)
 
-1. Switching weapons mid-combo (daggers to bow and back), the chain continuing.
+1. ~~Switching weapons mid-combo~~ (slice 2, above).
 2. The four skills: a single-hit and a 3-hit skill each for bow and daggers, with the sword skills' values.
 3. Hitting enemies into the air, juggling them, and slamming them down (the packs' launchers and air-to-floor moves).
 4. Dodges and runs, in the air and on the ground: fast and fluid.
@@ -128,5 +159,6 @@ Three things the live check found, fixed and tested:
 
 - **MI-UC-01 The hop combo:** keep it off while the pack's bow combo runs, or bring it back as the bow's 3-hit skill?
 - **MI-UC-02 The defaults above** (time scales, the hang): tune after playing.
+- **MI-UC-04 The switch window** (0.6 s on top of the chain's grace) and whether swords should join the switch.
 - **MI-UC-03 Several releases in one step:** some Archer steps loose two or three arrows on screen. Today one arrow flies
   per click. Fire one per release?
