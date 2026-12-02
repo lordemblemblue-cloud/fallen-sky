@@ -29,7 +29,7 @@ function SoloScene({mode,api,onView,onStatus}){
  useEffect(()=>{
   const host=mount.current,prefs=readPrefs();
   let disposed=false,frame=0,renderer,env,controls,voices,actors,vfx,rig,uniform,session,resizeObserver,offLost=()=>{};
-  let lastTime=0,lastHud=0,lastDialogue='',interacting=false,guarding=false;
+  let lastTime=0,lastHud=0,lastDialogue='',interacting=false,guarding=false,lastAssetGate='';
   const recover=e=>{if(e.code==='F8'&&!e.repeat&&session?.view().canReset){e.preventDefault();guarding=false;interacting=false;session.retry();}};
   window.addEventListener('keydown',recover);
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x101b30);scene.fog=new THREE.FogExp2(0x101b30,.006);
@@ -46,6 +46,10 @@ function SoloScene({mode,api,onView,onStatus}){
     const dt=Math.min(.05,Math.max(.001,(now-(lastTime||now-16))/1000));lastTime=now;
     const before=session.view();
     const input=controls.read();
+    const assets=actors?.prepare(before);
+    const combatLoading=before.stage?.id==='combat'&&(!rig||!assets?.ready);
+    const assetGate=combatLoading?(!rig?'Commander rig pending; ':'')+(assets?.errors.length?'Asset error: '+assets.errors.join('; '):assets?.pending.length?'Loading '+assets.pending.join(', '):'Waiting for combat assets'):'';
+    if(assetGate!==lastAssetGate){lastAssetGate=assetGate;onStatus(s=>({...s,combatLoading:assetGate}));}
     const yawWorld=controls.yaw(),yaw=Math.PI-yawWorld;
     if(input.interact&&!interacting)session.interact();
     interacting=input.interact;
@@ -56,7 +60,7 @@ function SoloScene({mode,api,onView,onStatus}){
      // All combat presses go to the native world exactly once, via session.tick.
     }
     const speed=before.mode==='bike'?(input.sprint?19:11):before.crouched?2:input.sprint?6:3.4;
-    session.tick(dt,input.move.x*speed*dt,-input.move.z*speed*dt,guarding,input);
+    if(!combatLoading)session.tick(dt,input.move.x*speed*dt,-input.move.z*speed*dt,guarding,input);
     const state=session.view(),[x,y,z]=state.position;
     player.position.set(x,z,-y);
     const dx=x-before.position[0],dy=y-before.position[1],moving=Math.hypot(dx,dy)>.001;
@@ -148,6 +152,7 @@ export default function FadedOnesSoloPreview(){
    {status.loading?<p>Loading the 3D map…</p>:status.error?<p>Could not start: {status.error}</p>:view?.failed?<><p>Commander down.</p><button style={button} onClick={()=>api.current?.retry()}>Retry encounter</button></>:view?.complete?<p>Operation complete — local campaign. No account rewards awarded.</p>:s?<><p>Objective {view.index+1}/{view.total}: {s.title}</p><p>{s.objective}</p>{view.guide&&<p>{Math.round(view.distance)} m · {Math.abs(view.bearing||0)<15?'Ahead':(view.bearing||0)>0?'Turn right':'Turn left'}</p>}{(view.canInteract||view.dialogue)&&<button type="button" style={button} onClick={()=>api.current?.interact()}>{view.dialogue?'Continue dialogue':'Interact'} ({useKey})</button>}{view.crouched&&<p>Crouched</p>}{s.id==='shipment'&&!view.crouched&&<button style={button} onClick={()=>api.current?.crouch()}>Crouch to listen</button>}</>:null}
    {view?.recoveryNotice&&<p role="status">{view.recoveryNotice}</p>}
    {view?.cinematic&&<p>{view.cinematic.type==='escape'?'Escaping the office…':view.cinematic.type==='download'?'Downloading intelligence…':'Friendly aircraft engaging hostile craft…'}</p>}
+   {status.combatLoading&&<p role="status">Combat paused until all required character rigs are available. {status.combatLoading}. If an asset fails, restart the mission to retry loading.</p>}
    {status.modelPending&&<small>Loading Duelist rig and animations…</small>}{status.assetError&&<p role="alert">Asset unavailable: {status.assetError}</p>}
   </section>
   {line&&<Comms view={{comms:line,phase:'live'}}/>}
