@@ -122,13 +122,13 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
   function unloadEntry(instanceId) {
     const record = loaded.get(instanceId);
     if (!record) return false;
-    record.entry.state = record.module.state;
-    record.module.dispose();
+    if (record.entry && record.module?.state) record.entry.state = record.module.state;
+    record.module?.dispose?.();
     loaded.delete(instanceId);
     options.onModuleUnload?.({
       instanceId,
-      uploadId: record.entry.uploadId,
-      chunkId: record.entry.chunkId,
+      uploadId: record.entry?.uploadId || null,
+      chunkId: record.entry?.chunkId || null,
     });
     return true;
   }
