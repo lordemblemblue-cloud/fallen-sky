@@ -47,13 +47,15 @@ export const FALLEN_SKY_A37_MOUNTAIN_SITES = Object.freeze([
   { x: -1700, z: 2840, scale: 1.4 },
   { x: -420, z: 3160, scale: 1.5 },
   { x: 1120, z: 3040, scale: 1.6 },
-  // Repeated A37 ridges shape the shared heightfield around the MAP02 valley.
-  // The road and clearing stay open; each module's trail and outcrops sit on the carved terrain.
-  { id: "opening-west-front", region: "map02", x: -185, z: -45, scale: 1.35 },
-  { id: "opening-east-front", region: "map02", x: 185, z: -45, scale: 1.35 },
-  { id: "opening-west-mid", region: "map02", x: -155, z: -140, scale: 1.4 },
-  { id: "opening-east-mid", region: "map02", x: 155, z: -140, scale: 1.4 },
-  { id: "opening-north-ridge", region: "map02", x: 0, z: -205, scale: 1.55 },
+  // Repeated A37 ridges shape a protected valley around the MAP02 road and lunar clearing.
+  // The source-sized road corridor stays open while seven profiles frame the player at readable scale.
+  { id: "opening-west-front", region: "map02", x: -248, z: -32, scale: 2.05 },
+  { id: "opening-east-front", region: "map02", x: 248, z: -32, scale: 2.05 },
+  { id: "opening-west-mid", region: "map02", x: -330, z: -210, scale: 2.3 },
+  { id: "opening-east-mid", region: "map02", x: 330, z: -210, scale: 2.3 },
+  { id: "opening-southwest-ridge", region: "map02", x: -360, z: 150, scale: 2.1 },
+  { id: "opening-southeast-ridge", region: "map02", x: 360, z: 150, scale: 2.1 },
+  { id: "opening-north-ridge", region: "map02", x: 0, z: -410, scale: 2.7 },
 
 ].map((site) => Object.freeze({ ...site, seed: entrySeed(site.x, site.z, "A37") })));
 
@@ -150,12 +152,25 @@ const DISTANCE_ROUTES = [...WORLD_ROUTES.map(({ path }) => path), OPENING_ROAD_P
 function baseWorldHeight(x, z) {
   const gaussian = (value, center, spread) => Math.exp(-Math.pow((value - center) / spread, 2));
   const northernRidge = 96 * gaussian(z, 2920, 900) * (0.82 + 0.18 * Math.cos(x / 760));
-  const westernHighland = 26 * gaussian(x, -2800, 780) * gaussian(z, 450, 1900);
-  const easternShoulder = 18 * gaussian(x, 2800, 1000) * gaussian(z, 700, 2400);
-  const riverValley = -10 * Math.exp(-Math.pow((z - (180 - x * 0.45)) / 240, 2));
-  const lowRolling = 5 * Math.sin(x / 430) * Math.cos(z / 510);
-  const broadLandform = 7 * smoothValueNoise(x, z, 820, 41) + 2.2 * smoothValueNoise(x, z, 270, 97);
-  return northernRidge + westernHighland + easternShoulder + riverValley + lowRolling + broadLandform;
+  const westernHighland = 34 * gaussian(x, -2800, 780) * gaussian(z, 450, 1900);
+  const easternShoulder = 24 * gaussian(x, 2800, 1000) * gaussian(z, 700, 2400);
+  const riverValley = -14 * Math.exp(-Math.pow((z - (180 - x * 0.45)) / 260, 2));
+  const openingBasin = -7 * gaussian(x, 0, 330) * gaussian(z, -135, 420);
+  const lowRolling = 4.5 * Math.sin(x / 430) * Math.cos(z / 510);
+  const broadLandform = 8.5 * smoothValueNoise(x, z, 820, 41)
+    + 3.2 * smoothValueNoise(x, z, 270, 97)
+    + 1.25 * smoothValueNoise(x, z, 92, 127);
+  const biomes = sampleFallenSkyWorldDraftBiomeWeights(x, z);
+  const dunes = 4.8 * Math.sin((x + z * 0.32) / 155) + 2.3 * Math.sin((x - z * 0.18) / 67)
+    + 2.5 * smoothValueNoise(x, z, 96, 307);
+  const marshUndulation = 3 * smoothValueNoise(x, z, 115, 401)
+    - 7 * Math.pow(Math.max(0, smoothValueNoise(x, z, 240, 419)), 2);
+  const ashBadlands = 10 * Math.abs(smoothValueNoise(x, z, 210, 503))
+    + 2 * smoothValueNoise(x, z, 74, 521);
+  const snowShoulder = 7 * smoothValueNoise(x, z, 360, 613) + 2 * Math.sin(x / 240);
+  return northernRidge + westernHighland + easternShoulder + riverValley + openingBasin
+    + lowRolling + broadLandform + biomes.desert * dunes
+    + biomes.marsh * marshUndulation + biomes.ash * ashBadlands + biomes.snow * snowShoulder;
 }
 
 function worldHeight(x, z) {
@@ -249,27 +264,27 @@ function addForestScatter(entries) {
       const nearRoad = DISTANCE_ROUTES.some((path) => distanceToPath(x, z, path) < 18);
       const nearRiver = distanceToPath(x, z, RIVER_PATH) < 16;
       const nearOpening = Math.hypot(x, z) < 90;
-      if (!nearRoad && !nearRiver && !nearOpening && biome === "forest" && scatter < 0.42) {
-        const treeCount = scatter < 0.09 ? 3 : scatter < 0.25 ? 2 : 1;
+      if (!nearRoad && !nearRiver && !nearOpening && biome === "forest" && scatter < 0.66) {
+        const treeCount = scatter < 0.12 ? 4 : scatter < 0.32 ? 3 : 2;
         for (let localIndex = 0; localIndex < treeCount; localIndex++) {
           const treeId = hash(ix, iz, 902 + localIndex * 17) < 0.62 ? "A21" : "A20";
           const tx = x + (hash(ix, iz, 903 + localIndex * 19) - 0.5) * 46;
           const tz = z + (hash(ix, iz, 904 + localIndex * 23) - 0.5) * 46;
           const scale = 1.35 + hash(ix, iz, 905 + localIndex * 29) * 0.95;
           makeEntry(entries, `forest-tree:${ix}:${iz}:${localIndex}`, treeId, tx, tz, { scale });
-          if (localIndex === 0 && scatter < 0.16) {
+          if (localIndex === 0 && scatter < 0.2) {
             makeEntry(entries, `forest-understory:${ix}:${iz}`, "A23", tx + 5, tz - 4, { scale: 1.2 });
           }
         }
-      } else if (!nearRoad && biome === "desert" && scatter < 0.045) {
+      } else if (!nearRoad && biome === "desert" && scatter < 0.15) {
         const moduleId = hash(ix, iz, 905) < 0.4 ? "A32" : "A33";
         makeEntry(entries, `desert-marker:${ix}:${iz}`, moduleId, x + 10, z - 8, { scale: 1.8 + scatter * 5 });
-      } else if (biome === "ash" && scatter < 0.07) {
+      } else if (biome === "ash" && scatter < 0.13) {
         makeEntry(entries, `ash-deadwood:${ix}:${iz}`, "A22", x - 8, z + 7, { scale: 1.4 });
-      } else if (biome === "snow" && scatter < 0.035) {
+      } else if (biome === "snow" && scatter < 0.1) {
         makeEntry(entries, `snow-pine:${ix}:${iz}`, "A21", x + 8, z - 10, { scale: 1.4 });
       }
-      if ((biome === "marsh" || nearRiver) && hash(ix, iz, 906) < 0.065) {
+      if ((biome === "marsh" || nearRiver) && hash(ix, iz, 906) < 0.13) {
         makeEntry(entries, `water-reeds:${ix}:${iz}`, "A24", x + 8, z - 7, { density: 0.55, scale: 1.4 });
       }
     }
