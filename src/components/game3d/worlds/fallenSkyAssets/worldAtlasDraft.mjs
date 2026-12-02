@@ -248,6 +248,7 @@ function makeEntry(entries, instanceId, uploadId, x, z, options = {}) {
       slopeEW: options.slopeEW ?? 0,
       worldTerrainCell: Boolean(options.worldTerrainCell),
       worldMountainCarve: Boolean(options.worldMountainCarve),
+      worldRouteSurface: Boolean(options.worldRouteSurface || instanceId.startsWith("route:") || instanceId.startsWith("map02:opening-road:")),
       transform: { posX: x, posY: y, posZ: z, rotY: options.yaw ?? 0, scale },
     },
   });
