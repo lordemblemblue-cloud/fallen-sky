@@ -22,6 +22,9 @@ const OPENING_SCENERY_PREFIXES = Object.freeze([
   "map02:canopy-cluster:",
   "map02:forest-detail:",
   "map02:understory:",
+  "map02:merchant-staging",
+  "map02:merchant-lantern",
+  "map02:road-sign",
   "map02:split-boulder",
   "map02:east-cliff",
   "map02:west-cliff",
@@ -50,7 +53,7 @@ export function createFallenSkyPlayableWorldManifest() {
   const pilot = createFallenSkyOpeningPilotManifest();
   const ids = new Set(atlas.entries.map((entry) => entry.instanceId));
   const openingScenery = pilot.entries
-    .filter((entry) => OPENING_SCENERY_PREFIXES.some((prefix) => entry.instanceId.startsWith(prefix)))
+    .filter((entry) => !ids.has(entry.instanceId) && OPENING_SCENERY_PREFIXES.some((prefix) => entry.instanceId.startsWith(prefix)))
     .map((entry) => {
       const y = sampleFallenSkyWorldDraftHeight(entry.position.x, entry.position.z);
       return {

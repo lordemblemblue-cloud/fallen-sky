@@ -285,7 +285,7 @@ function buildModule(THREE, record, state, render, collision, sockets) {
       return new THREE.Vector3(-slopeX, 1, -slopeZ).normalize();
     };
     const terrainPalette = {
-      forest: [new THREE.Color("#426f3d"), new THREE.Color("#83ae55")],
+      forest: [new THREE.Color("#4e793f"), new THREE.Color("#92b95b")],
       snow: [new THREE.Color("#a9c3c8"), new THREE.Color("#e5eeeb")],
       desert: [new THREE.Color("#a87443"), new THREE.Color("#e1bd82")],
       marsh: [new THREE.Color("#34594b"), new THREE.Color("#78936a")],
@@ -318,11 +318,12 @@ function buildModule(THREE, record, state, render, collision, sockets) {
       color.lerp(shaded, roadWeight);
     }, "fallen-sky-continuous-biome-ground", normalAt);
     const foundation = new THREE.Mesh(
-      new THREE.BoxGeometry(width, 8 / scale, depth),
+      new THREE.BoxGeometry(width, 64 / scale, depth),
       material("#38312b", { roughness: 1, side: THREE.DoubleSide }),
     );
     foundation.name = "fallen-sky-terrain-foundation";
-    foundation.position.y = (-52 - originY) / scale;
+    // A deep, flat substrate keeps the A37-carved terrain visually grounded.
+    foundation.position.y = (-64 - originY) / scale;
     foundation.receiveShadow = true;
     foundation.userData = { moduleId: id, role: "terrain-foundation", collision: false };
     render.add(foundation);

@@ -904,7 +904,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Wolfveil's landscape is framed by mountain ranges 450-900 m away: give
     // the overworld ~1.4 km of clear-weather visibility (weather still thins it).
     const envSystem = createWorldEnvironmentSystem({ scene, sun, hemi, fog: scene.fog, camera, renderer, dayLengthSeconds: 86400,
-      viewScale: region === 'wolfveil' ? 5.5 : 1 });
+      // Fallen Sky's opening ridgelines should read like the overworld,
+      // not disappear behind the short arena-scale weather fog.
+      viewScale: region === 'wolfveil' || fallenSkyPlayWorld ? 5.5 : 1 });
     setEnvSystem(envSystem);
     window.__worldEnv = envSystem;
     // Start Fallen Sky in bright daylight so the opening terrain is readable.
