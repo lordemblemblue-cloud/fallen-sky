@@ -12,6 +12,14 @@ import {
   isInsideFallenSkyPlayBounds,
 } from "../../../../src/components/game3d/worlds/fallenSkyAssets/playWorld.mjs";
 import { createFallenSkySceneRuntime } from "../../../../src/components/game3d/worlds/fallenSkyAssets/sceneRuntime.mjs";
+import {
+  FALLEN_SKY_A37_MOUNTAIN_SITES,
+  FALLEN_SKY_WORLD_ATLAS_DRAFT_INFO,
+  createFallenSkyWorldAtlasDraftManifest,
+  sampleFallenSkyWorldDraftBaseHeight,
+  sampleFallenSkyWorldDraftHeight,
+} from "../../../../src/components/game3d/worlds/fallenSkyAssets/worldAtlasDraft.mjs";
+import { sampleA37MountainRelief } from "../../../../src/components/game3d/worlds/fallenSkyAssets/a37MountainProfile.mjs";
 
 test("the Play world manifest includes the streamed atlas and opening landmarks", () => {
   const manifest = createFallenSkyPlayableWorldManifest();
@@ -25,6 +33,31 @@ test("the Play world manifest includes the streamed atlas and opening landmarks"
   assert.ok(ids.some((id) => id.startsWith("terrain:forest:")));
   assert.ok(ids.includes("map02:merchant-staging"));
   assert.ok(ids.includes("map03:boss-arena"));
+});
+
+test("terrain cells share one sculpted heightfield and A37 peaks shape the range", () => {
+  const manifest = createFallenSkyWorldAtlasDraftManifest();
+  const groundCells = manifest.entries.filter((entry) => entry.state.worldTerrainCell);
+  const carvedMountains = manifest.entries.filter((entry) => entry.state.worldMountainCarve);
+
+  assert.equal(groundCells.length, FALLEN_SKY_WORLD_ATLAS_DRAFT_INFO.terrainTileCount);
+  assert.ok(groundCells.every((entry) => entry.uploadId === "A14"), "every biome uses the same continuous ground adapter");
+  assert.equal(carvedMountains.length, FALLEN_SKY_A37_MOUNTAIN_SITES.length);
+  assert.ok(carvedMountains.every((entry) => entry.uploadId === "A37"));
+
+  for (const site of FALLEN_SKY_A37_MOUNTAIN_SITES) {
+    const peakX = site.x + 22 * site.scale;
+    const peakZ = site.z - 5 * site.scale;
+    const sourcePeak = sampleA37MountainRelief(22, -5, site.seed) * site.scale;
+    const sculptedPeak = sampleFallenSkyWorldDraftHeight(peakX, peakZ);
+    const unsculptedGround = sampleFallenSkyWorldDraftBaseHeight(peakX, peakZ);
+    const entry = carvedMountains.find((item) => item.position.x === site.x && item.position.z === site.z);
+
+    assert.ok(sourcePeak > 20, "A37 contributes a visible mountain rise");
+    assert.ok(Math.abs((sculptedPeak - unsculptedGround) - sourcePeak) < 1e-6,
+      "the terrain uses the same A37 relief profile as the source module");
+    assert.equal(entry?.state.seed, site.seed, "the placed module and sculpted terrain share a deterministic seed");
+  }
 });
 
 test("Play bounds and spawn are finite, centered, and inside the proposed atlas", () => {
@@ -82,9 +115,32 @@ test("spawn has walkable ground and clear collision, and streaming follows the p
     assert.notDeepEqual(runtime.loadedChunkIds, originalChunks);
     assert.ok(runtime.loadedChunkIds.includes("2,0"));
     assert.ok(runtime.getWalkableSurfaces().length > 0);
+
+    runtime.updateFocus({ x: -3232, y: 0, z: -3232 });
+    scene.updateMatrixWorld(true);
+    const seamRay = new THREE.Raycaster(
+      new THREE.Vector3(-3232, 500, -3232),
+      new THREE.Vector3(0, -1, 0),
+    );
+    const seamHits = seamRay.intersectObjects(runtime.getWalkableSurfaces(), true)
+      .filter((hit) => hit.object.name === "fallen-sky-continuous-biome-ground");
+    const seamTileIds = new Set(seamHits.map((hit) => hit.object.parent?.parent?.userData?.instanceId));
+    const seamHeights = seamHits.map((hit) => hit.point.y);
+
+    assert.ok(seamTileIds.size >= 4, "all neighboring terrain tiles meet at the seam");
+    assert.ok(Math.max(...seamHeights) - Math.min(...seamHeights) < 0.005,
+      "adjacent terrain tiles agree on the seam height");
+    assert.ok(Math.abs(seamHeights[0] - sampleFallenSkyWorldDraftHeight(-3232, -3232)) < 0.005,
+      "the assembled mesh uses the shared world height sample");
+    let foundationCount = 0;
+    root.traverse((object) => {
+      if (object.name === "fallen-sky-terrain-foundation") foundationCount += 1;
+    });
+    assert.ok(foundationCount > 0, "each loaded terrain cell has a non-colliding soil foundation below it");
   } finally {
     runtime.dispose();
   }
 
   assert.equal(root.children.length, 0, "disposing the streamed map must release module roots");
 });
+

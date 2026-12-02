@@ -1,3 +1,6 @@
+import { sampleA37MountainRelief } from "./a37MountainProfile.mjs";
+import { sampleFallenSkyWorldDraftHeight } from "./worldAtlasDraft.mjs";
+
 const SIZE = {
   A37: [120, 100, 32], A38: [180, 44, 24], A39: [22, 18, 16],
   A40: [42, 38, 26], A41: [92, 48, 38], A42: [180, 180, 95],
@@ -300,18 +303,39 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
   }
 
   if (id === "A37") {
-    const peak = (x, z) => y + 2 + Math.max(0, 24 - Math.hypot(x - 22, z + 5) * 0.58)
-      + Math.max(0, 17 - Math.hypot(x + 26, z - 12) * 0.62)
-      + (rngNoise(x, z, state.seed) - 0.5) * 2.2;
-    plane(THREE, render, collision, "#ffffff", width, depth, [0, 0, 0], {
-      segments: 48, collidable: true, name: "A37-mountain-elevation-surface",
-      material: new THREE.MeshStandardMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.98 }),
-      heightAt: peak,
+    const worldMountainCarve = Boolean(state.worldMountainCarve);
+    const transform = state.transform || {};
+    const scale = Math.max(0.01, Number(transform.scale) || 1);
+    const originX = Number(transform.posX) || 0;
+    const originY = Number(transform.posY) || 0;
+    const originZ = Number(transform.posZ) || 0;
+    const yaw = (Number(transform.rotY) || 0) * Math.PI / 180;
+    const cosYaw = Math.cos(yaw), sinYaw = Math.sin(yaw);
+    const groundAtLocal = (x, z) => {
+      const worldX = originX + scale * (x * cosYaw + z * sinYaw);
+      const worldZ = originZ + scale * (-x * sinYaw + z * cosYaw);
+      return (sampleFallenSkyWorldDraftHeight(worldX, worldZ) - originY) / scale;
+    };
+    if (!worldMountainCarve) {
+      plane(THREE, render, collision, "#ffffff", width, depth, [0, 0, 0], {
+        segments: 48, collidable: true, name: "A37-mountain-elevation-surface",
+        material: new THREE.MeshStandardMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.98 }),
+        heightAt: (x, z) => y + 2 + sampleA37MountainRelief(x, z, state.seed),
+      });
+    }
+    for (let i = 0; i < 20; i++) {
+      const radius = 1.2 + rng() * 2.2;
+      const x = (rng() - 0.5) * width * 0.8, z = (rng() - 0.5) * depth * 0.8;
+      const rockY = worldMountainCarve ? groundAtLocal(x, z) + radius * 0.3 : y + 1 + rng() * 3;
+      rock(THREE, render, collision, rng, radius, i % 2 ? "#807c74" : "#666a70",
+        [x, rockY, z], { collidable: true, name: "mountain-outcrop" });
+    }
+    const trail = Array.from({ length: 18 }, (_, i) => {
+      const x = -42 + i * 4.8, z = 28 * Math.sin(i / 5);
+      const trailY = worldMountainCarve ? groundAtLocal(x, z) + 0.14 : y + 1 + i * 0.55;
+      return [x, trailY, z];
     });
-    for (let i = 0; i < 20; i++) rock(THREE, render, collision, rng, 1.2 + rng() * 2.2, i % 2 ? "#807c74" : "#666a70",
-      [(rng() - 0.5) * width * 0.8, y + 1 + rng() * 3, (rng() - 0.5) * depth * 0.8], { collidable: true, name: "mountain-outcrop" });
-    pathRibbon(THREE, render, collision, "A37-elevation-register-trail",
-      Array.from({ length: 18 }, (_, i) => [-42 + i * 4.8, y + 1 + i * 0.55, 28 * Math.sin(i / 5)]), 3.2, "#bba77f");
+    pathRibbon(THREE, render, collision, "A37-elevation-register-trail", trail, 3.2, "#bba77f");
   } else if (id === "A38") {
     const heightAt = (x, z) => y + 3 + 18 * Math.exp(-Math.pow(x / 44, 2)) * Math.exp(-Math.pow(z / 58, 2))
       + 5 * Math.sin(z / 24) + (rngNoise(x, z, state.seed) - 0.5) * 1.8;
@@ -534,3 +558,4 @@ function rngNoise(x, z, seed) {
   const v = Math.sin(x * 127.1 + z * 311.7 + seed * 74.7) * 43758.5453123;
   return v - Math.floor(v);
 }
+
