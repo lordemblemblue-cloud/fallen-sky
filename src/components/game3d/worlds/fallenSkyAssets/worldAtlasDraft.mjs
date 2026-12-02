@@ -74,6 +74,15 @@ const BIOME_REGIONS = Object.freeze({
   ash: Object.freeze({ x: -2780, z: -1770, rx: 1040, rz: 1390 }),
 });
 
+// Repeat the source terrain families across the atlas instead of painting every biome from A14.
+const TERRAIN_MODULE_BY_BIOME = Object.freeze({
+  forest: "A14",
+  marsh: "A14",
+  snow: "A36",
+  desert: "A30",
+  ash: "A35",
+});
+
 const smoothstep = (edge0, edge1, value) => {
   const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
@@ -220,7 +229,8 @@ function addTerrain(entries) {
       const x = origin + ix * STREAM_CELL;
       const z = origin + iz * STREAM_CELL;
       const biome = biomeAt(x, z);
-      makeEntry(entries, `terrain:${biome}:${ix}:${iz}`, "A14", x, z, {
+      const terrainModule = TERRAIN_MODULE_BY_BIOME[biome] || "A14";
+      makeEntry(entries, `terrain:${biome}:${ix}:${iz}`, terrainModule, x, z, {
         scale: TERRAIN_SCALE,
         density: 0,
         worldTerrainCell: true,
