@@ -26,6 +26,95 @@ function makePalette(THREE) {
  * modules. The fine chunk surfaces remain the collision authority; this mesh keeps
  * the world visually continuous past the active detail window.
  */
+function buildDistantForestSilhouettes(THREE) {
+  const half = FALLEN_SKY_WORLD_ATLAS_DRAFT_INFO.extentMeters.width / 2;
+  const spacing = 64;
+  const candidates = { pine: [], broadleaf: [] };
+  const hash = (x, z, salt) => {
+    const value = Math.sin(x * 127.1 + z * 311.7 + salt * 74.7) * 43758.5453123;
+    return value - Math.floor(value);
+  };
+
+  for (let iz = 0; iz < half * 2 / spacing; iz++) {
+    for (let ix = 0; ix < half * 2 / spacing; ix++) {
+      const x = -half + spacing / 2 + ix * spacing;
+      const z = -half + spacing / 2 + iz * spacing;
+      const forestWeight = sampleFallenSkyWorldDraftBiomeWeights(x, z).forest;
+      if (forestWeight < 0.62 || hash(ix, iz, 1201) > 0.58) continue;
+      const treeX = x + (hash(ix, iz, 1202) - 0.5) * 38;
+      const treeZ = z + (hash(ix, iz, 1203) - 0.5) * 38;
+      if (Math.hypot(treeX, treeZ) < 280) continue;
+      if (sampleFallenSkyWorldDraftRoadWeight(treeX, treeZ) > 0.16) continue;
+      if (Math.abs(treeZ - (180 - treeX * 0.45)) < 28) continue;
+
+      const style = hash(ix, iz, 1204) < 0.62 ? "pine" : "broadleaf";
+      candidates[style].push({
+        x: treeX,
+        y: sampleFallenSkyWorldDraftHeight(treeX, treeZ),
+        z: treeZ,
+        height: 6.5 + hash(ix, iz, 1205) * 6.5,
+        width: 2.4 + hash(ix, iz, 1206) * 2,
+        yaw: hash(ix, iz, 1207) * Math.PI * 2,
+        shade: hash(ix, iz, 1208),
+      });
+    }
+  }
+
+  const trunkGeometry = new THREE.CylinderGeometry(0.18, 0.28, 1, 5);
+  const pineGeometry = new THREE.ConeGeometry(1, 1, 5, 1);
+  pineGeometry.translate(0, 0.5, 0);
+  const broadleafGeometry = new THREE.DodecahedronGeometry(1, 0);
+  const trunkMaterial = new THREE.MeshStandardMaterial({ color: "#624b37", roughness: 1 });
+  const foliageMaterial = new THREE.MeshStandardMaterial({
+    color: "#ffffff", roughness: 1, flatShading: true,
+    emissive: "#11160f", emissiveIntensity: 0.14,
+  });
+  const dummy = new THREE.Object3D();
+
+  function makeBatch(items, geometry, material, name, transform) {
+    if (!items.length) return null;
+    const mesh = new THREE.InstancedMesh(geometry, material, items.length);
+    mesh.name = name;
+    mesh.userData = { role: "distant-forest-lod", collision: false, sourceModules: ["A20", "A21"] };
+    mesh.frustumCulled = true;
+    for (let index = 0; index < items.length; index++) {
+      const item = items[index];
+      transform(dummy, item);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+      if (material === foliageMaterial) {
+        const hue = item.shade < 0.62 ? 0.28 : 0.31;
+        const foliage = new THREE.Color().setHSL(hue, 0.34, 0.3 + item.shade * 0.1);
+        mesh.setColorAt(index, foliage);
+      }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    return mesh;
+  }
+
+  const trunks = makeBatch(candidates.pine.concat(candidates.broadleaf), trunkGeometry, trunkMaterial,
+    "fallen-sky-A20-A21-distant-tree-trunks", (object, item) => {
+      object.position.set(item.x, item.y + item.height * 0.2, item.z);
+      object.rotation.set(0, item.yaw, 0);
+      object.scale.set(item.width * 0.11, item.height * 0.4, item.width * 0.11);
+    });
+  const pines = makeBatch(candidates.pine, pineGeometry, foliageMaterial,
+    "fallen-sky-A21-distant-pine-canopies", (object, item) => {
+      object.position.set(item.x, item.y + item.height * 0.38, item.z);
+      object.rotation.set(0, item.yaw, 0);
+      object.scale.set(item.width * 0.55, item.height * 0.64, item.width * 0.55);
+    });
+  const broadleaf = makeBatch(candidates.broadleaf, broadleafGeometry, foliageMaterial,
+    "fallen-sky-A20-distant-broadleaf-canopies", (object, item) => {
+      object.position.set(item.x, item.y + item.height * 0.68, item.z);
+      object.rotation.set(0, item.yaw, 0);
+      object.scale.set(item.width * 0.53, item.height * 0.34, item.width * 0.53);
+    });
+  return [trunks, pines, broadleaf].filter(Boolean);
+}
+
 export function createFallenSkyWorldFoundation(THREE, options = {}) {
   if (!THREE?.Group || !THREE?.PlaneGeometry || !THREE?.BoxGeometry || !THREE?.Mesh) {
     throw new TypeError("Pass the app's Three.js namespace to createFallenSkyWorldFoundation.");
@@ -142,12 +231,14 @@ export function createFallenSkyWorldFoundation(THREE, options = {}) {
     routeTintSampled: true,
   };
   root.add(terrain);
+  const distantForestMeshes = buildDistantForestSilhouettes(THREE);
+  for (const mesh of distantForestMeshes) root.add(mesh);
 
   let disposed = false;
   root.dispose = () => {
     if (disposed) return;
     disposed = true;
-    for (const object of [terrain, bedrock]) {
+    for (const object of [...root.children]) {
       if (object.parent) object.parent.remove(object);
       object.geometry?.dispose?.();
       const materials = Array.isArray(object.material) ? object.material : [object.material];
