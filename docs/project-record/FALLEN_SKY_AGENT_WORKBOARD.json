@@ -1824,8 +1824,8 @@
       "agentLabel": "ChatGPT",
       "promptId": "owner-faded-ones-map-intake",
       "taskId": "DA-07-Faded-Ones-Intake",
-      "state": "IN_PROGRESS",
-      "stage": "Owner-requested progression, checkpoint and geometry QA",
+      "state": "REVIEW",
+      "stage": "Progression/recovery QA and map integrity audit complete in focused suite; live visual gates pending",
       "baseMainSha": "10fb4f665974e53da2814a68db9736657bf3321d",
       "branch": "fix/duelist-faded-ones-progression-recovery-20261202",
       "exclusivePaths": [
@@ -1835,7 +1835,7 @@
       "dependencies": [
         "Owner supplied map and requested new mission; existing DA-D4/#340 preserved; 3D physics/actor integration not authorized by intake alone"
       ],
-      "lastCheckedUtc": "2026-12-02T18:45:37.686Z",
+      "lastCheckedUtc": "2026-12-02T18:53:51.258Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1849,7 +1849,7 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [
-        "Exact Aya model and full original dialogue/recorded voice not recovered; actual browser/rendering and full build not run; no unapproved merge/publish."
+        "Actual browser and device walkthrough, full app build and broader CI; exact Aya model and complete original dialogue; final art and cinematics not verified."
       ],
       "evidence": [
         "main e5db03720ee1cb7924b716b6549b8e3f06451e27; 100 open PRs surveyed; exact files checked for 632, 384, 361, 357, 346, 340, 338, 333, 232, 230, 160, 635; no overlap with new isolated path; no faded branch found; board checked",
@@ -1862,10 +1862,11 @@
         "Head 3a70608aa642fb0f335182bdefd1de41a87ffceb; native Node 16/16 focused tests; Babel parse; actual Three.js scene construction 420 meshes/344 colliders with mock Canvas. Full 23 local stages, boss, failure retry and pursuit exercised. Base44 app source unchanged.",
         "Owner reports wrong companion and broken movement/animation/dialogue; #641 merged; 8 relevant open PR file sets checked; no overlap. Exact Aya assignment not found; no claim of final identity. Existing assets and engines are source of truth.",
         "PR https://github.com/lordemblemblue-cloud/fallen-sky/pull/642 head bb2cb8d3cd465c4ecf859477f3699748f6a7075f; 17/17 focused native Node tests; actual GLBs and retargeted motion pack loaded with mock image decode; no browser GPU run; Base44 live unchanged.",
-        "PR #642 merged; current main 10fb4f665974e53da2814a68db9736657bf3321d; checked 8 related open PR file sets; no overlap. Owner requested spatial triggers, recovery and map QA."
+        "PR #642 merged; current main 10fb4f665974e53da2814a68db9736657bf3321d; checked 8 related open PR file sets; no overlap. Owner requested spatial triggers, recovery and map QA.",
+        "Head 812a93f326b38e5e172a5619c63d933a510b6117; native Node 19/19 focused tests; all 23 stage checkpoints and native full campaign run, pursuit rollback and rig retry; JSX parsed; real Three map 394 meshes, 4824 triangles, 344 colliders, 23 sectors, no nonfinite transforms/position arrays. No app source modifications or browser execution."
       ],
-      "note": "Owner correction uses native shared systems; no production-readiness claim; next verify browser and asset/script mapping.",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/642"
+      "note": "Retain review claim; next browser and art verification, not reserved; no merge/sync/publish in this turn.",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/643"
     },
     {
       "agentSessionId": "claude-modular-map-20261202",
