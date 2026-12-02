@@ -430,7 +430,8 @@ export const STAGES = makeStages([
   ]
 ]);
 export const PURSUIT_CHECKPOINTS = Object.freeze([[118,-37,0],[198,-37,-12],[314,-37,-12],[314,71,-12],[414,71,-12]].map(Object.freeze));
-export function createCampaign(){return {stageIndex:0,status:"live",world:{},pursuitIndex:0,history:[]}}
+export const INITIAL_WORLD = Object.freeze({entranceOpen:false,ventOpen:false,disguised:false,adminOpen:false,adminVentOpen:false,elevatorUpper:false,officeOpen:false,intelDownloaded:false,lockdown:false,windowOpen:false,hangarOpen:false,damaged:false,codefenGateOpen:false,sampleCaseOpen:false,sampleCollected:false,garageOpen:false});
+export function createCampaign(){return {stageIndex:0,status:"live",world:{...INITIAL_WORLD},pursuitIndex:0,history:[]}}
 export function campaignView(state){return {status:state.status,stage:STAGES[state.stageIndex]??null,world:{...state.world},pursuitIndex:state.pursuitIndex,total:STAGES.length}}
 function near(position,target,radius=3){return Array.isArray(position)&&position.length===3&&position.every(Number.isFinite)&&Math.hypot(position[0]-target[0],position[1]-target[1],position[2]-target[2])<=radius}
 export function dispatchCampaign(state,event){
@@ -455,6 +456,6 @@ export function restartStage(state){
  if(state.status!=="live")return null;
  const stage=STAGES[state.stageIndex]; if(!stage)return null;
  // Replay completed idempotent world patches instead of trusting arbitrary serialized world flags.
- let world={}; for(let i=0;i<state.stageIndex;i++)world={...world,...STAGES[i].patch};
+ let world={...INITIAL_WORLD}; for(let i=0;i<state.stageIndex;i++)world={...world,...STAGES[i].patch};
  return {state:{...state,world,pursuitIndex:stage.id==="pursuit"?0:state.pursuitIndex},checkpoint:stage.checkpoint};
 }
