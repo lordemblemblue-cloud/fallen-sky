@@ -47,15 +47,21 @@ export const FALLEN_SKY_A37_MOUNTAIN_SITES = Object.freeze([
   { x: -1700, z: 2840, scale: 1.4 },
   { x: -420, z: 3160, scale: 1.5 },
   { x: 1120, z: 3040, scale: 1.6 },
-  // Repeated A37 ridges shape a protected valley around the MAP02 road and lunar clearing.
-  // The source-sized road corridor stays open while seven profiles frame the player at readable scale.
-  { id: "opening-west-front", region: "map02", x: -248, z: -32, scale: 2.05 },
-  { id: "opening-east-front", region: "map02", x: 248, z: -32, scale: 2.05 },
-  { id: "opening-west-mid", region: "map02", x: -330, z: -210, scale: 2.3 },
-  { id: "opening-east-mid", region: "map02", x: 330, z: -210, scale: 2.3 },
-  { id: "opening-southwest-ridge", region: "map02", x: -360, z: 150, scale: 2.1 },
-  { id: "opening-southeast-ridge", region: "map02", x: 360, z: 150, scale: 2.1 },
-  { id: "opening-north-ridge", region: "map02", x: 0, z: -410, scale: 2.7 },
+  // Repeated A37 profiles overlap into a sculpted horseshoe ridge around the MAP02 opening.
+  // Each source peak shapes the shared heightfield; the south-facing valley stays open for exploration.
+  { id: "opening-west-south", region: "map02", x: -260, z: 180, scale: 2.6 },
+  { id: "opening-east-south", region: "map02", x: 260, z: 180, scale: 2.6 },
+  { id: "opening-west-entry", region: "map02", x: -320, z: 20, scale: 2.6 },
+  { id: "opening-east-entry", region: "map02", x: 320, z: 20, scale: 2.6 },
+  { id: "opening-west-heart", region: "map02", x: -340, z: -140, scale: 2.6 },
+  { id: "opening-east-heart", region: "map02", x: 340, z: -140, scale: 2.6 },
+  { id: "opening-west-north", region: "map02", x: -320, z: -300, scale: 2.6 },
+  { id: "opening-east-north", region: "map02", x: 320, z: -300, scale: 2.6 },
+  { id: "opening-west-back", region: "map02", x: -260, z: -460, scale: 2.6 },
+  { id: "opening-east-back", region: "map02", x: 260, z: -460, scale: 2.6 },
+  { id: "opening-northwest-ridge", region: "map02", x: -160, z: -600, scale: 2.7 },
+  { id: "opening-north-ridge", region: "map02", x: 0, z: -650, scale: 2.9 },
+  { id: "opening-northeast-ridge", region: "map02", x: 160, z: -600, scale: 2.7 },
 
 ].map((site) => Object.freeze({ ...site, seed: entrySeed(site.x, site.z, "A37") })));
 
@@ -156,10 +162,10 @@ function baseWorldHeight(x, z) {
   const easternShoulder = 24 * gaussian(x, 2800, 1000) * gaussian(z, 700, 2400);
   const riverValley = -14 * Math.exp(-Math.pow((z - (180 - x * 0.45)) / 260, 2));
   const openingBasin = -7 * gaussian(x, 0, 330) * gaussian(z, -135, 420);
-  const lowRolling = 4.5 * Math.sin(x / 430) * Math.cos(z / 510);
-  const broadLandform = 8.5 * smoothValueNoise(x, z, 820, 41)
-    + 3.2 * smoothValueNoise(x, z, 270, 97)
-    + 1.25 * smoothValueNoise(x, z, 92, 127);
+  const lowRolling = 6.5 * Math.sin(x / 390) * Math.cos(z / 470);
+  const broadLandform = 11.5 * smoothValueNoise(x, z, 820, 41)
+    + 4.5 * smoothValueNoise(x, z, 270, 97)
+    + 1.8 * smoothValueNoise(x, z, 92, 127);
   const biomes = sampleFallenSkyWorldDraftBiomeWeights(x, z);
   const dunes = 4.8 * Math.sin((x + z * 0.32) / 155) + 2.3 * Math.sin((x - z * 0.18) / 67)
     + 2.5 * smoothValueNoise(x, z, 96, 307);
@@ -173,11 +179,21 @@ function baseWorldHeight(x, z) {
     + biomes.marsh * marshUndulation + biomes.ash * ashBadlands + biomes.snow * snowShoulder;
 }
 
+function smoothMaximum(a, b, softness = 9) {
+  if (a <= 0) return b;
+  if (b <= 0) return a;
+  const blend = Math.max(softness - Math.abs(a - b), 0) / softness;
+  return Math.max(a, b) + blend * blend * softness * 0.25;
+}
+
 function worldHeight(x, z) {
   const mountainRelief = FALLEN_SKY_A37_MOUNTAIN_SITES.reduce((height, site) => {
     const localX = (x - site.x) / site.scale;
     const localZ = (z - site.z) / site.scale;
-    return height + sampleA37MountainRelief(localX, localZ, site.seed) * site.scale;
+    const sourcePeak = Math.max(0, sampleA37MountainRelief(localX, localZ, site.seed)) * site.scale;
+    const skirtRadius = Math.hypot(localX / 74, localZ / 62);
+    const sourceSkirt = 4.2 * site.scale * (1 - smoothstep(0.72, 1.48, skirtRadius));
+    return smoothMaximum(height, Math.max(sourcePeak, sourceSkirt));
   }, 0);
   return baseWorldHeight(x, z) + mountainRelief;
 }
@@ -263,9 +279,9 @@ function addForestScatter(entries) {
       const scatter = hash(ix, iz, 901);
       const nearRoad = DISTANCE_ROUTES.some((path) => distanceToPath(x, z, path) < 18);
       const nearRiver = distanceToPath(x, z, RIVER_PATH) < 16;
-      const nearOpening = Math.hypot(x, z) < 90;
-      if (!nearRoad && !nearRiver && !nearOpening && biome === "forest" && scatter < 0.66) {
-        const treeCount = scatter < 0.12 ? 4 : scatter < 0.32 ? 3 : 2;
+      const nearClearing = Math.hypot(x, z + 26) < 30;
+      if (!nearRoad && !nearRiver && !nearClearing && biome === "forest" && scatter < 0.82) {
+        const treeCount = scatter < 0.16 ? 4 : scatter < 0.4 ? 3 : 2;
         for (let localIndex = 0; localIndex < treeCount; localIndex++) {
           const treeId = hash(ix, iz, 902 + localIndex * 17) < 0.62 ? "A21" : "A20";
           const tx = x + (hash(ix, iz, 903 + localIndex * 19) - 0.5) * 46;
