@@ -42,14 +42,14 @@ const GUIDES=Object.freeze({
  reentry:[[47.5,2.5,0]],case:[[50,35,0],[68,44.5,0]],
  aircraft:[[67.5,44.5,0]],bike:[[70,-24,0],[90,-37,0],[94,-37,0],[99,-37,0]]
 });
-const AIR_PATH=[[94.5,52,12],[100,52,12.8],[102,-24,8],[75,-24,0]];
+export const AIR_PATH=Object.freeze([[94.5,52,12],[100,52,12.8],[102,-24,8],[75,-24,0]].map(Object.freeze));
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function createStorySession(env){
  const traversal=createTraversal(env.colliders);
  let campaign=createCampaign(),position=[-10,-4,0],crouched=false,guideIndex=0,health=100,attackCD=0,guarding=false,failed=false,dialogue=STORY_LINES.briefing.slice(),cinematic=null,clock=0,suspicion=0,holdingSample=false;
- let checkpoint=null,phase='infiltration',trail=[],trailClock=0,attackPulse=0;
- const actors=CAST.map(def=>({...def,position:[...def.at],maxHp:def.hp,active:def.id==='aya',dead:false,patrolIndex:0,cooldown:0,yaw:0,moving:false,hit:0}));
+ let checkpoint=null,phase='infiltration',trail=[],trailClock=0,attackPulse=0,conversationStarted=false;
+ const actors=CAST.map(def=>({...def,position:[...def.at],maxHp:def.hp,active:def.id==='aya',dead:false,patrolIndex:0,cooldown:0,yaw:0,moving:false,hit:0,attackPulse:0}));
  const aya=actors[0], actor=id=>actors.find(a=>a.id===id);
  const stage=()=>STAGES[campaign.stageIndex]??null;
  const profile=()=>crouched?CROUCH_PROFILE:WALK_PROFILE;
@@ -80,8 +80,8 @@ export function createStorySession(env){
    case 'briefing':say('entry');break;
    case 'vent':break;
    case 'hangar':reunite(position);say('hangar');break;
-   case 'shipment':say('shipment');break;
-   case 'disguise':say('disguise');break;
+   case 'shipment':break;
+   case 'disguise':reunite(position);say('disguise');break;
    case 'intel':say('intel');break;
    case 'window':cinematic={type:'escape',elapsed:0,duration:6};break;
    case 'landing':phase='extraction';reunite(position);say('landing');for(const a of actors)if(a.kind==='guard')a.active=false;break;
@@ -118,7 +118,13 @@ export function createStorySession(env){
    position=dest;crouched=true;reunite(dest);return true;
   }
   if(s.id==='elevator'&&!traversal.elevatorRider(position,env.elevatorFloor,env.elevatorFloor,profile()))return false;
+  if(s.id==='shipment'){
+   if(!crouched)return false;
+   if(!conversationStarted){conversationStarted=true;say('shipment');return true;}
+   return advance();
+  }
   if(s.id==='disguise')return advance({commander:true,aya:aya.active&&!aya.dead});
+  if(s.id==='intel'){cinematic={type:'download',elapsed:0,duration:3};return true;}
   if(s.id==='aircraft'){cinematic={type:'aircraft',elapsed:0,duration:7};say('aircraft');return true;}
   if(s.id==='sample'&&!campaign.world.sampleCaseOpen)return false;
   if(s.id==='bike'&&!holdingSample)return false;
@@ -143,7 +149,7 @@ export function createStorySession(env){
  function tick(dt,dx=0,dy=0,guard=false){
   if(!Number.isFinite(dt)||dt<=0||failed)return;
   dt=Math.min(.1,dt);clock+=dt;attackCD=Math.max(0,attackCD-dt);attackPulse=Math.max(0,attackPulse-dt);guarding=!!guard;
-  for(const a of actors)a.hit=Math.max(0,a.hit-dt);
+  for(const a of actors){a.hit=Math.max(0,a.hit-dt);a.attackPulse=Math.max(0,a.attackPulse-dt);}
   if(cinematic){
    cinematic.elapsed+=dt;const t=clamp(cinematic.elapsed/cinematic.duration,0,1);
    if(cinematic.type==='escape'){
@@ -175,16 +181,16 @@ export function createStorySession(env){
    }
    suspicion=Math.max(0,suspicion-dt*(crouched?.6:.12));
    // Detection interrupts the approach; it does not falsely complete the shipment.
-   if(suspicion>=.99&&s.id==='shipment'){position=[8,42.5,0];reunite(position);crouched=true;guideIndex=0;suspicion=0;dialogue=['Aya: We were spotted. Stay low and approach again.'];}
+   if(suspicion>=.99&&s.id==='shipment'){position=[8,42.5,0];reunite(position);crouched=true;guideIndex=0;suspicion=0;conversationStarted=false;dialogue=['Aya: We were spotted. Stay low and approach again.'];}
   }
   if(s.id==='combat'){
    const enemies=remaining();
    for(const a of enemies){a.cooldown=Math.max(0,a.cooldown-dt);const d=distance(a.position,position);if(d>2.1&&d<22)moveActor(a,position,dt,a.kind==='boss'?2.4:2.8);else a.moving=false;
-    if(d<(a.kind==='drone'?7.5:2.2)&&clearLine(a.position,position)&&a.cooldown<=0){health=Math.max(0,health-(guarding?2:a.kind==='boss'?14:a.kind==='drone'?7:8));a.cooldown=a.kind==='boss'?1.3:1.6;}
+    if(d<(a.kind==='drone'?7.5:2.2)&&clearLine(a.position,position)&&a.cooldown<=0){a.attackPulse=.24;health=Math.max(0,health-(guarding?2:a.kind==='boss'?14:a.kind==='drone'?7:8));a.cooldown=a.kind==='boss'?1.3:1.6;}
    }
    aya.cooldown=Math.max(0,aya.cooldown-dt);
    const assist=enemies.find(a=>distance(a.position,aya.position)<3.2&&clearLine(aya.position,a.position));
-   if(assist&&aya.cooldown===0){assist.hp=Math.max(1,assist.hp-8);assist.hit=.15;aya.cooldown=1.1;}
+   if(assist&&aya.cooldown===0){aya.attackPulse=.2;assist.hp=Math.max(1,assist.hp-8);assist.hit=.15;aya.cooldown=1.1;}
    if(health<=0){failed=true;return;}
    const boss=actor('captain');
    if(enemies.length===0&&!boss.active){activate('captain');say('captain');return;}
