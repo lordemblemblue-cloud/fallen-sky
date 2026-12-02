@@ -123,6 +123,7 @@ import { listenForSumiInkHits } from './vfx/sumiInk/sumiInkWorldHits.js';
 import { inkWeaponFor } from './vfx/sumiInk/sumiInkPalette.mjs';
 import { createWeaponComboBinder } from './weapons/weaponComboBinder.js';
 import { loadWeaponClipPack } from './weapons/weaponClipPack.mjs';
+import { loadUnrealComboSegments } from './weapons/unrealComboSegments.mjs';
 import { swordSkillComboKind } from './weapons/weaponComboClips.js';
 import { canSpendCombatResource, spendCombatResource, tickCombatResources, resetCombatResources, getCombatResources } from './combat/combatResourcesStore';
 import { selectCombatSwingSound, selectCombatImpactSound, AUTHORED_SKILL_SOUNDS } from './combat/CombatSoundRouter';
@@ -2493,9 +2494,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // replace their baked ones once loaded; without that pack every weapon keeps its baked clips.
       if (weaponCombos) {
         const binder = weaponCombos;
-        loadWeaponClipPack(fbx).then((clips) => {
-          if (weaponCombos === binder && Object.keys(clips).length) binder.setAuthoredClips(clips);
-        }).catch(() => {});
+        // the weapon pack, then the retargeted Archer and Dagger packs' combo segments over it (weapons/unrealComboSegments.mjs:
+        // the bow's ground and air combos, the daggers' air combo, Phantom Blade's cuts); either may be missing
+        Promise.all([loadWeaponClipPack(fbx).catch(() => ({})), loadUnrealComboSegments(fbx).catch(() => ({}))])
+          .then(([clips, segments]) => {
+            const all = { ...clips, ...segments };
+            if (weaponCombos === binder && Object.keys(all).length) binder.setAuthoredClips(all);
+          }).catch(() => {});
       }
       // The held weapon's enchantment light (enchantVfx/weaponEnchantVfx.js): visual only.
       enchantPercentCache = createEnchantPercentCache();
@@ -3964,6 +3969,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       hasClip: (state) => !!playerAnim?.getWeaponComboTiming?.(state),
     });
     window.__fallenSkyBowSpirit = bowSpirit; // QA and playtests: describe()
+    const comboRootStep = new THREE.Vector3(); // a pack combo segment's travel this frame (weapons/unrealComboSegments.mjs)
 
     // Save while playing, on scene handoff, and before navigation. Never save
     // the login camera's origin or a dedicated duel worker's arena position.
@@ -4410,6 +4416,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (hopStep) {
           const hopMoved = moveWorldActor(model, hopStep.x - model.position.x, hopStep.z - model.position.z);
           if (hopMoved && !hopStep.lifted) model.position.y = hopStep.y;
+        }
+        // A retargeted pack's combo segment carries the body along its own travel (a lunge, a roll, an aerial drift:
+        // weapons/unrealComboSegments.mjs), turned to the body's facing, through the same mover and its rules.
+        const rootStep = playerAnim?.consumeRootMotion?.();
+        if (rootStep) {
+          comboRootStep.set(rootStep.x, 0, rootStep.z).applyQuaternion(model.quaternion).multiply(model.scale);
+          moveWorldActor(model, comboRootStep.x, comboRootStep.z);
         }
         // One camera-yaw movement basis for ALL WASD states. A lock controls
         // facing/skill selection, not a separate W/S axis that fights the camera.
@@ -5461,8 +5474,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             : spendCombatResource('basic');
           // Phantom Blade (combat/phantomBlade): outside duels a basic dagger left click is a step of its combination,
           // a cut ({ hitIndex, speed }) or the passage through the enemy
+          // (in the air, the Dagger pack's air combo takes the press: weapons/unrealComboSegments.mjs)
           const phantomPress = basicBudget.ok && !isSkillStrike && !activeDuel && !isRangedClickAttack &&
             basicMeleeKind === 'daggerLight' && !isMountedRef.current
+            && !(playerAnim?.getAirState?.().airborne && playerAnim?.hasPackCombo?.('daggerAir'))
             ? phantomBlade.press({ attackSpeed: getAXEAttackSpeedMult(getPlayerHUD().derived) }) : null;
           const phantomCut = phantomPress?.action === 'cut' ? phantomPress : null;
           if (!basicBudget.ok) {
@@ -5568,7 +5583,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // and its one hitbox stay at the original combo position. null: a plain arrow from the body.
             const bowDanceBasis = activeWeaponPath === 'ranged' && !isSkillStrike
               ? getPlanarBasisFromYaw(orbit.current.yaw) : null;
-            const bowSpiritShot = activeWeaponPath === 'ranged' && !isSkillStrike
+            // (with the retargeted Archer pack's combos on this body, left click chains those: weapons/unrealComboSegments.mjs)
+            const bowSpiritShot = activeWeaponPath === 'ranged' && !isSkillStrike && !playerAnim?.hasPackCombo?.('bowGround')
               ? bowSpirit.planShot({ nowMs: performance.now(),
                 target: (practiceBow&&practiceLocked()?bowPracticeDummy.group.position:null) || bowAimTarget?.target?.group?.position || null,
                 aimPoint: cameraBowImpactPoint(camera, otsCameraColliders(), BOW_PVE_RANGE),

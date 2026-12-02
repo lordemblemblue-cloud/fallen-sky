@@ -1,0 +1,118 @@
+# Combos from the retargeted Archer and Dagger packs (2026-12-01)
+
+Owner request, 2026-12-01 (to the bow session, local_f4a62544):
+- "I've just added new animations ... for the bow and also for the actual daggers. I need to use those animations to make
+  combos. In-air combos, on the ground combos."
+- "When you click left click, you attack with the bow. It play a montage of single animations mixed together."
+- "Skills, like maybe make a single hit skill and a 3-hit skill. Do the same thing for the dagger."
+- Duelist Adventure: daggers instead of the dual stab blades, with their run, dodge, counter and air combo animations.
+- "Make sure all the dodge animations, the run animations, that's in both the air and on the ground works perfectly.
+  Make sure it's fast and fluid as well."
+
+The owner's answers the same day:
+- **Fallen Sky combos:** "mix both the bow combos with the actual dagger combos ... when you're doing hits with your
+  dagger, you can switch to the bow, and ... continue with the combo"; "air combos where you can hit your enemies in the
+  air"; "make it look complex"; two named action games as inspiration for feel and variety. Per the project rules, those
+  games are references for feel and mechanics only: no names, moves or art from them.
+- **Duelist Adventure:** "something simple": long daggers held in a reverse grip like Fallen Sky's, swinging left and
+  right; the same moveset; air combos that hit people in the air and then hit them down.
+- **Dagger left click:** "Phantom Blade, new clips".
+- **Skill values:** "Match the sword skills (Recommended)".
+- **Sessions:** "All here, one at a time".
+- **Usage:** "Continue here now", on extra usage.
+
+## The packs
+
+`public/models/animations/unreal-retargeted/` (main d39971f8, catalog `montage-map.json`): about 500 Archer clips and
+900 Dagger clips per fused body, retargeted from the Unreal mannequin to the fused rigs. They are loaded on demand
+(`player/unrealAnimationPack.mjs`). The Dagger pack's attacks sit in five "completion" chunks per body that are hosted on
+the owner's Base44 media host, not in the repository. The game fetches them from there like any other chunk.
+
+Each pack has:
+- **Attacks:** five four-part ground combos, an air combo, skills and ultimates, launchers (`Attack_Up`), air-to-floor
+  slams, run, dash-air and dodge attacks, parry counters and executions.
+- **Movement:** eight-way dodges and rolls (ground, combat and air), jumps and double jumps, and full locomotion.
+
+## How the segments were made
+
+The pack's clips carry no strike or release markers, so they were measured from the motion on both bodies:
+- **Melee strikes:** the hands' speed relative to the hips.
+- **Bow releases:** the string hand's snap after holding near full draw.
+- **Cancel point:** after the last strike, the first moment the hands stay below 30% of the segment's peak speed for
+  0.1 s.
+
+Contact sheets (frames every 0.1 s, marks on the measured moments) were used to check the moves and choose the
+segments. Both bodies agree within a frame. The later of the two cancel points is kept.
+
+`weapons/unrealComboSegments.mjs` builds each segment as its own clip:
+- every track is resampled at 60 fps from the segment's start to its end;
+- the hips' travel over the ground is taken out, so the clip plays in place, and is handed to the world as root motion;
+- the timing is shifted to the segment's start.
+
+The world carries the body along that travel each frame through `moveWorldActor`: walls, rails, ledges, and the jump's
+reach rule in the air. Phantom Blade's cuts are the exception and keep the hero where its own spacing rules put them.
+
+## What left click does now (slice 1)
+
+| Weapon, where | Chain (combo kind) | Source |
+|---|---|---|
+| Bow, on the ground | `bowGround` 1-4 | Archer combo 3: a lunge shot, a jumping shot, a dive roll, a flip into a jump shot |
+| Bow, in the air | `bowAir` 1-4 | Archer air combo: four aerial spin shots |
+| Daggers, on the ground | Phantom Blade, its rules unchanged | its six frontal cuts are single strikes cut from Dagger combos 1 and 2 |
+| Daggers, in the air | `daggerAir` 1-4 | Dagger air combo: aerial slashes into the somersault finisher |
+
+- **One step per click.** A press during a step waits for that step's cancel point; the chain continues while presses
+  keep coming.
+- **The bow's arrow** leaves on the step's first measured release (one arrow per click, as before), through the same
+  authority as before.
+- **A dagger step** lands its strike on its contact frame, like the other basic melee moves. Its cutting arc drives the
+  ink stroke and the blade trail.
+- **The air hang:** each air step stops the fall with a small upward pop, and gravity is lighter while it plays. A chain
+  of air steps therefore holds the hero up about where it began, and the hero lands once the chain stops.
+- **Skills** keep their own moves for now: the packs serve basic presses only.
+
+### Values (one place: `UNREAL_COMBOS`)
+
+These are defaults chosen for this build, not the owner's numbers:
+
+| Value | Default |
+|---|---|
+| Time scale of the steps (on top of attack speed) | bow ground 1.2, bow air 1.25, dagger air 1.2; Phantom Blade fits its own |
+| Share of the pack's travel the body follows | 1 |
+| Air hang | pop 1.5 m/s; gravity 0.2 of the jump's while an air step plays |
+| A dagger step's cutting arc around its strike | 0.06 s before, 0.08 s after |
+
+## The hop combo
+
+The bow's hop combo (owner, 2026-11-29) was driven by left click. While a body has the Archer pack's ground combo,
+left click chains that instead, and the hop combo (with its spirits) does not run. Its code is unchanged and comes back
+as soon as the pack's combo is missing. Whether it should return as a skill is asked below (MI-UC-01).
+
+## Tests
+
+`tests/game3d-unreal-combos.test.mjs` covers:
+- the table against the catalog;
+- a segment built from a synthetic clip;
+- the real Archer segments on a fused body: in place, with the pack's own travel;
+- the real player controller on both bodies: the ground chain in order, one release cue a step, the body following
+  the travel, and the air chain holding the hero up through four steps;
+- dagger routing in the air;
+- the world's wiring.
+
+The Dagger segments' own clips are not in the repository, so the tests check their routing with stand-in clips. The
+live check covers them.
+
+## Still to build (in order, one at a time)
+
+1. Switching weapons mid-combo (daggers to bow and back), the chain continuing.
+2. The four skills: a single-hit and a 3-hit skill each for bow and daggers, with the sword skills' values.
+3. Hitting enemies into the air, juggling them, and slamming them down (the packs' launchers and air-to-floor moves).
+4. Dodges and runs, in the air and on the ground: fast and fluid.
+5. Duelist Adventure: long reverse-grip daggers, left and right swings, air combos and slams.
+
+## Owner requests
+
+- **MI-UC-01 The hop combo:** keep it off while the pack's bow combo runs, or bring it back as the bow's 3-hit skill?
+- **MI-UC-02 The defaults above** (time scales, the hang): tune after playing.
+- **MI-UC-03 Several releases in one step:** some Archer steps loose two or three arrows on screen. Today one arrow flies
+  per click. Fire one per release?

@@ -13,7 +13,9 @@ export const BOW_HEADSHOT_MULTIPLIER = 2;
 // docs/game3d/BOW_DIRECTIONAL_20261128.md. false: the arrow leaves at the mouse-up again.
 export const BOW_ARROW_ON_RELEASE_FRAME = true;
 // (the bow hop combo's shot in the air and its spin shot too: weapons/weaponComboClips.js, player/bowManifestationRuntime.mjs)
-export const BOW_RELEASE_CUE_KINDS = Object.freeze(new Set(['bowQuick', 'bowRelease', 'bowAirRelease', 'bowSpinShot']));
+export const BOW_RELEASE_CUE_KINDS = Object.freeze(new Set(['bowQuick', 'bowRelease', 'bowAirRelease', 'bowSpinShot',
+  // the retargeted Archer pack's ground and air combos (weapons/unrealComboSegments.mjs)
+  'bowGround', 'bowAir']));
 
 // Which waiting basic arrow a shot's release cue looses: the oldest bow contact whose press came no later than this
 // shot (its swing number is not above the cue's), one per release; -1 for none. Matching "no later" rather than the

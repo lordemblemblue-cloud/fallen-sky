@@ -22,7 +22,7 @@ export const SUMI_INK_TIMING = Object.freeze({
 export const SUMI_INK_LIMITS = Object.freeze({ strokes: 8, strokeSamples: 48, quads: 192 });
 
 // (the bow hop combo's shot in the air and its spin shot loose an arrow too: weapons/weaponComboClips.js)
-const BOW_RELEASE_KINDS = new Set(['bowRelease', 'bowQuick', 'bowCombo', 'bowAirRelease', 'bowSpinShot']);
+const BOW_RELEASE_KINDS = new Set(['bowRelease', 'bowQuick', 'bowCombo', 'bowAirRelease', 'bowSpinShot', 'bowGround', 'bowAir']);
 
 /**
  * What a cue from the player controller's pollComboEvents() starts, or null:

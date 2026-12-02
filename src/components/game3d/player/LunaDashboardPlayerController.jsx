@@ -337,8 +337,13 @@ export function createLunaDashboardPlayerController({
       : explicit ? Math.abs(Math.trunc(Number(hitIndex))) % states.length
         : comboChain.kind === kind && at <= comboChain.until ? (comboChain.index + 1) % states.length : 0;
     const state = states[index];
-    const speed = Math.max(0.7, Math.min(2.2, Number(config.speed) || 1));
+    // a retargeted pack's segment (weapons/unrealComboSegments.mjs) carries its own time scale, on top of the attack speed
+    const segment = actions[state]?.getClip().userData || {};
+    const speed = Math.max(0.7, Math.min(2.2, Number(config.speed) || 1)) * (Number(segment.speedScale) || 1);
     queuedCombo = null;
+    // ...and, played in the jump's air, a hang: its start stops the fall with a small upward pop, and gravity is lighter
+    // while it plays (airComboGravityScale), so a chain of air steps holds the hero up about where it began
+    if (segment.airHang && jumpAir()) jumpVelocity = Math.max(jumpVelocity, Number(segment.airHang.pop) || 0);
     // a montage: a chain's next hit cuts in quickly, the first one blends in from the walk / idle
     const fade = UPPER_BODY_STATES.has(currentState) ? 0.06 : MONTAGE_BLEND.inSeconds;
     if (!playState(state, { force: true, fade, timeScale: speed, startAt: config.startAt })) return false;
@@ -1226,8 +1231,50 @@ export function createLunaDashboardPlayerController({
     return { kind: 'bowQuick', startAt: Math.min(fullQ, startAt) };
   };
 
+  // The retargeted packs' combos (weapons/unrealComboSegments.mjs) for a basic press, when this body has the whole chain:
+  // the bow chains its ground combo, or its air combo in the air; daggers in the air chain theirs (on the ground Phantom
+  // Blade plays the Dagger pack's cuts). null: the game's own moves.
+  const packComboKind = (kind) => {
+    const air = shotInAir();
+    const pick = kind === 'bowCombo' ? (air ? 'bowAir' : 'bowGround')
+      : (kind === 'daggerLight' || kind === 'daggerStab') && air ? 'daggerAir' : null;
+    return pick && WEAPON_COMBO_STATES[pick].every(hasAction) ? pick : null;
+  };
+  // A pack segment's own travel since the last call, in the model's own space (userData.rootMotion): the world carries the
+  // body through its collision with it. null when no segment with travel plays.
+  let rootMotionMark = null; // { serial, state, t }
+  const rootMotionAt = (rm, t) => {
+    const ts = rm.times, last = ts.length - 1;
+    if (t <= ts[0]) return [rm.x[0], rm.z[0]];
+    if (t >= ts[last]) return [rm.x[last], rm.z[last]];
+    let i = 1;
+    while (ts[i] < t) i++;
+    const u = (t - ts[i - 1]) / (ts[i] - ts[i - 1]);
+    return [rm.x[i - 1] + (rm.x[i] - rm.x[i - 1]) * u, rm.z[i - 1] + (rm.z[i] - rm.z[i - 1]) * u];
+  };
+  // While a pack combo's air step plays, the share of the jump's gravity it leaves (userData.airHang); 1 otherwise.
+  const airComboGravityScale = () => {
+    const hang = comboAction()?.getClip().userData?.airHang;
+    return hang && Number(hang.gravityScale) >= 0 ? Number(hang.gravityScale) : 1;
+  };
+  const consumeRootMotion = () => {
+    const action = comboAction();
+    const rm = action?.getClip().userData?.rootMotion;
+    if (!action || !rm) { rootMotionMark = null; return null; }
+    const t = action.time;
+    const same = rootMotionMark && rootMotionMark.serial === activeCombo.serial && rootMotionMark.state === activeCombo.state;
+    const from = same ? rootMotionMark.t : 0;
+    rootMotionMark = { serial: activeCombo.serial, state: activeCombo.state, t };
+    if (!(t > from)) return null;
+    const a = rootMotionAt(rm, from), b = rootMotionAt(rm, t);
+    return { x: b[0] - a[0], z: b[1] - a[1] };
+  };
+
   const requestAttack = (kind = 'attack', options = {}) => {
     let config = typeof options === 'number' ? { speed: options } : (options || {});
+    // a basic press with a retargeted pack's chain for it (a skill's shots and swings keep theirs)
+    const packKind = !config.combo ? packComboKind(kind) : null;
+    if (packKind) kind = packKind;
     // a ranged attack plays the bow's own shots when they are baked: one shot animation per arrow
     if (kind === 'bowCombo' && hasAction('bowRelease') && hasAction('bowQuick')) {
       const shot = bowShotFor();
@@ -1392,8 +1439,10 @@ export function createLunaDashboardPlayerController({
         jumpVelocity=hover.ease(jumpVelocity,dt);
         jumpOffset+=jumpVelocity*dt;
       }else{
-        jumpOffset+=jumpVelocity*dt-.5*GRAVITY*dt*dt;
-        jumpVelocity=Math.max(-JUMP.terminalFall,jumpVelocity-GRAVITY*dt);
+        // an air combo step (weapons/unrealComboSegments.mjs userData.airHang) hangs the hero: lighter gravity while it plays
+        const g=GRAVITY*airComboGravityScale();
+        jumpOffset+=jumpVelocity*dt-.5*g*dt*dt;
+        jumpVelocity=Math.max(-JUMP.terminalFall,jumpVelocity-g*dt);
       }
       // A ceiling over the jump stops the rise with the head under it (the same ray as the Air Walk's).
       const ceilingY=typeof resolveCeilingY==='function'?resolveCeilingY(correctedGroundY+Math.max(0,jumpOffset)):null;
@@ -1889,6 +1938,10 @@ export function createLunaDashboardPlayerController({
     setWeaponComboClips,
     getComboState,
     getWeaponComboTiming,
+    // the retargeted packs' combos (weapons/unrealComboSegments.mjs): whether this body has a whole chain, and the active
+    // segment's travel since the last call (model space)
+    hasPackCombo: (kind) => !!WEAPON_COMBO_STATES[kind]?.every(hasAction),
+    consumeRootMotion,
     interruptWeaponCombo,
     setDodgeCancel: (fn) => { worldDodgeCancel = typeof fn === 'function' ? fn : null; },
     pollComboEvents,

@@ -40,7 +40,8 @@ test('§3 §9 the eight pb* states are combo states the controller binds and the
   const manifest = JSON.parse(read('public/models/animations/weapons/manifest.json'));
   for (const rig of ['fused-male-v1', 'fused-female-v1']) {
     const listed = weaponClipPackEntries(manifest, rig).map((e) => e.state);
-    for (const state of PACK_ONLY_COMBO_STATES) assert.ok(listed.includes(state), `${rig}: ${state}`);
+    // (the retargeted packs' chains are pack-only too, loaded from the Unreal packs, not this manifest: tests/game3d-unreal-combos)
+    for (const state of PACK_ONLY_COMBO_STATES.filter((s) => s.startsWith('pb'))) assert.ok(listed.includes(state), `${rig}: ${state}`);
   }
 });
 

@@ -64,6 +64,12 @@ export const WEAPON_COMBO_STATES = Object.freeze({
   bowHopUpLeft: Object.freeze(['bowHopUpLeft']),
   bowAirRelease: Object.freeze(['bowAirRelease']),
   bowSpinShot: Object.freeze(['bowSpinShot']),
+  // The retargeted Unreal packs' combos (owner 2026-12-01, weapons/unrealComboSegments.mjs): segments of the Archer and
+  // Dagger packs, loaded with the weapon pack. Left click chains the bow's ground combo, its air combo in the air, and the
+  // daggers' air combo in the air (on the ground the daggers' Phantom Blade cuts play the Dagger pack's segments).
+  bowGround: Object.freeze(['bowGround1', 'bowGround2', 'bowGround3', 'bowGround4']),
+  bowAir: Object.freeze(['bowAir1', 'bowAir2', 'bowAir3', 'bowAir4']),
+  daggerAir: Object.freeze(['daggerAir1', 'daggerAir2', 'daggerAir3', 'daggerAir4']),
 });
 // The bow hop combo's hops: nothing is loosed in a hop (its clip has no contact frame and sends no 'hit' cue); the
 // player controller carries each one on into its shot in the air (bowAirRelease), as the same swing.
@@ -74,6 +80,7 @@ export const BOW_HOP_STATES = Object.freeze([...WEAPON_COMBO_STATES.bowHopBack, 
 export const PACK_ONLY_COMBO_STATES = Object.freeze([
   ...WEAPON_COMBO_STATES.daggerPhantom, ...WEAPON_COMBO_STATES.daggerPhantomAerial, ...WEAPON_COMBO_STATES.daggerPhantomSpin,
   ...BOW_HOP_STATES, ...WEAPON_COMBO_STATES.bowAirRelease, ...WEAPON_COMBO_STATES.bowSpinShot,
+  ...WEAPON_COMBO_STATES.bowGround, ...WEAPON_COMBO_STATES.bowAir, ...WEAPON_COMBO_STATES.daggerAir,
 ]);
 // Other players' avatars bake the code-made clips only (weapons/remoteWeaponCombos.js), not the pack:
 // - a frontal cut they are sent plays the dagger hook that cut played before the studio's segments (combat/phantomBlade
@@ -84,6 +91,9 @@ export const PACK_ONLY_REMOTE_STAND_INS = Object.freeze({
   ...Object.fromEntries(WEAPON_COMBO_STATES.daggerPhantom.map((state, i) => [state, WEAPON_COMBO_STATES.daggerLight[(i + 1) % 2]])),
   bowAirRelease: 'bowRelease',
   bowSpinShot: 'bowCombo3',
+  // the packs' combos: each bow step a quick shot, each dagger air step a hook, alternating
+  ...Object.fromEntries([...WEAPON_COMBO_STATES.bowGround, ...WEAPON_COMBO_STATES.bowAir].map((state) => [state, 'bowQuick'])),
+  ...Object.fromEntries(WEAPON_COMBO_STATES.daggerAir.map((state, i) => [state, WEAPON_COMBO_STATES.daggerLight[(i + 1) % 2]])),
 });
 // The charge move a held basic swing of each kind turns into (a held Phantom Blade frontal cut: the dagger's, as before).
 export const CHARGE_STATE_FOR_KIND = Object.freeze({
