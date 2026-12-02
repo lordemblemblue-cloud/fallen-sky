@@ -33,7 +33,18 @@ test("the Play world manifest includes the streamed atlas and opening landmarks"
   assert.ok(ids.some((id) => id.startsWith("terrain:forest:")));
   assert.ok(ids.includes("map02:merchant-staging"));
   assert.ok(ids.some((id) => id.startsWith("map02:canopy:")), "opening canopy modules should be in the Play manifest");
-  assert.ok(ids.filter((id) => id.startsWith("map02:canopy:") || id.startsWith("map02:canopy-cluster:")).length >= 28, "the opening should load its layered A20/A21 forest edge");
+  assert.ok(ids.filter((id) => id.startsWith("map02:canopy:") || id.startsWith("map02:canopy-cluster:")).length >= 36, "the opening should load a closer, layered A20/A21 forest edge");
+  const openingConnector = manifest.entries
+    .filter((entry) => entry.instanceId.startsWith("route:opening-connector:"))
+    .sort((a, b) => b.position.z - a.position.z);
+  assert.equal(openingConnector.length, 7, "the modular opening road should connect the pilot trail to the trade road");
+  openingConnector.forEach((entry, index) => {
+    assert.ok(Math.abs(entry.position.z - (-12 - index * 4.8)) < 0.001,
+      "A01 connector pieces should meet without visible gaps");
+  });
+  const tradeRoadStart = manifest.entries.find((entry) => entry.instanceId === "route:trade-road:0");
+  assert.ok(Math.abs(Math.abs(tradeRoadStart.position.z - openingConnector.at(-1).position.z) - 4.8) < 0.001,
+    "the connector should meet the first overland road module");
   assert.ok(ids.filter((id) => id.startsWith("map02:forest-detail:")).length >= 12, "the opening should include A16/A17/A18 ground detail");
   assert.ok(ids.includes("map03:boss-arena"));
 });
@@ -46,7 +57,11 @@ test("terrain cells share one sculpted heightfield and A37 peaks shape the range
   assert.equal(groundCells.length, FALLEN_SKY_WORLD_ATLAS_DRAFT_INFO.terrainTileCount);
   assert.ok(groundCells.every((entry) => entry.uploadId === "A14"), "every biome uses the same continuous ground adapter");
   assert.equal(carvedMountains.length, FALLEN_SKY_A37_MOUNTAIN_SITES.length);
+  const openingMountains = FALLEN_SKY_A37_MOUNTAIN_SITES.filter((site) => site.region === "map02");
+  assert.equal(openingMountains.length, 5);
   assert.ok(carvedMountains.filter((entry) => entry.instanceId.startsWith("map02:opening-mountain:")).length >= 5, "the opening should use repeated A37 relief to shape the surrounding terrain");
+  assert.ok(openingMountains.every((site) => Math.hypot(site.x, site.z) < 220),
+    "A37 source profiles should frame the opening within visible range rather than sit hundreds of meters away");
   assert.ok(carvedMountains.every((entry) => entry.uploadId === "A37"));
 
   for (const site of FALLEN_SKY_A37_MOUNTAIN_SITES) {
