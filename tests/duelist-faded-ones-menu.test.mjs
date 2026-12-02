@@ -21,6 +21,6 @@ test('preview has its own solo route and cannot use legacy solo or crew deployme
   assert.match(menu, /if \(briefingOnly\) return;/);
   assert.match(menu, /\{briefingOnly \? <>/);
   assert.match(menu, /navigate\(\{ to: '\/duelist-next\/faded-ones' \}\)/);
-  assert.match(menu, /Play solo \(preview\)/);
+  assert.match(menu, /Play solo \(campaign\)/);
   assert.match(menu, /<\/\> : <>[\s\S]*?Play solo[\s\S]*?Create private crew/);
 });
