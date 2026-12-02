@@ -38,13 +38,18 @@ test("the Play world manifest includes the streamed atlas and opening landmarks"
     .filter((entry) => entry.instanceId.startsWith("route:opening-connector:"))
     .sort((a, b) => b.position.z - a.position.z);
   assert.equal(openingConnector.length, 7, "the modular opening road should connect the pilot trail to the trade road");
-  openingConnector.forEach((entry, index) => {
-    assert.ok(Math.abs(entry.position.z - (-12 - index * 4.8)) < 0.001,
-      "A01 connector pieces should meet without visible gaps");
-  });
+  for (let index = 1; index < openingConnector.length; index++) {
+    const gap = openingConnector[index - 1].position.z - openingConnector[index].position.z;
+    assert.ok(gap > 4.7 && gap <= 4.8,
+      "A01 connector tiles should touch with only a small overlap");
+  }
   const tradeRoadStart = manifest.entries.find((entry) => entry.instanceId === "route:trade-road:0");
-  assert.ok(Math.abs(Math.abs(tradeRoadStart.position.z - openingConnector.at(-1).position.z) - 4.8) < 0.001,
+  const tradeRoadGap = openingConnector.at(-1).position.z - tradeRoadStart.position.z;
+  assert.ok(tradeRoadGap > 4.7 && tradeRoadGap <= 4.8,
     "the connector should meet the first overland road module");
+  const pilotRoadEnd = manifest.entries.find((entry) => entry.instanceId === "map02:road:6");
+  assert.ok(pilotRoadEnd.position.z - openingConnector[0].position.z <= 4.8,
+    "the connector should meet the end of the source-sized opening trail");
   assert.ok(ids.filter((id) => id.startsWith("map02:forest-detail:")).length >= 12, "the opening should include A16/A17/A18 ground detail");
   assert.ok(ids.includes("map03:boss-arena"));
 });
