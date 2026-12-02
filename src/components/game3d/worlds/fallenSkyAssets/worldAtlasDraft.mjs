@@ -191,8 +191,8 @@ function worldHeight(x, z) {
     const localX = (x - site.x) / site.scale;
     const localZ = (z - site.z) / site.scale;
     const sourcePeak = Math.max(0, sampleA37MountainRelief(localX, localZ, site.seed)) * site.scale;
-    const skirtRadius = Math.hypot(localX / 74, localZ / 62);
-    const sourceSkirt = 4.2 * site.scale * (1 - smoothstep(0.72, 1.48, skirtRadius));
+    const skirtRadius = Math.hypot(localX / 120, localZ / 100);
+    const sourceSkirt = 7.5 * site.scale * (1 - smoothstep(0.72, 2.1, skirtRadius));
     return smoothMaximum(height, Math.max(sourcePeak, sourceSkirt));
   }, 0);
   return baseWorldHeight(x, z) + mountainRelief;
@@ -421,7 +421,7 @@ function addOpeningAndLandmarks(entries) {
     makeEntry(entries, mountainId, "A37", site.x, site.z, {
       scale: site.scale,
       worldMountainCarve: true,
-      y: worldHeight(site.x, site.z),
+      y: baseWorldHeight(site.x, site.z),
     });
   }
   makeEntry(entries, "map38:snow-switchback", "A38", -1700, 2600, { scale: 1.3 });
