@@ -187,6 +187,7 @@ import {isInsideMeadowCircle,meadowGroundHeight}
 import { buildGrassEnvironment } from './buildGrassEnvironment';
 import {isPlatformRegion,createTemporaryPlatform,insidePlatform,clampPlatformPosition,PLATFORM_EDGE} from './worlds/temporaryPlatform.mjs';
 import {createFallenSkySceneRuntime} from './worlds/fallenSkyAssets/sceneRuntime.mjs';
+import {createFallenSkyWorldFoundation} from './worlds/fallenSkyAssets/worldFoundation.mjs';
 import {createFallenSkyPlayableWorldManifest,FALLEN_SKY_PLAY_REGION,FALLEN_SKY_PLAY_START,
   FALLEN_SKY_PLAY_CHUNK_METERS,isFallenSkyPlayRegion,isInsideFallenSkyPlayBounds,
   isFallenSkyPlayFootprintBlocked}
@@ -962,8 +963,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const activeGroundMeshes=()=>suigenActive&&suigenGroundMeshes.length
       ?suigenGroundMeshes:groundMeshes;
     const fallenSkyWorldRoot=fallenSkyPlayWorld?new THREE.Group():null;
+    const fallenSkyWorldFoundation=fallenSkyWorldRoot?createFallenSkyWorldFoundation(THREE):null;
     if(fallenSkyWorldRoot){
       fallenSkyWorldRoot.name='FallenSky_StreamedWorld';
+      if(fallenSkyWorldFoundation)fallenSkyWorldRoot.add(fallenSkyWorldFoundation);
       scene.add(fallenSkyWorldRoot);
     }
     const fallenSkyRuntime=fallenSkyWorldRoot?createFallenSkySceneRuntime(
@@ -6783,7 +6786,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       areaMist?.dispose();
       window.removeEventListener('game3dWorldRegionChange',onAreaMist);
       regionStream?.dispose();
-      fallenSkyRuntime?.dispose();
+      fallenSkyRuntime?.dispose?.();
+      fallenSkyWorldFoundation?.dispose?.();
       farOutline?.disposeAll();
       if(window.__gw3dRegionStreamer===regionStream)window.__gw3dRegionStreamer=null;
       if(window.__gw3dAreaLoader===regionStream)window.__gw3dAreaLoader=null;
