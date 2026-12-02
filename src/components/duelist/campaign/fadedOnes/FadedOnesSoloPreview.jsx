@@ -5,6 +5,7 @@ import { createSceneRenderer, destroySceneRenderer, onSceneDeviceLost } from '..
 import { readPrefs } from '../../client/prefs.mjs';
 import { createControls } from '../../client/controls.mjs';
 import { createVoices } from '../../client/voices.mjs';
+import { createDuelVfx } from '../../client/vfx.mjs';
 import { keyLabel } from '../../client/bindings.mjs';
 import { Comms } from '../../client/MissionHud.jsx';
 import { buildFadedOnesEnvironment } from './environment.mjs';
@@ -27,11 +28,12 @@ function SoloScene({mode,api,onView,onStatus}){
  const mount=useRef(null);
  useEffect(()=>{
   const host=mount.current,prefs=readPrefs();
-  let disposed=false,frame=0,renderer,env,controls,voices,actors,rig,uniform,session,resizeObserver,offLost=()=>{};
+  let disposed=false,frame=0,renderer,env,controls,voices,actors,vfx,rig,uniform,session,resizeObserver,offLost=()=>{};
   let lastTime=0,lastHud=0,lastDialogue='',interacting=false,guarding=false;
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x101b30);scene.fog=new THREE.FogExp2(0x101b30,.006);
   const camera=new THREE.PerspectiveCamera(66,1,.07,650);
   const player=new THREE.Group();scene.add(player);
+  const playerVisual={root:player,group:player,yaw:0,classId:null,model:null,chest:()=>player.position.clone().add(new THREE.Vector3(0,1.2,0)),hand:()=>player.position.clone().add(new THREE.Vector3(0,1.1,0))};
   const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.26),new THREE.MeshBasicMaterial({color:0x75dcff}));scene.add(beacon);beacon.visible=false;
   const assetError=(name,error)=>{if(!disposed)onStatus(s=>({...s,assetError:name+': '+String(error?.message||error)}));};
   const resize=()=>{if(!renderer)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
@@ -78,6 +80,7 @@ function SoloScene({mode,api,onView,onStatus}){
     beacon.visible=!!state.guide&&!state.cinematic&&!state.complete;
     if(beacon.visible){const [gx,gy,gz]=state.guide;beacon.position.set(gx,gz+1.05,-gy);beacon.rotation.y+=dt*2;}
     actors?.sync(state,camera,dt);
+    if(vfx){playerVisual.yaw=player.rotation.y;playerVisual.model=rig?.model??null;const map={...actors?.visuals(),you:playerVisual};for(const effect of session.drainEffects?.()||[])vfx.effect(effect,map);vfx.update(dt);}
     if(state.dialogue!==lastDialogue){
      lastDialogue=state.dialogue||'';const line=comms(lastDialogue);if(line)voices?.say(line.speaker,line.text);
     }
@@ -101,7 +104,7 @@ function SoloScene({mode,api,onView,onStatus}){
     controls=createControls(renderer.domElement,{keys:prefs.keys,sensitivity:prefs.sensitivity});
     controls.setYaw(mode==='bike'?Math.PI/2:Math.PI);
     voices=createVoices({enabled:prefs.voices!==false});
-    if(mode==='story')actors=createStoryActors(scene,{ayaBody:AYA_BODY_CANDIDATE,onAssetError:assetError});
+    if(mode==='story'){actors=createStoryActors(scene,{ayaBody:AYA_BODY_CANDIDATE,onAssetError:assetError});vfx=createDuelVfx(scene,{camera});}
     api.current={interact:()=>session.interact(),retry:()=>session.retry?.(),crouch:()=>session.toggleCrouch()};
     onView(session.view());onStatus({loading:false,modelPending:true,keys:controls.keys});
     frame=requestAnimationFrame(animate);
@@ -117,7 +120,7 @@ function SoloScene({mode,api,onView,onStatus}){
    }catch(error){fail(error);}
   }
   start();
-  return ()=>{disposed=true;api.current=null;cancelAnimationFrame(frame);offLost();resizeObserver?.disconnect();controls?.dispose();voices?.dispose();rig?.dispose();uniform?.dispose();actors?.dispose();env?.dispose();beacon.geometry.dispose();beacon.material.dispose();if(renderer){renderer.domElement.remove();destroySceneRenderer(renderer);}};
+  return ()=>{disposed=true;api.current=null;cancelAnimationFrame(frame);offLost();resizeObserver?.disconnect();controls?.dispose();voices?.dispose();rig?.dispose();uniform?.dispose();vfx?.dispose();actors?.dispose();env?.dispose();beacon.geometry.dispose();beacon.material.dispose();if(renderer){renderer.domElement.remove();destroySceneRenderer(renderer);}};
  },[mode,api,onView,onStatus]);
  return <div ref={mount} aria-label="Duelist Adventure mission scene" style={{position:'absolute',inset:0}}/>;
 }
