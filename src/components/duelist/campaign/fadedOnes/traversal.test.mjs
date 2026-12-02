@@ -1,3 +1,5 @@
+import { createBot, think } from '../../sim/bots.mjs';
+import { createControls } from '../../client/controls.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildFadedOnesEnvironment } from './environment.mjs';
@@ -139,6 +141,7 @@ test('local Faded Ones plays all 23 story objectives with actual spawns, combat,
  const f=()=>{const old=stage();for(let i=0;i<6&&stage()===old&&!v().cinematic;i++)s.interact();assert.ok(stage()!==old||v().cinematic,'interaction failed: '+old);};
  const wait=(seconds,guard=false)=>{for(let i=0;i<Math.ceil(seconds/.05);i++)s.tick(.05,0,0,guard);};
  assert.equal(v().actors.filter(a=>a.active).map(a=>a.id).join(','),'aya');
+ assert.ok(v().dialogue);const origin=v().position; s.tick(.05,0,.15);assert.ok(v().position[1]>origin[1]);assert.equal(stage(),'briefing');
  f();walk(-10,18);f();route([[-10,49],[-8.6,49.8]]);f();
  assert.equal(v().actors.filter(a=>a.active&&a.kind==='guard').length,3);
  route([[-8.6,61.1],[8,61.1],[8,52],[8,48.5],[8,42.5]]);
@@ -154,21 +157,21 @@ test('local Faded Ones plays all 23 story objectives with actual spawns, combat,
  route([[47.5,2.5],[46,3]]);f();
  assert.equal(v().enemies,5);assert.equal(v().actors.find(a=>a.id==='captain').active,false);
  assert.equal(s.interact(),false);assert.equal(v().world.codefenGateOpen,false);assert.equal(v().sample,false);
- // Fail the encounter once and verify its checkpoint restores the required actors and HP.
- walk(50,20);wait(40);
- assert.equal(v().failed,true);assert.equal(s.retry(),true);assert.equal(v().health,100);
- assert.equal(v().enemies,5);assert.equal(stage(),'combat');
- walk(50,20);let bossSeen=false;
- for(let i=0;i<3500&&stage()==='combat'&&!v().failed;i++){
-  const state=v(),p=state.position;
-  bossSeen ||= state.actors.find(a=>a.id==='captain').active;
-  const targets=state.actors.filter(a=>a.active&&!a.dead&&['enemy','boss','drone'].includes(a.kind)).sort((a,b)=>Math.hypot(...a.position.map((x,j)=>x-p[j]))-Math.hypot(...b.position.map((x,j)=>x-p[j])));
-  const target=targets[0];if(!target){s.tick(.1,0,0,true);continue;}
-  const dx=target.position[0]-p[0],dy=target.position[1]-p[1],d=Math.hypot(dx,dy);
-  s.attack(Math.atan2(dx,dy),true);s.tick(.1,d>9?dx/d*.15:0,d>9?dy/d*.15:0,true);
+ // Exercise checkpoint restoration with an explicit test-only defeated fighter fixture.
+ const original=s.combatWorld();original.fighters.get('you').vitals.dead=true;
+ s.tick(1/60,0,0,false,{});assert.equal(v().failed,true);assert.equal(s.retry(),true);
+ assert.equal(v().failed,false);assert.equal(v().enemies,5);assert.equal(stage(),'combat');
+ assert.notEqual(s.combatWorld(),original);
+ // Drive the actual shared combat engine with its existing deterministic master bot.
+ const pilot=createBot('you',{level:'master',seed:11});let bossSeen=false;
+ for(let i=0;i<18000&&stage()==='combat'&&!v().failed;i++){
+  const state=v();bossSeen ||= state.actors.find(a=>a.id==='captain').active;
+  const w=s.combatWorld();const input=think(w,pilot);
+  s.tick(1/60,0,0,false,input);
  }
  assert.equal(bossSeen,true);assert.equal(stage(),'case');assert.equal(v().actors.find(a=>a.id==='captain').dead,true);
- assert.equal(v().world.codefenGateOpen,true);route([[50,35],[68,44.5],[84.5,48.5]]);f();f();
+ assert.equal(v().world.codefenGateOpen,true);
+ route([[50,35],[68,44.5],[84.5,48.5]]);f();f();
  assert.equal(v().sample,true);assert.equal(v().world.sampleCollected,true);
  route([[67.5,44.5],[32,-24]]);f();wait(7.1);assert.equal(stage(),'aya');f();
  assert.equal(v().actors.find(a=>a.id==='aya').active,false);
@@ -177,3 +180,18 @@ test('local Faded Ones plays all 23 story objectives with actual spawns, combat,
  assert.equal(stage(),'rendezvous');assert.equal(v().actors.find(a=>a.id==='rendezvous').active,true);
  f();assert.equal(v().complete,true);assert.equal(v().index,23);
 }));
+
+test('normal Duelist keyboard movement works without canvas focus; F is a native hold action',()=>{
+ const oldWindow=globalThis.window,oldDocument=globalThis.document;
+ const page=new EventTarget(),canvas=new EventTarget();
+ globalThis.window=page;globalThis.document={pointerLockElement:null};
+ let controls;
+ try{
+  controls=createControls(canvas);controls.setYaw(Math.PI);
+  const key=(type,code)=>{const e=new Event(type,{cancelable:true});Object.defineProperties(e,{code:{value:code},repeat:{value:false}});page.dispatchEvent(e);};
+  key('keydown','KeyW');assert.ok(controls.read().move.z<-.99);
+  key('keyup','KeyW');assert.equal(Math.hypot(controls.read().move.x,controls.read().move.z),0);
+  key('keydown','KeyF');assert.equal(controls.read().interact,true);
+  key('keyup','KeyF');assert.equal(controls.read().interact,false);
+ }finally{controls?.dispose();if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;}
+});
