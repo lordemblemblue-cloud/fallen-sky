@@ -49,12 +49,12 @@ export const FALLEN_SKY_A37_MOUNTAIN_SITES = Object.freeze([
   { x: 1120, z: 3040, scale: 1.6 },
   // Repeated A37 ridges shape the shared heightfield around the MAP02 valley.
   // The road and clearing stay open; each module's trail and outcrops sit on the carved terrain.
-  { id: "opening-west-front", region: "map02", x: -150, z: -40, scale: 1.35 },
-  { id: "opening-east-front", region: "map02", x: 150, z: -40, scale: 1.35 },
-  { id: "opening-west-mid", region: "map02", x: -195, z: -145, scale: 1.4 },
-  { id: "opening-east-mid", region: "map02", x: 195, z: -145, scale: 1.4 },
-  { id: "opening-northwest", region: "map02", x: -110, z: -250, scale: 1.55 },
-  { id: "opening-northeast", region: "map02", x: 110, z: -250, scale: 1.55 },
+  { id: "opening-west-front", region: "map02", x: -185, z: -45, scale: 1.35 },
+  { id: "opening-east-front", region: "map02", x: 185, z: -45, scale: 1.35 },
+  { id: "opening-west-mid", region: "map02", x: -155, z: -140, scale: 1.4 },
+  { id: "opening-east-mid", region: "map02", x: 155, z: -140, scale: 1.4 },
+  { id: "opening-north-ridge", region: "map02", x: 0, z: -205, scale: 1.55 },
+
 ].map((site) => Object.freeze({ ...site, seed: entrySeed(site.x, site.z, "A37") })));
 
 const smoothValueNoise = (x, z, cellSize, salt) => {
