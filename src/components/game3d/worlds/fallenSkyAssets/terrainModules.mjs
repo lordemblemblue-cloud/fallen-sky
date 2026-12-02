@@ -2,6 +2,7 @@ import { getFallenSkyAssetRecord } from "./catalog.mjs";
 import { buildAdvancedFallenSkyModule } from "./advancedModules.mjs";
 import { A51_DEFAULT_STATE } from "./owner/a51FenceGateSignpost.mjs";
 import { A52_DEFAULT_STATE } from "./owner/a52StoneGateway.mjs";
+import { A53_DEFAULT_STATE } from "./owner/a53TownHouse.mjs";
 import { A56_DEFAULT_STATE } from "./owner/a56CaveEntrance.mjs";
 import { A58_DEFAULT_STATE } from "./owner/a58CaveFloorSteps.mjs";
 import { A59_DEFAULT_STATE } from "./owner/a59CaveFormations.mjs";
@@ -12,7 +13,7 @@ import { A63_DEFAULT_STATE } from "./owner/a63MoonSanctuary.mjs";
 import { A64_DEFAULT_STATE } from "./owner/a64RitualRelic.mjs";
 
 // Default seeds of the owner's ported modules (their pages' DEFAULT_STATE).
-const OWNER_MODULE_DEFAULT_SEEDS = Object.freeze({ A51: A51_DEFAULT_STATE.seed, A52: A52_DEFAULT_STATE.seed, A56: A56_DEFAULT_STATE.seed, A58: A58_DEFAULT_STATE.seed, A59: A59_DEFAULT_STATE.seed, A60: A60_DEFAULT_STATE.seed, A61: A61_DEFAULT_STATE.seed, A62: A62_DEFAULT_STATE.seed, A63: A63_DEFAULT_STATE.seed, A64: A64_DEFAULT_STATE.seed });
+const OWNER_MODULE_DEFAULT_SEEDS = Object.freeze({ A51: A51_DEFAULT_STATE.seed, A52: A52_DEFAULT_STATE.seed, A53: A53_DEFAULT_STATE.seed, A56: A56_DEFAULT_STATE.seed, A58: A58_DEFAULT_STATE.seed, A59: A59_DEFAULT_STATE.seed, A60: A60_DEFAULT_STATE.seed, A61: A61_DEFAULT_STATE.seed, A62: A62_DEFAULT_STATE.seed, A63: A63_DEFAULT_STATE.seed, A64: A64_DEFAULT_STATE.seed });
 import {
   sampleFallenSkyWorldDraftBiomeWeights,
   sampleFallenSkyWorldDraftHeight,

@@ -1,6 +1,7 @@
 import { A37_CLASS_PRESETS, createA37ElevationRegister } from "./a37ElevationRegister.mjs";
 import { buildA51FenceGateSignpost } from "./owner/a51FenceGateSignpost.mjs";
 import { buildA52StoneGateway } from "./owner/a52StoneGateway.mjs";
+import { buildA53TownHouse } from "./owner/a53TownHouse.mjs";
 import { buildA56CaveEntrance } from "./owner/a56CaveEntrance.mjs";
 import { buildA58CaveFloorSteps } from "./owner/a58CaveFloorSteps.mjs";
 import { buildA59CaveFormation } from "./owner/a59CaveFormations.mjs";
@@ -17,7 +18,7 @@ const SIZE = {
   A43: [14, 24, 3.2], A44: [24, 24, 5.5], A45: [14, 16, 18],
   A46: [3, 16, 3.4], A47: [4.2, 8, 4.6], A48: [4, 4, 0.25],
   A49: [4, 4, 0.22], A50: [0.85, 0.45, 2.35], A51: [5.05, 1.35, 1.84],
-  A52: [5.86, 1.34, 5.5], A53: [12, 10, 8], A54: [12, 8, 5],
+  A52: [5.86, 1.34, 5.5], A53: [6.8, 8.9, 6], A54: [12, 8, 5],
   A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [4, 4, 0.9144],
   A59: [1.2, 1.5, 1.5], A60: [14.4, 14.4, 4], A61: [13.5, 12, 5.5],
   A62: [35.2, 40.4, 4], A63: [14.1, 14.4, 4.1], A64: [0.9, 0.6, 1],
@@ -459,11 +460,12 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
     render.userData.ownerModule = { id: "A52", source: "module_a52_stone_gateway_and_arch_sumi_e_stylized_low_poly.html", dimensions: built.dimensions, checks: built.checks };
   } else if (id === "A53") {
-    box(THREE, render, collision, "#9b8465", [width*.75,height*.55,depth*.72],[0,y+height*.28,0],{collidable:true,name:"town-house-body"});
-    const roof=box(THREE,render,collision,"#704b42",[width*.92,.55,depth*.82],[0,y+height*.57,0],{rotation:[0,0,.22],collidable:true,name:"house-roof"});
-    roof.rotation.z=.22;
-    box(THREE, render, collision, "#573f34",[1.25,2.4,.18],[0,y+1.2,depth*.37],{collidable:true,name:"house-door"});
-    for (const side of [-1,1]) box(THREE,render,collision,"#83afad",[1.2,1.1,.12],[side*2,y+3,depth*.38],{name:"house-window"});
+    // The owner's A53 kit (owner/a53TownHouse.mjs): a 6 x 8 m house by default, front door facing +Z.
+    const built = buildA53TownHouse(THREE, {
+      preset: state.preset, assetId: state.assetId, seed: state.seed, realityMode: state.realityMode,
+      params: state.params, material: state.material, layers: state.layers,
+    }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A53", source: "a53_town_house_and_roof_kit.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A54") {
     for (let i=0;i<4;i++) {
       const x=(i-1.5)*2.2;
