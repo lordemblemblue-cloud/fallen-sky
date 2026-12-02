@@ -9,6 +9,7 @@ import { questTestDestination } from '../components/game3d/threeroads/questTestD
 import { setQuestTestRuntimePreview } from '../components/game3d/threeroads/questTestRuntime.mjs';
 import GameWorld3D from '../components/game3d/GameWorld3D';
 import {FALLEN_SKY_PLATFORM_MODE,PLATFORM_REGION,isPlatformRegion} from '../components/game3d/worlds/temporaryPlatform.mjs';
+import {FALLEN_SKY_PLAY_REGION} from '../components/game3d/worlds/fallenSkyAssets/playWorld.mjs';
 import MobileTouchControls from '../components/mobile/MobileTouchControls';
 import { createFallenTouchBridge } from '../components/mobile/fallenMobileTouchBridge.mjs';
 import {WOLFVEIL_AREA_IDS,wolfveilAreaAtWorld} from '../components/game3d/wolfveil/streaming/WolfveilFiveAreaPlan.mjs';
@@ -130,7 +131,7 @@ export default function GameView({ animationPreview = false } = {}) {
   const [worldEntryCycle,setWorldEntryCycle]=useState(0);
   const [playIntroCamera,setPlayIntroCamera]=useState(false);
   const [creatorOnLogin, setCreatorOnLogin] = useState(false);
-  const [worldRegion,setWorldRegion]=useState(FALLEN_SKY_PLATFORM_MODE?PLATFORM_REGION:'wolfveil');
+  const [worldRegion,setWorldRegion]=useState(FALLEN_SKY_PLATFORM_MODE?PLATFORM_REGION:FALLEN_SKY_PLAY_REGION);
   // A five-area gate swaps to a new GameWorld3D scene, just like a dungeon portal.
   const [worldArea,setWorldArea]=useState('town');
   const [portalLanding,setPortalLanding]=useState(null);
@@ -824,13 +825,14 @@ export default function GameView({ animationPreview = false } = {}) {
             }}
             onRetryWorld={()=>{worldReadyRef.current=false;setWorldReady(false);setWorldEntryError('');setWorldEntryCycle(cycle=>cycle+1);}}
             workflowEnabled={!FALLEN_SKY_PLATFORM_MODE&&user?.role==='admin'} openCreator={creatorOnLogin}
-            onPlay={(region='wolfveil',target=null)=>{
+            onPlay={(region=FALLEN_SKY_PLAY_REGION,target=null)=>{
               setCreatorOnLogin(false);
               setWorldEntryError('');
-              const requestedRegion=region==='forest'?region:'wolfveil';
-               // Standard Play resumes this character's last stored world and coordinates.
-               // An explicit preview/workflow target always takes precedence.
-               const resume = !FALLEN_SKY_PLATFORM_MODE && requestedRegion==='wolfveil' && !target ? worldCheckpointStore.read() : null;
+              const requestedRegion=target?'wolfveil':region==='forest'?'forest':FALLEN_SKY_PLAY_REGION;
+               // Resume only in the selected world. Legacy Wolfveil checkpoints
+               // remain intact but cannot route normal Play back to the old map.
+               const savedCheckpoint=!target?worldCheckpointStore.read():null;
+               const resume=savedCheckpoint?.region===requestedRegion?savedCheckpoint:null;
                const nextRegion = FALLEN_SKY_PLATFORM_MODE?PLATFORM_REGION:(resume?.region || requestedRegion);
                setResumeCheckpoint(resume);
                const nextArea=nextRegion==='wolfveil'?(wolfveilAreaAtWorld(resume)||'town'):'town';
