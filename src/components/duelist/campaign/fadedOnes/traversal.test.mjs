@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildFadedOnesEnvironment } from './environment.mjs';
 import { createSoloPreview } from './soloPreview.mjs';
+import { createStorySession, AIR_PATH, CAST } from './storySession.mjs';
 import { createTraversal, moveBike, insidePursuitRoute, WALK_PROFILE, CROUCH_PROFILE } from './traversal.mjs';
 
 // Geometry construction contract, deliberately not a real renderer or browser test.
@@ -38,7 +39,7 @@ function route(t,start,points,profile=WALK_PROFILE,bike=false){
 const near=(p,z)=>assert.ok(Math.abs(p[2]-z)<1e-4);
 test('build all 23 sectors and finite collision volumes',()=>withMap((env)=>{
  assert.equal(Object.keys(env.layers).length,23);
- assert.equal(env.colliders.length,340);
+ assert.equal(env.colliders.length,344);
  assert.ok(env.slopeSolids.length>=7);
 }));
 test('both entrance leaves block until the objective opens them',()=>withMap((env,t)=>{
@@ -118,4 +119,61 @@ test('local motorcycle test completes five ordered route checkpoints without a c
  assert.equal(s.interact(),false);
  for(const [x,y] of [[118,-37],[198,-37],[314,-37],[314,71],[414,71]])walkPreview(s,x,y);
  assert.equal(s.view().complete,true);assert.equal(s.view().total,5);near(s.view().position,-12);
+}));
+
+test('every story actor spawns on supported clear geometry and the exterior escape path is clear',()=>withMap((env,t)=>{
+ env.applyState({windowOpen:true});
+ for(const a of CAST){
+  assert.equal(t.clearAt(a.at),true,a.id);
+  near([0,0,t.supportAt(...a.at)?.z],a.at[2]);
+ }
+ for(let i=0;i<AIR_PATH.length-1;i++){
+  const a=AIR_PATH[i],b=AIR_PATH[i+1],n=Math.ceil(Math.hypot(...b.map((v,j)=>v-a[j]))/.25);
+  for(let k=0;k<=n;k++)assert.equal(t.clearAt(a.map((v,j)=>v+(b[j]-v)*k/n)),true,'flight obstruction');
+ }
+}));
+test('local Faded Ones plays all 23 story objectives with actual spawns, combat, sample and extraction',()=>withMap(env=>{
+ const s=createStorySession(env),v=()=>s.view(),stage=()=>v().stage?.id;
+ const walk=(x,y)=>walkPreview({view:s.view,tick:(dt,dx,dy)=>s.tick(dt,dx,dy,true)},x,y);
+ const route=pts=>pts.forEach(p=>walk(...p));
+ const f=()=>{const old=stage();for(let i=0;i<6&&stage()===old&&!v().cinematic;i++)s.interact();assert.ok(stage()!==old||v().cinematic,'interaction failed: '+old);};
+ const wait=(seconds,guard=false)=>{for(let i=0;i<Math.ceil(seconds/.05);i++)s.tick(.05,0,0,guard);};
+ assert.equal(v().actors.filter(a=>a.active).map(a=>a.id).join(','),'aya');
+ f();walk(-10,18);f();route([[-10,49],[-8.6,49.8]]);f();
+ assert.equal(v().actors.filter(a=>a.active&&a.kind==='guard').length,3);
+ route([[-8.6,61.1],[8,61.1],[8,52],[8,48.5],[8,42.5]]);
+ assert.equal(stage(),'shipment');route([[11,42.5],[19.5,46],[49,45],[51,44]]);f();
+ route([[45.5,46.5],[44.5,49.5],[22,60.5],[21.5,60.5],[18,56]]);f();assert.equal(v().world.disguised,true);
+ if(v().crouched)s.toggleCrouch();route([[14.5,53.5],[8,40],[4,35.5],[2.8,35.5],[2.8,48],[2.8,58.8],[1.5,58.8],[1.5,62]]);f();
+ route([[5,62],[17,62]]);f();if(!v().crouched)s.toggleCrouch();
+ route([[20,62],[28,62],[31,62],[34,62]]);f();wait(3);assert.equal(stage(),'office');
+ if(v().crouched)s.toggleCrouch();route([[38,62],[67,62]]);f();route([[69,62],[83,60],[83,55]]);f();
+ assert.equal(v().cinematic.type,'download');assert.equal(v().world.intelDownloaded,false);wait(3.1);
+ assert.equal(v().world.intelDownloaded,true);walk(94.5,52);f();wait(6.1);
+ assert.equal(stage(),'reentry');assert.equal(v().phase,'extraction');
+ route([[47.5,2.5],[46,3]]);f();
+ assert.equal(v().enemies,5);assert.equal(v().actors.find(a=>a.id==='captain').active,false);
+ assert.equal(s.interact(),false);assert.equal(v().world.codefenGateOpen,false);assert.equal(v().sample,false);
+ // Fail the encounter once and verify its checkpoint restores the required actors and HP.
+ walk(50,20);wait(40);
+ assert.equal(v().failed,true);assert.equal(s.retry(),true);assert.equal(v().health,100);
+ assert.equal(v().enemies,5);assert.equal(stage(),'combat');
+ walk(50,20);let bossSeen=false;
+ for(let i=0;i<3500&&stage()==='combat'&&!v().failed;i++){
+  const state=v(),p=state.position;
+  bossSeen ||= state.actors.find(a=>a.id==='captain').active;
+  const targets=state.actors.filter(a=>a.active&&!a.dead&&['enemy','boss','drone'].includes(a.kind)).sort((a,b)=>Math.hypot(...a.position.map((x,j)=>x-p[j]))-Math.hypot(...b.position.map((x,j)=>x-p[j])));
+  const target=targets[0];if(!target){s.tick(.1,0,0,true);continue;}
+  const dx=target.position[0]-p[0],dy=target.position[1]-p[1],d=Math.hypot(dx,dy);
+  s.attack(Math.atan2(dx,dy),true);s.tick(.1,d>9?dx/d*.15:0,d>9?dy/d*.15:0,true);
+ }
+ assert.equal(bossSeen,true);assert.equal(stage(),'case');assert.equal(v().actors.find(a=>a.id==='captain').dead,true);
+ assert.equal(v().world.codefenGateOpen,true);route([[50,35],[68,44.5],[84.5,48.5]]);f();f();
+ assert.equal(v().sample,true);assert.equal(v().world.sampleCollected,true);
+ route([[67.5,44.5],[32,-24]]);f();wait(7.1);assert.equal(stage(),'aya');f();
+ assert.equal(v().actors.find(a=>a.id==='aya').active,false);
+ route([[70,-24],[90,-37],[94,-37],[99,-37],[104.5,-37]]);f();
+ assert.equal(v().mode,'bike');route([[118,-37],[198,-37],[314,-37],[314,71],[414,71]]);
+ assert.equal(stage(),'rendezvous');assert.equal(v().actors.find(a=>a.id==='rendezvous').active,true);
+ f();assert.equal(v().complete,true);assert.equal(v().index,23);
 }));
