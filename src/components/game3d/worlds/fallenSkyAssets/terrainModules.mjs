@@ -1,6 +1,11 @@
 import { getFallenSkyAssetRecord } from "./catalog.mjs";
 import { buildAdvancedFallenSkyModule } from "./advancedModules.mjs";
 import {
+  sampleFallenSkyWorldDraftBiomeWeights,
+  sampleFallenSkyWorldDraftHeight,
+  sampleFallenSkyWorldDraftRoadWeight,
+} from "./worldAtlasDraft.mjs";
+import {
   applyTerrainSurfaceEditsToGeometry,
   normalizeTerrainSurfaceEdits,
   validateTerrainSurfaceEdits,
@@ -9,6 +14,10 @@ import {
 const BUILT_MODULES = new Set(Array.from({ length: 70 }, (_, index) => "A" + String(index + 1).padStart(2, "0")));
 const TILE = 4;
 const clamp = (n, d, lo, hi) => Number.isFinite(Number(n)) ? Math.min(hi, Math.max(lo, Number(n))) : d;
+const smoothstep = (edge0, edge1, value) => {
+  const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+};
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
 function randomFor(seed) {
@@ -185,7 +194,7 @@ function makeTree(THREE, seed, options = {}) {
   return { visual, collision };
 }
 
-function terrainGeometry(THREE, width, depth, segments, heightAt, colorAt) {
+function terrainGeometry(THREE, width, depth, segments, heightAt, colorAt, normalAt = null) {
   const geometry = new THREE.PlaneGeometry(width, depth, segments, segments);
   geometry.rotateX(-Math.PI / 2);
   const positions = geometry.attributes.position;
@@ -198,7 +207,16 @@ function terrainGeometry(THREE, width, depth, segments, heightAt, colorAt) {
     colors.set([color.r, color.g, color.b], i * 3);
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  geometry.computeVertexNormals();
+  if (normalAt) {
+    const normals = new Float32Array(positions.count * 3);
+    for (let i = 0; i < positions.count; i++) {
+      const normal = normalAt(positions.getX(i), positions.getZ(i));
+      normals.set([normal.x, normal.y, normal.z], i * 3);
+    }
+    geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+  } else {
+    geometry.computeVertexNormals();
+  }
   return geometry;
 }
 
@@ -223,13 +241,13 @@ function buildModule(THREE, record, state, render, collision, sockets) {
   const halfW = width / 2, halfD = depth / 2;
   const seed = (state.seed + state.variation * 131) >>> 0;
   const rng = randomFor(seed);
-  const segments = state.lod === "0" ? 28 : state.lod === "2" ? 8 : 16;
+  const segments = state.worldTerrainCell ? 24 : state.lod === "0" ? 28 : state.lod === "2" ? 8 : 16;
   const baseHeight = (x, z) => state.baseY
     + Math.cos(x / width * Math.PI) * Math.cos(z / depth * Math.PI) * state.relief
     - z / depth * state.slopeNS + x / width * state.slopeEW;
   const material = (color, options) => createMaterial(THREE, color, options);
-  const addSurface = (heightAt, colorAt, name) => {
-    const geo = terrainGeometry(THREE, width, depth, segments, heightAt, colorAt);
+  const addSurface = (heightAt, colorAt, name, normalAt = null) => {
+    const geo = terrainGeometry(THREE, width, depth, segments, heightAt, colorAt, normalAt);
     const mesh = addMesh(THREE, render, collision, geo,
       material("#ffffff", { vertexColors: true, side: THREE.DoubleSide }), { x: 0, y: 0, z: 0 }, null, true);
     mesh.name = name;
@@ -244,7 +262,71 @@ function buildModule(THREE, record, state, render, collision, sockets) {
   const greenA = new THREE.Color("#345e38"), greenB = new THREE.Color("#6ca150");
   const dirtA = new THREE.Color("#8c6a4a"), dirtB = new THREE.Color("#c7a473");
 
-  if (["A01","A02","A03","A04","A05","A13"].includes(id)) {
+  if (state.worldTerrainCell) {
+    const transform = state.transform || {};
+    const scale = Math.max(0.01, Number(transform.scale) || 1);
+    const originX = Number(transform.posX) || 0;
+    const originY = Number(transform.posY) || 0;
+    const originZ = Number(transform.posZ) || 0;
+    const yaw = (Number(transform.rotY) || 0) * Math.PI / 180;
+    const cosYaw = Math.cos(yaw), sinYaw = Math.sin(yaw);
+    const worldXZ = (x, z) => ({
+      x: originX + scale * (x * cosYaw + z * sinYaw),
+      z: originZ + scale * (-x * sinYaw + z * cosYaw),
+    });
+    const heightAt = (x, z) => {
+      const world = worldXZ(x, z);
+      return (sampleFallenSkyWorldDraftHeight(world.x, world.z) - originY) / scale;
+    };
+    const normalAt = (x, z) => {
+      const epsilon = 0.08;
+      const slopeX = (heightAt(x + epsilon, z) - heightAt(x - epsilon, z)) / (2 * epsilon);
+      const slopeZ = (heightAt(x, z + epsilon) - heightAt(x, z - epsilon)) / (2 * epsilon);
+      return new THREE.Vector3(-slopeX, 1, -slopeZ).normalize();
+    };
+    const terrainPalette = {
+      forest: [new THREE.Color("#426f3d"), new THREE.Color("#83ae55")],
+      snow: [new THREE.Color("#a9c3c8"), new THREE.Color("#e5eeeb")],
+      desert: [new THREE.Color("#a87443"), new THREE.Color("#e1bd82")],
+      marsh: [new THREE.Color("#34594b"), new THREE.Color("#78936a")],
+      ash: [new THREE.Color("#504344"), new THREE.Color("#91786b")],
+    };
+    const rockPalette = [new THREE.Color("#625d55"), new THREE.Color("#978b79")];
+    const roadPalette = [new THREE.Color("#6b523b"), new THREE.Color("#a18156")];
+    const shaded = new THREE.Color();
+    addSurface(heightAt, (x, y, z, color) => {
+      const world = worldXZ(x, z);
+      const weights = sampleFallenSkyWorldDraftBiomeWeights(world.x, world.z);
+      const variation = 0.38 + 0.26 * (0.5 + 0.5 * Math.sin(world.x * 0.047 + world.z * 0.012)
+        * Math.cos(world.z * 0.039 - world.x * 0.009));
+      color.setRGB(0, 0, 0);
+      for (const [biome, weight] of Object.entries(weights)) {
+        const [low, high] = terrainPalette[biome];
+        shaded.copy(low).lerp(high, variation);
+        color.r += shaded.r * weight;
+        color.g += shaded.g * weight;
+        color.b += shaded.b * weight;
+      }
+      const steepness = 1 - normalAt(x, z).y;
+      const rockExposure = Math.min(0.68,
+        0.38 * smoothstep(58, 142, sampleFallenSkyWorldDraftHeight(world.x, world.z))
+        + 0.42 * smoothstep(0.18, 0.58, steepness));
+      shaded.copy(rockPalette[0]).lerp(rockPalette[1], variation);
+      color.lerp(shaded, rockExposure);
+      const roadWeight = sampleFallenSkyWorldDraftRoadWeight(world.x, world.z) * 0.82;
+      shaded.copy(roadPalette[0]).lerp(roadPalette[1], variation);
+      color.lerp(shaded, roadWeight);
+    }, "fallen-sky-continuous-biome-ground", normalAt);
+    const foundation = new THREE.Mesh(
+      new THREE.BoxGeometry(width, 8 / scale, depth),
+      material("#38312b", { roughness: 1, side: THREE.DoubleSide }),
+    );
+    foundation.name = "fallen-sky-terrain-foundation";
+    foundation.position.y = (-52 - originY) / scale;
+    foundation.receiveShadow = true;
+    foundation.userData = { moduleId: id, role: "terrain-foundation", collision: false };
+    render.add(foundation);
+  } else if (["A01","A02","A03","A04","A05","A13"].includes(id)) {
     const heightAt = (x, z) => {
       const distance = roadDistance(id, x, z);
       const w = 1.15 + (noise(x * 1.4, z * 1.4, seed) - 0.5) * 0.24;
@@ -754,3 +836,4 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
   rebuild();
   return handle;
 }
+

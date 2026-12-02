@@ -1,8 +1,8 @@
-// Temporary staging world now uses the owner's A01–A37 modular map as its ground.
-// Keep platform mode enabled while the story route, spawn and opening-region gates remain under review.
+// Retained 24 m fallback scene for rollback and renderer recovery.
+// Normal Play now starts in the streamed Fallen Sky world.
 import { createFallenSkyModularWorld } from './fallenSkyModularWorld.mjs';
 
-export const FALLEN_SKY_PLATFORM_MODE=true;
+export const FALLEN_SKY_PLATFORM_MODE=false;
 export const PLATFORM_REGION='temporary-platform';
 export const PLATFORM_SIZE=24;
 export const PLATFORM_EDGE=PLATFORM_SIZE/2-.8;
