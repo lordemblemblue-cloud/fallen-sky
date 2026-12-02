@@ -1,7 +1,9 @@
 import { STAGES, PURSUIT_CHECKPOINTS, createCampaign, dispatchCampaign } from './campaign.mjs';
 import { createTraversal, WALK_PROFILE, CROUCH_PROFILE, moveBike } from './traversal.mjs';
+import { createHangarCombat } from './nativeHangar.mjs';
+import { ENEMY_TYPES } from '../../sim/enemies.mjs';
 
-// Provisional local campaign encounter tuning. This is not the shared class/multiplayer simulation.
+// Story-specific placement; the ground-floor encounter reuses the existing Duelist combat engine and enemy types.
 export const CAST = Object.freeze([
  {id:'aya',name:'Aya',kind:'companion',kit:'keeper',at:[-8,-4,0],hp:100},
  {id:'shipmentA',name:'Shipment guard',kind:'guard',kit:'gunner',at:[53,44,0],hp:45,patrol:[[53,44,0],[56,45,0]]},
@@ -11,18 +13,18 @@ export const CAST = Object.freeze([
  {id:'security2',name:'Security trooper',kind:'enemy',kit:'gunner',at:[50,20,0],hp:55},
  {id:'security3',name:'Security enforcer',kind:'enemy',kit:'enforcer',at:[60,24,0],hp:80},
  {id:'security4',name:'Security trooper',kind:'enemy',kit:'gunner',at:[42,30,0],hp:55},
- {id:'drone',name:'Security drone',kind:'drone',at:[60,35,0],hp:65},
+ {id:'security5',name:'Security marksman',kind:'enemy',kit:'marksman',at:[60,35,0],hp:ENEMY_TYPES.marksman.vitals.hp},
  {id:'captain',name:'Security captain',kind:'boss',kit:'captain',at:[50,35,0],hp:220},
  {id:'rendezvous',name:'Extraction liaison',kind:'friendly',kit:'keeper',at:[416,73,-12],hp:100}
 ].map(Object.freeze));
 export const STORY_LINES = Object.freeze({
  briefing:['Commander: The clinic is where this started. Codefen is moving through Crane’s facility.','Aya: We find the shipment, get the records, and leave before they know we are here.'],
- entry:['Aya: The service entrance. I’m with you.'],
+ entry:['Commander: This must be the place.'],
  hangar:['Aya: Keep low. We need to hear what the shipment crew is saying.'],
  shipment:['Shipment guard: The Codefen shipment is ready. Crane wants the records upstairs.','Cargo supervisor: Get the containers sealed. The transfer must go through.','Aya: That connects Crane to the cargo. We need those records.'],
  disguise:['Aya: Take a uniform. We can reach administration without drawing attention.'],
  intel:['Commander: Intelligence secured.','Aya: The alarm is live. Get out through the exterior window!'],
- landing:['Aya: Commander! We made it. We still need a sample of Codefen.'],
+ landing:['Commander: Aya. We need a sample of that drug.','Aya: I’ll be your backup. I’m with you to the end, Commander.'],
  combat:['Aya: Security is coming in. Clear the hangar before we approach the cargo.'],
  captain:['Aya: The security captain is here. Take down the captain to secure the shipment.'],
  sample:['Commander: Codefen sample recovered.','Aya: Back to the landing pad. Our extraction is inbound.'],
@@ -48,7 +50,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function createStorySession(env){
  const traversal=createTraversal(env.colliders);
  let campaign=createCampaign(),position=[-10,-4,0],crouched=false,guideIndex=0,health=100,attackCD=0,guarding=false,failed=false,dialogue=STORY_LINES.briefing.slice(),cinematic=null,clock=0,suspicion=0,holdingSample=false;
- let checkpoint=null,phase='infiltration',trail=[],trailClock=0,attackPulse=0,conversationStarted=false;
+ let checkpoint=null,phase='infiltration',trail=[],trailClock=0,attackPulse=0,conversationStarted=false,combat=null,queuedPresses=[],queuedFace=null;
  const actors=CAST.map(def=>({...def,position:[...def.at],maxHp:def.hp,active:def.id==='aya',dead:false,patrolIndex:0,cooldown:0,yaw:0,moving:false,hit:0,attackPulse:0}));
  const aya=actors[0], actor=id=>actors.find(a=>a.id===id);
  const stage=()=>STAGES[campaign.stageIndex]??null;
@@ -70,7 +72,8 @@ export function createStorySession(env){
   else aya.moving=false;
  }
  function reunite(p=position){aya.position=[...p];trail=[];}
- function remaining(){return actors.filter(a=>a.active&&!a.dead&&['enemy','boss','drone'].includes(a.kind));}
+ function remaining(){return actors.filter(a=>a.active&&!a.dead&&['enemy','boss'].includes(a.kind));}
+ function startCombat(){combat=createHangarCombat(env,traversal,position,aya.position,actors.filter(a=>a.active&&!a.dead&&a.kind==='enemy'));queuedPresses=[];queuedFace=null;}
  function snapshot(){return {campaign,position:[...position],crouched,phase,holdingSample,actors:actors.map(a=>({...a,position:[...a.position]}))};}
  function advance(extra={}){
   const s=stage();if(!s)return false;
@@ -85,8 +88,8 @@ export function createStorySession(env){
    case 'intel':say('intel');break;
    case 'window':cinematic={type:'escape',elapsed:0,duration:6};break;
    case 'landing':phase='extraction';reunite(position);say('landing');for(const a of actors)if(a.kind==='guard')a.active=false;break;
-   case 'reentry':for(const a of actors)if(a.kind==='enemy'||a.kind==='drone')activate(a.id);say('combat');health=100;checkpoint=snapshot();break;
-   case 'combat':break;
+   case 'reentry':for(const a of actors)if(a.kind==='enemy')activate(a.id);say('combat');crouched=false;health=100;checkpoint=snapshot();startCombat();break;
+   case 'combat':combat=null;break;
    case 'sample':holdingSample=true;say('sample');break;
    case 'aircraft':break;
    case 'aya':aya.active=false;say('aya');break;
@@ -132,21 +135,18 @@ export function createStorySession(env){
   return advance();
  }
  function toggleCrouch(){if(phase==='bike'||cinematic)return false;if(crouched&&!traversal.clearAt(position,WALK_PROFILE))return false;crouched=!crouched;return true;}
+ // Compatibility for existing local callers; only enqueue normal native combat commands.
  function attack(yaw,ranged=false){
-  if(failed||cinematic||stage()?.id!=='combat'||attackCD>0)return false;
-  attackCD=ranged?.65:.46;attackPulse=.22;
-  const maxRange=ranged?18:3.1;
-  const target=remaining().filter(a=>{const dx=a.position[0]-position[0],dy=a.position[1]-position[1],len=distance(a.position,position);return len<=maxRange&&Math.abs(a.position[2]-position[2])<1.6&&(len<1.2||(Math.sin(yaw)*dx+Math.cos(yaw)*dy)/Math.max(.001,Math.hypot(dx,dy))>.35)&&clearLine(position,a.position);}).sort((a,b)=>distance(a.position,position)-distance(b.position,position))[0];
-  if(target){target.hp=Math.max(0,target.hp-(ranged?22:32));target.hit=.2;target.dead=target.hp===0;}
-  return !!target;
+  if(failed||!combat||stage()?.id!=='combat')return false;
+  queuedFace=Math.PI-yaw;queuedPresses.push(ranged?'ability1':'light');return true;
  }
  function retry(){
   if(!failed||!checkpoint)return false;
   campaign=checkpoint.campaign;position=[...checkpoint.position];crouched=checkpoint.crouched;phase=checkpoint.phase;holdingSample=checkpoint.holdingSample;
   checkpoint.actors.forEach((a,i)=>Object.assign(actors[i],a,{position:[...a.position]}));
-  health=100;failed=false;attackCD=0;guideIndex=0;dialogue=[];trail=[];env.applyState(campaign.world);return true;
+  health=100;failed=false;attackCD=0;guideIndex=0;dialogue=[];trail=[];env.applyState(campaign.world);startCombat();return true;
  }
- function tick(dt,dx=0,dy=0,guard=false){
+ function tick(dt,dx=0,dy=0,guard=false,nativeInput=null){
   if(!Number.isFinite(dt)||dt<=0||failed)return;
   dt=Math.min(.1,dt);clock+=dt;attackCD=Math.max(0,attackCD-dt);attackPulse=Math.max(0,attackPulse-dt);guarding=!!guard;
   for(const a of actors){a.hit=Math.max(0,a.hit-dt);a.attackPulse=Math.max(0,a.attackPulse-dt);}
@@ -164,7 +164,18 @@ export function createStorySession(env){
    if(Math.abs(env.elevatorFloor-12)<1e-4)advance({cabinAtUpper:true,riderAboard:true});
    return;
   }
-  if(s.id!=='briefing'&&(dx||dy)){const res=phase==='bike'?moveBike(traversal,position,dx,dy):traversal.moveGrounded(position,dx,dy,profile());position=res.position;}
+  if(s.id==='combat'&&combat){
+   const input=nativeInput?{...nativeInput,presses:[...(nativeInput.presses||[])]}:{move:{x:dx/dt/3.4,z:-dy/dt/3.4},run:true,face:queuedFace,presses:guard?['blockDown']:['blockUp']};
+   input.presses.push(...queuedPresses.splice(0));if(queuedFace!==null){input.face=queuedFace;queuedFace=null;}
+   combat.tick(dt,input);
+   const mine=combat.state('you');position=[mine.body.x,-mine.body.z,mine.body.y];health=mine.fighter.vitals.hp;guarding=!!mine.fighter.guard;attackPulse=mine.fighter.action?.move?.kind==='attack'?.2:0;
+   for(const a of actors){const n=combat.state(a.id);if(!n)continue;const f=n.fighter,b=n.body;a.position=[b.x,-b.z,b.y];a.yaw=b.yaw;a.moving=b.moving;a.hp=f.vitals.hp;a.maxHp=f.vitals.max.hp;a.dead=f.vitals.dead;a.attackPulse=f.action?.move?.kind==='attack'?.2:0;}
+   if(mine.fighter.vitals.dead){failed=true;return;}
+   const boss=actor('captain');if(combat.remaining().length===0&&!boss.active){activate('captain');combat.spawn(boss);say('captain');return;}
+   if(combat.remaining().length===0&&boss.active&&boss.dead&&mine.body.y<.09){position[2]=0;advance({requiredEnemiesRemaining:0});}
+   return;
+  }
+  if(dx||dy){const res=phase==='bike'?moveBike(traversal,position,dx,dy):traversal.moveGrounded(position,dx,dy,profile());position=res.position;}
   const points=GUIDES[s.id]||[];while(guideIndex<points.length&&distance(position,points[guideIndex])<.65)guideIndex++;
   followAya(dt);
   if(s.id==='hangar'&&distance(position,s.at)<1.4){advance();return;}
@@ -183,23 +194,11 @@ export function createStorySession(env){
    // Detection interrupts the approach; it does not falsely complete the shipment.
    if(suspicion>=.99&&s.id==='shipment'){position=[8,42.5,0];reunite(position);crouched=true;guideIndex=0;suspicion=0;conversationStarted=false;dialogue=['Aya: We were spotted. Stay low and approach again.'];}
   }
-  if(s.id==='combat'){
-   const enemies=remaining();
-   for(const a of enemies){a.cooldown=Math.max(0,a.cooldown-dt);const d=distance(a.position,position);if(d>2.1&&d<22)moveActor(a,position,dt,a.kind==='boss'?2.4:2.8);else a.moving=false;
-    if(d<(a.kind==='drone'?7.5:2.2)&&clearLine(a.position,position)&&a.cooldown<=0){a.attackPulse=.24;health=Math.max(0,health-(guarding?2:a.kind==='boss'?14:a.kind==='drone'?7:8));a.cooldown=a.kind==='boss'?1.3:1.6;}
-   }
-   aya.cooldown=Math.max(0,aya.cooldown-dt);
-   const assist=enemies.find(a=>distance(a.position,aya.position)<3.2&&clearLine(aya.position,a.position));
-   if(assist&&aya.cooldown===0){aya.attackPulse=.2;assist.hp=Math.max(1,assist.hp-8);assist.hit=.15;aya.cooldown=1.1;}
-   if(health<=0){failed=true;return;}
-   const boss=actor('captain');
-   if(enemies.length===0&&!boss.active){activate('captain');say('captain');return;}
-   if(enemies.length===0&&boss.active&&boss.dead)advance({requiredEnemiesRemaining:0});
-  }
+
  }
  function view(){
-  const s=stage(),at=guide();return {mode:phase==='bike'?'bike':'story',phase,position:[...position],crouched,index:campaign.stageIndex,total:STAGES.length,stage:s?{...s}:null,guide:at&&[...at],complete:campaign.status==='complete',distance:at?distance(at,position):0,canInteract:canInteract(),actors:actors.map(a=>({...a,position:[...a.position]})),health,guarding,failed,dialogue:dialogue[0]??'',dialogueMore:dialogue.length>1,cinematic:cinematic&&{...cinematic},suspicion,sample:holdingSample,attackPulse,world:{...campaign.world},enemies:remaining().length};
+  const s=stage(),at=guide();const nativeActors=combat?Object.fromEntries(['you',...actors.map(a=>a.id)].map(id=>[id,combat.state(id)]).filter(([,v])=>v)):null;return {nativeActors,projectiles:combat?.world.projectiles||[],maxHealth:combat?.state('you')?.fighter.vitals.max.hp??100,mode:phase==='bike'?'bike':'story',phase,position:[...position],crouched,index:campaign.stageIndex,total:STAGES.length,stage:s?{...s}:null,guide:at&&[...at],complete:campaign.status==='complete',distance:at?distance(at,position):0,canInteract:canInteract(),actors:actors.map(a=>({...a,position:[...a.position]})),health,guarding,failed,dialogue:dialogue[0]??'',dialogueMore:dialogue.length>1,cinematic:cinematic&&{...cinematic},suspicion,sample:holdingSample,attackPulse,world:{...campaign.world},enemies:remaining().length};
  }
  env.applyState(campaign.world);
- return {view,interact,tick,toggleCrouch,attack,retry,traversal};
+ return {view,interact,tick,toggleCrouch,attack,retry,traversal,combatWorld:()=>combat?.world??null};
 }
