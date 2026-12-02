@@ -68,11 +68,13 @@ test("terrain cells share one sculpted heightfield and A37 peaks shape the range
   }
   assert.deepEqual(new Set(groundCells.map((entry) => entry.uploadId)), new Set(["A14", "A30", "A35", "A36"]));
   assert.equal(carvedMountains.length, FALLEN_SKY_A37_MOUNTAIN_SITES.length);
+  assert.ok(manifest.entries.filter((entry) => entry.instanceId.startsWith("forest-tree:")).length > 6000,
+    "the 8 km forest should have layered tree dressing beyond the opening ring");
   const openingMountains = FALLEN_SKY_A37_MOUNTAIN_SITES.filter((site) => site.region === "map02");
-  assert.equal(openingMountains.length, 5);
-  assert.ok(carvedMountains.filter((entry) => entry.instanceId.startsWith("map02:opening-mountain:")).length >= 5, "the opening should use repeated A37 relief to shape the surrounding terrain");
-  assert.ok(openingMountains.every((site) => Math.hypot(site.x, site.z) < 220),
-    "A37 source profiles should frame the opening within visible range rather than sit hundreds of meters away");
+  assert.equal(openingMountains.length, 7);
+  assert.equal(carvedMountains.filter((entry) => entry.instanceId.startsWith("map02:opening-mountain:")).length, 7, "the opening should use seven repeated A37 relief profiles to shape its valley");
+  assert.ok(openingMountains.every((site) => Math.hypot(site.x, site.z) < 430),
+    "A37 source profiles should form a near ridge ring around the opening valley");
   assert.ok(carvedMountains.every((entry) => entry.uploadId === "A37"));
 
   for (const site of FALLEN_SKY_A37_MOUNTAIN_SITES) {
@@ -84,10 +86,18 @@ test("terrain cells share one sculpted heightfield and A37 peaks shape the range
     const entry = carvedMountains.find((item) => item.position.x === site.x && item.position.z === site.z);
 
     assert.ok(sourcePeak > 20, "A37 contributes a visible mountain rise");
+    if (site.region === "map02") assert.ok(sourcePeak > 45, "the opening A37 peaks should be large enough to frame the road and clearing");
     assert.ok(Math.abs((sculptedPeak - unsculptedGround) - sourcePeak) < 1e-6,
       "the terrain uses the same A37 relief profile as the source module");
     assert.equal(entry?.state.seed, site.seed, "the placed module and sculpted terrain share a deterministic seed");
   }
+});
+
+test("biome landforms add visible dunes and local relief to the base terrain", () => {
+  const desertHeights = [-200, -100, 0, 100, 200].map((offset) =>
+    sampleFallenSkyWorldDraftBaseHeight(2550 + offset, -1920));
+  assert.ok(Math.max(...desertHeights) - Math.min(...desertHeights) > 5,
+    "the desert should contain rolling dune relief instead of a flat color-only region");
 });
 
 test("Play bounds and spawn are finite, centered, and inside the proposed atlas", () => {
