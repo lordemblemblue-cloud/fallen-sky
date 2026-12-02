@@ -3,7 +3,7 @@ import { loadStoryRig, storySeat } from './storyRig.mjs';
 
 // Actors use the game's existing rigged bodies and armor. Drone and aircraft are
 // temporary procedural models, not approved final art.
-export function createStoryActors(scene,{ayaBody,onAssetError=()=>{}}={}){
+export function createStoryActors(scene,{ayaBody,onAssetError=()=>{},loadRig=loadStoryRig}={}){
  const root=new THREE.Group();root.name='FadedOnesStoryActors';scene.add(root);
  const entries=new Map(),ownedGeometry=new Set(),ownedMaterials=new Set(),ownedTextures=new Set();
  let disposed=false;
@@ -37,18 +37,29 @@ export function createStoryActors(scene,{ayaBody,onAssetError=()=>{}}={}){
   piece(health,box,barBack,0,0,0,1.1,.065,.035);
   const fill=piece(health,box,barFront,0,0,.023,1.08,.045,.025);
   const pulse=piece(group,ball,friend?friendlyGlow:glow,0,1.18,.65,.12,.12,.12);pulse.visible=false;
-  const entry={group,label,health,fill,pulse,rig:null,uniform:null,error:null,uniformError:null,visual:{root:group,group,yaw:0,classId:null,model:null,chest:()=>group.position.clone().add(new THREE.Vector3(0,1.2,0)),hand:()=>group.position.clone().add(new THREE.Vector3(0,1.1,0))}};entries.set(a.id,entry);
+  const entry={group,label,health,fill,pulse,rig:null,uniform:null,error:null,uniformError:null,pending:false,uniformPending:false,visual:{root:group,group,yaw:0,classId:null,model:null,chest:()=>group.position.clone().add(new THREE.Vector3(0,1.2,0)),hand:()=>group.position.clone().add(new THREE.Vector3(0,1.1,0))}};entries.set(a.id,entry);
   // Use the same seat resolver and assets as Contraband/Saltmarch, never a generic hard-coded male body.
   const seat=storySeat(a,ayaBody);
-  loadStoryRig(seat).then(rig=>{
-   if(disposed){rig.dispose();return;}
-   entry.rig=rig;entry.visual.model=rig.model;group.add(rig.model);
-  }).catch(error=>{entry.error=String(error?.message||error);onAssetError(a.name,error);});
-  if(a.kind==='companion')loadStoryRig(seat,{uniform:true}).then(rig=>{
-   if(disposed){rig.dispose();return;}
-   entry.uniform=rig;rig.model.visible=false;group.add(rig.model);
-  }).catch(error=>{entry.uniformError=String(error?.message||error);onAssetError(a.name+' disguise',error);});
+  entry.seat=seat;entry.name=a.name;entry.companion=a.kind==='companion';
+  requestRig(entry,false);if(entry.companion)requestRig(entry,true);
   return entry;
+ }
+ function requestRig(entry,uniform){
+  const target=uniform?'uniform':'rig',pending=uniform?'uniformPending':'pending',errorKey=uniform?'uniformError':'error';
+  if(disposed||entry[target]||entry[pending])return;
+  entry[pending]=true;entry[errorKey]=null;
+  Promise.resolve().then(()=>loadRig(entry.seat,{uniform})).then(rig=>{
+   entry[pending]=false;
+   if(disposed){rig.dispose();return;}
+   entry[target]=rig;entry.group.add(rig.model);
+   if(uniform)rig.model.visible=false;else entry.visual.model=rig.model;
+  }).catch(error=>{entry[pending]=false;entry[errorKey]=String(error?.message||error);onAssetError(entry.name+(uniform?' disguise':''),error);});
+ }
+ function retryMissing(){
+  for(const entry of entries.values()){
+   if(entry.error)requestRig(entry,false);
+   if(entry.companion&&entry.uniformError)requestRig(entry,true);
+  }
  }
  function aircraft(friend){
   const g=new THREE.Group();root.add(g);g.visible=false;
@@ -115,5 +126,5 @@ export function createStoryActors(scene,{ayaBody,onAssetError=()=>{}}={}){
   disposed=true;for(const e of entries.values()){e.rig?.dispose();e.uniform?.dispose();}
   root.removeFromParent();for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();for(const t of ownedTextures)t.dispose();entries.clear();
  }
- return {prepare,sync,dispose,visuals:()=>Object.fromEntries([...entries].map(([id,e])=>[id,e.visual]))};
+ return {prepare,retryMissing,sync,dispose,visuals:()=>Object.fromEntries([...entries].map(([id,e])=>[id,e.visual]))};
 }
