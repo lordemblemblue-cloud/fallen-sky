@@ -907,6 +907,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       viewScale: region === 'wolfveil' ? 5.5 : 1 });
     setEnvSystem(envSystem);
     window.__worldEnv = envSystem;
+    // Start Fallen Sky in bright daylight so the opening terrain is readable.
+    // The normal day/night cycle continues from this point.
+    if(fallenSkyPlayWorld)envSystem.setTime(10.75);
     if(flatPlatform){envSystem.setSkyEnabled(false);scene.background=new THREE.Color(0x9ba9b7);sun.intensity=2.2;hemi.intensity=1.3;}
     if(region===ASTRAL_DUNGEON_REGION){
       envSystem.setSkyEnabled(false);
@@ -964,7 +967,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const fallenSkyRuntime=fallenSkyWorldRoot?createFallenSkySceneRuntime(
       THREE,fallenSkyWorldRoot,createFallenSkyPlayableWorldManifest(),{
         chunkSize:FALLEN_SKY_PLAY_CHUNK_METERS,
-        chunkRadius:1,
+        // Match the streamed window to the clear-weather terrain view.
+        chunkRadius:4,
         initialFocus:FALLEN_SKY_PLAY_START,
       }):null;
     let fallenSkyStreamChunkKey=null;
