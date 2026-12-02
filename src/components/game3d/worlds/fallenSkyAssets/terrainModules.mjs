@@ -250,7 +250,7 @@ function buildModule(THREE, record, state, render, collision, sockets) {
     const geo = terrainGeometry(THREE, width, depth, segments, heightAt, colorAt, normalAt);
     const mesh = addMesh(THREE, render, collision, geo,
       material("#ffffff", { vertexColors: true, side: THREE.DoubleSide,
-        ...(state.worldTerrainCell ? { emissive: "#1a2116", emissiveIntensity: 0.28 } : {}) }), { x: 0, y: 0, z: 0 }, null, true);
+        ...(state.worldTerrainCell ? { emissive: "#263522", emissiveIntensity: 0.38 } : {}) }), { x: 0, y: 0, z: 0 }, null, true);
     mesh.name = name;
     mesh.userData = { moduleId: id, role: "walkable-surface", sculptableSurface: true };
     const collider = collision.children[collision.children.length - 1];
@@ -286,13 +286,14 @@ function buildModule(THREE, record, state, render, collision, sockets) {
       return new THREE.Vector3(-slopeX, 1, -slopeZ).normalize();
     };
     const terrainPalette = {
-      forest: [new THREE.Color("#5d8548"), new THREE.Color("#aac16a")],
+      forest: [new THREE.Color("#6f9257"), new THREE.Color("#b6c784")],
       snow: [new THREE.Color("#b6cbd4"), new THREE.Color("#f4f5ee")],
       desert: [new THREE.Color("#b9854e"), new THREE.Color("#f0d69d")],
       marsh: [new THREE.Color("#496b50"), new THREE.Color("#a0aa7d")],
       ash: [new THREE.Color("#66554e"), new THREE.Color("#aa8d76")],
     };
-    const rockPalette = [new THREE.Color("#746d63"), new THREE.Color("#b8ab96")];
+    const rockPalette = [new THREE.Color("#79776c"), new THREE.Color("#c0b69e")];
+    const alpinePalette = [new THREE.Color("#92968b"), new THREE.Color("#d0d0c3")];
     const roadPalette = [new THREE.Color("#896440"), new THREE.Color("#c3a273")];
     const shaded = new THREE.Color();
     addSurface(heightAt, (x, y, z, color) => {
@@ -322,6 +323,10 @@ function buildModule(THREE, record, state, render, collision, sockets) {
         + 0.62 * smoothstep(0.14, 0.46, steepness));
       shaded.copy(rockPalette[0]).lerp(rockPalette[1], variation);
       color.lerp(shaded, rockExposure);
+      const alpineExposure = smoothstep(52, 108, sampleFallenSkyWorldDraftHeight(world.x, world.z))
+        * (0.22 + steepness * 0.36);
+      shaded.copy(alpinePalette[0]).lerp(alpinePalette[1], variation);
+      color.lerp(shaded, alpineExposure);
       const roadWeight = sampleFallenSkyWorldDraftRoadWeight(world.x, world.z) * 0.82;
       shaded.copy(roadPalette[0]).lerp(roadPalette[1], variation);
       color.lerp(shaded, roadWeight);
