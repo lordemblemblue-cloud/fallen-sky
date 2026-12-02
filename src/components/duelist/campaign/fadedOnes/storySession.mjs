@@ -50,12 +50,13 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function createStorySession(env){
  const traversal=createTraversal(env.colliders);
  let campaign=createCampaign(),position=[-10,-4,0],crouched=false,guideIndex=0,health=100,attackCD=0,guarding=false,failed=false,dialogue=STORY_LINES.briefing.slice(),cinematic=null,clock=0,suspicion=0,holdingSample=false;
- let checkpoint=null,phase='infiltration',trail=[],trailClock=0,attackPulse=0,conversationStarted=false,combat=null,queuedPresses=[],queuedFace=null,combatEffects=[];
+ let checkpoint=null,phase='infiltration',trail=[],trailClock=0,attackPulse=0,conversationStarted=false,combat=null,queuedPresses=[],queuedFace=null,combatEffects=[],dialogueAge=0,recoveryNotice='',recoveryAge=0;
  const actors=CAST.map(def=>({...def,position:[...def.at],maxHp:def.hp,active:def.id==='aya',dead:false,patrolIndex:0,cooldown:0,yaw:0,moving:false,hit:0,attackPulse:0}));
  const aya=actors[0], actor=id=>actors.find(a=>a.id===id);
  const stage=()=>STAGES[campaign.stageIndex]??null;
  const profile=()=>crouched?CROUCH_PROFILE:WALK_PROFILE;
- const say=id=>{if(STORY_LINES[id])dialogue=STORY_LINES[id].slice()};
+ const say=id=>{if(STORY_LINES[id]){dialogue=STORY_LINES[id].slice();dialogueAge=0;}};
+ const nextLine=()=>{dialogue.shift();dialogueAge=0;};
  function activate(id){const a=actor(id);if(!a)return; a.active=true;a.dead=false;a.hp=a.maxHp;a.position=[...a.at];a.cooldown=.8;}
  function clearLine(a,b){const n=Math.max(1,Math.ceil(distance(a,b)/.35));const rayProfile={radius:.04,height:.08,maxStep:0,maxDrop:0};for(let i=1;i<n;i++){const t=i/n;if(!traversal.clearAt([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+.9+(b[2]-a[2])*t],rayProfile))return false;}return true;}
  function moveActor(a,target,dt,speed){
@@ -74,7 +75,14 @@ export function createStorySession(env){
  function reunite(p=position){aya.position=[...p];trail=[];}
  function remaining(){return actors.filter(a=>a.active&&!a.dead&&['enemy','boss'].includes(a.kind));}
  function startCombat(){combat=createHangarCombat(env,traversal,position,aya.position,actors.filter(a=>a.active&&!a.dead&&a.kind==='enemy'));queuedPresses=[];queuedFace=null;combatEffects=[];}
- function snapshot(){return {campaign,position:[...position],crouched,phase,holdingSample,actors:actors.map(a=>({...a,position:[...a.position]}))};}
+ function snapshot(){return {campaign,position:[...position],crouched,phase,holdingSample,health,guideIndex,elevatorFloor:env.elevatorFloor,dialogue:[...dialogue],conversationStarted,cinematic:cinematic&&{...cinematic},actors:actors.map(a=>({...a,position:[...a.position]}))};}
+ function saveCheckpoint(){if(campaign.status==='live')checkpoint=snapshot();}
+ function notice(text){recoveryNotice=text;recoveryAge=4;}
+ function validGround(p){
+  if(!p.every(Number.isFinite))return false;
+  const support=traversal.supportAt(...p,profile());
+  return !!support&&Math.abs(support.z-p[2])<=.31&&traversal.clearAt(p,profile());
+ }
  function advance(extra={}){
   const s=stage();if(!s)return false;
   const result=dispatchCampaign(campaign,{type:s.event,position:[...position],...extra});if(!result.ok)return false;
@@ -88,17 +96,17 @@ export function createStorySession(env){
    case 'intel':say('intel');break;
    case 'window':cinematic={type:'escape',elapsed:0,duration:6};break;
    case 'landing':phase='extraction';reunite(position);say('landing');for(const a of actors)if(a.kind==='guard')a.active=false;break;
-   case 'reentry':for(const a of actors)if(a.kind==='enemy')activate(a.id);say('combat');crouched=false;health=100;checkpoint=snapshot();startCombat();break;
+   case 'reentry':for(const a of actors)if(a.kind==='enemy')activate(a.id);say('combat');crouched=false;health=100;startCombat();break;
    case 'combat':combat=null;break;
    case 'sample':holdingSample=true;say('sample');break;
    case 'aircraft':break;
    case 'aya':aya.active=false;say('aya');break;
    case 'bike':phase='bike';position=[104.5,-37,.14];break;
-   case 'pursuit':phase='extraction';activate('rendezvous');break;
-   case 'rendezvous':say('rendezvous');break;
+   case 'pursuit':phase='extraction';activate('rendezvous');say('rendezvous');break;
+   case 'rendezvous':break;
   }
   if(s.id==='vent'){activate('shipmentA');activate('shipmentB');activate('watch');}
-  return true;
+  saveCheckpoint();return true;
  }
  function guide(){
   const s=stage();if(!s)return null;
@@ -109,8 +117,8 @@ export function createStorySession(env){
  function canInteract(){const s=stage();return !!s&&!failed&&!cinematic&&!['hangar','upper','landing','combat','pursuit'].includes(s.id)&&(s.at===null||distance(position,s.at)<= (s.id==='elevator'?.8:s.id==='bike'?1.4:s.id==='briefing'?3:2.5));}
  function interact(){
   if(failed||cinematic)return false;
-  if(dialogue.length>1){dialogue.shift();return true;}
-  if(dialogue.length)dialogue=[];
+  if(dialogue.length>1){nextLine();return true;}
+  if(dialogue.length)nextLine();
   if(!canInteract())return false;
   const s=stage();
   if(s.id==='vent'){
@@ -118,7 +126,7 @@ export function createStorySession(env){
    const dest=[-8.6,51.6,1.420689655172414];
    if(!traversal.clearAt(dest,CROUCH_PROFILE)){env.applyState(campaign.world);return false;}
    if(!advance()){env.applyState(campaign.world);return false;}
-   position=dest;crouched=true;reunite(dest);return true;
+   position=dest;crouched=true;reunite(dest);saveCheckpoint();return true;
   }
   if(s.id==='elevator'&&!traversal.elevatorRider(position,env.elevatorFloor,env.elevatorFloor,profile()))return false;
   if(s.id==='shipment'){
@@ -131,7 +139,7 @@ export function createStorySession(env){
   if(s.id==='aircraft'){cinematic={type:'aircraft',elapsed:0,duration:7};say('aircraft');return true;}
   if(s.id==='sample'&&!campaign.world.sampleCaseOpen)return false;
   if(s.id==='bike'&&!holdingSample)return false;
-  if(s.id==='window'){if(!advance())return false;position=[...AIR_PATH[0]];crouched=false;return true;}
+  if(s.id==='window'){if(!advance())return false;position=[...AIR_PATH[0]];crouched=false;saveCheckpoint();return true;}
   return advance();
  }
  function toggleCrouch(){if(phase==='bike'||cinematic)return false;if(crouched&&!traversal.clearAt(position,WALK_PROFILE))return false;crouched=!crouched;return true;}
@@ -141,14 +149,23 @@ export function createStorySession(env){
   queuedFace=Math.PI-yaw;queuedPresses.push(ranged?'ability1':'light');return true;
  }
  function retry(){
-  if(!failed||!checkpoint)return false;
+  if(!checkpoint||campaign.status!=='live')return false;
   campaign=checkpoint.campaign;position=[...checkpoint.position];crouched=checkpoint.crouched;phase=checkpoint.phase;holdingSample=checkpoint.holdingSample;
   checkpoint.actors.forEach((a,i)=>Object.assign(actors[i],a,{position:[...a.position]}));
-  health=100;failed=false;attackCD=0;guideIndex=0;dialogue=[];trail=[];env.applyState(campaign.world);startCombat();return true;
+  health=checkpoint.health;failed=false;attackCD=0;attackPulse=0;guarding=false;guideIndex=checkpoint.guideIndex;
+  dialogue=[...checkpoint.dialogue];dialogueAge=0;conversationStarted=checkpoint.conversationStarted;cinematic=checkpoint.cinematic&&{...checkpoint.cinematic};
+  trail=[];trailClock=0;suspicion=0;queuedPresses=[];queuedFace=null;combatEffects=[];combat=null;
+  env.applyState(campaign.world);env.setElevatorFloor(checkpoint.elevatorFloor);
+  if(stage()?.id==='combat')startCombat();
+  notice('Restored the latest safe mission checkpoint.');return true;
  }
  function tick(dt,dx=0,dy=0,guard=false,nativeInput=null){
   if(!Number.isFinite(dt)||dt<=0||failed)return;
-  dt=Math.min(.1,dt);clock+=dt;attackCD=Math.max(0,attackCD-dt);attackPulse=Math.max(0,attackPulse-dt);guarding=!!guard;
+  if(![dx,dy].every(Number.isFinite))return;
+  dt=Math.min(.1,dt);
+  if(recoveryAge>0){recoveryAge-=dt;if(recoveryAge<=0)recoveryNotice='';}
+  if(dialogue.length){dialogueAge+=dt;const hold=Math.max(3,Math.min(11,dialogue[0].length*.075));if(dialogueAge>=hold)nextLine();}
+  if(!cinematic&&stage()?.id!=='combat'&&stage()?.id!=='upper'&&!validGround(position)){retry();return;}clock+=dt;attackCD=Math.max(0,attackCD-dt);attackPulse=Math.max(0,attackPulse-dt);guarding=!!guard;
   for(const a of actors){a.hit=Math.max(0,a.hit-dt);a.attackPulse=Math.max(0,a.attackPulse-dt);}
   if(cinematic){
    cinematic.elapsed+=dt;const t=clamp(cinematic.elapsed/cinematic.duration,0,1);
@@ -171,6 +188,7 @@ export function createStorySession(env){
    const mine=combat.state('you');position=[mine.body.x,-mine.body.z,mine.body.y];health=mine.fighter.vitals.hp;guarding=!!mine.fighter.guard;attackPulse=mine.fighter.action?.move?.kind==='attack'?.2:0;
    for(const a of actors){const n=combat.state(a.id);if(!n)continue;const f=n.fighter,b=n.body;a.position=[b.x,-b.z,b.y];a.yaw=b.yaw;a.moving=b.moving;a.hp=f.vitals.hp;a.maxHp=f.vitals.max.hp;a.dead=f.vitals.dead;a.attackPulse=f.action?.move?.kind==='attack'?.2:0;}
    if(mine.fighter.vitals.dead){failed=true;return;}
+   if(!position.every(Number.isFinite)||position[2]<-1||position[2]>24){retry();return;}
    const boss=actor('captain');if(combat.remaining().length===0&&!boss.active){activate('captain');combat.spawn(boss);say('captain');return;}
    if(combat.remaining().length===0&&boss.active&&boss.dead&&mine.body.y<.09){position[2]=0;advance({requiredEnemiesRemaining:0});}
    return;
@@ -179,9 +197,13 @@ export function createStorySession(env){
   const points=GUIDES[s.id]||[];while(guideIndex<points.length&&distance(position,points[guideIndex])<.65)guideIndex++;
   followAya(dt);
   if(s.id==='hangar'&&distance(position,s.at)<1.4){advance();return;}
+  // Arrival starts the story automatically; deliberate device/door/sample actions remain explicit.
+  if(s.id==='shipment'&&crouched&&distance(position,s.at)<=2.2&&!conversationStarted){conversationStarted=true;say('shipment');}
+  if(s.id==='reentry'&&distance(position,s.at)<=.35){advance();return;}
+  if(s.id==='aircraft'&&distance(position,s.at)<=.35){cinematic={type:'aircraft',elapsed:0,duration:7};say('aircraft');return;}
   if(s.id==='pursuit'){
    const i=campaign.pursuitIndex,target=PURSUIT_CHECKPOINTS[i];
-   if(target&&distance(position,target)<2.2){const res=dispatchCampaign(campaign,{type:'pursuitCheckpoint',index:i,position});if(res.ok)campaign=res.state;}
+   if(target&&distance(position,target)<2.2){const res=dispatchCampaign(campaign,{type:'pursuitCheckpoint',index:i,position});if(res.ok){campaign=res.state;saveCheckpoint();}}
    if(campaign.pursuitIndex===PURSUIT_CHECKPOINTS.length&&distance(position,s.at)<2.2)advance();
    return;
   }
@@ -192,13 +214,13 @@ export function createStorySession(env){
    }
    suspicion=Math.max(0,suspicion-dt*(crouched?.6:.12));
    // Detection interrupts the approach; it does not falsely complete the shipment.
-   if(suspicion>=.99&&s.id==='shipment'){position=[8,42.5,0];reunite(position);crouched=true;guideIndex=0;suspicion=0;conversationStarted=false;dialogue=['Aya: We were spotted. Stay low and approach again.'];}
+   if(suspicion>=.99&&s.id==='shipment'){position=[8,42.5,0];reunite(position);crouched=true;guideIndex=0;suspicion=0;conversationStarted=false;dialogue=['Aya: We were spotted. Stay low and approach again.'];dialogueAge=0;}
   }
 
  }
  function view(){
-  const s=stage(),at=guide();const nativeActors=combat?Object.fromEntries(['you',...actors.map(a=>a.id)].map(id=>[id,combat.state(id)]).filter(([,v])=>v)):null;return {nativeActors,projectiles:combat?.world.projectiles||[],maxHealth:combat?.state('you')?.fighter.vitals.max.hp??100,mode:phase==='bike'?'bike':'story',phase,position:[...position],crouched,index:campaign.stageIndex,total:STAGES.length,stage:s?{...s}:null,guide:at&&[...at],complete:campaign.status==='complete',distance:at?distance(at,position):0,canInteract:canInteract(),actors:actors.map(a=>({...a,position:[...a.position]})),health,guarding,failed,dialogue:dialogue[0]??'',dialogueMore:dialogue.length>1,cinematic:cinematic&&{...cinematic},suspicion,sample:holdingSample,attackPulse,world:{...campaign.world},enemies:remaining().length};
+  const s=stage(),at=guide();const nativeActors=combat?Object.fromEntries(['you',...actors.map(a=>a.id)].map(id=>[id,combat.state(id)]).filter(([,v])=>v)):null;return {nativeActors,projectiles:combat?.world.projectiles||[],maxHealth:combat?.state('you')?.fighter.vitals.max.hp??100,mode:phase==='bike'?'bike':'story',phase,position:[...position],crouched,index:campaign.stageIndex,total:STAGES.length,stage:s?{...s}:null,guide:at&&[...at],complete:campaign.status==='complete',distance:at?distance(at,position):0,canInteract:canInteract(),actors:actors.map(a=>({...a,position:[...a.position]})),health,guarding,failed,dialogue:dialogue[0]??'',dialogueMore:dialogue.length>1,cinematic:cinematic&&{...cinematic},suspicion,sample:holdingSample,attackPulse,world:{...campaign.world},enemies:remaining().length,recoveryNotice,canReset:!!checkpoint&&campaign.status==='live'};
  }
- env.applyState(campaign.world);
+ env.applyState(campaign.world);saveCheckpoint();
  return {view,interact,tick,toggleCrouch,attack,retry,traversal,combatWorld:()=>combat?.world??null,drainEffects:()=>combatEffects.splice(0)};
 }
