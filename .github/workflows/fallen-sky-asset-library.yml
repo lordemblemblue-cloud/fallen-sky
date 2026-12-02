@@ -35,6 +35,7 @@ jobs:
           node --check tests/game3d/worlds/fallenSkyAssets/collisionShapes.test.mjs
           node --check tests/game3d/worlds/fallenSkyAssets/a37ElevationRegister.test.mjs
           node --check tests/game3d/worlds/fallenSkyAssets/a56CaveEntrance.test.mjs
+          node --check tests/game3d/worlds/fallenSkyAssets/a58CaveFloorSteps.test.mjs
       - name: Test native asset modules
         run: node --test tests/game3d/worlds/fallenSkyAssets/terrainModules.test.mjs
       - name: Test Play world collision, spawn and streaming
@@ -45,3 +46,5 @@ jobs:
         run: node --test tests/game3d/worlds/fallenSkyAssets/a37ElevationRegister.test.mjs
       - name: Test the owner's A56 cave entrance port
         run: node --test tests/game3d/worlds/fallenSkyAssets/a56CaveEntrance.test.mjs
+      - name: Test the owner's A58 cave floor and natural steps port
+        run: node --test tests/game3d/worlds/fallenSkyAssets/a58CaveFloorSteps.test.mjs

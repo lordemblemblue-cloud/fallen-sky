@@ -1,5 +1,6 @@
 import { A37_CLASS_PRESETS, createA37ElevationRegister } from "./a37ElevationRegister.mjs";
 import { buildA56CaveEntrance } from "./owner/a56CaveEntrance.mjs";
+import { buildA58CaveFloorSteps } from "./owner/a58CaveFloorSteps.mjs";
 import { sampleFallenSkyWorldDraftHeight } from "./worldAtlasDraft.mjs";
 
 const SIZE = {
@@ -9,7 +10,7 @@ const SIZE = {
   A46: [3, 16, 3.4], A47: [4.2, 8, 4.6], A48: [4, 4, 0.25],
   A49: [4, 4, 0.22], A50: [0.85, 0.45, 2.35], A51: [12, 2, 2.6],
   A52: [4.6, 1.4, 4.2], A53: [12, 10, 8], A54: [12, 8, 5],
-  A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [12, 12, 5],
+  A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [4, 4, 0.9144],
   A59: [10, 10, 8], A60: [16, 16, 10], A61: [18, 18, 8],
   A62: [20, 20, 8], A63: [24, 24, 14], A64: [12, 12, 7],
   A65: [24, 18, 12], A66: [48, 24, 12], A67: [24, 24, 12],
@@ -472,8 +473,12 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     }, { render, collision, sockets }, { lod: state.lod === "auto" ? 0 : Number(state.lod), baseY: y });
     render.userData.ownerModule = { id: "A56", source: "a56_cave_entrance_and_left_wall.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A58") {
-    plane(THREE,render,collision,"#575b60",width,depth,[0,y,0],{name:"cave-floor",segments:20});
-    for(let i=0;i<7;i++) box(THREE,render,collision,"#777a7c",[width*.7,.28,1.3],[0,y+.18+i*.48,depth*.4-i*1.25],{collidable:true,role:"walkable",name:"natural-cave-step"});
+    // The owner's A58 (owner/a58CaveFloorSteps.mjs): one 4 m tile, entry at -Z, exit landing at +Z.
+    const built = buildA58CaveFloorSteps(THREE, {
+      preset: state.preset, assetId: state.assetId, seed: state.seed,
+      params: state.params, material: state.material, layers: state.layers,
+    }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A58", source: "a58_cave_floor_natural_steps.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A59") {
     for(let i=0;i<12;i++){
       const x=(rng()-.5)*width*.8,z=(rng()-.5)*depth*.8, h=1+rng()*4;
