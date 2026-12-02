@@ -1818,6 +1818,43 @@
         "2fee4dcb: game3d-unreal-combos 38/38; wide set 1183 tests before the merge: same 76 failing names with and without; after the merge + Codex's world tests (1204): one more name, fallen-sky-temporary-platform, which main fails itself (FALLEN_SKY_PLATFORM_MODE off by 599a09ce); live Adam (~2 fps, pane hidden): 4 m/s = pack jog, feet = measured (no slide), Shift = today's run, lean 0, shot while jogging returns to the jog, same on the streamed map; ESLint 0 errors"
       ],
       "note": "Claude local session (resumed 2026-12-02 in a new session after local_f4a62544 ended), working directly with the owner. Own topic branch only; no merge, publish or main push."
+    },
+    {
+      "agentSessionId": "chatgpt-faded-ones-20261202-0615",
+      "agentLabel": "ChatGPT",
+      "promptId": "owner-faded-ones-map-intake",
+      "taskId": "DA-07-Faded-Ones-Intake",
+      "state": "IN_PROGRESS",
+      "stage": "isolated source geometry and mission event contract; no shared runtime edits",
+      "baseMainSha": "e5db03720ee1cb7924b716b6549b8e3f06451e27",
+      "branch": "feat/duelist-faded-ones-intake-20261202",
+      "exclusivePaths": [
+        "src/components/duelist/campaign/fadedOnes/"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Owner supplied map and requested new mission; existing DA-D4/#340 preserved; 3D physics/actor integration not authorized by intake alone"
+      ],
+      "lastCheckedUtc": "2026-12-02T06:18:39.705Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Existing mission collision is planar; #340 owns existing story catalog; no live integration until separate coordination and tests."
+      ],
+      "evidence": [
+        "main e5db03720ee1cb7924b716b6549b8e3f06451e27; 100 open PRs surveyed; exact files checked for 632, 384, 361, 357, 346, 340, 338, 333, 232, 230, 160, 635; no overlap with new isolated path; no faded branch found; board checked"
+      ],
+      "note": "Owner's Dec 2 uploaded inspector source; isolated additive implementation intake only; no reservation, shared writes, merge or publish."
     }
   ],
   "history": [
