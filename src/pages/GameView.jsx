@@ -116,7 +116,7 @@ export default function GameView({ animationPreview = false } = {}) {
     const bridge = createFallenTouchBridge(window);
     touchBridgeRef.current = bridge;
     return () => {
-      bridge.dispose();
+      bridge?.dispose?.();
       if (touchBridgeRef.current === bridge) touchBridgeRef.current = null;
     };
   }, []);
@@ -266,7 +266,7 @@ export default function GameView({ animationPreview = false } = {}) {
     return ()=>{
       window.removeEventListener('pointerdown',unlock,true);
       window.removeEventListener('keydown',unlock,true);
-      music.dispose();
+      music?.dispose?.();
       entryAudioRef.current=null;
       bindWorldAudio(null,0);
     };
