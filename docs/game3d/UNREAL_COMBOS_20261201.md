@@ -262,16 +262,74 @@ Live (Adam, dev server, real key double taps):
   the landing.
 - Not used yet: the packs' dodge-into-run clips (`05_Dodge_to_Run`). The cut into the run covers that for now.
 
-## The packs' runs: measured, not switched on (slice 5, second half, 2026-12-02)
+## Hybrid walk, jog and run (slice 5, second half, 2026-12-02)
 
-The packs' combat-ready run loops (bow: `Run_Combat_<dir>_Loop`; daggers: `Run_Combat_Loop_<dir>`, four directions) were
-measured on both bodies, the same way the game measures every gait (the planted feet against the hips):
-- **They are jogs.** Every loop walks the ground at about **2.3 m/s** (1.6 m per 0.68 s cycle), in both packs, in the
-  root-motion and in-place takes alike.
-- **The game runs at 9 m/s.** It plays a gait at most 1.45 times its own cadence, so the legs do not spin; the rest of the
-  speed shows as a glide. The packs' loops would cover about 3.4 m/s with their feet. Today's bow and dagger runs (the
-  Mixamo packs, about 3.8 m/s clips) cover about 5.5 m/s.
-- **So switching them on now would make the feet glide more, not less.** It is the owner's call (MI-UC-10).
+The owner: "Use the new animation packs for slower movement and jogging, and retain the existing running animations at
+full speed", blended by the actual velocity, with no foot sliding, leaning, snapping or interference.
+
+**A correction first.** An earlier note here called the packs' run loops "jogs at 2.3 m/s". That 2.3 was in the clips'
+own units; the game multiplies every gait by the body's world scale (about 1.56). Measured the same way (the planted feet
+against the hips, clip units per second):
+
+| Gait | Bow | Daggers |
+|---|---|---|
+| The pack's walk loop | 0.92 | 0.88 |
+| The pack's run loop | 2.32 | 2.31 |
+| Today's walk (Mixamo packs) | 0.62 | 0.59 |
+| Today's run (Mixamo packs) | 1.87 | 2.14 |
+
+The owner kept the layout as asked once told.
+
+**What plays now** (bow and daggers, when the packs' loops are loaded; `player/packRunCycles.mjs`, controller
+`packGaitFor`):
+
+| Measured speed | Gait | Its feet keep pace up to |
+|---|---|---|
+| below about 2.3 m/s | the pack's walk loop | about 2.1 m/s |
+| up to about 5.3 m/s (the 4 m/s move) | the pack's run loop, as the jog | about 5.3 m/s |
+| above that (the 9 m/s Shift run) | today's run, as before | 4.3 m/s (bow), 4.9 m/s (daggers) |
+| Ctrl sprint | the sprint, as before | |
+
+- **Measured speed:** the controller measures how fast the body really moves over the ground each frame (smoothed, over the
+  frame's real length; a teleport is ignored). The band and the stride's cadence both follow it, so the feet slow when the
+  hero is held by a wall.
+- **No flicker:** each band edge has 8% either side, and a band holds for at least 0.25 s.
+- **No snap:** a band change crossfades over 0.16 s, and the new loop starts where the old one's stride was. Every loop
+  starts on the left foot's touchdown.
+- **Starting off:** from a standstill the band comes from the run key (the jog without it, today's run with it), so the
+  first step is never a frame of the wrong gait. The measured speed takes over from there.
+- **Unchanged:** the lean into turns (it follows the speed asked for), turning on the spot, the diagonal blends (now also
+  for the packs' loops), the weapon grip (the packs hold the bow and daggers as their attacks do), and attacks and dodges
+  (a band change waits for them).
+- **Known limit:** at the 9 m/s Shift run, today's runs still glide (about 4-5 m/s), as before. The packs' run loop would
+  glide less there.
+
+Tests (`tests/game3d-unreal-combos.test.mjs`):
+- **Bands,** on both bodies, with the bow and with the daggers: 1.2 m/s the pack's walk, 4 m/s the pack's jog, 9 m/s
+  today's run.
+- **Stride:** no slide at 1.2 or 4 m/s; the stride carried into the full-speed run (the phase jump under 0.08 of a cycle);
+  no gait change over 2 s at a steady 4 m/s; back to the jog at 4 m/s.
+- **Attacks:** a bow shot is not cut by a speed change.
+- **Speed measurement:** right over 0.5 s frames, and a 30 m blink is not counted as speed.
+
+Live (Adam, dev server; the pane was hidden, so the game ran at about 2 frames a second: the bands and speeds were
+checked, smoothness was not judged by eye):
+- **Daggers:** the 4 m/s move played the pack's jog, measured 4.0 m/s with its feet at 4.0 (no slide); Shift played today's
+  dagger run (feet 4.9 m/s at 9).
+- **Bow:** the 4 m/s move played the pack's jog (4.37 m/s and feet 4.37); Shift played today's bow run. A bow shot while
+  jogging played the combo step and then the jog again. The lean stayed at 0 throughout.
+- **On Codex's streamed map** (after merging main): the same jog with no slide. A run into a blocker dropped to the pack's
+  walk as the measured speed fell.
+- **Found and fixed live:** the speed was measured over the controller's clamped frame time, so a long frame looked like a
+  teleport and read 0. A fresh start used the last speed the world had given (9 m/s from an earlier run).
+- **Not seen live:** a double-tap dodge while moving (key taps fall between frames at 2 fps). The tests cover a shot, not
+  a dodge.
+
+**Coordination:** Codex's map integration (main 599a09ce, PR #629, and the terrain commit 99b5ae4e) is merged into this
+branch with line endings normalized; there were no conflicts. Its `GameWorld3D.jsx` changes (the streamed world, spawn and
+blockers) and this branch's (one block that loads the packs' loops next to the combo segments) touch different sections.
+Main itself now fails `fallen-sky-temporary-platform` (it expects `FALLEN_SKY_PLATFORM_MODE`, which that integration
+turned off).
 
 ## Still to build (in order, one at a time)
 
@@ -286,9 +344,9 @@ measured on both bodies, the same way the game measures every gait (the planted 
 
 - **MI-UC-01 The hop combo:** keep it off while the pack's bow combo runs, or bring it back as the bow's 3-hit skill?
 - **MI-UC-02 The defaults above** (time scales, the hang): tune after playing.
-- **MI-UC-10 The runs:** the packs' run loops are jogs (2.3 m/s against the game's 9 m/s run). Keep today's runs (they glide
-  least), use the packs' loops anyway (they match the attacks' poses, and glide more), or both: the packs' loops below a
-  speed and today's above it?
+- **MI-UC-10 The runs:** answered 2026-12-02: the packs for the slow walk and the jog, today's runs at full speed (built
+  above). Corrected numbers: the packs' run loop has the longest stride of the three, so it would glide least at 9 m/s if
+  the owner ever wants it there.
 - **MI-UC-09 The dodge's feel:** 0.6 s on the ground, 0.45 s in the air (`PACK_DODGE_FEEL`). Tune after playing.
 - **MI-UC-07 The juggle's values** (the table above): tune after playing.
 - **MI-UC-08 Limits:** today a body can be juggled for as long as the hits keep coming (the float ends after 6 s), and

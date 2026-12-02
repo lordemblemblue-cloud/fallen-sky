@@ -154,3 +154,28 @@ Shared interface note:        requestDodge / startSpecialMove were listed as oth
                               dodge cancel) are in main, and the owner gave this session the dodge polish. Only an
                               optional plan argument was added.
 ```
+
+## Slice 5, second half (2026-12-02): hybrid walk, jog and run
+
+```text
+Owner decision:               "Use the new animation packs for slower movement and jogging, and retain the existing
+                              running animations at full speed" (repeated after the speed correction).
+What changed:                 player/packRunCycles.mjs (new: the packs' walk and run loops as bowPackWalk*/bowPackRun*/
+                              daggerPackWalk*/daggerPackRun*, in place, from the left touchdown, with planted-foot speed);
+                              LunaDashboardPlayerController.jsx (PACK_GAIT_STATES, PACK_GAIT, FAMILY_GAIT, the measured
+                              speed in updateMotion, packGaitFor in gaitState, the band switch in lateUpdate,
+                              setPackGaitClips / getMeasuredSpeed / getPackGaitTier, setGroundSpeed(speed, bodyScale),
+                              the pack gaits in LOOP_STATES, STRIDE_STATE and the diagonal blend); fusedLocomotionSync.js
+                              (the pack states; stride by the measured speed); GameWorld3D.jsx (one block: the loops'
+                              load next to the combo segments).
+Coordination:                 main 99b5ae4e merged in (Codex's map integration 599a09ce / PR #629 and the terrain commit),
+                              -X renormalize, no conflicts; different sections of GameWorld3D.jsx.
+Tests performed:              Windows 11, Node v26.13.0. game3d-unreal-combos 38/38. The wide set (133 files, 1183 tests)
+                              before the merge: the same 76 failing names with and without this change. After the merge,
+                              plus Codex's new world tests (1204 tests): one more failing name, fallen-sky-temporary-
+                              platform, which main itself fails (FALLEN_SKY_PLATFORM_MODE is off). ESLint 0 errors.
+Live / visual checks:         Adam, pane hidden (~2 fps): dagger and bow 4 m/s = pack jog with no slide (feet = measured),
+                              Shift = today's run, lean 0, a shot while jogging back to the jog; Codex's streamed map the
+                              same. Two bugs found and fixed live (clamped-dt measurement, stale speed at a fresh start).
+                              Not seen live: a dodge while moving; smoothness by eye.
+```
