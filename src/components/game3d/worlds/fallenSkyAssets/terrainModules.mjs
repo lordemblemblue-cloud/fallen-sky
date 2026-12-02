@@ -299,10 +299,18 @@ function buildModule(THREE, record, state, render, collision, sockets) {
       const weights = sampleFallenSkyWorldDraftBiomeWeights(world.x, world.z);
       const variation = 0.38 + 0.26 * (0.5 + 0.5 * Math.sin(world.x * 0.047 + world.z * 0.012)
         * Math.cos(world.z * 0.039 - world.x * 0.009));
+      const biomeGrain = id === "A30"
+        ? 0.12 * Math.sin(world.x * 0.018 + Math.sin(world.z * 0.051))
+        : id === "A36"
+          ? 0.045 * Math.sin(world.x * 0.024 - world.z * 0.013)
+          : id === "A35"
+            ? 0.1 * Math.sin(world.x * 0.031 + world.z * 0.017)
+            : 0;
+      const terrainShade = Math.max(0, Math.min(1, variation + biomeGrain));
       color.setRGB(0, 0, 0);
       for (const [biome, weight] of Object.entries(weights)) {
         const [low, high] = terrainPalette[biome];
-        shaded.copy(low).lerp(high, variation);
+        shaded.copy(low).lerp(high, terrainShade);
         color.r += shaded.r * weight;
         color.g += shaded.g * weight;
         color.b += shaded.b * weight;
@@ -317,16 +325,18 @@ function buildModule(THREE, record, state, render, collision, sockets) {
       shaded.copy(roadPalette[0]).lerp(roadPalette[1], variation);
       color.lerp(shaded, roadWeight);
     }, "fallen-sky-continuous-biome-ground", normalAt);
-    const foundation = new THREE.Mesh(
+    const foundation = state.worldTerrainCell ? null : new THREE.Mesh(
       new THREE.BoxGeometry(width, 64 / scale, depth),
       material("#38312b", { roughness: 1, side: THREE.DoubleSide }),
     );
-    foundation.name = "fallen-sky-terrain-foundation";
+    if (foundation) {
+      foundation.name = "fallen-sky-terrain-foundation";
     // A deep, flat substrate keeps the A37-carved terrain visually grounded.
     foundation.position.y = (-64 - originY) / scale;
     foundation.receiveShadow = true;
     foundation.userData = { moduleId: id, role: "terrain-foundation", collision: false };
-    render.add(foundation);
+      render.add(foundation);
+    }
   } else if (["A01","A02","A03","A04","A05","A13"].includes(id)) {
     const heightAt = (x, z) => {
       const distance = roadDistance(id, x, z);
