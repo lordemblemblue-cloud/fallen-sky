@@ -32,6 +32,7 @@ test("the Play world manifest includes the streamed atlas and opening landmarks"
   assert.equal(new Set(ids).size, ids.length, "world entry IDs must be unique");
   assert.ok(ids.some((id) => id.startsWith("terrain:forest:")));
   assert.ok(ids.includes("map02:merchant-staging"));
+  assert.ok(ids.some((id) => id.startsWith("map02:canopy:")), "opening canopy modules should be in the Play manifest");
   assert.ok(ids.includes("map03:boss-arena"));
 });
 
@@ -77,7 +78,7 @@ test("spawn has walkable ground and clear collision, and streaming follows the p
   scene.add(root);
   const runtime = createFallenSkySceneRuntime(THREE, root, manifest, {
     chunkSize: FALLEN_SKY_PLAY_CHUNK_METERS,
-    chunkRadius: 1,
+    chunkRadius: 4,
     initialFocus: FALLEN_SKY_PLAY_START,
   });
 
