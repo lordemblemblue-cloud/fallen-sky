@@ -10,7 +10,7 @@ export const FALLEN_SKY_PLAY_CHUNK_METERS = 64;
 export const FALLEN_SKY_PLAY_WORLD_HALF_METERS = FALLEN_SKY_WORLD_ATLAS_DRAFT_INFO.extentMeters.width / 2;
 export const FALLEN_SKY_PLAY_START = Object.freeze({
   x: 0,
-  y: sampleFallenSkyWorldDraftHeight(0, 13) + 0.08,
+  y: sampleFallenSkyWorldDraftHeight(0, 13) + 0.23,
   z: 13,
 });
 
