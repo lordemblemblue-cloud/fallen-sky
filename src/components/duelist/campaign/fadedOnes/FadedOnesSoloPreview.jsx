@@ -10,6 +10,7 @@ import { createStorySession } from './storySession.mjs';
 import { createStoryActors } from './storyActors.mjs';
 import { bakeDuelMoves } from '../../client/duelMoves.mjs';
 import { createCrystalSword, attachToHand } from '../../client/crystalWeapon.mjs';
+import { dressGuard, KITS } from '../../client/guardKit.mjs';
 
 const CAMERA_PROFILE = {radius:.14,height:.28,maxStep:0,maxDrop:0};
 const KEYS = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyF','KeyC','KeyJ','KeyK','KeyG','KeyR','ShiftLeft','ShiftRight']);
@@ -20,7 +21,8 @@ function SoloScene({mode,onView,onStatus}){
  const mount=useRef(null);
  useEffect(()=>{
   const host=mount.current;
-  let disposed=false, frame=0, renderer, env, mixer, model, actors, sword, offLost=()=>{}, resizeObserver;
+  let disposed=false, frame=0, renderer, env, mixer, model, uniform, uniformMixer, uniformAction, actors, sword, offLost=()=>{}, resizeObserver;
+  const uniformClips={};
   const keys=new Set();
   let yaw=mode==='bike'?Math.PI/2:0, drag=false, dragged=false, previousX=0, lastTime=0, lastHud=0, action=null;
   const scene=new THREE.Scene();
@@ -69,6 +71,7 @@ function SoloScene({mode,onView,onStatus}){
     session.tick(dt,dx,dy,keys.has('KeyG'));
     const state=session.view(), [x,y,z]=state.position;
     player.position.set(x,z,-y);
+    if(state.cinematic?.type==='aircraft')yaw=Math.PI;
     if(state.cinematic?.type==='escape'){
      const tx=x-v.position[0],ty=y-v.position[1];if(Math.hypot(tx,ty)>.01)yaw=Math.atan2(tx,ty);
     }
@@ -79,7 +82,10 @@ function SoloScene({mode,onView,onStatus}){
     if(sword)sword.group.visible=state.stage?.id==='combat';
     const next=(state.attackPulse>0?clips.strike:state.guarding?clips.guard:null)||clips[moving?(sprint?'run':'walk'):'idle']||clips.idle;
     if(mixer&&next&&next!==action){action?.fadeOut(.12);next.reset().fadeIn(.12).play();action=next;}
-    mixer?.update(dt);
+    const disguised=!!(state.world?.disguised&&state.phase==='infiltration'&&uniform);
+    if(uniform)uniform.visible=disguised;if(model)model.visible=!disguised;fallback.visible=!disguised&&!model;
+    if(!disguised)mixer?.update(dt);
+    if(disguised){const n=uniformClips[moving?(sprint?'run':'walk'):'idle']||uniformClips.idle;if(n&&n!==uniformAction){uniformAction?.fadeOut(.12);n.reset().fadeIn(.12).play();uniformAction=n;}uniformMixer?.update(dt);}
     const eye=state.mode==='bike'?1.7:state.crouched?1.05:1.55;
     target.set(x,z+eye,-y);
     const dist=state.mode==='bike'?5.4:state.crouched?.12:3.4;
@@ -139,6 +145,10 @@ function SoloScene({mode,onView,onStatus}){
      }
      onStatus({loading:false,modelPending:false});
     }).catch(()=>{if(!disposed)onStatus({loading:false,modelFallback:true});});
+    if(mode==='story')loadFighterBody(readPrefs().fighter).then(({model:body,clips:bodyClips})=>{
+     if(disposed)return;dressGuard(body,KITS.gunner);uniform=body;uniform.visible=false;player.add(body);uniformMixer=new THREE.AnimationMixer(body);
+     for(const [name,clip] of Object.entries(bodyClips))if(clip)uniformClips[name]=uniformMixer.clipAction(clip);
+    }).catch(()=>{});
    }catch(error){fail(error);}
   }
   host.addEventListener('pointerdown',pointerDown);
@@ -155,7 +165,7 @@ function SoloScene({mode,onView,onStatus}){
    disposed=true;cancelAnimationFrame(frame);offLost();resizeObserver?.disconnect();
    window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',clearKeys);
    host.removeEventListener('pointerdown',pointerDown);host.removeEventListener('pointermove',pointerMove);host.removeEventListener('pointerup',pointerUp);host.removeEventListener('pointercancel',clearKeys);host.removeEventListener('contextmenu',context);host.removeEventListener('blur',clearKeys);
-   mixer?.stopAllAction();if(model)mixer?.uncacheRoot(model);
+   mixer?.stopAllAction();if(model)mixer?.uncacheRoot(model);uniformMixer?.stopAllAction();if(uniform)uniformMixer?.uncacheRoot(uniform);
    actors?.dispose();env?.dispose();fallback.geometry.dispose();fallback.material.dispose();beacon.geometry.dispose();beacon.material.dispose();
    if(sword){sword.dispose?.();sword.group.removeFromParent();}
    if(renderer){renderer.domElement.remove();destroySceneRenderer(renderer);}
@@ -180,7 +190,7 @@ export default function FadedOnesSoloPreview(){
    <p>{mode==='bike'?'Separate motorcycle test':view?.phase==='infiltration'?'Chapter I — Infiltration':'Chapter II — Extraction'}</p>
    {mode==='story'&&view&&<><p>HP {Math.ceil(view.health??100)}/100 · {view.sample?'Codefen recovered':'Sample pending'}</p><div style={{height:6,background:'#263548'}}><div style={{height:6,width:(view.health??100)+'%',background:'#74ce9d'}}/></div>{view.stage?.id==='combat'&&<p>Hostiles remaining: {view.enemies} · J/left click: strike · K: ranged · G: guard</p>}{view.suspicion>0&&<p>Detection: {Math.round(view.suspicion*100)}% · Stay crouched</p>}</>}
    {status.loading?<p>Loading the 3D map…</p>:status.error?<p>Could not start: {status.error}</p>:view?.failed?<p>Commander down. Press R to retry the encounter.</p>:view?.complete?<p>{mode==='story'?'Operation complete — local development campaign. No account rewards awarded.':'Motorcycle test complete.'}</p>:s?<><p>Objective {view.index+1}/{view.total}: {s.title}</p><p>{Math.round(view.distance)} m · {Math.abs(view.bearing||0)<15?'Ahead':(view.bearing||0)>0?'Turn right':'Turn left'}</p>{(view.canInteract||view.dialogue)&&<p>Press F to continue / interact</p>}{s.id==='elevator'&&<p>Crouch to enter the secondary duct.</p>}{view.crouched&&<p>Crouched</p>}</>:null}
-   {view?.cinematic&&<p>{view.cinematic.type==='escape'?'Escaping the office…':'Friendly aircraft engaging hostile craft…'}</p>}
+   {view?.cinematic&&<p>{view.cinematic.type==='escape'?'Escaping the office…':view.cinematic.type==='download'?'Downloading intelligence…':'Friendly aircraft engaging hostile craft…'}</p>}
    {status.modelPending&&<small>Loading your fighter…</small>}{status.modelFallback&&<small>Fighter asset unavailable; temporary capsule shown.</small>}
   </section>
   {view?.dialogue&&<div style={{...panel,position:'absolute',bottom:70,left:'15%',right:'15%',textAlign:'center',pointerEvents:'none'}}>{view.dialogue} {view.dialogueMore?' · F to continue':''}</div>}
