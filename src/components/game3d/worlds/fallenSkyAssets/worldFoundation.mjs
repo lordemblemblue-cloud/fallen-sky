@@ -13,7 +13,7 @@ const smoothstep = (edge0, edge1, value) => {
 
 function makePalette(THREE) {
   return {
-    forest: [new THREE.Color("#5d8548"), new THREE.Color("#aac16a")],
+    forest: [new THREE.Color("#6f9257"), new THREE.Color("#b6c784")],
     snow: [new THREE.Color("#b6cbd4"), new THREE.Color("#f4f5ee")],
     desert: [new THREE.Color("#b9854e"), new THREE.Color("#f0d69d")],
     marsh: [new THREE.Color("#496b50"), new THREE.Color("#a0aa7d")],
@@ -160,8 +160,10 @@ export function createFallenSkyWorldFoundation(THREE, options = {}) {
 
   const colors = new Float32Array(positions.count * 3);
   const palette = makePalette(THREE);
-  const rockLow = new THREE.Color("#625d55");
-  const rockHigh = new THREE.Color("#978b79");
+  const rockLow = new THREE.Color("#79776c");
+  const rockHigh = new THREE.Color("#c0b69e");
+  const alpineLow = new THREE.Color("#92968b");
+  const alpineHigh = new THREE.Color("#d0d0c3");
   const roadLow = new THREE.Color("#6b523b");
   const roadHigh = new THREE.Color("#a18156");
   const color = new THREE.Color();
@@ -196,6 +198,9 @@ export function createFallenSkyWorldFoundation(THREE, options = {}) {
     );
     shade.copy(rockLow).lerp(rockHigh, variation);
     color.lerp(shade, rockExposure);
+    const alpineExposure = smoothstep(52, 108, y) * (0.22 + steepness * 0.36);
+    shade.copy(alpineLow).lerp(alpineHigh, variation);
+    color.lerp(shade, alpineExposure);
 
     const roadWeight = sampleFallenSkyWorldDraftRoadWeight(x, z) * 0.82;
     shade.copy(roadLow).lerp(roadHigh, variation);
@@ -209,8 +214,8 @@ export function createFallenSkyWorldFoundation(THREE, options = {}) {
     new THREE.MeshStandardMaterial({
       color: "#ffffff",
       vertexColors: true,
-      emissive: "#1a2116",
-      emissiveIntensity: 0.28,
+      emissive: "#263522",
+      emissiveIntensity: 0.38,
       roughness: 0.96,
       metalness: 0,
       side: THREE.DoubleSide,
@@ -220,7 +225,7 @@ export function createFallenSkyWorldFoundation(THREE, options = {}) {
     }),
   );
   terrain.name = "fallen-sky-far-biome-terrain";
-  terrain.receiveShadow = false;
+  terrain.receiveShadow = true;
   terrain.castShadow = false;
   terrain.frustumCulled = true;
   terrain.userData = {
