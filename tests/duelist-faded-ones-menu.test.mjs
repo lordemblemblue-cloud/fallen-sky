@@ -16,10 +16,11 @@ test('Faded Ones briefing uses the actual campaign and leaves existing operation
   assert.match(menu, /STORY_OPERATIONS\.map\(\(item, index\)/);
 });
 
-test('unregistered campaign cannot use legacy solo or crew deployment', () => {
+test('preview has its own solo route and cannot use legacy solo or crew deployment', () => {
   assert.match(menu, /briefingOnly: true/);
   assert.match(menu, /if \(briefingOnly\) return;/);
   assert.match(menu, /\{briefingOnly \? <>/);
-  assert.match(menu, /disabled><Play size=\{17\}\/> Mission in development/);
+  assert.match(menu, /navigate\(\{ to: '\/duelist-next\/faded-ones' \}\)/);
+  assert.match(menu, /Play solo \(preview\)/);
   assert.match(menu, /<\/\> : <>[\s\S]*?Play solo[\s\S]*?Create private crew/);
 });
