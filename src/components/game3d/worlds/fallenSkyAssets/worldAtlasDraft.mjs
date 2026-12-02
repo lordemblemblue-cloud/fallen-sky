@@ -47,11 +47,11 @@ export const FALLEN_SKY_A37_MOUNTAIN_SITES = Object.freeze([
   { x: -1700, z: 2840, scale: 1.4 },
   { x: -420, z: 3160, scale: 1.5 },
   { x: 1120, z: 3040, scale: 1.6 },
-  { id: "opening-west-foothill", region: "map02", x: -155, z: 118, scale: 0.9 },
-  { id: "opening-east-foothill", region: "map02", x: 155, z: 118, scale: 0.9 },
-  { id: "opening-west", region: "map02", x: -210, z: 218, scale: 1.5 },
-  { id: "opening-north", region: "map02", x: 0, z: 292, scale: 1.65 },
-  { id: "opening-east", region: "map02", x: 210, z: 218, scale: 1.5 },
+  { id: "opening-west-foothill", region: "map02", x: -92, z: 36, scale: 0.9 },
+  { id: "opening-east-foothill", region: "map02", x: 92, z: 36, scale: 0.9 },
+  { id: "opening-west", region: "map02", x: -170, z: 116, scale: 1.25 },
+  { id: "opening-north", region: "map02", x: 0, z: 185, scale: 1.35 },
+  { id: "opening-east", region: "map02", x: 170, z: 116, scale: 1.25 },
 ].map((site) => Object.freeze({ ...site, seed: entrySeed(site.x, site.z, "A37") })));
 
 const smoothValueNoise = (x, z, cellSize, salt) => {
@@ -116,11 +116,15 @@ const RIVER_PATH = Object.freeze([
 ]);
 
 const MAIN_ROUTE = Object.freeze([
-  [0, -42], [100, -60], [260, 15], [420, 175], [560, 360], [800, 500],
+  [0, -45.5], [100, -60], [260, 15], [420, 175], [560, 360], [800, 500],
   [1060, 720], [1320, 1080], [1720, 1240],
 ]);
 
+const OPENING_ROAD_PATH = Object.freeze([[0, 14], [0, -10]]);
+const OPENING_CONNECTOR_PATH = Object.freeze([[0, -12], [0, -45.5]]);
+
 const WORLD_ROUTES = Object.freeze([
+  Object.freeze({ id: "opening-connector", path: OPENING_CONNECTOR_PATH }),
   Object.freeze({ id: "trade-road", path: MAIN_ROUTE }),
   Object.freeze({ id: "west-root-trail", path: [[-12, -26], [-180, 20], [-370, 110], [-560, 190], [-700, 260]] }),
   Object.freeze({ id: "northern-switchback", path: [[1320, 1080], [900, 1420], [280, 1840], [-520, 2200], [-1180, 2540], [-1700, 2840]] }),
@@ -129,7 +133,7 @@ const WORLD_ROUTES = Object.freeze([
   Object.freeze({ id: "ashland-trail", path: [[-12, -26], [-420, -240], [-940, -620], [-1760, -1260], [-2780, -1770]] }),
 ]);
 
-const DISTANCE_ROUTES = WORLD_ROUTES.map(({ path }) => path);
+const DISTANCE_ROUTES = [...WORLD_ROUTES.map(({ path }) => path), OPENING_ROAD_PATH];
 
 function baseWorldHeight(x, z) {
   const gaussian = (value, center, spread) => Math.exp(-Math.pow((value - center) / spread, 2));
