@@ -664,3 +664,187 @@ export function a55BuildWell(ctx) {
   }
   return { wellGrp, wellR, curbH, spindleY };
 }
+
+// 3. CIVIC BELL TOWER (ANCHOR_TOWER_CENTER & ANCHOR_BELL_PIVOT)
+export function a55BuildTower(ctx) {
+  const { THREE, state, layers, mats, lod, g, crack, isDestroyed, anim, anchors, lights } = ctx;
+  const bevel = lod === 2 ? 0 : 0.022; // the fountain section's bevel, shared on the page
+  const [tx, ty, tz] = state.landmarks.tower;
+  anchors.ANCHOR_TOWER_CENTER = [tx, ty, tz];
+  const towerGrp = new THREE.Group();
+  towerGrp.name = 'Civic_Bell_Tower';
+  towerGrp.position.set(tx, ty, tz);
+  layers.geometry.add(towerGrp);
+
+  const totalH = g.towerHeight; // 6.00..12.00 m (proposed / TBD, distinct from the 13 m watchtower)
+  const baseW = g.towerWidth;
+  const plinthTH = 0.38;
+  const roofH = Math.min(2.15, totalH * 0.24);
+  const belfryH = Math.min(2.35, Math.max(1.65, totalH * 0.26));
+  const shaftH = Math.max(2.6, totalH - plinthTH - belfryH - roofH);
+  const topShaftW = baseW * 0.88;
+
+  // Stepped stone foundation plinth
+  const tPlinth = new THREE.Mesh(createChamferBox(THREE, baseW + 0.36, plinthTH, baseW + 0.36, bevel), mats.limestoneDark);
+  tPlinth.name = 'A55-tower-plinth';
+  tPlinth.position.y = plinthTH * 0.5;
+  tPlinth.castShadow = tPlinth.receiveShadow = true;
+  towerGrp.add(tPlinth);
+  // Tapered ashlar shaft (4-sided frustum turned 45 degrees to square up)
+  const rBot = (baseW * Math.SQRT2) * 0.5;
+  const rTop = (topShaftW * Math.SQRT2) * 0.5;
+  const shaftGeo = new THREE.CylinderGeometry(rTop, rBot, shaftH, 4);
+  shaftGeo.rotateY(Math.PI * 0.25);
+  const shaftMesh = new THREE.Mesh(shaftGeo, mats.limestone);
+  shaftMesh.name = 'A55-tower-shaft';
+  shaftMesh.position.y = plinthTH + shaftH * 0.5;
+  shaftMesh.castShadow = shaftMesh.receiveShadow = true;
+  towerGrp.add(shaftMesh);
+
+  // Corner quoins, lancet slits, bronze tie-bar
+  if (lod < 2) {
+    const quoinCourses = Math.max(4, Math.floor(shaftH / 0.65));
+    for (let q = 0; q < quoinCourses; q++) {
+      const frac = (q + 0.5) / quoinCourses;
+      const qy = plinthTH + frac * shaftH;
+      const curHalf = (baseW * (1 - frac) + topShaftW * frac) * 0.5;
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const qW = q % 2 === 0 ? 0.36 : 0.24;
+          const qD = q % 2 === 0 ? 0.24 : 0.36;
+          const quoin = new THREE.Mesh(new THREE.BoxGeometry(qW, (shaftH / quoinCourses) * 0.82, qD), mats.limestoneDark);
+          quoin.position.set(sx * (curHalf - qW * 0.32), qy, sz * (curHalf - qD * 0.32));
+          towerGrp.add(quoin);
+        }
+      }
+    }
+    const slitY = plinthTH + shaftH * 0.56;
+    const midHalf = (baseW + topShaftW) * 0.25;
+    for (let f = 0; f < 4; f++) {
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.32, shaftH * 0.42, 0.08), mats.mortar);
+      const ang = (f * Math.PI) / 2;
+      slit.position.set(Math.sin(ang) * (midHalf + 0.01), slitY, Math.cos(ang) * (midHalf + 0.01));
+      slit.rotation.y = ang;
+      towerGrp.add(slit);
+    }
+    const tieBar = new THREE.Mesh(createChamferBox(THREE, topShaftW + 0.10, 0.09, topShaftW + 0.10, 0.01), mats.bronze);
+    tieBar.position.y = plinthTH + shaftH * 0.85;
+    towerGrp.add(tieBar);
+  }
+
+  // Moulded stringcourse cornice beneath the belfry
+  const belfryFloorY = plinthTH + shaftH;
+  const cornice = new THREE.Mesh(createChamferBox(THREE, topShaftW + 0.34, 0.22, topShaftW + 0.34, bevel), mats.limestoneDark);
+  cornice.position.y = belfryFloorY + 0.11;
+  cornice.castShadow = true;
+  towerGrp.add(cornice);
+
+  // Open timber belfry stage
+  const belfryBaseY = belfryFloorY + 0.22;
+  const postOffset = topShaftW * 0.5 - 0.16;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const tPost = new THREE.Mesh(createChamferBox(THREE, 0.18, belfryH, 0.18, 0.02), mats.timber);
+      tPost.position.set(sx * postOffset, belfryBaseY + belfryH * 0.5, sz * postOffset);
+      tPost.castShadow = true;
+      towerGrp.add(tPost);
+      if (lod < 2) {
+        const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.52, 0.11), mats.timber);
+        b1.position.set(sx * (postOffset - 0.18), belfryBaseY + belfryH - 0.28, sz * postOffset);
+        b1.rotation.z = sx * 0.68;
+        towerGrp.add(b1);
+      }
+    }
+  }
+  const railY = belfryBaseY + 0.42;
+  for (let f = 0; f < 4; f++) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(topShaftW - 0.28, 0.09, 0.09), mats.timber);
+    const ang = (f * Math.PI) / 2;
+    rail.position.set(Math.sin(ang) * postOffset, railY, Math.cos(ang) * postOffset);
+    rail.rotation.y = ang;
+    towerGrp.add(rail);
+  }
+  const crossbeamY = belfryBaseY + belfryH - 0.14;
+  const crossbeam = new THREE.Mesh(createChamferBox(THREE, topShaftW - 0.12, 0.18, 0.22, 0.02), mats.timber);
+  crossbeam.position.y = crossbeamY;
+  crossbeam.castShadow = true;
+  towerGrp.add(crossbeam);
+
+  // Flared slate pyramid roof + bronze finial spire
+  const roofBaseY = belfryBaseY + belfryH;
+  const eavesPlate = new THREE.Mesh(createChamferBox(THREE, topShaftW + 0.52, 0.12, topShaftW + 0.52, 0.02), mats.timber);
+  eavesPlate.position.y = roofBaseY + 0.06;
+  towerGrp.add(eavesPlate);
+  const pyrGeo = new THREE.ConeGeometry((topShaftW + 0.68) * Math.SQRT1_2, roofH, 4);
+  pyrGeo.rotateY(Math.PI * 0.25);
+  const pyrRoof = new THREE.Mesh(pyrGeo, mats.slateRoof);
+  pyrRoof.position.y = roofBaseY + 0.12 + roofH * 0.5;
+  if (isDestroyed) pyrRoof.rotation.z = 0.06 * crack;
+  pyrRoof.castShadow = true;
+  towerGrp.add(pyrRoof);
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.62, 6), mats.bronze);
+  spire.position.y = roofBaseY + 0.12 + roofH + 0.28;
+  towerGrp.add(spire);
+
+  // PROTECTED BELL SUSPENSION ANCHOR (ANCHOR_BELL_PIVOT)
+  const maxDrop = Math.min(g.bellDrop, belfryH - 0.85);
+  const bellPivotLocalY = crossbeamY - 0.08;
+  const bellAssembly = new THREE.Group();
+  bellAssembly.name = 'ANCHOR_BELL_PIVOT';
+  bellAssembly.position.set(0, bellPivotLocalY, 0);
+  towerGrp.add(bellAssembly);
+  anim.bellPivot = bellAssembly;
+  const hangerLen = Math.max(0.16, maxDrop - 0.22);
+  const hangerRod = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, hangerLen, 6), mats.iron);
+  hangerRod.position.y = -hangerLen * 0.5;
+  bellAssembly.add(hangerRod);
+  const yokeY = -hangerLen;
+  const yoke = new THREE.Mesh(createChamferBox(THREE, 0.58, 0.14, 0.20, 0.015), mats.timber);
+  yoke.position.y = yokeY;
+  bellAssembly.add(yoke);
+  const bellH = 0.68;
+  const bellPts = [
+    new THREE.Vector2(0.06, 0),       // top crown
+    new THREE.Vector2(0.22, -0.06),   // shoulder
+    new THREE.Vector2(0.26, -0.34),   // waist
+    new THREE.Vector2(0.36, -0.56),   // sound bow
+    new THREE.Vector2(0.42, -bellH),  // flared lip outer
+    new THREE.Vector2(0.36, -bellH),  // flared lip inner
+    new THREE.Vector2(0.22, -0.36),   // inner cavity
+    new THREE.Vector2(0.0, -0.10),
+  ];
+  const bellMesh = new THREE.Mesh(new THREE.LatheGeometry(bellPts, lod === 2 ? 8 : 16), mats.bronze);
+  bellMesh.name = 'A55-bronze-bell';
+  bellMesh.position.y = yokeY - 0.06;
+  bellMesh.castShadow = true;
+  bellAssembly.add(bellMesh);
+  const clapperPivot = new THREE.Group();
+  clapperPivot.position.y = yokeY - 0.16;
+  bellAssembly.add(clapperPivot);
+  anim.clapperPivot = clapperPivot;
+  const clapperStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.54, 5), mats.iron);
+  clapperStem.position.y = -0.27;
+  const clapperBall = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 1), mats.bronze);
+  clapperBall.position.y = -0.55;
+  clapperPivot.add(clapperStem, clapperBall);
+  const bellRope = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, belfryH * 0.72, 5), mats.rope);
+  bellRope.position.set(0.26, -(belfryH * 0.36), 0);
+  bellAssembly.add(bellRope);
+  anchors.ANCHOR_BELL_PIVOT = [tx, ty + bellPivotLocalY, tz];
+
+  // Expanding acoustic resonance rings; the belfry lantern's light is a socket in the game
+  const bellCenterWorldY = ty + bellPivotLocalY - hangerLen - 0.38;
+  if (state.fx.bellRinging) {
+    for (let r = 0; r < 3; r++) {
+      const aRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.52, 24), mats.acousticRing.clone());
+      aRing.rotation.x = Math.PI * 0.5;
+      aRing.position.set(tx, bellCenterWorldY, tz);
+      layers.effects.add(aRing);
+      anim.acousticRings.push({ mesh: aRing, phase: r / 3 });
+    }
+  }
+  if (state.fx.lanternsOn) {
+    lights.push({ name: 'belfry-light', position: [tx, ty + belfryBaseY + 0.55, tz], color: '#ffbe6b', intensity: 3.5, distance: 9.0, decay: 1.7 });
+  }
+  return { towerGrp, baseW, plinthTH, totalH, belfryBaseY };
+}
