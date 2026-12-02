@@ -62,8 +62,8 @@ export const STAGES = makeStages([
     "hangarReached",
     [
       8,
-      52,
-      3.2
+      42.5,
+      0
     ],
     {},
     [
@@ -79,8 +79,8 @@ export const STAGES = makeStages([
     "Overhear the conversation about Crane and Codefen.",
     "conversationFinished",
     [
-      51.8,
-      45.5,
+      51,
+      44,
       0
     ],
     {},
@@ -137,7 +137,7 @@ export const STAGES = makeStages([
     "Open the secondary vent and reach the service elevator.",
     "adminVentOpened",
     [
-      20,
+      17,
       62,
       7.2
     ],
@@ -216,7 +216,7 @@ export const STAGES = makeStages([
     "intelDownloadFinished",
     [
       83,
-      53.5,
+      55,
       12
     ],
     {
@@ -236,8 +236,8 @@ export const STAGES = makeStages([
     "Open the escape section and start the scripted aerial transition.",
     "windowEscapeStarted",
     [
-      85,
-      44,
+      94.5,
+      52,
       12
     ],
     {
@@ -312,7 +312,7 @@ export const STAGES = makeStages([
     "sampleCaseOpened",
     [
       84.5,
-      50,
+      48.5,
       0
     ],
     {
@@ -332,7 +332,7 @@ export const STAGES = makeStages([
     "sampleAcquired",
     [
       84.5,
-      50,
+      48.5,
       0
     ],
     {
@@ -350,7 +350,11 @@ export const STAGES = makeStages([
     "Return to extraction",
     "Complete the friendly-aircraft encounter.",
     "aircraftEncounterFinished",
-    null,
+    [
+      32,
+      -24,
+      0
+    ],
     {},
     [
       75,
@@ -364,7 +368,11 @@ export const STAGES = makeStages([
     "Extract Aya",
     "Confirm Aya has boarded the friendly aircraft.",
     "ayaBoarded",
-    null,
+    [
+      32,
+      -24,
+      0
+    ],
     {},
     [
       75,
@@ -381,7 +389,7 @@ export const STAGES = makeStages([
     [
       104.5,
       -37,
-      0
+      0.14
     ],
     {
       "garageOpen": true
