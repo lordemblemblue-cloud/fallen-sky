@@ -10,8 +10,6 @@
 //     recorder takes the same calls and the materials have no maps;
 //   - lights on the page (well lantern, belfry) are scene lighting and become
 //     sockets; the civic walker demo and gizmos are inspection-only.
-// PORT IN PROGRESS (2026-12-02): sections 1-3 are below; the build (section 4)
-// is being ported next. Not wired into the map yet.
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -966,4 +964,286 @@ export function a55VerifyCivicClearance(colliders, waypoints) {
   const readPt = waypoints[0];
   const readClear = Math.hypot(readPt[0] - w.x, readPt[2] - w.z) > w.radius + 0.45 && Math.hypot(readPt[0] - t.x, readPt[2] - t.z) > t.radius + 0.45;
   return { valid: minGap >= 0.35 && inSquare && readClear, minGap, inSquare, readClear };
+}
+
+// =========================================================================
+// 6. PER-INSTANCE MATERIALS (the page's initMaterials), STATE AND THE BUILD
+// =========================================================================
+/**
+ * The page's initMaterials(). The page paints the limestone pair once here and
+ * again at the start of every rebuild with the same inputs (identical result),
+ * so it is painted once.
+ */
+export function a55CreateMaterials(THREE, state, makeCanvas) {
+  const pig = state.pigment;
+  const crack = a55EffectiveCrackFactor(state);
+  const lime = createLimestoneTextures(state.seed, pig.limestoneHex, pig.inkWash, crack, makeCanvas);
+  const timb = createTimberTexture(state.seed, pig.timberHex, pig.inkWash, makeCanvas);
+  const brnz = createBronzeTexture(state.seed, pig.bronzeHex, pig.patina, makeCanvas);
+  const insc = createInscriptionTextures(pig.inscriptionText, pig.inscriptionContrast, crack, makeCanvas);
+  const tex = (canvas, srgb, repeat) => {
+    if (canvas.isRecording) return null;
+    const t = new THREE.CanvasTexture(canvas);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  };
+  const t = {
+    limeCol: tex(lime.col, true, true),
+    limeBmp: tex(lime.bmp, false, true),
+    timbCol: tex(timb, true, true),
+    brnzCol: tex(brnz, true, true),
+    inscCol: tex(insc.col, true, false),
+    inscBmp: tex(insc.bmp, false, false),
+  };
+  return {
+    canvases: [lime.col, lime.bmp, timb, brnz, insc.col, insc.bmp],
+    contrastRatio: insc.contrastRatio,
+    renderedText: insc.renderedText,
+    limestone: new THREE.MeshStandardMaterial({ map: t.limeCol, bumpMap: t.limeBmp, bumpScale: 0.025, roughness: 0.86, metalness: 0.04, flatShading: true }),
+    limestoneDark: new THREE.MeshStandardMaterial({ map: t.limeCol, color: new THREE.Color('#9e988c'), bumpMap: t.limeBmp, bumpScale: 0.03, roughness: 0.9, metalness: 0.04, flatShading: true }),
+    mortar: new THREE.MeshStandardMaterial({ color: new THREE.Color('#272b33'), roughness: 0.96, metalness: 0.02, flatShading: true }),
+    timber: new THREE.MeshStandardMaterial({ map: t.timbCol, roughness: 0.78, metalness: 0.05, flatShading: true }),
+    slateRoof: new THREE.MeshStandardMaterial({ color: new THREE.Color('#2f3846'), roughness: 0.72, metalness: 0.14, flatShading: true }),
+    bronze: new THREE.MeshStandardMaterial({ map: t.brnzCol, roughness: 0.34, metalness: 0.84, flatShading: true }),
+    iron: new THREE.MeshStandardMaterial({ color: new THREE.Color('#343942'), roughness: 0.46, metalness: 0.78, flatShading: true }),
+    rope: new THREE.MeshStandardMaterial({ color: new THREE.Color('#baa37f'), roughness: 0.94, flatShading: true }),
+    inscription: new THREE.MeshStandardMaterial({ map: t.inscCol, bumpMap: t.inscBmp, bumpScale: 0.032, roughness: 0.74, metalness: 0.05 }),
+    water: new THREE.MeshStandardMaterial({
+      color: new THREE.Color(pig.waterHex),
+      emissive: new THREE.Color(pig.waterHex).multiplyScalar(0.18),
+      roughness: 0.14,
+      metalness: 0.12,
+      transparent: true,
+      opacity: pig.waterOpacity / 100,
+    }),
+    waterJet: new THREE.MeshBasicMaterial({ color: new THREE.Color('#a8f0fa'), transparent: true, opacity: 0.68 }),
+    moss: new THREE.MeshStandardMaterial({ color: new THREE.Color('#4c6b4d'), roughness: 0.92, flatShading: true }),
+    lanternGlow: new THREE.MeshStandardMaterial({ color: new THREE.Color('#ffe5ad'), emissive: new THREE.Color('#ffaa3b'), emissiveIntensity: 2.2, roughness: 0.2 }),
+    acousticRing: new THREE.MeshBasicMaterial({ color: new THREE.Color('#f0c27b'), transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
+    clay: new THREE.MeshStandardMaterial({ color: new THREE.Color('#b0b7c3'), roughness: 0.82, metalness: 0.04, flatShading: true }),
+  };
+}
+
+// The page's saved variants (section 7), by name.
+const A55_PRESETS = Object.freeze({
+  source_default: () => {},
+  weathered_cracked: (s) => {
+    s.seed = 55219;
+    s.condition = 'cracked';
+    s.geom.damageSeverity = 46;
+    s.pigment.inkWash = 72;
+    s.pigment.patina = 58;
+    s.scatter.mossDensity = 85;
+    s.scatter.rubbleDensity = 65;
+  },
+  breached_rim: (s) => {
+    s.seed = 55904;
+    s.condition = 'destroyed';
+    s.geom.damageSeverity = 86;
+    s.geom.waterLevel = 32;
+    s.pigment.inkWash = 80;
+    s.pigment.patina = 70;
+    s.scatter.rubbleDensity = 90;
+    s.fx.waterActive = false;
+    s.fx.bellRinging = false;
+  },
+});
+export const A55_PRESET_NAMES = Object.freeze(Object.keys(A55_PRESETS));
+
+// The page's protected landmark inputs: [landmark, axis, min, max]. The fountain stays at the origin.
+const A55_LANDMARK_LIMITS = Object.freeze([
+  ['well', 0, -6.2, -2.2],
+  ['well', 2, -6.2, 5.5],
+  ['tower', 0, 2.4, 6.0],
+  ['tower', 2, -5.8, 5.2],
+]);
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/**
+ * Page state from parameters, clamped as the page's controls clamp them:
+ *   { preset, seed, lod, condition, geom: {...specs, damageSeverity}, landmarks: { well: [x, y, z], tower: [x, y, z] },
+ *     pigment: {...}, scatter: {...}, fx: {...}, layers: {...} }
+ * damageSeverity sets the condition as the page's damage slider does (25+ cracked, 70+ destroyed);
+ * a condition then applies as the page's condition buttons do (intact = no damage, cracked at
+ * least 42 when under 35, destroyed at least 82 when under 75).
+ */
+export function resolveA55State(input = {}) {
+  const state = defaultState();
+  if (A55_PRESETS[input.preset]) {
+    A55_PRESETS[input.preset](state);
+    state.preset = input.preset;
+  }
+  if (input.assetId) state.assetId = String(input.assetId);
+  if (Number.isFinite(Number(input.seed))) state.seed = Number(input.seed) >>> 0;
+  if ([0, 1, 2].includes(Number(input.lod))) state.lod = Number(input.lod);
+  for (const spec of [...A55_FOUNTAIN_SPECS, ...A55_TOWER_SPECS, ...A55_WELL_SPECS]) {
+    const n = Number(input.geom?.[spec.key]);
+    if (Number.isFinite(n)) state.geom[spec.key] = clamp(n, spec.min, spec.max);
+  }
+  const sev = Number(input.geom?.damageSeverity);
+  if (Number.isFinite(sev)) {
+    state.geom.damageSeverity = clamp(Math.round(sev), 0, 100);
+    const v = state.geom.damageSeverity;
+    state.condition = v >= 70 ? 'destroyed' : v >= 25 ? 'cracked' : 'intact';
+  }
+  if (['intact', 'cracked', 'destroyed'].includes(input.condition)) {
+    state.condition = input.condition;
+    const g = state.geom;
+    if (input.condition === 'intact') g.damageSeverity = 0;
+    else if (input.condition === 'cracked' && g.damageSeverity < 35) g.damageSeverity = 42;
+    else if (input.condition === 'destroyed' && g.damageSeverity < 75) g.damageSeverity = 82;
+  }
+  for (const [key, axis, min, max] of A55_LANDMARK_LIMITS) {
+    const n = Number(input.landmarks?.[key]?.[axis]);
+    if (Number.isFinite(n)) state.landmarks[key][axis] = Number(clamp(n, min, max).toFixed(2));
+  }
+  const pig = input.pigment || {};
+  for (const key of ['limestoneHex', 'timberHex', 'bronzeHex', 'waterHex']) {
+    if (HEX.test(String(pig[key] || ''))) state.pigment[key] = pig[key];
+  }
+  for (const [key, min, max] of [['inkWash', 0, 100], ['patina', 0, 100], ['waterOpacity', 35, 98], ['inscriptionContrast', 45, 100]]) {
+    const n = Number(pig[key]);
+    if (Number.isFinite(n)) state.pigment[key] = clamp(Math.round(n), min, max);
+  }
+  if (typeof pig.inscriptionText === 'string') state.pigment.inscriptionText = pig.inscriptionText.slice(0, 54);
+  for (const key of ['mossDensity', 'rubbleDensity']) {
+    const n = Number(input.scatter?.[key]);
+    if (Number.isFinite(n)) state.scatter[key] = clamp(Math.round(n / 5) * 5, 0, 100);
+  }
+  for (const key of Object.keys(state.fx)) {
+    if (typeof input.fx?.[key] === 'boolean') state.fx[key] = input.fx[key];
+  }
+  for (const key of Object.keys(state.layers)) {
+    if (typeof input.layers?.[key] === 'boolean') state.layers[key] = input.layers[key];
+  }
+  return state;
+}
+
+/**
+ * Build A55 into the map's groups. render: the page's three layers under one root;
+ * collision: the page's three colliders (fountain and well as upright cylinders,
+ * the tower as a box); sockets: the page's six anchors, the inscription read point
+ * and civic nav waypoints, and the two lantern lights as light anchors.
+ */
+export function buildA55CivicLandmarks(THREE, input, { render, collision, sockets }, options = {}) {
+  const state = resolveA55State(input);
+  if ([0, 1, 2].includes(Number(options.lod))) state.lod = Number(options.lod);
+  const baseY = Number(options.baseY) || 0;
+
+  const root = new THREE.Group();
+  root.name = state.assetId;
+  root.position.y = baseY;
+  render.add(root);
+  const layers = { geometry: new THREE.Group(), scatter: new THREE.Group(), effects: new THREE.Group() };
+  layers.geometry.name = 'Layer_Geometry';
+  layers.scatter.name = 'Layer_Scatter';
+  layers.effects.name = 'Layer_Effects';
+  Object.values(layers).forEach((group) => root.add(group));
+
+  const mats = a55CreateMaterials(THREE, state, options.canvasFactory || realCanvasOrRecorder);
+  const ctx = {
+    THREE,
+    state,
+    layers,
+    mats,
+    rng: createRng(state.seed),
+    lod: state.lod,
+    g: state.geom,
+    crack: a55EffectiveCrackFactor(state),
+    isDestroyed: state.condition === 'destroyed',
+    isCracked: state.condition === 'cracked',
+    anim: { bellPivot: null, clapperPivot: null, acousticRings: [], ripples: [], waterJets: [], mistParticles: [] },
+    anchors: {},
+    lights: [],
+  };
+  // The page's rebuild order: fountain, well, tower, scatter (one random stream throughout).
+  const fountain = a55BuildFountain(ctx);
+  const well = a55BuildWell(ctx);
+  const tower = a55BuildTower(ctx);
+  a55BuildScatter(ctx, fountain.outerR, well.wellR, tower.baseW, fountain.fallenBlocks);
+  const colliders = a55Colliders(state, fountain.outerR, well.wellR, tower.baseW);
+  const waypoints = a55NavWaypoints(state, fountain.outerR, well.wellR, tower.baseW);
+  const clearance = a55VerifyCivicClearance(colliders, waypoints);
+  const bellAt = new THREE.Vector3().addVectors(tower.towerGrp.position, ctx.anim.bellPivot.position);
+  const anchorConnectionError = Number(bellAt.distanceTo(new THREE.Vector3(...ctx.anchors.ANCHOR_BELL_PIVOT)).toFixed(4));
+
+  layers.geometry.visible = state.layers.geometry;
+  layers.scatter.visible = state.layers.scatter;
+  layers.effects.visible = state.layers.effects && options.effects !== false;
+  if (state.layers.clayMode) {
+    [layers.geometry, layers.scatter].forEach((group) => group.traverse((o) => { if (o.isMesh) o.material = mats.clay; }));
+  }
+
+  // The page's updateAnimation(): bell and clapper swing, acoustic rings, ripples, mist.
+  // Driven from one always-drawn effects mesh (map modules get no frame loop of their own).
+  const anim = ctx.anim;
+  const driver = anim.acousticRings[0]?.mesh || anim.ripples[0]?.mesh || anim.mistParticles[0]?.mesh;
+  if (driver) {
+    driver.frustumCulled = false;
+    let lastT = null;
+    driver.onBeforeRender = () => {
+      const t = (globalThis.performance?.now?.() ?? Date.now()) * 0.001;
+      if (t === lastT) return;
+      lastT = t;
+      if (anim.bellPivot && state.fx.bellRinging) {
+        anim.bellPivot.rotation.z = Math.sin(t * 2.35) * 0.28;
+        if (anim.clapperPivot) anim.clapperPivot.rotation.z = Math.sin(t * 2.35 - 0.55) * 0.24;
+        for (const ar of anim.acousticRings) {
+          const prog = (t * 0.55 + ar.phase) % 1;
+          ar.mesh.scale.setScalar(1 + prog * 5.2);
+          ar.mesh.material.opacity = (1 - prog) * 0.48;
+        }
+      }
+      for (const rp of anim.ripples) {
+        const prog = (t * 0.9 + rp.phase) % 1;
+        rp.mesh.scale.setScalar(1 + prog * 3.2);
+        rp.mesh.material.opacity = (1 - prog) * 0.55;
+      }
+      for (const mp of anim.mistParticles) mp.mesh.position.y = mp.baseY + ((t * 0.35 + mp.phase) % 0.55);
+    };
+  }
+
+  if (collision) {
+    const hidden = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, transparent: true, opacity: 0 });
+    for (const col of colliders) {
+      const geometry = col.type === 'cylinder'
+        ? new THREE.CylinderGeometry(col.radius, col.radius, col.height, 20)
+        : new THREE.BoxGeometry(col.halfW * 2, col.height, col.halfW * 2);
+      const mesh = new THREE.Mesh(geometry, hidden);
+      mesh.name = col.id;
+      mesh.position.set(col.x, baseY + col.height * 0.5, col.z);
+      mesh.userData = { role: 'collider' };
+      collision.add(mesh);
+    }
+  }
+
+  if (sockets) {
+    const add = (name, position, metadata) => {
+      const socket = new THREE.Object3D();
+      socket.name = name;
+      socket.position.set(position[0], position[1] + baseY, position[2]);
+      socket.userData = { moduleId: 'A55', ...metadata };
+      sockets.add(socket);
+    };
+    for (const [name, position] of Object.entries(ctx.anchors)) add(name, position, { role: 'anchor', locked: state.anchorsLocked });
+    add('inscription-read-point', waypoints[0], { role: 'read-point', text: mats.renderedText, contrastRatio: mats.contrastRatio });
+    waypoints.forEach((p, i) => add(`civic-nav-${i}`, p, { role: 'nav-waypoint', index: i, next: (i + 1) % waypoints.length }));
+    for (const light of ctx.lights) add(light.name, light.position, { role: 'light-anchor', light });
+  }
+
+  return {
+    state,
+    canvases: mats.canvases,
+    colliders,
+    waypoints,
+    anchors: ctx.anchors,
+    lights: ctx.lights,
+    checks: {
+      ...clearance,
+      inscriptionContrastRatio: mats.contrastRatio,
+      inscriptionReadable: mats.contrastRatio >= 4.5,
+      anchorConnectionError,
+    },
+  };
 }

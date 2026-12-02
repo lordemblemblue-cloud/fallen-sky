@@ -351,7 +351,8 @@ function addOpeningAndLandmarks(entries) {
     }
   }
   makeEntry(entries, "map05:oath-tree", "A20", town.x + 88, town.z + 42, { scale: 2.2 });
-  makeEntry(entries, "map05:town-well", "A55", town.x, town.z - 16, { scale: 2.2 });
+  // The owner's A55 civic square at its own size (14 m; its bell tower is 9.5 m).
+  makeEntry(entries, "map05:town-well", "A55", town.x, town.z - 16);
   makeEntry(entries, "map05:town-gateway", "A52", town.x, town.z - 100, { yaw: 0, scale: 2.5 });
   for (let index = 0; index < 6; index++) {
     const x = town.x + (index - 2.5) * 24;

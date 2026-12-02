@@ -3,6 +3,7 @@ import { buildA51FenceGateSignpost } from "./owner/a51FenceGateSignpost.mjs";
 import { buildA52StoneGateway } from "./owner/a52StoneGateway.mjs";
 import { buildA53TownHouse } from "./owner/a53TownHouse.mjs";
 import { buildA54TownMarket } from "./owner/a54TownMarket.mjs";
+import { buildA55CivicLandmarks } from "./owner/a55CivicLandmarks.mjs";
 import { buildA56CaveEntrance } from "./owner/a56CaveEntrance.mjs";
 import { buildA58CaveFloorSteps } from "./owner/a58CaveFloorSteps.mjs";
 import { buildA59CaveFormation } from "./owner/a59CaveFormations.mjs";
@@ -20,7 +21,7 @@ const SIZE = {
   A46: [3, 16, 3.4], A47: [4.2, 8, 4.6], A48: [4, 4, 0.25],
   A49: [4, 4, 0.22], A50: [0.85, 0.45, 2.35], A51: [5.05, 1.35, 1.84],
   A52: [5.86, 1.34, 5.5], A53: [6.8, 8.9, 6], A54: [7.5, 6.5, 2.8],
-  A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [4, 4, 0.9144],
+  A55: [14, 14, 9.6], A56: [12, 8, 7], A57: [4, 4, 4], A58: [4, 4, 0.9144],
   A59: [1.2, 1.5, 1.5], A60: [14.4, 14.4, 4], A61: [13.5, 12, 5.5],
   A62: [35.2, 40.4, 4], A63: [14.1, 14.4, 4.1], A64: [0.9, 0.6, 1],
   A65: [24, 18, 12], A66: [48, 24, 12], A67: [24, 24, 12],
@@ -474,11 +475,13 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
     render.userData.ownerModule = { id: "A54", source: "module_a54_town_clutter_and_market_props_sumi_e_stylized_low_poly.html", theme: built.state.pigment.theme, checks: built.checks };
   } else if (id === "A55") {
-    cyl(THREE,render,collision,"#89877e",2.2,2.6,1.1,[0,y+.55,0],{collidable:true,name:"fountain-basin"});
-    cyl(THREE,render,collision,"#75bcc3",1.8,2.0,.14,[0,y+1.15,0],{transparent:true,opacity:.72,name:"fountain-water"});
-    cyl(THREE,render,collision,"#7d786f",.5,.7,5,[5,y+2.5,0],{collidable:true,name:"well-stone-shaft"});
-    box(THREE,render,collision,"#7d786f",[4,8,4],[-5,4,0],{collidable:true,name:"bell-tower"});
-    cone(THREE,render,collision,"#874f44",2.8,2,[-5,9,0],{collidable:true,name:"bell-tower-roof"});
+    // The owner's A55 (owner/a55CivicLandmarks.mjs): a 14 m civic square, fountain at the centre with its
+    // inscription read point at +Z, the well at -X/-Z and the bell tower at +X/-Z.
+    const built = buildA55CivicLandmarks(THREE, {
+      preset: state.preset, assetId: state.assetId, seed: state.seed, condition: state.condition, geom: state.geom,
+      landmarks: state.landmarks, pigment: state.pigment, scatter: state.scatter, fx: state.fx, layers: state.layers,
+    }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A55", source: "module_a55_fountain_well_and_bell_tower_sumi_e_stylized_low_poly.html", condition: built.state.condition, checks: built.checks };
   } else if (id === "A56") {
     // The owner's A56 (owner/a56CaveEntrance.mjs): presets, params and material from the entry state.
     const built = buildA56CaveEntrance(THREE, {
