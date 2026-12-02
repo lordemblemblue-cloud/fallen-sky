@@ -848,3 +848,122 @@ export function a55BuildTower(ctx) {
   }
   return { towerGrp, baseW, plinthTH, totalH, belfryBaseY };
 }
+
+// 4. SCATTER LAYER (instanced moss, rubble & fallen coping, spare bucket & rope)
+export function a55BuildScatter(ctx, fountainR, wellR, towerW, fallenBlocks) {
+  const { THREE, state, layers, mats, rng, lod, crack } = ctx;
+  const dummy = new THREE.Object3D();
+  const [fx, , fz] = state.landmarks.fountain;
+  const [wx, , wz] = state.landmarks.well;
+  const [tx, , tz] = state.landmarks.tower;
+
+  const mossCount = Math.round(((lod === 2 ? 10 : 28) * state.scatter.mossDensity) / 100);
+  if (mossCount > 0) {
+    const mossInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.11, 0), mats.moss, mossCount);
+    mossInst.name = 'Instanced_Moss_Tufts';
+    for (let i = 0; i < mossCount; i++) {
+      const pick = i % 3;
+      let mx = 0, mz = 0;
+      const ang = rng() * Math.PI * 2;
+      if (pick === 0) {
+        mx = fx + Math.cos(ang) * (fountainR + 0.26);
+        mz = fz + Math.sin(ang) * (fountainR + 0.26);
+      } else if (pick === 1) {
+        mx = wx + Math.cos(ang) * (wellR + 0.14);
+        mz = wz + Math.sin(ang) * (wellR + 0.14);
+      } else {
+        const side = (i % 4);
+        const half = towerW * 0.5 + 0.18;
+        const off = (rng() - 0.5) * towerW;
+        mx = tx + (side < 2 ? (side === 0 ? -half : half) : off);
+        mz = tz + (side >= 2 ? (side === 2 ? -half : half) : off);
+      }
+      dummy.position.set(mx, 0.05, mz);
+      dummy.rotation.set(0, ang, 0);
+      dummy.scale.set(1.3 + rng() * 0.6, 0.55, 1.1 + rng() * 0.5);
+      dummy.updateMatrix();
+      mossInst.setMatrixAt(i, dummy.matrix);
+    }
+    mossInst.instanceMatrix.needsUpdate = true;
+    layers.scatter.add(mossInst);
+  }
+
+  const baseRubble = Math.round(((lod === 2 ? 8 : 22) * state.scatter.rubbleDensity) / 100);
+  const extraDestroyRubble = Math.round(crack * (lod === 2 ? 10 : 24));
+  const totalRubble = baseRubble + extraDestroyRubble + fallenBlocks.length;
+  if (totalRubble > 0) {
+    const rubInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.15, 0), mats.limestoneDark, totalRubble);
+    rubInst.name = 'Instanced_Limestone_Rubble';
+    rubInst.castShadow = true;
+    let idx = 0;
+    for (const fb of fallenBlocks) { // breached coping blocks first, near the breached rim
+      dummy.position.set(fb.x, 0.11, fb.z);
+      dummy.rotation.set(fb.rx, fb.ry, 0.15);
+      dummy.scale.set(2.4, 0.95, 1.4);
+      dummy.updateMatrix();
+      rubInst.setMatrixAt(idx++, dummy.matrix);
+    }
+    while (idx < totalRubble) {
+      const nearBreach = crack > 0.35 && rng() > 0.35;
+      const ang = nearBreach ? 2.45 + (rng() - 0.5) * 1.1 : rng() * Math.PI * 2;
+      const safeAng = Math.abs(ang - Math.PI * 0.5) < 0.35 ? ang + 0.55 : ang; // keep the +Z inscription read zone clear
+      const rad = fountainR + 0.42 + rng() * 1.15;
+      dummy.position.set(fx + Math.cos(safeAng) * rad, 0.06, fz + Math.sin(safeAng) * rad);
+      dummy.rotation.set(rng() * 2, rng() * 3, rng() * 2);
+      const sc = 0.55 + rng() * (0.65 + crack * 0.85);
+      dummy.scale.set(sc * 1.2, sc * 0.65, sc);
+      dummy.updateMatrix();
+      rubInst.setMatrixAt(idx++, dummy.matrix);
+    }
+    rubInst.instanceMatrix.needsUpdate = true;
+    layers.scatter.add(rubInst);
+  }
+
+  const spareBucket = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.26, 8), mats.timber);
+  spareBucket.position.set(wx + wellR + 0.32, 0.13, wz + 0.28);
+  spareBucket.rotation.z = 0.08;
+  spareBucket.castShadow = true;
+  layers.scatter.add(spareBucket);
+  const ropeCoil = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.042, 6, 12), mats.rope);
+  ropeCoil.rotation.x = Math.PI * 0.5;
+  ropeCoil.position.set(wx + wellR + 0.24, 0.042, wz - 0.32);
+  layers.scatter.add(ropeCoil);
+}
+
+// 5. COLLIDERS (the page's set), CIVIC NAV WAYPOINTS & THE PAGE'S CLEARANCE CHECK
+export function a55Colliders(state, fountainR, wellR, towerW) {
+  const [fx, , fz] = state.landmarks.fountain;
+  const [wx, , wz] = state.landmarks.well;
+  const [tx, , tz] = state.landmarks.tower;
+  return [
+    { id: 'COL_FOUNTAIN', type: 'cylinder', x: fx, z: fz, radius: fountainR + 0.28, height: state.geom.basinHeight + 1.0 },
+    { id: 'COL_WELL', type: 'cylinder', x: wx, z: wz, radius: wellR + 0.18, height: 2.6 },
+    { id: 'COL_BELL_TOWER', type: 'box', x: tx, z: tz, radius: (towerW + 0.36) * 0.55, halfW: (towerW + 0.36) * 0.5, height: state.geom.towerHeight },
+  ];
+}
+
+export function a55NavWaypoints(state, fountainR, wellR, towerW) {
+  const [fx, , fz] = state.landmarks.fountain;
+  const [wx, , wz] = state.landmarks.well;
+  const [tx, , tz] = state.landmarks.tower;
+  return [
+    [fx, 0, Math.min(6.4, fz + fountainR + 0.95)],          // inscription read point
+    [Math.max(-6.4, wx + 0.4), 0, Math.min(6.4, fz + fountainR * 0.72)],
+    [wx + wellR + 0.82, 0, wz + 0.65],                     // well stop
+    [0, 0, Math.max(-6.4, -(fountainR + 1.05))],           // north middle
+    [tx - (towerW * 0.5 + 0.85), 0, tz + 0.75],            // tower stop
+    [Math.min(6.4, tx - 0.4), 0, Math.min(6.4, fz + fountainR * 0.72)],
+  ];
+}
+
+export function a55VerifyCivicClearance(colliders, waypoints) {
+  const [f, w, t] = colliders;
+  const distFW = Math.hypot(f.x - w.x, f.z - w.z) - (f.radius + w.radius);
+  const distFT = Math.hypot(f.x - t.x, f.z - t.z) - (f.radius + t.radius);
+  const distWT = Math.hypot(w.x - t.x, w.z - t.z) - (w.radius + t.radius);
+  const minGap = Number(Math.min(distFW, distFT, distWT).toFixed(2));
+  const inSquare = colliders.every((c) => Math.abs(c.x) + c.radius * 0.65 <= 7.05 && Math.abs(c.z) + c.radius * 0.65 <= 7.05);
+  const readPt = waypoints[0];
+  const readClear = Math.hypot(readPt[0] - w.x, readPt[2] - w.z) > w.radius + 0.45 && Math.hypot(readPt[0] - t.x, readPt[2] - t.z) > t.radius + 0.45;
+  return { valid: minGap >= 0.35 && inSquare && readClear, minGap, inSquare, readClear };
+}
