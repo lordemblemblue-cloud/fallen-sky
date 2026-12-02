@@ -50,7 +50,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function createStorySession(env){
  const traversal=createTraversal(env.colliders);
  let campaign=createCampaign(),position=[-10,-4,0],crouched=false,guideIndex=0,health=100,attackCD=0,guarding=false,failed=false,dialogue=STORY_LINES.briefing.slice(),cinematic=null,clock=0,suspicion=0,holdingSample=false;
- let checkpoint=null,phase='infiltration',trail=[],trailClock=0,attackPulse=0,conversationStarted=false,combat=null,queuedPresses=[],queuedFace=null;
+ let checkpoint=null,phase='infiltration',trail=[],trailClock=0,attackPulse=0,conversationStarted=false,combat=null,queuedPresses=[],queuedFace=null,combatEffects=[];
  const actors=CAST.map(def=>({...def,position:[...def.at],maxHp:def.hp,active:def.id==='aya',dead:false,patrolIndex:0,cooldown:0,yaw:0,moving:false,hit:0,attackPulse:0}));
  const aya=actors[0], actor=id=>actors.find(a=>a.id===id);
  const stage=()=>STAGES[campaign.stageIndex]??null;
@@ -73,7 +73,7 @@ export function createStorySession(env){
  }
  function reunite(p=position){aya.position=[...p];trail=[];}
  function remaining(){return actors.filter(a=>a.active&&!a.dead&&['enemy','boss'].includes(a.kind));}
- function startCombat(){combat=createHangarCombat(env,traversal,position,aya.position,actors.filter(a=>a.active&&!a.dead&&a.kind==='enemy'));queuedPresses=[];queuedFace=null;}
+ function startCombat(){combat=createHangarCombat(env,traversal,position,aya.position,actors.filter(a=>a.active&&!a.dead&&a.kind==='enemy'));queuedPresses=[];queuedFace=null;combatEffects=[];}
  function snapshot(){return {campaign,position:[...position],crouched,phase,holdingSample,actors:actors.map(a=>({...a,position:[...a.position]}))};}
  function advance(extra={}){
   const s=stage();if(!s)return false;
@@ -167,7 +167,7 @@ export function createStorySession(env){
   if(s.id==='combat'&&combat){
    const input=nativeInput?{...nativeInput,presses:[...(nativeInput.presses||[])]}:{move:{x:dx/dt/3.4,z:-dy/dt/3.4},run:true,face:queuedFace,presses:guard?['blockDown']:['blockUp']};
    input.presses.push(...queuedPresses.splice(0));if(queuedFace!==null){input.face=queuedFace;queuedFace=null;}
-   combat.tick(dt,input);
+   combatEffects.push(...combat.tick(dt,input));
    const mine=combat.state('you');position=[mine.body.x,-mine.body.z,mine.body.y];health=mine.fighter.vitals.hp;guarding=!!mine.fighter.guard;attackPulse=mine.fighter.action?.move?.kind==='attack'?.2:0;
    for(const a of actors){const n=combat.state(a.id);if(!n)continue;const f=n.fighter,b=n.body;a.position=[b.x,-b.z,b.y];a.yaw=b.yaw;a.moving=b.moving;a.hp=f.vitals.hp;a.maxHp=f.vitals.max.hp;a.dead=f.vitals.dead;a.attackPulse=f.action?.move?.kind==='attack'?.2:0;}
    if(mine.fighter.vitals.dead){failed=true;return;}
@@ -200,5 +200,5 @@ export function createStorySession(env){
   const s=stage(),at=guide();const nativeActors=combat?Object.fromEntries(['you',...actors.map(a=>a.id)].map(id=>[id,combat.state(id)]).filter(([,v])=>v)):null;return {nativeActors,projectiles:combat?.world.projectiles||[],maxHealth:combat?.state('you')?.fighter.vitals.max.hp??100,mode:phase==='bike'?'bike':'story',phase,position:[...position],crouched,index:campaign.stageIndex,total:STAGES.length,stage:s?{...s}:null,guide:at&&[...at],complete:campaign.status==='complete',distance:at?distance(at,position):0,canInteract:canInteract(),actors:actors.map(a=>({...a,position:[...a.position]})),health,guarding,failed,dialogue:dialogue[0]??'',dialogueMore:dialogue.length>1,cinematic:cinematic&&{...cinematic},suspicion,sample:holdingSample,attackPulse,world:{...campaign.world},enemies:remaining().length};
  }
  env.applyState(campaign.world);
- return {view,interact,tick,toggleCrouch,attack,retry,traversal,combatWorld:()=>combat?.world??null};
+ return {view,interact,tick,toggleCrouch,attack,retry,traversal,combatWorld:()=>combat?.world??null,drainEffects:()=>combatEffects.splice(0)};
 }
