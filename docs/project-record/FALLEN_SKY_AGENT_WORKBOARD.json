@@ -1824,8 +1824,8 @@
       "agentLabel": "ChatGPT",
       "promptId": "owner-faded-ones-map-intake",
       "taskId": "DA-07-Faded-Ones-Intake",
-      "state": "IN_PROGRESS",
-      "stage": "isolated source geometry and mission event contract; no shared runtime edits",
+      "state": "REVIEW",
+      "stage": "isolated map and objective modules committed; native runtime remains blocked",
       "baseMainSha": "e5db03720ee1cb7924b716b6549b8e3f06451e27",
       "branch": "feat/duelist-faded-ones-intake-20261202",
       "exclusivePaths": [
@@ -1835,7 +1835,7 @@
       "dependencies": [
         "Owner supplied map and requested new mission; existing DA-D4/#340 preserved; 3D physics/actor integration not authorized by intake alone"
       ],
-      "lastCheckedUtc": "2026-12-02T06:18:39.705Z",
+      "lastCheckedUtc": "2026-12-02T06:21:53.957Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1852,9 +1852,11 @@
         "Existing mission collision is planar; #340 owns existing story catalog; no live integration until separate coordination and tests."
       ],
       "evidence": [
-        "main e5db03720ee1cb7924b716b6549b8e3f06451e27; 100 open PRs surveyed; exact files checked for 632, 384, 361, 357, 346, 340, 338, 333, 232, 230, 160, 635; no overlap with new isolated path; no faded branch found; board checked"
+        "main e5db03720ee1cb7924b716b6549b8e3f06451e27; 100 open PRs surveyed; exact files checked for 632, 384, 361, 357, 346, 340, 338, 333, 232, 230, 160, 635; no overlap with new isolated path; no faded branch found; board checked",
+        "PR #636 head 2aba4eaf311001b5561bf549a263fd8284892d62; exact files src/components/duelist/campaign/fadedOnes/README.md, src/components/duelist/campaign/fadedOnes/campaign.mjs, src/components/duelist/campaign/fadedOnes/campaign.test.mjs, src/components/duelist/campaign/fadedOnes/environment.mjs; 78 precommit reducer assertions; readback {\"geometrySyntax\":\"parsed\",\"committedReducerAssertions\":77}"
       ],
-      "note": "Owner's Dec 2 uploaded inspector source; isolated additive implementation intake only; no reservation, shared writes, merge or publish."
+      "note": "Owner review / native integration handoff pending; retain review claim; no next reservation or merge. Existing #340 untouched.",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/636"
     }
   ],
   "history": [
