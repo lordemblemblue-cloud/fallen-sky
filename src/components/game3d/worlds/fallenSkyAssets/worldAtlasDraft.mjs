@@ -310,7 +310,8 @@ function addOpeningAndLandmarks(entries) {
       });
     }
   }
-  makeEntry(entries, "map03:boss-arena", "A62", 0, -26, { y: worldHeight(0, -26) + 0.12, scale: 1.65 });
+  // The owner's A62 is 34 m across at scale 1 (Codex's 20 m stand-in x 1.65 = 33 m was the intended size).
+  makeEntry(entries, "map03:boss-arena", "A62", 0, -26, { y: worldHeight(0, -26) + 0.12 });
   makeEntry(entries, "map03:moon-sanctuary", "A63", 0, -26, { y: worldHeight(0, -26) + 0.14 });
   makeEntry(entries, "map03:ritual-clue", "A64", 13, -26, { y: worldHeight(13, -26) + 0.08 });
   makeEntry(entries, "map03:seal-vfx", "A67", 0, -26, { y: worldHeight(0, -26) + 0.18, scale: 0.8, density: 0.8 });
