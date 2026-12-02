@@ -69,8 +69,8 @@ function disposeGroup(group) {
     list.forEach((material) => material && materials.add(material));
   });
   while (group.children.length) group.remove(group.children[group.children.length - 1]);
-  geometries.forEach((geometry) => geometry.dispose());
-  materials.forEach((material) => material.dispose());
+  geometries.forEach((geometry) => geometry?.dispose?.());
+  materials.forEach((material) => material?.dispose?.());
 }
 
 function addMesh(THREE, render, collision, geometry, material, xyz, euler, collidable = false) {
