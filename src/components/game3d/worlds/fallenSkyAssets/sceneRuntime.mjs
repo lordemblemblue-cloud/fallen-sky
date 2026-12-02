@@ -410,6 +410,28 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
     }));
   }
 
+  function getWalkableSurfaces() {
+    assertLive();
+    const surfaces = [];
+    for (const { module } of loaded.values()) {
+      module.renderRoot.traverse((object) => {
+        if (object.isMesh && object.userData?.role === "walkable-surface") surfaces.push(object);
+      });
+    }
+    return surfaces;
+  }
+
+  function getBlockingColliders() {
+    assertLive();
+    const colliders = [];
+    for (const { module } of loaded.values()) {
+      module.getCollider().traverse((object) => {
+        if (object.isMesh && object.userData?.role === "collider") colliders.push(object);
+      });
+    }
+    return colliders;
+  }
+
   function getLoadedChunkIds() {
     assertLive();
     return [...new Set([...loaded.values()].map(({ entry }) => entry.chunkId))].sort();
@@ -451,6 +473,8 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
     cancelModulePreview,
     getAnchors,
     getColliderRoots,
+    getWalkableSurfaces,
+    getBlockingColliders,
     getLoadedChunkIds,
     serialize,
     restore,

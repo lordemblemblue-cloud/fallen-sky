@@ -101,6 +101,10 @@ function worldHeight(x, z) {
   return northernRidge + westernHighland + easternShoulder + riverValley + lowRolling;
 }
 
+export function sampleFallenSkyWorldDraftHeight(x, z) {
+  return worldHeight(Number(x) || 0, Number(z) || 0);
+}
+
 function biomeAt(x, z) {
   const ellipse = (cx, cz, rx, rz) => Math.pow((x - cx) / rx, 2) + Math.pow((z - cz) / rz, 2);
   if (ellipse(-1500, 2860, 2600, 1180) < 1) return "snow";
