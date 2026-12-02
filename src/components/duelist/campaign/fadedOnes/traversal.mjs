@@ -49,11 +49,22 @@ export function createTraversal(colliders,cellSize=8){
  }
  function supportAt(x,y,z,profile=WALK_PROFILE){
   let best=null;
-  for(const c of nearby(x,y,profile.radius)){
+  const candidates=nearby(x,y,profile.radius);
+  // Require a surface under the centre. In particular, a foot over the edge
+  // of a deck cannot hover there merely because the capsule touches its side.
+  for(const c of candidates){
    if(!contains(c,x,y))continue;
    const [,top]=verticalSpan(c,x,y);
    if(top>z+profile.maxStep+EPS||top<z-profile.maxDrop-EPS)continue;
    if(best===null||top>best.z)best={z:top,id:c.id??null,name:c.name??null};
+  }
+  // A flat stair riser meets the capsule before its centre reaches the tread.
+  // Raise over reachable adjoining treads, not vertical walls or unsupported gaps.
+  if(best)for(const c of candidates){
+   if(c.slope||!overlaps(c,x,y,profile.radius))continue;
+   const top=c.maxZ;
+   if(top<=z+profile.maxStep+EPS&&top>=z-profile.maxDrop-EPS&&top>best.z)
+    best={z:top,id:c.id??null,name:c.name??null};
   }
   return best;
  }
