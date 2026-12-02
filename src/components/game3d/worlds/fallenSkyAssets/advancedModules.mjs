@@ -401,7 +401,7 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     for (let i = 0; i < 7; i++) rock(THREE, render, collision, rng, 0.55 + rng(), "#626a6d", [(rng()-0.5)*width, y+0.5, depth*0.2+(rng()-0.5)*5], { collidable: true, name: "wet-rock" });
   } else if (id === "A46" || id === "A47") {
     const span = depth;
-    box(THREE, render, collision, id === "A46" ? "#8a6545" : "#777a7e", [width, 0.42, span], [0, y + 1.7, 0], { collidable: true, name: "bridge-deck" });
+    box(THREE, render, collision, id === "A46" ? "#8a6545" : "#777a7e", [width, 0.42, span], [0, y + 1.7, 0], { collidable: true, role: "walkable", name: "bridge-deck" });
     for (let i = 0; i < 8; i++) {
       const z = -span / 2 + i * span / 7;
       cyl(THREE, render, collision, id === "A46" ? "#65472f" : "#6b6d70", 0.18, 0.24, 3.1, [0, y + 0.1, z], { rotation: [0, 0, Math.PI / 2], collidable: true, name: "bridge-support" });
@@ -460,11 +460,11 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
   } else if (id === "A56") {
     box(THREE,render,collision,"#4b4f54",[2.4,7,8],[-4,y+3.5,0],{collidable:true,name:"cave-left-wall"});
     box(THREE,render,collision,"#5a5c60",[8,1.3,8],[0,y+6.6,0],{collidable:true,name:"cave-entry-lintel"});
-    box(THREE,render,collision,"#81735f",[4,0.3,8],[0,y+.15,0],{collidable:true,name:"cave-entry-floor"});
+    box(THREE,render,collision,"#81735f",[4,0.3,8],[0,y+.15,0],{collidable:true,role:"walkable",name:"cave-entry-floor"});
     ring(THREE,render,collision,"#9e9a8e",2.4,.5,[0,y+2.8,-.5],{arc:Math.PI,collidable:true,name:"cave-entry-arch"});
   } else if (id === "A58") {
     plane(THREE,render,collision,"#575b60",width,depth,[0,y,0],{name:"cave-floor",segments:20});
-    for(let i=0;i<7;i++) box(THREE,render,collision,"#777a7c",[width*.7,.28,1.3],[0,y+.18+i*.48,depth*.4-i*1.25],{collidable:true,name:"natural-cave-step"});
+    for(let i=0;i<7;i++) box(THREE,render,collision,"#777a7c",[width*.7,.28,1.3],[0,y+.18+i*.48,depth*.4-i*1.25],{collidable:true,role:"walkable",name:"natural-cave-step"});
   } else if (id === "A59") {
     for(let i=0;i<12;i++){
       const x=(rng()-.5)*width*.8,z=(rng()-.5)*depth*.8, h=1+rng()*4;

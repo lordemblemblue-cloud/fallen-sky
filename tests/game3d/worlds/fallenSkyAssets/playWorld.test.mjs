@@ -6,6 +6,7 @@ import {
   FALLEN_SKY_PLAY_REGION,
   FALLEN_SKY_PLAY_START,
   FALLEN_SKY_PLAY_WORLD_HALF_METERS,
+  collectFallenSkyPlayBlockers,
   createFallenSkyPlayableWorldManifest,
   isFallenSkyPlayFootprintBlocked,
   isFallenSkyPlayRegion,
@@ -88,12 +89,7 @@ test("spawn has walkable ground and clear collision, and streaming follows the p
   try {
     scene.updateMatrixWorld(true);
     const surfaces = runtime.getWalkableSurfaces();
-    const blockers = runtime.getBlockingColliders();
-    const blockerBounds = blockers.map((mesh) => {
-      mesh.updateWorldMatrix(true, false);
-      const box = new THREE.Box3().setFromObject(mesh);
-      return { minX:box.min.x, maxX:box.max.x, minY:box.min.y, maxY:box.max.y, minZ:box.min.z, maxZ:box.max.z };
-    });
+    const blockerBounds = collectFallenSkyPlayBlockers(runtime);
     const ray = new THREE.Raycaster(
       new THREE.Vector3(FALLEN_SKY_PLAY_START.x, 1500, FALLEN_SKY_PLAY_START.z),
       new THREE.Vector3(0, -1, 0),
@@ -105,8 +101,9 @@ test("spawn has walkable ground and clear collision, and streaming follows the p
     assert.ok(Math.abs(ground.y - FALLEN_SKY_PLAY_START.y) < 0.08, "spawn should start at the measured floor");
     const blockedAtSpawn = isFallenSkyPlayFootprintBlocked(FALLEN_SKY_PLAY_START, 0.62, blockerBounds);
     assert.equal(blockedAtSpawn, false, "spawn footprint must not overlap a blocking collider");
-    assert.ok(blockerBounds.length > 0, "nearby map props must expose blocking collision");
-    const obstacle = blockerBounds[0];
+    assert.ok(blockerBounds.shapes.length > 0, "nearby map props must expose blocking collision");
+    const obstacle = blockerBounds.shapes.find((shape) => shape.maxY - shape.minY > 1);
+    assert.ok(obstacle, "a head-high prop must be in the stream window");
     assert.equal(isFallenSkyPlayFootprintBlocked({
       x:(obstacle.minX + obstacle.maxX) / 2,
       y:obstacle.minY,

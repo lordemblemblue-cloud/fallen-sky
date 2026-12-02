@@ -410,23 +410,37 @@ export function createFallenSkySceneRuntime(THREE, scene, manifest, options = {}
     }));
   }
 
+  // Ground the feet can stand on: drawn floors of every kind, plus invisible
+  // walkable proxies a module adds where its drawn floor is too detailed to
+  // stand on (smooth stair ramps, for example).
   function getWalkableSurfaces() {
     assertLive();
     const surfaces = [];
     for (const { module } of loaded.values()) {
       module.renderRoot.traverse((object) => {
-        if (object.isMesh && object.userData?.role === "walkable-surface") surfaces.push(object);
+        const role = object.userData?.role;
+        if (object.isMesh && (role === "walkable-surface" || role === "walkable")) surfaces.push(object);
+      });
+      module.getCollider().traverse((object) => {
+        if (object.isMesh && object.userData?.role === "walkable-collider" && object.userData?.groundProxy) {
+          surfaces.push(object);
+        }
       });
     }
     return surfaces;
   }
 
+  // Solid pieces only. Walkable proxies ("walkable-collider") are ground, not
+  // walls, and are never returned here.
   function getBlockingColliders() {
     assertLive();
     const colliders = [];
-    for (const { module } of loaded.values()) {
+    for (const { module, entry } of loaded.values()) {
       module.getCollider().traverse((object) => {
-        if (object.isMesh && object.userData?.role === "collider") colliders.push(object);
+        if (object.isMesh && object.userData?.role === "collider") {
+          object.userData.ownerInstanceId = entry.instanceId;
+          colliders.push(object);
+        }
       });
     }
     return colliders;

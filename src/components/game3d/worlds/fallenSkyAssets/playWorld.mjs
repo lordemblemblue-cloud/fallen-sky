@@ -4,6 +4,17 @@ import {
   sampleFallenSkyWorldDraftHeight,
 } from "./worldAtlasDraft.mjs";
 import { createFallenSkyOpeningPilotManifest } from "./openingPilot.mjs";
+import {
+  FALLEN_SKY_ACTOR_HEIGHT,
+  collectFallenSkyBlockerShapes,
+  createFallenSkyBlockerIndex,
+  isFallenSkyCapsuleBlocked,
+} from "./collisionShapes.mjs";
+
+/** The blocker index for everything a scene runtime has loaded (call after updateMatrixWorld). */
+export function collectFallenSkyPlayBlockers(runtime) {
+  return createFallenSkyBlockerIndex(collectFallenSkyBlockerShapes(runtime.getBlockingColliders()));
+}
 
 export const FALLEN_SKY_PLAY_REGION = "fallen-sky-world";
 export const FALLEN_SKY_PLAY_CHUNK_METERS = 64;
@@ -35,10 +46,22 @@ export function isInsideFallenSkyPlayBounds(x, z, margin = 0) {
   return Number.isFinite(x) && Number.isFinite(z) && Math.abs(x) <= half && Math.abs(z) <= half;
 }
 
-export function isFallenSkyPlayFootprintBlocked(position, radius, blockerBounds, actorHeight = 1.7) {
-  if (!Array.isArray(blockerBounds) || ![position?.x, position?.y, position?.z, radius, actorHeight].every(Number.isFinite) ||
+/**
+ * Is a standing actor blocked here? `blockers` is the shape index from
+ * `collectFallenSkyPlayBlockers` (shape-true boxes, step height ignored) or,
+ * for older callers, a list of world boxes. Bad input fails closed.
+ */
+export function isFallenSkyPlayFootprintBlocked(position, radius, blockers, actorHeight = FALLEN_SKY_ACTOR_HEIGHT) {
+  if (![position?.x, position?.y, position?.z, radius, actorHeight].every(Number.isFinite) ||
       radius < 0 || actorHeight <= 0) return true;
-  return blockerBounds.some((box) =>
+  if (blockers?.kind === "fallen-sky-blocker-index") {
+    return isFallenSkyCapsuleBlocked(position, radius, blockers, { height: actorHeight });
+  }
+  if (!Array.isArray(blockers)) return true;
+  if (blockers.length && blockers.every((shape) => shape?.kind === "obb")) {
+    return isFallenSkyCapsuleBlocked(position, radius, blockers, { height: actorHeight });
+  }
+  return blockers.some((box) =>
     position.x + radius > box.minX && position.x - radius < box.maxX &&
     position.z + radius > box.minZ && position.z - radius < box.maxZ &&
     position.y + actorHeight > box.minY && position.y < box.maxY);

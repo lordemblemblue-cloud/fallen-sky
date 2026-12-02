@@ -189,7 +189,7 @@ import {isPlatformRegion,createTemporaryPlatform,insidePlatform,clampPlatformPos
 import {createFallenSkySceneRuntime} from './worlds/fallenSkyAssets/sceneRuntime.mjs';
 import {createFallenSkyPlayableWorldManifest,FALLEN_SKY_PLAY_REGION,FALLEN_SKY_PLAY_START,
   FALLEN_SKY_PLAY_CHUNK_METERS,isFallenSkyPlayRegion,isInsideFallenSkyPlayBounds,
-  isFallenSkyPlayFootprintBlocked}
+  isFallenSkyPlayFootprintBlocked,collectFallenSkyPlayBlockers}
   from './worlds/fallenSkyAssets/playWorld.mjs';
 import {createWolfveilVillage,createWolfveilCaveDestination} from './wolfveil/WolfveilScene';
 import {WOLFVEIL_CAVES_REGION,createWolfveilDungeonPortals} from './wolfveil/WolfveilDungeonPortals.js';
@@ -972,7 +972,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         initialFocus:FALLEN_SKY_PLAY_START,
       }):null;
     let fallenSkyStreamChunkKey=null;
-    const fallenSkyBlockerBounds=[];
+    // Shape-true blocker index (oriented boxes, step height ignored), rebuilt per streamed chunk.
+    let fallenSkyBlockerBounds=null;
     const groundRaycaster = new THREE.Raycaster();
     const downVec = new THREE.Vector3(0, -1, 0);
     // The tallest step up the player's feet take onto a floor (deck ends, stair treads).
@@ -1028,15 +1029,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       fallenSkyStreamChunkKey=nextKey;
       scene.updateMatrixWorld(true);
       groundMeshes.splice(0,groundMeshes.length,...fallenSkyRuntime.getWalkableSurfaces());
-      fallenSkyBlockerBounds.length=0;
-      for(const mesh of fallenSkyRuntime.getBlockingColliders()){
-        mesh.updateWorldMatrix(true,false);
-        const box=new THREE.Box3().setFromObject(mesh);
-        if(box.isEmpty())continue;
-        fallenSkyBlockerBounds.push({
-          minX:box.min.x,maxX:box.max.x,minY:box.min.y,maxY:box.max.y,minZ:box.min.z,maxZ:box.max.z,
-        });
-      }
+      fallenSkyBlockerBounds=collectFallenSkyPlayBlockers(fallenSkyRuntime);
       return true;
     };
     if(fallenSkyRuntime)syncFallenSkyStream(FALLEN_SKY_PLAY_START);

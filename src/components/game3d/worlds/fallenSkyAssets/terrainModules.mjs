@@ -90,8 +90,23 @@ function addMesh(THREE, render, collision, geometry, material, xyz, euler, colli
     proxy.name = mesh.name + "_collider";
     proxy.userData.role = "collider";
     collision.add(proxy);
+    COLLIDER_PROXY_OF.set(mesh, proxy);
   }
   return mesh;
+}
+
+// Render mesh -> its collision copy. Pieces are marked walkable after addMesh
+// returns (slabs, planks, treads), so the copy's role is fixed in rebuild().
+const COLLIDER_PROXY_OF = new WeakMap();
+
+/** Collision copies of walkable pieces are ground, never walls. */
+function markWalkableProxies(renderRoot) {
+  renderRoot.traverse((object) => {
+    const role = object.userData?.role;
+    if (!object.isMesh || (role !== "walkable-surface" && role !== "walkable")) return;
+    const proxy = COLLIDER_PROXY_OF.get(object);
+    if (proxy && proxy.userData.role === "collider") proxy.userData.role = "walkable-collider";
+  });
 }
 
 function makeRock(THREE, render, collision, seed, radius, colorA, colorB, scaleY = 0.72) {
@@ -638,6 +653,9 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
   const socketRoot = new THREE.Group();
   renderRoot.name = id + "_render";
   colliderRoot.name = id + "_colliders";
+  // Collision copies are read by raycasts and the blocker index only; drawing
+  // them (colour and depth writes off) still cost one draw call each.
+  colliderRoot.visible = false;
   socketRoot.name = id + "_sockets";
   root.add(renderRoot, colliderRoot, socketRoot);
 
@@ -731,6 +749,7 @@ export function createFallenSkyTerrainModule(THREE, uploadId, initialState = {})
     disposeGroup(colliderRoot);
     disposeGroup(socketRoot);
     buildModule(THREE, record, state, renderRoot, colliderRoot, socketRoot);
+    markWalkableProxies(renderRoot);
     for (const surfaceRoot of [renderRoot, colliderRoot]) {
       surfaceRoot.traverse((object) => {
         if (object.isMesh && object.userData?.sculptableSurface) {
