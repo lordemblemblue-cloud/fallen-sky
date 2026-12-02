@@ -1824,8 +1824,8 @@
       "agentLabel": "ChatGPT",
       "promptId": "owner-faded-ones-map-intake",
       "taskId": "DA-07-Faded-Ones-Intake",
-      "state": "IN_PROGRESS",
-      "stage": "Owner requested populated story: isolated local encounter runtime and story progression",
+      "state": "REVIEW",
+      "stage": "Populated local story runtime and native focused tests passed; awaiting approved integration and live checks",
       "baseMainSha": "459d4627ca14ee96d5dded8c8c77df72362efffd",
       "branch": "feat/duelist-faded-ones-actors-story-20261202",
       "exclusivePaths": [
@@ -1837,7 +1837,7 @@
       "dependencies": [
         "Owner supplied map and requested new mission; existing DA-D4/#340 preserved; 3D physics/actor integration not authorized by intake alone"
       ],
-      "lastCheckedUtc": "2026-12-02T17:54:42.989Z",
+      "lastCheckedUtc": "2026-12-02T18:08:22.187Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1851,7 +1851,7 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [
-        "Production story actors/combat/cinematics, exterior escape geometry and live tests remain. Preview only; draft not merged."
+        "Browser/GPU, asset and cinematic/voice validation, production shared class combat/persistence/co-op and broader CI still open. No merge/publish without review."
       ],
       "evidence": [
         "main e5db03720ee1cb7924b716b6549b8e3f06451e27; 100 open PRs surveyed; exact files checked for 632, 384, 361, 357, 346, 340, 338, 333, 232, 230, 160, 635; no overlap with new isolated path; no faded branch found; board checked",
@@ -1860,10 +1860,11 @@
         "PR #636 updated head 549e23608b9f5f595d671add3108ea674b7058ab; six files under exclusive prefix; 10/10 exact readback harness cases, 436/436 assertions, 340 collider records, seven slopes; mock Three only; no native Node/browser/lint/build.",
         "Owner reports disabled play and requests completion; #636 and #637 merged; current main 65e24015ce97582f80b1685360e48acc6013559b; 10 relevant open PR file sets checked no overlap; same session continuation with merged menu handoff.",
         "Head 361716ed6d1024e39085b6c51ceb4d9ab465eef9; exact readback JS harness 14/14 cases, 502 assertions; no browser/build/device test.",
-        "Owner confirmed need for NPCs, hostile spawns, boss and full story. #639 merged. 8 related open PR file sets checked; no overlap. Preserve other modes; no unapproved merge/publish."
+        "Owner confirmed need for NPCs, hostile spawns, boss and full story. #639 merged. 8 related open PR file sets checked; no overlap. Preserve other modes; no unapproved merge/publish.",
+        "Head 3a70608aa642fb0f335182bdefd1de41a87ffceb; native Node 16/16 focused tests; Babel parse; actual Three.js scene construction 420 meshes/344 colliders with mock Canvas. Full 23 local stages, boss, failure retry and pursuit exercised. Base44 app source unchanged."
       ],
-      "note": "No merge/publish. Next intended full native campaign combat and story integration after scope/asset coordination; no reservation.",
-      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/639"
+      "note": "Owner requested populated campaign; implementation ready for review, provisional local story build not 100% production.",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/641"
     },
     {
       "agentSessionId": "claude-modular-map-20261202",
