@@ -271,6 +271,7 @@ function caveTextures(THREE, state) {
 // inward-normals check reports this as a fail. The fix swaps two vertices of
 // each shell triangle; the end and base caps were already right. Positions,
 // UVs and every other layer are unchanged. Set false to get the source as is.
+// The owner chose to keep this fix (2026-12-02, "Keep the fix").
 export const A56_SHELL_WINDING_FIX = true;
 
 // =========================================================================
