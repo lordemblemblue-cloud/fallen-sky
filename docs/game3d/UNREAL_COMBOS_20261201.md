@@ -262,6 +262,17 @@ Live (Adam, dev server, real key double taps):
   the landing.
 - Not used yet: the packs' dodge-into-run clips (`05_Dodge_to_Run`). The cut into the run covers that for now.
 
+## The packs' runs: measured, not switched on (slice 5, second half, 2026-12-02)
+
+The packs' combat-ready run loops (bow: `Run_Combat_<dir>_Loop`; daggers: `Run_Combat_Loop_<dir>`, four directions) were
+measured on both bodies, the same way the game measures every gait (the planted feet against the hips):
+- **They are jogs.** Every loop walks the ground at about **2.3 m/s** (1.6 m per 0.68 s cycle), in both packs, in the
+  root-motion and in-place takes alike.
+- **The game runs at 9 m/s.** It plays a gait at most 1.45 times its own cadence, so the legs do not spin; the rest of the
+  speed shows as a glide. The packs' loops would cover about 3.4 m/s with their feet. Today's bow and dagger runs (the
+  Mixamo packs, about 3.8 m/s clips) cover about 5.5 m/s.
+- **So switching them on now would make the feet glide more, not less.** It is the owner's call (MI-UC-10).
+
 ## Still to build (in order, one at a time)
 
 1. ~~Switching weapons mid-combo~~ (slice 2, above).
@@ -275,6 +286,9 @@ Live (Adam, dev server, real key double taps):
 
 - **MI-UC-01 The hop combo:** keep it off while the pack's bow combo runs, or bring it back as the bow's 3-hit skill?
 - **MI-UC-02 The defaults above** (time scales, the hang): tune after playing.
+- **MI-UC-10 The runs:** the packs' run loops are jogs (2.3 m/s against the game's 9 m/s run). Keep today's runs (they glide
+  least), use the packs' loops anyway (they match the attacks' poses, and glide more), or both: the packs' loops below a
+  speed and today's above it?
 - **MI-UC-09 The dodge's feel:** 0.6 s on the ground, 0.45 s in the air (`PACK_DODGE_FEEL`). Tune after playing.
 - **MI-UC-07 The juggle's values** (the table above): tune after playing.
 - **MI-UC-08 Limits:** today a body can be juggled for as long as the hits keep coming (the float ends after 6 s), and
