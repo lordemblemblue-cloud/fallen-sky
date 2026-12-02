@@ -1,4 +1,4 @@
-import { sampleA37MountainRelief } from "./a37MountainProfile.mjs";
+import { A37_CLASS_PRESETS, createA37ElevationRegister } from "./a37ElevationRegister.mjs";
 import { sampleFallenSkyWorldDraftHeight } from "./worldAtlasDraft.mjs";
 
 const SIZE = {
@@ -317,10 +317,16 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
       return (sampleFallenSkyWorldDraftHeight(worldX, worldZ) - originY) / scale;
     };
     if (!worldMountainCarve) {
+      // Standalone (editor) A37: the owner's register, scaled to this module's footprint.
+      const preset = A37_CLASS_PRESETS[state.presetClass] || A37_CLASS_PRESETS.foothill;
+      const register = createA37ElevationRegister({
+        seed: state.seed, variation: state.variation || 0, presetClass: state.presetClass || "foothill",
+        transform: { posX: 0, posY: 0, posZ: 0, rotY: 0, scale: width / preset.width },
+      });
       plane(THREE, render, collision, "#ffffff", width, depth, [0, 0, 0], {
         segments: 48, collidable: true, name: "A37-mountain-elevation-surface",
         material: new THREE.MeshStandardMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.98 }),
-        heightAt: (x, z) => y + 2 + sampleA37MountainRelief(x, z, state.seed),
+        heightAt: (x, z) => y + register.sampleRelief(x, z),
       });
     }
     for (let i = 0; i < 20; i++) {

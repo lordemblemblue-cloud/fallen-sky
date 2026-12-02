@@ -1,4 +1,4 @@
-import { sampleA37MountainRelief } from "./a37MountainProfile.mjs";
+import { A37_CLASS_PRESETS, createA37ElevationRegister } from "./a37ElevationRegister.mjs";
 
 const WORLD_HALF = 4000;
 const STREAM_CELL = 64;
@@ -42,17 +42,50 @@ const entrySeed = (x, z, uploadId) => (1037 + Math.floor(
   hash(Math.round(x * 0.1), Math.round(z * 0.1), uploadId.charCodeAt(1)) * 0x7fffffff,
 )) >>> 0;
 
+// Each site is one of the owner's A37 class presets (a37ElevationRegister.mjs),
+// scaled so its footprint is 120 m x scale wide: the ground the earlier
+// layout gave it. Change presetClass, seed, variation or scale to reshape one.
+const A37_SITE_FOOTPRINT_METERS = 120;
 export const FALLEN_SKY_A37_MOUNTAIN_SITES = Object.freeze([
-  { x: -2920, z: 3110, scale: 1.55 },
-  { x: -1700, z: 2840, scale: 1.4 },
-  { x: -420, z: 3160, scale: 1.5 },
-  { x: 1120, z: 3040, scale: 1.6 },
-  { id: "opening-west-foothill", region: "map02", x: -155, z: 118, scale: 0.9 },
-  { id: "opening-east-foothill", region: "map02", x: 155, z: 118, scale: 0.9 },
-  { id: "opening-west", region: "map02", x: -210, z: 218, scale: 1.5 },
-  { id: "opening-north", region: "map02", x: 0, z: 292, scale: 1.65 },
-  { id: "opening-east", region: "map02", x: 210, z: 218, scale: 1.5 },
-].map((site) => Object.freeze({ ...site, seed: entrySeed(site.x, site.z, "A37") })));
+  { x: -2920, z: 3110, scale: 1.55, presetClass: "massif" },
+  { x: -1700, z: 2840, scale: 1.4, presetClass: "massif" },
+  { x: -420, z: 3160, scale: 1.5, presetClass: "massif" },
+  { x: 1120, z: 3040, scale: 1.6, presetClass: "massif" },
+  { id: "opening-west-foothill", region: "map02", x: -155, z: 118, scale: 0.9, presetClass: "foothill" },
+  { id: "opening-east-foothill", region: "map02", x: 155, z: 118, scale: 0.9, presetClass: "foothill" },
+  { id: "opening-west", region: "map02", x: -210, z: 218, scale: 1.5, presetClass: "foothill" },
+  { id: "opening-north", region: "map02", x: 0, z: 292, scale: 1.65, presetClass: "foothill" },
+  { id: "opening-east", region: "map02", x: 210, z: 218, scale: 1.5, presetClass: "foothill" },
+].map((site) => Object.freeze({ ...site, seed: entrySeed(site.x, site.z, "A37"), variation: site.variation ?? 0 })));
+
+/** The owner's A37 register state for a map site. */
+export function fallenSkyA37SiteState(site) {
+  const preset = A37_CLASS_PRESETS[site.presetClass] || A37_CLASS_PRESETS.massif;
+  return {
+    assetId: "A37-MTN-001",
+    seed: site.seed,
+    variation: site.variation ?? 0,
+    presetClass: site.presetClass,
+    transform: { posX: site.x, posY: 0, posZ: site.z, rotY: 0,
+      scale: A37_SITE_FOOTPRINT_METERS * site.scale / preset.width },
+  };
+}
+
+let siteRegisters = null;
+function a37SiteRegisters() {
+  if (!siteRegisters) {
+    siteRegisters = FALLEN_SKY_A37_MOUNTAIN_SITES.map((site) => {
+      const register = createA37ElevationRegister(fallenSkyA37SiteState(site));
+      return { register, bounds: register.footprintBounds() };
+    });
+  }
+  return siteRegisters;
+}
+
+/** The A37 register shaping a site (same seed and preset as the placed module). */
+export function getFallenSkyA37SiteRegister(index) {
+  return a37SiteRegisters()[index]?.register || null;
+}
 
 const smoothValueNoise = (x, z, cellSize, salt) => {
   const gx = x / cellSize, gz = z / cellSize;
@@ -143,11 +176,11 @@ function baseWorldHeight(x, z) {
 }
 
 function worldHeight(x, z) {
-  const mountainRelief = FALLEN_SKY_A37_MOUNTAIN_SITES.reduce((height, site) => {
-    const localX = (x - site.x) / site.scale;
-    const localZ = (z - site.z) / site.scale;
-    return height + sampleA37MountainRelief(localX, localZ, site.seed) * site.scale;
-  }, 0);
+  let mountainRelief = 0;
+  for (const { register, bounds } of a37SiteRegisters()) {
+    if (x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ) continue;
+    mountainRelief += register.sampleRelief(x, z);
+  }
   return baseWorldHeight(x, z) + mountainRelief;
 }
 

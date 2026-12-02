@@ -17,10 +17,10 @@ import {
   FALLEN_SKY_A37_MOUNTAIN_SITES,
   FALLEN_SKY_WORLD_ATLAS_DRAFT_INFO,
   createFallenSkyWorldAtlasDraftManifest,
+  getFallenSkyA37SiteRegister,
   sampleFallenSkyWorldDraftBaseHeight,
   sampleFallenSkyWorldDraftHeight,
 } from "../../../../src/components/game3d/worlds/fallenSkyAssets/worldAtlasDraft.mjs";
-import { sampleA37MountainRelief } from "../../../../src/components/game3d/worlds/fallenSkyAssets/a37MountainProfile.mjs";
 
 test("the Play world manifest includes the streamed atlas and opening landmarks", () => {
   const manifest = createFallenSkyPlayableWorldManifest();
@@ -50,17 +50,26 @@ test("terrain cells share one sculpted heightfield and A37 peaks shape the range
   assert.ok(carvedMountains.filter((entry) => entry.instanceId.startsWith("map02:opening-mountain:")).length >= 5, "the opening should use repeated A37 relief to shape the surrounding terrain");
   assert.ok(carvedMountains.every((entry) => entry.uploadId === "A37"));
 
-  for (const site of FALLEN_SKY_A37_MOUNTAIN_SITES) {
-    const peakX = site.x + 22 * site.scale;
-    const peakZ = site.z - 5 * site.scale;
-    const sourcePeak = sampleA37MountainRelief(22, -5, site.seed) * site.scale;
-    const sculptedPeak = sampleFallenSkyWorldDraftHeight(peakX, peakZ);
-    const unsculptedGround = sampleFallenSkyWorldDraftBaseHeight(peakX, peakZ);
+  const registers = FALLEN_SKY_A37_MOUNTAIN_SITES.map((_, index) => getFallenSkyA37SiteRegister(index));
+  for (const [index, site] of FALLEN_SKY_A37_MOUNTAIN_SITES.entries()) {
+    const register = registers[index];
+    const peak = register.uvToWorld(register.peakNormUV.u, register.peakNormUV.v);
+    const ownRise = register.sampleRelief(peak.wx, peak.wz);
+    const allRise = registers.reduce((sum, item) => sum + item.sampleRelief(peak.wx, peak.wz), 0);
+    const sculptedPeak = sampleFallenSkyWorldDraftHeight(peak.wx, peak.wz);
+    const unsculptedGround = sampleFallenSkyWorldDraftBaseHeight(peak.wx, peak.wz);
     const entry = carvedMountains.find((item) => item.position.x === site.x && item.position.z === site.z);
+    const prominence = (register.state.summitY - register.state.baseY) * register.state.transform.scale;
 
-    assert.ok(sourcePeak > 20, "A37 contributes a visible mountain rise");
-    assert.ok(Math.abs((sculptedPeak - unsculptedGround) - sourcePeak) < 1e-6,
-      "the terrain uses the same A37 relief profile as the source module");
+    assert.equal(register.state.presetClass, site.presetClass, "each site is one of the owner's A37 presets");
+    assert.ok(ownRise > 20, "A37 contributes a visible mountain rise");
+    assert.ok(Math.abs(ownRise - prominence) < 1e-6, "the register's peak reaches its summit exactly");
+    assert.ok(Math.abs((sculptedPeak - unsculptedGround) - allRise) < 1e-6,
+      "the terrain is the base ground plus the owner's A37 register relief");
+    for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1]]) {
+      const edge = register.uvToWorld(u, v);
+      assert.equal(register.sampleRelief(edge.wx, edge.wz), 0, "the footprint border meets the ground with no step");
+    }
     assert.equal(entry?.state.seed, site.seed, "the placed module and sculpted terrain share a deterministic seed");
   }
 });
