@@ -1857,6 +1857,51 @@
       ],
       "note": "Owner review / native integration handoff pending; retain review claim; no next reservation or merge. Existing #340 untouched.",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/636"
+    },
+    {
+      "agentSessionId": "claude-modular-map-20261202",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261202-modular-map",
+      "taskId": "OWNER-20261202-MODULAR-MAP",
+      "stage": "Audit pushed (d5bfab9c, docs/game3d/modular-map/AUDIT_20261202.md): which owner modules carry real geometry, what main does differently, walk probe of the invisible walls. BLOCKED on owner decisions before any code: take over Codex's fallenSkyAssets/ files or build beside them, keep or replace the 8 km layout, what to do with the template-only A40-A50, the missing A57.",
+      "state": "BLOCKED",
+      "baseMainSha": "e5db03720ee1cb7924b716b6549b8e3f06451e27",
+      "branch": "claude/modular-map-20261202",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/modular-map-20261202?expand=1",
+      "exclusivePaths": [
+        "docs/game3d/modular-map/",
+        "src/components/game3d/worlds/modularMap/ (planned, new)",
+        "tests/game3d/worlds/modularMap/ (planned, new)"
+      ],
+      "sharedInterfaces": [
+        "Planned only after the owner decides: the Play-world wiring in GameWorld3D.jsx (syncFallenSkyStream / isRuntimeFootprintBlocked) and playWorld.mjs, which are inside Codex's FS_ASSET_INTEGRATION_A01_A70 claim; no edit there without the owner's explicit handoff."
+      ],
+      "dependencies": [
+        "Owner module files A01-A70 (Downloads), Fallen_Sky_Advanced_Modular_World_Master_Prompts.md; main 599a09ce (PR #629), 99b5ae4e, e5db0372"
+      ],
+      "lastCheckedUtc": "2026-12-02T06:27:49.553Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Overlap with Codex FS_ASSET_INTEGRATION_A01_A70 (fallenSkyAssets/, still being changed on fix/fallen-sky-opening-forest-composition-20261202): needs the owner's handoff decision",
+        "Owner decisions: layout, template-only A40-A50, A57 source"
+      ],
+      "evidence": [
+        "Read the 70 module files and the master prompt book; scanned every HTML for geometry, collider code and hard-coded PASS",
+        "Walk probe against main e5db0372 with the game's own blocker and ground rules: crypt mouth, A46 bridge, A47 culvert, A51 fence by spawn and A62 pillar on the clearing lane stop the player",
+        "node --test tests/game3d/worlds/fallenSkyAssets/ tests/game3d/world-atlas/ on e5db0372: 29 tests, 28 pass, 1 fail (opening canopy assertion)"
+      ],
+      "note": "Claude local side session started by the hub for the owner's request to build the new Fallen Sky map from the 70 modules with no invisible walls. Docs only so far; no edits to other claims' files. No merge, publish or main push."
     }
   ],
   "history": [
@@ -15080,6 +15125,51 @@
         "2fee4dcb: game3d-unreal-combos 38/38; wide set 1183 tests before the merge: same 76 failing names with and without; after the merge + Codex's world tests (1204): one more name, fallen-sky-temporary-platform, which main fails itself (FALLEN_SKY_PLATFORM_MODE off by 599a09ce); live Adam (~2 fps, pane hidden): 4 m/s = pack jog, feet = measured (no slide), Shift = today's run, lean 0, shot while jogging returns to the jog, same on the streamed map; ESLint 0 errors"
       ],
       "note": "Claude local session (resumed 2026-12-02 in a new session after local_f4a62544 ended), working directly with the owner. Own topic branch only; no merge, publish or main push."
+    },
+    {
+      "agentSessionId": "claude-modular-map-20261202",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261202-modular-map",
+      "taskId": "OWNER-20261202-MODULAR-MAP",
+      "stage": "Audit pushed (d5bfab9c, docs/game3d/modular-map/AUDIT_20261202.md): which owner modules carry real geometry, what main does differently, walk probe of the invisible walls. BLOCKED on owner decisions before any code: take over Codex's fallenSkyAssets/ files or build beside them, keep or replace the 8 km layout, what to do with the template-only A40-A50, the missing A57.",
+      "state": "BLOCKED",
+      "baseMainSha": "e5db03720ee1cb7924b716b6549b8e3f06451e27",
+      "branch": "claude/modular-map-20261202",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/modular-map-20261202?expand=1",
+      "exclusivePaths": [
+        "docs/game3d/modular-map/",
+        "src/components/game3d/worlds/modularMap/ (planned, new)",
+        "tests/game3d/worlds/modularMap/ (planned, new)"
+      ],
+      "sharedInterfaces": [
+        "Planned only after the owner decides: the Play-world wiring in GameWorld3D.jsx (syncFallenSkyStream / isRuntimeFootprintBlocked) and playWorld.mjs, which are inside Codex's FS_ASSET_INTEGRATION_A01_A70 claim; no edit there without the owner's explicit handoff."
+      ],
+      "dependencies": [
+        "Owner module files A01-A70 (Downloads), Fallen_Sky_Advanced_Modular_World_Master_Prompts.md; main 599a09ce (PR #629), 99b5ae4e, e5db0372"
+      ],
+      "lastCheckedUtc": "2026-12-02T06:27:49.553Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Overlap with Codex FS_ASSET_INTEGRATION_A01_A70 (fallenSkyAssets/, still being changed on fix/fallen-sky-opening-forest-composition-20261202): needs the owner's handoff decision",
+        "Owner decisions: layout, template-only A40-A50, A57 source"
+      ],
+      "evidence": [
+        "Read the 70 module files and the master prompt book; scanned every HTML for geometry, collider code and hard-coded PASS",
+        "Walk probe against main e5db0372 with the game's own blocker and ground rules: crypt mouth, A46 bridge, A47 culvert, A51 fence by spawn and A62 pillar on the clearing lane stop the player",
+        "node --test tests/game3d/worlds/fallenSkyAssets/ tests/game3d/world-atlas/ on e5db0372: 29 tests, 28 pass, 1 fail (opening canopy assertion)"
+      ],
+      "note": "Claude local side session started by the hub for the owner's request to build the new Fallen Sky map from the 70 modules with no invisible walls. Docs only so far; no edits to other claims' files. No merge, publish or main push."
     }
   ],
   "requiredChecks": [
