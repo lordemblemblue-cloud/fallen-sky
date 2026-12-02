@@ -124,7 +124,7 @@ import { inkWeaponFor } from './vfx/sumiInk/sumiInkPalette.mjs';
 import { createWeaponComboBinder } from './weapons/weaponComboBinder.js';
 import { loadWeaponClipPack } from './weapons/weaponClipPack.mjs';
 import { loadUnrealComboSegments } from './weapons/unrealComboSegments.mjs';
-import { swordSkillComboKind } from './weapons/weaponComboClips.js';
+import { swordSkillComboKind, weaponSkillComboKind } from './weapons/weaponComboClips.js';
 import { canSpendCombatResource, spendCombatResource, tickCombatResources, resetCombatResources, getCombatResources } from './combat/combatResourcesStore';
 import { selectCombatSwingSound, selectCombatImpactSound, AUTHORED_SKILL_SOUNDS } from './combat/CombatSoundRouter';
 import { AbilitySystem } from './skills/AbilitySystem';
@@ -2254,6 +2254,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let nextMeleeVariant='light'; // 'normal' after a dagger right click
     // Basic melee strikes waiting for their swing's contact frame: [{ serial, at, land }]
     const pendingMeleeContacts=[];
+    const PACK_SKILL_RELEASE_WAIT_MS=700; // the longest a bow skill's arrow waits for its move's release
     let pendingBowShotCharge=null;
     // Hold to charge a melee swing (combat/HoldChargeRules.mjs): the left button held down, since when.
     const meleeHold={active:false,at:0};
@@ -4209,9 +4210,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             blade: weaponSummon?.isOut() ? weaponRuntime?.getBladeAnchors() : null });
         }
       }
-      // a swing cut short before its contact (a dodge, a hit, a newer press) lands nothing
-      for (let i = pendingMeleeContacts.length - 1; i >= 0; i--)
-        if (performance.now() - pendingMeleeContacts[i].at > 2000) pendingMeleeContacts.splice(i, 1);
+      // a swing cut short before its contact (a dodge, a hit, a newer press) lands nothing; a skill's shot always lands,
+      // on its release or at most PACK_SKILL_RELEASE_WAIT_MS after its cast (its cooldown is paid)
+      for (let i = pendingMeleeContacts.length - 1; i >= 0; i--) {
+        const waited = performance.now() - pendingMeleeContacts[i].at;
+        if (pendingMeleeContacts[i].skill && waited > PACK_SKILL_RELEASE_WAIT_MS) pendingMeleeContacts.splice(i, 1)[0].land(1);
+        else if (waited > 2000) pendingMeleeContacts.splice(i, 1);
+      }
       ascensionVisualRuntime?.lateUpdate?.(); // levitation lifts the posed skeleton
       ascendedGearVisualRuntime?.lateUpdate?.(); // animated hand socket placement
       if (dodgeVanish.active) {
@@ -5461,6 +5466,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           const styleMultiplier = window.__activeDuel ? 1 : weaponStyleMultiplier({ family: styleFamily,
             stance: swordStanceActive, variant: meleeVariant, isSkill: isSkillStrike, skillWeaponType: pendingSkillStrike?.weaponType });
           const strikeMultiplier = (isSkillStrike ? pendingSkillStrike.multiplier : 1) * styleMultiplier;
+          // The bow's and daggers' first single-hit and 3-hit skills play the packs' moves at their mastery tier (owner
+          // 2026-12-02, weapons/weaponComboClips.js weaponSkillComboKind), when this body has them; else their old moves.
+          const packSkillWanted = isSkillStrike && pendingSkillStrike?.skillId
+            ? weaponSkillComboKind(pendingSkillStrike.skillId, getSkillMasteryLevel(pendingSkillStrike.skillId),
+              getSkillById(pendingSkillStrike.skillId)?.max_level, styleFamily) : null;
+          const packSkillKind = packSkillWanted && playerAnim?.hasPackCombo?.(packSkillWanted) ? packSkillWanted : null;
 
           const activeDuel = typeof window !== 'undefined' ? window.__activeDuel : null;
           const activeWeaponPath = getActiveWeaponPath();
@@ -5505,8 +5516,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 ?swordSkillComboKind(pendingSkillStrike.skillId,
                   getSkillMasteryLevel(pendingSkillStrike.skillId),
                   getSkillById(pendingSkillStrike.skillId)?.max_level):null;
-              const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? 'bowCombo' : 'bowQuick')
-                : (swordSkillKind||basicMeleeKind)) : null;
+              const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? (packSkillKind || 'bowCombo') : 'bowQuick')
+                : (swordSkillKind||packSkillKind||basicMeleeKind)) : null;
               const montage = comboKind || (activeWeaponPath === 'ranged' ? 'attack' : 'kick');
               if (playerAnim?.HandleCombat) {
                 playerAnim.HandleCombat(montage, {
@@ -5606,8 +5617,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 getSkillById(pendingSkillStrike.skillId)?.max_level):null;
             // A basic melee click swings the held weapon's own combo (player/weaponRightClick.mjs): a sword's
             // three hits (two-handed in the stance), daggers' light chain or stab; empty hands punch and kick.
-            const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? 'bowCombo' : 'bowQuick')
-              : !isRangedClickAttack ? (swordSkillKind||basicMeleeKind) : null) : null;
+            const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? (packSkillKind || 'bowCombo') : 'bowQuick')
+              : !isRangedClickAttack ? (swordSkillKind||packSkillKind||basicMeleeKind) : null) : null;
             const montage = comboKind || (isRangedClickAttack || activeWeaponPath === 'ranged' ? 'attack' : 'kick');
             let swingAccepted = false;
             if (playerAnim?.HandleCombat) {
@@ -5951,10 +5962,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             const packComboNow = playerAnim?.getComboState?.();
             const packBowShot = comboKind === 'bowQuick'
               && /^bow(Ground|Air)$/.test((packComboNow?.queued ? packComboNow.queuedKind : packComboNow?.kind) || '');
-            const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && (comboKind === 'bowCombo' || packBowShot);
-            const contactSerial = swingAccepted && !isSkillStrike && comboKind && (comboKind === basicMeleeKind || bowShotWaits) &&
+            // (a bow skill's pack move looses its arrow on its own release too, at most PACK_SKILL_RELEASE_WAIT_MS later:
+            // weapons/unrealComboSegments.mjs; a dagger skill's cut lands when cast, as the sword's)
+            const packBowSkill = isSkillStrike && activeWeaponPath === 'ranged' && !!packSkillKind && comboKind === packSkillKind;
+            const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && (comboKind === 'bowCombo' || packBowShot || packBowSkill);
+            const contactSerial = swingAccepted && (!isSkillStrike || packBowSkill) && comboKind && (comboKind === basicMeleeKind || bowShotWaits) &&
               playerAnim?.getComboState?.() ? playerAnim.getLastSwingSerial?.() : null;
-            if (contactSerial) pendingMeleeContacts.push({ serial: contactSerial, at: performance.now(), land: landStrike, bow: bowShotWaits });
+            if (contactSerial) pendingMeleeContacts.push({ serial: contactSerial, at: performance.now(), land: landStrike, bow: bowShotWaits, skill: packBowSkill });
             else if (!practiceBow || swingAccepted) landStrike();
             // the finisher's spirits loose their arrows through this shot's strike, each from its own spot
             if (bowSpiritShot && (!practiceBow || swingAccepted)) bowSpirit.setVolley((from) => landStrike(1, { origin: from, spirit: true }));

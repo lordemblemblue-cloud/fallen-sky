@@ -11,7 +11,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { UNREAL_COMBO_SEGMENTS, UNREAL_COMBO_CHAINS, UNREAL_COMBOS, buildSegmentClip, hipsParentFrame, loadUnrealComboSegments }
   from '../src/components/game3d/weapons/unrealComboSegments.mjs';
-import { WEAPON_COMBO_STATES, PACK_ONLY_COMBO_STATES, PACK_ONLY_REMOTE_STAND_INS } from '../src/components/game3d/weapons/weaponComboClips.js';
+import { WEAPON_COMBO_STATES, PACK_ONLY_COMBO_STATES, PACK_ONLY_REMOTE_STAND_INS, PACK_SKILL_COMBO_KINDS, weaponSkillComboKind,
+  swordSkillComboKind } from '../src/components/game3d/weapons/weaponComboClips.js';
+import { skillCombatFamily } from '../src/components/game3d/combat/ChargedSkillRules.mjs';
+import { duelSkillProfile } from '../base44/shared/duelComboPolicy.mjs';
+import { serverChargeFamily } from '../base44/shared/duelChargePolicy.mjs';
 import { createWeaponComboBinder } from '../src/components/game3d/weapons/weaponComboBinder.js';
 import { BOW_RELEASE_CUE_KINDS } from '../src/components/game3d/combat/ArcheryChargeRules.mjs';
 import { BASIC_MELEE_COMBOS } from '../src/components/game3d/player/weaponRightClick.mjs';
@@ -137,7 +141,8 @@ test('the Archer segments on a real body: in place, their travel what the pack m
     const a = at(seg.from), b = at(seg.to - 1e-3);
     mixer.stopAllAction(); mixer.uncacheRoot(model);
     const rm = clip.userData.rootMotion;
-    const travel = Math.hypot(b.x - a.x, b.z - a.z), handed = Math.hypot(rm.x.at(-1), rm.z.at(-1));
+    // (a few long skill dashes hand out only a share of their travel: seg.rootScale)
+    const travel = Math.hypot(b.x - a.x, b.z - a.z) * UNREAL_COMBOS.rootMotionScale * (seg.rootScale ?? 1), handed = Math.hypot(rm.x.at(-1), rm.z.at(-1));
     assert.ok(close(handed, travel, 0.03 + 0.02 * travel), `${state}: ${handed.toFixed(2)} m handed, ${travel.toFixed(2)} m in the pack`);
     assert.ok(clip.userData.hits.every((t) => t > 0 && t <= clip.duration), `${state}: strikes inside`);
   }
@@ -168,6 +173,13 @@ async function liveController(rigId, bodyName) {
   for (const [i, state] of UNREAL_COMBO_CHAINS.daggerAir.entries()) {
     const clip = segments[UNREAL_COMBO_CHAINS.bowAir[i]].clone(); clip.name = state; clip.userData = { ...segments[UNREAL_COMBO_CHAINS.bowAir[i]].userData };
     segments[state] = clip;
+  }
+  // ...and the daggers' skill moves, for their routing: the bow's skill segments under the dagger states
+  for (const kind of PACK_SKILL_COMBO_KINDS.filter((k) => k.startsWith('dagger'))) {
+    for (const [i, state] of WEAPON_COMBO_STATES[kind].entries()) {
+      const from = segments[WEAPON_COMBO_STATES[kind.replace('dagger', 'bow')][i]];
+      const clip = from.clone(); clip.name = state; clip.userData = { ...from.userData }; segments[state] = clip;
+    }
   }
   assert.equal(binder.setAuthoredClips(segments), true);
   ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
@@ -273,7 +285,7 @@ test('the world loads the segments over the weapon pack, applies their travel th
   assert.match(world, /const all = \{ \.\.\.clips, \.\.\.segments \};/);
   assert.match(world, /const rootStep = playerAnim\?\.consumeRootMotion\?\.\(\);\s*if \(rootStep\) \{\s*comboRootStep\.set\(rootStep\.x, 0, rootStep\.z\)\.applyQuaternion\(model\.quaternion\)\.multiply\(model\.scale\);\s*moveWorldActor\(model, comboRootStep\.x, comboRootStep\.z\);/);
   assert.match(world, /&& !playerAnim\?\.hasPackCombo\?\.\('bowGround'\)\s*\?\s*bowSpirit\.planShot/);
-  assert.match(world, /const packComboNow = playerAnim\?\.getComboState\?\.\(\);\s*const packBowShot = comboKind === 'bowQuick'\s*&& \/\^bow\(Ground\|Air\)\$\/\.test\(\(packComboNow\?\.queued \? packComboNow\.queuedKind : packComboNow\?\.kind\) \|\| ''\);\s*const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && \(comboKind === 'bowCombo' \|\| packBowShot\);/);
+  assert.match(world, /const packComboNow = playerAnim\?\.getComboState\?\.\(\);\s*const packBowShot = comboKind === 'bowQuick'\s*&& \/\^bow\(Ground\|Air\)\$\/\.test\(\(packComboNow\?\.queued \? packComboNow\.queuedKind : packComboNow\?\.kind\) \|\| ''\);\s*(\/\/[^\n]*\s*)*const packBowSkill = [^\n]*\s*const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && \(comboKind === 'bowCombo' \|\| packBowShot \|\| packBowSkill\);/);
   assert.match(world, /&& !\(playerAnim\?\.getAirState\?\.\(\)\.airborne && playerAnim\?\.hasPackCombo\?\.\('daggerAir'\)\)\s*(\/\/[^\n]*\s*)?\?\s*phantomBlade\.press/);
   // a switch from the bow mid-combo: Phantom Blade's cuts go on from the next step (slice 2)
   assert.match(world, /phantomBlade\.press\(\{ attackSpeed: getAXEAttackSpeedMult\(getPlayerHUD\(\)\.derived\),\s*carry: playerAnim\?\.comboCarryFor\?\.\('daggerPhantom'\) \?\? null \}\)/);
@@ -396,4 +408,134 @@ test('Phantom Blade ended by a weapon switch keeps the cut on screen and the cha
   enabled = false; // mounted, swimming, a duel...
   runtime.update();
   assert.equal(interrupts, 1, 'anything else cuts it as before');
+});
+
+// ---------------------------------------------------------------------------------------------- slice 3: the skills
+
+const registryApi = (() => {
+  const out = buildSync({ entryPoints: ['src/components/game3d/skills/skillRegistry.jsx'], bundle: true, platform: 'node',
+    format: 'cjs', write: false, outdir: 'unused', external: ['three'], loader: { '.js': 'jsx', '.jsx': 'jsx' } }).outputFiles;
+  const mod = { exports: {} };
+  new Function('module', 'exports', 'require', out[0].text)(mod, mod.exports, createRequire(import.meta.url));
+  return mod.exports;
+})();
+
+test("the bow's and daggers' first skills have the sword's numbers: one hit like Heavy Strike, three like Triple Slash", () => {
+  const sword1 = registryApi.getSkillById('sword_heavy_strike'), sword3 = registryApi.getSkillById('sword_triple_slash');
+  const same = (a, b, keys) => { for (const k of keys) assert.deepEqual(a[k], b[k], `${a.skill_id}.${k} = ${b.skill_id}.${k}`); };
+  for (const id of ['axe_ranged_skill_2', 'guardian_crushing_blow']) {
+    const s = registryApi.getSkillById(id);
+    same(s, sword1, ['cast_type', 'hit_count', 'cooldown', 'max_level', 'scaling']);
+    assert.equal(skillCombatFamily(s), 'single');
+  }
+  for (const id of ['ranged_double_shot', 'guardian_twin_fang']) {
+    const s = registryApi.getSkillById(id);
+    same(s, sword3, ['cast_type', 'hit_count', 'hit_delay', 'cooldown', 'max_level', 'scaling']);
+    assert.equal(skillCombatFamily(s), 'three_hit');
+  }
+  // the ids, names and weapons stay (learned skills, skill points and hotbars carry over)
+  assert.equal(registryApi.getSkillById('ranged_double_shot').skill_name, 'Double Shot');
+  assert.equal(registryApi.getSkillById('axe_ranged_skill_2').weapon_type, 'ranged');
+  assert.equal(registryApi.getSkillById('guardian_twin_fang').weapon_type, 'guardian');
+  // the rest of the core ladder is untouched
+  assert.equal(registryApi.getSkillById('axe_ranged_skill_4').max_level, 30);
+  assert.equal(registryApi.getSkillById('axe_defensive_skill_2').cooldown, 5);
+});
+
+test('duels: the server profiles of the four match the sword\'s, and the 3-hit ones charge like Triple Slash', () => {
+  const pick = (p) => ({ offsets: p.offsets, multiplier: p.multiplier, cooldownMs: p.cooldownMs });
+  const one = pick(duelSkillProfile('sword_heavy_strike')), three = pick(duelSkillProfile('sword_triple_slash'));
+  assert.deepEqual(pick(duelSkillProfile('axe_ranged_skill_2')), one);
+  assert.deepEqual(pick(duelSkillProfile('guardian_crushing_blow')), one);
+  assert.deepEqual(pick(duelSkillProfile('ranged_double_shot')), three);
+  assert.deepEqual(pick(duelSkillProfile('guardian_twin_fang')), three);
+  assert.equal(duelSkillProfile('axe_ranged_skill_2').weaponPath, 'ranged');
+  assert.equal(duelSkillProfile('guardian_twin_fang').weaponPath, 'defense');
+  assert.equal(serverChargeFamily('ranged_double_shot'), 'three_hit');
+  assert.equal(serverChargeFamily('guardian_twin_fang'), 'three_hit');
+  assert.equal(serverChargeFamily('axe_ranged_skill_2'), 'single');
+  assert.deepEqual(pick(duelSkillProfile('axe_ranged_skill_4')), { offsets: [0], multiplier: 1.45, cooldownMs: 7200 }, 'the rest of the ladder unchanged');
+});
+
+test('a skill cast plays its weapon\'s pack move at its mastery tier (levels 1-3, 4-6, 7-9, 10); a shield keeps its own', () => {
+  const tiers = [[1, 1], [3, 1], [4, 2], [6, 2], [7, 3], [9, 3], [10, 4]];
+  for (const [level, tier] of tiers) {
+    assert.equal(weaponSkillComboKind('axe_ranged_skill_2', level, 10, 'bow'), 'bowSingleTier' + tier);
+    assert.equal(weaponSkillComboKind('ranged_double_shot', level, 10, 'bow'), 'bowTripleTier' + tier);
+    assert.equal(weaponSkillComboKind('guardian_crushing_blow', level, 10, 'dual_blades'), 'daggerSingleTier' + tier);
+    assert.equal(weaponSkillComboKind('guardian_twin_fang', level, 10, 'dual_blades'), 'daggerTripleTier' + tier);
+    assert.equal(swordSkillComboKind('sword_heavy_strike', level, 10), 'swordSingleTier' + tier, 'the sword\'s tiers unchanged');
+  }
+  assert.equal(weaponSkillComboKind('guardian_crushing_blow', 10, 10, 'shield'), null);
+  assert.equal(weaponSkillComboKind('ranged_double_shot', 10, 10, 'dual_blades'), null);
+  assert.equal(weaponSkillComboKind('ranged_barrage', 10, 10, 'bow'), null);
+  assert.equal(weaponSkillComboKind('toString', 1, 10, 'bow'), null);
+  assert.equal(PACK_SKILL_COMBO_KINDS.length, 16);
+  for (const kind of PACK_SKILL_COMBO_KINDS) {
+    assert.deepEqual([...WEAPON_COMBO_STATES[kind]], [...UNREAL_COMBO_CHAINS[kind]], kind);
+    assert.equal(WEAPON_COMBO_STATES[kind].length, /Triple/.test(kind) ? 3 : 1, kind);
+    for (const state of WEAPON_COMBO_STATES[kind]) {
+      const seg = UNREAL_COMBO_SEGMENTS[state];
+      assert.ok(seg && seg.pack === (kind.startsWith('bow') ? 'Archer' : 'Dagger'), `${state}: a ${kind.startsWith('bow') ? 'bow' : 'dagger'} segment`);
+      assert.ok(PACK_ONLY_COMBO_STATES.includes(state) && PACK_ONLY_REMOTE_STAND_INS[state], `${state}: pack-only, with a stand-in for other players`);
+      // a 3-hit step reaches its strike and its cancel inside the 0.5 s before the next hit
+      if (/Triple/.test(kind) && !/Hit3$/.test(state))
+        assert.ok((seg.cancel - seg.from) / UNREAL_COMBOS.speed[seg.chain] < 0.5, `${state}: cancels before the next hit`);
+    }
+  }
+  for (const tier of [1, 2, 3, 4]) {
+    assert.ok(BOW_RELEASE_CUE_KINDS.has('bowSingleTier' + tier) && BOW_RELEASE_CUE_KINDS.has('bowTripleTier' + tier));
+    assert.deepEqual(inkEffectForCue({ type: 'hit', kind: 'bowTripleTier' + tier }), { effect: 'flick', weapon: 'bow' });
+  }
+});
+
+for (const [rigId, bodyName] of BODIES) {
+  test(`${bodyName}: Double Shot at tier 2 plays its three bow steps on their casts, one release cue each; Ranged Art 2 at tier 4 its leap`, async () => {
+    const { ctl, step, states, cues, clock } = await liveController(rigId, bodyName);
+    step(0.5);
+    const cast = [];
+    for (let i = 0; i < 3; i++) {
+      cast.push(clock.seconds);
+      assert.equal(ctl.HandleCombat('bowTripleTier2', { combo: true, hitIndex: i, speed: 1 }), true, `hit ${i + 1}`);
+      step(0.5);
+    }
+    const seen = states.filter((s) => /^bowTripleTier2Hit/.test(s.state));
+    assert.deepEqual(seen.map((s) => s.state), ['bowTripleTier2Hit1', 'bowTripleTier2Hit2', 'bowTripleTier2Hit3'], states.map((s) => s.state).join(' > '));
+    seen.forEach((s, i) => assert.ok(s.at - cast[i] < 0.05, `hit ${i + 1} on screen ${(s.at - cast[i]).toFixed(3)} s after its cast`));
+    step(1);
+    const released = cues.filter((c) => c.type === 'hit' && c.kind === 'bowTripleTier2');
+    assert.equal(released.length, 3, 'one release a hit');
+    released.forEach((c, i) => assert.ok(c.at - cast[i] < 0.7, `arrow ${i + 1} ${(c.at - cast[i]).toFixed(3)} s after its cast (the world waits at most 0.7 s)`));
+    step(1);
+    const t0 = clock.seconds;
+    assert.equal(ctl.HandleCombat('bowSingleTier4', { combo: true, hitIndex: 0, speed: 1 }), true);
+    step(1.6);
+    const leap = cues.find((c) => c.type === 'hit' && c.kind === 'bowSingleTier4');
+    assert.ok(leap && leap.at - t0 < 0.7, `the diving shot's release ${(leap?.at - t0).toFixed(3)} s after the cast`);
+  });
+}
+
+test('daggers: Twin Fang at tier 3 steps through its three moves 0.5 s apart; Crushing Blow\'s heavy flag plays its one move', async () => {
+  const { ctl, step, states } = await liveController('fused-male-v1', 'Male');
+  ctl.setEquipmentContext({ weaponType: 'dual_blades', equipped: true, summon: true });
+  step(0.5);
+  for (let i = 0; i < 3; i++) { assert.equal(ctl.HandleCombat('daggerTripleTier3', { combo: true, hitIndex: i, speed: 1 }), true); step(0.5); }
+  assert.deepEqual(states.map((s) => s.state).filter((s) => /^daggerTripleTier3/.test(s)), ['daggerTripleTier3Hit1', 'daggerTripleTier3Hit2', 'daggerTripleTier3Hit3']);
+  step(1.5);
+  assert.equal(ctl.HandleCombat('daggerSingleTier1', { combo: true, hitIndex: 0, heavy: true, speed: 1 }), true);
+  assert.equal(ctl.getCurrent(), 'daggerSingleTier1');
+});
+
+test('the world picks the skill move for the weapon in hand, and a bow skill\'s arrow waits for its release at most 0.7 s', () => {
+  const world = read('src/components/game3d/GameWorld3D.jsx');
+  assert.match(world, /weaponSkillComboKind\(pendingSkillStrike\.skillId, getSkillMasteryLevel\(pendingSkillStrike\.skillId\),\s*getSkillById\(pendingSkillStrike\.skillId\)\?\.max_level, styleFamily\)/);
+  assert.match(world, /const packSkillKind = packSkillWanted && playerAnim\?\.hasPackCombo\?\.\(packSkillWanted\) \? packSkillWanted : null;/);
+  assert.equal(world.split("(isSkillStrike ? (packSkillKind || 'bowCombo') : 'bowQuick')").length - 1, 2, 'duels and the world alike');
+  assert.equal(world.split('(swordSkillKind||packSkillKind||basicMeleeKind)').length - 1, 2);
+  assert.match(world, /const packBowSkill = isSkillStrike && activeWeaponPath === 'ranged' && !!packSkillKind && comboKind === packSkillKind;/);
+  assert.match(world, /const contactSerial = swingAccepted && \(!isSkillStrike \|\| packBowSkill\)/);
+  assert.match(world, /const PACK_SKILL_RELEASE_WAIT_MS=700;/);
+  assert.match(world, /if \(pendingMeleeContacts\[i\]\.skill && waited > PACK_SKILL_RELEASE_WAIT_MS\) pendingMeleeContacts\.splice\(i, 1\)\[0\]\.land\(1\);/);
+  const executor = read('src/components/game3d/skills/skillExecutor.jsx');
+  assert.match(executor, /const isDoubleShot = skill\.skill_id === 'ranged_double_shot';\s*for \(let i = 0; i < skill\.hit_count; i \+= 1\) \{/, 'Double Shot rides the 3-hit schedule with its bow sound');
 });

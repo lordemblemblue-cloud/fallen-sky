@@ -82,3 +82,30 @@ Live / visual checks:         Adam, dev server 5386, real mouse/key events on th
                               and cleared the chain. Air switch: the real-controller test only.
 Missing information filed:    MI-UC-04 (the switch window; swords).
 ```
+
+## Slice 3 (2026-12-02): the bow's and daggers' skills
+
+```text
+Owner decision:               "Rework first slots" (Ranged Art 2, Double Shot, Crushing Blow, Twin Fang take the sword's
+                              numbers and the packs' moves; ids kept; the duel rules file updated, the owner deploys).
+What changed:                 The four skills' numbers (registry, core-ladder override, duel combo and charge policies);
+                              16 pack skill kinds (4 tiers x single/3-hit x bow/daggers) from 32 measured segments;
+                              weaponSkillComboKind picks the move for the weapon in hand; a bow skill's arrow waits for its
+                              release (at most 0.7 s, then lands anyway); Double Shot rides the 3-hit schedule with its
+                              sound; per-segment rootScale for three long dashes.
+Files:                        src/components/game3d/weapons/{unrealComboSegments.mjs, weaponComboClips.js},
+                              src/components/game3d/skills/{skillRegistry.jsx, skillExecutor.jsx},
+                              src/components/game3d/axe/skills/AXECoreSkillLadder.js,
+                              src/components/game3d/combat/ArcheryChargeRules.mjs, src/components/game3d/vfx/sumiInk/
+                              sumiInkTiming.mjs (the bow skill kinds), src/components/game3d/GameWorld3D.jsx (the skill
+                              move, the release wait), base44/shared/{duelComboPolicy.mjs, duelChargePolicy.mjs},
+                              tests: game3d-unreal-combos (7 new), game3d-skill-damage-curve (Twin Fang 3 hits),
+                              game3d-bow-directional, game3d-bow-release-repick, game3d-weapon-feel (pins widened).
+Tests performed:              Windows 11, Node v26.13.0. game3d-unreal-combos 20/20. Every test file reading the
+                              controller, world, skills, duel rules or these modules (122 files, 1034 tests) with and
+                              without the change: the same 76 failing names both ways (main's), none new. ESLint: 0
+                              errors (one old warning in skillExecutor, not this change).
+Live / visual checks:         Adam, dev server 5386: all 16 skill kinds loaded; the four skills cast with castSkill played
+                              their tier-1 pack moves in order. Pane hidden (~1.3 fps): timing and arrows by the tests.
+Missing information filed:    MI-UC-05 (names), MI-UC-06 (deploy the duel rules).
+```

@@ -147,10 +147,53 @@ Live (Adam, dev server, real mouse and key events on the game canvas, the cloud 
 - The pane was hidden for part of the check (1.5 frames a second), which garbles quick inputs; the sequences above were
   run at a normal frame rate.
 
+## The bow's and daggers' skills (slice 3, 2026-12-02)
+
+The owner chose "Rework first slots": the four skills already in the first slots of the bow's (Range) and daggers'
+(Defense) skill trees take the sword's numbers and the packs' moves. Their ids, names and tree places stay, so learned
+skills, skill points and hotbars carry over.
+
+| Skill (id) | Weapon | Now (the sword's) | Before |
+|---|---|---|---|
+| Ranged Art 2 (`axe_ranged_skill_2`) | bow | 1 hit, 130-180%, 4 s, 10 levels | 120-160%, 5 s, 30 levels |
+| Double Shot (`ranged_double_shot`) | bow | 3 hits 0.5 s apart, 90-120% each, 8 s | 2 arrows 0.2 s apart, 110-150%, 4 s |
+| Crushing Blow (`guardian_crushing_blow`) | daggers | 1 hit, 130-180%, 4 s | 120-170% |
+| Twin Fang Combo (`guardian_twin_fang`) | daggers | 3 hits 0.5 s apart, 90-120% each, 8 s | 4 hits at 0, 0.08, 0.5, 0.9 s, 90-110% |
+
+- **Mastery** is kept as experience, so Ranged Art 2's move from 30 levels to 10 keeps each player's progress in
+  proportion (level 15 of 30 is about level 5 of 10).
+- **Moves:** one per mastery tier, levels 1-3, 4-6, 7-9 and 10, as the sword's (`weaponSkillComboKind`). They play only
+  with that weapon in hand: a shield's Crushing Blow keeps its old move. Without the pack clips, the old moves play.
+  - Bow, one hit: a planted power shot; a leaping shot; a lunge shot into a back flip; a leap into a diving shot.
+  - Bow, three hits: one shot from each of three steps of the pack's combos 1, 2, 5 and 4.
+  - Daggers, one hit: a planted double cut; a lunging flurry; a dive roll into a strike; the speed attack's finisher.
+  - Daggers, three hits: the pack's slash waves, then three steps of its combos 3, 4 and 5.
+  - The single-hit moves were chosen on contact sheets; all strike and release times were measured on both bodies (they
+    agree within a frame). A 3-hit step cancels right after its strike, so the next hit (0.5 s later) cuts straight in.
+  - Three long dashes hand out only part of their travel (`rootScale` 0.5-0.6), so the hero does not overshoot.
+- **A bow skill's arrow** leaves on its move's release, as a basic shot's does, and at most 0.7 s after the cast: the hit
+  always lands, even if its move is cut. A dagger skill's cut lands when cast, as the sword's does, so its moves start
+  close to their strike.
+- **Both 3-hit skills are "three-hit" skills now** (chargeable at full mastery like Triple Slash). Double Shot keeps its
+  bow sound on each arrow.
+- **Duels:** the server's skill rules (`base44/shared/duelComboPolicy.mjs`, `duelChargePolicy.mjs`) match the new
+  numbers. Both the Base44 duel function and the private game server read them. **They take effect only when the owner
+  deploys them;** until then a duel still times these four skills the old way.
+
+Tests: the four skills against the sword's numbers; the duel profiles and charge families; the tier mapping; every skill
+segment's place in its clip and its cancel before the next hit; the real controller on both bodies (Double Shot tier 2's
+three steps on their casts with one release each, Ranged Art 2 tier 4's diving shot, Twin Fang tier 3, Crushing Blow's
+heavy flag); the world's wiring.
+
+Live (Adam, dev server, the cloud save blocked in the pane): all 16 skill moves loaded (the dagger ones from the media
+host); casting Ranged Art 2 and Double Shot with the bow played `bowSingleTier1` and `bowTripleTier1Hit1-3`; Crushing
+Blow and Twin Fang with the daggers played `daggerSingleTier1` and `daggerTripleTier1Hit1-3`. The pane was hidden (about
+1.3 frames a second), so timing and the arrows were checked by the tests, not live. Tiers 2-4 were not seen live.
+
 ## Still to build (in order, one at a time)
 
 1. ~~Switching weapons mid-combo~~ (slice 2, above).
-2. The four skills: a single-hit and a 3-hit skill each for bow and daggers, with the sword skills' values.
+2. ~~The four skills~~ (slice 3, above).
 3. Hitting enemies into the air, juggling them, and slamming them down (the packs' launchers and air-to-floor moves).
 4. Dodges and runs, in the air and on the ground: fast and fluid.
 5. Duelist Adventure: long reverse-grip daggers, left and right swings, air combos and slams.
@@ -159,6 +202,10 @@ Live (Adam, dev server, real mouse and key events on the game canvas, the cloud 
 
 - **MI-UC-01 The hop combo:** keep it off while the pack's bow combo runs, or bring it back as the bow's 3-hit skill?
 - **MI-UC-02 The defaults above** (time scales, the hang): tune after playing.
+- **MI-UC-05 The skills' names:** Double Shot now looses three arrows, and "Ranged Art 2" is the ladder's generated
+  name. Rename them (display names only; the ids stay)?
+- **MI-UC-06 Deploy the duel rules** (`base44/shared/duelComboPolicy.mjs`, `duelChargePolicy.mjs`) with this branch, to
+  the Base44 duel function and the private game server, so duels time the four skills the new way.
 - **MI-UC-04 The switch window** (0.6 s on top of the chain's grace) and whether swords should join the switch.
 - **MI-UC-03 Several releases in one step:** some Archer steps loose two or three arrows on screen. Today one arrow flies
   per click. Fire one per release?
