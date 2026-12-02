@@ -1824,8 +1824,8 @@
       "agentLabel": "ChatGPT",
       "promptId": "owner-faded-ones-map-intake",
       "taskId": "DA-07-Faded-Ones-Intake",
-      "state": "IN_PROGRESS",
-      "stage": "owner continuation: isolated height-aware traversal and physical repair",
+      "state": "REVIEW",
+      "stage": "isolated height-aware traversal repairs and collision route checks completed; native mission still gated",
       "baseMainSha": "e5db03720ee1cb7924b716b6549b8e3f06451e27",
       "branch": "feat/duelist-faded-ones-intake-20261202",
       "exclusivePaths": [
@@ -1835,7 +1835,7 @@
       "dependencies": [
         "Owner supplied map and requested new mission; existing DA-D4/#340 preserved; 3D physics/actor integration not authorized by intake alone"
       ],
-      "lastCheckedUtc": "2026-12-02T07:58:12.554Z",
+      "lastCheckedUtc": "2026-12-02T08:02:33.299Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1849,14 +1849,15 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [
-        "Existing mission collision is planar; #340 owns existing story catalog; no live integration until separate coordination and tests."
+        "Office window Y44 remains inside hangar; direct exterior escape geometry decision needed. Initial vent cabinet climb, gameplay host, actors/combat/cinematics, native renderer and tests outstanding. #340 shared catalog not modified."
       ],
       "evidence": [
         "main e5db03720ee1cb7924b716b6549b8e3f06451e27; 100 open PRs surveyed; exact files checked for 632, 384, 361, 357, 346, 340, 338, 333, 232, 230, 160, 635; no overlap with new isolated path; no faded branch found; board checked",
         "PR #636 head 2aba4eaf311001b5561bf549a263fd8284892d62; exact files src/components/duelist/campaign/fadedOnes/README.md, src/components/duelist/campaign/fadedOnes/campaign.mjs, src/components/duelist/campaign/fadedOnes/campaign.test.mjs, src/components/duelist/campaign/fadedOnes/environment.mjs; 78 precommit reducer assertions; readback {\"geometrySyntax\":\"parsed\",\"committedReducerAssertions\":77}",
-        "Continuation owner approved; main 2a438a8181864030a34dd086768a426fd253a78f, PR #636 head 2aba4eaf311001b5561bf549a263fd8284892d62; 11 Duelist-relevant PR file lists checked, no overlap; no shared runtime edits"
+        "Continuation owner approved; main 2a438a8181864030a34dd086768a426fd253a78f, PR #636 head 2aba4eaf311001b5561bf549a263fd8284892d62; 11 Duelist-relevant PR file lists checked, no overlap; no shared runtime edits",
+        "PR #636 updated head 549e23608b9f5f595d671add3108ea674b7058ab; six files under exclusive prefix; 10/10 exact readback harness cases, 436/436 assertions, 340 collider records, seven slopes; mock Three only; no native Node/browser/lint/build."
       ],
-      "note": "Owner review / native integration handoff pending; retain review claim; no next reservation or merge. Existing #340 untouched.",
+      "note": "Next intended: resolve direct window-to-platform geometry and connect mission host, actor and combat interfaces with relevant owner coordination; no next reservation; retain draft review claim.",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/636"
     },
     {
