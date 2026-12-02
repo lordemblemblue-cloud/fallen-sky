@@ -97,6 +97,8 @@ test("terrain cells share one sculpted heightfield and A37 peaks shape the range
     assert.ok((sculptedPeak - unsculptedGround) >= sourcePeak - 1e-6,
       "the shared terrain retains the A37 source peak while smoothly fusing overlaps");
     assert.equal(entry?.state.seed, site.seed, "the placed module and sculpted terrain share a deterministic seed");
+    assert.equal(entry?.position.y, sampleFallenSkyWorldDraftBaseHeight(site.x, site.z),
+      "the visible A37 mountain is anchored at the unraised foundation, not floated at its sculpted peak");
   }
 });
 
