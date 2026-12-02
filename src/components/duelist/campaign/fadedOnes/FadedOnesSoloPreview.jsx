@@ -79,7 +79,7 @@ function SoloScene({mode,onView,onStatus}){
     camera.lookAt(target.x+Math.sin(yaw)*2,target.y-.06,target.z-Math.cos(yaw)*2);
     player.visible=actual>.8;
     renderer.render(scene,camera);
-    if(now-lastHud>100){lastHud=now;const objective=state.stage?.at;const heading=objective?Math.atan2(objective[0]-x,objective[1]-y):yaw;onView({...state,bearing:Math.atan2(Math.sin(heading-yaw),Math.cos(heading-yaw))*180/Math.PI});}
+    if(now-lastHud>100){lastHud=now;const objective=state.guide;const heading=objective?Math.atan2(objective[0]-x,objective[1]-y):yaw;onView({...state,bearing:Math.atan2(Math.sin(heading-yaw),Math.cos(heading-yaw))*180/Math.PI});}
     frame=requestAnimationFrame(animate);
    }catch(error){fail(error);}
   }
@@ -146,7 +146,7 @@ export default function FadedOnesSoloPreview(){
   <section style={{...panel,position:'absolute',top:72,left:12,maxWidth:360,pointerEvents:'none'}} aria-live="polite">
    <strong>The Faded Ones · Solo development preview</strong>
    <p>{mode==='bike'?'Separate vehicle test — not the extraction mission':'Infiltration traversal — not the full campaign'}</p>
-   {status.loading?<p>Loading the 3D map…</p>:status.error?<p>Could not start: {status.error}</p>:view?.complete?<p>Preview objectives complete. Full story combat and cinematics are not implemented.</p>:s?<><p>Objective {view.index+1}/{view.total}: {s.title}</p><p>{Math.round(view.distance)} m · {Math.abs(view.bearing||0)<15?'Ahead':(view.bearing||0)>0?'Turn right':'Turn left'}</p>{view.crouched&&<p>Crouched</p>}</>:null}
+   {status.loading?<p>Loading the 3D map…</p>:status.error?<p>Could not start: {status.error}</p>:view?.complete?<p>Preview objectives complete. Full story combat and cinematics are not implemented.</p>:s?<><p>Objective {view.index+1}/{view.total}: {s.title}</p><p>{Math.round(view.distance)} m · {Math.abs(view.bearing||0)<15?'Ahead':(view.bearing||0)>0?'Turn right':'Turn left'}</p>{view.canInteract&&<p>Press F to interact</p>}{s.id==='elevator'&&<p>Crouch to enter the secondary duct.</p>}{view.crouched&&<p>Crouched</p>}</>:null}
    {status.modelPending&&<small>Loading your fighter…</small>}{status.modelFallback&&<small>Fighter asset unavailable; temporary capsule shown.</small>}
   </section>
   <div style={{...panel,position:'absolute',bottom:12,left:12,right:12,pointerEvents:'none'}}>Click scene to focus · WASD move · Left/right arrows or mouse drag turn · Shift sprint · C crouch · F interact</div>
