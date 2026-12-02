@@ -344,12 +344,19 @@ function buildModule(THREE, record, state, render, collision, sockets) {
     const routeOriginX = Number(routeTransform.posX) || 0;
     const routeOriginY = Number(routeTransform.posY) || 0;
     const routeOriginZ = Number(routeTransform.posZ) || 0;
+    const routeYaw = (Number(routeTransform.rotY) || 0) * Math.PI / 180;
+    const routeCosYaw = Math.cos(routeYaw), routeSinYaw = Math.sin(routeYaw);
+    const routeWorldXZ = (x, z) => ({
+      x: routeOriginX + routeScale * (x * routeCosYaw + z * routeSinYaw),
+      z: routeOriginZ + routeScale * (-x * routeSinYaw + z * routeCosYaw),
+    });
     const heightAt = (x, z) => {
       const distance = roadDistance(id, x, z);
       const w = 1.15 + (noise(x * 1.4, z * 1.4, seed) - 0.5) * 0.24;
       const rut = distance < w ? -0.055 * Math.exp(-Math.pow((distance - 0.45) / 0.22, 2)) : 0.04;
-      const sampledGround = state.worldRouteSurface
-        ? (sampleFallenSkyWorldDraftHeight(routeOriginX + x * routeScale, routeOriginZ + z * routeScale) - routeOriginY) / routeScale
+      const world = state.worldRouteSurface ? routeWorldXZ(x, z) : null;
+      const sampledGround = world
+        ? (sampleFallenSkyWorldDraftHeight(world.x, world.z) - routeOriginY) / routeScale
         : baseHeight(x, z);
       return sampledGround + rut;
     };
