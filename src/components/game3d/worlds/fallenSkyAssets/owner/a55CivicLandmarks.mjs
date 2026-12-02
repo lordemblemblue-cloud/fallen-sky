@@ -365,3 +365,302 @@ export function createRadialCopingSegment(THREE, rInner, rOuter, segAngle, heigh
 }
 
 export { clamp as a55Clamp, createRng as a55CreateRng };
+
+// =========================================================================
+// 4. THE PAGE'S CivicLandmarkEnsembleA55 BUILD, ONE SECTION PER FUNCTION
+// (ctx: THREE, state, layers, mats, rng (one stream, in the page's order),
+//  lod, g, crack, isDestroyed, isCracked, anim, anchors, lights)
+// =========================================================================
+export function a55EffectiveCrackFactor(state) {
+  const sev = state.geom.damageSeverity / 100;
+  if (state.condition === 'destroyed') return Math.max(0.72, sev);
+  if (state.condition === 'cracked') return Math.max(0.35, sev * 0.75);
+  return sev * 0.25;
+}
+
+// 1. CENTRAL FOUNTAIN (ANCHOR_FOUNTAIN_CENTER = [0, 0, 0])
+export function a55BuildFountain(ctx) {
+  const { THREE, state, layers, mats, rng, lod, g, crack, isDestroyed, isCracked, anim, anchors } = ctx;
+  const [fx, fy, fz] = state.landmarks.fountain;
+  anchors.ANCHOR_FOUNTAIN_CENTER = [fx, fy, fz];
+  const fountainGrp = new THREE.Group();
+  fountainGrp.name = 'Civic_Fountain';
+  fountainGrp.position.set(fx, fy, fz);
+  layers.geometry.add(fountainGrp);
+
+  const segs = lod === 0 ? 16 : lod === 1 ? 12 : 8;
+  const outerR = g.basinDiameter * 0.5;
+  const rimW = Math.min(g.rimWidth, outerR * 0.42);
+  const innerR = Math.max(0.65, outerR - rimW);
+  const wallH = g.basinHeight;
+  const stepH = 0.16;
+  const bevel = lod === 2 ? 0 : 0.022;
+
+  // Stepped 16-gon outer plinth ring
+  const plinthMesh = new THREE.Mesh(new THREE.CylinderGeometry(outerR + 0.24, outerR + 0.30, stepH, segs), mats.limestoneDark);
+  plinthMesh.name = 'A55-fountain-plinth';
+  plinthMesh.position.y = stepH * 0.5;
+  plinthMesh.castShadow = plinthMesh.receiveShadow = true;
+  fountainGrp.add(plinthMesh);
+  // Basin recessed floor disk (inside the fountain, not ground)
+  const basinFloor = new THREE.Mesh(new THREE.CylinderGeometry(innerR + rimW * 0.5, innerR + rimW * 0.5, 0.14, segs), mats.mortar);
+  basinFloor.position.y = stepH + 0.07;
+  basinFloor.receiveShadow = true;
+  fountainGrp.add(basinFloor);
+  // Recessed dark mortar wall ring (lowered on the breached side when destroyed)
+  const mortarRingH = (wallH - stepH) * (isDestroyed ? 0.62 : 0.88);
+  const wallCore = new THREE.Mesh(new THREE.CylinderGeometry(outerR - 0.06, outerR - 0.04, mortarRingH, segs, 1, true), mats.mortar);
+  wallCore.position.y = stepH + mortarRingH * 0.5;
+  fountainGrp.add(wallCore);
+
+  // Individually sculpted radial limestone wall & coping blocks
+  const segAngle = (Math.PI * 2) / segs;
+  const fallenBlocks = [];
+  for (let i = 0; i < segs; i++) {
+    const ang = i * segAngle;
+    // Keep the front +Z inscription sector intact so the plaque stays anchored & readable
+    const distToFrontZ = Math.abs(Math.atan2(Math.sin(ang - Math.PI * 0.5), Math.cos(ang - Math.PI * 0.5)));
+    const isFrontPlaqueSector = distToFrontZ < 0.45;
+    // Breach sector on the -X / +Z-left flank (around 2.45 rad)
+    const distToBreach = Math.abs(Math.atan2(Math.sin(ang - 2.45), Math.cos(ang - 2.45)));
+    const breached = isDestroyed && !isFrontPlaqueSector && distToBreach < (0.42 + crack * 0.38);
+
+    const lowerH = (wallH - stepH - 0.16) * (breached ? 0.42 : 1.0);
+    const lowerBlk = new THREE.Mesh(createRadialCopingSegment(THREE, innerR, outerR - 0.03, segAngle, lowerH, bevel * 0.7), i % 2 === 0 ? mats.limestone : mats.limestoneDark);
+    lowerBlk.position.y = stepH;
+    lowerBlk.rotation.y = -ang;
+    if (isCracked && !isFrontPlaqueSector) lowerBlk.rotation.z = (rng() - 0.5) * 0.04 * crack;
+    lowerBlk.castShadow = lowerBlk.receiveShadow = true;
+    fountainGrp.add(lowerBlk);
+
+    if (breached) {
+      const fallDist = outerR + 0.55 + rng() * 0.45;
+      fallenBlocks.push({ x: fx + Math.cos(ang) * fallDist, z: fz + Math.sin(ang) * fallDist, ry: -ang + (rng() - 0.5) * 0.8, rx: 0.25 + (rng() - 0.5) * 0.4 });
+      continue;
+    }
+    // Overhanging chamfered limestone coping cap block
+    const capH = 0.17;
+    const capMesh = new THREE.Mesh(createRadialCopingSegment(THREE, innerR - 0.05, outerR + 0.07, segAngle, capH, bevel), mats.limestone);
+    capMesh.position.y = stepH + lowerH;
+    capMesh.rotation.y = -ang;
+    if ((isCracked || isDestroyed) && !isFrontPlaqueSector) {
+      capMesh.rotation.x = (rng() - 0.5) * 0.08 * crack;
+      capMesh.rotation.z = (rng() - 0.5) * 0.08 * crack;
+      capMesh.position.y -= rng() * 0.02 * crack;
+    }
+    capMesh.castShadow = capMesh.receiveShadow = true;
+    fountainGrp.add(capMesh);
+  }
+
+  // READABLE CARVED INSCRIPTION PLAQUE ON THE +Z FRONT FACE (ANCHOR_INSCRIPTION_PLAQUE)
+  const plaqueW = Math.min(2.15, outerR * 0.78);
+  const plaqueH = Math.min(0.52, wallH * 0.58);
+  const plaqueZ = outerR + 0.075;
+  const plaqueY = stepH + (wallH - stepH) * 0.52;
+  const plaqueGrp = new THREE.Group();
+  plaqueGrp.name = 'Carved_Inscription_Plaque';
+  plaqueGrp.position.set(0, plaqueY, plaqueZ);
+  plaqueGrp.rotation.x = -0.10;
+  fountainGrp.add(plaqueGrp);
+  const plaqueFrame = new THREE.Mesh(createChamferBox(THREE, plaqueW + 0.10, plaqueH + 0.10, 0.08, 0.015), mats.bronze);
+  plaqueFrame.castShadow = true;
+  plaqueGrp.add(plaqueFrame);
+  const plaqueTablet = new THREE.Mesh(new THREE.BoxGeometry(plaqueW, plaqueH, 0.095), mats.inscription);
+  plaqueTablet.name = 'Inscription_Tablet_Face';
+  plaqueTablet.position.z = 0.012;
+  plaqueGrp.add(plaqueTablet);
+  if (lod < 2) {
+    const rosGeo = new THREE.CylinderGeometry(0.032, 0.038, 0.03, 6);
+    rosGeo.rotateX(Math.PI * 0.5);
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        const ros = new THREE.Mesh(rosGeo, mats.bronze);
+        ros.position.set(sx * (plaqueW * 0.5 - 0.06), sy * (plaqueH * 0.5 - 0.06), 0.058);
+        plaqueGrp.add(ros);
+      }
+    }
+  }
+  anchors.ANCHOR_INSCRIPTION_PLAQUE = [fx, fy + plaqueY, fz + plaqueZ + 0.06];
+
+  // Central sculpted pedestal, spill bowl & four bronze spouts
+  const pedH = wallH + 0.92;
+  const pedBase = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.62, pedH, 8), mats.limestoneDark);
+  pedBase.position.y = stepH + pedH * 0.5;
+  pedBase.castShadow = pedBase.receiveShadow = true;
+  fountainGrp.add(pedBase);
+  const bowlY = stepH + pedH;
+  const bowlGroup = new THREE.Group();
+  bowlGroup.position.set(0, bowlY, 0);
+  if (isDestroyed) {
+    bowlGroup.rotation.z = 0.16 * crack;
+    bowlGroup.rotation.x = 0.08 * crack;
+  }
+  fountainGrp.add(bowlGroup);
+  const bowlPts = [
+    new THREE.Vector2(0.28, 0), new THREE.Vector2(0.86, 0.22), new THREE.Vector2(0.95, 0.36),
+    new THREE.Vector2(0.84, 0.36), new THREE.Vector2(0.68, 0.16), new THREE.Vector2(0, 0.14),
+  ];
+  const upperBowl = new THREE.Mesh(new THREE.LatheGeometry(bowlPts, lod === 2 ? 8 : 12), mats.limestone);
+  upperBowl.castShadow = true;
+  bowlGroup.add(upperBowl);
+  const finial = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.48, 8), mats.bronze);
+  finial.position.y = 0.38;
+  finial.castShadow = true;
+  bowlGroup.add(finial);
+  const spoutY = bowlY - 0.12;
+  for (let s = 0; s < 4; s++) {
+    const sa = (s * Math.PI) / 2 + Math.PI * 0.25;
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.065, 0.28, 6), mats.bronze);
+    nozzle.rotation.z = Math.PI * 0.42;
+    nozzle.rotation.y = -sa;
+    nozzle.position.set(Math.cos(sa) * 0.52, spoutY, Math.sin(sa) * 0.52);
+    fountainGrp.add(nozzle);
+  }
+
+  // Cerulean-jade water surface disk (clamped below the breached or intact rim)
+  const maxSafeWaterH = isDestroyed ? (wallH - stepH) * 0.36 : (wallH - stepH - 0.08);
+  const waterFill = Math.min(maxSafeWaterH, (g.waterLevel / 100) * (wallH - stepH - 0.06));
+  const waterSurfaceY = stepH + Math.max(0.16, waterFill);
+  const waterDisk = new THREE.Mesh(new THREE.CylinderGeometry(innerR + 0.02, innerR + 0.02, 0.04, segs), mats.water);
+  waterDisk.name = 'A55-fountain-water';
+  waterDisk.position.y = waterSurfaceY;
+  fountainGrp.add(waterDisk);
+
+  // Water jets, ripples & mist (effects layer)
+  if (state.fx.waterActive && !isDestroyed) {
+    for (let s = 0; s < 4; s++) {
+      const sa = (s * Math.PI) / 2 + Math.PI * 0.25;
+      const start = new THREE.Vector3(fx + Math.cos(sa) * 0.62, fy + spoutY - 0.02, fz + Math.sin(sa) * 0.62);
+      const mid = new THREE.Vector3(fx + Math.cos(sa) * (innerR * 0.48), fy + spoutY + 0.14, fz + Math.sin(sa) * (innerR * 0.48));
+      const end = new THREE.Vector3(fx + Math.cos(sa) * (innerR * 0.66), fy + waterSurfaceY + 0.02, fz + Math.sin(sa) * (innerR * 0.66));
+      const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+      const jet = new THREE.Mesh(new THREE.TubeGeometry(curve, lod === 2 ? 6 : 12, 0.026, 5, false), mats.waterJet);
+      layers.effects.add(jet);
+      anim.waterJets.push({ mesh: jet, phase: s * 1.4 });
+      const rip = new THREE.Mesh(
+        new THREE.RingGeometry(0.10, 0.15, 16),
+        new THREE.MeshBasicMaterial({ color: '#c4f7ff', transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
+      );
+      rip.rotation.x = -Math.PI * 0.5;
+      rip.position.set(end.x, fy + waterSurfaceY + 0.028, end.z);
+      layers.effects.add(rip);
+      anim.ripples.push({ mesh: rip, phase: s * 0.25 });
+    }
+    const mistCount = lod === 2 ? 4 : 10;
+    const mistGeo = new THREE.OctahedronGeometry(0.032, 0);
+    for (let m = 0; m < mistCount; m++) {
+      const mp = new THREE.Mesh(mistGeo, mats.waterJet);
+      const ma = rng() * Math.PI * 2;
+      const mr = 0.4 + rng() * (innerR * 0.65);
+      mp.position.set(fx + Math.cos(ma) * mr, fy + waterSurfaceY + 0.1, fz + Math.sin(ma) * mr);
+      layers.effects.add(mp);
+      anim.mistParticles.push({ mesh: mp, baseY: fy + waterSurfaceY + 0.06, phase: rng() * Math.PI * 2 });
+    }
+  }
+  return { fountainGrp, fallenBlocks, outerR, innerR, wallH, stepH, waterSurfaceY, plinthMesh };
+}
+
+// 2. STONE & TIMBER WELL (ANCHOR_WELL_CENTER)
+export function a55BuildWell(ctx) {
+  const { THREE, state, layers, mats, lod, g, crack, isDestroyed, anchors, lights } = ctx;
+  const bevel = lod === 2 ? 0 : 0.022;
+  const [wx, wy, wz] = state.landmarks.well;
+  anchors.ANCHOR_WELL_CENTER = [wx, wy, wz];
+  const wellGrp = new THREE.Group();
+  wellGrp.name = 'Civic_Stone_Well';
+  wellGrp.position.set(wx, wy, wz);
+  layers.geometry.add(wellGrp);
+
+  const wellR = g.wellDiameter * 0.5;
+  const curbH = 0.86;
+  const wellSegs = lod === 2 ? 8 : 12;
+
+  const wellBase = new THREE.Mesh(new THREE.CylinderGeometry(wellR + 0.12, wellR + 0.16, 0.14, wellSegs), mats.limestoneDark);
+  wellBase.position.y = 0.07;
+  wellBase.castShadow = wellBase.receiveShadow = true;
+  wellGrp.add(wellBase);
+  const wellWall = new THREE.Mesh(new THREE.CylinderGeometry(wellR, wellR + 0.03, curbH, wellSegs, 1, true), mats.limestone);
+  wellWall.position.y = 0.14 + curbH * 0.5;
+  wellWall.castShadow = wellWall.receiveShadow = true;
+  wellGrp.add(wellWall);
+  const wellRimAngle = (Math.PI * 2) / wellSegs;
+  for (let i = 0; i < wellSegs; i++) {
+    const rSeg = new THREE.Mesh(createRadialCopingSegment(THREE, wellR - 0.18, wellR + 0.06, wellRimAngle, 0.12, bevel * 0.6), i % 2 === 0 ? mats.limestone : mats.limestoneDark);
+    rSeg.position.y = 0.14 + curbH;
+    rSeg.rotation.y = -i * wellRimAngle;
+    rSeg.castShadow = true;
+    wellGrp.add(rSeg);
+  }
+  const wellVoid = new THREE.Mesh(new THREE.CylinderGeometry(wellR - 0.17, wellR - 0.17, curbH - 0.05, wellSegs), mats.mortar);
+  wellVoid.position.y = 0.14 + curbH * 0.45;
+  wellGrp.add(wellVoid);
+  const wellWater = new THREE.Mesh(new THREE.CircleGeometry(wellR - 0.18, wellSegs), mats.water);
+  wellWater.rotation.x = -Math.PI * 0.5;
+  wellWater.position.y = 0.34;
+  wellGrp.add(wellWater);
+
+  // Twin timber uprights, windlass, crank, pitched slate canopy
+  const postH = 2.05;
+  for (const sx of [-1, 1]) {
+    const post = new THREE.Mesh(createChamferBox(THREE, 0.14, postH, 0.14, 0.015), mats.timber);
+    post.position.set(sx * (wellR - 0.06), 0.14 + postH * 0.5, 0);
+    post.castShadow = true;
+    wellGrp.add(post);
+  }
+  const spindleY = 0.14 + curbH + 0.78;
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, wellR * 1.65, 8), mats.timber);
+  drum.rotation.z = Math.PI * 0.5;
+  drum.position.y = spindleY;
+  drum.castShadow = true;
+  wellGrp.add(drum);
+  const ropeWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.128, 0.34, 8), mats.rope);
+  ropeWrap.rotation.z = Math.PI * 0.5;
+  ropeWrap.position.y = spindleY;
+  wellGrp.add(ropeWrap);
+  const crankArm = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.32, 0.04), mats.iron);
+  crankArm.position.set(wellR + 0.08, spindleY - 0.12, 0);
+  wellGrp.add(crankArm);
+  const crankHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.20, 6), mats.bronze);
+  crankHandle.rotation.z = Math.PI * 0.5;
+  crankHandle.position.set(wellR + 0.18, spindleY - 0.25, 0);
+  wellGrp.add(crankHandle);
+  const bucketDrop = g.bucketDrop;
+  const dropRope = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, bucketDrop, 5), mats.rope);
+  dropRope.position.y = spindleY - bucketDrop * 0.5;
+  wellGrp.add(dropRope);
+  const bucketY = spindleY - bucketDrop - 0.14;
+  const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.125, 0.28, 8), mats.timber);
+  bucket.position.y = bucketY;
+  bucket.castShadow = true;
+  wellGrp.add(bucket);
+  const bucketHoop = new THREE.Mesh(new THREE.TorusGeometry(0.148, 0.014, 5, 10), mats.iron);
+  bucketHoop.rotation.x = Math.PI * 0.5;
+  bucketHoop.position.y = bucketY + 0.05;
+  wellGrp.add(bucketHoop);
+  anchors.ANCHOR_WELL_BUCKET = [wx, wy + bucketY, wz];
+
+  const wellRoofGrp = new THREE.Group();
+  wellRoofGrp.position.y = 0.14 + postH;
+  if (isDestroyed) wellRoofGrp.rotation.z = -0.09 * crack;
+  wellGrp.add(wellRoofGrp);
+  const roofSpan = g.wellDiameter + 0.55;
+  for (const sz of [-1, 1]) {
+    const slope = new THREE.Mesh(createChamferBox(THREE, roofSpan, 0.08, 0.88, 0.01), mats.slateRoof);
+    slope.position.set(0, 0.26, sz * 0.34);
+    slope.rotation.x = sz * 0.58;
+    slope.castShadow = true;
+    wellRoofGrp.add(slope);
+  }
+  const ridgeBeam = new THREE.Mesh(new THREE.BoxGeometry(roofSpan + 0.08, 0.09, 0.09), mats.bronze);
+  ridgeBeam.position.y = 0.52;
+  wellRoofGrp.add(ridgeBeam);
+
+  // Small warm lantern on the well post (its point light is a socket in the game)
+  const wellLantern = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.15, 6), mats.lanternGlow);
+  wellLantern.position.set(-(wellR + 0.12), spindleY + 0.12, 0);
+  wellGrp.add(wellLantern);
+  if (state.fx.lanternsOn) {
+    lights.push({ name: 'well-lantern-light', position: [wx - (wellR + 0.12), wy + spindleY + 0.12, wz], color: '#ffba63', intensity: 2.2, distance: 5.5, decay: 1.8 });
+  }
+  return { wellGrp, wellR, curbH, spindleY };
+}
