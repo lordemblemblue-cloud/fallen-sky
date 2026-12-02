@@ -81,6 +81,7 @@ import { pickForwardCombatTargets } from './combat/FreeAimCombatTargets';
 import { createPhantomBladeRuntime } from './combat/phantomBlade/phantomBladeRuntime.mjs';
 import { createAirJuggle } from './combat/airJuggle.mjs';
 import { packDodgePlan } from './player/packDodgeTiming.mjs';
+import { loadPackRunCycles } from './player/packRunCycles.mjs';
 import { BOW_PVE_RANGE, selectCameraBowTarget, selectLockedBowAbilityTarget, cameraBowImpactPoint } from './combat/BowCameraAim.mjs';
 import { getBowChargeStatus, applyBowImpactDamage, BOW_ARROW_ON_RELEASE_FRAME, bowReleaseContactIndex } from './combat/ArcheryChargeRules.mjs';
 import { holdChargeMultiplier, holdChargeStatus, isChargePassiveMaxed } from './combat/HoldChargeRules.mjs';
@@ -2527,6 +2528,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             const all = { ...clips, ...segments };
             if (weaponCombos === binder && Object.keys(all).length) binder.setAuthoredClips(all);
           }).catch(() => {});
+        // the bow's and daggers' slow walk and jog from the same packs (player/packRunCycles.mjs; owner 2026-12-02)
+        loadPackRunCycles(fbx).then((gaits) => { if (weaponCombos === binder) playerAnim?.setPackGaitClips?.(gaits); }).catch(() => {});
       }
       // The held weapon's enchantment light (enchantVfx/weaponEnchantVfx.js): visual only.
       enchantPercentCache = createEnchantPercentCache();

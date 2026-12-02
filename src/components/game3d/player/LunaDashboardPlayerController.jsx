@@ -10,6 +10,7 @@ import {SWIM,SWIM_STATES} from './playerSwimState.mjs';
 import { WEAPON_COMBO_STATES, WEAPON_IDLE_STATES, BOW_POSE_STATES, CHARGE_STATE_FOR_KIND, BOW_HOP_STATES, weaponIdleState, findComboBones } from '../weapons/weaponComboClips.js';
 import { switchCarry } from '../weapons/weaponSwitchCombo.mjs';
 import { createLocomotionUnderlay } from './locomotionUnderlay.js';
+import { LOCOMOTION_CADENCE } from './fusedLocomotionSync.js';
 import { HOLD_CHARGE, chargeWindUpSpeed } from '../combat/HoldChargeRules.mjs';
 import {
   createAirWalkState,deployAirWalkGlide,beginAirWalkBoost,
@@ -101,8 +102,19 @@ export const READY_LOCOMOTION_STATES = Object.freeze(['readyWalk', 'readyWalkBac
 // one-hand sword: the game's swords stay clear of the body in them, where the magic pack's raised casting hand put
 // their blades through the head (tests/game3d-eight-way-locomotion.test.mjs). The sword keeps its own stance standing.
 export const STRAFE_GAITS = Object.freeze({ sword: 'dagger' });
+// The hybrid gaits (owner 2026-12-02: "Use the new animation packs for slower movement and jogging, and retain the
+// existing running animations at full speed"; player/packRunCycles.mjs): the Archer and Dagger packs' walk and run
+// loops under their own states. With them bound, the bow and the daggers move by the hero's measured speed: the pack's
+// walk when slow, the pack's run loop as the jog (up to the fastest it keeps pace without sliding), and the family's own
+// run beyond that (full speed). The switch keeps the stride (the loops all start on the left touchdown), crossfades over
+// GAIT_FADE, and a band holds for PACK_GAIT.dwellSeconds with PACK_GAIT.hysteresis either side of its edges.
+export const PACK_GAIT_STATES = Object.freeze(['bow', 'dagger'].flatMap((p) => ['Walk', 'Run']
+  .flatMap((g) => ['', 'Back', 'Left', 'Right'].map((d) => `${p}Pack${g}${d}`))));
+// a bow's or daggers' walk or run, theirs or the packs' (the bands switch between these)
+const FAMILY_GAIT = /^(?:bow|dagger)(?:Pack)?(?:Run|Walk)(?:Back|Left|Right)?$/;
+export const PACK_GAIT = Object.freeze({ hysteresis: 0.08, dwellSeconds: 0.25, measureSeconds: 0.12, maxMeasuredSpeed: 20 });
 // Gaits whose stride carries on into the next one (it starts at the old one's phase).
-const STRIDE_STATE = /^(?:run|walk|aimWalk|sprint|bowRun|bowWalk|daggerRun|daggerWalk|readyRun|readyWalk)/;
+const STRIDE_STATE = /^(?:run|walk|aimWalk|sprint|bowRun|bowWalk|daggerRun|daggerWalk|bowPackRun|bowPackWalk|daggerPackRun|daggerPackWalk|readyRun|readyWalk)/;
 // The crossfade from one gait to another; into the opposite direction (W to S, A to D, and back) it is longer, so the
 // legs turn round over it instead of swapping one stride for the other in a few frames.
 export const GAIT_FADE = Object.freeze({ seconds: 0.16, reversalSeconds: 0.24 });
@@ -153,6 +165,7 @@ const STATES = {
 };
 
 const LOOP_STATES = new Set([
+  ...PACK_GAIT_STATES,
   STATES.IDLE, STATES.AFK, STATES.COMBAT_IDLE, STATES.WALK, STATES.RUN, STATES.SPRINT, STATES.RUN_BACK, STATES.JUMP_LOOP,
   STATES.AIM_WALK_RIGHT, STATES.AIM_WALK_LEFT, STATES.AIM_WALK_FORWARD, STATES.AIM_WALK_BACKWARD,
   'fallLoop', // regular falling still uses its existing pose
@@ -702,6 +715,29 @@ export function createLunaDashboardPlayerController({
   // Owner 2026-11-28: ordinary movement must not play the former Ctrl sprint take.
   // Choose each weapon family's gait from run intent, not the ground speed. Cadence sync still applies.
   let groundSpeed = 0;
+  // The hybrid gaits' band by the measured speed (PACK_GAIT_STATES above): world m/s, the body's world scale for the
+  // clips' own units, each family's band and when it last changed.
+  const measured = { speed: 0, x: null, z: null };
+  let gaitBodyScale = 1;
+  const packTier = {}, packTierAt = {};
+  const packGaitFor = (prefix, suffix) => {
+    const walk = actions[`${prefix}PackWalk`]?.getClip().userData?.speed;
+    const jog = actions[`${prefix}PackRun`]?.getClip().userData?.speed;
+    if (!(walk > 0 && jog > 0)) return null;
+    // from a standstill the hero is not up to speed yet (and the last speed the world gave is an old one): the band
+    // starts from the run key (full speed with it, the jog without), and the measured speed takes over from there
+    const fromStill = !STRIDE_STATE.test(currentState || '');
+    const u = measured.speed / gaitBodyScale;
+    const toJog = Math.sqrt(walk * jog), toRun = jog * LOCOMOTION_CADENCE.max;
+    const was = packTier[prefix] || 'walk', h = PACK_GAIT.hysteresis;
+    const over = (edge, held) => u > edge * (held ? 1 - h : 1 + h);
+    let tier = fromStill ? (lastMovement.running ? 'run' : 'jog')
+      : over(toRun, was === 'run') ? 'run' : over(toJog, was !== 'walk') ? 'jog' : 'walk';
+    if (tier !== was && !fromStill && now() - (packTierAt[prefix] ?? -Infinity) < PACK_GAIT.dwellSeconds) tier = was;
+    if (tier !== was) { packTier[prefix] = tier; packTierAt[prefix] = now(); }
+    const state = tier === 'run' ? `${prefix}Run${suffix}` : `${prefix}Pack${tier === 'jog' ? 'Run' : 'Walk'}${suffix}`;
+    return hasAction(state) ? state : null;
+  };
   const familyGaitFor = (prefix, suffix, running) => {
     const state = `${prefix}${running ? 'Run' : 'Walk'}${suffix}`;
     return hasAction(state) ? state : null;
@@ -714,6 +750,9 @@ export function createLunaDashboardPlayerController({
     // A weapon family with its own locomotion (FAMILY_LOCOMOTION): walk by default, run only on explicit run intent.
     const prefix = equipment.equipped ? FAMILY_LOCOMOTION[equipment.family] : null;
     if (prefix) {
+      // the hybrid gaits by the measured speed, when this body has the packs' loops
+      const packGait = packGaitFor(prefix, suffix);
+      if (packGait) return packGait;
       const familyGait = familyGaitFor(prefix, suffix, running);
       if (familyGait) return familyGait;
     }
@@ -1361,6 +1400,18 @@ export function createLunaDashboardPlayerController({
   const updateMotion = (model, delta, groundY = model.position.y, moveWithCollision, resolveCeilingY) => {
     advanceBlend();
     const dt=Number.isFinite(delta)?Math.max(0,Math.min(.08,delta)):0;
+    // the speed the body really moves over the ground (world m/s, smoothed; a teleport is ignored): the hybrid gaits'
+    // band and their cadence follow it (PACK_GAIT)
+    // (over the frame's real length: the clamped dt above would turn a long frame's travel into a teleport)
+    const frameSeconds=Number.isFinite(delta)&&delta>0?delta:0;
+    if(model?.position){
+      const x=model.position.x,z=model.position.z;
+      if(measured.x!==null&&frameSeconds>0){
+        const v=Math.hypot(x-measured.x,z-measured.z)/frameSeconds;
+        if(v<=PACK_GAIT.maxMeasuredSpeed)measured.speed+=(v-measured.speed)*(1-Math.exp(-frameSeconds/PACK_GAIT.measureSeconds));
+      }
+      measured.x=x;measured.z=z;
+    }
     let correctedGroundY=groundY;
     if (travelMove) {
       const [dx, dz] = dodgeTravelStep(travelMove, dt);
@@ -1566,6 +1617,12 @@ export function createLunaDashboardPlayerController({
     const dt = Math.max(0, Math.min(0.1, Number(delta) || 0));
     const moving = !!lastMovement.moving && !isDead && !externallyAirborne && !jumpPhase && !isAirWalkInFlight(airWalk);
     if (moving) gait = gaitState(lastMovement);
+    // the hybrid gaits change band with the measured speed, not only with the keys: the gait on screen follows, keeping
+    // its stride (playState carries the phase between gaits)
+    if (moving && !isBusy && gait && currentState !== gait && FAMILY_GAIT.test(gait) && FAMILY_GAIT.test(currentState || '')
+      && GAIT_PARTS.exec(gait)?.[2] === GAIT_PARTS.exec(currentState)?.[2]) {
+      playState(gait, { fade: GAIT_FADE.seconds });
+    }
     legsBlend = approach(legsBlend, moving ? 1 : 0, dt / MONTAGE_BLEND.legsSeconds);
     const gaitAction = gait ? actions[gait] : null;
     const gaitClip = gaitAction?.getClip() || null;
@@ -1657,7 +1714,9 @@ export function createLunaDashboardPlayerController({
   let diagonal = { weight: 0, state: null };
   const blendDiagonal = (dt, moving, upper) => {
     const angle = lastMovement.moveAngle;
-    const match = gait && /^(bowRun|bowWalk|daggerRun|daggerWalk|readyRun|readyWalk|run|walk)(Back|Left|Right)?$/.exec(gait);
+    const match = gait && (/^(bowRun|bowWalk|daggerRun|daggerWalk|readyRun|readyWalk|run|walk)(Back|Left|Right)?$/.exec(gait)
+      // (and the packs' walk and run loops: PACK_GAIT_STATES)
+      || /^(bowPackRun|bowPackWalk|daggerPackRun|daggerPackWalk)(Back|Left|Right)?$/.exec(gait));
     let target = 0, state = diagonal.state;
     if (moving && match && Number.isFinite(angle)) {
       const own = DIRECTION_ANGLE[match[2] || ''];
@@ -1946,8 +2005,33 @@ export function createLunaDashboardPlayerController({
     // the walk / run / sprint the legs follow while moving (under a montage too); null standing still
     getGait: () => (lastMovement.moving && !isMounted ? gait : null),
     // the speed the body moves over the ground (m/s) and its world scale, from fusedLocomotionSync each moving frame
-    setGroundSpeed: (speed) => {
+    setGroundSpeed: (speed, bodyScale) => {
       groundSpeed = Number(speed) > 0 ? Number(speed) : 0;
+      if (Number(bodyScale) > 0) gaitBodyScale = Number(bodyScale);
+    },
+    // the speed the body really moves over the ground (world m/s, smoothed): the hybrid gaits' cadence follows it
+    getMeasuredSpeed: () => measured.speed,
+    // the hybrid gaits' band per family ('walk' | 'jog' | 'run'), for checks
+    getPackGaitTier: (prefix) => packTier[prefix] || null,
+    // the Archer and Dagger packs' walk and run loops (player/packRunCycles.mjs), under their own states; kept across
+    // bindClips like the combo clips. Returns how many were taken.
+    setPackGaitClips: (clipsByKey = {}) => {
+      let taken = 0, replay = false;
+      for (const [key, clip] of Object.entries(clipsByKey)) {
+        if (!PACK_GAIT_STATES.includes(key) || !clip) continue;
+        const old = actions[key];
+        if (old?.getClip() === clip) continue;
+        if (old && key === currentState) replay = true;
+        if (old) { old.stop(); mixer.uncacheClip(old.getClip()); }
+        extraClips[key] = clip;
+        const action = mixer.clipAction(clip);
+        action.enabled = true;
+        action.setEffectiveWeight(1);
+        actions[key] = action;
+        taken += 1;
+      }
+      if (replay) { const state = currentState; currentState = null; blendTransition = null; playState(state, { force: true, fade: 0.16 }); }
+      return taken;
     },
     getLean: () => lean,
     // the gait blended in for a diagonal and its share

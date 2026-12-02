@@ -18,6 +18,8 @@ import { duelSkillProfile } from '../base44/shared/duelComboPolicy.mjs';
 import { serverChargeFamily } from '../base44/shared/duelChargePolicy.mjs';
 import { createAirJuggle, AIR_JUGGLE } from '../src/components/game3d/combat/airJuggle.mjs';
 import { PACK_DODGE_FEEL, PACK_DODGE_TIMING, packDodgeTiming, packDodgePlan } from '../src/components/game3d/player/packDodgeTiming.mjs';
+import { loadPackRunCycles } from '../src/components/game3d/player/packRunCycles.mjs';
+import { syncFusedLocomotion } from '../src/components/game3d/player/fusedLocomotionSync.js';
 import { createWeaponComboBinder } from '../src/components/game3d/weapons/weaponComboBinder.js';
 import { BOW_RELEASE_CUE_KINDS } from '../src/components/game3d/combat/ArcheryChargeRules.mjs';
 import { BASIC_MELEE_COMBOS } from '../src/components/game3d/player/weaponRightClick.mjs';
@@ -205,7 +207,7 @@ async function liveController(rigId, bodyName, { extra = null } = {}) {
       ctl.updateActionState({ moving: false, running: false, direction: 'forward', aiming: false, strafe: true });
     }
   };
-  return { ctl, holder, step, cues, states, clock, travel: () => travel, resetTravel: () => { travel = 0; } };
+  return { ctl, holder, step, cues, states, clock, mixer, travel: () => travel, resetTravel: () => { travel = 0; } };
 }
 
 for (const [rigId, bodyName] of BODIES) {
@@ -751,4 +753,111 @@ test('the world plays each pack dodge by its plan (the old whole clip only witho
   const controller = read('src/components/game3d/player/LunaDashboardPlayerController.jsx');
   assert.match(controller, /const timing=plan\?\{timeScale:plan\.timeScale,duration:plan\.duration\}/);
   assert.match(controller, /const travel = plan\?\.travel \|\| clipData\.dodgeTravel;/);
+});
+
+// ---------------------------------------------------------------------------------------------- hybrid gaits (owner 2026-12-02)
+
+// today's bow and dagger walk and run (the Mixamo packs' mocap clips), with their measured speeds (glTF extras)
+async function mocapGaits(bodyName) {
+  const dir = `public/models/animations/mocap${bodyName === 'Male' ? '' : '/female'}`;
+  const out = {};
+  for (const [file, state] of [['Bow_Walk', 'bowWalk'], ['Bow_Run', 'bowRun'], ['Dagger_Walk', 'daggerWalk'], ['Dagger_Run', 'daggerRun']]) {
+    const path = new URL(`../${dir}/${file}.glb`, import.meta.url);
+    const bytes = readFileSync(path);
+    const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    const clip = gltf.animations[0];
+    clip.name = state;
+    clip.userData = { ...(gltf.parser.json.animations?.[0]?.extras || {}) };
+    out[state] = clip;
+  }
+  return out;
+}
+
+async function gaitController(rigId, bodyName) {
+  const mocap = await mocapGaits(bodyName);
+  const harness = await liveController(rigId, bodyName, { extra: async () => mocap });
+  const model = harness.holder.children[0];
+  model.userData.fusedCharacter = true;
+  const gaits = await loadPackRunCycles(model, { load: localPackClip, catalog });
+  assert.equal(harness.ctl.setPackGaitClips(gaits), 16, 'the packs\' 16 walk and run loops bound');
+  // the world each frame: the body moved at `speed` (m/s) and the stride fitted (player/fusedLocomotionSync.js)
+  const move = (seconds, speed, { direction = 'forward', running = speed > 6 } = {}) => {
+    for (let t = 0; t < seconds - 1e-9; t += 1 / 60) {
+      harness.clock.seconds += 1 / 60;
+      harness.ctl.updateAnimation(1 / 60);
+      harness.mixer.update(1 / 60);
+      harness.ctl.lateUpdate(1 / 60);
+      harness.holder.position.z += speed / 60;
+      harness.ctl.updateMotion(harness.holder, 1 / 60, 0, () => 0);
+      harness.ctl.updateActionState({ moving: speed > 0, running, direction, aiming: false, strafe: true });
+      syncFusedLocomotion(harness.ctl, model, speed);
+      const state = harness.ctl.getCurrent();
+      if (harness.states.at(-1)?.state !== state) harness.states.push({ state, at: harness.clock.seconds });
+    }
+  };
+  // the feet's slide (m/s) of the gait on screen at `speed`: what its planted feet cannot cover
+  const slide = (speed) => {
+    const action = harness.ctl.actions[harness.ctl.getCurrent()];
+    return Math.abs(speed - action.getEffectiveTimeScale() * action.getClip().userData.speed * model.getWorldScale(new THREE.Vector3()).y);
+  };
+  return { ...harness, model, move, slide };
+}
+
+for (const [rigId, bodyName] of BODIES) {
+  for (const [family, prefix] of [['bow', 'bow'], ['dual_blades', 'dagger']]) {
+    test(`${bodyName}, ${prefix}: slow = the pack's walk, 4 m/s = the pack's run as a jog, 9 m/s = today's run; the stride carries over, no snap or flicker`, async () => {
+      const g = await gaitController(rigId, bodyName);
+      g.ctl.setEquipmentContext({ weaponType: family, equipped: true, summon: true });
+      g.move(0.4, 0);
+      g.move(1.2, 1.2);
+      assert.equal(g.ctl.getCurrent(), `${prefix}PackWalk`, `slow (${g.ctl.getMeasuredSpeed().toFixed(2)} m/s): ${g.states.map((s) => s.state).join(' > ')}`);
+      assert.ok(g.slide(1.2) < 0.05, `no slide at 1.2 m/s (${g.slide(1.2).toFixed(2)})`);
+      g.move(1.5, 4);
+      assert.equal(g.ctl.getCurrent(), `${prefix}PackRun`, '4 m/s: the jog');
+      assert.ok(g.slide(4) < 0.05, `no slide at 4 m/s (${g.slide(4).toFixed(2)})`);
+      // steady: no flicker between bands
+      const before = g.states.length;
+      g.move(2, 4);
+      assert.equal(g.states.length, before, 'held at a steady 4 m/s');
+      // up to full speed: today's run, the stride carried from the jog
+      const jog = g.ctl.actions[`${prefix}PackRun`];
+      let phaseBefore = null, phaseAfter = null;
+      for (let i = 0; i < 90 && g.ctl.getCurrent() !== `${prefix}Run`; i++) {
+        phaseBefore = jog.time / jog.getClip().duration;
+        g.move(1 / 60, 9);
+        if (g.ctl.getCurrent() === `${prefix}Run`) { const run = g.ctl.actions[`${prefix}Run`]; phaseAfter = run.time / run.getClip().duration; }
+      }
+      assert.equal(g.ctl.getCurrent(), `${prefix}Run`, '9 m/s: today\'s run');
+      const jump = Math.abs(((phaseAfter - phaseBefore + 1.5) % 1) - 0.5);
+      assert.ok(jump < 0.08, `the stride carried over (phase ${phaseBefore.toFixed(2)} -> ${phaseAfter.toFixed(2)})`);
+      g.move(1, 9);
+      // today's run at full speed keeps its glide (its stride is short of 9 m/s even at its fastest cadence)
+      const glide = g.slide(9);
+      assert.ok(glide > 0, `full speed glides ${glide.toFixed(2)} m/s, as today`);
+      // and back down: the jog again
+      g.move(1.5, 4);
+      assert.equal(g.ctl.getCurrent(), `${prefix}PackRun`, 'back to the jog');
+    });
+  }
+}
+
+test('a swing or a dodge is not cut by a band change; the band takes over when it ends', async () => {
+  const g = await gaitController('fused-female-v1', 'Female');
+  g.ctl.setEquipmentContext({ weaponType: 'bow', equipped: true, summon: true });
+  g.move(1.5, 4);
+  assert.equal(g.ctl.getCurrent(), 'bowPackRun');
+  assert.equal(g.ctl.HandleCombat('bowQuick', { speed: 1, combo: false }), true);
+  const shot = g.ctl.getCurrent();
+  g.move(0.3, 9);
+  assert.equal(g.ctl.getCurrent(), shot, 'the shot plays on while the speed changes');
+  g.move(2, 9);
+  assert.equal(g.ctl.getCurrent(), 'bowRun', 'then the full-speed run');
+});
+
+test('the measured speed holds at a low frame rate (a long frame is not a teleport) and ignores a real teleport', async () => {
+  const g = await gaitController('fused-male-v1', 'Male');
+  for (let i = 0; i < 4; i++) { g.holder.position.z += 2; g.ctl.updateMotion(g.holder, 0.5, 0, () => 0); }
+  assert.ok(close(g.ctl.getMeasuredSpeed(), 4, 0.1), `4 m/s over 0.5 s frames (${g.ctl.getMeasuredSpeed().toFixed(2)})`);
+  g.holder.position.z += 30; g.ctl.updateMotion(g.holder, 1 / 60, 0, () => 0);
+  assert.ok(close(g.ctl.getMeasuredSpeed(), 4, 0.1), 'a 30 m blink in one frame is not a speed');
 });

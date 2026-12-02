@@ -17,7 +17,9 @@ export const LOCOMOTION_STATES = new Set(['walk', 'run', 'sprint', 'swimForward'
   'bowWalk', 'bowWalkBack', 'bowWalkLeft', 'bowWalkRight', 'bowRun', 'bowRunBack', 'bowRunLeft', 'bowRunRight',
   'aimWalkForward', 'aimWalkBackward', 'aimWalkLeft', 'aimWalkRight',
   'daggerWalk', 'daggerWalkBack', 'daggerWalkLeft', 'daggerWalkRight', 'daggerRun', 'daggerRunBack', 'daggerRunLeft', 'daggerRunRight',
-  'readyWalk', 'readyWalkBack', 'readyWalkLeft', 'readyWalkRight', 'readyRun', 'readyRunBack', 'readyRunLeft', 'readyRunRight']);
+  'readyWalk', 'readyWalkBack', 'readyWalkLeft', 'readyWalkRight', 'readyRun', 'readyRunBack', 'readyRunLeft', 'readyRunRight',
+  // the Archer and Dagger packs' walk and run loops, the bow's and daggers' slow walk and jog (player/packRunCycles.mjs)
+  ...['bow', 'dagger'].flatMap((p) => ['Walk', 'Run'].flatMap((g) => ['', 'Back', 'Left', 'Right'].map((d) => `${p}Pack${g}${d}`)))]);
 const scratch = new THREE.Vector3();
 
 export function locomotionTimeScale(clipSpeed, bodyScale, moveSpeed) {
@@ -40,10 +42,14 @@ export function syncFusedLocomotion(playerAnim, model, moveSpeed) {
   // the ground speed for the controller (the lean into turns)
   playerAnim.setGroundSpeed?.(moveSpeed, bodyScale);
   const states = [...new Set([playerAnim.getCurrent?.(), playerAnim.getGait?.()])].filter((state) => LOCOMOTION_STATES.has(state));
+  // the stride follows the speed the body really moves at, when the controller measures it (owner 2026-12-02: blending by
+  // actual velocity); the speed asked for otherwise (standing up to speed, or an older controller)
+  const measured = playerAnim.getMeasuredSpeed?.();
+  const strideSpeed = Number.isFinite(measured) && measured > 0.05 ? measured : moveSpeed;
   let result = null;
   for (const state of states) {
     const action = playerAnim.actions?.[state];
-    const scale = locomotionTimeScale(action?.getClip?.()?.userData?.speed, bodyScale, moveSpeed);
+    const scale = locomotionTimeScale(action?.getClip?.()?.userData?.speed, bodyScale, strideSpeed);
     if (scale !== null) action.setEffectiveTimeScale(scale);
     result ??= scale;
   }
