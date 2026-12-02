@@ -41,7 +41,7 @@ test('a release cue looses the oldest waiting basic arrow pressed no later than 
 
 test('the world holds a basic arrow for its release frame, and the camera sequence starts there', () => {
   const world = read('src/components/game3d/GameWorld3D.jsx');
-  assert.match(world, /const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && comboKind === 'bowCombo';/);
+  assert.match(world, /const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && \(comboKind === 'bowCombo' \|\| packBowShot\);/);
   assert.match(world, /if \(contactSerial\) pendingMeleeContacts\.push\(\{ serial: contactSerial, at: performance\.now\(\), land: landStrike, bow: bowShotWaits \}\);/);
   assert.match(world, /const releasedArrow = bowReleaseContactIndex\(pendingMeleeContacts, cue\);\s*if \(releasedArrow >= 0\) pendingMeleeContacts\.splice\(releasedArrow, 1\)\[0\]\.land\(1\);/);
   // the camera's sequence window starts where the arrow really leaves (inside landStrike); a spirit's extra arrows

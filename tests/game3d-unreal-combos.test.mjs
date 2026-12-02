@@ -199,7 +199,8 @@ for (const [rigId, bodyName] of BODIES) {
     const pressedAt = [];
     for (let i = 0; i < 4; i++) {
       pressedAt.push(clock.seconds);
-      assert.equal(ctl.HandleCombat('bowCombo', { speed: 1 }), true, `press ${i + 1}`);
+      // the world's basic bow press ('bowQuick'; 'bowCombo' too) on the ground
+      assert.equal(ctl.HandleCombat(i % 2 ? 'bowCombo' : 'bowQuick', { speed: 1, combo: false }), true, `press ${i + 1}`);
       const seg = archerOnly[UNREAL_COMBO_CHAINS.bowGround[i]];
       step((seg.cancel - seg.from) / UNREAL_COMBOS.speed.bowGround + 0.05);
     }
@@ -254,5 +255,6 @@ test('the world loads the segments over the weapon pack, applies their travel th
   assert.match(world, /const all = \{ \.\.\.clips, \.\.\.segments \};/);
   assert.match(world, /const rootStep = playerAnim\?\.consumeRootMotion\?\.\(\);\s*if \(rootStep\) \{\s*comboRootStep\.set\(rootStep\.x, 0, rootStep\.z\)\.applyQuaternion\(model\.quaternion\)\.multiply\(model\.scale\);\s*moveWorldActor\(model, comboRootStep\.x, comboRootStep\.z\);/);
   assert.match(world, /&& !playerAnim\?\.hasPackCombo\?\.\('bowGround'\)\s*\?\s*bowSpirit\.planShot/);
+  assert.match(world, /const packBowShot = comboKind === 'bowQuick' && \/\^bow\(Ground\|Air\)$\/\.test\(playerAnim\?\.getComboState\?\.\(\)\?\.kind \|\| ''\);\s*const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && \(comboKind === 'bowCombo' \|\| packBowShot\);/);
   assert.match(world, /&& !\(playerAnim\?\.getAirState\?\.\(\)\.airborne && playerAnim\?\.hasPackCombo\?\.\('daggerAir'\)\)\s*\?\s*phantomBlade\.press/);
 });

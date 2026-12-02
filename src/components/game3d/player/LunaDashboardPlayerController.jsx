@@ -1236,7 +1236,8 @@ export function createLunaDashboardPlayerController({
   // Blade plays the Dagger pack's cuts). null: the game's own moves.
   const packComboKind = (kind) => {
     const air = shotInAir();
-    const pick = kind === 'bowCombo' ? (air ? 'bowAir' : 'bowGround')
+    // (the world sends a basic bow press as 'bowQuick', a skill's as 'bowCombo' with combo set)
+    const pick = kind === 'bowCombo' || kind === 'bowQuick' ? (air ? 'bowAir' : 'bowGround')
       : (kind === 'daggerLight' || kind === 'daggerStab') && air ? 'daggerAir' : null;
     return pick && WEAPON_COMBO_STATES[pick].every(hasAction) ? pick : null;
   };

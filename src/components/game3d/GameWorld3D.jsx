@@ -5942,7 +5942,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // A basic melee swing lands at its clip's contact frame: the controller's 'hit' cue carrying this
             // swing's number. A basic bow shot looses its arrow on its shot clip's release frame the same way
             // (combat/ArcheryChargeRules.mjs). Anything else, or a press that started no combo swing, lands right away.
-            const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && comboKind === 'bowCombo';
+            // (a retargeted Archer pack's step waits for its own release too: weapons/unrealComboSegments.mjs)
+            const packBowShot = comboKind === 'bowQuick' && /^bow(Ground|Air)$/.test(playerAnim?.getComboState?.()?.kind || '');
+            const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && (comboKind === 'bowCombo' || packBowShot);
             const contactSerial = swingAccepted && !isSkillStrike && comboKind && (comboKind === basicMeleeKind || bowShotWaits) &&
               playerAnim?.getComboState?.() ? playerAnim.getLastSwingSerial?.() : null;
             if (contactSerial) pendingMeleeContacts.push({ serial: contactSerial, at: performance.now(), land: landStrike, bow: bowShotWaits });
