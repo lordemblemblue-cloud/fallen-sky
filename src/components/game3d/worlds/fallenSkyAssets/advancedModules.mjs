@@ -43,7 +43,10 @@ function addNativeMesh(THREE, render, collision, geometry, color, position, opti
   if (options.scale) mesh.scale.set(...options.scale);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  mesh.userData = { role: options.role || "environment-prop" };
+  mesh.userData = {
+    role: options.role || "environment-prop",
+    ...(options.sculptableSurface ? { sculptableSurface: true } : {}),
+  };
   render.add(mesh);
   if (options.collidable) {
     const proxy = new THREE.Mesh(geometry.clone(), new THREE.MeshBasicMaterial({
@@ -53,7 +56,10 @@ function addNativeMesh(THREE, render, collision, geometry, color, position, opti
     proxy.position.copy(mesh.position);
     proxy.rotation.copy(mesh.rotation);
     proxy.scale.copy(mesh.scale);
-    proxy.userData.role = options.role === "walkable" ? "walkable-collider" : "collider";
+    proxy.userData = {
+      role: options.role === "walkable" ? "walkable-collider" : "collider",
+      ...(options.sculptableSurface ? { sculptableSurface: true } : {}),
+    };
     collision.add(proxy);
   }
   return mesh;
@@ -78,7 +84,11 @@ function plane(THREE, render, collision, color, width, depth, pos, opts = {}) {
     geometry.computeVertexNormals();
   }
   return addNativeMesh(THREE, render, collision, geometry, color, pos, {
-    ...opts, rotation: undefined, collidable: opts.collidable ?? true, role: "walkable",
+    ...opts,
+    rotation: undefined,
+    collidable: opts.collidable ?? true,
+    role: "walkable",
+    sculptableSurface: opts.sculptableSurface ?? (opts.collidable !== false),
   });
 }
 function cone(THREE, render, collision, color, radius, height, pos, opts = {}) {
@@ -126,8 +136,7 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
   const depth = isCaveRight ? Number(state.width ?? 4) : Number(sourceDim.depth ?? sourceDim.d ?? dims[1]);
   const height = isCaveRight ? Number(state.height ?? 4) : Number(sourceDim.height ?? sourceDim.h ?? dims[2]);
   const y = state.baseY || 0, rng = makeRng((state.seed + state.variation * 97) >>> 0);
-  const stone = "#767b82", lightStone = "#aaa79e", darkStone = "#3e4349";
-  const soil = "#72614c", green = "#496b3a", water = "#398d9b";
+  const water = "#398d9b";
   const addNamedAnchor = (index, name) => {
     const x = (index % 2 ? 1 : -1) * Math.min(width * 0.28, 8);
     const z = (index % 3 - 1) * Math.min(depth * 0.24, 6);
@@ -327,7 +336,7 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     ring(THREE, render, collision, "#34d399", 0.85, 0.06, [0, shelfY + 0.08, -depth * 0.38]);
   } else if (id === "A40" || id === "A41") {
     const top = y + height * 0.58;
-    const mass = addNativeMesh(THREE, render, collision, new THREE.DodecahedronGeometry(Math.min(width, depth) * 0.46, 1),
+    addNativeMesh(THREE, render, collision, new THREE.DodecahedronGeometry(Math.min(width, depth) * 0.46, 1),
       "#515963", [0, y + height * 0.22, 0], { scale: [1, height / width, depth / width], collidable: true, name: "aerial-ridge-mass" });
     box(THREE, render, collision, "#8b8a79", [width * 0.45, 0.6, depth * 0.42], [0, top, 0], { collidable: true, name: "mountain-landing-shelf" });
     pathRibbon(THREE, render, collision, "mountain-access-trail",
@@ -350,7 +359,9 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     plane(THREE, render, collision, "#7b725f", width, depth, [0, y, 0], { name: "waterway-bank", segments: 24 });
     if (id === "A43") {
       plane(THREE, render, collision, water, 4.2, depth * 0.94, [0, y + 0.12, 0], { collidable: false, name: "stream-water", transparent: true, opacity: 0.78 });
-      box(THREE, render, collision, "#8e887c", [width * 0.82, 0.32, 2.3], [0, y + 0.22, 0], { collidable: true, name: "shallow-crossing" });
+      // Keep the ford within the source prompt's 0.1–0.25 m wade depth so
+      // it remains traversable without creating a tall collision step.
+      box(THREE, render, collision, "#8e887c", [width * 0.82, 0.12, 2.3], [0, y + 0.06, 0], { collidable: true, name: "shallow-crossing" });
       pathRibbon(THREE, render, collision, "dry-bypass-trail", [[-width * 0.42,y+0.05,-depth/2],[-width * 0.3,y+0.05,-5],[-width*0.3,y+0.05,5],[-width*0.42,y+0.05,depth/2]], 1.8, "#ae9977");
     } else {
       const lake = new THREE.CircleGeometry(width * 0.38, 40);
