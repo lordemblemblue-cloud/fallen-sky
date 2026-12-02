@@ -1,6 +1,7 @@
 import { A37_CLASS_PRESETS, createA37ElevationRegister } from "./a37ElevationRegister.mjs";
 import { buildA56CaveEntrance } from "./owner/a56CaveEntrance.mjs";
 import { buildA58CaveFloorSteps } from "./owner/a58CaveFloorSteps.mjs";
+import { buildA59CaveFormation } from "./owner/a59CaveFormations.mjs";
 import { sampleFallenSkyWorldDraftHeight } from "./worldAtlasDraft.mjs";
 
 const SIZE = {
@@ -11,7 +12,7 @@ const SIZE = {
   A49: [4, 4, 0.22], A50: [0.85, 0.45, 2.35], A51: [12, 2, 2.6],
   A52: [4.6, 1.4, 4.2], A53: [12, 10, 8], A54: [12, 8, 5],
   A55: [16, 16, 12], A56: [12, 8, 7], A57: [4, 4, 4], A58: [4, 4, 0.9144],
-  A59: [10, 10, 8], A60: [16, 16, 10], A61: [18, 18, 8],
+  A59: [1.2, 1.5, 1.5], A60: [16, 16, 10], A61: [18, 18, 8],
   A62: [20, 20, 8], A63: [24, 24, 14], A64: [12, 12, 7],
   A65: [24, 18, 12], A66: [48, 24, 12], A67: [24, 24, 12],
   A68: [16, 16, 5], A69: [32, 32, 8], A70: [48, 48, 12],
@@ -480,11 +481,12 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
     render.userData.ownerModule = { id: "A58", source: "a58_cave_floor_natural_steps.html", preset: built.state.preset, checks: built.checks };
   } else if (id === "A59") {
-    for(let i=0;i<12;i++){
-      const x=(rng()-.5)*width*.8,z=(rng()-.5)*depth*.8, h=1+rng()*4;
-      cone(THREE,render,collision,i%2?"#62d5d4":"#88a5cf",.45+rng()*.4,h,[x,y+h/2,z],{collidable:true,emissive:"#4abacb",emissiveIntensity:.25,name:i%3?"cave-stalagmite":"crystal-formation"});
-      if(i%3===0) cone(THREE,render,collision,"#707881",.35,h*.8,[x,y+height-h*.4,z],{rotation:[Math.PI,0,0],name:"cave-stalactite"});
-    }
+    // The owner's A59 (owner/a59CaveFormations.mjs): one formation (shelf cluster, stalactite, stalagmite or vein outcrop).
+    const built = buildA59CaveFormation(THREE, {
+      preset: state.preset, assetId: state.assetId, seed: state.seed, archetype: state.archetype,
+      params: state.params, pigments: state.pigments, layers: state.layers,
+    }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A59", source: "a59_cave_formations_crystal_props.html", preset: built.state.preset, archetype: built.state.archetype, checks: built.checks };
   } else if (id === "A60") {
     box(THREE,render,collision,"#4a5059",[width,height*.55,depth],[0,y+height*.28,0],{collidable:true,name:"cave-lake-chamber"});
     const geo=new THREE.CircleGeometry(width*.36,40);geo.rotateX(-Math.PI/2);

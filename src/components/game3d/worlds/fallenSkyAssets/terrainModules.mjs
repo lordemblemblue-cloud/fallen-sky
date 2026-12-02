@@ -2,9 +2,10 @@ import { getFallenSkyAssetRecord } from "./catalog.mjs";
 import { buildAdvancedFallenSkyModule } from "./advancedModules.mjs";
 import { A56_DEFAULT_STATE } from "./owner/a56CaveEntrance.mjs";
 import { A58_DEFAULT_STATE } from "./owner/a58CaveFloorSteps.mjs";
+import { A59_DEFAULT_STATE } from "./owner/a59CaveFormations.mjs";
 
 // Default seeds of the owner's ported modules (their pages' DEFAULT_STATE).
-const OWNER_MODULE_DEFAULT_SEEDS = Object.freeze({ A56: A56_DEFAULT_STATE.seed, A58: A58_DEFAULT_STATE.seed });
+const OWNER_MODULE_DEFAULT_SEEDS = Object.freeze({ A56: A56_DEFAULT_STATE.seed, A58: A58_DEFAULT_STATE.seed, A59: A59_DEFAULT_STATE.seed });
 import {
   sampleFallenSkyWorldDraftBiomeWeights,
   sampleFallenSkyWorldDraftHeight,
