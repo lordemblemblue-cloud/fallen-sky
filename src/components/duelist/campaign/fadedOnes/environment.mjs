@@ -465,7 +465,11 @@ export function buildFadedOnesEnvironment(THREE) {
     addWorldBox('05_Main_Hangar_Shell',-.5,0,60.12,62.08,5.08,24,mats.corrugatedGray,{name:'Hangar_Vent_Aperture_Header'});
     // East Wall (with 24×14m Main Aircraft Bay Opening at Y: 20..44m, Z: 0..14m)
     addWorldBox('05_Main_Hangar_Shell', 96.0, 96.5, 0, 20.0, 0, 24.0, mats.corrugatedGray, { name: 'Hangar_East_Wall_S' });
-    addWorldBox('05_Main_Hangar_Shell', 96.0, 96.5, 44.0, 64.0, 0, 24.0, mats.corrugatedGray, { name: 'Hangar_East_Wall_N' });
+    // The office shares this exterior east wall. Cut a real exterior escape opening.
+    addWorldBox('05_Main_Hangar_Shell',96,96.5,44,50,0,24,mats.corrugatedGray,{name:'Hangar_East_Wall_N_S'});
+    addWorldBox('05_Main_Hangar_Shell',96,96.5,54,64,0,24,mats.corrugatedGray,{name:'Hangar_East_Wall_N_N'});
+    addWorldBox('05_Main_Hangar_Shell',96,96.5,50,54,0,12,mats.corrugatedGray,{name:'Office_Exterior_Window_Sill'});
+    addWorldBox('05_Main_Hangar_Shell',96,96.5,50,54,16.2,24,mats.corrugatedGray,{name:'Office_Exterior_Window_Header'});
     addWorldBox('05_Main_Hangar_Shell', 96.0, 96.5, 20.0, 44.0, 14.0, 24.0, mats.corrugatedGray, { name: 'Hangar_East_Bay_Header' });
     // South Wall (with openings for 24×14m South Bay X:34..58, 8×6m Cargo X:20..28, Personnel Doors & Crane Panoramic Window)
     addWorldBox('05_Main_Hangar_Shell', 0, 15.0, -0.4, 0, 0, 24.0, mats.corrugatedGray, { name: 'Hangar_South_Wall_FarW' });
@@ -726,8 +730,9 @@ export function buildFadedOnesEnvironment(THREE) {
     addWorldBox('14_Cranes_Executive_Suite', 68.0, 76.0, 43.8, 44.1, 12.0, 17.0, mats.steelPanel, { name: 'Cranes_South_Wall_W' });
     addWorldBox('14_Cranes_Executive_Suite', 88.0, 96.0, 43.8, 44.1, 12.0, 17.0, mats.steelPanel, { name: 'Cranes_South_Wall_E' });
     addWorldBox('14_Cranes_Executive_Suite', 76.0, 82.0, 43.92, 44.0, 12.4, 16.2, mats.rainWindow, { name: 'Panoramic_Glass_Fixed_West' });
-    const escapeWindowGlass = addWorldBox('14_Cranes_Executive_Suite', 82.0, 88.0, 43.92, 44.0, 12.4, 16.2, mats.rainWindow, {
-      name: 'DA_M01_OfficeEscapeWindow (6×3.8m)', colliderId: 'escapeWindow', interactAction: 'escapeWindow'
+    addWorldBox('14_Cranes_Executive_Suite',82,88,43.92,44,12,17,mats.rainWindow,{name:'Panoramic_Glass_Fixed_East'});
+    const escapeWindowGlass = addWorldBox('14_Cranes_Executive_Suite',96,96.18,50,54,12,16.2,mats.rainWindow,{
+      name:'DA_M01_OfficeEscapeWindow_Exterior_East',colliderId:'escapeWindow',interactAction:'escapeWindow'
     });
     addPointLight('14_Cranes_Executive_Suite', 83.0, 54.0, 16.2, 0xfde68a, 32, 32);
 
@@ -937,8 +942,7 @@ export function buildFadedOnesEnvironment(THREE) {
     layers['19_Story_Combat_Markers'].group.add(routeLine);
 
     const escapePoints = [
-      toThreePos(85.0, 44.0, 13.8), toThreePos(85.0, 36.0, 12.6),
-      toThreePos(78.0, 12.0, 6.2), toThreePos(75.0, -24.0, 0.2)
+      toThreePos(94.8,52,12),toThreePos(100,52,12.8),toThreePos(102,-24,8),toThreePos(75,-24,0)
     ];
     layers['19_Story_Combat_Markers'].group.add(
       new THREE.Line(new THREE.BufferGeometry().setFromPoints(escapePoints), new THREE.LineBasicMaterial({ color: 0xf59e0b }))
