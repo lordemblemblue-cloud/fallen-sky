@@ -65,7 +65,7 @@ export default function DuelistStoryMenu({ lobby, prefs, close }) {
               <h3>{mission.title}</h3><p>{mission.tagline}</p></div>
           </div>
           <p className="ds-brief-line">{mission.line}</p>
-          {briefingOnly && <p className="ds-meta" role="status">Two chapters · In development · Briefing available</p>}
+          {briefingOnly && <p className="ds-meta" role="status">Two chapters · Solo development preview available</p>}
           <h3>Objectives</h3>
           <ol className="ds-objectives">
             {mission.parts.map(([title, description], index) => <li key={title}>
@@ -81,8 +81,8 @@ export default function DuelistStoryMenu({ lobby, prefs, close }) {
           <h3>Deploy</h3>
           {briefingOnly ? <>
             <p className="ds-meta">{mission.parts.length} objectives · Two chapters</p>
-            <button type="button" className="ds-control ds-primary" disabled><Play size={17}/> Mission in development</button>
-            <p className="ds-meta" role="status">The map and objectives are available in the codebase. Live character, combat and cinematic integration are still required. Solo and crew deployment are not enabled yet.</p>
+            <button type="button" className="ds-control ds-primary" onClick={() => navigate({ to: '/duelist-next/faded-ones' })}><Play size={17}/> Play solo (preview)</button>
+            <p className="ds-meta" role="status">Explore the infiltration route and test the motorcycle in a separate local scene. Full story combat, companion AI, cinematics and crew deployment are not available yet.</p>
           </> : <>
           <p className="ds-meta">{mission.parts.length} stages · 1–4 fighters</p>
           <p className="ds-meta">Fighter: {BODIES[prefs?.fighter]?.name || 'Duelist'}</p>
