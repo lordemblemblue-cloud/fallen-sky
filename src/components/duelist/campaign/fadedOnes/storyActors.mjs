@@ -29,7 +29,7 @@ export function createStoryActors(scene,{ayaBody,onAssetError=()=>{}}={}){
   const sprite=new THREE.Sprite(m);sprite.position.y=2.15;sprite.scale.set(2.65,.44,1);return sprite;
  }
  function create(a){
-  const group=new THREE.Group();group.name=a.id;root.add(group);
+  const group=new THREE.Group();group.name=a.id;group.visible=false;root.add(group);
   const friend=['friendly','companion'].includes(a.kind);
   // No substitute character geometry: wait for the existing rigged actor.
   const label=tag(a.name,friend);group.add(label);
@@ -37,17 +37,17 @@ export function createStoryActors(scene,{ayaBody,onAssetError=()=>{}}={}){
   piece(health,box,barBack,0,0,0,1.1,.065,.035);
   const fill=piece(health,box,barFront,0,0,.023,1.08,.045,.025);
   const pulse=piece(group,ball,friend?friendlyGlow:glow,0,1.18,.65,.12,.12,.12);pulse.visible=false;
-  const entry={group,label,health,fill,pulse,rig:null,uniform:null,visual:{root:group,group,yaw:0,classId:null,model:null,chest:()=>group.position.clone().add(new THREE.Vector3(0,1.2,0)),hand:()=>group.position.clone().add(new THREE.Vector3(0,1.1,0))}};entries.set(a.id,entry);
+  const entry={group,label,health,fill,pulse,rig:null,uniform:null,error:null,uniformError:null,visual:{root:group,group,yaw:0,classId:null,model:null,chest:()=>group.position.clone().add(new THREE.Vector3(0,1.2,0)),hand:()=>group.position.clone().add(new THREE.Vector3(0,1.1,0))}};entries.set(a.id,entry);
   // Use the same seat resolver and assets as Contraband/Saltmarch, never a generic hard-coded male body.
   const seat=storySeat(a,ayaBody);
   loadStoryRig(seat).then(rig=>{
    if(disposed){rig.dispose();return;}
    entry.rig=rig;entry.visual.model=rig.model;group.add(rig.model);
-  }).catch(error=>onAssetError(a.name,error));
+  }).catch(error=>{entry.error=String(error?.message||error);onAssetError(a.name,error);});
   if(a.kind==='companion')loadStoryRig(seat,{uniform:true}).then(rig=>{
    if(disposed){rig.dispose();return;}
    entry.uniform=rig;rig.model.visible=false;group.add(rig.model);
-  }).catch(error=>onAssetError(a.name+' disguise',error));
+  }).catch(error=>{entry.uniformError=String(error?.message||error);onAssetError(a.name+' disguise',error);});
   return entry;
  }
  function aircraft(friend){
@@ -67,6 +67,18 @@ export function createStoryActors(scene,{ayaBody,onAssetError=()=>{}}={}){
  const flash=piece(root,ball,glow,0,0,0,1,1,1);flash.visible=false;
  const from=new THREE.Vector3(),to=new THREE.Vector3(),dir=new THREE.Vector3();
  const set=(g,x,y,z)=>g.position.set(x,z,-y);
+ // Prepare the existing enemy rigs before combat begins. An invisible actor
+ // must never be allowed to damage the player while its model is still loading.
+ function prepare(state){
+  const active=(state.actors||[]).filter(a=>a.active&&!a.dead);
+  const prewarm=['window','landing','reentry','combat'].includes(state.stage?.id)
+    ?(state.actors||[]).filter(a=>a.kind==='enemy'||a.kind==='boss'):[];
+  for(const a of [...active,...prewarm])if(!entries.has(a.id))create(a);
+  const required=state.stage?.id==='combat'?[...active,...prewarm.filter(a=>a.kind==='boss')]:active;
+  const pending=[],errors=[];
+  for(const a of required){const e=entries.get(a.id);if(e.error)errors.push(a.name+': '+e.error);else if(!e.rig)pending.push(a.name);}
+  return {ready:pending.length===0&&errors.length===0,pending,errors};
+ }
  function sync(state,camera,dt){
   const shown=new Set();
   for(const a of state.actors||[]){
@@ -103,5 +115,5 @@ export function createStoryActors(scene,{ayaBody,onAssetError=()=>{}}={}){
   disposed=true;for(const e of entries.values()){e.rig?.dispose();e.uniform?.dispose();}
   root.removeFromParent();for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();for(const t of ownedTextures)t.dispose();entries.clear();
  }
- return {sync,dispose,visuals:()=>Object.fromEntries([...entries].map(([id,e])=>[id,e.visual]))};
+ return {prepare,sync,dispose,visuals:()=>Object.fromEntries([...entries].map(([id,e])=>[id,e.visual]))};
 }
