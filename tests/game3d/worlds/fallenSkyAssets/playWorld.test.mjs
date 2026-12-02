@@ -12,7 +12,6 @@ import {
   isInsideFallenSkyPlayBounds,
 } from "../../../../src/components/game3d/worlds/fallenSkyAssets/playWorld.mjs";
 import { createFallenSkySceneRuntime } from "../../../../src/components/game3d/worlds/fallenSkyAssets/sceneRuntime.mjs";
-import { createFallenSkyWorldFoundation } from "../../../../src/components/game3d/worlds/fallenSkyAssets/worldFoundation.mjs";
 import {
   FALLEN_SKY_A37_MOUNTAIN_SITES,
   FALLEN_SKY_WORLD_ATLAS_DRAFT_INFO,
