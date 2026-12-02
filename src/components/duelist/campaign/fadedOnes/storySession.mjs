@@ -76,7 +76,17 @@ export function createStorySession(env){
  function remaining(){return actors.filter(a=>a.active&&!a.dead&&['enemy','boss'].includes(a.kind));}
  function startCombat(){combat=createHangarCombat(env,traversal,position,aya.position,actors.filter(a=>a.active&&!a.dead&&a.kind==='enemy'));queuedPresses=[];queuedFace=null;combatEffects=[];}
  function snapshot(){return {campaign,position:[...position],crouched,phase,holdingSample,health,guideIndex,elevatorFloor:env.elevatorFloor,dialogue:[...dialogue],conversationStarted,cinematic:cinematic&&{...cinematic},actors:actors.map(a=>({...a,position:[...a.position]}))};}
- function saveCheckpoint(){if(campaign.status==='live')checkpoint=snapshot();}
+ function saveCheckpoint(){
+  if(campaign.status!=='live')return;
+  const saved=snapshot();
+  // Arrival radii can stop the player beside a corner. Restore onto the surveyed
+  // path rather than a near-corner position that cannot see the next waypoint.
+  const anchor=stage()?.id==='shipment'?[8,42.5,0]:
+   stage()?.id==='combat'?[46,3,0]:
+   stage()?.id==='pursuit'&&campaign.pursuitIndex>0?PURSUIT_CHECKPOINTS[campaign.pursuitIndex-1]:null;
+  if(anchor&&validGround(anchor))saved.position=[...anchor];
+  checkpoint=saved;
+ }
  function notice(text){recoveryNotice=text;recoveryAge=4;}
  function validGround(p){
   if(!p.every(Number.isFinite))return false;
