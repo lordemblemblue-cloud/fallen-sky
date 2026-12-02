@@ -907,12 +907,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const envSystem = createWorldEnvironmentSystem({ scene, sun, hemi, fog: scene.fog, camera, renderer, dayLengthSeconds: 86400,
       // Fallen Sky's opening ridgelines should read like the overworld,
       // not disappear behind the short arena-scale weather fog.
-      viewScale: region === 'wolfveil' || fallenSkyPlayWorld ? 5.5 : 1 });
+      viewScale: region === 'wolfveil' ? 5.5 : fallenSkyPlayWorld ? 7.5 : 1 });
     setEnvSystem(envSystem);
     window.__worldEnv = envSystem;
     // Start Fallen Sky in bright daylight so the opening terrain is readable.
     // The normal day/night cycle continues from this point.
-    if(fallenSkyPlayWorld)envSystem.setTime(10.75);
+    if(fallenSkyPlayWorld){envSystem.setTime(10.75);envSystem.setWeather('clear');}
     if(flatPlatform){envSystem.setSkyEnabled(false);scene.background=new THREE.Color(0x9ba9b7);sun.intensity=2.2;hemi.intensity=1.3;}
     if(region===ASTRAL_DUNGEON_REGION){
       envSystem.setSkyEnabled(false);
