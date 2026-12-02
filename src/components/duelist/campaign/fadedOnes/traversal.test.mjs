@@ -206,3 +206,27 @@ test('unsupported edges and lower city cannot pull a player off an elevated plat
  }
  assert.equal(env.setElevatorFloor(-12),false);assert.equal(env.setElevatorFloor(100),false);
 }));
+
+test('native NPC rig preparation blocks invisible combat and retries a failed boss rig',async()=>{
+ const THREE=await import('three');
+ const {createStoryActors}=await import('./storyActors.mjs');
+ const old=globalThis.document;
+ globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
+ const calls=[],errors=[];let failedBoss=false;
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ const actors=createStoryActors(new THREE.Scene(),{onAssetError:(name)=>errors.push(name),loadRig:async(seat,{uniform})=>{
+  calls.push(seat.id+(uniform?':uniform':''));
+  if(seat.id==='captain'&&!failedBoss){failedBoss=true;throw Error('test model unavailable');}
+  return {model:new THREE.Group(),update(){},dispose(){}};
+ }});
+ try{
+  const state={stage:{id:'window'},actors:CAST.map(a=>({...a,active:a.id==='aya',dead:false}))};
+  actors.prepare(state);await flush();
+  assert.ok(calls.includes('captain'));assert.equal(errors.length,1);
+  state.stage={id:'combat'};state.actors=state.actors.map(a=>({...a,active:a.id==='aya'||a.kind==='enemy'}));
+  const blocked=actors.prepare(state);assert.equal(blocked.ready,false);assert.match(blocked.errors.join(' '),/Security captain/);
+  actors.retryMissing();assert.equal(actors.prepare(state).ready,false);
+  await flush();assert.equal(actors.prepare(state).ready,true);
+  assert.equal(calls.filter(x=>x==='captain').length,2);
+ }finally{actors.dispose();if(old===undefined)delete globalThis.document;else globalThis.document=old;}
+});
