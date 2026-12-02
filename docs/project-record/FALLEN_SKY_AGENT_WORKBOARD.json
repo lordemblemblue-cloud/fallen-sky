@@ -1950,6 +1950,50 @@
       ],
       "note": "PR #637 merged; same ChatGPT continuation takes the Story menu path for solo preview.",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/637"
+    },
+    {
+      "agentSessionId": "claude-faded-ones-finish-20261202",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261202-finish-duelist-story-mission-3",
+      "taskId": "OWNER-20261202-FADED-ONES-FINISH",
+      "stage": "Owner asked (relayed by the Claude hub, 2026-12-02): finish Duelist Adventure's third story mission (The Faded Ones) on its own map, full dialogue voiced with ElevenLabs, the character controllable with all class abilities. Audit done: main c1cd7270 has the ChatGPT DA-07 work (PRs 639, 641, 642, 643, all merged); only three lines of the owner's dialogue were recovered. Next: live browser play-through of main, fixes, ElevenLabs lines, tests.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "c1cd7270",
+      "branch": "claude/duelist-faded-ones-finish-20261202",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/duelist-faded-ones-finish-20261202?expand=1",
+      "exclusivePaths": [
+        "src/components/duelist/campaign/fadedOnes/ (continues DA-07-Faded-Ones-Intake by the owner's direction; DA-07 is REVIEW with no next reservation and all its PRs are merged)",
+        "public/audio/duelist/voices/faded-ones/ (new)",
+        "tools/duelist/record-faded-ones.mjs (new)",
+        "docs/duelist/FADED_ONES_FINISH_20261202.md (new)",
+        "tests/duelist-faded-ones-*.test.mjs"
+      ],
+      "sharedInterfaces": [
+        "src/components/duelist/menu/DuelistStoryMenu.jsx: only the Faded Ones entry",
+        "src/components/duelist/client/voices.mjs and public/audio/duelist/voices/voices.json: only additions for Faded Ones line ids"
+      ],
+      "dependencies": [
+        "Owner level file duelist_adventure_the_faded_ones_studio_3d_inspector_level_viewer.html (already extracted to environment.mjs); the owner's full dialogue script is not in the repository (asked)"
+      ],
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Owner's full Faded Ones dialogue and story plan not found in any branch, PR or doc (only the story contract in campaign/fadedOnes/README.md and three recovered lines); Aya's model and voice not decided."
+      ],
+      "evidence": [
+        "Checked claim DA-07-Faded-Ones-Intake (chatgpt-faded-ones-20261202-0615, REVIEW, PR 643 merged at c1cd7270) and DA-Faded-Ones-Menu-Visibility (HANDED_OFF); git log -S Codefen over every remote branch finds only the DA-07 commits; PR 639/641/642/643 bodies read; DUELIST_RECORD.md section 5 lists a third mission as undesigned."
+      ],
+      "lastCheckedUtc": "2026-12-02T23:40:50.921Z"
     }
   ],
   "history": [
@@ -15310,6 +15354,50 @@
         "node --test tests/game3d/worlds/fallenSkyAssets/ tests/game3d/world-atlas/ on e5db0372: 29 tests, 28 pass, 1 fail (opening canopy assertion)"
       ],
       "note": "Claude local side session started by the hub for the owner's request to build the new Fallen Sky map from the 70 modules with no invisible walls. Docs only so far; no edits to other claims' files. No merge, publish or main push. | Owner decision 2026-12-02 in the Claude modular-map session (\"Yes, as recommended\"): Claude takes over the A01-A70 map files and fixes them in place (Codex to stop editing them); keep the current 8 km layout as the starting point and replace its pieces; template-only A40-A50: older real pieces for A46/A48/A49/A50, A43-A45/A47 from the prompt book marked prompt-derived, A40-A42 left out; A57 source still unknown."
+    },
+    {
+      "agentSessionId": "claude-faded-ones-finish-20261202",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261202-finish-duelist-story-mission-3",
+      "taskId": "OWNER-20261202-FADED-ONES-FINISH",
+      "stage": "Owner asked (relayed by the Claude hub, 2026-12-02): finish Duelist Adventure's third story mission (The Faded Ones) on its own map, full dialogue voiced with ElevenLabs, the character controllable with all class abilities. Audit done: main c1cd7270 has the ChatGPT DA-07 work (PRs 639, 641, 642, 643, all merged); only three lines of the owner's dialogue were recovered. Next: live browser play-through of main, fixes, ElevenLabs lines, tests.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "c1cd7270",
+      "branch": "claude/duelist-faded-ones-finish-20261202",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/duelist-faded-ones-finish-20261202?expand=1",
+      "exclusivePaths": [
+        "src/components/duelist/campaign/fadedOnes/ (continues DA-07-Faded-Ones-Intake by the owner's direction; DA-07 is REVIEW with no next reservation and all its PRs are merged)",
+        "public/audio/duelist/voices/faded-ones/ (new)",
+        "tools/duelist/record-faded-ones.mjs (new)",
+        "docs/duelist/FADED_ONES_FINISH_20261202.md (new)",
+        "tests/duelist-faded-ones-*.test.mjs"
+      ],
+      "sharedInterfaces": [
+        "src/components/duelist/menu/DuelistStoryMenu.jsx: only the Faded Ones entry",
+        "src/components/duelist/client/voices.mjs and public/audio/duelist/voices/voices.json: only additions for Faded Ones line ids"
+      ],
+      "dependencies": [
+        "Owner level file duelist_adventure_the_faded_ones_studio_3d_inspector_level_viewer.html (already extracted to environment.mjs); the owner's full dialogue script is not in the repository (asked)"
+      ],
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Owner's full Faded Ones dialogue and story plan not found in any branch, PR or doc (only the story contract in campaign/fadedOnes/README.md and three recovered lines); Aya's model and voice not decided."
+      ],
+      "evidence": [
+        "Checked claim DA-07-Faded-Ones-Intake (chatgpt-faded-ones-20261202-0615, REVIEW, PR 643 merged at c1cd7270) and DA-Faded-Ones-Menu-Visibility (HANDED_OFF); git log -S Codefen over every remote branch finds only the DA-07 commits; PR 639/641/642/643 bodies read; DUELIST_RECORD.md section 5 lists a third mission as undesigned."
+      ],
+      "lastCheckedUtc": "2026-12-02T23:40:50.921Z"
     }
   ],
   "requiredChecks": [
