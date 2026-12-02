@@ -20,7 +20,8 @@
 //     (capsule rig, sightline rays, CAD grid, connected-corridor outline,
 //     navmesh overlay) and the sanctuary point light (scene lighting on the
 //     page; the sconces and crystals glow);
-//   - ONE CORRECTION (A61_RETURN_DOOR_FIX, to confirm with the owner): on the
+//   - ONE CORRECTION (A61_RETURN_DOOR_FIX; the owner chose "Keep the fix",
+//     2026-12-02): on the
 //     page the return doorway is cut at the middle of whichever right-hand wall
 //     segments lie near the corridor, so in all four presets the corridor cannot
 //     be reached (octagonal / rectangular: doorway 1.8 / 2.2 m from it; cavern:
@@ -32,7 +33,7 @@
 //     false wall exactly as the page's slider does. Nothing in the game moves
 //     it yet.
 
-/** The return-doorway correction described above (on); off builds the page's geometry exactly. */
+/** The return-doorway correction described above (on; owner 2026-12-02: "Keep the fix"); off builds the page's geometry exactly. */
 export const A61_RETURN_DOOR_FIX = true;
 
 const lerp = (x, y, t) => (1 - t) * x + t * y; // THREE.MathUtils.lerp
