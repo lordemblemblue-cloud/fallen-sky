@@ -2598,11 +2598,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const binder = weaponCombos;
         // the weapon pack, then the retargeted Archer and Dagger packs' combo segments over it (weapons/unrealComboSegments.mjs:
         // the bow's ground and air combos, the daggers' air combo, Phantom Blade's cuts); either may be missing
-        Promise.all([loadWeaponClipPack(fbx).catch(() => ({})), loadUnrealComboSegments(fbx).catch(() => ({}))])
-          .then(([clips, segments]) => {
-            const all = { ...clips, ...segments };
-            if (weaponCombos === binder && Object.keys(all).length) binder.setAuthoredClips(all);
-          }).catch(() => {});
+        // Bind the original local clips as soon as they arrive; remote Dagger chunks
+        // must not hold the already approved bow/Phantom Blade pack hostage.
+        let originalClips = {}, recoveredSegments = {};
+        const applyRecoveredClips = () => {
+          const all = { ...originalClips, ...recoveredSegments };
+          if (weaponCombos === binder && Object.keys(all).length) binder.setAuthoredClips(all);
+        };
+        loadWeaponClipPack(fbx).then(clips => { originalClips = clips; applyRecoveredClips(); })
+          .catch(error => console.warn('[Fallen Sky] Original weapon clip load failed', error));
+        loadUnrealComboSegments(fbx).then(segments => { recoveredSegments = segments; applyRecoveredClips(); })
+          .catch(error => console.warn('[Fallen Sky] Recovered weapon segment load failed', error));
         // the bow's and daggers' slow walk and jog from the same packs (player/packRunCycles.mjs; owner 2026-12-02)
         loadPackRunCycles(fbx).then((gaits) => { if (weaponCombos === binder) playerAnim?.setPackGaitClips?.(gaits); }).catch(() => {});
       }
@@ -5723,7 +5729,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 ?swordSkillComboKind(pendingSkillStrike.skillId,
                   getSkillMasteryLevel(pendingSkillStrike.skillId),
                   getSkillById(pendingSkillStrike.skillId)?.max_level):null;
-              const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? (packSkillKind || 'bowCombo') : 'bowQuick')
+              const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? (packSkillKind || 'bowCombo') : 'bowCombo')
                 : (swordSkillKind||packSkillKind||basicMeleeKind)) : null;
               const montage = comboKind || (activeWeaponPath === 'ranged' ? 'attack' : 'kick');
               if (playerAnim?.HandleCombat) {
@@ -5807,7 +5813,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               ? getPlanarBasisFromYaw(orbit.current.yaw) : null;
             // (with the retargeted Archer pack's combos on this body, left click chains those: weapons/unrealComboSegments.mjs)
             const forceBowSpirit = activeWeaponPath === 'ranged' && !isSkillStrike && !launchSlam &&
-              (bowPracticeRef.current.spiritCombo || bowPracticeRef.current.spiritAvatar || bowPracticeRef.current.stationary || !playerAnim?.hasPackCombo?.('bowGround'));
+              (bowPracticeRef.current.spiritCombo || bowPracticeRef.current.spiritAvatar || bowPracticeRef.current.stationary || !playerAnim?.hasPackCombo?.(playerAnim?.getAirState?.().airborne ? 'bowAir' : 'bowGround'));
             const bowSpiritShot = forceBowSpirit
               ? bowSpirit.planShot({ nowMs: performance.now(),
                 target: (practiceBow&&practiceLocked()?bowPracticeDummy.group.position:null) || bowAimTarget?.target?.group?.position || null,
