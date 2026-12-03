@@ -983,7 +983,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const fallenSkyRuntime=fallenSkyWorldRoot?createFallenSky2Runtime(
       THREE,fallenSkyWorldRoot,{initialFocus:FALLEN_SKY_PLAY_START}):null;
     const fs2Dungeon=fs2DungeonRegion?createFS2NativeDungeon(THREE,scene,region):null;
-    let fs2TravelDispatched=false,fs2Drop=null,fs2DiveDepth=0;
+    let fs2TravelDispatched=false,fs2Drop=null,fs2DiveDepth=0,fs2WindFlight=false,fs2WindSpent=null;
     let fallenSkyStreamChunkKey=null;
     const fallenSkyBlockerBounds=[];
     const groundRaycaster = new THREE.Raycaster();
@@ -4114,7 +4114,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // the login camera's origin or a dedicated duel worker's arena position.
     const flushCheckpoint = () => {
       // Test teleports must not replace the character's normal saved location.
-      if (flatPlatform || questTestRuntimeActive()) return;
+      if (flatPlatform || questTestRuntimeActive() || fs2WindFlight) return;
       const actor = modelRef.current;
       if (!actor || entryModeRef.current || dedicatedMode || getPlayerHUD().hp <= 0 ||
           checkpointOwnerRef.current !== getStorageUser() + '::' + getActiveId()) return;
@@ -4541,11 +4541,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const jumpNow=playerAnim?.getDebugState?.()?.jumpPhase;
         const regularJump=jumpNow==='takeoff'||jumpNow==='airborne';
         playerStateMachine.setAirborneState({
-          grounded:!bossFallActive && tornadoRes.liftY<=0 &&
+          grounded:!bossFallActive && tornadoRes.liftY<=0 && !fs2WindFlight &&
             (airNow?.mode||'idle')==='idle' && !regularJump,
           verticalVelocity:bossFallActive?-1:tornadoRes.liftY>0?1:
             (airNow?.mode||'idle')!=='idle'?(airNow?.velocityY||-1):
-            regularJump?1:0,
+            fs2WindFlight?playerGlide.verticalSpeed():regularJump?1:0,
         });
         // The blink dodge in flight (player/game3dBlinkDodge.mjs): the unseen hero is carried along the line the
         // sweep cleared and reappears at its end. Where the hero is held in place, a blink lands where it started.
@@ -4710,6 +4710,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Phantom Blade (combat/phantomBlade): the passage carries the unseen phantom through the enemy (the keys do not
         // steer it), and the continuation window materializes a hero who stopped attacking where they stand.
         phantomBlade.update();
+        // Sample the wind at the real actor height BEFORE terrain glue.
+        // The existing fall/glide solver alone owns the resulting vertical motion.
+        const fs2WindAllowed=fallenSkyRuntime&&mapReady&&!mounted&&!bossFallActive&&!bossSpecialLock&&
+          !dedicatedMode&&!window.__activeDuel&&!fs2TravelDispatched&&!tornado.getState().active&&
+          !haloWingsFlying()&&!playerGlide.isGliding()&&!blinkDodge.isActive()&&
+          !phantomBlade.isActive()&&!bowSpirit.hopping()&&!playerAnim?.getComboState?.()&&getPlayerHUD().hp>0;
+        if(fs2WindSpent&&!fallenSkyRuntime?.insideWindColumn(model.position,fs2WindSpent))fs2WindSpent=null;
+        const fs2Wind=fs2WindAllowed?fallenSkyRuntime.getWindUpdraft(model.position,playerGlide.getUpdraftId(),fs2WindSpent):null;
+        if(fs2Wind&&playerSwim.isSwimming()){playerSwim.reset();playerAnim?.setSwimming?.(false);}
         // Glue player feet to terrain, then let the manual controller add jump/roll offsets.
         // Skip during the boss pattern's forced fall — the controller owns Y until landing.
         if (mapReady && !bossFallActive) {
@@ -4741,11 +4750,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           const air = playerGlide.update({
             dt: delta, x: model.position.x, z: model.position.z, groundY: feetGroundY, heroY: model.position.y,
             surfaceY: waterSurface.surfaceAt(model.position.x, model.position.z, model.position.y),
-            steer: glideSteer, dive: !!keys.current['shift'], jumping: glideJumping(), groundAt: glideGroundAt, hover: playerHover,
+            steer: glideSteer, dive: !!keys.current['shift'], jumping: glideJumping(), groundAt: glideGroundAt, hover: playerHover, updraft:fs2Wind,
             allowed: !mounted && !bossFallActive && !dedicatedMode && getPlayerHUD().hp > 0 &&
               !playerSwim.isSwimming() && !haloWingsFlying() && !tornadoRes.lockMovement,
           });
           if (air.changed) playerAnim?.setGliding?.(air.mode);
+          fs2WindFlight=!!((fs2Wind||fs2WindFlight)&&air.mode!=='ground');
+          if(fs2Wind&&fs2WindFlight&&!playerGlide.getUpdraftId())fs2WindSpent=fs2Wind.id;
           if (air.y !== null) model.position.y = air.y;
           if (air.x !== null) { model.position.x = air.x; model.position.z = air.z; } // a move into a wall, taken back
           window.__localGliding = air.mode === 'glide';
@@ -4758,7 +4769,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             surfaceY: waterSurface.surfaceAt(model.position.x, model.position.z, model.position.y),
             bedY: feetGroundY,
             currentY: model.position.y,
-            allowed: !mounted && !bossFallActive && !dedicatedMode && getPlayerHUD().hp > 0,
+            allowed: !mounted && !bossFallActive && !dedicatedMode && !fs2WindFlight && getPlayerHUD().hp > 0,
           });
           if (swim.entered || swim.left) playerAnim?.setSwimming?.(swim.swimming);
           if (swim.rootY !== null) model.position.y = swim.rootY;
@@ -4773,14 +4784,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         window.__gw3dAirFlightMode=traversalAfterMotion?.mode||'idle';
         const jumpAfterMotion=playerAnim?.getDebugState?.()?.jumpPhase;
         if(!bossFallActive && tornadoRes.liftY<=0){
-          const inFlight=(traversalAfterMotion?.mode||'idle')!=='idle' ||
+          const inFlight=fs2WindFlight||(traversalAfterMotion?.mode||'idle')!=='idle' ||
             jumpAfterMotion==='takeoff'||jumpAfterMotion==='airborne';
           const justLanded=wasAirborneLastFrame && !inFlight;
           wasAirborneLastFrame=inFlight;
           playerStateMachine.setAirborneState({
             grounded:!inFlight,
             verticalVelocity:(traversalAfterMotion?.mode||'idle')!=='idle'
-              ?(traversalAfterMotion?.velocityY||-1):inFlight?1:0,
+              ?(traversalAfterMotion?.velocityY||-1):fs2WindFlight?playerGlide.verticalSpeed():inFlight?1:0,
             justLanded,
           });
         }else{
@@ -4966,7 +4977,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             const step=stepFS2Vortex(actor,delta,{
               groundAt:(x,z)=>fallenSkyRuntime.getTerrainHeight(x,z),
               waterAt:(x,z)=>waterSurface.surfaceAt(x,z,actor.y),
-              blocked:mounted||airMode!=='idle'||playerGlide.isGliding()||['takeoff','airborne'].includes(playerAnim?.getDebugState?.()?.jumpPhase),
+              blocked:mounted||airMode!=='idle'||fs2WindFlight||playerGlide.isAirborne()||['takeoff','airborne'].includes(playerAnim?.getDebugState?.()?.jumpPhase),
             });
             if(step?.captured){
               fs2TravelDispatched=true;clickToMove.cancel('vortex');keys.current={};attackPressed.current=false;rangedClickAttackPressed.current=false;

@@ -1,3 +1,4 @@
+import {FS2_WIND,selectFS2Updraft} from './windUpdraft.mjs';
 // Owner atlas preview geometry, extracted into a native scene runtime. No demo camera, canvas, renderer or RAF.
 import {MeshBVH, acceleratedRaycast} from 'three-mesh-bvh';
 import {createAethelgard} from './aethel.mjs';
@@ -2318,7 +2319,7 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
         { id: 'grass', name: 'Emerald Meadow Vortex (Grass)', x: -145, z: 195, accent: 0x38bdf8, mapCode: 'MAP24' },
         { id: 'sand',  name: 'Golden Dune Vortex (Sand)',     x: 645,  z: -265, accent: 0xfbbf24, mapCode: 'MAP37' },
         { id: 'snow',  name: 'Astral Ridge Vortex (Snow)',    x: -514, z: 705,  accent: 0x67e8f9, mapCode: 'MAP38' },
-        { id: 'ocean', name: 'Eastern Sea Vortex (Ocean)',    x: 915,  z: 165,  accent: 0x60a5fa, mapCode: 'MAP31' }
+        { id: 'ocean', name: 'Eastern Sea Vortex (Ocean)',    x: FS2_WIND.oceanX, z: FS2_WIND.oceanZ, accent: 0x60a5fa, mapCode: 'MAP31' }
       ];
 
       vortexSpecs.forEach(loc => {
@@ -2515,7 +2516,7 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
     function updateGrains(dt,t){for(let i=0;i<grainCount;i++){const g=grainState[i],slope=1-(g.r-2.1)/(16.4-2.1);g.theta+=1.35*g.speed*(.65+slope*1.45)*dt;g.r-=(.45+.65*.95)*2*g.speed*(.5+slope)*dt;if(g.r<=1.785){g.r=16.1;g.theta+=2.4;}const x=Math.cos(g.theta)*g.r,z=Math.sin(g.theta)*g.r;grainDummy.position.set(x,pitSurface(sandPortal.x+x,sandPortal.z+z,t)+.08,z);grainDummy.scale.setScalar(g.size);grainDummy.updateMatrix();sandGrains.setMatrixAt(i,grainDummy.matrix);}sandGrains.instanceMatrix.needsUpdate=true;}
     updateGrains(0,0);
     // Water funnel radius curve from the supplied Whirlpool Grotto; the ocean surface remains the landing plane until the center trigger.
-    const waterPortal=destinationSpecs['water-grotto'];const oceanWind=activeVortices.find(v=>v.id==='ocean');if(oceanWind)oceanWind.group.visible=false;
+    const waterPortal=destinationSpecs['water-grotto']; // separate upward ocean wind column from downward whirlpool
     const waterFunnel=new THREE.Group();waterFunnel.position.set(waterPortal.x,-.30,waterPortal.z);portalGroup.add(waterFunnel);waterPortal.ring.visible=false;
     for(let layer=0;layer<2;layer++){const positions=[],indices=[],colors=[];for(let j=0;j<=28;j++){const t=j/28;const r=(8.8*Math.pow(1-t,2.2)+1.85+Math.pow(t,3.2)*3.4)*(layer===0?1:1.36);for(let i=0;i<=22;i++){const a=i/22*Math.PI*2+t*4.2;positions.push(Math.cos(a)*r,0.05+Math.sin(t*Math.PI)*.18,Math.sin(a)*r);const foam=(i+j)%2===0?.08:-.04;colors.push(.28+foam,.78+foam,.94+foam);if(j<28&&i<22){const k=j*23+i;indices.push(k,k+1,k+23,k+1,k+24,k+23);}}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();waterFunnel.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:layer===0?.8:.32,side:THREE.DoubleSide,depthWrite:false})));}
     // Replace the coarse ocean cell(s) with a matching fine-grid whirlpool.
@@ -2597,6 +2598,25 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
       }
       return Number.isFinite(result)?result:null;
     }
+    function insideWindColumn(position,id){
+      const v=activeVortices.find(v=>v.id===id);
+      return !!v&&Math.hypot(position.x-v.x,position.z-v.z)<=v.topRadius;
+    }
+    function getWindUpdraft(position,activeId=null,spentId=null){
+      if(disposed)return null;
+      const specs=[];
+      for(const v of activeVortices){
+        if(v.id===spentId||Math.hypot(position.x-v.x,position.z-v.z)>v.topRadius)continue;
+        const asset=loadedSky.get(v.id);
+        // Don't lift toward an unloaded or failed island. Ocean has no supplied island.
+        if(v.id!=='ocean'&&!asset)continue;
+        const p=asset?.group.position;
+        const landing=asset?asset.sample(0,0,v.y+v.height-p.y,elapsed)+p.y:null;
+        if(asset&&!Number.isFinite(landing))continue;
+        specs.push({...v,capY:(landing??v.y+v.height)+FS2_WIND.clearance});
+      }
+      return selectFS2Updraft(position,specs,activeId);
+    }
     function captureAt(position){
       if(![position?.x,position?.y,position?.z].every(Number.isFinite))return null;
       for(const [id,p] of Object.entries(destinationSpecs)){
@@ -2611,7 +2631,7 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
       for(const p of plantSystems)if(p.uniforms?.uTime)p.uniforms.uTime.value=elapsed;
       waterFunnel.rotation.y-=dt*1.35;
       if(Math.hypot(focusX-sandPortal.x,focusZ-sandPortal.z)<250){updateGrains(dt,elapsed*1.35);if((pitTick+=dt)>.15){pitTick=0;updatePit(elapsed*1.35);pitGeo.boundsTree?.refit();}}
-      for(const v of activeVortices){if(v.id==='ocean')continue;for(const r of v.ribbons)r.mesh.rotation.y+=r.speed*dt;v.baseRing.rotation.y+=1.8*dt;for(const m of v.motes){m.t=(m.t+m.riseSpeed*dt)%1;m.angle+=m.spinSpeed*dt;const radius=THREE.MathUtils.lerp(v.baseRadius,v.topRadius,Math.pow(m.t,1.2))*m.rFactor;m.mesh.position.set(Math.cos(m.angle)*radius,m.t*v.height,Math.sin(m.angle)*radius);}}
+      for(const v of activeVortices){for(const r of v.ribbons)r.mesh.rotation.y+=r.speed*dt;v.baseRing.rotation.y+=1.8*dt;for(const m of v.motes){m.t=(m.t+m.riseSpeed*dt)%1;m.angle+=m.spinSpeed*dt;const radius=THREE.MathUtils.lerp(v.baseRadius,v.topRadius,Math.pow(m.t,1.2))*m.rFactor;m.mesh.position.set(Math.cos(m.angle)*radius,m.t*v.height,Math.sin(m.angle)*radius);}}
       for(const item of animatedRotators){item.mesh.rotation.x+=(item.speedX||0)*dt;item.mesh.rotation.y+=(item.speedY||0)*dt;}
       for(const item of animatedSeals)item.rotation.y+=dt*1.4;
     }
@@ -2642,7 +2662,7 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
     }
     updateFocus(initialFocus);
     worldRoot.updateMatrixWorld(true);
-    return {root:worldRoot,updateFocus,update,dispose,sampleSkyGround,captureAt,
+    return {root:worldRoot,updateFocus,update,dispose,sampleSkyGround,captureAt,getWindUpdraft,insideWindColumn,
       getWalkableSurfaces:()=>disposed?[]:walkable,
       // Provisional per-mesh structural blockers; all routes need collision QA.
       getBlockingColliders:()=>disposed?[]:blockers,
