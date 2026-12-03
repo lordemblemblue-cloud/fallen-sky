@@ -187,6 +187,8 @@ import {isInsideMeadowCircle,meadowGroundHeight}
 import { buildGrassEnvironment } from './buildGrassEnvironment';
 import {isPlatformRegion,createTemporaryPlatform,insidePlatform,clampPlatformPosition,PLATFORM_EDGE} from './worlds/temporaryPlatform.mjs';
 import {createFallenSky2Runtime} from './worlds/fallenSky2/atlasRuntime.mjs';
+import {createFS2NativeDungeon} from './worlds/fallenSky2/nativeDungeon.mjs';
+import {FS2_WATER,FS2_OVERWORLD,isFS2Dungeon,stepFS2Vortex,fs2ReturnLanding} from './worlds/fallenSky2/vortexTravel.mjs';
 import {FALLEN_SKY_PLAY_REGION,FALLEN_SKY_PLAY_START,
   FALLEN_SKY_PLAY_CHUNK_METERS,isFallenSkyPlayRegion,isInsideFallenSkyPlayBounds,
   isFallenSkyPlayFootprintBlocked}
@@ -379,6 +381,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
   }, []);
   const flatPlatform=isPlatformRegion(region);
   const fallenSkyPlayWorld=isFallenSkyPlayRegion(region);
+  const fs2DungeonRegion=isFS2Dungeon(region);
   const [bowPractice,setBowPractice]=useState(BOW_PRACTICE_DEFAULTS);
   const bowPracticeRef=useRef(BOW_PRACTICE_DEFAULTS);
   const [bowPracticeStats,setBowPracticeStats]=useState({hits:0,misses:0,damage:0});
@@ -386,7 +389,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const next={...bowPracticeRef.current,[key]:!bowPracticeRef.current[key]};
     bowPracticeRef.current=next;setBowPractice(next);
   };
-  const [enemyCount, setEnemyCount] = useState(flatPlatform||fallenSkyPlayWorld||region==='wolfveil'?0:region===LUNAR_CAVE_REGION?LUNAR_CAVE_TRAINING_SPAWNS.length:region===ASTRAL_DUNGEON_REGION?ASTRAL_MONSTER_SPAWNS.length:ENEMY_SPAWNS.length);
+  const [enemyCount, setEnemyCount] = useState(flatPlatform||fallenSkyPlayWorld||fs2DungeonRegion||region==='wolfveil'?0:region===LUNAR_CAVE_REGION?LUNAR_CAVE_TRAINING_SPAWNS.length:region===ASTRAL_DUNGEON_REGION?ASTRAL_MONSTER_SPAWNS.length:ENEMY_SPAWNS.length);
   const [score, setScore] = useState(0);
   const [playerLevel, setPlayerLevel] = useState(1);
   const [playerXP, setPlayerXP] = useState(0);
@@ -837,10 +840,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     remoteManagerRef.current.setBlinkDodgeVfx(blinkDodgeVfx);
     // Dedicated duels use server-owned X/Z and 2D capsule collision.
     // This is a visual projection, NOT a replacement for world terrain physics.
-    let dedicatedMode=flatPlatform?null:(window.__game3dDedicatedMode||null);
+    let dedicatedMode=flatPlatform||fs2DungeonRegion?null:(window.__game3dDedicatedMode||null);
     let dedicatedPose=window.__game3dDedicatedPose||null;
     const onDedicatedMode=event=>{
-      if(flatPlatform)return;
+      if(flatPlatform||fs2DungeonRegion)return;
       dedicatedMode=event.detail||null;
       if(!dedicatedMode){
         dedicatedPose=null;
@@ -913,8 +916,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // The normal day/night cycle continues from this point.
     if(fallenSkyPlayWorld)envSystem.setTime(10.75);
     if(flatPlatform){envSystem.setSkyEnabled(false);scene.background=new THREE.Color(0x9ba9b7);sun.intensity=2.2;hemi.intensity=1.3;}
-    if(region===ASTRAL_DUNGEON_REGION){
+    if(region===ASTRAL_DUNGEON_REGION||fs2DungeonRegion){
       envSystem.setSkyEnabled(false);
+      if(fs2DungeonRegion){scene.background=new THREE.Color(0x100f12);scene.fog=new THREE.Fog(0x100f12,35,190);}
       sun.intensity=0;hemi.intensity=0;
     }
 
@@ -949,8 +953,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         }
       } catch (e) { /* keep the probabilistic fallback until the next fetch */ }
     };
-    if(!flatPlatform&&!fallenSkyPlayWorld)fetchWeather();
-    const weatherInterval = flatPlatform||fallenSkyPlayWorld?null:setInterval(fetchWeather, 30 * 60 * 1000);
+    if(!flatPlatform&&!fallenSkyPlayWorld&&!fs2DungeonRegion)fetchWeather();
+    const weatherInterval = flatPlatform||fallenSkyPlayWorld||fs2DungeonRegion?null:setInterval(fetchWeather, 30 * 60 * 1000);
 
     // Game 1 Verdant Wilds forest: real raised bark, wind/rain grass, water,
     // muddy puddles, and wandering fauna on this world's Three.js scene.
@@ -970,6 +974,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // scene; the old atlas runtime is not constructed alongside it.
     const fallenSkyRuntime=fallenSkyWorldRoot?createFallenSky2Runtime(
       THREE,fallenSkyWorldRoot,{initialFocus:FALLEN_SKY_PLAY_START}):null;
+    const fs2Dungeon=fs2DungeonRegion?createFS2NativeDungeon(THREE,scene,region):null;
+    let fs2TravelDispatched=false,fs2Drop=null,fs2DiveDepth=0;
     let fallenSkyStreamChunkKey=null;
     const fallenSkyBlockerBounds=[];
     const groundRaycaster = new THREE.Raycaster();
@@ -978,6 +984,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const WOLFVEIL_FLOOR_STEP_UP = 1.1;
     /** Returns terrain Y at (x,z), or null if no hit. `referenceY`: the feet (see below). */
     const sampleGroundY = (x, z, referenceY=null) => {
+      if(fs2Dungeon)return fs2Dungeon.groundAt(x,z,referenceY);
       const terrain=activeGroundMeshes();
       if (terrain.length === 0) return null;
       // Wolfveil mountains exceed the old 50m ray origin. Cast from above
@@ -1270,7 +1277,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const wolfveilCaveDestination=region===WOLFVEIL_CAVES_REGION?createWolfveilCaveDestination(scene):null;
     const lunarDungeon = region===LUNAR_CAVE_REGION ? createLunarCaveDungeon(scene) : null;
     const astralDungeon = region===ASTRAL_DUNGEON_REGION ? createAstralDungeon(scene) : null;
-    const grassGround=flatPlatform?createTemporaryPlatform(THREE,scene):fallenSkyPlayWorld?fallenSkyWorldRoot:(wolfveilVillage?.ground||lunarDungeon?.ground||astralDungeon?.ground||wolfveilCaveDestination?.floor||buildGrassEnvironment(scene));
+    const grassGround=flatPlatform?createTemporaryPlatform(THREE,scene):fallenSkyPlayWorld?fallenSkyWorldRoot:fs2Dungeon?fs2Dungeon.ground:(wolfveilVillage?.ground||lunarDungeon?.ground||astralDungeon?.ground||wolfveilCaveDestination?.floor||buildGrassEnvironment(scene));
     const forestBiome = grassGround?.userData?.forestBiome;
     if(wolfveilCaveDestination)groundMeshes.push(...wolfveilCaveDestination.walkableSurfaces);
     else if(fallenSkyRuntime)syncFallenSkyStream(FALLEN_SKY_PLAY_START);
@@ -1959,7 +1966,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // fixed, steep-ground-checked encounter sites. The SAFE settlement and
     // legacy AXE arena coordinates are not mixed. These client visuals are
     // not an authoritative server enemy/XP/loot seed.
-    const enemySpawnDefinitions=flatPlatform?[]:region===LUNAR_CAVE_REGION
+    const enemySpawnDefinitions=flatPlatform||fs2DungeonRegion?[]:region===LUNAR_CAVE_REGION
       ?LUNAR_CAVE_TRAINING_SPAWNS
       :region===ASTRAL_DUNGEON_REGION?ASTRAL_MONSTER_SPAWNS
       :region==='wolfveil'?selectWolfveilGroundedEnemySpawns(sampleGroundY)
@@ -2229,6 +2236,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const waterSurface = createWaterSurfaceIndex();
     if (wolfveilVillage?.river?.water) waterSurface.addMesh(wolfveilVillage.river.water);
     if (vortexLake?.water) waterSurface.addMesh(vortexLake.water);
+    if(fallenSkyRuntime?.water)waterSurface.addMesh(fallenSkyRuntime.water);
+    if(fs2Dungeon?.water)waterSurface.addMesh(fs2Dungeon.water);
     window.__gw3dWater = waterSurface;
     const playerSwim = createPlayerSwimState();
     const swimNotice = createSwimNotice((text) => showCombatNotice(text));
@@ -2342,6 +2351,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const stationGroundRay = new THREE.Raycaster();
     const stationGroundOrigin = new THREE.Vector3();
     const isRuntimeFootprintBlocked = (position, radius) => {
+        if(fs2Dungeon)return fs2Dungeon.blocked(position,radius);
         if(fallenSkyPlayWorld&&isFallenSkyPlayFootprintBlocked(position,radius,fallenSkyBlockerBounds))return true;
         const offsetZ = region === 'wolfveil' ? 70 : 0;
         if (wolfveilVillage?.colliders.some(b => Math.abs(position.x - b.x) < b.w / 2 + radius + .8 && Math.abs(position.z - (b.z + offsetZ)) < b.d / 2 + radius + .8)) return true;
@@ -2457,10 +2467,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const returnSite=portalReturn==='astral'?ASTRAL_DUNGEON_ENTRANCE:LUNAR_CAVE_ENTRANCE;
       const vortexReturn=portalReturn==='vortex'?VORTEX_LAKE.safeReturn:null;
       const sumiReturn=portalReturn==='sumi'?{x:-360,z:-400+70}:null;
-      const fallenSkySpawn=!swap&&fallenSkyPlayWorld?{
-        ...FALLEN_SKY_PLAY_START,
-        y:(sampleGroundY(FALLEN_SKY_PLAY_START.x,FALLEN_SKY_PLAY_START.z)??FALLEN_SKY_PLAY_START.y)+.23,
-      }:null;
+      const fs2Landing=!swap&&fallenSkyPlayWorld&&portalLanding&&[portalLanding.x,portalLanding.z].every(Number.isFinite)
+        ? portalLanding:null;
+      const candidate=fs2Landing??FALLEN_SKY_PLAY_START;
+      const candidateY=fallenSkyPlayWorld?sampleGroundY(candidate.x,candidate.z):null;
+      const validFS2Landing=Number.isFinite(candidateY)&&isInsideFallenSkyPlayBounds(candidate.x,candidate.z,.65)&&
+        !isRuntimeFootprintBlocked({x:candidate.x,y:candidateY,z:candidate.z},.62);
+      const fallenSkySpawn=!swap&&fallenSkyPlayWorld?validFS2Landing?{x:candidate.x,z:candidate.z,y:candidateY+.23}:{
+        ...FALLEN_SKY_PLAY_START,y:(sampleGroundY(FALLEN_SKY_PLAY_START.x,FALLEN_SKY_PLAY_START.z)??FALLEN_SKY_PLAY_START.y)+.23,
+      }:!swap&&fs2Dungeon?fs2Dungeon.entry:null;
       const returnPosition=!swap&&region==='wolfveil'&&portalReturn ? {
         x:vortexReturn?.x??sumiReturn?.x??returnSite.approachX,
         z:vortexReturn?.z??sumiReturn?.z??returnSite.approachZ,
@@ -2506,7 +2521,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // After the avatar loads, so the armor bridge (mounted with the page) hears the start-up equips.
       armorEquipSync = createAXEArmorEquipSync();
       // Workflow already uses the live ground height; normal Play keeps its market snap.
-      if (!swap&&!workflowSpawn&&!returnPosition&&!areaArrival) snapToGround(fbx, 0);
+      if (!swap&&!workflowSpawn&&!returnPosition&&!areaArrival&&!fs2Dungeon) snapToGround(fbx, 0);
+      if(!swap&&fs2Dungeon)fs2Drop={y:fs2Dungeon.entry.y,vy:fs2Dungeon.entry.vy};
       if (!swap && !entryModeRef.current && resumeCheckpoint && !workflowSpawn && !returnPosition&&!areaArrival)
         tryResumeCheckpoint(resumeCheckpoint);
       if (workflowSpawn) window.dispatchEvent(new CustomEvent('axeWorkflowArrived', {
@@ -2644,7 +2660,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // Preserve the original quest IDs, positions, dialogues and player XP.
       // Only use an authored GLB if it actually contains a playable idle clip.
       let questNpcSharedIdle=null;
-      if(!swap&&!flatPlatform&&region!==LUNAR_CAVE_REGION&&region!==ASTRAL_DUNGEON_REGION) QUEST_NPCS.forEach((npcDef) => {
+      if(!swap&&!flatPlatform&&!fs2DungeonRegion&&region!==LUNAR_CAVE_REGION&&region!==ASTRAL_DUNGEON_REGION) QUEST_NPCS.forEach((npcDef) => {
         loadAXEQuestNPCVisual({
           npcId:npcDef.id,gltfLoader:worldGltfLoader,
           fbxLoader:loader,fallbackUrl:ARCHER_URL,
@@ -2709,7 +2725,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       });
 
       // Wire up the quest enemy spawner — set on the ref so the React layer can call it
-      if (!swap&&!flatPlatform) spawnQuestEnemiesRef.current = createQuestEnemySpawner({ scene, enemies, loader, snapToGround, walkClipPromise, idleClipPromise, setEnemyCount, creatureSource });
+      if (!swap&&!flatPlatform&&!fs2DungeonRegion) spawnQuestEnemiesRef.current = createQuestEnemySpawner({ scene, enemies, loader, snapToGround, walkClipPromise, idleClipPromise, setEnemyCount, creatureSource });
       window.__gw3dSpawnQuestEnemies = spawnQuestEnemiesRef.current;
 
       // Load player animation clips once — bind to player AND reuse for quest NPC idle
@@ -2759,7 +2775,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             });
           }
           // Spawn the oversized Living Quest NPC away from the cluster (once: not again for a swapped body)
-          if (!swap&&!flatPlatform) spawnLivingQuestNPC({
+          if (!swap&&!flatPlatform&&!fs2DungeonRegion) spawnLivingQuestNPC({
             scene, loader, archerUrl: ARCHER_URL, snapToGround,
             idleClip: sourceClips['idle'] || null,
             onReady: (h) => { livingQuestEntity = h; window.__gw3dLivingQuestNPC = h?.group || null; },
@@ -3050,13 +3066,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
 
     // Click-to-move: a Settings option, off by default (axe/player/AXEClickToMove.js). With it off,
     // nothing below changes WASD play. Walkable = terrain under the point, inside the arena clamp.
-    const arenaRadius = flatPlatform?PLATFORM_EDGE:fallenSkyPlayWorld?Infinity:region===LUNAR_CAVE_REGION?675:region===ASTRAL_DUNGEON_REGION?330:region===WOLFVEIL_CAVES_REGION?675:36.5; // dungeon bounds use their dedicated collision geometry
+    const arenaRadius = flatPlatform?PLATFORM_EDGE:fallenSkyPlayWorld||fs2DungeonRegion?Infinity:region===LUNAR_CAVE_REGION?675:region===ASTRAL_DUNGEON_REGION?330:region===WOLFVEIL_CAVES_REGION?675:36.5; // dungeon bounds use their dedicated collision geometry
     // Wolfveil is an explorable landscape, not the 36.5m combat test arena.
     // Both click-to-move and keyboard movement stop only at actual terrain edges.
     const isClickMoveWalkable = (x, z) => {
-      const inWorld=fallenSkyPlayWorld?isInsideFallenSkyPlayBounds(x,z,.65):flatPlatform?insidePlatform(x,z):region===LUNAR_CAVE_REGION?lunarDungeon?.isWalkable(x,z):region===ASTRAL_DUNGEON_REGION?astralDungeon?.isWalkable(x,z):region==='wolfveil'||region===WOLFVEIL_CAVES_REGION||Math.hypot(x,z)<=arenaRadius;
+      const inWorld=fs2Dungeon?fs2Dungeon.inside(x,z):fallenSkyPlayWorld?isInsideFallenSkyPlayBounds(x,z,.65):flatPlatform?insidePlatform(x,z):region===LUNAR_CAVE_REGION?lunarDungeon?.isWalkable(x,z):region===ASTRAL_DUNGEON_REGION?astralDungeon?.isWalkable(x,z):region==='wolfveil'||region===WOLFVEIL_CAVES_REGION||Math.hypot(x,z)<=arenaRadius;
       const ground=sampleGroundY(x,z);
-      return !!inWorld&&ground!==null&&(!fallenSkyPlayWorld||!isRuntimeFootprintBlocked({x,y:ground,z},.62));
+      return !!inWorld&&ground!==null&&(!(fallenSkyPlayWorld||fs2DungeonRegion)||!isRuntimeFootprintBlocked({x,y:ground,z},.62));
     };
     const clickMoveMarker = createAXEClickToMoveMarker(scene);
     const clickToMove = createAXEClickToMove({
@@ -3119,6 +3135,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // E operates its genuine front, balcony sliders and attic door; if no
       // mansion door is nearby, the existing NPC/loot interaction is unchanged.
       if(k==='e'&&!e.repeat&&model){
+        if(fs2Dungeon?.interact(model.position)){e.preventDefault();showCombatNotice('Counterweight released.');return;}
         // Discover the actual chamber treasure cache with E; no client loot
         // or XP is granted. Server ledger validation is a separate gate.
         if(region===LUNAR_CAVE_REGION){
@@ -3700,9 +3717,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         respond({ ok:false, reason:'This dungeon checkpoint is no longer available.' });
         return;
       }
-      const returningToWolfveil = !flatPlatform && region !== 'wolfveil' &&
+      const returningToFS2=fs2DungeonRegion;
+      const returningToWolfveil = !flatPlatform && !fallenSkyPlayWorld && !fs2DungeonRegion && region !== 'wolfveil' &&
         request.source !== 'axe-dungeon-checkpoint';
-      const candidates = flatPlatform?[{id:'temporary-platform-center',x:0,z:0}]:request.source === NEARBY_RESPAWN_ID && region === 'wolfveil'
+      const candidates = returningToFS2?[{...fs2ReturnLanding(region),id:'fs2-vortex-return'}]:fallenSkyPlayWorld?[{...FALLEN_SKY_PLAY_START,id:'fs2-start'}]:flatPlatform?[{id:'temporary-platform-center',x:0,z:0}]:request.source === NEARBY_RESPAWN_ID && region === 'wolfveil'
         ? [resolveSafeNearbyRespawn(request.deathPosition), getRespawnPoint(), getDefaultSpawnPoint()]
         : request.source === 'axe-dungeon-checkpoint'
           ? [dungeonPoint]
@@ -3713,6 +3731,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (!candidate || !Number.isFinite(candidate.x) || !Number.isFinite(candidate.z)) continue;
         const candidateArea = (region === 'wolfveil' || returningToWolfveil)
           ? wolfveilAreaAtWorld(candidate) : null;
+        if(returningToFS2){landing=candidate;break;}
         if (returningToWolfveil) {
           // The current cave/dungeon scene contains no Wolfveil geometry.
           // Ask GameView to remount the correct world area; its avatar entry
@@ -3756,7 +3775,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       rangedClickAttackPressed.current = false;
       playerInvulTimer.current = PLAYER_INVUL_AFTER_HIT;
       resetCombatResources();
-      if (returningToWolfveil) {
+      if(returningToFS2){
+        window.dispatchEvent(new CustomEvent('game3dPortalTravel',{detail:{target:FS2_OVERWORLD,source:'death-respawn'}}));
+      }else if (returningToWolfveil) {
         window.dispatchEvent(new CustomEvent('game3dPortalTravel', {
           detail: {
             target:'wolfveil', source:'death-respawn',
@@ -3890,7 +3911,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // is client presentation only; server-authoritative duel positions stay
     // owned by their existing worker and are not modified by animation code.
     const moveWorldActor=(actor,dx,dz,mounted=false)=>{
-      if(!actor || !Number.isFinite(dx) || !Number.isFinite(dz))return false;
+      if(!actor || !Number.isFinite(dx) || !Number.isFinite(dz)||fs2TravelDispatched||(fs2Drop&&actor===modelRef.current))return false;
       const fromX=actor.position.x,fromZ=actor.position.z;
       actor.position.x+=dx;
       actor.position.z+=dz;
@@ -3899,6 +3920,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     if(flatPlatform){
       const safe=clampPlatformPosition(model.position.x,model.position.z);
       model.position.x=safe.x;model.position.z=safe.z;
+    }else if(fs2Dungeon){
+      const y=fs2Dungeon.groundAt(model.position.x,model.position.z,model.position.y);
+      if(y===null||y>model.position.y+1.45||fs2Dungeon.blocked({...model.position,y},mounted?.85:.62)){model.position.x=fromX;model.position.z=fromZ;}
     }else if(fallenSkyPlayWorld){
       if(!isInsideFallenSkyPlayBounds(model.position.x,model.position.z,.65)||
          sampleGroundY(model.position.x,model.position.z,model.position.y)===null||
@@ -4086,7 +4110,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         keys.current={};
         attackPressed.current=false;
         rangedClickAttackPressed.current=false;
-        if(!flatPlatform&&region!==ASTRAL_DUNGEON_REGION)envSystem.update(delta);
+        if(!flatPlatform&&!fs2DungeonRegion&&region!==ASTRAL_DUNGEON_REGION)envSystem.update(delta);
         // The creator studio covers the world: keep its last frame instead of updating and redrawing
         // the whole scene behind it every frame (a resize still redraws it: redrawAfterResize).
         if(entryBackdrop.shouldHold(entryPreviewModeRef.current,renderNow))return;
@@ -4094,6 +4118,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           {paused:entryModeRef.current});
         syncFallenSkyStream(modelRef.current?.position||initialAreaPosition);
         fallenSkyRuntime?.update(delta);
+        fs2Dungeon?.update(delta);
         areaPortals?.update(delta,modelRef.current?.position||initialAreaPosition,regionStream?.getArea());
         areaMist?.setMist(areaPortals?.mist??0);areaMist?.update(delta);
         wolfveilVillage?.update(delta,envSystem.getState(),modelRef.current?.position,regionStream?.getArea());importedSpawnTown?.update(delta,modelRef.current?.position);
@@ -4136,12 +4161,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       weaponSummon?.preUpdate();
       impactFeedback.preUpdate(); // restore additive bone recoil before enemy Mixers pose
       const npcsVisible = npcsVisibleRef.current; // '=' toggles all non-boss entities (NPCs/enemies/companion)
-      if(!flatPlatform&&region!==ASTRAL_DUNGEON_REGION)envSystem.update(delta);
+      if(!flatPlatform&&!fs2DungeonRegion&&region!==ASTRAL_DUNGEON_REGION)envSystem.update(delta);
       forestBiome?.update(delta, envSystem.getState(), modelRef.current?.position);
       regionStream?.update(loaderPosition(),
           {paused:entryModeRef.current});
         syncFallenSkyStream(modelRef.current?.position||initialAreaPosition);
         fallenSkyRuntime?.update(delta);
+        fs2Dungeon?.update(delta);
         areaPortals?.update(delta,modelRef.current?.position||initialAreaPosition,regionStream?.getArea());
         passAreaGate();
         areaMist?.setMist(areaPortals?.mist??0);areaMist?.update(delta);
@@ -4857,6 +4883,55 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           for(const p of pose.players)if(p.id!==pose.playerId){
             const remote=remoteManagerRef.current?.getRemotes?.().get(p.id);
             if(remote)place(remote.group,p,true);
+          }
+        }
+        // Actual native vortex travel, after the existing controller has resolved
+        // locomotion/swimming/flight. No teleport while flying or in a signed duel.
+        if(!fs2TravelDispatched&&getPlayerHUD().hp>0&&!dedicatedMode&&!window.__activeDuel){
+          const actor=model.position;
+          if(fallenSkyRuntime){
+            const airMode=playerAnim?.getAirWalkState?.()?.mode||'idle';
+            const step=stepFS2Vortex(actor,delta,{
+              groundAt:(x,z)=>fallenSkyRuntime.getTerrainHeight(x,z),
+              waterAt:(x,z)=>waterSurface.surfaceAt(x,z,actor.y),
+              blocked:mounted||airMode!=='idle'||playerGlide.isGliding()||['takeoff','airborne'].includes(playerAnim?.getDebugState?.()?.jumpPhase),
+            });
+            if(step?.captured){
+              fs2TravelDispatched=true;clickToMove.cancel('vortex');keys.current={};attackPressed.current=false;rangedClickAttackPressed.current=false;
+              window.dispatchEvent(new CustomEvent('game3dPortalTravel',{detail:{target:step.target,source:'fallen-sky-2-capture'}}));
+            }else if(step){
+              moveWorldActor(model,step.dx,step.dz,false);
+              const ground=sampleGroundY(actor.x,actor.z,actor.y);
+              if(Number.isFinite(ground)&&!playerSwim.isSwimming())actor.y=ground;
+            }
+          }else if(fs2Dungeon){
+            if(fs2Drop){
+              const bed=fs2Dungeon.groundAt(actor.x,actor.z,fs2Drop.y)??0;
+              const stop=region===FS2_WATER?Math.max(bed,fs2Dungeon.waterLevel):bed;
+              const dt=Math.min(.1,Math.max(0,delta));
+              fs2Drop.vy-=13.5*dt;fs2Drop.y+=fs2Drop.vy*dt;
+              actor.y=Math.max(stop,fs2Drop.y);
+              if(fs2Drop.y<=stop)fs2Drop=null;
+            }else{
+              // The source's exit is below the water surface: hold Shift to
+              // dive in the source dive pool, release to rise.
+              if(region===FS2_WATER){
+                const inPool=Math.hypot(actor.x-42,actor.z+60)<17;
+                const surface=waterSurface.surfaceAt(actor.x,actor.z);
+                const dt=Math.min(.1,Math.max(0,delta));
+                if(inPool&&Number.isFinite(surface)){
+                  fs2DiveDepth=Math.max(0,Math.min(6,fs2DiveDepth+(keys.current['shift']?1.8:-2.2)*dt));
+                  if(fs2DiveDepth>0){
+                    const bed=fs2Dungeon.groundAt(actor.x,actor.z,actor.y);
+                    actor.y=Math.max(bed??surface-6,surface-fs2DiveDepth);
+                  }
+                }else fs2DiveDepth=0;
+              }
+              if(fs2Dungeon.canExit(actor)){
+                fs2TravelDispatched=true;keys.current={};clickToMove.cancel('dungeon-exit');
+                window.dispatchEvent(new CustomEvent('game3dPortalTravel',{detail:{target:FS2_OVERWORLD,source:'fallen-sky-2-exit'}}));
+              }
+            }
           }
         }
         // Position projection is published just after the camera updates below.
@@ -6788,6 +6863,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       window.removeEventListener('game3dWorldRegionChange',onAreaMist);
       regionStream?.dispose();
       fallenSkyRuntime?.dispose();
+      fs2Dungeon?.dispose();
       farOutline?.disposeAll();
       if(window.__gw3dRegionStreamer===regionStream)window.__gw3dRegionStreamer=null;
       if(window.__gw3dAreaLoader===regionStream)window.__gw3dAreaLoader=null;
