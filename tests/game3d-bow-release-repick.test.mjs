@@ -58,7 +58,8 @@ test('the world: every delayed or spirit arrow re-picks before its strike, and t
   const strike = world.slice(world.indexOf('const landStrike = (charge = 1'), world.indexOf('if (closestEnemy.hp <= 0) {'));
   assert.ok(strike.length > 0, 'the strike runs before its kill block');
   // delayed basic arrows (the release frame), the combo's arrows and every spirit's arrow all ask again
-  assert.match(world, /const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && comboKind === 'bowCombo';/);
+  // (the retargeted packs' combo steps and skill moves wait for their own releases too: unreal combos slices 1 and 3)
+  assert.match(world, /const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && \(comboKind === 'bowCombo' \|\| packBowShot \|\| packBowSkill\);/);
   assert.match(strike, /if\(!isSkillStrike && \(spirit \|\| bowSpiritShot \|\| bowShotWaits\)\) bowAimTarget = aimBowFrom\(arrowFrom, spirit\);/);
   assert.match(world, /const aimBowFrom = \(from, uncharged\) => \{\s*const picked = selectCameraBowTarget\(\{ camera, origin: from,/);
   // a single bow arrow strikes exactly the re-picked target (nothing when it found none)
