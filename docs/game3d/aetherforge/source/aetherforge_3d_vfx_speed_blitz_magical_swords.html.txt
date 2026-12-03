@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherForge 3D VFX — Speed Blitz & Magical Swords</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background: #05070e;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: #e2e8f0;
+        }
+        #canvas-container {
+            position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+        }
+        #overlay-layer {
+            position: fixed; inset: 0; pointer-events: none; z-index: 10; overflow: hidden;
+        }
+        #screen-flash {
+            position: fixed; inset: 0; pointer-events: none; z-index: 15;
+            opacity: 0; transition: opacity 0.09s ease-out;
+        }
+        .glass-panel {
+            background: rgba(8, 12, 22, 0.74);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        .vfx-btn {
+            transition: all 0.16s ease;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            background: linear-gradient(135deg, rgba(14, 116, 144, 0.32), rgba(15, 23, 42, 0.86));
+        }
+        .vfx-btn:hover {
+            border-color: #38bdf8;
+            background: linear-gradient(135deg, rgba(14, 116, 144, 0.62), rgba(2, 132, 199, 0.42));
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
+            transform: translateY(-1px);
+        }
+        .vfx-btn.active {
+            border-color: #7dd3fc;
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.52), rgba(14, 116, 144, 0.72));
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+        }
+        .pill-btn { transition: all 0.15s ease; }
+        .pill-btn.active {
+            background: rgba(14, 116, 144, 0.72);
+            border-color: #38bdf8;
+            color: #ffffff;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+        }
+        .hp-bar-wrap {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            width: 68px;
+            pointer-events: none;
+            transition: opacity 0.15s;
+        }
+        .dmg-float {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            font-weight: 800;
+            font-size: 14px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92), 0 0 10px currentColor;
+            pointer-events: none;
+            will-change: transform, opacity;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="overlay-layer"></div>
+    <div id="screen-flash"></div>
+
+    <!-- Top-Left Title & Status HUD -->
+    <div class="fixed top-3 left-3 z-20 max-w-md pointer-events-auto">
+        <div class="glass-panel rounded-2xl px-4 py-2.5 flex flex-col gap-1.5">
+            <div class="flex items-center gap-2.5">
+                <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#38bdf8] shrink-0"></div>
+                <div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-wider text-slate-100 leading-tight">
+                        AETHERFORGE 3D VFX — SPEED BLITZ & MAGICAL SWORDS
+                    </h1>
+                    <p class="text-[10px] text-cyan-300/90 font-medium tracking-wide">
+                        GLSL Dash Ribbon • 14 Arcane Portals • Zero-Oscillator Audio
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center justify-between gap-3 text-[11px] pt-1 border-t border-slate-700/50">
+                <div class="flex items-center gap-1.5 truncate">
+                    <span class="text-slate-400 font-medium">Phase:</span>
+                    <span id="phase-status" class="font-bold text-cyan-200 truncate">Ready — Press 1, 2, or Space</span>
+                </div>
+                <span id="audio-hint" class="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300">
+                    Click for Audio
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top-Right Audio, Camera Reset & Download Bar -->
+    <div class="fixed top-3 right-3 z-20 flex flex-col items-end gap-2 pointer-events-auto">
+        <div class="glass-panel rounded-2xl p-2 flex flex-wrap items-center justify-end gap-2">
+            <!-- Audio Controls -->
+            <div class="flex items-center gap-1.5 bg-slate-900/80 px-2 py-1 rounded-xl border border-slate-700/70">
+                <button id="btn-mute" title="Mute / Unmute (M)" class="text-cyan-300 hover:text-white">
+                    <svg id="icon-vol-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 010 7m2.8-9.8a9 9 0 010 12.6"/></svg>
+                    <svg id="icon-vol-off" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm8 4l-4 4m0-4l4 4"/></svg>
+                </button>
+                <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.82" class="w-16 accent-cyan-400 cursor-pointer">
+            </div>
+            <!-- Camera Reset -->
+            <button id="btn-reset-cam" title="Reset Camera (R)" class="px-2.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/70 text-[11px] font-semibold text-slate-200">
+                Reset Cam <span class="font-mono text-cyan-300">R</span>
+            </button>
+            <!-- Download HTML -->
+            <button id="btn-download" class="px-3 py-1.5 rounded-xl bg-cyan-600/85 hover:bg-cyan-500/95 border border-cyan-300/60 text-[11px] font-bold text-white flex items-center gap-1.5 shadow-[0_0_14px_rgba(56,189,248,0.45)] transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+                <span>Download HTML</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Bottom Center Control Bar -->
+    <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[96vw] max-w-4xl pointer-events-auto">
+        <div class="glass-panel rounded-2xl p-2.5 flex flex-col gap-2">
+            <!-- Progress Bar -->
+            <div class="w-full h-1.5 rounded-full bg-slate-900/90 border border-slate-700/60 overflow-hidden">
+                <div id="progress-fill" class="h-full w-0 bg-gradient-to-r from-cyan-500 via-sky-300 to-white shadow-[0_0_12px_#38bdf8] transition-[width] duration-75"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <!-- VFX Triggers -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-vfx-1" class="vfx-btn active rounded-xl px-3 py-2 flex items-center gap-2 text-slate-50 font-bold text-xs">
+                        <span>1. Speed Blitz</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950/80 border border-cyan-400/40 text-cyan-200">1</span>
+                    </button>
+                    <button id="btn-vfx-2" class="vfx-btn rounded-xl px-3 py-2 flex items-center gap-2 text-slate-50 font-bold text-xs">
+                        <span>2. Magical Swords</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950/80 border border-cyan-400/40 text-cyan-200">2</span>
+                    </button>
+                    <button id="btn-replay" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-xs font-bold text-cyan-200 flex items-center gap-1.5 transition">
+                        <span>Replay</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950/80 border border-slate-600 text-slate-300">Space</span>
+                    </button>
+                </div>
+
+                <!-- Target Selector, Speed Toggles & Auto-Loop -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-700/60 text-[11px] font-bold">
+                        <span class="text-[10px] text-slate-400 px-1">TARGET:</span>
+                        <button data-tgt="0" class="tgt-btn pill-btn px-2 py-0.5 rounded-lg border border-transparent text-slate-300">T1</button>
+                        <button data-tgt="1" class="tgt-btn pill-btn active px-2 py-0.5 rounded-lg border border-transparent text-slate-300">T2</button>
+                        <button data-tgt="2" class="tgt-btn pill-btn px-2 py-0.5 rounded-lg border border-transparent text-slate-300">T3</button>
+                    </div>
+                    <div class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-700/60 text-[11px]">
+                        <button id="btn-ts-1" class="pill-btn active px-2 py-0.5 rounded-lg border border-transparent font-semibold text-slate-300">1.0x</button>
+                        <button id="btn-ts-2" class="pill-btn px-2 py-0.5 rounded-lg border border-transparent font-semibold text-slate-300">0.4x</button>
+                        <button id="btn-ts-3" class="pill-btn px-2 py-0.5 rounded-lg border border-transparent font-semibold text-slate-300">0.15x</button>
+                    </div>
+                    <button id="btn-loop" class="pill-btn px-2.5 py-1 rounded-xl bg-slate-900/80 border border-slate-700/70 text-[11px] font-semibold text-slate-300">
+                        Auto-Loop: OFF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+        /* ============================================================================
+           1. ZERO-OSCILLATOR REAL-TIME WEB AUDIO ENGINE
+              Strictly pre-generated 6-second stereo Pink, Brown & White noise buffers
+              routed through sweeping resonant BiquadFilterNodes, parallel high-Q
+              acoustic steel resonator banks, WaveShaperNode, StereoPannerNode,
+              DynamicsCompressorNode & procedural open-air ConvolverNode reverb.
+              NO OscillatorNodes anywhere.
+           ============================================================================ */
+        class ZeroOscAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.compressor = null;
+                this.reverb = null;
+                this.satCurve = null;
+                this.volume = 0.82;
+                this.muted = false;
+                this.buffers = { white: null, pink: null, brown: null };
+            }
+
+            unlock() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+
+                    this.compressor = this.ctx.createDynamicsCompressor();
+                    this.compressor.threshold.value = -14;
+                    this.compressor.knee.value = 18;
+                    this.compressor.ratio.value = 6;
+
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.value = this.muted ? 0 : this.volume;
+
+                    // Open-air stone-arena ConvolverNode reverb
+                    const revLen = Math.floor(this.ctx.sampleRate * 2.4);
+                    const revBuf = this.ctx.createBuffer(2, revLen, this.ctx.sampleRate);
+                    for (let ch = 0; ch < 2; ch++) {
+                        const d = revBuf.getChannelData(ch);
+                        for (let i = 0; i < revLen; i++) {
+                            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / revLen, 2.4) * 0.46;
+                        }
+                    }
+                    this.reverb = this.ctx.createConvolver();
+                    this.reverb.buffer = revBuf;
+                    const revGain = this.ctx.createGain();
+                    revGain.gain.value = 0.36;
+
+                    this.compressor.connect(this.masterGain);
+                    this.compressor.connect(this.reverb);
+                    this.reverb.connect(revGain);
+                    revGain.connect(this.masterGain);
+                    this.masterGain.connect(this.ctx.destination);
+
+                    // Soft saturation WaveShaper curve
+                    const n = 256;
+                    this.satCurve = new Float32Array(n);
+                    for (let i = 0; i < n; i++) {
+                        const x = (i * 2) / n - 1;
+                        this.satCurve[i] = Math.tanh(x * 2.8);
+                    }
+
+                    // 6-second stereo White, Pink & Brown noise buffers
+                    const sr = this.ctx.sampleRate;
+                    const len = sr * 6;
+                    this.buffers.white = this.ctx.createBuffer(2, len, sr);
+                    this.buffers.pink = this.ctx.createBuffer(2, len, sr);
+                    this.buffers.brown = this.ctx.createBuffer(2, len, sr);
+
+                    for (let ch = 0; ch < 2; ch++) {
+                        const w = this.buffers.white.getChannelData(ch);
+                        const p = this.buffers.pink.getChannelData(ch);
+                        const b = this.buffers.brown.getChannelData(ch);
+                        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, lastOut = 0;
+                        for (let i = 0; i < len; i++) {
+                            const white = Math.random() * 2 - 1;
+                            w[i] = white;
+                            b0 = 0.99886 * b0 + white * 0.0555179;
+                            b1 = 0.99332 * b1 + white * 0.0750759;
+                            b2 = 0.96900 * b2 + white * 0.1538520;
+                            b3 = 0.86650 * b3 + white * 0.3104856;
+                            b4 = 0.55000 * b4 + white * 0.5329522;
+                            b5 = -0.7616 * b5 - white * 0.0168980;
+                            p[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+                            b6 = white * 0.115926;
+                            lastOut = (lastOut + 0.02 * white) / 1.02;
+                            b[i] = lastOut * 3.5;
+                        }
+                    }
+                }
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                const hint = document.getElementById('audio-hint');
+                if (hint) {
+                    hint.textContent = 'Audio Active';
+                    hint.classList.add('text-cyan-300', 'border-cyan-500/40');
+                }
+            }
+
+            setVolume(v) {
+                this.volume = parseFloat(v);
+                if (this.masterGain && !this.muted) {
+                    this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                if (this.masterGain) {
+                    this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
+                }
+                return this.muted;
+            }
+
+            _noise(type, startTime, duration) {
+                const src = this.ctx.createBufferSource();
+                src.buffer = this.buffers[type] || this.buffers.pink;
+                src.loop = true;
+                src.start(startTime, Math.random() * 4.0, duration + 0.06);
+                return src;
+            }
+
+            _pan(val = 0) {
+                const p = this.ctx.createStereoPanner();
+                p.pan.value = Math.max(-1, Math.min(1, val));
+                p.connect(this.compressor);
+                return p;
+            }
+
+            // Speed Blitz Phase 1: Inhaling air suction
+            playInhaleSuction(duration = 0.38) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const s = this._noise('pink', now, duration);
+                const bp = this.ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(220, now);
+                bp.frequency.exponentialRampToValueAtTime(2400, now + duration);
+                bp.Q.value = 5.5;
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.001, now);
+                g.gain.linearRampToValueAtTime(0.7, now + duration * 0.85);
+                g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                s.connect(bp).connect(g).connect(this.compressor);
+            }
+
+            // Speed Blitz Phase 2: Supersonic Mach boom & wind shear
+            playMachDash(pan = 0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const shaper = this.ctx.createWaveShaper();
+                shaper.curve = this.satCurve;
+                shaper.connect(this._pan(pan));
+
+                // Sub-bass Mach boom
+                const sub = this._noise('brown', now, 0.55);
+                const lp = this.ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(320, now);
+                lp.frequency.exponentialRampToValueAtTime(36, now + 0.5);
+                const sg = this.ctx.createGain();
+                sg.gain.setValueAtTime(1.25, now);
+                sg.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
+                sub.connect(lp).connect(sg).connect(shaper);
+
+                // High-velocity wind shear
+                const shear = this._noise('white', now, 0.42);
+                const bp = this.ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(4800, now);
+                bp.frequency.exponentialRampToValueAtTime(360, now + 0.4);
+                bp.Q.value = 2.2;
+                const wg = this.ctx.createGain();
+                wg.gain.setValueAtTime(0.001, now);
+                wg.gain.linearRampToValueAtTime(0.85, now + 0.02);
+                wg.gain.exponentialRampToValueAtTime(0.001, now + 0.41);
+                shear.connect(bp).connect(wg).connect(this._pan(pan));
+            }
+
+            // Speed Blitz Phase 3: Delayed razor blade slash + steel resonance
+            playDelayedRazorSlash(pan = 0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+
+                // Parallel high-Q acoustic steel resonator bank
+                [2150, 3480, 5200].forEach(freq => {
+                    const s = this._noise('white', now, 0.42);
+                    const bp = this.ctx.createBiquadFilter();
+                    bp.type = 'bandpass';
+                    bp.frequency.setValueAtTime(freq, now);
+                    bp.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.4);
+                    bp.Q.value = 24;
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime(0.32, now + 0.012);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.41);
+                    s.connect(bp).connect(g).connect(this._pan(pan));
+                });
+
+                // Kinetic air tear
+                const tear = this._noise('pink', now, 0.48);
+                const tbp = this.ctx.createBiquadFilter();
+                tbp.type = 'bandpass';
+                tbp.frequency.setValueAtTime(3200, now);
+                tbp.frequency.exponentialRampToValueAtTime(240, now + 0.45);
+                tbp.Q.value = 2.0;
+                const tg = this.ctx.createGain();
+                tg.gain.setValueAtTime(0.95, now);
+                tg.gain.exponentialRampToValueAtTime(0.001, now + 0.47);
+                tear.connect(tbp).connect(tg).connect(this._pan(pan));
+            }
+
+            // Magical Swords: Arcane portal shimmer (filtered noise)
+            playPortalShimmer(pan = 0, pitch = 1.0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const s = this._noise('pink', now, 0.35);
+                const bp = this.ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(900 * pitch, now);
+                bp.frequency.exponentialRampToValueAtTime(2600 * pitch, now + 0.32);
+                bp.Q.value = 14;
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.001, now);
+                g.gain.linearRampToValueAtTime(0.24, now + 0.06);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+                s.connect(bp).connect(g).connect(this._pan(pan));
+            }
+
+            // Magical Swords: Metallic unsheathing / lock-on hum
+            playSwordLockOn() {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                [1420, 2280, 3650].forEach(freq => {
+                    const s = this._noise('white', now, 0.65);
+                    const bp = this.ctx.createBiquadFilter();
+                    bp.type = 'bandpass';
+                    bp.frequency.setValueAtTime(freq * 0.85, now);
+                    bp.frequency.exponentialRampToValueAtTime(freq * 1.15, now + 0.6);
+                    bp.Q.value = 28;
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime(0.18, now + 0.15);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.64);
+                    s.connect(bp).connect(g).connect(this.compressor);
+                });
+            }
+
+            // Magical Swords: High-velocity whistling sword launch
+            playSwordLaunch(pan = 0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const s = this._noise('pink', now, 0.24);
+                const bp = this.ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(2800, now);
+                bp.frequency.exponentialRampToValueAtTime(650, now + 0.22);
+                bp.Q.value = 5.0;
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.001, now);
+                g.gain.linearRampToValueAtTime(0.45, now + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+                s.connect(bp).connect(g).connect(this._pan(pan));
+            }
+
+            // Magical Swords: Crystalline steel impact
+            playSteelImpact(pan = 0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const base = 1800 + Math.random() * 900;
+                [base, base * 1.62].forEach(freq => {
+                    const s = this._noise('white', now, 0.22);
+                    const bp = this.ctx.createBiquadFilter();
+                    bp.type = 'bandpass';
+                    bp.frequency.value = freq;
+                    bp.Q.value = 26;
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.32, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+                    s.connect(bp).connect(g).connect(this._pan(pan));
+                });
+
+                const thud = this._noise('brown', now, 0.18);
+                const lp = this.ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.value = 220;
+                const tg = this.ctx.createGain();
+                tg.gain.setValueAtTime(0.55, now);
+                tg.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+                thud.connect(lp).connect(tg).connect(this._pan(pan));
+            }
+        }
+
+        const audio = new ZeroOscAudioEngine();
+
+        /* ============================================================================
+           2. SCENE, LUNAR-SLATE ARENA, CASTER & 3 TARGET DUMMIES WITH 3D HP BARS
+           ============================================================================ */
+        let scene, camera, renderer, composer, controls;
+        let vfxLight, vfxLightIntensity = 0, shakeIntensity = 0;
+        let timeScale = 1.0, autoLoop = false;
+        let currentVfxType = 1; // 1 = Speed Blitz, 2 = Magical Swords
+        let activeEffect = null;
+        let loopTimer = 0;
+
+        const clock = new THREE.Clock();
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const defaultCamPos = new THREE.Vector3(0, 12.5, 25.5);
+        const defaultCamTarget = new THREE.Vector3(0, 2.0, -1.5);
+        const baseFov = 46;
+        let targetFov = baseFov;
+
+        let casterGroup, lockReticle, selectedTargetIdx = 1; // Default T2 (center)
+        const targets = [];
+        const floatingDmgs = [];
+        const overlayLayer = document.getElementById('overlay-layer');
+
+        function createGlowTex(hexCore = '#ffffff', hexMid = '#38bdf8') {
+            const c = document.createElement('canvas');
+            c.width = 64; c.height = 64;
+            const g = c.getContext('2d');
+            const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+            grad.addColorStop(0, hexCore);
+            grad.addColorStop(0.38, hexMid);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = grad;
+            g.fillRect(0, 0, 64, 64);
+            const t = new THREE.CanvasTexture(c);
+            t.needsUpdate = true;
+            return t;
+        }
+        const glowTexCyan = createGlowTex('#ffffff', '#38bdf8');
+
+        // Procedural Canvas2D Arcane Magic Portal Texture (geometric runes & concentric rings)
+        function createArcanePortalTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.translate(256, 256);
+
+            // Outer radial glow
+            const grad = ctx.createRadialGradient(0, 0, 40, 0, 0, 240);
+            grad.addColorStop(0, 'rgba(224, 242, 254, 0.85)');
+            grad.addColorStop(0.35, 'rgba(56, 189, 248, 0.55)');
+            grad.addColorStop(0.75, 'rgba(14, 165, 233, 0.2)');
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 240, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Concentric arcane rings
+            ctx.strokeStyle = '#7dd3fc';
+            [225, 206, 152, 92].forEach((r, idx) => {
+                ctx.lineWidth = idx % 2 === 0 ? 5 : 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+
+            // 6-pointed geometric hexagram
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 3.5;
+            for (let tri = 0; tri < 2; tri++) {
+                ctx.beginPath();
+                for (let i = 0; i <= 3; i++) {
+                    const a = (i * Math.PI * 2) / 3 + (tri * Math.PI) / 3;
+                    const x = Math.cos(a) * 150;
+                    const y = Math.sin(a) * 150;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+
+            // Geometric rune ticks around outer band
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 24; i++) {
+                const a = (i / 24) * Math.PI * 2;
+                ctx.save();
+                ctx.rotate(a);
+                ctx.beginPath();
+                ctx.moveTo(164, 0);
+                ctx.lineTo(196, 0);
+                if (i % 2 === 0) {
+                    ctx.moveTo(176, -8);
+                    ctx.lineTo(188, 8);
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.needsUpdate = true;
+            return tex;
+        }
+        const arcanePortalTex = createArcanePortalTexture();
+
+        function initScene() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x05070e);
+            scene.fog = new THREE.FogExp2(0x05070e, 0.016);
+
+            camera = new THREE.PerspectiveCamera(baseFov, window.innerWidth / window.innerHeight, 0.1, 220);
+            camera.position.copy(defaultCamPos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            composer = new EffectComposer(renderer);
+            composer.addPass(new RenderPass(scene, camera));
+            const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.85, 0.45, 0.25);
+            composer.addPass(bloom);
+            composer.addPass(new OutputPass());
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI * 0.485;
+            controls.minDistance = 8;
+            controls.maxDistance = 58;
+            controls.target.copy(defaultCamTarget);
+
+            scene.add(new THREE.AmbientLight(0x334155, 1.05));
+            const moon = new THREE.DirectionalLight(0xbae6fd, 1.5);
+            moon.position.set(16, 28, 18);
+            scene.add(moon);
+            const rim = new THREE.DirectionalLight(0x0ea5e9, 0.72);
+            rim.position.set(-18, 12, -16);
+            scene.add(rim);
+
+            vfxLight = new THREE.PointLight(0x00d4ff, 0, 44);
+            vfxLight.position.set(0, 4, 0);
+            scene.add(vfxLight);
+
+            buildArena();
+            buildCaster();
+            buildTargets();
+        }
+
+        function buildArena() {
+            // Base stone disc (radius 32)
+            const base = new THREE.Mesh(
+                new THREE.CylinderGeometry(32, 34, 1.4, 48),
+                new THREE.MeshStandardMaterial({ color: 0x090d18, roughness: 0.9, metalness: 0.14, flatShading: true })
+            );
+            base.position.y = -0.75;
+            scene.add(base);
+
+            // Low-poly fractured hex floor tiles
+            const hexGeo = new THREE.CylinderGeometry(1.65, 1.72, 0.18, 6);
+            const hexMat = new THREE.MeshStandardMaterial({ color: 0x131b2c, roughness: 0.84, metalness: 0.2, flatShading: true });
+            const coords = [];
+            for (let q = -8; q <= 8; q++) {
+                for (let r = -8; r <= 8; r++) {
+                    const x = 2.98 * (q + r * 0.5);
+                    const z = 2.58 * r;
+                    if (Math.hypot(x, z) < 30.2) coords.push({ x, z, y: (Math.random() - 0.5) * 0.08 });
+                }
+            }
+            const inst = new THREE.InstancedMesh(hexGeo, hexMat, coords.length);
+            const dummy = new THREE.Object3D();
+            coords.forEach((c, i) => {
+                dummy.position.set(c.x, c.y, c.z);
+                dummy.rotation.y = (Math.floor(Math.random() * 6) * Math.PI) / 3;
+                dummy.updateMatrix();
+                inst.setMatrixAt(i, dummy.matrix);
+            });
+            scene.add(inst);
+
+            // Weathered perimeter stone monoliths
+            const monoMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9, metalness: 0.15, flatShading: true });
+            for (let i = 0; i < 12; i++) {
+                const a = (i / 12) * Math.PI * 2 + 0.15;
+                const h = 4.6 + (i % 3) * 2.3;
+                const m = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.35, h, 5), monoMat);
+                m.position.set(Math.cos(a) * 30.8, h * 0.45, Math.sin(a) * 30.8);
+                m.rotation.z = (Math.random() - 0.5) * 0.15;
+                scene.add(m);
+            }
+        }
+
+        function createLowPolySilhouette(colorHex = 0x0b0f19, emissiveHex = 0x38bdf8, opacity = 1.0, crouched = false) {
+            const g = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                emissive: opacity < 1 ? emissiveHex : 0x000000,
+                emissiveIntensity: opacity < 1 ? 0.65 : 0,
+                roughness: 0.65,
+                metalness: 0.3,
+                flatShading: true,
+                transparent: opacity < 1,
+                opacity
+            });
+            const trimMat = new THREE.MeshBasicMaterial({ color: emissiveHex, transparent: opacity < 1, opacity });
+
+            const lower = new THREE.Mesh(new THREE.ConeGeometry(0.85, crouched ? 1.15 : 1.65, 6), mat);
+            lower.position.y = crouched ? 0.58 : 0.82;
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.62, 1.1, 6), mat);
+            torso.position.set(0, crouched ? 1.32 : 1.9, crouched ? -0.25 : 0);
+            torso.rotation.x = crouched ? 0.45 : 0;
+            const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), mat);
+            head.position.set(0, crouched ? 2.02 : 2.75, crouched ? -0.52 : 0);
+            const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.22), trimMat);
+            visor.position.set(0, crouched ? 2.04 : 2.78, crouched ? -0.74 : -0.24);
+
+            g.add(lower, torso, head, visor);
+            return g;
+        }
+
+        function buildCaster() {
+            casterGroup = createLowPolySilhouette(0x0b0f19, 0x38bdf8, 1.0, false);
+            casterGroup.position.set(0, 0, 12);
+            scene.add(casterGroup);
+        }
+
+        function buildTargets() {
+            const positions = [
+                new THREE.Vector3(-9, 0, -5), // T1
+                new THREE.Vector3(0, 0, -8),  // T2
+                new THREE.Vector3(9, 0, -5)   // T3
+            ];
+
+            positions.forEach((pos, idx) => {
+                const g = new THREE.Group();
+                g.position.copy(pos);
+
+                const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.38, metalness: 0.65, flatShading: true });
+                const coreMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.85, flatShading: true });
+
+                const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 1.08, 0.36, 6), bodyMat);
+                ped.position.y = 0.18;
+                const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.46, 1.65, 6), bodyMat);
+                torso.position.y = 1.26;
+                const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), coreMat);
+                core.position.set(0, 1.42, 0.42);
+                const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), bodyMat);
+                head.position.y = 2.45;
+
+                [ped, torso, core, head].forEach(m => { m.userData.targetIdx = idx; });
+                g.add(ped, torso, core, head);
+                scene.add(g);
+
+                // 3D-Projected HP Bar
+                const hpEl = document.createElement('div');
+                hpEl.className = 'hp-bar-wrap';
+                hpEl.innerHTML = `
+                    <div class="text-[9px] font-bold text-center text-cyan-200 tracking-wider mb-0.5 drop-shadow">T${idx + 1}</div>
+                    <div class="w-full h-1.5 bg-slate-950/90 rounded-full border border-slate-600/80 overflow-hidden">
+                        <div class="hp-fill h-full bg-gradient-to-r from-cyan-400 to-sky-300 transition-[width] duration-150" style="width:100%"></div>
+                    </div>
+                `;
+                overlayLayer.appendChild(hpEl);
+
+                targets.push({
+                    idx, group: g, basePos: pos.clone(), vel: new THREE.Vector3(),
+                    coreMat, hitFlash: 0, hp: 1200, maxHp: 1200,
+                    hpEl, hpFill: hpEl.querySelector('.hp-fill')
+                });
+            });
+
+            lockReticle = new THREE.Mesh(
+                new THREE.RingGeometry(1.42, 1.68, 32),
+                new THREE.MeshBasicMaterial({ color: 0x00d4ff, side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })
+            );
+            lockReticle.rotation.x = -Math.PI / 2;
+            lockReticle.position.set(positions[selectedTargetIdx].x, 0.14, positions[selectedTargetIdx].z);
+            scene.add(lockReticle);
+        }
+
+        function selectTarget(idx) {
+            selectedTargetIdx = idx;
+            const t = targets[idx];
+            lockReticle.position.set(t.basePos.x, 0.14, t.basePos.z);
+            document.querySelectorAll('.tgt-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+        }
+
+        function damageTarget(tObj, amount, colorHex = '#38bdf8', knockDir = null, knockStrength = 0.8) {
+            tObj.hp -= amount;
+            if (tObj.hp <= 0) tObj.hp = tObj.maxHp;
+            tObj.hpFill.style.width = `${Math.max(0, (tObj.hp / tObj.maxHp) * 100)}%`;
+            tObj.hitFlash = 1.0;
+
+            if (knockDir) tObj.vel.addScaledVector(knockDir, knockStrength);
+
+            const el = document.createElement('div');
+            el.className = 'dmg-float';
+            el.style.color = colorHex;
+            el.textContent = `-${amount}`;
+            overlayLayer.appendChild(el);
+            floatingDmgs.push({
+                el,
+                worldPos: tObj.group.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.1, 3.2, 0)),
+                life: 0.95
+            });
+        }
+
+        function updateOverlays(dt) {
+            const w = window.innerWidth, h = window.innerHeight;
+            const v = new THREE.Vector3();
+
+            targets.forEach(tObj => {
+                v.copy(tObj.group.position).add(new THREE.Vector3(0, 3.3, 0)).project(camera);
+                if (v.z > 1) {
+                    tObj.hpEl.style.opacity = '0';
+                } else {
+                    tObj.hpEl.style.opacity = '1';
+                    tObj.hpEl.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+                    tObj.hpEl.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+                }
+            });
+
+            for (let i = floatingDmgs.length - 1; i >= 0; i--) {
+                const f = floatingDmgs[i];
+                f.life -= dt;
+                f.worldPos.y += dt * 2.1;
+                v.copy(f.worldPos).project(camera);
+                f.el.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+                f.el.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+                f.el.style.opacity = Math.max(0, f.life / 0.95).toFixed(2);
+                if (f.life <= 0) {
+                    f.el.remove();
+                    floatingDmgs.splice(i, 1);
+                }
+            }
+        }
+
+        /* ============================================================================
+           3. VFX 1 — SPEED BLITZ ATTACK (3-PHASE DIRECT DASH BEHIND TARGET)
+              Phase 1 (0.0s–0.38s): Inhaled air-draw compression rings & FOV pull.
+              Phase 2 (0.38s–0.65s): Ultra-fast dash straight through target to a
+                crouched dash-stop silhouette ~6 units BEHIND target, leaving custom
+                GLSL white-cyan-ink ground ribbon, 4 Mach cones, 260 sparks/dust,
+                jagged electric ground arcs & 3 fading motion afterimages.
+              Phase 3 (0.72s–1.4s): Delayed diagonal kinetic slash across target.
+           ============================================================================ */
+        class SpeedBlitzEffect {
+            constructor(tObj) {
+                this.tObj = tObj;
+                this.startPos = casterGroup.position.clone();
+                this.targetPos = tObj.basePos.clone();
+                this.dashDir = new THREE.Vector3().subVectors(this.targetPos, this.startPos).setY(0).normalize();
+                this.endPos = this.targetPos.clone().addScaledVector(this.dashDir, 6.2);
+                this.dashLen = this.startPos.distanceTo(this.endPos);
+
+                this.elapsed = 0;
+                this.duration = 2.15;
+                this.phase2Fired = false;
+                this.phase3Fired = false;
+
+                this.group = new THREE.Group();
+                scene.add(this.group);
+
+                // Phase 1: Inhale compression rings around caster
+                this.inhaleRings = [];
+                for (let i = 0; i < 3; i++) {
+                    const r = new THREE.Mesh(
+                        new THREE.RingGeometry(2.6 + i * 0.9, 2.85 + i * 0.9, 32),
+                        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending })
+                    );
+                    r.rotation.x = -Math.PI / 2;
+                    r.position.set(this.startPos.x, 0.25 + i * 0.45, this.startPos.z);
+                    this.group.add(r);
+                    this.inhaleRings.push(r);
+                }
+
+                // Phase 2: Custom GLSL White-Cyan-Ink Ground Ribbon Trail
+                const ribbonGeo = new THREE.PlaneGeometry(2.8, this.dashLen, 16, 48);
+                ribbonGeo.rotateX(-Math.PI / 2);
+                this.ribbonMat = new THREE.ShaderMaterial({
+                    uniforms: {
+                        uTime: { value: 0 },
+                        uProgress: { value: 0 },
+                        uOpacity: { value: 1.0 }
+                    },
+                    vertexShader: `
+                        varying vec2 vUv;
+                        void main() {
+                            vUv = uv;
+                            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                        }
+                    `,
+                    fragmentShader: `
+                        varying vec2 vUv;
+                        uniform float uTime;
+                        uniform float uProgress;
+                        uniform float uOpacity;
+                        void main() {
+                            if (vUv.y > uProgress) discard;
+                            float edge = 1.0 - abs(vUv.x - 0.5) * 2.0;
+                            float streak = 0.55 + 0.45 * sin(vUv.y * 42.0 - uTime * 35.0 + vUv.x * 16.0);
+                            float core = smoothstep(0.62, 0.96, edge);
+                            vec3 ink = vec3(0.02, 0.05, 0.12);
+                            vec3 cyan = vec3(0.0, 0.85, 1.0) * (1.2 + streak * 0.5);
+                            vec3 white = vec3(0.95, 0.99, 1.0) * 1.6;
+                            vec3 col = mix(ink, cyan, smoothstep(0.12, 0.55, edge));
+                            col = mix(col, white, core);
+                            float alpha = smoothstep(0.0, 0.25, edge) * smoothstep(0.0, 0.12, vUv.y) * uOpacity;
+                            gl_FragColor = vec4(col, alpha);
+                        }
+                    `,
+                    transparent: true,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                });
+                this.ribbon = new THREE.Mesh(ribbonGeo, this.ribbonMat);
+                const midPos = this.startPos.clone().lerp(this.endPos, 0.5);
+                this.ribbon.position.set(midPos.x, 0.16, midPos.z);
+                this.ribbon.rotation.y = Math.atan2(this.dashDir.x, this.dashDir.z);
+                this.ribbon.visible = false;
+                this.group.add(this.ribbon);
+
+                // 4 Sequential Mach Shockwave Cones
+                this.machCones = [];
+                for (let i = 0; i < 4; i++) {
+                    const u = (i + 1) / 5;
+                    const cone = new THREE.Mesh(
+                        new THREE.ConeGeometry(1.65, 3.2, 24, 1, true),
+                        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+                    );
+                    cone.position.lerpVectors(this.startPos, this.endPos, u);
+                    cone.position.y = 1.6;
+                    cone.lookAt(this.endPos.x, 1.6, this.endPos.z);
+                    cone.rotateX(Math.PI / 2);
+                    this.group.add(cone);
+                    this.machCones.push({ mesh: cone, triggerU: u, active: false });
+                }
+
+                // 3 Fading Cyan-Ink Motion Afterimages + Crouched Dash-Stop Silhouette Behind Target
+                this.afterimages = [];
+                for (let i = 0; i < 3; i++) {
+                    const u = 0.25 + i * 0.25;
+                    const ghost = createLowPolySilhouette(0x071a2f, 0x38bdf8, 0.55, true);
+                    ghost.position.lerpVectors(this.startPos, this.endPos, u);
+                    ghost.lookAt(this.endPos.x, 0, this.endPos.z);
+                    ghost.visible = false;
+                    this.group.add(ghost);
+                    this.afterimages.push({ mesh: ghost, triggerU: u });
+                }
+                this.dashStopSilhouette = createLowPolySilhouette(0x0b1120, 0x7dd3fc, 0.92, true);
+                this.dashStopSilhouette.position.copy(this.endPos);
+                this.dashStopSilhouette.lookAt(this.endPos.clone().add(this.dashDir));
+                this.dashStopSilhouette.visible = false;
+                this.group.add(this.dashStopSilhouette);
+
+                // Jagged Electric Ground Arcs
+                this.arcs = [];
+                for (let a = 0; a < 3; a++) {
+                    const pts = [];
+                    for (let s = 0; s <= 14; s++) {
+                        const p = new THREE.Vector3().lerpVectors(this.startPos, this.endPos, s / 14);
+                        p.x += (Math.random() - 0.5) * 1.4;
+                        p.y = 0.2 + Math.random() * 1.1;
+                        p.z += (Math.random() - 0.5) * 1.4;
+                        pts.push(p);
+                    }
+                    const line = new THREE.Line(
+                        new THREE.BufferGeometry().setFromPoints(pts),
+                        new THREE.LineBasicMaterial({ color: a === 0 ? 0xffffff : 0x38bdf8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })
+                    );
+                    this.group.add(line);
+                    this.arcs.push(line);
+                }
+
+                // 260 Spark & Dust Particles
+                const pCount = 260;
+                const pPos = new Float32Array(pCount * 3);
+                const pCol = new Float32Array(pCount * 3);
+                this.pVels = [];
+                const cCyan = new THREE.Color(0x00d4ff);
+                const cWhite = new THREE.Color(0xffffff);
+                const cInk = new THREE.Color(0x1e293b);
+                for (let i = 0; i < pCount; i++) {
+                    const u = Math.random();
+                    const base = new THREE.Vector3().lerpVectors(this.startPos, this.endPos, u);
+                    pPos[i * 3] = base.x + (Math.random() - 0.5) * 1.8;
+                    pPos[i * 3 + 1] = 0.2 + Math.random() * 2.2;
+                    pPos[i * 3 + 2] = base.z + (Math.random() - 0.5) * 1.8;
+                    this.pVels.push(new THREE.Vector3((Math.random() - 0.5) * 9, Math.random() * 7 + 1.5, (Math.random() - 0.5) * 9));
+                    const c = i % 3 === 0 ? cCyan : (i % 3 === 1 ? cWhite : cInk);
+                    pCol[i * 3] = c.r; pCol[i * 3 + 1] = c.g; pCol[i * 3 + 2] = c.b;
+                }
+                const pGeo = new THREE.BufferGeometry();
+                pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+                pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+                this.particles = new THREE.Points(pGeo, new THREE.PointsMaterial({
+                    map: glowTexCyan, size: 0.36, vertexColors: true, transparent: true, opacity: 0,
+                    blending: THREE.AdditiveBlending, depthWrite: false
+                }));
+                this.group.add(this.particles);
+
+                // Phase 3: Delayed Diagonal Kinetic Slash across target
+                this.slashMesh = new THREE.Mesh(
+                    new THREE.PlaneGeometry(7.2, 0.85),
+                    new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+                );
+                this.slashMesh.position.set(this.targetPos.x, 1.8, this.targetPos.z);
+                this.slashMesh.visible = false;
+                this.group.add(this.slashMesh);
+
+                audio.playInhaleSuction(0.38);
+                document.getElementById('phase-status').textContent = 'Speed Blitz: Phase 1 — Air-Draw Compression...';
+            }
+
+            update(dt) {
+                this.elapsed += dt;
+                const t = this.elapsed;
+                document.getElementById('progress-fill').style.width = `${Math.min(100, (t / this.duration) * 100)}%`;
+
+                // PHASE 1: Inhale / Charge (0.0s – 0.38s)
+                if (t < 0.38) {
+                    const p = t / 0.38;
+                    targetFov = baseFov - p * 4.5;
+                    this.inhaleRings.forEach((r, i) => {
+                        r.scale.setScalar(Math.max(0.05, 1.0 - p * 0.92));
+                        r.rotation.z += dt * (4 + i * 2);
+                        r.material.opacity = (1 - p) * 0.85;
+                    });
+                }
+
+                // PHASE 2: Direct Blitz Dash (0.38s – 0.65s)
+                if (t >= 0.38 && !this.phase2Fired) {
+                    this.phase2Fired = true;
+                    casterGroup.visible = false;
+                    this.inhaleRings.forEach(r => r.visible = false);
+                    this.ribbon.visible = true;
+                    this.particles.material.opacity = 1.0;
+                    this.arcs.forEach(l => l.material.opacity = 0.95);
+                    targetFov = baseFov + 5.0;
+
+                    const pan = THREE.MathUtils.clamp(this.targetPos.x / 12, -0.8, 0.8);
+                    audio.playMachDash(pan);
+                    shakeIntensity = 0.85;
+                    vfxLight.position.copy(this.targetPos).add(new THREE.Vector3(0, 2, 0));
+                    vfxLight.color.setHex(0x38bdf8);
+                    vfxLightIntensity = 30;
+                    document.getElementById('phase-status').textContent = 'Speed Blitz: Phase 2 — Supersonic Dash Behind Target!';
+                }
+
+                if (this.phase2Fired) {
+                    const u = Math.min(1, (t - 0.38) / 0.27);
+                    this.ribbonMat.uniforms.uTime.value = t;
+                    this.ribbonMat.uniforms.uProgress.value = u;
+                    this.ribbonMat.uniforms.uOpacity.value = t < 1.1 ? 1.0 : Math.max(0, 1 - (t - 1.1) / 0.9);
+
+                    this.machCones.forEach(mc => {
+                        if (u >= mc.triggerU && !mc.active) {
+                            mc.active = true;
+                            mc.mesh.material.opacity = 0.85;
+                        }
+                        if (mc.active) {
+                            mc.mesh.scale.x += dt * 4.5;
+                            mc.mesh.scale.z += dt * 4.5;
+                            mc.mesh.material.opacity = Math.max(0, mc.mesh.material.opacity - dt * 2.2);
+                        }
+                    });
+
+                    this.afterimages.forEach(ai => {
+                        if (u >= ai.triggerU) ai.mesh.visible = true;
+                    });
+                    if (u >= 1) {
+                        this.dashStopSilhouette.visible = true;
+                        targetFov = baseFov;
+                    }
+
+                    // Animate sparks & dust
+                    const arr = this.particles.geometry.attributes.position.array;
+                    for (let i = 0; i < this.pVels.length; i++) {
+                        arr[i * 3] += this.pVels[i].x * dt;
+                        arr[i * 3 + 1] = Math.max(0.1, arr[i * 3 + 1] + this.pVels[i].y * dt);
+                        arr[i * 3 + 2] += this.pVels[i].z * dt;
+                        this.pVels[i].y -= 14 * dt;
+                    }
+                    this.particles.geometry.attributes.position.needsUpdate = true;
+                    this.particles.material.opacity = Math.max(0, 1 - (t - 0.38) / 1.5);
+                    this.arcs.forEach(l => l.material.opacity = Math.max(0, l.material.opacity - dt * 3.5));
+                }
+
+                // PHASE 3: Delayed Kinetic Slash (0.72s – 1.4s)
+                if (t >= 0.72 && !this.phase3Fired) {
+                    this.phase3Fired = true;
+                    this.slashMesh.visible = true;
+                    this.slashMesh.lookAt(camera.position);
+                    this.slashMesh.rotateZ(THREE.MathUtils.degToRad(36));
+                    this.slashMesh.material.opacity = 1.0;
+
+                    const pan = THREE.MathUtils.clamp(this.targetPos.x / 12, -0.8, 0.8);
+                    audio.playDelayedRazorSlash(pan);
+                    shakeIntensity = 1.35;
+                    vfxLight.position.copy(this.targetPos).add(new THREE.Vector3(0, 2, 0));
+                    vfxLight.color.setHex(0xffffff);
+                    vfxLightIntensity = 42;
+
+                    damageTarget(this.tObj, 480, '#7dd3fc', this.dashDir, 1.8);
+
+                    const fl = document.getElementById('screen-flash');
+                    fl.style.background = 'radial-gradient(circle, rgba(224,242,254,0.85), rgba(56,189,248,0.3))';
+                    fl.style.opacity = '0.78';
+                    setTimeout(() => { fl.style.opacity = '0'; }, 105);
+                    document.getElementById('phase-status').textContent = 'Speed Blitz: Phase 3 — Delayed Kinetic Slash!';
+                }
+
+                if (this.phase3Fired) {
+                    const post = t - 0.72;
+                    this.slashMesh.lookAt(camera.position);
+                    this.slashMesh.rotateZ(THREE.MathUtils.degToRad(36));
+                    this.slashMesh.scale.set(1.0 + post * 2.2, Math.max(0.05, 1.0 - post * 1.4), 1);
+                    this.slashMesh.material.opacity = Math.max(0, 1 - post / 0.68);
+                }
+
+                return t < this.duration;
+            }
+
+            dispose() {
+                casterGroup.visible = true;
+                targetFov = baseFov;
+                scene.remove(this.group);
+            }
+        }
+
+        /* ============================================================================
+           4. VFX 2 — MAGICAL SWORDS BARRAGE (14 ARCANE PORTALS + QUATERNION SLERP)
+              14 layered rotating Canvas2D arcane portals open in an elevated halo
+              above & behind caster, summoning sculpted multi-part 3D swords that
+              smoothly lock onto target via quaternion.slerp with sightlines, then
+              fire in a rapid staggered high-speed salvo.
+           ============================================================================ */
+        class MagicalSwordsEffect {
+            constructor(tObj) {
+                this.tObj = tObj;
+                this.targetPos = tObj.basePos.clone().add(new THREE.Vector3(0, 1.5, 0));
+                this.elapsed = 0;
+                this.duration = 4.2;
+                this.lockSoundPlayed = false;
+
+                this.group = new THREE.Group();
+                scene.add(this.group);
+
+                this.swords = [];
+                this.impacts = [];
+
+                const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.15, flatShading: true });
+                const fullerMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+                const guardMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.22, flatShading: true });
+                const gripMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8, flatShading: true });
+
+                const count = 14;
+                for (let i = 0; i < count; i++) {
+                    const frac = i / (count - 1);
+                    const ang = (frac - 0.5) * Math.PI * 1.08;
+                    const rad = 7.4 + (i % 2) * 1.6;
+                    const portalPos = new THREE.Vector3(
+                        casterGroup.position.x + Math.sin(ang) * rad,
+                        4.8 + Math.cos(ang) * 3.8 + (i % 2) * 0.9,
+                        casterGroup.position.z + 1.5 - Math.cos(ang) * 2.4
+                    );
+
+                    // Layered rotating Canvas2D Arcane Portal
+                    const portalMesh = new THREE.Mesh(
+                        new THREE.PlaneGeometry(2.5, 2.5),
+                        new THREE.MeshBasicMaterial({ map: arcanePortalTex, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+                    );
+                    portalMesh.position.copy(portalPos);
+                    portalMesh.lookAt(this.targetPos);
+                    portalMesh.scale.setScalar(0.01);
+                    this.group.add(portalMesh);
+
+                    // Sculpted Multi-Part 3D Low-Poly Magical Sword (pointing along +Z)
+                    const swordGroup = new THREE.Group();
+                    const blade = new THREE.Mesh(new THREE.ConeGeometry(0.14, 2.6, 4), bladeMat);
+                    blade.rotation.x = Math.PI / 2;
+                    blade.position.z = 1.45;
+                    const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 2.0), fullerMat);
+                    fuller.position.z = 1.1;
+                    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.12, 0.18), guardMat);
+                    guard.position.z = 0.12;
+                    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.65, 6), gripMat);
+                    grip.rotation.x = Math.PI / 2;
+                    grip.position.z = -0.25;
+                    const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), fullerMat);
+                    pommel.position.z = -0.62;
+                    swordGroup.add(blade, fuller, guard, grip, pommel);
+
+                    swordGroup.position.copy(portalPos);
+                    // Initial upright-ish orientation before quaternion.slerp lock-on
+                    swordGroup.rotation.set(-0.6, (frac - 0.5) * 0.8, 0);
+                    swordGroup.visible = false;
+                    this.group.add(swordGroup);
+
+                    // Target quaternion for smooth slerp lock-on
+                    const dummyObj = new THREE.Object3D();
+                    dummyObj.position.copy(portalPos);
+                    dummyObj.lookAt(this.targetPos);
+                    const targetQuat = dummyObj.quaternion.clone();
+
+                    // Luminous converging sightline beam
+                    const sightGeo = new THREE.BufferGeometry().setFromPoints([portalPos.clone(), this.targetPos.clone()]);
+                    const sightLine = new THREE.Line(sightGeo, new THREE.LineBasicMaterial({
+                        color: 0x38bdf8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending
+                    }));
+                    this.group.add(sightLine);
+
+                    this.swords.push({
+                        idx: i, portalMesh, swordGroup, sightLine,
+                        portalPos, targetQuat,
+                        openTime: i * 0.055,
+                        fireTime: 1.45 + i * 0.095,
+                        flightDur: 0.26,
+                        opened: false, fired: false, hit: false
+                    });
+                }
+
+                document.getElementById('phase-status').textContent = 'Magical Swords: Opening 14 Arcane Portals...';
+            }
+
+            _spawnImpact(pos) {
+                const ring = new THREE.Mesh(
+                    new THREE.RingGeometry(0.25, 0.85, 18),
+                    new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending })
+                );
+                ring.position.copy(pos);
+                ring.lookAt(camera.position);
+                this.group.add(ring);
+                this.impacts.push({ mesh: ring, life: 0.45 });
+            }
+
+            update(dt) {
+                this.elapsed += dt;
+                const t = this.elapsed;
+                document.getElementById('progress-fill').style.width = `${Math.min(100, (t / this.duration) * 100)}%`;
+
+                if (t >= 0.85 && !this.lockSoundPlayed) {
+                    this.lockSoundPlayed = true;
+                    audio.playSwordLockOn();
+                    document.getElementById('phase-status').textContent = 'Magical Swords: Quaternion Lock-On & Sightlines!';
+                }
+                if (t >= 1.45 && t < 2.9) {
+                    document.getElementById('phase-status').textContent = 'Magical Swords: High-Speed Staggered Barrage!';
+                }
+
+                this.swords.forEach(s => {
+                    // 1. Open Portal & Emerge Sword
+                    if (t >= s.openTime) {
+                        if (!s.opened) {
+                            s.opened = true;
+                            s.swordGroup.visible = true;
+                            if (s.idx % 2 === 0) {
+                                audio.playPortalShimmer((s.idx / 13) * 1.4 - 0.7, 0.9 + (s.idx % 4) * 0.12);
+                            }
+                        }
+                        const pOpen = Math.min(1, (t - s.openTime) / 0.35);
+                        s.portalMesh.scale.setScalar(pOpen);
+                        s.portalMesh.rotation.z += dt * (s.idx % 2 === 0 ? 1.8 : -1.8);
+                        s.portalMesh.material.opacity = t < 3.1 ? pOpen * 0.92 : Math.max(0, 1 - (t - 3.1) / 0.9);
+                    }
+
+                    // 2. Smooth Quaternion Lock-On & Converging Sightlines
+                    if (t >= s.openTime + 0.25 && !s.fired) {
+                        s.swordGroup.quaternion.slerp(s.targetQuat, Math.min(1, dt * 6.5));
+                        if (t >= 0.85) {
+                            s.sightLine.material.opacity = Math.min(0.42, (t - 0.85) * 1.2);
+                        }
+                    }
+
+                    // 3. Staggered High-Speed Barrage Salvo
+                    if (t >= s.fireTime && !s.hit) {
+                        if (!s.fired) {
+                            s.fired = true;
+                            s.sightLine.material.opacity = 0;
+                            audio.playSwordLaunch(THREE.MathUtils.clamp(s.portalPos.x / 10, -0.8, 0.8));
+                        }
+                        const u = Math.min(1, (t - s.fireTime) / s.flightDur);
+                        s.swordGroup.position.lerpVectors(s.portalPos, this.targetPos, u);
+                        if (u >= 1) {
+                            s.hit = true;
+                            this._spawnImpact(this.targetPos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.2)));
+                            const pan = THREE.MathUtils.clamp(this.targetPos.x / 12, -0.8, 0.8);
+                            audio.playSteelImpact(pan);
+                            shakeIntensity = Math.max(shakeIntensity, 0.42);
+                            vfxLight.position.copy(this.targetPos);
+                            vfxLight.color.setHex(0x38bdf8);
+                            vfxLightIntensity = 24;
+                            const knockDir = new THREE.Vector3().subVectors(this.targetPos, casterGroup.position).setY(0).normalize();
+                            damageTarget(this.tObj, 65, '#7dd3fc', knockDir, 0.28);
+                        }
+                    }
+
+                    if (s.hit && t > 3.2) {
+                        s.swordGroup.scale.setScalar(Math.max(0.01, 1 - (t - 3.2) / 0.8));
+                    }
+                });
+
+                for (let i = this.impacts.length - 1; i >= 0; i--) {
+                    const imp = this.impacts[i];
+                    imp.life -= dt;
+                    imp.mesh.scale.addScalar(dt * 6.0);
+                    imp.mesh.lookAt(camera.position);
+                    imp.mesh.material.opacity = Math.max(0, imp.life / 0.45);
+                    if (imp.life <= 0) {
+                        this.group.remove(imp.mesh);
+                        this.impacts.splice(i, 1);
+                    }
+                }
+
+                return t < this.duration;
+            }
+
+            dispose() { scene.remove(this.group); }
+        }
+
+        /* ============================================================================
+           5. CONTROLLER, UI BINDINGS & CLEAN HTML DOWNLOAD
+           ============================================================================ */
+        function triggerVfx(type) {
+            currentVfxType = type;
+            if (activeEffect) {
+                activeEffect.dispose();
+                activeEffect = null;
+            }
+            document.getElementById('btn-vfx-1').classList.toggle('active', type === 1);
+            document.getElementById('btn-vfx-2').classList.toggle('active', type === 2);
+
+            const tObj = targets[selectedTargetIdx];
+            if (type === 1) activeEffect = new SpeedBlitzEffect(tObj);
+            else activeEffect = new MagicalSwordsEffect(tObj);
+        }
+
+        function bindUI() {
+            document.getElementById('btn-vfx-1').addEventListener('click', () => { audio.unlock(); triggerVfx(1); });
+            document.getElementById('btn-vfx-2').addEventListener('click', () => { audio.unlock(); triggerVfx(2); });
+            document.getElementById('btn-replay').addEventListener('click', () => { audio.unlock(); triggerVfx(currentVfxType); });
+
+            document.querySelectorAll('.tgt-btn').forEach(b => {
+                b.addEventListener('click', () => selectTarget(parseInt(b.dataset.tgt, 10)));
+            });
+
+            const setSpeed = (s) => {
+                timeScale = s;
+                document.getElementById('btn-ts-1').classList.toggle('active', s === 1.0);
+                document.getElementById('btn-ts-2').classList.toggle('active', s === 0.4);
+                document.getElementById('btn-ts-3').classList.toggle('active', s === 0.15);
+            };
+            document.getElementById('btn-ts-1').addEventListener('click', () => setSpeed(1.0));
+            document.getElementById('btn-ts-2').addEventListener('click', () => setSpeed(0.4));
+            document.getElementById('btn-ts-3').addEventListener('click', () => setSpeed(0.15));
+
+            const loopBtn = document.getElementById('btn-loop');
+            loopBtn.addEventListener('click', () => {
+                autoLoop = !autoLoop;
+                loopBtn.textContent = `Auto-Loop: ${autoLoop ? 'ON' : 'OFF'}`;
+                loopBtn.classList.toggle('active', autoLoop);
+            });
+
+            document.getElementById('btn-reset-cam').addEventListener('click', () => {
+                camera.position.copy(defaultCamPos);
+                controls.target.copy(defaultCamTarget);
+                controls.update();
+            });
+
+            document.getElementById('btn-mute').addEventListener('click', () => {
+                audio.unlock();
+                const m = audio.toggleMute();
+                document.getElementById('icon-vol-on').classList.toggle('hidden', m);
+                document.getElementById('icon-vol-off').classList.toggle('hidden', !m);
+            });
+
+            document.getElementById('volume-slider').addEventListener('input', (e) => {
+                audio.unlock();
+                audio.setVolume(e.target.value);
+            });
+
+            // Clean HTML Download ("speed-blitz-and-magical-swords.html")
+            document.getElementById('btn-download').addEventListener('click', () => {
+                const clone = document.documentElement.cloneNode(true);
+                const c = clone.querySelector('#canvas-container');
+                if (c) c.innerHTML = '';
+                const ov = clone.querySelector('#overlay-layer');
+                if (ov) ov.innerHTML = '';
+                const fl = clone.querySelector('#screen-flash');
+                if (fl) fl.style.opacity = '0';
+                const htmlText = '<!DOCTYPE html>\n' + clone.outerHTML;
+                const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'speed-blitz-and-magical-swords.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            });
+
+            renderer.domElement.addEventListener('pointerdown', (e) => {
+                audio.unlock();
+                pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+                pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(pointer, camera);
+                const hits = raycaster.intersectObjects(targets.map(t => t.group), true);
+                if (hits.length > 0 && hits[0].object.userData.targetIdx !== undefined) {
+                    selectTarget(hits[0].object.userData.targetIdx);
+                }
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key === '1') { audio.unlock(); triggerVfx(1); }
+                else if (e.key === '2') { audio.unlock(); triggerVfx(2); }
+                else if (e.code === 'Space') { e.preventDefault(); audio.unlock(); triggerVfx(currentVfxType); }
+                else if (e.key.toLowerCase() === 'r') {
+                    camera.position.copy(defaultCamPos);
+                    controls.target.copy(defaultCamTarget);
+                } else if (e.key.toLowerCase() === 'm') {
+                    audio.unlock();
+                    const m = audio.toggleMute();
+                    document.getElementById('icon-vol-on').classList.toggle('hidden', m);
+                    document.getElementById('icon-vol-off').classList.toggle('hidden', !m);
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                composer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const rawDt = Math.min(0.05, clock.getDelta());
+            const dt = rawDt * timeScale;
+
+            if (activeEffect) {
+                const alive = activeEffect.update(dt);
+                if (!alive) {
+                    activeEffect.dispose();
+                    activeEffect = null;
+                    loopTimer = 0.65;
+                    document.getElementById('progress-fill').style.width = '0%';
+                    document.getElementById('phase-status').textContent = 'Ready — Press 1, 2, or Space';
+                }
+            } else if (autoLoop) {
+                loopTimer -= rawDt;
+                if (loopTimer <= 0) triggerVfx(currentVfxType);
+            }
+
+            // Smooth FOV interpolation
+            if (Math.abs(camera.fov - targetFov) > 0.05) {
+                camera.fov += (targetFov - camera.fov) * Math.min(1, rawDt * 12);
+                camera.updateProjectionMatrix();
+            }
+
+            // Target knockback recoil & hit flash
+            targets.forEach(tObj => {
+                tObj.group.position.addScaledVector(tObj.vel, rawDt * 8);
+                tObj.vel.multiplyScalar(Math.pow(0.05, rawDt));
+                tObj.group.position.lerp(tObj.basePos, rawDt * 5);
+
+                if (tObj.hitFlash > 0) {
+                    tObj.hitFlash = Math.max(0, tObj.hitFlash - rawDt * 3.5);
+                    tObj.coreMat.emissiveIntensity = 0.85 + tObj.hitFlash * 3.0;
+                }
+            });
+
+            lockReticle.rotation.z += rawDt * 1.6;
+            controls.update();
+
+            if (shakeIntensity > 0.005) {
+                camera.position.x += (Math.random() - 0.5) * shakeIntensity * 0.42;
+                camera.position.y += (Math.random() - 0.5) * shakeIntensity * 0.42;
+                shakeIntensity = Math.max(0, shakeIntensity - rawDt * 3.2);
+            }
+            if (vfxLightIntensity > 0.05) {
+                vfxLight.intensity = vfxLightIntensity;
+                vfxLightIntensity = Math.max(0, vfxLightIntensity - rawDt * 24);
+            } else {
+                vfxLight.intensity = 0;
+            }
+
+            composer.render();
+            updateOverlays(rawDt);
+        }
+
+        window.addEventListener('load', () => {
+            initScene();
+            bindUI();
+            animate();
+            setTimeout(() => triggerVfx(1), 350);
+        });
+    </script>
+</body>
+</html>
