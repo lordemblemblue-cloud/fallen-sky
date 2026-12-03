@@ -186,8 +186,8 @@ import {isInsideMeadowCircle,meadowGroundHeight}
   from './wolfveil/WolfveilMeadowField.mjs';
 import { buildGrassEnvironment } from './buildGrassEnvironment';
 import {isPlatformRegion,createTemporaryPlatform,insidePlatform,clampPlatformPosition,PLATFORM_EDGE} from './worlds/temporaryPlatform.mjs';
-import {createFallenSkySceneRuntime} from './worlds/fallenSkyAssets/sceneRuntime.mjs';
-import {createFallenSkyPlayableWorldManifest,FALLEN_SKY_PLAY_REGION,FALLEN_SKY_PLAY_START,
+import {createFallenSky2Runtime} from './worlds/fallenSky2/atlasRuntime.mjs';
+import {FALLEN_SKY_PLAY_REGION,FALLEN_SKY_PLAY_START,
   FALLEN_SKY_PLAY_CHUNK_METERS,isFallenSkyPlayRegion,isInsideFallenSkyPlayBounds,
   isFallenSkyPlayFootprintBlocked}
   from './worlds/fallenSkyAssets/playWorld.mjs';
@@ -963,16 +963,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       ?suigenGroundMeshes:groundMeshes;
     const fallenSkyWorldRoot=fallenSkyPlayWorld?new THREE.Group():null;
     if(fallenSkyWorldRoot){
-      fallenSkyWorldRoot.name='FallenSky_StreamedWorld';
+      fallenSkyWorldRoot.name='FallenSky2_ReplacementOverworld';
       scene.add(fallenSkyWorldRoot);
     }
-    const fallenSkyRuntime=fallenSkyWorldRoot?createFallenSkySceneRuntime(
-      THREE,fallenSkyWorldRoot,createFallenSkyPlayableWorldManifest(),{
-        chunkSize:FALLEN_SKY_PLAY_CHUNK_METERS,
-        // Match the streamed window to the clear-weather terrain view.
-        chunkRadius:4,
-        initialFocus:FALLEN_SKY_PLAY_START,
-      }):null;
+    // This isolated replacement candidate mounts Fallen Sky 2 in the actual gameplay
+    // scene; the old atlas runtime is not constructed alongside it.
+    const fallenSkyRuntime=fallenSkyWorldRoot?createFallenSky2Runtime(
+      THREE,fallenSkyWorldRoot,{initialFocus:FALLEN_SKY_PLAY_START}):null;
     let fallenSkyStreamChunkKey=null;
     const fallenSkyBlockerBounds=[];
     const groundRaycaster = new THREE.Raycaster();
@@ -1008,8 +1005,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         floorY=(hits.find(hit=>hit.point.y<=referenceY+WOLFVEIL_FLOOR_STEP_UP)??hits[hits.length-1]).point.y;
       // The old town's analytic floor belongs ONLY to the Classic map; it
       // would otherwise make the new import's roads float above the ground.
+      const skyFloor=fallenSkyRuntime&&Number.isFinite(referenceY)
+        ? fallenSkyRuntime.sampleSkyGround(x,referenceY,z):null;
       return suigenActive?hits[0].point.y:
-        Math.max(floorY, importedSpawnTown?.groundY(x, z) ?? -Infinity);
+        Math.max(floorY,skyFloor??-Infinity, importedSpawnTown?.groundY(x, z) ?? -Infinity);
     };
     // Aerial reports sample from above the highest peaks rather than the
     // regular player-foot 50m ray origin; this preserves mountain elevations.
@@ -2458,7 +2457,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const returnSite=portalReturn==='astral'?ASTRAL_DUNGEON_ENTRANCE:LUNAR_CAVE_ENTRANCE;
       const vortexReturn=portalReturn==='vortex'?VORTEX_LAKE.safeReturn:null;
       const sumiReturn=portalReturn==='sumi'?{x:-360,z:-400+70}:null;
-      const fallenSkySpawn=!swap&&fallenSkyPlayWorld?FALLEN_SKY_PLAY_START:null;
+      const fallenSkySpawn=!swap&&fallenSkyPlayWorld?{
+        ...FALLEN_SKY_PLAY_START,
+        y:(sampleGroundY(FALLEN_SKY_PLAY_START.x,FALLEN_SKY_PLAY_START.z)??FALLEN_SKY_PLAY_START.y)+.23,
+      }:null;
       const returnPosition=!swap&&region==='wolfveil'&&portalReturn ? {
         x:vortexReturn?.x??sumiReturn?.x??returnSite.approachX,
         z:vortexReturn?.z??sumiReturn?.z??returnSite.approachZ,
@@ -4091,6 +4093,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         regionStream?.update(loaderPosition(),
           {paused:entryModeRef.current});
         syncFallenSkyStream(modelRef.current?.position||initialAreaPosition);
+        fallenSkyRuntime?.update(delta);
         areaPortals?.update(delta,modelRef.current?.position||initialAreaPosition,regionStream?.getArea());
         areaMist?.setMist(areaPortals?.mist??0);areaMist?.update(delta);
         wolfveilVillage?.update(delta,envSystem.getState(),modelRef.current?.position,regionStream?.getArea());importedSpawnTown?.update(delta,modelRef.current?.position);
@@ -4138,6 +4141,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       regionStream?.update(loaderPosition(),
           {paused:entryModeRef.current});
         syncFallenSkyStream(modelRef.current?.position||initialAreaPosition);
+        fallenSkyRuntime?.update(delta);
         areaPortals?.update(delta,modelRef.current?.position||initialAreaPosition,regionStream?.getArea());
         passAreaGate();
         areaMist?.setMist(areaPortals?.mist??0);areaMist?.update(delta);
