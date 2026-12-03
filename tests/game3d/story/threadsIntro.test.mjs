@@ -91,6 +91,41 @@ test('M01: the road start, the merchant by walking up, a choice, the falling lig
   story.dispose();
 });
 
+test('a character selected after the world mounts starts its own opening quest', () => {
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const data = new Map([[`fallenSky.threadsStory.v1`, JSON.stringify({ placeholder: { quest: 'done', flags: {}, journal: [] } })]]);
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) },
+  });
+  let selectedCharacterId = null;
+  const scene = new THREE.Scene();
+  const player = { x: 0, y: 0, z: -14, alive: true, maxHp: 400, level: 1, name: 'Kaelen' };
+  const story = createThreadsStoryRuntime({
+    THREE, scene, world: null, sampleGroundY: () => 0, characterId: 'placeholder',
+    getCharacterId: () => selectedCharacterId, getPlayer: () => player,
+    teleportPlayer: (x, z) => { player.x = x; player.z = z; },
+    bossEntities: [], setBosses: () => {}, enemyStatsFor: () => ({ maxHP: 100, level: 1 }),
+    applyPlayerDamage: () => {}, createCanvas: createCanvasStub,
+  });
+
+  try {
+    story.update(1 / 30); // the mounted world ticks before a character is selected
+    selectedCharacterId = 'fresh-character';
+    story.update(1 / 30);
+    for (let i = 0; i < 60; i++) story.update(1 / 30);
+    assert.equal(story.progress.quest, 'M01');
+    assert.equal(getStoryUi().line?.id, 'm01_still_light');
+    const saved = JSON.parse(data.get('fallenSky.threadsStory.v1'));
+    assert.equal(saved['fresh-character']?.quest, 'M01');
+    assert.equal(saved.placeholder.quest, 'done');
+  } finally {
+    story.dispose();
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+    else delete globalThis.localStorage;
+  }
+});
+
 test('M02 then M03: meeting, the twig, the wolf, readiness, the fight, its end and the dragon power', () => {
   const { story, player, bosses, run, walkTo, waitQuiet } = makeStory();
   story.jumpTo('M02');
