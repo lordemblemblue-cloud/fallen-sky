@@ -199,6 +199,8 @@ import {FALLEN_SKY_PLAY_REGION,FALLEN_SKY_PLAY_START,
   from './worlds/fallenSkyAssets/playWorld.mjs';
 import {createOwnerAtlasRuntime,ownerAtlasStart,isInsideOwnerAtlasBounds} from './worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs';
 import {isOwnerAtlasMapEnabled} from './worlds/fallenSkyAtlas/atlasMode.mjs';
+import {createOwnerLagoonVortex} from './worlds/fallenSkyAtlas/vortex/ownerLagoonVortex.mjs';
+import {stepAtlasWhirlpool} from './worlds/fallenSkyAtlas/vortex/atlasVortexTravel.mjs';
 import {createWolfveilVillage,createWolfveilCaveDestination} from './wolfveil/WolfveilScene';
 import {WOLFVEIL_CAVES_REGION,createWolfveilDungeonPortals} from './wolfveil/WolfveilDungeonPortals.js';
 import {createWolfveilAreaLoader} from './wolfveil/streaming/WolfveilAreaLoader.mjs';
@@ -989,6 +991,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Fallen Sky 2's own hooks (sky islands, wind columns, vortex travel) only when it is the map.
     const fs2World=fallenSkyRuntime&&!ownerAtlasMap?fallenSkyRuntime:null;
     const fallenSkyStart=ownerAtlasMap?ownerAtlasStart(fallenSkyRuntime.world):FALLEN_SKY_PLAY_START;
+    // The owner's lagoon whirlpool in the atlas sea under its Eastern Sea Vortex: down to the Whirlpool Grotto.
+    const atlasWhirlpool=ownerAtlasMap?createOwnerLagoonVortex({THREE,world:fallenSkyRuntime.world,
+      createCanvas:(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h})}):null;
     const fallenSkyInBounds=(x,z,margin)=>ownerAtlasMap
       ?isInsideOwnerAtlasBounds(x,z,margin):isInsideFallenSkyPlayBounds(x,z,margin);
     const fs2Dungeon=fs2DungeonRegion?createFS2NativeDungeon(THREE,scene,region):null;
@@ -2273,6 +2278,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     if (vortexLake?.water) waterSurface.addMesh(vortexLake.water);
     // The owner's atlas: its water plane (rivers, the sunken lake, marsh and the eastern ocean).
     if (ownerAtlasMap) waterSurface.addMesh(fallenSkyRuntime.world.waterMesh);
+    for(const mesh of atlasWhirlpool?.swimMeshes||[])waterSurface.addMesh(mesh);
     if(fs2World?.water)waterSurface.addMesh(fs2World.water);
     if(fs2Dungeon?.water)waterSurface.addMesh(fs2Dungeon.water);
     window.__gw3dWater = waterSurface;
@@ -4180,6 +4186,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           {paused:entryModeRef.current});
         syncFallenSkyStream(modelRef.current?.position||initialAreaPosition);
         fs2World?.update(delta);
+        atlasWhirlpool?.update(delta,clock.elapsedTime,modelRef.current?.position);
         fs2Dungeon?.update(delta);
         areaPortals?.update(delta,modelRef.current?.position||initialAreaPosition,regionStream?.getArea());
         areaMist?.setMist(areaPortals?.mist??0);areaMist?.update(delta);
@@ -4229,6 +4236,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           {paused:entryModeRef.current});
         syncFallenSkyStream(modelRef.current?.position||initialAreaPosition);
         fs2World?.update(delta);
+        atlasWhirlpool?.update(delta,clock.elapsedTime,modelRef.current?.position);
         fs2Dungeon?.update(delta);
         areaPortals?.update(delta,modelRef.current?.position||initialAreaPosition,regionStream?.getArea());
         passAreaGate();
@@ -4976,13 +4984,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // locomotion/swimming/flight. No teleport while flying or in a signed duel.
         if(!fs2TravelDispatched&&getPlayerHUD().hp>0&&!dedicatedMode&&!window.__activeDuel){
           const actor=model.position;
-          if(fs2World){
+          if(fs2World||atlasWhirlpool){
             const airMode=playerAnim?.getAirWalkState?.()?.mode||'idle';
-            const step=stepFS2Vortex(actor,delta,{
-              groundAt:(x,z)=>fs2World.getTerrainHeight(x,z),
+            const pull={
+              groundAt:(x,z)=>fs2World?.getTerrainHeight(x,z),
               waterAt:(x,z)=>waterSurface.surfaceAt(x,z,actor.y),
               blocked:mounted||airMode!=='idle'||fs2WindFlight||playerGlide.isAirborne()||['takeoff','airborne'].includes(playerAnim?.getDebugState?.()?.jumpPhase),
-            });
+            };
+            // the atlas: its whirlpool takes the player to the same grotto, by the same travel rules
+            const step=fs2World?stepFS2Vortex(actor,delta,pull):stepAtlasWhirlpool(actor,delta,pull);
             if(step?.captured){
               fs2TravelDispatched=true;clickToMove.cancel('vortex');keys.current={};attackPressed.current=false;rangedClickAttackPressed.current=false;
               window.dispatchEvent(new CustomEvent('game3dPortalTravel',{detail:{target:step.target,source:'fallen-sky-2-capture'}}));
@@ -7011,6 +7021,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       areaMist?.dispose();
       window.removeEventListener('game3dWorldRegionChange',onAreaMist);
       regionStream?.dispose();
+      atlasWhirlpool?.dispose();
       fallenSkyRuntime?.dispose();
       fs2Dungeon?.dispose();
       farOutline?.disposeAll();
