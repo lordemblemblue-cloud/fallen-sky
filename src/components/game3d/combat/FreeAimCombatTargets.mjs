@@ -25,7 +25,8 @@ export function pickForwardCombatTargets({
   for (const target of [...enemies, ...bosses]) {
     if (!target?.alive || target.dying || target.defeated ||
         target.group?.visible === false || !target.group?.position) continue;
-    const distance = targetDistance(origin, target.group.position);
+    // A large target (the story dragons) carries hitRadius: reach is measured to its body's edge.
+    const distance = Math.max(0, targetDistance(origin, target.group.position) - (Number(target.hitRadius) || 0));
     const locked = target.id === lockedEnemyId;
     const limit = cap + (allowEdgeGrace && locked ? TARGET_EDGE_GRACE_METERS : 0);
     if (distance > limit) continue;

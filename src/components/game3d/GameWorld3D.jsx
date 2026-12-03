@@ -6917,6 +6917,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               maxHp={bossHeadUI.maxHp}
               hpTanks={bossHeadUI.hpTanks}
               hpTankSize={bossHeadUI.hpTankSize}
+              stage={bossHeadUI.stage}
+              stageCount={bossHeadUI.stageCount}
+              barrierIntegrity={bossHeadUI.barrierIntegrity}
+              barrierSegments={bossHeadUI.barrierSegments}
             />
           )}
           {/* Companion HP bar above pet's head (when not mounted) */}

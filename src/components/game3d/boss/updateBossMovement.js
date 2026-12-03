@@ -163,7 +163,9 @@ export function updateBossMovement(delta, bossEntities, model, mapReady, sampleG
 
 export function projectBossHead(boss, camera, w, h) {
   if (!boss || !boss.alive || boss.dying || boss.defeated || !boss.group?.visible) return null;
-  const v = new THREE.Vector3(boss.group.position.x, boss.group.position.y + 14, boss.group.position.z);
+  // A boss may name its own HUD anchor and lift (the story dragons: the owner's rig flies, its hit body moves).
+  const anchor = boss.hudAnchor || boss.group.position;
+  const v = new THREE.Vector3(anchor.x, anchor.y + (Number.isFinite(boss.hudLift) ? boss.hudLift : 14), anchor.z);
   v.project(camera);
   if (!(v.z > -1 && v.z < 1 && Math.abs(v.x) < 1.3 && Math.abs(v.y) < 1.3)) return null;
   return {
@@ -175,5 +177,9 @@ export function projectBossHead(boss, camera, w, h) {
     hpTankSize: boss.hpTankSize || Math.round(boss.maxHp / 10),
     name: boss.name || 'World Boss',
     level: boss.level || 1,
+    stage: boss.stage || null,
+    stageCount: boss.stageCount || null,
+    barrierIntegrity: Number.isFinite(boss.barrierIntegrity) ? boss.barrierIntegrity : null,
+    barrierSegments: boss.barrierSegments || null,
   };
 }

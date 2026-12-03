@@ -4,7 +4,8 @@ import React from 'react';
 // position projected above the world boss's head. Mirrors the top-center
 // RogueBossHPTank styling (segmented tanks + ×N badge) but follows the boss
 // in screen space so the player can read the boss's health while locked on.
-export default function BossHeadHPTank({ x, y, name, level, hp, maxHp, hpTanks, hpTankSize }) {
+export default function BossHeadHPTank({ x, y, name, level, hp, maxHp, hpTanks, hpTankSize, stage = null, stageCount = null,
+  barrierIntegrity = null, barrierSegments = null }) {
   if (x == null || y == null) return null;
   const tankSize = hpTankSize || maxHp;
   const totalTanks = hpTanks || 1;
@@ -23,7 +24,7 @@ export default function BossHeadHPTank({ x, y, name, level, hp, maxHp, hpTanks, 
       }}
     >
       <div className="text-center mb-1">
-        <div className="text-[8px] font-bold tracking-[0.3em] uppercase text-red-200/80 drop-shadow">Lv {level}</div>
+        <div className="text-[8px] font-bold tracking-[0.3em] uppercase text-red-200/80 drop-shadow">Lv {level}{stage && stageCount ? ` · Stage ${stage} / ${stageCount}` : ''}</div>
         <div className="text-[11px] font-black tracking-[0.12em] uppercase text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] truncate">{name}</div>
       </div>
       <div
@@ -57,6 +58,17 @@ export default function BossHeadHPTank({ x, y, name, level, hp, maxHp, hpTanks, 
           />
           <div className="absolute inset-x-0 top-0 h-1/2 rounded-t-full bg-white/25" />
         </div>
+        {barrierSegments ? (
+          // M03: the woman's barrier, kept apart from the boss's HP and the hero's health
+          <div className="mt-1 flex items-center justify-center gap-1" data-testid="boss-barrier">
+            <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-sky-100/80">Barrier</span>
+            {Array.from({ length: barrierSegments }, (_, i) => (
+              <span key={i} className="h-1.5 w-5 rounded-full"
+                style={{ background: i < (barrierIntegrity ?? 0) ? 'rgba(186,230,253,0.95)' : 'rgba(255,255,255,0.12)',
+                  boxShadow: i < (barrierIntegrity ?? 0) ? '0 0 8px rgba(125,211,252,0.8)' : 'none' }} />
+            ))}
+          </div>
+        ) : null}
       </div>
     </div>
   );
