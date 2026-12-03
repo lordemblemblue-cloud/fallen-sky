@@ -2621,6 +2621,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // The bow's combo joins the dodge's cancel (player/bowManifestationRuntime.mjs; this replaces the Phantom Blade
       // hook set above): a dodge first ends a Phantom Blade attack, else a bow hop or spirit, where the hero is.
       playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge());
+      playerAnim.setCombatJumpHooks?.({
+        canJump: () => !entryModeRef.current && !window.__activeDuel && !dedicatedMode && !fs2Drop &&
+          !phantomBlade.isTravelling() && !phantomBlade.hidesModel() && !bowSpirit.hopping() &&
+          !tornado.getState().active && getPlayerHUD().hp > 0,
+        onJump: () => phantomBlade.cancelForJump(),
+      });
       let previewAirDodgeMove = null;
       const getPreviewDodgeIntent = (scenario) => {
         const direction = String(scenario?.direction || 'forward').toLowerCase();
@@ -3302,7 +3308,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               haloPercent:profile.haloPercent,directionVector:vector,doubleTap:kickDoubleTap,
             })
             :{ok:!!playerAnim?.requestJump?.(),action:'jump'};
-          if(result?.ok && ['jump','air_walk','air_walk_finisher'].includes(result.action))
+          if(result?.ok && ['jump','air_walk','air_walk_finisher'].includes(result.action) && !playerAnim?.hasBufferedCombatJump?.())
             playActionSound('player_jump');
           if(result?.ok && result.action==='air_walk')lastAirKickTapMs=nowMs;
           else if(result?.ok && result.action==='air_walk_finisher')lastAirKickTapMs=0;
@@ -4346,6 +4352,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             blade: weaponSummon?.isOut() ? weaponRuntime?.getBladeAnchors() : null });
         }
       }
+      // A combat jump consumes only recovery, after the original swing's contact
+      // has been dispatched. No new attack, damage or stamina event is invented.
+      if (playerAnim?.flushCombatJump?.()) playActionSound('player_jump');
       // a swing cut short before its contact (a dodge, a hit, a newer press) lands nothing; a skill's shot always lands,
       // on its release or at most PACK_SKILL_RELEASE_WAIT_MS after its cast (its cooldown is paid)
       for (let i = pendingMeleeContacts.length - 1; i >= 0; i--) {
@@ -5633,8 +5642,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // A click during cooldown should not abort the animation frame. One made while the Phantom Blade's phantom is
         // passing through an enemy waits for it to emerge, then attacks from behind (combat/phantomBlade).
         const phantomHoldsPress = attackPressed.current && phantomBlade.holdsPress();
-        const canProcessBasicStrike = attackPressed.current && !phantomHoldsPress && playerAttackCooldown.current <= 0;
-        if (attackPressed.current && !phantomHoldsPress && !canProcessBasicStrike && !pendingSkillStrike) {
+        const waitingCombatJump = !!playerAnim?.hasBufferedCombatJump?.();
+        const canProcessBasicStrike = attackPressed.current && !phantomHoldsPress && !waitingCombatJump && playerAttackCooldown.current <= 0;
+        if (attackPressed.current && !phantomHoldsPress && !waitingCombatJump && !canProcessBasicStrike && !pendingSkillStrike) {
           if(rangedClickAttackPressed.current)bowVisuals.showNotice('COOLDOWN');
           attackPressed.current = false;
           rangedClickAttackPressed.current = false;
