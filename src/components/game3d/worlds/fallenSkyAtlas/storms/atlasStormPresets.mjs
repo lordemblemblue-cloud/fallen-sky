@@ -78,6 +78,7 @@ export const STORM_PLACEMENT = Object.freeze({
   SMOKE_VERTICAL_SCALE: 1,
   SMOKE_OPACITY_GAIN: 2.5,
   MOTE_QUAD_SIZE: 0.11,
+  GRAIN_GLOW: 0.6, // stands in for the page's own storm lights on the grains (see the runtime)
   GROUND_CLEARANCE: 4, // the lowest puffs start this far below the ground under the storm
   VIEW_RANGE: 450, // the storm is drawn while its centre is this close to the player
   FOLLOW_SPEED: 30, // m/s: how fast the storm body slides to its new place

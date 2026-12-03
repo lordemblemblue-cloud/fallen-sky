@@ -168,7 +168,10 @@ export function createAtlasStormRuntime(THREE, parent, world, options = {}) {
 
     // ---- layer 3: low-poly grains or snow crystals ----
     const grainCount = PAGE_LAYERS.GRAIN_COUNT;
-    const grainMaterial = new THREE.MeshStandardMaterial({ color: firstPreset.grainSolidHex, roughness: 0.72, transparent: true, opacity: 0, depthWrite: false, flatShading: true });
+    // The page lights its grains with its own hemisphere (1.45) and sun (1.65) lights in the preset's colours; the
+    // game adds no lights for a storm, so the grains carry that light as a glow in their own colour instead (dark
+    // specks otherwise against a bright storm in the game's evening light).
+    const grainMaterial = new THREE.MeshStandardMaterial({ color: firstPreset.grainSolidHex, emissive: firstPreset.grainSolidHex, emissiveIntensity: STORM_PLACEMENT.GRAIN_GLOW, roughness: 0.72, transparent: true, opacity: 0, depthWrite: false, flatShading: true });
     grainMaterial.name = "atlas-storm-grains";
     const grainMesh = new THREE.InstancedMesh(snowMode ? grainGeometries.snow : grainGeometries.sand, grainMaterial, grainCount);
     grainMesh.name = `atlas-storm-${biome}-grains`;
@@ -216,6 +219,7 @@ export function createAtlasStormRuntime(THREE, parent, world, options = {}) {
     storm.presetKey = key;
     storm.moteMaterial.color.copy(colours[key].grain);
     storm.grainMaterial.color.copy(colours[key].grainSolid);
+    storm.grainMaterial.emissive.copy(colours[key].grainSolid);
   }
 
   // Scratch.
