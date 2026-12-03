@@ -112,7 +112,7 @@ export function createPhantomBladeRuntime({
     pendingTarget = null;
     show(model);
     // (a weapon switch keeps the cut on screen and the chain, unless the phantom was passing through an enemy)
-    const keepSwing = reason === 'weapon-switch' && !travelling;
+    const keepSwing = (reason === 'weapon-switch' || reason === 'combat-jump') && !travelling;
     if ((result.active || travelling) && !keepSwing) getController()?.interruptWeaponCombo?.();
     emit(result.events, { at: spot || (model ? { x: model.position.x, y: model.position.y, z: model.position.z } : null) });
     return result.active || travelling;
@@ -222,6 +222,8 @@ export function createPhantomBladeRuntime({
     // The controller's dodge hook (§9): cancel the rest of the attack, resolve where the hero is, materialize them; the
     // dodge then starts from there with its own stamina, invulnerability and lock, unchanged.
     cancelForDodge: () => settle('dodge'),
+    // A jump ends a grounded cut chain after its hit, never a live passage.
+    cancelForJump: () => { if (combo.passagePhase() === PASSAGE_PHASES.TRAVEL || hidden) return false; settle('combat-jump'); return true; },
     cancel: (reason = 'cancel') => settle(reason),
     hidesModel: () => hidden,
     isTravelling: () => combo.passagePhase() === PASSAGE_PHASES.TRAVEL,
