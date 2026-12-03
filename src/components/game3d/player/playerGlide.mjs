@@ -71,7 +71,7 @@ export function glideLandingY(groundY, surfaceY, swimDepth = GLIDE.swimDepth) {
 export function createPlayerGlide({ glide = GLIDE } = {}) {
   let mode = 'ground', y = null, vy = 0, speed = 0, heading = 0, bank = 0;
   let lastY = null, lastX = null, lastZ = null, lastVy = 0, planar = 0, lastGround = null, lastSurface = null;
-  let wall = 'clear', lastFrame = 0;
+  let wall = 'clear', lastFrame = 0, updraftId = null;
   const velocity = { x: 0, z: 0 };
   const result = (patch) => ({ mode, y: mode === 'ground' ? null : y, x: null, z: null, heading, speed, bank,
     velocity: { ...velocity }, wall, changed: false, landed: false, ...patch });
@@ -80,7 +80,7 @@ export function createPlayerGlide({ glide = GLIDE } = {}) {
     velocity.x = mode === 'glide' ? Math.sin(heading) * speed : 0;
     velocity.z = mode === 'glide' ? Math.cos(heading) * speed : 0;
   };
-  const toGround = () => { mode = 'ground'; y = null; vy = 0; speed = 0; bank = 0; setVelocity(); };
+  const toGround = () => { updraftId=null; mode = 'ground'; y = null; vy = 0; speed = 0; bank = 0; setVelocity(); };
 
   // The ground ahead of an open glider: more than wallHeight above it is a wall. The glide slides along the face (the
   // part of its travel into the face is dropped) or, head-on or in a corner, is held there; either way it goes on
@@ -116,6 +116,7 @@ export function createPlayerGlide({ glide = GLIDE } = {}) {
 
   return {
     mode: () => mode,
+    getUpdraftId: () => updraftId,
     isGliding: () => mode === 'glide',
     isAirborne: () => mode !== 'ground',
     velocity: () => ({ ...velocity }),
@@ -141,6 +142,7 @@ export function createPlayerGlide({ glide = GLIDE } = {}) {
       const landY = glideLandingY(groundY, surfaceY, glide.swimDepth);
       if (!finite(startY) || !finite(landY) || startY - landY < glide.openHeight) return { ok: false, reason: 'too_low' };
       mode = 'glide';
+      updraftId=null;
       y = startY;
       vy = finite(lastVy) ? Math.min(0, lastVy) : 0; // opening catches the fall and eases it into the glide's sink
       heading = finite(bodyHeading) ? bodyHeading : 0;
@@ -152,7 +154,7 @@ export function createPlayerGlide({ glide = GLIDE } = {}) {
     },
 
     update({ dt = 0, x = null, z = null, groundY = null, surfaceY = null, heroY = null, steer = null, dive = false,
-      jumping = false, allowed = true, groundAt = null, hover = null } = {}) {
+      jumping = false, allowed = true, groundAt = null, hover = null, updraft = null } = {}) {
       // The frame's whole time: the world moves the hero by all of it (its frame time isn't capped), so the air is
       // worked through all of it too, in short steps; a slow frame then glides and sinks as a fast one would.
       const frame = Math.max(0, Math.min(glide.maxFrameSeconds, Number(dt) || 0));
@@ -192,7 +194,21 @@ export function createPlayerGlide({ glide = GLIDE } = {}) {
           mode = 'fall'; y = lastY; vy = jumping ? Math.max(0, lastVy) : 0;
         }
       }
+      // Environmental wind temporarily accelerates the existing fall solver upward.
+      const lift = mode !== 'glide' && updraft && typeof updraft.id==='string' &&
+        [updraft.startY,updraft.capY,updraft.speed,updraft.accel].every(finite) &&
+        updraft.speed>0 && updraft.accel>0 && updraft.capY>updraft.startY;
+      if(lift){
+        if(mode==='ground'){mode='fall';y=updraft.startY;vy=0;}
+        updraftId=updraft.id;
+      }else updraftId=null;
       const fly = (step) => {
+        if(updraftId){
+          vy=Math.min(updraft.speed,Math.max(0,vy)+updraft.accel*step);
+          y=Math.min(updraft.capY,y+vy*step);
+          if(y>=updraft.capY-.001){y=updraft.capY;vy=0;updraftId=null;}
+          return;
+        }
         if (mode === 'fall') {
           // hovering (player/jumpHover.mjs, owner 2026-11-29): the slow, steady descent instead of gravity
           vy = hover?.isHovering() ? hover.ease(vy, step) : Math.max(-glide.terminalFall, vy - glide.gravity * step);
@@ -233,7 +249,7 @@ export function createPlayerGlide({ glide = GLIDE } = {}) {
       setVelocity();
       if (mode === 'glide' && typeof groundAt === 'function') clearOfWalls(x, z, groundAt);
       else if (mode === 'glide' && back) { velocity.x = 0; velocity.z = 0; } // nothing to look ahead with: wait there
-      if (mode !== 'ground' && finite(landY) && y <= landY) {
+      if (!updraftId && mode !== 'ground' && finite(landY) && y <= landY) {
         // Touchdown (ground at most wallHeight above): the ground code owns the feet again; the run carries on (or the
         // swim starts on deep water). Even climbing out of a dive, ground met is landed on, never flown through.
         y = landY; landed = true;
