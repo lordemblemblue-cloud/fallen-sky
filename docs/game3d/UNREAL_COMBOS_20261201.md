@@ -331,6 +331,30 @@ blockers) and this branch's (one block that loads the packs' loops next to the c
 Main itself now fails `fallen-sky-temporary-platform` (it expects `FALLEN_SKY_PLATFORM_MODE`, which that integration
 turned off).
 
+## Restored on top of current main (2026-12-03)
+
+The owner reported the bow and dagger combat animations (attacks and dodges) as gone. Current main loads its own bow
+spirit shots, Phantom Blade and pack dodges; the pack combos of this branch (PR #632) were never merged. Asked which
+ones were missing, the owner chose "The new pack combos". Main had meanwhile added an owner lock on the bow and dagger
+systems (AGENTS.md, 2026-12-02) that names this PR; the owner's answer is the explicit request that lock asks for, and
+it is recorded under the lock.
+
+- **Merge:** main fb6341c7 (Fallen Sky 2 activation, vortex travel, the bow dispatch fix, the lock) merged in with line
+  endings normalized. One file conflicted: `GameWorld3D.jsx`, at the two basic-attack dispatch lines.
+- **Resolution:** this branch's pack moves (skill moves, the launcher and slam) kept, with main's fix: a basic bow press
+  is `'bowCombo'` again, never `'bowQuick'`. The controller chains the Archer pack's combo for either kind when the
+  body has it, and the authored spirit selector (shot and hops) plays otherwise.
+- **Tests updated to the owner's choice:** `game3d-protected-weapon-animation` (the dispatch accepts the pack moves; a
+  new check that the pack combos, dodges and gaits load), `game3d-weapon-combos` (the same dispatch pin), and this
+  branch's own pins in `game3d-unreal-combos`.
+- **Tests:** those three files 57/57. The wide set (135 files, 1193 tests): the same failing names as main itself, run
+  the same way, plus one area-edge test that fails or passes by load on both.
+- **Live (Adam, merged build, pane hidden):** every pack chain loaded (bow ground and air, dagger air, both launchers and
+  slams, 16 gait loops, 151 dodges, the 8 Phantom Blade cuts). The bow's ground chain and the daggers' air chain played
+  step after step. A double-tap dodge played the Dagger pack's combat dodge in 0.62 s.
+- **Not checked live:** Eve in the merged build; a bow and a dagger press through the mouse (the controller was driven
+  directly; the owner was playing in the same tab).
+
 ## Still to build (in order, one at a time)
 
 1. ~~Switching weapons mid-combo~~ (slice 2, above).

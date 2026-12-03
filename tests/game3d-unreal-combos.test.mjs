@@ -291,7 +291,7 @@ test('the world loads the segments over the weapon pack, applies their travel th
   assert.match(world, /const all = \{ \.\.\.clips, \.\.\.segments \};/);
   assert.match(world, /const rootStep = playerAnim\?\.consumeRootMotion\?\.\(\);\s*if \(rootStep\) \{\s*comboRootStep\.set\(rootStep\.x, 0, rootStep\.z\)\.applyQuaternion\(model\.quaternion\)\.multiply\(model\.scale\);\s*moveWorldActor\(model, comboRootStep\.x, comboRootStep\.z\);/);
   assert.match(world, /&& !playerAnim\?\.hasPackCombo\?\.\('bowGround'\)\s*\?\s*bowSpirit\.planShot/);
-  assert.match(world, /const packComboNow = playerAnim\?\.getComboState\?\.\(\);\s*(\/\/[^\n]*\s*)?const packBowShot = \(comboKind === 'bowQuick'\s*&& \/\^bow\(Ground\|Air\)\$\/\.test\(\(packComboNow\?\.queued \? packComboNow\.queuedKind : packComboNow\?\.kind\) \|\| ''\)\)\s*\|\| \(!!launchSlam && comboKind === launchSlam && activeWeaponPath === 'ranged'\);\s*(\/\/[^\n]*\s*)*const packBowSkill = [^\n]*\s*const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && \(comboKind === 'bowCombo' \|\| packBowShot \|\| packBowSkill\);/);
+  assert.match(world, /const packComboNow = playerAnim\?\.getComboState\?\.\(\);\s*(\/\/[^\n]*\s*)?const packBowShot = \(\(comboKind === 'bowCombo' \|\| comboKind === 'bowQuick'\)\s*&& \/\^bow\(Ground\|Air\)\$\/\.test\(\(packComboNow\?\.queued \? packComboNow\.queuedKind : packComboNow\?\.kind\) \|\| ''\)\)\s*\|\| \(!!launchSlam && comboKind === launchSlam && activeWeaponPath === 'ranged'\);\s*(\/\/[^\n]*\s*)*const packBowSkill = [^\n]*\s*const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && \(comboKind === 'bowCombo' \|\| packBowShot \|\| packBowSkill\);/);
   assert.match(world, /&& !\(playerAnim\?\.getAirState\?\.\(\)\.airborne && playerAnim\?\.hasPackCombo\?\.\('daggerAir'\)\)\s*(\/\/[^\n]*\s*)?\?\s*phantomBlade\.press/);
   // a switch from the bow mid-combo: Phantom Blade's cuts go on from the next step (slice 2)
   assert.match(world, /phantomBlade\.press\(\{ attackSpeed: getAXEAttackSpeedMult\(getPlayerHUD\(\)\.derived\),\s*carry: playerAnim\?\.comboCarryFor\?\.\('daggerPhantom'\) \?\? null \}\)/);
@@ -536,9 +536,10 @@ test('the world picks the skill move for the weapon in hand, and a bow skill\'s 
   const world = read('src/components/game3d/GameWorld3D.jsx');
   assert.match(world, /weaponSkillComboKind\(pendingSkillStrike\.skillId, getSkillMasteryLevel\(pendingSkillStrike\.skillId\),\s*getSkillById\(pendingSkillStrike\.skillId\)\?\.max_level, styleFamily\)/);
   assert.match(world, /const packSkillKind = packSkillWanted && playerAnim\?\.hasPackCombo\?\.\(packSkillWanted\) \? packSkillWanted : null;/);
-  // duels and the world alike (the world's also takes the launcher and the slam: slice 4)
-  assert.equal(world.split("(isSkillStrike ? (packSkillKind || 'bowCombo') : 'bowQuick')").length - 1, 1, 'duels');
-  assert.equal(world.split("(isSkillStrike ? (packSkillKind || 'bowCombo') : (launchSlam || 'bowQuick'))").length - 1, 1, 'the world');
+  // duels and the world alike (the world's also takes the launcher and the slam: slice 4); a basic press is 'bowCombo'
+  // since main's bow selector fix (owner lock, 2026-12-02), and the controller chains the pack's combo for either
+  assert.equal(world.split("(isSkillStrike ? (packSkillKind || 'bowCombo') : 'bowCombo')").length - 1, 1, 'duels');
+  assert.equal(world.split("(isSkillStrike ? (packSkillKind || 'bowCombo') : (launchSlam || 'bowCombo'))").length - 1, 1, 'the world');
   assert.equal(world.split('(swordSkillKind||packSkillKind||basicMeleeKind)').length - 1, 1);
   assert.equal(world.split('(swordSkillKind||packSkillKind||launchSlam||basicMeleeKind)').length - 1, 1);
   assert.match(world, /const packBowSkill = isSkillStrike && activeWeaponPath === 'ranged' && !!packSkillKind && comboKind === packSkillKind;/);
@@ -660,7 +661,7 @@ test('the world: S + left click launches on the ground and slams in the air; hit
   assert.match(world, /const juggleWanted = basicBudget\.ok && !isSkillStrike && !activeDuel && !isMountedRef\.current && juggleWeapon/);
   assert.match(world, /const launchSlam = juggleWanted && playerAnim\?\.hasPackCombo\?\.\(juggleWanted\) \? juggleWanted : null;/);
   assert.match(world, /const phantomPress = basicBudget\.ok && !isSkillStrike && !activeDuel && !isRangedClickAttack && !launchSlam &&/);
-  assert.match(world, /\(launchSlam \|\| 'bowQuick'\)\)\s*: !isRangedClickAttack \? \(swordSkillKind\|\|packSkillKind\|\|launchSlam\|\|basicMeleeKind\)/);
+  assert.match(world, /\(launchSlam \|\| 'bowCombo'\)\)\s*: !isRangedClickAttack \? \(swordSkillKind\|\|packSkillKind\|\|launchSlam\|\|basicMeleeKind\)/);
   assert.match(world, /\|\| \(!!launchSlam && comboKind === launchSlam && activeWeaponPath === 'ranged'\);/, 'the bow\'s launcher and slam loose on their release');
   assert.match(world, /\(comboKind === basicMeleeKind \|\| comboKind === launchSlam \|\| bowShotWaits\)/, 'the daggers\' land on their contact');
   assert.match(world, /if\(appliedDamage>0&&!closestEnemy\.practiceDummy\)juggleStruck\(closestEnemy\);/);

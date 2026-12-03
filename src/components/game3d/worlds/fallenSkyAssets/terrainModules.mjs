@@ -241,7 +241,7 @@ function buildModule(THREE, record, state, render, collision, sockets) {
   const halfW = width / 2, halfD = depth / 2;
   const seed = (state.seed + state.variation * 131) >>> 0;
   const rng = randomFor(seed);
-  const segments = state.worldTerrainCell ? 24 : state.lod === "0" ? 28 : state.lod === "2" ? 8 : 16;
+  const segments = state.worldTerrainCell ? 32 : state.lod === "0" ? 28 : state.lod === "2" ? 8 : 16;
   const baseHeight = (x, z) => state.baseY
     + Math.cos(x / width * Math.PI) * Math.cos(z / depth * Math.PI) * state.relief
     - z / depth * state.slopeNS + x / width * state.slopeEW;
@@ -285,7 +285,7 @@ function buildModule(THREE, record, state, render, collision, sockets) {
       return new THREE.Vector3(-slopeX, 1, -slopeZ).normalize();
     };
     const terrainPalette = {
-      forest: [new THREE.Color("#426f3d"), new THREE.Color("#83ae55")],
+      forest: [new THREE.Color("#4e793f"), new THREE.Color("#92b95b")],
       snow: [new THREE.Color("#a9c3c8"), new THREE.Color("#e5eeeb")],
       desert: [new THREE.Color("#a87443"), new THREE.Color("#e1bd82")],
       marsh: [new THREE.Color("#34594b"), new THREE.Color("#78936a")],
@@ -308,9 +308,9 @@ function buildModule(THREE, record, state, render, collision, sockets) {
         color.b += shaded.b * weight;
       }
       const steepness = 1 - normalAt(x, z).y;
-      const rockExposure = Math.min(0.68,
-        0.38 * smoothstep(58, 142, sampleFallenSkyWorldDraftHeight(world.x, world.z))
-        + 0.42 * smoothstep(0.18, 0.58, steepness));
+      const rockExposure = Math.min(0.78,
+        0.42 * smoothstep(28, 76, sampleFallenSkyWorldDraftHeight(world.x, world.z))
+        + 0.62 * smoothstep(0.14, 0.46, steepness));
       shaded.copy(rockPalette[0]).lerp(rockPalette[1], variation);
       color.lerp(shaded, rockExposure);
       const roadWeight = sampleFallenSkyWorldDraftRoadWeight(world.x, world.z) * 0.82;
@@ -318,11 +318,12 @@ function buildModule(THREE, record, state, render, collision, sockets) {
       color.lerp(shaded, roadWeight);
     }, "fallen-sky-continuous-biome-ground", normalAt);
     const foundation = new THREE.Mesh(
-      new THREE.BoxGeometry(width, 8 / scale, depth),
+      new THREE.BoxGeometry(width, 64 / scale, depth),
       material("#38312b", { roughness: 1, side: THREE.DoubleSide }),
     );
     foundation.name = "fallen-sky-terrain-foundation";
-    foundation.position.y = (-52 - originY) / scale;
+    // A deep, flat substrate keeps the A37-carved terrain visually grounded.
+    foundation.position.y = (-64 - originY) / scale;
     foundation.receiveShadow = true;
     foundation.userData = { moduleId: id, role: "terrain-foundation", collision: false };
     render.add(foundation);
@@ -481,7 +482,7 @@ function buildModule(THREE, record, state, render, collision, sockets) {
       { x: 0, y: state.baseY + 0.9, z: 0 }, null, true).name = "pine-trunk";
     for (let tier = 0; tier < 5; tier++) {
       const cone = addMesh(THREE, render, collision, new THREE.ConeGeometry(1.55 - tier * 0.26, 1.25 - tier * 0.1, 7),
-        material(tier % 2 ? "#2b6b4c" : "#1f543b"),
+        material(tier % 2 ? "#4b8a58" : "#36734b"),
         { x: 0, y: state.baseY + 1.45 + tier * 0.78, z: 0 }, null);
       cone.userData.sway = true;
     }
