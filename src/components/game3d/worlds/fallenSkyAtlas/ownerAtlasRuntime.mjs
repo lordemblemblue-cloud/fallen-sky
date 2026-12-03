@@ -42,6 +42,70 @@ function isSeeThrough(material) {
   return list.some((m) => !m || m.transparent || m.opacity < 1 || m.wireframe || m.colorWrite === false);
 }
 
+// Owner, 2026-12-03 ("Open road gaps"): the page's roads run through the hub's north and south
+// wall segments (it leaves gaps only east and west) and through a MAP04 siege city ruin. Each
+// listed wall piece a road crosses is cut in two around the road: the road's 6.4 m plus 1 m a
+// side stays open. The page's own code is not changed; the cut pieces keep its material.
+export const OWNER_ROAD_GAP_PIECES = Object.freeze([
+  Object.freeze({ map: "MAP05", width: 26, label: "hub wall segment" }),
+  Object.freeze({ map: "MAP04", width: 11, label: "siege city ruin" }),
+]);
+const ROAD_GAP_HALF_METERS = 3.2 + 1;
+
+function roadCentrePoints(world) {
+  const points = [];
+  for (const road of world.compactedRoadSegments || []) {
+    const pos = road.geometry.attributes.position, rows = pos.count / 5;
+    for (let r = 0; r + 1 < rows; r++) {
+      const a = r * 5 + 2, b = a + 5;
+      const ax = pos.getX(a), az = pos.getZ(a), bx = pos.getX(b), bz = pos.getZ(b);
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5));
+      for (let i = 0; i < steps; i++) points.push([ax + (bx - ax) * i / steps, az + (bz - az) * i / steps]);
+    }
+  }
+  return points;
+}
+
+function openOwnerRoadGaps(THREE, world) {
+  const opened = [];
+  const centre = roadCentrePoints(world);
+  const local = new THREE.Vector3();
+  for (const mapGroup of world.landmarksGroup.children) {
+    const code = mapGroup.userData?.data?.code;
+    const rules = OWNER_ROAD_GAP_PIECES.filter((rule) => rule.map === code);
+    if (!rules.length) continue;
+    for (const piece of [...mapGroup.children]) {
+      const p = piece.geometry?.type === "BoxGeometry" ? piece.geometry.parameters : null;
+      const rule = p && rules.find((r) => r.width === p.width);
+      if (!rule || !piece.visible) continue;
+      piece.updateMatrixWorld(true);
+      const inverse = piece.matrixWorld.clone().invert();
+      let lo = Infinity, hi = -Infinity;
+      for (const [x, z] of centre) {
+        local.set(x, piece.getWorldPosition(new THREE.Vector3()).y, z).applyMatrix4(inverse);
+        if (Math.abs(local.z) <= p.depth / 2 + ROAD_GAP_HALF_METERS && Math.abs(local.x) <= p.width / 2 + ROAD_GAP_HALF_METERS) {
+          lo = Math.min(lo, local.x); hi = Math.max(hi, local.x);
+        }
+      }
+      if (lo > hi) continue;
+      const parts = [[-p.width / 2, lo - ROAD_GAP_HALF_METERS], [hi + ROAD_GAP_HALF_METERS, p.width / 2]]
+        .filter(([a, b]) => b - a >= 1);
+      for (const [a, b] of parts) {
+        const part = new THREE.Mesh(new THREE.BoxGeometry(b - a, p.height, p.depth), piece.material);
+        part.name = "road-gap-" + rule.label.replace(/ /g, "-");
+        part.position.copy(piece.position).add(new THREE.Vector3((a + b) / 2, 0, 0).applyQuaternion(piece.quaternion));
+        part.quaternion.copy(piece.quaternion);
+        part.castShadow = piece.castShadow; part.receiveShadow = piece.receiveShadow;
+        mapGroup.add(part);
+      }
+      piece.visible = false;
+      opened.push({ map: code, label: rule.label, gap: [lo - ROAD_GAP_HALF_METERS, hi + ROAD_GAP_HALF_METERS], parts: parts.length });
+    }
+    mapGroup.updateMatrixWorld(true);
+  }
+  return opened;
+}
+
 function mapCodeOf(object) {
   for (let o = object; o; o = o.parent) if (o.userData?.kind === "map" && o.userData.data?.code) return o.userData.data.code;
   return null;
@@ -65,6 +129,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   world.terrainMesh.userData.role = "walkable-surface";
   world.waterMesh.name = "atlas-water";
   for (const road of roads) { road.name = road.name || "atlas-dirt-road"; road.userData.role = "walkable-surface"; }
+
+  const roadGaps = openOwnerRoadGaps(THREE, world);
 
   // Cell index over the solid pieces (each also a floor) and their world bounds.
   const cells = new Map();
@@ -192,6 +258,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     get disposed() { return disposed; },
     get solidCount() { return solidCount; },
     get lowFloorCount() { return lowCount; },
+    roadGaps,
     get loadedChunkIds() { return focusKey ? [focusKey] : []; },
     updateFocus,
     getWalkableSurfaces: () => walkables.slice(),

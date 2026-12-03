@@ -101,6 +101,33 @@ test("low pieces you can stand on are ground only: the gate fields yard is stepp
   }
 });
 
+test("road gaps (owner, 'Open road gaps'): the hub's north and south walls and the siege city ruin open for the road", () => {
+  assert.deepEqual(runtime.roadGaps.map((g) => [g.map, g.label]).sort(), [
+    ["MAP04", "siege city ruin"], ["MAP05", "hub wall segment"], ["MAP05", "hub wall segment"],
+  ]);
+  const crossings = [[0, -78], [0, 78], [336, -45]];
+  for (const [cx, cz] of crossings) {
+    runtime.updateFocus({ x: cx, z: cz });
+    const index = createFallenSkyBlockerIndex(collectFallenSkyBlockerShapes(runtime.getBlockingColliders()));
+    for (const road of world.compactedRoadSegments) {
+      const pos = road.geometry.attributes.position;
+      for (let r = 0; r + 1 < pos.count / 5; r++) {
+        const a = r * 5 + 2, b = a + 5;
+        for (let t = 0; t < 1; t += 0.05) {
+          const x = pos.getX(a) + (pos.getX(b) - pos.getX(a)) * t, z = pos.getZ(a) + (pos.getZ(b) - pos.getZ(a)) * t;
+          if (Math.hypot(x - cx, z - cz) > 9) continue;
+          const y = groundAt(x, z, pos.getY(a) + (pos.getY(b) - pos.getY(a)) * t);
+          const hits = fallenSkyCapsuleContacts({ x, y, z }, 0.62, index, { height: 1.7 }).map((c) => c.label);
+          assert.deepEqual(hits, [], `road at (${x.toFixed(1)}, ${z.toFixed(1)})`);
+        }
+      }
+    }
+  }
+  // The rest of each wall stays: two pieces per hub wall, and the ruin keeps the part off the road.
+  const hub = world.landmarksGroup.children.find((g) => g.userData.data?.code === "MAP05");
+  assert.equal(hub.children.filter((o) => o.name === "road-gap-hub-wall-segment").length, 4);
+});
+
 test("pieces are kept by 64 m cell: only those within two cells of the player are handed out", () => {
   const at = { x: 610, z: -470 }; // MAP40 desert observatory
   runtime.updateFocus({ x: 0, z: 0 });
