@@ -470,7 +470,8 @@ test('ON: a guardian cast keeps the weapon it started with, even if the weapon i
     let finish = startCast('guardian_twin_fang', 10);
     hold('sword'); // swapped before any hit lands
     let strikes = finish();
-    assert.equal(strikes.length, 4);
+    // Twin Fang: three hits 0.5 s apart now, the sword's Triple Slash numbers (owner 2026-12-02, "Rework first slots")
+    assert.equal(strikes.length, 3);
     for (const strike of strikes) near(strike.multiplier, specCurve(min, 0.30, 10, 10), 'cast with daggers');
     hold('shield');
     finish = startCast('guardian_twin_fang', 10);

@@ -62,7 +62,9 @@ export function basicMeleeComboKind({ family = null, stance = false, variant = '
 // The Phantom Blade's frontal cuts (daggerPhantom, combat/phantomBlade) are the dagger's basic left-click swings in its own
 // segments: they land the same way.
 export const BASIC_MELEE_COMBOS = Object.freeze(new Set(['swordCombo', 'swordTwoHand', 'daggerLight', 'daggerStab',
-  'daggerPhantom']));
+  'daggerPhantom',
+  // the retargeted Dagger pack's air combo (weapons/unrealComboSegments.mjs), its launcher and slam (combat/airJuggle.mjs)
+  'daggerAir', 'daggerLaunch', 'daggerSlam']));
 
 // How the way the weapon is used scales a PvE strike.
 export function weaponStyleMultiplier({ family = null, stance = false, variant = null, isSkill = false, skillWeaponType = null } = {}) {

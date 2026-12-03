@@ -94,9 +94,11 @@ const SKILLS = [
     cooldown: 4.0,
     duration: 0,
     max_level: 10,
-    scaling: { damage_pct: { min: 1.20, max: 1.70 } }, // its defense_scale was never applied (a defense build doesn't gain damage from defense)
+    // the daggers' single-hit skill: the sword's Heavy Strike numbers (owner 2026-12-02, "Rework first slots"; it was
+    // 1.20-1.70). Its defense_scale was never applied (a defense build doesn't gain damage from defense).
+    scaling: { damage_pct: { min: 1.30, max: 1.80 } },
     icon: '🛡️',
-    description: 'A defense-scaled crushing strike — bonus damage from your defense stat.',
+    description: 'One crushing strike. With daggers its motion evolves at mastery levels 1, 4, 7, and 10.',
     animation_ref: 'guardian_heavy',
     vfx_ref: 'impact_heavy',
   },
@@ -105,17 +107,17 @@ const SKILLS = [
     skill_name: 'Twin Fang Combo',
     skill_type: SKILL_TYPE.ACTIVE_ATTACK,
     weapon_type: WEAPON_TYPE.GUARDIAN,
-    cast_type: CAST_TYPE.MULTI_HIT_BURST,
-    hit_count: 4,
-    hit_delay: 0.5,                 // delay BEFORE hit 3 (after the burst pair)
-    burst_delay: 0.08,              // delay between the first two near-simultaneous hits
-    follow_up_delay: 0.4,           // delay between hit 3 and the final hit 4
+    // the daggers' 3-hit skill: the sword's Triple Slash numbers (owner 2026-12-02, "Rework first slots"; it was a burst
+    // of four hits at 0, 0.08, 0.5 and 0.9 s, 0.90-1.10 each)
+    cast_type: CAST_TYPE.MULTI_HIT_SEQUENTIAL,
+    hit_count: 3,
+    hit_delay: 0.5,                 // 0.5s between each hit
     cooldown: 8.0,
     duration: 0,
     max_level: 10,
-    scaling: { damage_pct: { min: 0.90, max: 1.10 } }, // per hit
+    scaling: { damage_pct: { min: 0.90, max: 1.20 } }, // per hit
     icon: '👊',
-    description: 'First two hits land almost simultaneously, then a third hit, then a final follow-up hit.',
+    description: 'Three consecutive strikes, each 0.5s apart. With daggers its motion evolves at mastery levels 1, 4, 7, and 10.',
     animation_ref: 'guardian_combo',
     vfx_ref: 'impact_combo',
   },
@@ -126,15 +128,17 @@ const SKILLS = [
     skill_name: 'Double Shot',
     skill_type: SKILL_TYPE.ACTIVE_ATTACK,
     weapon_type: WEAPON_TYPE.RANGED,
-    cast_type: CAST_TYPE.RANGED_DOUBLE,
-    hit_count: 2,
-    hit_delay: 0.2,                 // brief gap between the two projectiles
-    cooldown: 4.0,
+    // the bow's 3-hit skill: the sword's Triple Slash numbers (owner 2026-12-02, "Rework first slots"; it was two arrows
+    // 0.2 s apart, 1.10-1.50 each, 4 s cooldown). Its id and name stay, so learned skills and hotbars carry over.
+    cast_type: CAST_TYPE.MULTI_HIT_SEQUENTIAL,
+    hit_count: 3,
+    hit_delay: 0.5,                 // 0.5s between each arrow
+    cooldown: 8.0,
     duration: 0,
     max_level: 10,
-    scaling: { damage_pct: { min: 1.10, max: 1.50 } },
+    scaling: { damage_pct: { min: 0.90, max: 1.20 } }, // per arrow
     icon: '🏹',
-    description: 'Fires two projectiles, the second following shortly after the first.',
+    description: 'Three arrows, each 0.5s apart. Its motion evolves at mastery levels 1, 4, 7, and 10.',
     animation_ref: 'ranged_double',
     vfx_ref: 'arrow_double',
   },

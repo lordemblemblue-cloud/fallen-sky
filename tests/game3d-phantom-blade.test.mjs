@@ -585,7 +585,8 @@ test('GameWorld3D: one runtime, PvE dagger left clicks only, held presses, the w
   const src = read('src/components/game3d/GameWorld3D.jsx');
   assert.match(src, /const phantomBlade = createPhantomBladeRuntime\(\{/);
   assert.match(src, /isEnabled: \(\) => !isMountedRef\.current && !window\.__activeDuel && !dedicatedMode/, 'off in duels');
-  assert.match(src, /basicMeleeKind === 'daggerLight' && !isMountedRef\.current\s*\n?\s*\? phantomBlade\.press\(/);
+  // (in the air the Dagger pack's air chain takes the press, and a switch from the bow carries its count: unreal combos)
+  assert.match(src, /basicMeleeKind === 'daggerLight' && !isMountedRef\.current\s*(&& !\(playerAnim\?\.getAirState\?\.\(\)\.airborne && playerAnim\?\.hasPackCombo\?\.\('daggerAir'\)\)\s*)?(\/\/[^\n]*\s*)?\? phantomBlade\.press\(/);
   assert.match(src, /\.\.\.\(phantomCut \? \{ hitIndex: phantomCut\.hitIndex, speed: phantomCut\.speed \} : \{\}\),/);
   assert.match(src, /if \(phantomCut && swingAccepted\) phantomBlade\.started\(phantomCut, playerAnim\.getLastSwingSerial\?\.\(\)\);/);
   assert.match(src, /const phantomHoldsPress = attackPressed\.current && phantomBlade\.holdsPress\(\);/);

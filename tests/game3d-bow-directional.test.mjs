@@ -27,7 +27,9 @@ const at = (x = 0, y = 0, z = 0) => ({ x, y, z });
 test('a release cue looses the oldest waiting basic arrow pressed no later than its shot, one per release', () => {
   assert.equal(BOW_ARROW_ON_RELEASE_FRAME, true);
   // (the bow hop combo's shot in the air and its spin shot loose their arrows the same way: tests/game3d-bow-hop-clips)
-  assert.deepEqual([...BOW_RELEASE_CUE_KINDS].sort(), ['bowAirRelease', 'bowQuick', 'bowRelease', 'bowSpinShot']);
+  // (and the Archer pack's skill moves, one per mastery tier: unreal combos slice 3; its launcher and slam: slice 4)
+  assert.deepEqual([...BOW_RELEASE_CUE_KINDS].sort(), ['bowAir', 'bowAirRelease', 'bowGround', 'bowQuick', 'bowRelease',
+    ...[1, 2, 3, 4].flatMap((t) => ['bowSingleTier' + t, 'bowTripleTier' + t]), 'bowSpinShot', 'bowLaunch', 'bowSlam'].sort());
   const melee = { serial: 3, bow: false };
   const pending = [melee, { serial: 4, bow: true }, { serial: 5, bow: true }];
   assert.equal(bowReleaseContactIndex(pending, { type: 'hit', kind: 'bowQuick', serial: 5 }), 1, 'the oldest bow arrow first');
@@ -41,8 +43,8 @@ test('a release cue looses the oldest waiting basic arrow pressed no later than 
 
 test('the world holds a basic arrow for its release frame, and the camera sequence starts there', () => {
   const world = read('src/components/game3d/GameWorld3D.jsx');
-  assert.match(world, /const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && comboKind === 'bowCombo';/);
-  assert.match(world, /if \(contactSerial\) pendingMeleeContacts\.push\(\{ serial: contactSerial, at: performance\.now\(\), land: landStrike, bow: bowShotWaits \}\);/);
+  assert.match(world, /const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && \(comboKind === 'bowCombo' \|\| packBowShot \|\| packBowSkill\);/);
+  assert.match(world, /if \(contactSerial\) pendingMeleeContacts\.push\(\{ serial: contactSerial, at: performance\.now\(\), land: landStrike, bow: bowShotWaits(, skill: packBowSkill)? \}\);/);
   assert.match(world, /const releasedArrow = bowReleaseContactIndex\(pendingMeleeContacts, cue\);\s*if \(releasedArrow >= 0\) pendingMeleeContacts\.splice\(releasedArrow, 1\)\[0\]\.land\(1\);/);
   // the camera's sequence window starts where the arrow really leaves (inside landStrike); a spirit's extra arrows
   // (the finisher's volley, 2026-11-28, and the one along each hop, 2026-11-29) do not count as steps

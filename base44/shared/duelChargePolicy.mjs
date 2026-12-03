@@ -11,7 +11,9 @@ export const SERVER_CHAIN_EARLY_MS = 340;
 export const SERVER_CHAIN_LATE_MS = 250;
 
 const CORE_ELIGIBLE = new Set([2,4,5,6,9,10]);
-const LEGACY_ELIGIBLE = new Set(['sword_heavy_strike','sword_triple_slash','guardian_crushing_blow']);
+// (the bow's and daggers' 3-hit skills are charged like Triple Slash now: owner 2026-12-02, "Rework first slots")
+const LEGACY_ELIGIBLE = new Set(['sword_heavy_strike','sword_triple_slash','guardian_crushing_blow','guardian_twin_fang',
+  'ranged_double_shot']);
 export function serverChargeFamily(skillId) {
   const p = duelSkillProfile(skillId);
   if (!p) return null;
