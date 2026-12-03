@@ -876,7 +876,7 @@ for (const [rigId, bodyName] of BODIES) {
     assert.equal(ctl.hasBufferedCombatJump(),true);
     assert.equal(ctl.HandleCombat('bowQuick',{speed:1}),true);
     const airSerial=ctl.getLastSwingSerial();
-    step(.35);
+    step(.6); // authored bowGround1 cancel: .567 clip seconds / 1.2 speed + physical lift
     assert.equal(ctl.getCurrent(),'bowAir2');
     assert.equal(ctl.getComboChain().step,2);
     assert.ok(holder.position.y>.12);
