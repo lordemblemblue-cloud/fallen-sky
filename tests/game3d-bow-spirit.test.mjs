@@ -620,7 +620,7 @@ test("the spirits are the hero's own meshes posed at their spots, facing the tar
 
 test('the world: the shot is planned before the cooldown, arrows leave from the hero or a spirit and re-aim, spirits use the strike', () => {
   const world = read('src/components/game3d/GameWorld3D.jsx');
-  assert.match(world, /const bowSpiritShot = activeWeaponPath === 'ranged' && !isSkillStrike\s*\? bowSpirit\.planShot\(\{/);
+  assert.match(world, /const bowSpiritShot = activeWeaponPath === 'ranged' && !isSkillStrike(?: && !playerAnim\?\.hasPackCombo\?\.\('bowGround'\))?\s*\? bowSpirit\.planShot\(\{/);
   assert.match(world, /if \(bowSpiritShot\) playerAttackCooldown\.current = Math\.max\(playerAttackCooldown\.current, bowSpirit\.rapidFireCooldownSeconds\(\)\);/);
   assert.match(world, /const landStrike = \(charge = 1, \{ origin = null, spirit = false \} = \{\}\) => \{/);
   // the hop combo: the hero's arrow leaves from the hero; the 2026-11-28 mode: from the spirit that shoots for the body
