@@ -1333,7 +1333,7 @@ export function createLunaDashboardPlayerController({
   const requestAttack = (kind = 'attack', options = {}) => {
     let config = typeof options === 'number' ? { speed: options } : (options || {});
     // a basic press with a retargeted pack's chain for it (a skill's shots and swings keep theirs)
-    const packKind = !config.combo ? packComboKind(kind) : null;
+    const packKind = !config.combo && !config.forceBowSpirit ? packComboKind(kind) : null;
     if (packKind) kind = packKind;
     // a ranged attack plays the bow's own shots when they are baked: one shot animation per arrow
     if (kind === 'bowCombo' && hasAction('bowRelease') && hasAction('bowQuick')) {
