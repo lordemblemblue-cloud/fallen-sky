@@ -81,6 +81,7 @@ import * as THREE from 'three';
     function createCanopyTextures(themeKey) {
       const theme = FABRIC_THEMES[themeKey];
       const backingSize = 512;
+      const size = 1024;
 
       // Diffuse Canvas
       const diffCanvas = document.createElement('canvas');
@@ -94,13 +95,12 @@ import * as THREE from 'three';
       emCanvas.height = backingSize;
       const ectx = emCanvas.getContext('2d');
       ectx.fillStyle = '#000000';
-      ectx.fillRect(0, 0, size, size);
+      ectx.fillRect(0, 0, backingSize, backingSize);
 
       // Base gradient fabric
       ctx.scale(0.5, 0.5);
       ectx.scale(0.5, 0.5);
       // Original art uses a 1024-unit canvas; retain its design on a 512px texture.
-      const size = 1024;
       const grad = ctx.createLinearGradient(0, 0, size, size);
       grad.addColorStop(0, theme.baseHex);
       grad.addColorStop(0.55, theme.accentHex);
@@ -272,7 +272,7 @@ export function createAetherWingVisual({ fabricTheme = 'hylian' } = {}) {
       metalness: 0.1
     });
 
-    let currentCanopyTextures = createCanopyTextures(state.fabricTheme);
+    const currentCanopyTextures = createCanopyTextures(state.fabricTheme);
     const canopyMat = new THREE.MeshStandardMaterial({
       map: currentCanopyTextures.map,
       emissiveMap: currentCanopyTextures.emissiveMap,
@@ -296,8 +296,7 @@ export function createAetherWingVisual({ fabricTheme = 'hylian' } = {}) {
       emissive: new THREE.Color(FABRIC_THEMES[state.fabricTheme].crystalHex),
       emissiveIntensity: 1.4,
       roughness: 0.1,
-      metalness: 0.1,
-
+      metalness: 0.1
     });
 
     // =========================================================================
