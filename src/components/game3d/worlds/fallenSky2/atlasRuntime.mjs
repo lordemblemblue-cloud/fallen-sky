@@ -2486,14 +2486,34 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
         }
     const sandPortal=destinationSpecs['sand-cavern'];
     const sandPatchHalf=100/6; // 2 grid cells in either direction
-    const sandBase=sandPortal.y;
-    function pitSurface(x,z,t=0){const dx=x-sandPortal.x,dz=z-sandPortal.z,r=Math.hypot(dx,dz);const base=getTerrainHeight(x,z);if(r>=16.4)return base;const q=Math.min(1,r/16.4);return base+evaluateBaseFunnelHeight(dx/2,dz/2,t)*(1-Math.pow(q,12));}
+    // The old coarse terrain is removed here. Interpolate its actual triangles
+    // at the seam so the fine replacement never floats above or gaps below it.
+    function coarseGround(x,z){
+      const step=WORLD_SIZE/TERRAIN_SEGMENTS;
+      const gx=(x+WORLD_SIZE/2)/step,gz=(z+WORLD_SIZE/2)/step;
+      const ix=Math.max(0,Math.min(TERRAIN_SEGMENTS-1,Math.floor(gx))),iz=Math.max(0,Math.min(TERRAIN_SEGMENTS-1,Math.floor(gz)));
+      const u=gx-ix,v=gz-iz;
+      const a=posAttr.getY(iz*VERT_COUNT_SIDE+ix),b=posAttr.getY((iz+1)*VERT_COUNT_SIDE+ix);
+      const cc=posAttr.getY((iz+1)*VERT_COUNT_SIDE+ix+1),d=posAttr.getY(iz*VERT_COUNT_SIDE+ix+1);
+      return u+v<=1?a+(d-a)*u+(b-a)*v:cc+(b-cc)*(1-u)+(d-cc)*(1-v);
+    }
+    function pitSurface(x,z,t=0){const dx=x-sandPortal.x,dz=z-sandPortal.z,r=Math.hypot(dx,dz);const base=coarseGround(x,z);if(r>=16.4)return base;const q=Math.min(1,r/16.4);return base+evaluateBaseFunnelHeight(dx/2,dz/2,t)*(1-Math.pow(q,12));}
     const keep=[];const atlasIndex=terrainGeo.index.array;
     for(let i=0;i<atlasIndex.length;i+=3){const ids=[atlasIndex[i],atlasIndex[i+1],atlasIndex[i+2]];if(ids.every(j=>Math.abs(posAttr.getX(j)-sandPortal.x)<sandPatchHalf+.01&&Math.abs(posAttr.getZ(j)-sandPortal.z)<sandPatchHalf+.01))continue;keep.push(...ids);}
     terrainGeo.setIndex(keep);terrainGeo.computeVertexNormals();
     const pitGeo=new THREE.PlaneGeometry(sandPatchHalf*2,sandPatchHalf*2,72,72);pitGeo.rotateX(-Math.PI/2);const pitPos=pitGeo.attributes.position;const pitColor=new THREE.Float32BufferAttribute(new Float32Array(pitPos.count*3),3);pitGeo.setAttribute('color',pitColor);const pitMesh=new THREE.Mesh(pitGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:.04,flatShading:true}));pitMesh.position.set(sandPortal.x,0,sandPortal.z);pitMesh.receiveShadow=true;portalGroup.add(pitMesh);sandPortal.ring.visible=false;
-    function updatePit(t){for(let i=0;i<pitPos.count;i++){const x=pitPos.getX(i),z=pitPos.getZ(i),r=Math.hypot(x,z);pitPos.setY(i,pitSurface(x+sandPortal.x,z+sandPortal.z,t));const q=Math.min(1,r/16.4);const deep=[.28,.17,.08],rim=[.89,.72,.44];pitColor.setXYZ(i,...deep.map((c,j)=>THREE.MathUtils.lerp(c,rim[j],q)));}pitPos.needsUpdate=true;pitColor.needsUpdate=true;pitGeo.computeVertexNormals();}
+    const rim=[.89,.72,.44],mid=[.76,.54,.27],deep=[.28,.17,.08],abyss=[.03,.02,.02];
+    function updatePit(t){for(let i=0;i<pitPos.count;i++){const x=pitPos.getX(i),z=pitPos.getZ(i),r=Math.hypot(x,z);pitPos.setY(i,pitSurface(x+sandPortal.x,z+sandPortal.z,t));const q=Math.max(0,Math.min(1,(r-2.1)/(16.4-2.1)));const a=r<=2.205?abyss:q<.45?deep:mid;const b=r<=2.205?abyss:q<.45?mid:rim;const k=q<.45?q/.45:(q-.45)/.55;pitColor.setXYZ(i,THREE.MathUtils.lerp(a[0],b[0],k),THREE.MathUtils.lerp(a[1],b[1],k),THREE.MathUtils.lerp(a[2],b[2],k));}pitPos.needsUpdate=true;pitColor.needsUpdate=true;pitGeo.computeVertexNormals();}
     updatePit(0);
+    const abyssCore=new THREE.Mesh(new THREE.CylinderGeometry(2.016,1.155,6,24,1,true),new THREE.MeshBasicMaterial({color:0x040508,side:THREE.DoubleSide}));
+    abyssCore.position.set(sandPortal.x,coarseGround(sandPortal.x,sandPortal.z)-5.6,sandPortal.z);portalGroup.add(abyssCore);
+    // Original source palette and spiraling grain motion, one instanced draw.
+    const grainCount=384;
+    const sandGrains=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0xf3c677,roughness:.55,metalness:.1}),grainCount);
+    const grainDummy=new THREE.Object3D(),grainState=Array.from({length:grainCount},(_,i)=>({r:2.1+hash2D(i+7,54)*14.1,theta:hash2D(i+13,27)*Math.PI*2,speed:.6+hash2D(i+19,82)*.8,size:.025+hash2D(i+8,19)*.045}));
+    sandGrains.position.set(sandPortal.x,0,sandPortal.z);sandGrains.frustumCulled=false;portalGroup.add(sandGrains);
+    function updateGrains(dt,t){for(let i=0;i<grainCount;i++){const g=grainState[i],slope=1-(g.r-2.1)/(16.4-2.1);g.theta+=1.35*g.speed*(.65+slope*1.45)*dt;g.r-=(.45+.65*.95)*2*g.speed*(.5+slope)*dt;if(g.r<=1.785){g.r=16.1;g.theta+=2.4;}const x=Math.cos(g.theta)*g.r,z=Math.sin(g.theta)*g.r;grainDummy.position.set(x,pitSurface(sandPortal.x+x,sandPortal.z+z,t)+.08,z);grainDummy.scale.setScalar(g.size);grainDummy.updateMatrix();sandGrains.setMatrixAt(i,grainDummy.matrix);}sandGrains.instanceMatrix.needsUpdate=true;}
+    updateGrains(0,0);
     // Water funnel radius curve from the supplied Whirlpool Grotto; the ocean surface remains the landing plane until the center trigger.
     const waterPortal=destinationSpecs['water-grotto'];const oceanWind=activeVortices.find(v=>v.id==='ocean');if(oceanWind)oceanWind.group.visible=false;
     const waterFunnel=new THREE.Group();waterFunnel.position.set(waterPortal.x,-.30,waterPortal.z);portalGroup.add(waterFunnel);waterPortal.ring.visible=false;
@@ -2539,10 +2559,11 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
       });
       for(const texture of textures)texture.dispose();for(const mat of materials)mat.dispose();for(const geo of geometries)geo.dispose();
     };
-    let disposed=false,elapsed=0;
+    let disposed=false,elapsed=0,focusX=initialFocus.x,focusZ=initialFocus.z;
     function updateFocus(position){
       if(disposed)return;
       if(!Number.isFinite(position?.x)||!Number.isFinite(position?.z))return;
+      focusX=position.x;focusZ=position.z;
       for(const v of activeVortices){
         const factory=skyFactories[v.id];if(!factory)continue;
         const distance=Math.hypot(position.x-v.x,position.z-v.z);
@@ -2577,7 +2598,7 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
       for(const asset of loadedSky.values())asset.update(elapsed);
       for(const p of plantSystems)if(p.uniforms?.uTime)p.uniforms.uTime.value=elapsed;
       waterFunnel.rotation.y-=dt*1.35;
-      if((pitTick+=dt)>.15){pitTick=0;updatePit(elapsed*1.35);pitGeo.boundsTree?.refit();}
+      if(Math.hypot(focusX-sandPortal.x,focusZ-sandPortal.z)<250){updateGrains(dt,elapsed*1.35);if((pitTick+=dt)>.15){pitTick=0;updatePit(elapsed*1.35);pitGeo.boundsTree?.refit();}}
       for(const v of activeVortices){if(v.id==='ocean')continue;for(const r of v.ribbons)r.mesh.rotation.y+=r.speed*dt;v.baseRing.rotation.y+=1.8*dt;for(const m of v.motes){m.t=(m.t+m.riseSpeed*dt)%1;m.angle+=m.spinSpeed*dt;const radius=THREE.MathUtils.lerp(v.baseRadius,v.topRadius,Math.pow(m.t,1.2))*m.rFactor;m.mesh.position.set(Math.cos(m.angle)*radius,m.t*v.height,Math.sin(m.angle)*radius);}}
       for(const item of animatedRotators){item.mesh.rotation.x+=(item.speedX||0)*dt;item.mesh.rotation.y+=(item.speedY||0)*dt;}
       for(const item of animatedSeals)item.rotation.y+=dt*1.4;
