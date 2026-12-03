@@ -55,15 +55,30 @@ export function handleMiddleClick({ event, renderer, camera, enemies, remoteMana
   const byRoot=new Map();
   for(const en of [...enemies,...rogues,...bosses]){
     if(!en?.alive||en.dying||en.defeated||en.group?.visible===false||!en.group)continue;
-    byRoot.set(en.group,en);
+    if(en.lockOnRoot){
+      if(en.prepareLockOnRaycast?.()===false)continue;
+      byRoot.set(en.lockOnRoot,en);
+    }else byRoot.set(en.group,en);
   }
   const hits=byRoot.size?raycaster.intersectObjects([...byRoot.keys()],true):[];
   if(hits.length){
-    let node=hits[0].object;
     let foundEnemy=null;
-    while(node&&!foundEnemy){
-      foundEnemy=byRoot.get(node)||null;
-      node=node.parent;
+    for(const hit of hits){
+      let node=hit.object;
+      let candidate=null;
+      let visible=true;
+      while(node){
+        if(node.visible===false)visible=false;
+        if(!candidate)candidate=byRoot.get(node)||null;
+        node=node.parent;
+      }
+      // Three.js recursive raycasting can hit hidden meshes. Apply the
+      // visibility gate to the optional visual pick root; preserve legacy
+      // enemy picking and keep the original combat group as the lock target.
+      if(candidate && (!candidate.lockOnRoot || visible)){
+        foundEnemy=candidate;
+        break;
+      }
     }
     if(foundEnemy){
       const isWorldBoss=!!foundEnemy.isBoss;
