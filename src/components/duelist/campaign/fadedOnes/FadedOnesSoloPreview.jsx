@@ -41,7 +41,7 @@ function SoloScene({mode,api,onView,onStatus}){
  useEffect(()=>{
   const host=mount.current,prefs=readPrefs(),storyClass=storyClassOf(prefs);
   let disposed=false,frame=0,renderer,env,controls,voices,actors,vfx,rig,uniform,session,resizeObserver,offLost=()=>{};
-  let lastTime=0,lastHud=0,lastDialogue='',interacting=false,guarding=false,lastAssetGate='';
+  let lastTime=0,lastHud=0,lastDialogue='',interacting=false,guarding=false,lastAssetGate='',voicesReady=false;
   const recover=e=>{if(e.code==='F8'&&!e.repeat&&session?.view().canReset){e.preventDefault();guarding=false;interacting=false;session.retry();}};
   window.addEventListener('keydown',recover);
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x101b30);scene.fog=new THREE.FogExp2(0x101b30,.006);
@@ -99,7 +99,8 @@ function SoloScene({mode,api,onView,onStatus}){
     if(beacon.visible){const [gx,gy,gz]=state.guide;beacon.position.set(gx,gz+1.05,-gy);beacon.rotation.y+=dt*2;}
     actors?.sync(state,camera,dt);
     if(vfx){playerVisual.yaw=player.rotation.y;playerVisual.model=rig?.model??null;const map={...actors?.visuals(),you:playerVisual};for(const effect of session.drainEffects?.()||[])vfx.effect(effect,map);vfx.update(dt);}
-    if(state.dialogue!==lastDialogue){
+    // A line waits for the recordings list (voices.json), or the opening line would be the browser's voice.
+    if((voicesReady||!voices)&&state.dialogue!==lastDialogue){
      lastDialogue=state.dialogue||'';const line=comms(lastDialogue);if(line)voices?.say(line.speaker,line.text);
     }
     renderer.render(scene,camera);
@@ -121,7 +122,7 @@ function SoloScene({mode,api,onView,onStatus}){
     session=mode==='story'?createStorySession(env,storyClass):createSoloPreview(env,mode);
     controls=createControls(renderer.domElement,{keys:prefs.keys,sensitivity:prefs.sensitivity});
     controls.setYaw(mode==='bike'?Math.PI/2:Math.PI);
-    voices=createVoices({enabled:prefs.voices!==false,parts:FADED_ONES_CAST});
+    voices=createVoices({enabled:prefs.voices!==false,parts:FADED_ONES_CAST});voices.ready.then(()=>{voicesReady=true;});
     if(mode==='story'){actors=createStoryActors(scene,{ayaBody:AYA_BODY_CANDIDATE,onAssetError:assetError});vfx=createDuelVfx(scene,{camera});}
     const seat={id:'you',body:prefs.fighter,weapon:'sword'};
     let rigPending=false,uniformPending=false;

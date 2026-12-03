@@ -1,12 +1,12 @@
 // The Faded Ones (Duelist Adventure, story mission 3): the player's own class in the hangar fight (abilities 1-4,
 // the special and its meter), the jump away from the fight, the order the story's lines come in and their recorded voices.
 //   node --test tests/duelist-faded-ones-finish.test.mjs
-/* global URL */
+/* global URL, setTimeout */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildFadedOnesEnvironment } from '../src/components/duelist/campaign/fadedOnes/environment.mjs';
 import { createStorySession, STORY_LINES, STORY_JUMP, OWNER_LINES, storyComms, splitStoryLine, storyLineSeconds } from '../src/components/duelist/campaign/fadedOnes/storySession.mjs';
-import { FADED_ONES_CAST, castVoices, lineId, genderOf } from '../src/components/duelist/client/voices.mjs';
+import { FADED_ONES_CAST, castVoices, lineId, genderOf, createVoices } from '../src/components/duelist/client/voices.mjs';
 import { readFileSync } from 'node:fs';
 import { createTraversal } from '../src/components/duelist/campaign/fadedOnes/traversal.mjs';
 import { createHangarCombat } from '../src/components/duelist/campaign/fadedOnes/nativeHangar.mjs';
@@ -251,5 +251,33 @@ test('without a recording (or before one loads) the page\'s own crew get browser
   const two = castVoices(VOICES.slice(0, 2), parts, FADED_ONES_CAST);
   for (const a of parts) for (const b of parts) {
     if (a < b && two[a].voice === two[b].voice) assert.ok(Math.abs(two[a].pitch - two[b].pitch) >= 0.1 - 1e-9, `${a} and ${b} sound alike`);
+  }
+});
+
+test('the voices say when the recordings list is in, so the opening line plays recorded, not in the browser\'s voice', async () => {
+  const realFetch = globalThis.fetch;
+  const clips = [];
+  globalThis.Audio = class { constructor(src) { this.src = src; clips.push(this); } play() { return Promise.resolve(); } pause() {} };
+  let answer;
+  globalThis.fetch = () => new Promise((resolve) => { answer = resolve; });
+  try {
+    const { speaker, text } = splitStoryLine(STORY_LINES.briefing[0]);
+    const id = lineId(speaker, text);
+    const voices = createVoices({ audio: { muted: false, volume: 1 }, parts: FADED_ONES_CAST });
+    let ready = false;
+    voices.ready.then(() => { ready = true; });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(ready, false, 'not before voices.json answers');
+    answer({ ok: true, json: async () => ({ lines: { [id]: `${id}.mp3` } }) });
+    await voices.ready;
+    voices.say(speaker, text);
+    assert.deepEqual(clips.map((c) => c.src), [`/audio/duelist/voices/${id}.mp3`]);
+    voices.dispose();
+    // no recordings list at all (it failed): ready all the same, and the browser speaks
+    globalThis.fetch = () => Promise.reject(new Error('offline'));
+    await createVoices({}).ready;
+  } finally {
+    globalThis.fetch = realFetch;
+    delete globalThis.Audio;
   }
 });

@@ -107,9 +107,10 @@ export function createVoices({ audio = null, enabled = true, base = '/audio/duel
   const recast = () => { const list = voices(); cast = list.length ? castVoices(list, Object.keys(parts), parts) : null; };
   recast();
   synth?.addEventListener?.('voiceschanged', recast);
-  if (typeof fetch === 'function') {
-    fetch(`${base}voices.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.lines) recorded = j.lines; }).catch(() => {});
-  }
+  // settles once voices.json has answered (or failed): a line said before then has no recording to play yet
+  const ready = typeof fetch === 'function'
+    ? fetch(`${base}voices.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.lines) recorded = j.lines; }).catch(() => {})
+    : Promise.resolve();
   const loudness = () => (audio ? (audio.muted ? 0 : audio.volume ?? 1) : 1);
   const partFor = (speaker) => {
     if (!cast) recast();
@@ -156,6 +157,8 @@ export function createVoices({ audio = null, enabled = true, base = '/audio/duel
   return {
     get supported() { return !!synth; },
     get enabled() { return on; },
+    /** settles once the recordings list has answered: wait for it before a line that must play recorded */
+    ready,
     say,
     stop,
     setEnabled(v) { on = !!v; if (!on) stop(); },
