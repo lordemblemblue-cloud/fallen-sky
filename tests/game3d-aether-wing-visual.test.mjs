@@ -42,20 +42,30 @@ test('Aether-Wing asset folds, animates and releases its resources', () => withC
   assert.equal(visual.root.parent, null);
 }));
 
-test('glider uses the supplied visual only on opening, and falls back safely', () => withCanvas(() => {
+test('glider uses only Aether-Wing, with lazy loading and no legacy fallback', () => withCanvas(() => {
   const scene = new THREE.Scene(), model = new THREE.Group();
   const prop = createGliderProp(scene);
   prop.update({ open: false, model, dt: .1 });
   assert.equal(prop.root.getObjectByName('AetherWingVisual'), undefined);
   prop.update({ open: true, model, dt: .1 });
   assert.ok(prop.root.getObjectByName('AetherWingVisual'));
-  assert.equal(prop.root.getObjectByName('GliderCanopy').visible, false);
+  assert.equal(prop.root.getObjectByName('GliderCanopy'), undefined);
+  assert.equal(prop.root.children.length, 1);
   for (let i = 0; i < 4; i++) prop.update({ open: false, model, dt: .1 });
   assert.equal(prop.root.visible, false);
   prop.dispose();
   assert.equal(prop.root.parent, null);
-  const fallback = createGliderProp(scene, { visualFactory() { throw new Error('unavailable'); } });
-  fallback.update({ open: true, model, dt: .1 });
-  assert.ok(fallback.root.getObjectByName('GliderCanopy').visible);
-  fallback.dispose();
+  let attempts = 0;
+  const unavailable = createGliderProp(scene, { visualFactory() { attempts++; if (attempts === 1) throw new Error('unavailable'); return createAetherWingVisual(); } });
+  assert.equal(unavailable.root.children.length, 0);
+  for (let i = 0; i < 5; i++) unavailable.update({ open: true, model, dt: .1 });
+  assert.equal(attempts, 1, 'no retry every frame');
+  assert.equal(unavailable.root.visible, false);
+  assert.equal(unavailable.root.children.length, 0);
+  unavailable.update({ open: false, model, dt: .1 });
+  unavailable.update({ open: true, model, dt: .1 });
+  assert.equal(attempts, 2);
+  assert.ok(unavailable.root.getObjectByName('AetherWingVisual'));
+  assert.equal(unavailable.root.getObjectByName('GliderCanopy'), undefined);
+  unavailable.dispose();
 }));
