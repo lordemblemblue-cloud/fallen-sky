@@ -204,6 +204,23 @@ export function createStoryDragonEncounter({
       id: def.id, bossDefinitionId: def.id, storyDragon: true,
       name: def.name, title: def.title || '', isBoss: true, customMovement: true,
       group: proxy, mixer: null, alive: true, dying: false, defeated: false,
+      // Mouse selection uses the visible animated rig, not the moving combat
+      // proxy (whose raycast intentionally stays disabled for ground/camera).
+      lockOnRoot: d.root,
+      prepareLockOnRaycast: () => {
+        if (!container.visible) return false;
+        d.root.updateWorldMatrix(true, true);
+        // Body and membranes deform every frame; stale raycast bounds would
+        // miss a dragon that has moved. Refresh only on explicit selection.
+        for (const geometry of [d.bodyGeo, ...d.wings.map(w => w.memGeo)]) {
+          geometry.computeBoundingSphere();
+          if (geometry.boundingBox) geometry.computeBoundingBox();
+        }
+        for (const mesh of [d.scalePlates, d.dorsalCrests]) {
+          mesh.computeBoundingSphere();
+        }
+        return true;
+      },
       deathAction: null, deathDuration: 2.6, deathTimer: 0, deathStarted: false,
       hp: maxHp, maxHp, hpTanks: STORY_DRAGON.hpTanks, hpTankSize: Math.ceil(maxHp / STORY_DRAGON.hpTanks),
       derived, level, xpReward: 0, speed: 0,
