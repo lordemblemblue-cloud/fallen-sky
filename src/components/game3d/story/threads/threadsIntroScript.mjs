@@ -97,7 +97,7 @@ export const THREADS_INTRO_TEXT = Object.freeze({
   m02Objective: 'Find the source of the light.', // M01 scene 5
   m02ShadowCaption: "The wolf's shadow moved first.", // M02 scene 3, accessible observation
   m03Objective: 'Keep the creature away from the woman.', // M03 scene 2
-  m03Journal: 'The creature spoke; the woman kept the fragment suspended', // M03 state, as written
+  m03Journal: 'The creature spoke; the woman kept the fragment suspended.', // M03 state, as written
 });
 
 /**

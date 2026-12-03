@@ -104,7 +104,7 @@ test('the fight: the boss entry, the owner\'s moves hit a player who stands stil
   for (let t = 0; t < 14; t += STEP) fight.update(STEP);
   const attacks = new Set(log.damage.map(([, a]) => a));
   for (const a of ['norm_b1', 'norm_b2', 'norm_bite', 'norm_tail']) assert.ok(attacks.has(a), a);
-  assert.ok(log.damage.every(([n]) => n > 0 && n <= 500 * 0.18));
+  assert.ok(log.damage.every(([n]) => n > 0 && n <= 500 * 0.09), 'a beginner boss: no hit over 9 % of max HP');
   boss.hp = boss.maxHp * 0.6;
   fight.update(STEP);
   boss.hp = boss.maxHp * 0.2;

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { THREADS_INTRO_LINES, THREADS_INTRO_BEATS, THREADS_LINE_BY_ID } from '../../../src/components/game3d/story/threads/threadsIntroScript.mjs';
+import { THREADS_INTRO_LINES, THREADS_INTRO_BEATS, THREADS_LINE_BY_ID, THREADS_INTRO_TEXT } from '../../../src/components/game3d/story/threads/threadsIntroScript.mjs';
 import { createThreadsStoryRuntime, THREADS_SITES, clearingLayout } from '../../../src/components/game3d/story/threads/threadsStoryRuntime.mjs';
 import { getStoryUi, resetStoryUi } from '../../../src/components/game3d/story/threads/threadsStoryUi.mjs';
 import { getDragonPowerDamagePct, resetDragonPowersForTests } from '../../../src/components/game3d/story/threads/dragonPowerStore.mjs';
@@ -137,7 +137,7 @@ test('M02 then M03: meeting, the twig, the wolf, readiness, the fight, its end a
   waitQuiet();
   run(0.5);
   assert.equal(story.progress.quest, 'done');
-  assert.ok(story.progress.journal.includes('The creature spoke; the woman kept the fragment suspended'));
+  assert.ok(story.progress.journal.includes(THREADS_INTRO_TEXT.m03Journal));
   story.dispose();
   resetDragonPowersForTests();
 });

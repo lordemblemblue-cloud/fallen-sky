@@ -34,14 +34,14 @@ export const STORY_DRAGON = Object.freeze({
   beamTickSeconds: 0.4,
   // hit volumes, in the page's units for places and in metres for sizes; damage = share of the player's max HP
   hits: Object.freeze({
-    norm_b1: Object.freeze({ kind: 'circle', at: [0, 0.4], radius: 3.0, damage: 0.10 }),
-    norm_b2: Object.freeze({ kind: 'circle', at: [0, 0.4], radius: 3.0, damage: 0.10 }),
-    norm_bite: Object.freeze({ kind: 'circle', at: [0, 0], radius: 2.6, damage: 0.12 }),
-    norm_tail: Object.freeze({ kind: 'circle', at: [0, 0], radius: 4.0, damage: 0.14 }),
-    beam: Object.freeze({ kind: 'circle', at: [0, 0], radiusUnits: 0.45 * 22 * 1.05, damage: 0.05 }),
-    d2_1: Object.freeze({ kind: 'segment', a: [-24, -19], b: [24, 19], width: 2.0, damage: 0.12 }),
-    d2_2: Object.freeze({ kind: 'segment', a: [24, -20], b: [-24, 20], width: 2.0, damage: 0.12 }),
-    charge_ram: Object.freeze({ kind: 'box', halfX: 2.2, halfZ: 4.0, damage: 0.18 }),
+    norm_b1: Object.freeze({ kind: 'circle', at: [0, 0.4], radius: 3.0, damage: 0.05 }),
+    norm_b2: Object.freeze({ kind: 'circle', at: [0, 0.4], radius: 3.0, damage: 0.05 }),
+    norm_bite: Object.freeze({ kind: 'circle', at: [0, 0], radius: 2.6, damage: 0.06 }),
+    norm_tail: Object.freeze({ kind: 'circle', at: [0, 0], radius: 4.0, damage: 0.07 }),
+    beam: Object.freeze({ kind: 'circle', at: [0, 0], radiusUnits: 0.45 * 22 * 1.05, damage: 0.025 }),
+    d2_1: Object.freeze({ kind: 'segment', a: [-24, -19], b: [24, 19], width: 2.0, damage: 0.06 }),
+    d2_2: Object.freeze({ kind: 'segment', a: [24, -20], b: [-24, 20], width: 2.0, damage: 0.06 }),
+    charge_ram: Object.freeze({ kind: 'box', halfX: 2.2, halfZ: 4.0, damage: 0.09 }),
   }),
 });
 

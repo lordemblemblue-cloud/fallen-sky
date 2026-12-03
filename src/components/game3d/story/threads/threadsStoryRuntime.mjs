@@ -16,16 +16,38 @@ export const THREADS_SITES = Object.freeze({
   clearing: Object.freeze({ x: -75, z: -330 }), // MAP03 Lunar Clearing
 });
 
-/** The clearing's story places, from its centre (the fragment). The player arrives from the north (+z). */
+/**
+ * The clearing's story places, from its centre. The atlas has its Moon Goddess Sanctuary Dais there (A63: a
+ * 17 m stone disc with the Silver Seal crystal in the middle), so the woman and the fragment stand on the
+ * dais's side the player arrives from (+z, the road); the twig clue and the wolf lie off the dais.
+ */
 export function clearingLayout(c = THREADS_SITES.clearing) {
   return {
-    fragment: { x: c.x, z: c.z },
-    goddess: { x: c.x, z: c.z + 1.7 },
-    wolf: { x: c.x + 8, z: c.z - 6 },
-    twig: { x: c.x - 6, z: c.z + 4 },
-    safe: { x: c.x, z: c.z + 5.5 },
-    lookout: { x: c.x, z: c.z + 15 },
+    fragment: { x: c.x, z: c.z + 4.2 },
+    goddess: { x: c.x, z: c.z + 5.7 }, // between the player and the fragment, facing it ("without turning")
+    wolf: { x: c.x + 10, z: c.z - 7 },
+    twig: { x: c.x - 11, z: c.z + 6 },
+    safe: { x: c.x, z: c.z + 8 }, // behind her
+    lookout: { x: c.x, z: c.z + 20 }, // the outer lookout, past the standing stones
   };
+}
+
+/** The atlas dais under the clearing (a wide cylinder at its centre): { x, z, r, top } or null. */
+export function findClearingDais(scene, c = THREADS_SITES.clearing) {
+  let best = null;
+  scene?.updateMatrixWorld?.(true);
+  scene?.traverse?.((o) => {
+    const p = o.isMesh && o.geometry?.type === 'CylinderGeometry' ? o.geometry.parameters : null;
+    if (!p) return;
+    const e = o.matrixWorld.elements;
+    const sx = Math.hypot(e[0], e[1], e[2]);
+    const sy = Math.hypot(e[4], e[5], e[6]);
+    const r = Math.max(p.radiusTop, p.radiusBottom) * sx;
+    if (r < 6 || Math.hypot(e[12] - c.x, e[14] - c.z) > 1.5) return;
+    const top = e[13] + (p.height * sy) / 2;
+    if (!best || r > best.r) best = { x: e[12], z: e[14], r, top };
+  });
+  return best;
 }
 
 export const STORY_NPC_MODELS = Object.freeze({
@@ -69,7 +91,7 @@ export function saveThreadsProgress(characterId, progress) {
  * `loadGltf(url)` → Promise<gltf> · `playAudio(url)` → HTMLAudioElement-like or null
  */
 export function createThreadsStoryRuntime({
-  THREE, scene, world, sampleGroundY, getPlayer, teleportPlayer, loadGltf, characterId = 'default',
+  THREE, scene, world, sampleGroundY, getPlayer, teleportPlayer, loadGltf, characterId = 'default', getCharacterId = null,
   bossEntities, setBosses, enemyStatsFor, applyPlayerDamage, createCanvas, playAudio = null,
   voicesUrl = '/audio/fallen-sky/story/', fetchJson = null,
 } = {}) {
@@ -77,11 +99,28 @@ export function createThreadsStoryRuntime({
     const y = sampleGroundY?.(x, z);
     return Number.isFinite(y) ? y : (world?.getTerrainHeight?.(x, z) ?? 0);
   };
-  const progress = loadThreadsProgress(characterId);
+  // The character is read when the player is first there (the world is built before the character is active).
+  let activeId = String(characterId);
+  const progress = loadThreadsProgress(activeId);
   const flags = progress.flags;
-  const save = () => saveThreadsProgress(characterId, progress);
+  const save = () => saveThreadsProgress(activeId, progress);
+  function adoptCharacter(id) {
+    if (!id || id === activeId) return;
+    activeId = id;
+    const loaded = loadThreadsProgress(id);
+    progress.quest = loaded.quest;
+    progress.journal = loaded.journal;
+    Object.keys(flags).forEach((k) => delete flags[k]);
+    Object.assign(flags, loaded.flags);
+    applyProgressVisuals();
+  }
   const C = THREADS_SITES.clearing;
   const layout = clearingLayout(C);
+  let dais = findClearingDais(scene, C); // the atlas streams the clearing in: looked for again near it
+  const surfaceAt = (x, z) => {
+    const g = groundAt(x, z);
+    return dais && Math.hypot(x - dais.x, z - dais.z) < dais.r - 0.15 ? Math.max(g, dais.top) : g;
+  };
   const root = new THREE.Group();
   root.name = 'Threads story';
   scene.add(root);
@@ -118,23 +157,26 @@ export function createThreadsStoryRuntime({
   const silver = keep(new THREE.MeshBasicMaterial({ color: 0xcfe8ff }));
   const glowMat = keep(new THREE.MeshBasicMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.85, depthWrite: false }));
   const fragment = new THREE.Mesh(keep(new THREE.OctahedronGeometry(0.42, 0)), silver);
-  fragment.position.set(layout.fragment.x, groundAt(layout.fragment.x, layout.fragment.z) + 1.35, layout.fragment.z);
+  fragment.position.set(layout.fragment.x, surfaceAt(layout.fragment.x, layout.fragment.z) + 1.35, layout.fragment.z);
   fragment.visible = false;
   root.add(fragment);
   const halo = new THREE.Mesh(keep(new THREE.SphereGeometry(0.9, 16, 10)), keep(new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.18, depthWrite: false })));
   fragment.add(halo);
   const barrierMat = keep(new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));
   const barrier = new THREE.Mesh(keep(new THREE.SphereGeometry(4.2, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2)), barrierMat);
-  barrier.position.set(C.x, groundAt(C.x, C.z), C.z);
+  barrier.position.set(layout.fragment.x, surfaceAt(layout.fragment.x, layout.fragment.z), layout.fragment.z);
   barrier.visible = false;
   barrier.raycast = () => {};
   root.add(barrier);
   const twig = new THREE.Group();
-  twig.position.set(layout.twig.x, groundAt(layout.twig.x, layout.twig.z), layout.twig.z);
+  twig.position.set(layout.twig.x, surfaceAt(layout.twig.x, layout.twig.z), layout.twig.z);
   const stick = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.03, 0.04, 0.9, 5)), keep(new THREE.MeshBasicMaterial({ color: 0x5b4632 })));
   stick.rotation.z = Math.PI / 2.4;
   stick.position.y = 0.12;
-  const mote = new THREE.Mesh(keep(new THREE.SphereGeometry(0.08, 8, 6)), glowMat);
+  const mote = new THREE.Mesh(keep(new THREE.SphereGeometry(0.14, 10, 8)), glowMat);
+  // a faint thread of light over the clue, so it can be found from the clearing
+  const moteBeam = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.05, 0.05, 3, 6, 1, true)), keep(new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.3, depthWrite: false })));
+  moteBeam.position.y = 1.9;
   mote.position.y = 0.45;
   const shadowMat = keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false }));
   const twigShadows = [0.5, -0.5].map((a) => {
@@ -143,7 +185,7 @@ export function createThreadsStoryRuntime({
     s.position.y = 0.02;
     return s;
   });
-  twig.add(stick, mote, ...twigShadows);
+  twig.add(stick, mote, moteBeam, ...twigShadows);
   twig.visible = false;
   root.add(twig);
   const ringGeo = keep(new THREE.RingGeometry(1.3, 1.6, 32));
@@ -151,7 +193,7 @@ export function createThreadsStoryRuntime({
   const makeRing = (p) => {
     const r = new THREE.Mesh(ringGeo, ringMat);
     r.rotation.x = -Math.PI / 2;
-    r.position.set(p.x, groundAt(p.x, p.z) + 0.06, p.z);
+    r.position.set(p.x, surfaceAt(p.x, p.z) + 0.06, p.z);
     r.visible = false;
     root.add(r);
     return r;
@@ -161,7 +203,7 @@ export function createThreadsStoryRuntime({
   const wolfShadow = new THREE.Mesh(keep(new THREE.CircleGeometry(1, 20)), shadowMat);
   wolfShadow.rotation.x = -Math.PI / 2;
   wolfShadow.scale.set(1.1, 0.55, 1);
-  wolfShadow.position.set(layout.wolf.x, groundAt(layout.wolf.x, layout.wolf.z) + 0.04, layout.wolf.z);
+  wolfShadow.position.set(layout.wolf.x, surfaceAt(layout.wolf.x, layout.wolf.z) + 0.04, layout.wolf.z);
   root.add(wolfShadow);
 
   // the falling light (M01 scene 3)
@@ -183,7 +225,7 @@ export function createThreadsStoryRuntime({
   const dust = [];
   let dustT = -1;
   function burstDust(p) {
-    const y = groundAt(p.x, p.z);
+    const y = surfaceAt(p.x, p.z);
     for (let i = 0; i < 22; i++) {
       const m = dust[i] || new THREE.Mesh(dustGeo, dustMat);
       if (!dust[i]) { dust.push(m); root.add(m); }
@@ -209,7 +251,7 @@ export function createThreadsStoryRuntime({
     const holder = new THREE.Group();
     holder.name = `Threads ${key}`;
     holder.add(model);
-    holder.position.set(at.x, groundAt(at.x, at.z), at.z);
+    holder.position.set(at.x, surfaceAt(at.x, at.z), at.z);
     root.add(holder);
     let mixer = null;
     let action = null;
@@ -253,6 +295,21 @@ export function createThreadsStoryRuntime({
     }).catch(() => null));
   }
   const ready = Promise.all(loads);
+
+  /** Sets every clearing piece on the surface under it (again once the atlas dais has streamed in). */
+  function seatClearingPieces() {
+    const at = (o, p, lift = 0) => { if (o) o.position.y = surfaceAt(p.x, p.z) + lift; };
+    at(fragment, layout.fragment, 1.35);
+    at(barrier, layout.fragment);
+    at(twig, layout.twig);
+    at(safeRing, layout.safe, 0.06);
+    at(lookoutRing, layout.lookout, 0.06);
+    at(wolfShadow, layout.wolf, 0.04);
+    at(npcs.goddess?.holder, layout.goddess);
+    if (npcs.wolf) npcs.wolf.holder.position.y = surfaceAt(layout.wolf.x, layout.wolf.z) - 0.22;
+  }
+  ready.then(() => seatClearingPieces());
+  let daisLookT = 0;
 
   function faceToward(key, p, dt) {
     const n = npcs[key];
@@ -325,17 +382,22 @@ export function createThreadsStoryRuntime({
   // ---- quest flow ----
   let t = 0;
   let nearMerchant = false;
+  let placedOnRoad = false;
   let m02LeftOnce = false;
-  publish({ objective: progress.quest === 'M02' ? THREADS_INTRO_TEXT.m02Objective : progress.quest === 'M01' && flags.sky ? THREADS_INTRO_TEXT.m01Journal : null });
-  if (progress.quest !== 'M01' || flags.sky) fragment.visible = true;
-  if (progress.quest === 'M02' || progress.quest === 'M03') barrier.visible = true;
-  if (progress.quest === 'done') barrier.visible = true;
+  function applyProgressVisuals() {
+    publish({ objective: progress.quest === 'M02' ? THREADS_INTRO_TEXT.m02Objective : progress.quest === 'M01' && flags.sky ? THREADS_INTRO_TEXT.m01Journal : null });
+    fragment.visible = progress.quest !== 'M01' || !!flags.sky;
+    barrier.visible = progress.quest !== 'M01';
+    if (npcs.wolf) npcs.wolf.holder.visible = progress.quest === 'M01' || progress.quest === 'M02';
+  }
+  applyProgressVisuals();
+  let idChecked = false;
 
   function startSkyFall() {
     flags.sky = true;
     save();
     const to = new THREE.Vector3(fragment.position.x, fragment.position.y, fragment.position.z);
-    const from = new THREE.Vector3(C.x + 140, groundAt(C.x, C.z) + 170, C.z - 120);
+    const from = new THREE.Vector3(C.x + 140, surfaceAt(C.x, C.z) + 170, C.z - 120);
     skyFall = { t: 0, from, to, duration: 3.2 };
     streak.visible = true;
     trail.visible = true;
@@ -352,7 +414,8 @@ export function createThreadsStoryRuntime({
   }
 
   function updateM01(p, dt) {
-    if (!flags.teleported) {
+    if (!placedOnRoad && !flags.sky) { // each world entry until the light has fallen: the intro starts on the road
+      placedOnRoad = true;
       flags.teleported = true;
       save();
       teleportPlayer?.(THREADS_SITES.roadStart.x, THREADS_SITES.roadStart.z, THREADS_SITES.aldren.x, THREADS_SITES.aldren.z);
@@ -459,6 +522,7 @@ export function createThreadsStoryRuntime({
     t += dt;
     while (later.length) later.shift()();
     const p = getPlayer?.();
+    if (p && !idChecked && getCharacterId) { idChecked = true; adoptCharacter(String(getCharacterId() || activeId)); }
     dialogue.update(dt);
     if (noticeTimer > 0) { noticeTimer -= dt; if (noticeTimer <= 0) setStoryUi({ notice: null }); }
     // pieces
@@ -503,6 +567,11 @@ export function createThreadsStoryRuntime({
       if (fadeT > 5) { fadeT = -1; setStoryUi({ fade: 0 }); }
     }
     Object.values(npcs).forEach((n) => n.mixer?.update(0));
+    if (p && !dais && dist(p, C) < 140 && (daisLookT -= dt) <= 0) {
+      daisLookT = 1;
+      dais = findClearingDais(scene, C);
+      if (dais) seatClearingPieces();
+    }
     if (p) {
       if (progress.quest === 'M01') updateM01(p, dt);
       else if (progress.quest === 'M02') updateM02(p, dt);
@@ -532,6 +601,8 @@ export function createThreadsStoryRuntime({
   return {
     update, dispose, ready, progress, layout, dialogue, dragons, npcs,
     getDragon: (id = 'm03_fractured_beast') => dragons.get(id)?.fight || null,
+    /** QA and the play-through: move the player (the game's own teleport, ground and streaming). */
+    teleport: (x, z, faceX, faceZ) => teleportPlayer?.(x, z, faceX, faceZ),
     /** Test hook: jump to a quest (keeps what the quest before it would have set). */
     jumpTo(quest) {
       if (!QUEST_ORDER.includes(quest)) return false;

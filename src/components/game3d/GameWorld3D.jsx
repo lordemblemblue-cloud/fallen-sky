@@ -1926,6 +1926,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       THREE, scene, world: fallenSkyRuntime.world,
       sampleGroundY: (x, z) => sampleGroundY(x, z),
       characterId: String(getActiveCharacter()?.id || 'default'),
+      getCharacterId: () => getActiveCharacter()?.id,
       getPlayer: () => {
         const actor = modelRef.current;
         if (!actor) return null;
