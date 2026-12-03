@@ -1,5 +1,6 @@
 import { A37_CLASS_PRESETS, createA37ElevationRegister } from "./a37ElevationRegister.mjs";
 import { buildA38RidgeSwitchback } from "./owner/a38RidgeSwitchback.mjs";
+import { buildA39HighPlateau } from "./owner/a39HighPlateau.mjs";
 import { buildA51FenceGateSignpost } from "./owner/a51FenceGateSignpost.mjs";
 import { buildA52StoneGateway } from "./owner/a52StoneGateway.mjs";
 import { buildA53TownHouse } from "./owner/a53TownHouse.mjs";
@@ -16,7 +17,7 @@ import { buildA64RitualRelic } from "./owner/a64RitualRelic.mjs";
 import { sampleFallenSkyWorldDraftHeight } from "./worldAtlasDraft.mjs";
 
 const SIZE = {
-  A37: [120, 100, 32], A38: [129.6, 236, 54], A39: [22, 18, 16],
+  A37: [120, 100, 32], A38: [129.6, 236, 54], A39: [32.7, 47.4, 26.5],
   A40: [42, 38, 26], A41: [92, 48, 38], A42: [180, 180, 95],
   A43: [14, 24, 3.2], A44: [24, 24, 5.5], A45: [14, 16, 18],
   A46: [3, 16, 3.4], A47: [4.2, 8, 4.6], A48: [4, 4, 0.25],
@@ -366,14 +367,14 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
     render.userData.ownerModule = { id: "A38", source: "fallen_sky_module_a38_mountain_ridgeline_switchback_trail.html", trailStats: built.trailStats, checks: built.checks };
   } else if (id === "A39") {
-    const shelfY = y + 16;
-    box(THREE, render, collision, "#666b73", [width, 7, depth], [0, shelfY - 3.5, 0], { collidable: true, name: "plateau-rock-mass" });
-    box(THREE, render, collision, "#849078", [width * 0.92, 0.9, depth * 0.88], [0, shelfY + 0.45, 0], { collidable: true, name: "high-plateau-shelf" });
-    for (let i = 0; i < 4; i++) rock(THREE, render, collision, rng, 1 + rng() * 1.4, "#626970",
-      [(i - 1.5) * 4.2, shelfY + 0.7, (i % 2 ? -1 : 1) * 6], { collidable: true, name: "plateau-ridge-buttress" });
-    cyl(THREE, render, collision, "#8f8474", 0.55, 0.7, 1.2, [0, shelfY + 0.6, -depth * 0.38], { collidable: true, name: "protected-plateau-beacon" });
-    cone(THREE, render, collision, "#f5b963", 0.36, 0.65, [0, shelfY + 1.5, -depth * 0.38], { emissive: "#f5b963", emissiveIntensity: 0.65, name: "beacon-glow" });
-    ring(THREE, render, collision, "#34d399", 0.85, 0.06, [0, shelfY + 0.08, -depth * 0.38]);
+    // The owner's A39 (owner/a39HighPlateau.mjs): a flat landing deck (22 x 18 m, 16 m up by
+    // default) on a sloped cliff skirt, with the connected north ridge buttress rising behind it.
+    // The shelf and buttress are the ground; the beacon, ledge sockets and scatter stones are solid.
+    const built = buildA39HighPlateau(THREE, {
+      preset: state.preset, seed: state.seed, params: state.params, material: state.material,
+      layers: state.layers, connectedRidge: state.connectedRidge, paintBuffer: state.paintBuffer,
+    }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A39", source: "fallen_sky_module_a39_high_plateau_landing_shelf.html", checks: built.checks };
   } else if (id === "A40" || id === "A41") {
     const top = y + height * 0.58;
     addNativeMesh(THREE, render, collision, new THREE.DodecahedronGeometry(Math.min(width, depth) * 0.46, 1),

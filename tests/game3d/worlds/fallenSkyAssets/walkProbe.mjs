@@ -113,6 +113,15 @@ function walkPath(label, pts) {
   walkPath('A38 switchback trail (trailhead -> summit pass)', world.map((p) => [p.x, p.z]));
   walkPath('A38 switchback trail (summit pass -> trailhead)', world.slice().reverse().map((p) => [p.x, p.z]));
 }
+{
+  // The owner's A39 landing shelf: from the south lip up the approach, across the pad, to the north rim.
+  const entry = manifest.entries.find((e) => e.instanceId === 'map38:plateau-shelf');
+  syncedKey = null; sync(entry.position.x, entry.position.z); scene.updateMatrixWorld(true);
+  const placed = scene.getObjectByName('A39_HIGH_PLATEAU_01');
+  const at = (x, z) => { const p = new THREE.Vector3(x, 16, z).applyMatrix4(placed.matrixWorld); return [p.x, p.z]; };
+  walkPath('A39 deck: south lip -> pad -> north rim', [at(0, -8.4), at(0, 0), at(0, 8.4)]);
+  walkPath('A39 deck: across the landing pad, west -> east', [at(-4.4, 0), at(0, 0), at(4.4, 0)]);
+}
 // Count blockers whose top is within a step of the ground under them (low invisible ledges).
 const lowLedges = new Map();
 for (const [x, z] of [[0, 0], [0, -26], [560, 360], [1320, 1080], [-700, 240], [1940, -860]]) {

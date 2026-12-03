@@ -235,6 +235,8 @@ function makeEntry(entries, instanceId, uploadId, x, z, options = {}) {
       worldTerrainCell: Boolean(options.worldTerrainCell),
       worldMountainCarve: Boolean(options.worldMountainCarve),
       transform: { posX: x, posY: y, posZ: z, rotY: options.yaw ?? 0, scale },
+      // An owner module's own page settings for this site (for example A39's connected ridge).
+      ...(options.ownerState || {}),
     },
   });
 }
@@ -410,7 +412,10 @@ function addOpeningAndLandmarks(entries) {
   // The owner's A38 ridge at its own size (180 m long, 130 m wide, 28 m aprons at both ends).
   makeEntry(entries, "map38:snow-switchback", "A38", -1700, 2600);
   makeEntry(entries, "map38:high-ridge", "A41", -2310, 3220, { scale: 2.3 });
-  makeEntry(entries, "map38:plateau-shelf", "A39", -1650, 2560, { scale: 1.8 });
+  // The owner's A39 shelf at its own size (22 x 18 m deck, 16 m up), on the east flank of the A38 ridge.
+  // Its page's Connected Ridge switch is off here: the north buttress is an open sheet that would hang
+  // 5-27 m above the ground at every turn tried on this site. Sunk so the cliff foot is under the ground.
+  makeEntry(entries, "map38:plateau-shelf", "A39", -1650, 2560, { y: worldHeight(-1650, 2560) - 1.3, ownerState: { connectedRidge: false } });
   makeEntry(entries, "map38:wind-boundary", "A42", -1000, 3160, { scale: 1 });
   makeEntry(entries, "map37:desert-dune-west", "A31", 2210, -1740, { scale: 6 });
   makeEntry(entries, "map37:desert-dune-east", "A31", 2800, -2020, { scale: 5.5, yaw: 35 });

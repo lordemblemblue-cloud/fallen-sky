@@ -50,6 +50,7 @@ jobs:
           node --check tests/game3d/worlds/fallenSkyAssets/a54TownMarket.test.mjs
           node --check tests/game3d/worlds/fallenSkyAssets/a55CivicLandmarks.test.mjs
           node --check tests/game3d/worlds/fallenSkyAssets/a38RidgeSwitchback.test.mjs
+          node --check tests/game3d/worlds/fallenSkyAssets/a39HighPlateau.test.mjs
       - name: Test native asset modules
         run: node --test tests/game3d/worlds/fallenSkyAssets/terrainModules.test.mjs
       - name: Test Play world collision, spawn and streaming
@@ -86,3 +87,5 @@ jobs:
         run: node --test tests/game3d/worlds/fallenSkyAssets/a55CivicLandmarks.test.mjs
       - name: Test the owner's A38 ridgeline and switchback trail port
         run: node --test tests/game3d/worlds/fallenSkyAssets/a38RidgeSwitchback.test.mjs
+      - name: Test the owner's A39 high plateau and landing shelf port
+        run: node --test tests/game3d/worlds/fallenSkyAssets/a39HighPlateau.test.mjs
