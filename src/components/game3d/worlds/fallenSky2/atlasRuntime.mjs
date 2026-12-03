@@ -2498,6 +2498,32 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
     const waterPortal=destinationSpecs['water-grotto'];const oceanWind=activeVortices.find(v=>v.id==='ocean');if(oceanWind)oceanWind.group.visible=false;
     const waterFunnel=new THREE.Group();waterFunnel.position.set(waterPortal.x,-.30,waterPortal.z);portalGroup.add(waterFunnel);waterPortal.ring.visible=false;
     for(let layer=0;layer<2;layer++){const positions=[],indices=[],colors=[];for(let j=0;j<=28;j++){const t=j/28;const r=(8.8*Math.pow(1-t,2.2)+1.85+Math.pow(t,3.2)*3.4)*(layer===0?1:1.36);for(let i=0;i<=22;i++){const a=i/22*Math.PI*2+t*4.2;positions.push(Math.cos(a)*r,0.05+Math.sin(t*Math.PI)*.18,Math.sin(a)*r);const foam=(i+j)%2===0?.08:-.04;colors.push(.28+foam,.78+foam,.94+foam);if(j<28&&i<22){const k=j*23+i;indices.push(k,k+1,k+23,k+1,k+24,k+23);}}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();waterFunnel.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:layer===0?.8:.32,side:THREE.DoubleSide,depthWrite:false})));}
+    // Replace the coarse ocean cell(s) with a matching fine-grid whirlpool.
+    const cell=2000/64;
+    const minWX=-1000+Math.floor((waterPortal.x-13+1000)/cell)*cell;
+    const maxWX=-1000+Math.ceil((waterPortal.x+13+1000)/cell)*cell;
+    const minWZ=-1000+Math.floor((waterPortal.z-13+1000)/cell)*cell;
+    const maxWZ=-1000+Math.ceil((waterPortal.z+13+1000)/cell)*cell;
+    const wp=waterGeo.attributes.position, wi=waterGeo.index.array, retained=[];
+    for(let i=0;i<wi.length;i+=3){
+      const ids=[wi[i],wi[i+1],wi[i+2]];
+      if(ids.every(j=>wp.getX(j)>=minWX-.01&&wp.getX(j)<=maxWX+.01&&wp.getZ(j)>=minWZ-.01&&wp.getZ(j)<=maxWZ+.01))continue;
+      retained.push(...ids);
+    }
+    waterGeo.setIndex(retained);
+    const localWaterGeo=new THREE.PlaneGeometry(maxWX-minWX,maxWZ-minWZ,80,80);
+    localWaterGeo.rotateX(-Math.PI/2);
+    const lp=localWaterGeo.attributes.position,cx=(minWX+maxWX)/2,cz=(minWZ+maxWZ)/2;
+    const radiusAt=i=>Math.hypot(lp.getX(i)+cx-waterPortal.x,lp.getZ(i)+cz-waterPortal.z);
+    for(let i=0;i<lp.count;i++){const radius=radiusAt(i);lp.setY(i,radius<8.8?-2.6*Math.pow(1-radius/8.8,2):0);}
+    const li=localWaterGeo.index.array,localIndices=[];
+    for(let i=0;i<li.length;i+=3){const ids=[li[i],li[i+1],li[i+2]];if(ids.some(j=>radiusAt(j)<.8))continue;localIndices.push(...ids);}
+    localWaterGeo.setIndex(localIndices);localWaterGeo.computeVertexNormals();
+    const localWater=new THREE.Mesh(localWaterGeo,waterMat);localWater.name='FS2 ocean whirlpool replacement patch';localWater.position.set(cx,-.35,cz);portalGroup.add(localWater);
+    // Swim uses the normal ocean plane; the recessed funnel and capture own the throat.
+    const swimWater=new THREE.Mesh(new THREE.PlaneGeometry(WORLD_SIZE,WORLD_SIZE,1,1),waterMat);
+    swimWater.rotation.x=-Math.PI/2;swimWater.position.y=-.35;
+    swimWater.visible=false;terrainGroup.add(swimWater);
     let pitTick=0;
 
 
@@ -2589,6 +2615,7 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
       getBlockingColliders:()=>disposed?[]:blockers,
       getLoadedSkyIds:()=>[...loadedSky.keys()],
       getTerrainHeight:(x,z)=>pitSurface(x,z,elapsed*1.35),
+      water:swimWater,
       getLandmarkAnchors:()=>MAPS_DATA.map(({code,x,z,computedY})=>({code,x,z,y:computedY})),
       getDestinationIds:()=>['sand-cavern','water-grotto','golden-dragon'],
     };
