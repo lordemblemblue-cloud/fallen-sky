@@ -21,10 +21,9 @@ export const CAST = Object.freeze({
   Defender: { gender: 'male', pitch: 1.15, rate: 1.15 },
 });
 // The Faded Ones (campaign/fadedOnes): its own crew, cast on that mission's page (createVoices({ parts })).
-// The Commander is the player: 'Commander (f)' when the chosen body is a woman (storySession.mjs voicedSpeaker).
+// The Commander is the player and keeps one man's voice whatever the body (owner, 2026-12-03); Aya a woman's.
 export const FADED_ONES_CAST = Object.freeze({
   Commander: { gender: 'male', pitch: 0.82, rate: 0.98 },
-  'Commander (f)': { gender: 'female', pitch: 0.95, rate: 0.98 },
   Aya: { gender: 'female', pitch: 1.15, rate: 1.04 },
   'Shipment guard': { gender: 'male', pitch: 0.72, rate: 1.0 },
   'Cargo supervisor': { gender: 'male', pitch: 1.05, rate: 1.02 },

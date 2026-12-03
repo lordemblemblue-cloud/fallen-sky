@@ -307,12 +307,6 @@
       "text": "The clinic is where this started. Codefen is moving through Crane’s facility."
     },
     {
-      "id": "1e1368ce",
-      "mission": "faded-ones",
-      "speaker": "Commander (f)",
-      "text": "The clinic is where this started. Codefen is moving through Crane’s facility."
-    },
-    {
       "id": "0c20ff2b",
       "mission": "faded-ones",
       "speaker": "Aya",
@@ -322,12 +316,6 @@
       "id": "544665a7",
       "mission": "faded-ones",
       "speaker": "Commander",
-      "text": "This must be the place."
-    },
-    {
-      "id": "8733fe32",
-      "mission": "faded-ones",
-      "speaker": "Commander (f)",
       "text": "This must be the place."
     },
     {
@@ -367,12 +355,6 @@
       "text": "Intelligence secured."
     },
     {
-      "id": "fe991bc8",
-      "mission": "faded-ones",
-      "speaker": "Commander (f)",
-      "text": "Intelligence secured."
-    },
-    {
       "id": "793c6b35",
       "mission": "faded-ones",
       "speaker": "Aya",
@@ -382,12 +364,6 @@
       "id": "9cdb5465",
       "mission": "faded-ones",
       "speaker": "Commander",
-      "text": "Aya. We need a sample of that drug."
-    },
-    {
-      "id": "5cc15884",
-      "mission": "faded-ones",
-      "speaker": "Commander (f)",
       "text": "Aya. We need a sample of that drug."
     },
     {
@@ -412,12 +388,6 @@
       "id": "fd7857d6",
       "mission": "faded-ones",
       "speaker": "Commander",
-      "text": "Codefen sample recovered."
-    },
-    {
-      "id": "db3e8ac7",
-      "mission": "faded-ones",
-      "speaker": "Commander (f)",
       "text": "Codefen sample recovered."
     },
     {

@@ -54,8 +54,7 @@ for (const mission of MISSION_ORDER) {
   }
 }
 
-// 3. The Faded Ones (campaign/fadedOnes, its own page): every line its story says, the Commander's twice (a man's
-// and a woman's voice, as the player's body: storySession.mjs voicedSpeaker)
+// 3. The Faded Ones (campaign/fadedOnes, its own page): every line its story says (storySession.mjs storyComms)
 for (const { speaker, text } of storyComms()) add(FADED_ONES, speaker, text);
 
 const list = [...MISSION_ORDER, FADED_ONES].flatMap((mission) => [...lines.values()].filter((l) => l.mission === mission));

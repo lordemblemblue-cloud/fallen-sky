@@ -10,7 +10,7 @@ import { keyLabel } from '../../client/bindings.mjs';
 import { Comms } from '../../client/MissionHud.jsx';
 import { buildFadedOnesEnvironment } from './environment.mjs';
 import { createSoloPreview } from './soloPreview.mjs';
-import { createStorySession, splitStoryLine, voicedSpeaker } from './storySession.mjs';
+import { createStorySession, splitStoryLine } from './storySession.mjs';
 import { createStoryActors } from './storyActors.mjs';
 import { loadStoryRig, AYA_BODY_CANDIDATE } from './storyRig.mjs';
 import { storyClassOf } from './classKit.mjs';
@@ -100,7 +100,7 @@ function SoloScene({mode,api,onView,onStatus}){
     actors?.sync(state,camera,dt);
     if(vfx){playerVisual.yaw=player.rotation.y;playerVisual.model=rig?.model??null;const map={...actors?.visuals(),you:playerVisual};for(const effect of session.drainEffects?.()||[])vfx.effect(effect,map);vfx.update(dt);}
     if(state.dialogue!==lastDialogue){
-     lastDialogue=state.dialogue||'';const line=comms(lastDialogue);if(line)voices?.say(voicedSpeaker(line.speaker,prefs.fighter),line.text);
+     lastDialogue=state.dialogue||'';const line=comms(lastDialogue);if(line)voices?.say(line.speaker,line.text);
     }
     renderer.render(scene,camera);
     if(now-lastHud>80){lastHud=now;const goal=state.guide,heading=goal?Math.atan2(goal[0]-x,goal[1]-y):yaw;onView({...state,nativeActors:undefined,bearing:Math.atan2(Math.sin(heading-yaw),Math.cos(heading-yaw))*180/Math.PI});}

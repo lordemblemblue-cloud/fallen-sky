@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildFadedOnesEnvironment } from '../src/components/duelist/campaign/fadedOnes/environment.mjs';
-import { createStorySession, STORY_LINES, STORY_JUMP, OWNER_LINES, COMMANDER_FEMALE, storyComms, splitStoryLine, voicedSpeaker, storyLineSeconds } from '../src/components/duelist/campaign/fadedOnes/storySession.mjs';
+import { createStorySession, STORY_LINES, STORY_JUMP, OWNER_LINES, storyComms, splitStoryLine, storyLineSeconds } from '../src/components/duelist/campaign/fadedOnes/storySession.mjs';
 import { FADED_ONES_CAST, castVoices, lineId, genderOf } from '../src/components/duelist/client/voices.mjs';
 import { readFileSync } from 'node:fs';
 import { createTraversal } from '../src/components/duelist/campaign/fadedOnes/traversal.mjs';
@@ -193,11 +193,12 @@ function mp3Seconds(buf) {
 const voicesDir = new URL('../public/audio/duelist/voices/', import.meta.url);
 const json = (name) => JSON.parse(readFileSync(new URL(name, voicesDir), 'utf8'));
 
-test('every line the story says is listed and recorded, the Commander in a man\'s and a woman\'s voice', () => {
+test('all 20 lines the owner approved are listed and recorded, each once', () => {
   const { lines } = json('lines.json');
   const recorded = json('voices.json').lines;
   const said = storyComms();
-  assert.equal(said.length, Object.values(STORY_LINES).flat().length + said.filter((l) => l.speaker === COMMANDER_FEMALE).length);
+  assert.equal(said.length, 20, 'the owner approved 20 lines (2026-12-03)');
+  assert.equal(lines.filter((l) => l.mission === 'faded-ones').length, 20);
   for (const l of OWNER_LINES) assert.ok(Object.values(STORY_LINES).flat().includes(l), `the owner's line is said: ${l}`);
   for (const { speaker, text } of said) {
     const id = lineId(speaker, text);
@@ -207,7 +208,6 @@ test('every line the story says is listed and recorded, the Commander in a man\'
     const head = readFileSync(new URL(recorded[id], voicesDir)).subarray(0, 3);
     assert.ok(head.toString('latin1') === 'ID3' || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0), `${recorded[id]} is an MP3`);
   }
-  assert.equal(said.filter((l) => l.speaker === 'Commander').length, said.filter((l) => l.speaker === COMMANDER_FEMALE).length);
 });
 
 test('every recorded voice ends before its line leaves the screen (the next line would cut it off)', (t) => {
@@ -215,23 +215,18 @@ test('every recorded voice ends before its line leaves the screen (the next line
   let worst = Infinity;
   for (const line of Object.values(STORY_LINES).flat()) {
     const { speaker, text } = splitStoryLine(line);
-    for (const s of speaker === 'Commander' ? [speaker, COMMANDER_FEMALE] : [speaker]) {
-      const voice = mp3Seconds(readFileSync(new URL(recorded[lineId(s, text)], voicesDir)));
-      const shown = storyLineSeconds(line);
-      worst = Math.min(worst, shown - voice);
-      assert.ok(voice + 0.25 <= shown, `${s}: the voice takes ${voice.toFixed(2)} s, the line is up for ${shown.toFixed(2)} s: ${text}`);
-    }
+    const voice = mp3Seconds(readFileSync(new URL(recorded[lineId(speaker, text)], voicesDir)));
+    const shown = storyLineSeconds(line);
+    worst = Math.min(worst, shown - voice);
+    assert.ok(voice + 0.25 <= shown, `${speaker}: the voice takes ${voice.toFixed(2)} s, the line is up for ${shown.toFixed(2)} s: ${text}`);
   }
   t.diagnostic(`the tightest line still has ${worst.toFixed(2)} s after its voice`);
 });
 
-test('the Commander speaks with the voice of the body the player chose; nobody else changes', () => {
-  assert.equal(voicedSpeaker('Commander', 'huntress'), COMMANDER_FEMALE);
-  assert.equal(voicedSpeaker('Commander', 'female'), COMMANDER_FEMALE);
-  assert.equal(voicedSpeaker('Commander', 'male'), 'Commander');
-  assert.equal(voicedSpeaker('Commander', 'maskedWarrior'), 'Commander');
-  assert.equal(voicedSpeaker('Commander', undefined), 'Commander');
-  assert.equal(voicedSpeaker('Aya', 'huntress'), 'Aya');
+test('the Commander is always a man\'s voice and Aya a woman\'s (owner, 2026-12-03)', () => {
+  assert.equal(FADED_ONES_CAST.Commander.gender, 'male');
+  assert.equal(FADED_ONES_CAST.Aya.gender, 'female');
+  assert.deepEqual(Object.keys(FADED_ONES_CAST).filter((s) => s.startsWith('Commander')), ['Commander'], 'one Commander, whatever the body');
   assert.deepEqual(splitStoryLine('Aya: Keep low.'), { speaker: 'Aya', text: 'Keep low.' });
   assert.deepEqual(splitStoryLine('No speaker'), { speaker: 'Mission', text: 'No speaker' });
 });
@@ -250,7 +245,7 @@ test('without a recording (or before one loads) the page\'s own crew get browser
   const parts = Object.keys(FADED_ONES_CAST);
   const cast = castVoices(VOICES, parts, FADED_ONES_CAST);
   assert.equal(new Set(parts.map((s) => cast[s].voice)).size, parts.length, 'nobody shares');
-  for (const s of ['Commander (f)', 'Aya']) assert.equal(genderOf({ name: cast[s].voice }), 'female', s);
+  for (const s of ['Aya']) assert.equal(genderOf({ name: cast[s].voice }), 'female', s);
   for (const s of ['Commander', 'Shipment guard', 'Cargo supervisor', 'Pilot']) assert.equal(genderOf({ name: cast[s].voice }), 'male', s);
   // two voices: shared, but never at about the same pitch
   const two = castVoices(VOICES.slice(0, 2), parts, FADED_ONES_CAST);

@@ -31,10 +31,9 @@ const CAST = {
   Perrin: { voice: 'XrExE9yKIg1WjnnlVkGX', name: 'Matilda' }, // the broker: a cool alto
   Rooke: { voice: 'pNInz6obpgDQGcFmaJgB', name: 'Adam' }, // the security chief: firm
   Defender: { voice: 'SOYHLrjzK2X1ezoPC6cr', name: 'Harry' }, // a refuge defender at the lock
-  // The Faded Ones (campaign/fadedOnes). The Commander is the player, so twice: the woman's voice for a woman's body.
+  // The Faded Ones (campaign/fadedOnes). The Commander is the player: one man's voice whatever the body (owner, 2026-12-03).
   Commander: { voice: 'nPczCjzI2devNBz1zQrb', name: 'Brian' }, // deep, steady
-  'Commander (f)': { voice: 'USEQXnsXRJlw2k9LUzG4', name: 'Tessa' },
-  Aya: { voice: 'si0svtk05vPEuvwAW93c', name: 'Blondie' }, // provisional: the owner has not said how Aya sounds
+  Aya: { voice: 'si0svtk05vPEuvwAW93c', name: 'Blondie' }, // owner, 2026-12-03: a woman's voice
   'Shipment guard': { voice: 'CwhRBWXzGAHq8TQ4Fs17', name: 'Roger' },
   'Cargo supervisor': { voice: 'pqHfZKP75CvOlQylNhV4', name: 'Bill' },
   Pilot: { voice: 'IKne3meq5aSn9XLyUdCD', name: 'Charlie' },

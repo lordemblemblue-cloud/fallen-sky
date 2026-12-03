@@ -42,8 +42,9 @@ export const STORY_LINES = Object.freeze({
  rendezvous:['Liaison: Commander, you made it. We have the intelligence and sample.'],
  spotted:['Aya: We were spotted. Stay low and approach again.']
 });
-// Where the three lines recovered from the owner's own writing are (campaign/fadedOnes/README.md); every other line
-// above was drafted by the agent that built the mission and waits for the owner's script.
+// The three lines recovered from the owner's own writing (campaign/fadedOnes/README.md). The other 17 above were
+// drafted by the agent that built the mission; the owner approved all 20 as they are on 2026-12-03 ("Voice all 20
+// lines"; docs/duelist/FADED_ONES_FINISH_20261202.md).
 export const OWNER_LINES = Object.freeze(['Commander: This must be the place.','Commander: Aya. We need a sample of that drug.','Aya: I’ll be your backup. I’m with you to the end, Commander.']);
 /** 'Speaker: words' as { speaker, text } (a line with no speaker is the mission's own). */
 export function splitStoryLine(line){
@@ -51,21 +52,11 @@ export function splitStoryLine(line){
  const i=line.indexOf(':');
  return i<0?{speaker:'Mission',text:line}:{speaker:line.slice(0,i),text:line.slice(i+1).trim()};
 }
-// The Commander is the player: their lines are recorded twice, in a man's and a woman's voice, and play in the one
-// that goes with the player's body (as the match roars and taunts do, client/DuelistGame.jsx).
-export const COMMANDER_FEMALE='Commander (f)';
-export const voicedSpeaker=(speaker,body)=>speaker==='Commander'&&/huntress|female/i.test(body||'')?COMMANDER_FEMALE:speaker;
 /** How long a line stays up before the next (its recording must end by then: tools/duelist/record-comms.mjs). */
 export const storyLineSeconds=line=>Math.max(3,Math.min(11,(line||'').length*.075));
-/** Every line the mission can say, once each, with the speakers its recordings are made under. */
-export function storyComms(){
- const out=[];
- for(const line of Object.values(STORY_LINES).flat()){
-  const l=splitStoryLine(line);
-  out.push(l);if(l.speaker==='Commander')out.push({speaker:COMMANDER_FEMALE,text:l.text});
- }
- return out;
-}
+/** Every line the mission can say, once each, as { speaker, text } (what its recordings are made from). The Commander
+ * keeps one man's voice whatever body the player chose (owner, 2026-12-03: "Always male"). */
+export const storyComms=()=>Object.values(STORY_LINES).flat().map(splitStoryLine);
 const GUIDES=Object.freeze({
  vent:[[-10,49,0],[-8.6,49.8,0]],
  hangar:[[-8.6,61.1,3.2],[8,61.1,3.2],[8,52,3.2],[8,48.5,3.2]],
