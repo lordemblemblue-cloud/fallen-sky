@@ -502,7 +502,7 @@ export function createLunaDashboardPlayerController({
       const swing = comboAction();
       // Buffer the press during takeoff; it must not fire at ground height or wait for the full jump clip.
       if (!swing && jumpPhase === 'takeoff' && !externallyAirborne && JUMP_BUSY_POSES.has(currentState)
-        && PACK_AIR_KINDS.has(kind) && !config.combo) {
+        && (PACK_AIR_KINDS.has(kind) || BOW_SHOT_KINDS.has(kind) || kind === BOW_AIR_SHOT) && !config.combo) {
         queuedCombo = { kind, config: {...config}, at, from: currentState, serial: ++swingSerial, jumpFollowup:true };
         lastSwingSerial = queuedCombo.serial;
         return true;
@@ -535,7 +535,7 @@ export function createLunaDashboardPlayerController({
     const at = now();
     if (combatJumpRequest && at <= combatJumpRequest.until && comboAction()?.time >= 0 && activeCombo?.serial === combatJumpRequest.serial) return false;
     if (queuedCombo.jumpFollowup && (!jumpAir() || at - queuedCombo.at > WEAPON_COMBO_BUFFER_SECONDS)) { queuedCombo=null; return false; }
-    if (queuedCombo.jumpFollowup && jumpOffset < COMBAT_JUMP.minAirHeight) return false;
+    if (queuedCombo.jumpFollowup && currentState === queuedCombo.from && jumpOffset < COMBAT_JUMP.minAirHeight) return false;
     if (isDead || isMounted || isSwimming || isGliding || at - queuedCombo.at > WEAPON_COMBO_BUFFER_SECONDS || currentState !== queuedCombo.from) {
       queuedCombo = null; // expired, or a dodge / hit / jump took over
       pendingShots = 0;
@@ -875,7 +875,7 @@ export function createLunaDashboardPlayerController({
       moveAngle: Number.isFinite(moveAngle) ? moveAngle : null, aiming: !!aiming, blocking: !!blocking, strafe: !!strafe };
     if (moving || aiming || blocking) yieldRunStop();
     // Movement may cancel only the recovery, never a live weapon strike or queued follow-up.
-    if (moving && isBusy && !queuedCombo && !combatJumpRequest && comboAction() && comboAction().time >= comboCancelAt(currentState)) {
+    if (moving && isBusy && !queuedCombo && !(combatJumpRequest && activeCombo?.serial===combatJumpRequest.serial && now()<=combatJumpRequest.until) && comboAction() && comboAction().time >= comboCancelAt(currentState)) {
       isBusy = false; busyResetAt = 0; if (oneShotRef) oneShotRef.current = false;
     }
     if (isDead || isMounted) return;
@@ -1168,7 +1168,8 @@ export function createLunaDashboardPlayerController({
     yieldRunStop();
     const swing = comboAction();
     if (!isDead && !isMounted && !isSwimming && !isGliding && !isFalling && !externallyAirborne && !isAirWalkInFlight(airWalk)
-      && !jumpPhase && jumpOffset <= 0 && hasAction(STATES.JUMP_START) && swing && !queuedCombo && canCombatJump()
+      && !jumpPhase && jumpOffset <= 0 && hasAction(STATES.JUMP_START) && swing && canCombatJump()
+      && (!queuedCombo || (!queuedCombo.config.combo && !queuedCombo.config.forceBowSpirit && !pendingShots && aerialFollowupKind(queuedCombo.kind)))
       && canBridgeGroundSwing({...activeCombo, charging: !!hold?.engaged || !!(hold && hold.releasedAt === null)})) {
       combatJumpRequest = { serial: activeCombo.serial, until: now() + COMBAT_JUMP.bufferSeconds };
       return true;
@@ -2121,7 +2122,7 @@ export function createLunaDashboardPlayerController({
     comboCarryFor: (kind) => switchCarry(comboChain, kind, now()),
     getComboChain: () => ({ ...comboChain }),
     flushCombatJump,
-    hasBufferedCombatJump: () => !!combatJumpRequest && now() <= combatJumpRequest.until && activeCombo?.serial === combatJumpRequest.serial,
+    hasBufferedCombatJump: () => !!combatJumpRequest && now() <= combatJumpRequest.until && !!comboAction() && activeCombo?.serial === combatJumpRequest.serial,
     hasCombatJumpFollowup: () => jumpAir() && ((!!airChainCarry && now() <= airChainCarry.until) || jumpPhase === 'takeoff'),
     setCombatJumpHooks: ({canJump, onJump} = {}) => {canCombatJump=typeof canJump==='function'?canJump:()=>true;onCombatJump=typeof onJump==='function'?onJump:()=>true;},
     interruptWeaponCombo,
