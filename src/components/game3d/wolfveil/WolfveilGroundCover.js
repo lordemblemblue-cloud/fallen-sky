@@ -95,10 +95,10 @@ export function planWolfveilPathStones({seed=0x7ea125,spacing=3.6,squareHalfExte
   }
   return stones;
 }
-export function buildWolfveilGrassClumpGeometry(){
+export function buildWolfveilGrassClumpGeometry({lowPoly=false}={}){
   // Seven 3D tapered, gently curved blades; no flat square billboard cards.
   const vertices=[],indices=[];
-  for(let blade=0;blade<7;blade++){
+  for(let blade=0;blade<(lowPoly?4:7);blade++){
     const angle=blade*2.3999632297;
     const spread=.10+blade%3*.05,lean=.09+(blade%4)*.035;
     const height=.64+(blade%3)*.14;
@@ -366,13 +366,13 @@ export function buildWolfveilGroundCover(world,options={}){
       meshCollidersAdded:0,
     };
   }
-  const grassGeometry=buildWolfveilGrassClumpGeometry();
+  const grassGeometry=buildWolfveilGrassClumpGeometry({lowPoly:options.lowPoly});
   // The Game 3D world retains a single immutable seven-blade geometry for
   // all generic grass InstancedMeshes. Per-mesh instance transforms and colors
   // remain independent; Game 1 keeps its original per-patch ownership model.
   const reuseGenericGrassGeometry=sparseRockInGame3D;
   const tileGrassGeometry=(precisionTile||qualitySquareR08C10)?buildWolfveilUprightInkBladeGeometry():null;
-  const stoneGeometry=new THREE.IcosahedronGeometry(1,1);
+  const stoneGeometry=new THREE.IcosahedronGeometry(1,options.lowPoly?0:1);
   const positions=stoneGeometry.attributes.position;
   for(let i=0;i<positions.count;i++){
     const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);

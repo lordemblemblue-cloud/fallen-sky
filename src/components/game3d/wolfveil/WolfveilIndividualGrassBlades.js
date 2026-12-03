@@ -165,6 +165,7 @@ export function buildWolfveilIndividualGrassField(world, {
   terrainSegments = 310,
   importedTownAtMarket = false,
   maxBlades = 22000,
+  bladeSegments = 4,
   seed = 0x91a55b1d,
 } = {}) {
   const rand = mulberry32(seed);
@@ -175,7 +176,7 @@ export function buildWolfveilIndividualGrassField(world, {
     wind: { value: new THREE.Vector2(0.7, 0.7) },
     player: { value: new THREE.Vector4(99999, 99999, 0, 0) },
   };
-  const geometry = createIndividualSumiEBladeGeometry();
+  const geometry = createIndividualSumiEBladeGeometry({segments:bladeSegments});
   const material = createSumiEBladeMaterial(uniforms);
   world.ownedMaterials.push(material);
 
