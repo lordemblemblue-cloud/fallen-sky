@@ -1,0 +1,619 @@
+// The Threads of Our Pain on the owner's atlas map: the intro M01 -> M02 -> M03 and the story dragons.
+// Owner, 2026-12-03: intro = M01-M03 with M03 as the dragon fight (the owner's Sumi-e Energy Dragon),
+// NPCs as low-poly Meshy models (Aldren and the Moon Goddess first), +5 % damage per dragon defeated,
+// dragon variants at a story site and on the floating islands. Positions are the atlas's (ownerAtlasWorld.mjs).
+import { createDialoguePlayer } from './threadsDialogue.mjs';
+import { THREADS_INTRO_TEXT, THREADS_INTRO_QUESTS } from './threadsIntroScript.mjs';
+import { createStoryDragonEncounter } from './storyDragonEncounter.mjs';
+import { collectDragonPower, hasDragonPower } from './dragonPowerStore.mjs';
+import { setStoryUi, bindStoryUiHandlers, resetStoryUi } from './threadsStoryUi.mjs';
+
+/* global localStorage */
+
+export const THREADS_SITES = Object.freeze({
+  roadStart: Object.freeze({ x: 15, z: -158 }), // MAP02 Opening Forest Road, its northern end (box 48 x 120 around 15, -210)
+  aldren: Object.freeze({ x: 19, z: -204 }), // FS_NPC_001
+  clearing: Object.freeze({ x: -75, z: -330 }), // MAP03 Lunar Clearing
+});
+
+/**
+ * The clearing's story places, from its centre. The atlas has its Moon Goddess Sanctuary Dais there (A63: a
+ * 17 m stone disc with the Silver Seal crystal in the middle), so the woman and the fragment stand on the
+ * dais's side the player arrives from (+z, the road); the twig clue and the wolf lie off the dais.
+ */
+export function clearingLayout(c = THREADS_SITES.clearing) {
+  return {
+    fragment: { x: c.x, z: c.z + 4.2 },
+    goddess: { x: c.x, z: c.z + 5.7 }, // between the player and the fragment, facing it ("without turning")
+    wolf: { x: c.x + 10, z: c.z - 7 },
+    twig: { x: c.x - 11, z: c.z + 6 },
+    safe: { x: c.x, z: c.z + 8 }, // behind her
+    lookout: { x: c.x, z: c.z + 20 }, // the outer lookout, past the standing stones
+  };
+}
+
+/** The atlas dais under the clearing (a wide cylinder at its centre): { x, z, r, top } or null. */
+export function findClearingDais(scene, c = THREADS_SITES.clearing) {
+  let best = null;
+  scene?.updateMatrixWorld?.(true);
+  scene?.traverse?.((o) => {
+    const p = o.isMesh && o.geometry?.type === 'CylinderGeometry' ? o.geometry.parameters : null;
+    if (!p) return;
+    const e = o.matrixWorld.elements;
+    const sx = Math.hypot(e[0], e[1], e[2]);
+    const sy = Math.hypot(e[4], e[5], e[6]);
+    const r = Math.max(p.radiusTop, p.radiusBottom) * sx;
+    if (r < 6 || Math.hypot(e[12] - c.x, e[14] - c.z) > 1.5) return;
+    const top = e[13] + (p.height * sy) / 2;
+    if (!best || r > best.r) best = { x: e[12], z: e[14], r, top };
+  });
+  return best;
+}
+
+export const STORY_NPC_MODELS = Object.freeze({
+  aldren: { url: '/game3d/story/npc/aldren_walk.glb', height: 1.78 },
+  goddess: { url: '/game3d/story/npc/moon_goddess_walk.glb', height: 1.8 },
+  // The only wolf in the game today (the faction mount); a wounded ordinary wolf model needs the owner's OK.
+  wolf: { url: 'https://media.base44.com/files/public/6876751a602125f45f1861b9/238bac526_fantasy_armored_wolf_3d_model__1_.glb', height: 1.05 },
+});
+
+/** The story dragons. Sites marked null wait for the map session's floating islands. */
+export const STORY_DRAGONS = Object.freeze([
+  { def: { id: 'm03_fractured_beast', name: 'Fractured Beast', palette: 'black', barrier: true, hpScale: 1, damageScale: 1, levelOffset: 0, story: 'M03' }, site: 'clearing' },
+  { def: { id: 'sand_dragon_map37', name: 'Sand Dragon', palette: 'sand', barrier: false, hpScale: 1.6, damageScale: 1.25, levelOffset: 2, story: null }, site: { x: 640, z: -300 }, after: 'done' },
+  { def: { id: 'white_dragon_island', name: 'White Dragon', palette: 'white', barrier: false, hpScale: 2.2, damageScale: 1.5, levelOffset: 4, story: null }, site: null, after: 'done' },
+  { def: { id: 'sumie_dragon_island', name: 'Ink Dragon', palette: 'sumie', barrier: false, hpScale: 2.2, damageScale: 1.5, levelOffset: 4, story: null }, site: null, after: 'done' },
+]);
+
+const STORAGE_KEY = 'fallenSky.threadsStory.v1';
+const QUEST_ORDER = ['M01', 'M02', 'M03', 'done'];
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+export function loadThreadsProgress(characterId) {
+  try {
+    const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    const p = all?.[characterId];
+    if (p && QUEST_ORDER.includes(p.quest)) return { quest: p.quest, flags: { ...(p.flags || {}) }, journal: [...(p.journal || [])] };
+  } catch { /* no storage */ }
+  return { quest: 'M01', flags: {}, journal: [] };
+}
+
+export function saveThreadsProgress(characterId, progress) {
+  try {
+    const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+    all[characterId] = progress;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  } catch { /* no storage */ }
+}
+
+/**
+ * `getPlayer()` → { x, y, z, alive, maxHp, level, name } · `teleportPlayer(x, z, faceX, faceZ)`
+ * `loadGltf(url)` → Promise<gltf> · `playAudio(url)` → HTMLAudioElement-like or null
+ */
+export function createThreadsStoryRuntime({
+  THREE, scene, world, sampleGroundY, getPlayer, teleportPlayer, loadGltf, characterId = 'default', getCharacterId = null,
+  bossEntities, setBosses, enemyStatsFor, applyPlayerDamage, createCanvas, playAudio = null,
+  voicesUrl = '/audio/fallen-sky/story/', fetchJson = null,
+} = {}) {
+  const groundAt = (x, z) => {
+    const y = sampleGroundY?.(x, z);
+    return Number.isFinite(y) ? y : (world?.getTerrainHeight?.(x, z) ?? 0);
+  };
+  // The character is read when the player is first there (the world is built before the character is active).
+  let activeId = String(characterId);
+  const progress = loadThreadsProgress(activeId);
+  const flags = progress.flags;
+  const save = () => saveThreadsProgress(activeId, progress);
+  function adoptCharacter(id) {
+    if (!id || id === activeId) return;
+    activeId = id;
+    const loaded = loadThreadsProgress(id);
+    progress.quest = loaded.quest;
+    progress.journal = loaded.journal;
+    Object.keys(flags).forEach((k) => delete flags[k]);
+    Object.assign(flags, loaded.flags);
+    applyProgressVisuals();
+  }
+  const C = THREADS_SITES.clearing;
+  const layout = clearingLayout(C);
+  let dais = findClearingDais(scene, C); // the atlas streams the clearing in: looked for again near it
+  const surfaceAt = (x, z) => {
+    const g = groundAt(x, z);
+    return dais && Math.hypot(x - dais.x, z - dais.z) < dais.r - 0.15 ? Math.max(g, dais.top) : g;
+  };
+  const root = new THREE.Group();
+  root.name = 'Threads story';
+  scene.add(root);
+  const disposables = [];
+  const keep = (x) => { disposables.push(x); return x; };
+
+  // ---- voices ----
+  let voiceFiles = {};
+  Promise.resolve(fetchJson?.(`${voicesUrl}voices.json`)).then((j) => { voiceFiles = j?.lines || {}; }).catch(() => {});
+  function playVoice(line) {
+    const files = voiceFiles[line.id];
+    if (!playAudio || !Array.isArray(files) || !files.length) return null;
+    const audios = files.map((f) => playAudio(`${voicesUrl}${f}`)).filter(Boolean);
+    if (!audios.length) return null;
+    const first = audios[0];
+    return {
+      get duration() { return Number.isFinite(first.duration) ? first.duration : null; },
+      stop() { audios.forEach((a) => { try { a.pause(); } catch { /* ignore */ } }); },
+    };
+  }
+  const dialogue = createDialoguePlayer({
+    playVoice, setUi: setStoryUi,
+    heroName: () => getPlayer?.()?.name || 'You',
+    onFlag: (f) => { flags[f] = true; save(); },
+  });
+  bindStoryUiHandlers({ choose: (id) => dialogue.choose(id), skip: () => dialogue.skip() });
+  const questTitle = () => THREADS_INTRO_QUESTS.find((q) => q.id === progress.quest) || null;
+  const publish = (patch = {}) => setStoryUi({ quest: questTitle(), journal: [...progress.journal], ...patch });
+  const addJournal = (text) => { if (text && !progress.journal.includes(text)) progress.journal.push(text); save(); publish(); };
+  let noticeTimer = 0;
+  const notice = (text, seconds = 4) => { noticeTimer = seconds; setStoryUi({ notice: text }); };
+
+  // ---- the clearing's pieces (cheap unlit materials) ----
+  const silver = keep(new THREE.MeshBasicMaterial({ color: 0xcfe8ff }));
+  const glowMat = keep(new THREE.MeshBasicMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.85, depthWrite: false }));
+  const fragment = new THREE.Mesh(keep(new THREE.OctahedronGeometry(0.42, 0)), silver);
+  fragment.position.set(layout.fragment.x, surfaceAt(layout.fragment.x, layout.fragment.z) + 1.35, layout.fragment.z);
+  fragment.visible = false;
+  root.add(fragment);
+  const halo = new THREE.Mesh(keep(new THREE.SphereGeometry(0.9, 16, 10)), keep(new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.18, depthWrite: false })));
+  fragment.add(halo);
+  const barrierMat = keep(new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));
+  const barrier = new THREE.Mesh(keep(new THREE.SphereGeometry(4.2, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2)), barrierMat);
+  barrier.position.set(layout.fragment.x, surfaceAt(layout.fragment.x, layout.fragment.z), layout.fragment.z);
+  barrier.visible = false;
+  barrier.raycast = () => {};
+  root.add(barrier);
+  const twig = new THREE.Group();
+  twig.position.set(layout.twig.x, surfaceAt(layout.twig.x, layout.twig.z), layout.twig.z);
+  const stick = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.03, 0.04, 0.9, 5)), keep(new THREE.MeshBasicMaterial({ color: 0x5b4632 })));
+  stick.rotation.z = Math.PI / 2.4;
+  stick.position.y = 0.12;
+  const mote = new THREE.Mesh(keep(new THREE.SphereGeometry(0.14, 10, 8)), glowMat);
+  // a faint thread of light over the clue, so it can be found from the clearing
+  const moteBeam = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.05, 0.05, 3, 6, 1, true)), keep(new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.3, depthWrite: false })));
+  moteBeam.position.y = 1.9;
+  mote.position.y = 0.45;
+  const shadowMat = keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false }));
+  const twigShadows = [0.5, -0.5].map((a) => {
+    const s = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.95, 0.08)), shadowMat);
+    s.rotation.set(-Math.PI / 2, 0, a);
+    s.position.y = 0.02;
+    return s;
+  });
+  twig.add(stick, mote, moteBeam, ...twigShadows);
+  twig.visible = false;
+  root.add(twig);
+  const ringGeo = keep(new THREE.RingGeometry(1.3, 1.6, 32));
+  const ringMat = keep(new THREE.MeshBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+  const makeRing = (p) => {
+    const r = new THREE.Mesh(ringGeo, ringMat);
+    r.rotation.x = -Math.PI / 2;
+    r.position.set(p.x, surfaceAt(p.x, p.z) + 0.06, p.z);
+    r.visible = false;
+    root.add(r);
+    return r;
+  };
+  const safeRing = makeRing(layout.safe);
+  const lookoutRing = makeRing(layout.lookout);
+  const wolfShadow = new THREE.Mesh(keep(new THREE.CircleGeometry(1, 20)), shadowMat);
+  wolfShadow.rotation.x = -Math.PI / 2;
+  wolfShadow.scale.set(1.1, 0.55, 1);
+  wolfShadow.position.set(layout.wolf.x, surfaceAt(layout.wolf.x, layout.wolf.z) + 0.04, layout.wolf.z);
+  root.add(wolfShadow);
+
+  // the falling light (M01 scene 3)
+  const streak = new THREE.Mesh(keep(new THREE.SphereGeometry(1.1, 12, 8)), keep(new THREE.MeshBasicMaterial({ color: 0xeaf6ff })));
+  streak.visible = false;
+  root.add(streak);
+  const trailCount = 24;
+  const trailGeo = keep(new THREE.BufferGeometry());
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(trailCount * 3), 3));
+  const trail = new THREE.Line(trailGeo, keep(new THREE.LineBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.8 })));
+  trail.frustumCulled = false;
+  trail.visible = false;
+  root.add(trail);
+  let skyFall = null; // { t, from, to }
+
+  // dust (the wolf's change, M03 scene 1)
+  const dustMat = keep(new THREE.MeshBasicMaterial({ color: 0x3a3530, transparent: true, opacity: 0.7, depthWrite: false }));
+  const dustGeo = keep(new THREE.IcosahedronGeometry(0.35, 0));
+  const dust = [];
+  let dustT = -1;
+  function burstDust(p) {
+    const y = surfaceAt(p.x, p.z);
+    for (let i = 0; i < 22; i++) {
+      const m = dust[i] || new THREE.Mesh(dustGeo, dustMat);
+      if (!dust[i]) { dust.push(m); root.add(m); }
+      const a = (i / 22) * Math.PI * 2;
+      m.position.set(p.x, y + 0.3, p.z);
+      m.userData.v = new THREE.Vector3(Math.cos(a) * (1.5 + (i % 4)), 1.2 + (i % 3) * 0.8, Math.sin(a) * (1.5 + (i % 4)));
+      m.visible = true;
+    }
+    dustT = 0;
+  }
+
+  // ---- NPC models ----
+  const npcs = {};
+  function placeModel(key, gltf, at, { poseTime = 0.27 } = {}) {
+    const spec = STORY_NPC_MODELS[key];
+    const model = gltf.scene;
+    model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const s = size.y > 0 ? spec.height / size.y : 1;
+    model.scale.multiplyScalar(s);
+    model.position.y -= box.min.y * s;
+    const holder = new THREE.Group();
+    holder.name = `Threads ${key}`;
+    holder.add(model);
+    holder.position.set(at.x, surfaceAt(at.x, at.z), at.z);
+    root.add(holder);
+    let mixer = null;
+    let action = null;
+    if (gltf.animations?.length) {
+      mixer = new THREE.AnimationMixer(model);
+      action = mixer.clipAction(gltf.animations[0]);
+      action.play();
+      action.paused = true;
+      action.time = poseTime;
+      mixer.update(0);
+    }
+    npcs[key] = { holder, model, mixer, action, yaw: 0 };
+    return npcs[key];
+  }
+  function hideAtlasMarker(npcId) {
+    world?.npcMarkersGroup?.children?.forEach((g) => {
+      if (g.children?.some((c) => c.userData?.data?.id === npcId)) g.children.forEach((c) => { c.visible = false; });
+    });
+  }
+  const loads = [];
+  if (loadGltf) {
+    hideAtlasMarker('FS_NPC_001');
+    loads.push(loadGltf(STORY_NPC_MODELS.aldren.url).then((g) => placeModel('aldren', g, THREADS_SITES.aldren)).catch(() => null));
+    loads.push(loadGltf(STORY_NPC_MODELS.goddess.url).then((g) => {
+      const n = placeModel('goddess', g, layout.goddess);
+      n.holder.rotation.y = Math.PI; // facing the fragment (south)
+      n.yaw = Math.PI;
+      return n;
+    }).catch(() => null));
+    loads.push(loadGltf(STORY_NPC_MODELS.wolf.url).then((g) => {
+      const n = placeModel('wolf', g, layout.wolf, { poseTime: 0 });
+      n.model.traverse((o) => {
+        if (!o.isMesh) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => m?.color?.multiplyScalar?.(0.55)); // dusted with soil
+      });
+      n.holder.rotation.y = Math.atan2(layout.goddess.x - layout.wolf.x, layout.goddess.z - layout.wolf.z);
+      n.holder.position.y -= 0.22; // lying low beside the root
+      n.holder.visible = progress.quest === 'M01' || progress.quest === 'M02';
+      return n;
+    }).catch(() => null));
+  }
+  const ready = Promise.all(loads);
+
+  /** Sets every clearing piece on the surface under it (again once the atlas dais has streamed in). */
+  function seatClearingPieces() {
+    const at = (o, p, lift = 0) => { if (o) o.position.y = surfaceAt(p.x, p.z) + lift; };
+    at(fragment, layout.fragment, 1.35);
+    at(barrier, layout.fragment);
+    at(twig, layout.twig);
+    at(safeRing, layout.safe, 0.06);
+    at(lookoutRing, layout.lookout, 0.06);
+    at(wolfShadow, layout.wolf, 0.04);
+    at(npcs.goddess?.holder, layout.goddess);
+    if (npcs.wolf) npcs.wolf.holder.position.y = surfaceAt(layout.wolf.x, layout.wolf.z) - 0.22;
+  }
+  ready.then(() => seatClearingPieces());
+  let daisLookT = 0;
+
+  function faceToward(key, p, dt) {
+    const n = npcs[key];
+    if (!n) return;
+    const target = Math.atan2(p.x - n.holder.position.x, p.z - n.holder.position.z);
+    let d = target - n.yaw;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    n.yaw += d * Math.min(1, dt * 3);
+    n.holder.rotation.y = n.yaw;
+  }
+
+  // ---- dragons ----
+  const dragons = new Map(); // id -> { entry, fight }
+  let fightClock = 0;
+  function buildDragon(entry) {
+    if (dragons.has(entry.def.id)) return dragons.get(entry.def.id);
+    const center = entry.site === 'clearing' ? C : entry.site;
+    const isStory = entry.def.id === 'm03_fractured_beast';
+    const fight = createStoryDragonEncounter({
+      THREE, scene, def: entry.def, arenaCenter: center, sampleGroundY: groundAt, getPlayer,
+      applyPlayerDamage, bossEntities, setBosses, enemyStatsFor, createCanvas,
+      getBarrierTarget: isStory ? () => layout.fragment : () => null,
+      onStage: (stage) => {
+        if (isStory && stage === 2) dialogue.play('m03_phase_b');
+      },
+      onBarrierHit: (left) => {
+        barrierFlash = 1;
+        barrierMat.opacity = 0.04 + 0.03 * left;
+      },
+      onBarrierBroken: () => notice('The barrier failed: the fight starts again.'),
+      onReset: (reason) => {
+        barrierMat.opacity = 0.1;
+        if (reason === 'left-arena') notice('You left the fight: it starts again.');
+        else if (reason === 'player-down') notice('The fight starts again.');
+      },
+      onDefeat: (boss) => onDragonDefeated(entry, boss),
+    });
+    const rec = { entry, fight, center, started: false };
+    dragons.set(entry.def.id, rec);
+    return rec;
+  }
+  function dropDragon(id) {
+    const rec = dragons.get(id);
+    if (!rec) return;
+    rec.fight.dispose();
+    dragons.delete(id);
+  }
+  let barrierFlash = 0;
+
+  function onDragonDefeated(entry, boss) {
+    const first = collectDragonPower(entry.def.id);
+    if (first) notice(`Dragon power collected: +5 % damage (${boss?.name || entry.def.name})`, 6);
+    if (entry.def.id !== 'm03_fractured_beast') { setTimeout0(() => dropDragon(entry.def.id)); return; }
+    setStoryUi({ objective: null });
+    barrier.visible = true;
+    dialogue.play('m03_after', () => {
+      addJournal(THREADS_INTRO_TEXT.m03Journal);
+      fadeT = 0; // a quiet loss of awareness (M03 scene 3); M04 is not built yet
+      progress.quest = 'done';
+      save();
+      publish({ objective: null });
+      setTimeout0(() => dropDragon(entry.def.id));
+    });
+  }
+  const later = [];
+  const setTimeout0 = (fn) => later.push(fn);
+  let fadeT = -1;
+
+  // ---- quest flow ----
+  let t = 0;
+  let nearMerchant = false;
+  let placedOnRoad = false;
+  let m02LeftOnce = false;
+  function applyProgressVisuals() {
+    publish({ objective: progress.quest === 'M02' ? THREADS_INTRO_TEXT.m02Objective : progress.quest === 'M01' && flags.sky ? THREADS_INTRO_TEXT.m01Journal : null });
+    fragment.visible = progress.quest !== 'M01' || !!flags.sky;
+    barrier.visible = progress.quest !== 'M01';
+    if (npcs.wolf) npcs.wolf.holder.visible = progress.quest === 'M01' || progress.quest === 'M02';
+  }
+  applyProgressVisuals();
+  let idChecked = false;
+
+  function startSkyFall() {
+    flags.sky = true;
+    save();
+    const to = new THREE.Vector3(fragment.position.x, fragment.position.y, fragment.position.z);
+    const from = new THREE.Vector3(C.x + 140, surfaceAt(C.x, C.z) + 170, C.z - 120);
+    skyFall = { t: 0, from, to, duration: 3.2 };
+    streak.visible = true;
+    trail.visible = true;
+    const pos = trailGeo.attributes.position;
+    for (let i = 0; i < trailCount; i++) pos.setXYZ(i, from.x, from.y, from.z);
+    pos.needsUpdate = true;
+  }
+
+  function landFragment() {
+    streak.visible = false;
+    trail.visible = false;
+    fragment.visible = true;
+    skyFall = null;
+  }
+
+  function updateM01(p, dt) {
+    if (!placedOnRoad && !flags.sky) { // each world entry until the light has fallen: the intro starts on the road
+      placedOnRoad = true;
+      flags.teleported = true;
+      save();
+      teleportPlayer?.(THREADS_SITES.roadStart.x, THREADS_SITES.roadStart.z, THREADS_SITES.aldren.x, THREADS_SITES.aldren.z);
+      t = 0;
+    }
+    if (!flags.opened && t > 1.5) { flags.opened = true; save(); dialogue.play('m01_open'); }
+    const dMerchant = dist(p, THREADS_SITES.aldren);
+    if (dMerchant < 10) faceToward('aldren', p, dt);
+    if (!flags.merchant && dMerchant < 9) {
+      flags.merchant = true;
+      save();
+      dialogue.play('m01_merchant', () => addJournal(THREADS_INTRO_TEXT.m01Note));
+    }
+    if (dialogue.choosing && dMerchant > 14 && !flags.sky) dialogue.walkAway();
+    const dClearing = dist(p, C);
+    if (!flags.sky && ((flags.merchant && !dialogue.busy && dMerchant > 16) || dClearing < 70)) startSkyFall();
+    if (flags.sky && dMerchant < 7 && !nearMerchant && !dialogue.busy && flags.skyLines) {
+      nearMerchant = true;
+      dialogue.play('m01_return', null, { again: true });
+    }
+    if (dMerchant > 12) nearMerchant = false;
+    if (flags.skyLines && !flags.glow && dClearing < 75) { flags.glow = true; save(); dialogue.play('m01_glow'); }
+    if (dClearing < 24) {
+      if (skyFall) landFragment();
+      fragment.visible = true;
+      if (!flags.skyLines) addJournal(THREADS_INTRO_TEXT.m01Journal);
+      progress.quest = 'M02';
+      barrier.visible = true;
+      save();
+      publish({ objective: THREADS_INTRO_TEXT.m02Objective });
+    }
+  }
+
+  function updateM02(p, dt) {
+    const dGoddess = dist(p, layout.goddess);
+    twig.visible = true;
+    if (!flags.meet && (dGoddess < 13 || dist(p, layout.wolf) < 7.5)) { flags.meet = true; save(); dialogue.play('m02_meet'); }
+    if (flags.meet && !flags.twig && dist(p, layout.twig) < 2.5) { flags.twig = true; save(); dialogue.play('m02_twig'); }
+    if (flags.meet && !flags.wolf && dist(p, layout.wolf) < 7.5) { flags.wolf = true; save(); wolfShadowT = 0; dialogue.play('m02_wolf'); }
+    if (flags.meet && flags.twig && flags.wolf && !flags.readyBeat && !dialogue.busy) {
+      flags.readyBeat = true;
+      save();
+      dialogue.play('m02_ready');
+    }
+    safeRing.visible = !!flags.readyBeat;
+    lookoutRing.visible = !!flags.readyBeat;
+    if (flags.readyBeat && !dialogue.speaking && (dist(p, layout.safe) < 2.2 || dist(p, layout.lookout) < 2.6)) {
+      dialogue.closeChoices();
+      safeRing.visible = false;
+      lookoutRing.visible = false;
+      twig.visible = false;
+      progress.quest = 'M03';
+      save();
+      publish({ objective: null });
+      return;
+    }
+    const dC = dist(p, C);
+    if (dC > 45 && !m02LeftOnce && flags.meet) { m02LeftOnce = true; dialogue.play('m02_leaving', null, { again: true }); }
+    if (dC < 30) m02LeftOnce = false;
+    if (dGoddess < 8) faceToward('goddess', p, dt);
+  }
+
+  function updateM03(p, dt) {
+    const rec = buildDragon(STORY_DRAGONS[0]);
+    if (!rec.started) {
+      if (!rec.rising && dist(p, C) < 32) {
+        rec.rising = true;
+        burstDust(layout.wolf);
+        if (npcs.wolf) npcs.wolf.holder.visible = false;
+        wolfShadow.visible = false;
+        rec.fight.showIdle();
+        const begin = () => {
+          rec.started = true;
+          rec.fight.start();
+          fightClock = 0;
+          publish({ objective: THREADS_INTRO_TEXT.m03Objective });
+        };
+        if (!dialogue.play('m03_rise', begin)) begin();
+      }
+      return;
+    }
+    if (rec.fight.getState().state === 'fight') {
+      fightClock += dt;
+      if (fightClock > 8) dialogue.play('m03_speaks');
+    }
+  }
+
+  function updateDragonSites(p) {
+    for (const entry of STORY_DRAGONS.slice(1)) {
+      if (!entry.site || progress.quest !== entry.after || hasDragonPower(entry.def.id)) continue;
+      const d = dist(p, entry.site);
+      const rec = dragons.get(entry.def.id);
+      if (!rec && d < 160) buildDragon(entry).fight.showIdle();
+      else if (rec && d > 260 && rec.fight.getState().state !== 'dying') dropDragon(entry.def.id);
+      else if (rec && !rec.started && d < 34) { rec.started = true; rec.fight.start(); }
+    }
+  }
+
+  let wolfShadowT = -1;
+  const v = new THREE.Vector3();
+
+  function update(delta) {
+    const dt = Math.min(Math.max(Number(delta) || 0, 0), 0.1);
+    t += dt;
+    while (later.length) later.shift()();
+    const p = getPlayer?.();
+    if (p && !idChecked && getCharacterId) { idChecked = true; adoptCharacter(String(getCharacterId() || activeId)); }
+    dialogue.update(dt);
+    if (noticeTimer > 0) { noticeTimer -= dt; if (noticeTimer <= 0) setStoryUi({ notice: null }); }
+    // pieces
+    if (fragment.visible) { fragment.rotation.y += dt * 0.6; fragment.rotation.x = Math.sin(t * 0.7) * 0.3; halo.scale.setScalar(1 + Math.sin(t * 2.1) * 0.08); }
+    if (barrierFlash > 0) { barrierFlash = Math.max(0, barrierFlash - dt * 1.5); barrier.scale.setScalar(1 - barrierFlash * 0.12); }
+    mote.position.y = 0.45 + Math.sin(t * 2) * 0.06;
+    twigShadows[1].rotation.z = -0.5 + Math.sin(t * 0.9) * 0.35; // the second shadow does not follow the light
+    if (skyFall) {
+      skyFall.t += dt;
+      const k = Math.min(1, skyFall.t / skyFall.duration);
+      v.lerpVectors(skyFall.from, skyFall.to, k * k);
+      streak.position.copy(v);
+      streak.scale.setScalar(Math.max(0.3, 1 - k * 0.7));
+      const pos = trailGeo.attributes.position;
+      for (let i = trailCount - 1; i > 0; i--) pos.setXYZ(i, pos.getX(i - 1), pos.getY(i - 1), pos.getZ(i - 1));
+      pos.setXYZ(0, v.x, v.y, v.z);
+      pos.needsUpdate = true;
+      if (k >= 1) {
+        landFragment();
+        flags.skyLines = true;
+        save();
+        dialogue.play('m01_sky', () => { addJournal(THREADS_INTRO_TEXT.m01Journal); });
+        publish({ objective: THREADS_INTRO_TEXT.m01Journal });
+      }
+    }
+    if (wolfShadowT >= 0) {
+      wolfShadowT += dt;
+      const k = Math.min(1, wolfShadowT / 2.5); // the shadow expands and turns before the body moves
+      wolfShadow.scale.set(1.1 + k * 1.3, 0.55 + k * 0.5, 1);
+      wolfShadow.rotation.z = k * 0.9;
+    }
+    if (dustT >= 0) {
+      dustT += dt;
+      dust.forEach((m) => { m.position.addScaledVector(m.userData.v, dt); m.userData.v.y -= dt * 1.2; m.rotation.x += dt * 2; });
+      dustMat.opacity = Math.max(0, 0.7 * (1 - dustT / 1.8));
+      if (dustT > 1.8) { dust.forEach((m) => { m.visible = false; }); dustT = -1; dustMat.opacity = 0.7; }
+    }
+    if (fadeT >= 0) {
+      fadeT += dt;
+      const f = fadeT < 2 ? fadeT / 2 : fadeT < 3.5 ? 1 : Math.max(0, 1 - (fadeT - 3.5) / 1.5);
+      setStoryUi({ fade: f });
+      if (fadeT > 5) { fadeT = -1; setStoryUi({ fade: 0 }); }
+    }
+    Object.values(npcs).forEach((n) => n.mixer?.update(0));
+    if (p && !dais && dist(p, C) < 140 && (daisLookT -= dt) <= 0) {
+      daisLookT = 1;
+      dais = findClearingDais(scene, C);
+      if (dais) seatClearingPieces();
+    }
+    if (p) {
+      if (progress.quest === 'M01') updateM01(p, dt);
+      else if (progress.quest === 'M02') updateM02(p, dt);
+      else if (progress.quest === 'M03') updateM03(p, dt);
+      updateDragonSites(p);
+      if (progress.quest === 'M03' || progress.quest === 'done') faceToward('aldren', p, dt);
+    }
+    dragons.forEach((rec) => rec.fight.update(dt));
+  }
+
+  function dispose() {
+    dialogue.stop();
+    dragons.forEach((rec) => rec.fight.dispose());
+    dragons.clear();
+    scene.remove(root);
+    root.traverse((o) => {
+      if (o.isMesh || o.isSkinnedMesh) {
+        if (!disposables.includes(o.geometry)) o.geometry?.dispose?.();
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => { if (m && !disposables.includes(m)) { m.map?.dispose?.(); m.dispose?.(); } });
+      }
+    });
+    disposables.forEach((d) => d.dispose?.());
+    resetStoryUi();
+  }
+
+  return {
+    update, dispose, ready, progress, layout, dialogue, dragons, npcs,
+    getDragon: (id = 'm03_fractured_beast') => dragons.get(id)?.fight || null,
+    /** QA and the play-through: move the player (the game's own teleport, ground and streaming). */
+    teleport: (x, z, faceX, faceZ) => teleportPlayer?.(x, z, faceX, faceZ),
+    /** Test hook: jump to a quest (keeps what the quest before it would have set). */
+    jumpTo(quest) {
+      if (!QUEST_ORDER.includes(quest)) return false;
+      dialogue.stop();
+      progress.quest = quest;
+      Object.assign(flags, { teleported: true, opened: true });
+      if (quest !== 'M01') { Object.assign(flags, { merchant: true, sky: true, skyLines: true, glow: true }); fragment.visible = true; barrier.visible = true; }
+      if (quest === 'M03' || quest === 'done') Object.assign(flags, { meet: true, twig: true, wolf: true, readyBeat: true });
+      save();
+      publish({ objective: quest === 'M02' ? THREADS_INTRO_TEXT.m02Objective : null });
+      return true;
+    },
+  };
+}

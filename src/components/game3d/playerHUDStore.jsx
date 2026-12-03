@@ -51,6 +51,7 @@ import { applyAXEBuildEffectsToDerived, getAXEBuildCombatEffects } from './axe/b
 import { AXE_BUILD_CAPS, AXE_LEVEL_CAP } from './axe/balance/AXEPowerBudget';
 import { subscribeMastery } from './progression/weaponMasteryStore';
 import { subscribeWeaponBuffs } from './weaponClassBuffStore';
+import { subscribeDragonPowers } from './story/threads/dragonPowerStore.mjs';
 import { subscribeMasteryTree } from './progression/weaponMastery/weaponMasteryTreeStore';
 
 const storage = characterScopedStorage('wwm_player_progression_v1');
@@ -619,6 +620,7 @@ subscribeAXEAscension(recomputeFromBonuses);
 subscribeAXESoulRegalia(recomputeFromBonuses);
 subscribeMastery(recomputeFromBonuses);
 subscribeWeaponBuffs(recomputeFromBonuses);
+subscribeDragonPowers(recomputeFromBonuses); // a story dragon's power (+5 % damage) joins the sheet at once
 subscribeMasteryTree(recomputeFromBonuses);
 
 // World pushes live HP (e.g. when player takes damage in the future).

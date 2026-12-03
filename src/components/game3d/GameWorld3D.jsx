@@ -14,6 +14,9 @@ import EnemyHealthBar from './EnemyHealthBar';
 import { staminaOverlapsEnemy } from './hud/staminaHudPlacement.mjs';
 import { shouldReleaseWorldTarget } from './combat/lockedTargetLifecycle.mjs';
 import BossHeadHPTank from './hud/BossHeadHPTank';
+import ThreadsStoryOverlay from './hud/ThreadsStoryOverlay';
+import { createThreadsStoryRuntime } from './story/threads/threadsStoryRuntime.mjs';
+import { bindDragonPowerCharacter } from './story/threads/dragonPowerStore.mjs';
 import QuestFloatingLabel from './QuestFloatingLabel';
 import QuestDialogueBox from './QuestDialogueBox';
 import FloatingDamageNumbers from './FloatingDamageNumbers';
@@ -1931,6 +1934,43 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         }
       },
     }) : null;
+    // The Threads of Our Pain intro (M01-M03) and the story dragons: the owner's atlas map only.
+    bindDragonPowerCharacter(() => getActiveCharacter()?.id);
+    const threadsStory = ownerAtlasMap ? createThreadsStoryRuntime({
+      THREE, scene, world: fallenSkyRuntime.world,
+      sampleGroundY: (x, z) => sampleGroundY(x, z),
+      characterId: String(getActiveCharacter()?.id || 'default'),
+      getCharacterId: () => getActiveCharacter()?.id,
+      getPlayer: () => {
+        const actor = modelRef.current;
+        if (!actor) return null;
+        const hud = getPlayerHUD();
+        return { x: actor.position.x, y: actor.position.y, z: actor.position.z, alive: hud.hp > 0, maxHp: hud.maxHP || hud.hp || 100,
+          level: hud.level || 1, name: getActiveCharacter()?.name || null };
+      },
+      teleportPlayer: (x, z, faceX, faceZ) => {
+        const actor = modelRef.current;
+        if (!actor) return;
+        syncFallenSkyStream({ x, z });
+        const ground = sampleGroundY(x, z);
+        actor.position.set(x, Number.isFinite(ground) ? ground : actor.position.y, z);
+        if (Number.isFinite(faceX)) orbit.current.yaw = Math.atan2(x - faceX, z - faceZ);
+        window.__localPlayerPos = { x: actor.position.x, y: actor.position.y, z: actor.position.z };
+        setPlayerPosition({ x: actor.position.x, z: actor.position.z, yaw: orbit.current.yaw });
+      },
+      loadGltf: (url) => worldGltfLoader.loadAsync(url),
+      bossEntities, setBosses, enemyStatsFor: getAXEEnemyStats,
+      applyPlayerDamage: (incoming) => {
+        const player = getPlayerHUD();
+        if (!player || player.hp <= 0 || dodgeVanish.active) return; // a blink dodge passes through
+        const damage = Math.max(0, incoming - absorbShield(incoming));
+        if (damage > 0) setHP(Math.max(0, player.hp - damage));
+      },
+      createCanvas: () => document.createElement('canvas'),
+      playAudio: (url) => { const a = new Audio(url); a.volume = 0.9; a.play().catch(() => {}); return a; },
+      fetchJson: (url) => fetch(url).then((r) => (r.ok ? r.json() : null)),
+    }) : null;
+    if (threadsStory) window.__threadsStory = threadsStory; // QA and the play-through
     // A SECOND instance of the same real GLB dragon watches the new lake
     // from the eastern mountain rim. It loads only when a player explores
     // nearby; the old quarry encounter, boss HP system and animations stay.
@@ -5203,6 +5243,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Move + animate each world boss (chase/wander/idle).
         updateBossMovement(delta, bossEntities, model, mapReady, sampleGroundY);
         quarryDragon?.update(delta);
+        threadsStory?.update(delta);
         lakeStormDragon?.update(delta);
 
         // Clone town residents use the repaired imported town's own floor
@@ -6995,6 +7036,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       forestBiome?.dispose();
       waterContact?.dispose();
       quarryDragon?.dispose();
+      threadsStory?.dispose();
+      if (window.__threadsStory === threadsStory) window.__threadsStory = null;
       lakeStormDragon?.dispose();
       vortexLake?.dispose();
       if(window.__gw3dVortexLake===vortexLake)window.__gw3dVortexLake=null;
@@ -7131,6 +7174,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           {enemiesUI.map((e) => (
             <EnemyHealthBar key={e.id} x={e.x} y={e.y} hp={e.hp} maxHp={e.maxHp} level={e.level} name={e.name} visible />
           ))}
+          <ThreadsStoryOverlay />
           {/* World boss HP tank — projected above the boss's head */}
           {bossHeadUI && (
             <BossHeadHPTank
@@ -7142,6 +7186,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               maxHp={bossHeadUI.maxHp}
               hpTanks={bossHeadUI.hpTanks}
               hpTankSize={bossHeadUI.hpTankSize}
+              stage={bossHeadUI.stage}
+              stageCount={bossHeadUI.stageCount}
+              barrierIntegrity={bossHeadUI.barrierIntegrity}
+              barrierSegments={bossHeadUI.barrierSegments}
             />
           )}
           {/* Companion HP bar above pet's head (when not mounted) */}

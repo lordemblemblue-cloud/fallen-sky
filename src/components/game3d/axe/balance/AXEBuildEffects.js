@@ -12,6 +12,7 @@ import { getActiveWeaponId } from '../../progression/weaponMastery/WeaponScaling
 import { getAXEAdvancedClassCombatModifiers } from '../../talents/AXEAdvancedClassRuntime';
 
 import { AXE_BUILD_CAPS, AXE_COMBAT_RULES } from './AXEPowerBudget';
+import { getDragonPowerDamagePct } from '../../story/threads/dragonPowerStore.mjs';
 
 const n = (v) => Number(v) || 0;
 const cap = (v, max) => Math.max(0, Math.min(max, n(v)));
@@ -62,7 +63,8 @@ export function getAXEBuildCombatEffects() {
   return {
     // into the stat pool (permanent % of the sheet)
     damagePct: n(native.damageBonusPct) * 100 + n(global.damageMultPct)
-      + n(milestones.singleTargetDmgPct) + n(milestones.rangedDmgPct),
+      + n(milestones.singleTargetDmgPct) + n(milestones.rangedDmgPct)
+      + n(getDragonPowerDamagePct()), // dragon powers (owner 2026-12-03): +5 % per story dragon defeated
     defensePct: n(native.defenseBonusPct) * 100, // Iron Stance (it was never applied before)
     // onto the sheet
     critChance: n(global.critChancePct) + n(native.critChanceBonusPct) * 100 + (ranged ? n(identity.critChancePct) : 0),
