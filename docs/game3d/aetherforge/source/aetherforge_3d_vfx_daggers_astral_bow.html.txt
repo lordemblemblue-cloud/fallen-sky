@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherForge 3D VFX — Daggers & Astral Bow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background: #05070e;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: #e2e8f0;
+        }
+        #canvas-container {
+            position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+        }
+        #overlay-layer {
+            position: fixed; inset: 0; pointer-events: none; z-index: 10; overflow: hidden;
+        }
+        #screen-flash {
+            position: fixed; inset: 0; pointer-events: none; z-index: 15;
+            opacity: 0; transition: opacity 0.09s ease-out;
+        }
+        .glass-panel {
+            background: rgba(8, 12, 22, 0.74);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.24);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        .vfx-btn {
+            transition: all 0.16s ease;
+            border: 1px solid rgba(56, 189, 248, 0.34);
+            background: linear-gradient(135deg, rgba(14, 116, 144, 0.32), rgba(15, 23, 42, 0.86));
+        }
+        .vfx-btn:hover {
+            border-color: #38bdf8;
+            background: linear-gradient(135deg, rgba(14, 116, 144, 0.6), rgba(2, 132, 199, 0.42));
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.38);
+            transform: translateY(-1px);
+        }
+        .vfx-btn.active {
+            border-color: #7dd3fc;
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.52), rgba(14, 116, 144, 0.72));
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.48);
+        }
+        .vfx-btn-crimson {
+            border-color: rgba(244, 63, 94, 0.42);
+            background: linear-gradient(135deg, rgba(159, 18, 57, 0.38), rgba(15, 23, 42, 0.88));
+        }
+        .vfx-btn-crimson:hover {
+            border-color: #fb7185;
+            background: linear-gradient(135deg, rgba(190, 18, 60, 0.65), rgba(136, 19, 55, 0.5));
+            box-shadow: 0 0 18px rgba(244, 63, 94, 0.45);
+        }
+        .vfx-btn-crimson.active {
+            border-color: #fda4af;
+            background: linear-gradient(135deg, rgba(225, 29, 72, 0.55), rgba(136, 19, 55, 0.78));
+            box-shadow: 0 0 22px rgba(244, 63, 94, 0.52);
+        }
+        .pill-btn { transition: all 0.15s ease; }
+        .pill-btn.active {
+            background: rgba(14, 116, 144, 0.72);
+            border-color: #38bdf8;
+            color: #ffffff;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+        }
+        .hp-bar-wrap {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            width: 66px;
+            pointer-events: none;
+            transition: opacity 0.15s;
+        }
+        .dmg-float {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            font-weight: 800;
+            font-size: 14px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92), 0 0 10px currentColor;
+            pointer-events: none;
+            will-change: transform, opacity;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="overlay-layer"></div>
+    <div id="screen-flash"></div>
+
+    <!-- Top-Left Title & Status HUD -->
+    <div class="fixed top-3 left-3 z-20 max-w-md pointer-events-auto">
+        <div class="glass-panel rounded-2xl px-4 py-2.5 flex flex-col gap-1.5">
+            <div class="flex items-center gap-2.5">
+                <div class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_10px_#f43f5e] shrink-0"></div>
+                <div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-wider text-slate-100 leading-tight">
+                        AETHERFORGE 3D VFX — DAGGERS & ASTRAL BOW
+                    </h1>
+                    <p class="text-[10px] text-cyan-300/90 font-medium tracking-wide">
+                        Sumi-e GLSL Shaders • Low-Poly Weapon Manifest • Zero-Oscillator Audio
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center justify-between gap-3 text-[11px] pt-1 border-t border-slate-700/50">
+                <div class="flex items-center gap-1.5 truncate">
+                    <span class="text-slate-400 font-medium">Status:</span>
+                    <span id="phase-status" class="font-bold text-cyan-200 truncate">Ready — Select Attack 1, 2, or 3</span>
+                </div>
+                <span id="audio-hint" class="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300">
+                    Click for Audio
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top-Right Target, Camera, Audio & Download Controls -->
+    <div class="fixed top-3 right-3 z-20 flex flex-col items-end gap-2 pointer-events-auto">
+        <div class="glass-panel rounded-2xl p-2 flex flex-wrap items-center justify-end gap-2">
+            <!-- Target Selector T1-T4 -->
+            <div class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-700/60 text-[10px] font-bold">
+                <span class="text-slate-400 px-1">TARGET:</span>
+                <button data-tgt="0" class="tgt-btn pill-btn active px-2 py-0.5 rounded-lg border border-transparent text-slate-300">T1</button>
+                <button data-tgt="1" class="tgt-btn pill-btn px-2 py-0.5 rounded-lg border border-transparent text-slate-300">T2</button>
+                <button data-tgt="2" class="tgt-btn pill-btn px-2 py-0.5 rounded-lg border border-transparent text-slate-300">T3</button>
+                <button data-tgt="3" class="tgt-btn pill-btn px-2 py-0.5 rounded-lg border border-transparent text-slate-300">T4</button>
+            </div>
+            <!-- Camera Reset -->
+            <button id="btn-reset-cam" title="Reset Camera (R)" class="px-2.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/70 text-[11px] font-semibold text-slate-200">
+                Cam <span class="font-mono text-cyan-300">R</span>
+            </button>
+            <!-- Audio Controls -->
+            <div class="flex items-center gap-1.5 bg-slate-900/80 px-2 py-1 rounded-xl border border-slate-700/70">
+                <button id="btn-mute" title="Mute / Unmute (M)" class="text-cyan-300 hover:text-white">
+                    <svg id="icon-vol-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 010 7m2.8-9.8a9 9 0 010 12.6"/></svg>
+                    <svg id="icon-vol-off" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm8 4l-4 4m0-4l4 4"/></svg>
+                </button>
+                <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.82" class="w-14 accent-cyan-400 cursor-pointer">
+            </div>
+            <!-- Download HTML -->
+            <button id="btn-download" class="px-3 py-1.5 rounded-xl bg-cyan-600/85 hover:bg-cyan-500/95 border border-cyan-300/60 text-[11px] font-bold text-white flex items-center gap-1.5 shadow-[0_0_14px_rgba(56,189,248,0.4)] transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+                <span>Download HTML</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Bottom Center Control Dock -->
+    <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[96vw] max-w-4xl pointer-events-auto">
+        <div class="glass-panel rounded-2xl p-2.5 flex flex-col gap-2">
+            <!-- Progress Bar -->
+            <div class="w-full h-1.5 rounded-full bg-slate-900/90 border border-slate-700/60 overflow-hidden">
+                <div id="progress-fill" class="h-full w-0 bg-gradient-to-r from-rose-600 via-cyan-400 to-white shadow-[0_0_12px_#38bdf8] transition-[width] duration-75"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <!-- 3 Attack Triggers -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-atk-1" class="vfx-btn vfx-btn-crimson active rounded-xl px-3 py-2 flex items-center gap-2 text-slate-50 font-bold text-xs">
+                        <span>1. Twin Dagger X-Slash</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950/80 border border-rose-400/50 text-rose-200">1</span>
+                    </button>
+                    <button id="btn-atk-2" class="vfx-btn rounded-xl px-3 py-2 flex items-center gap-2 text-slate-50 font-bold text-xs">
+                        <span>2. 5 Seeking Arrows</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950/80 border border-cyan-400/40 text-cyan-200">2</span>
+                    </button>
+                    <button id="btn-atk-3" class="vfx-btn rounded-xl px-3 py-2 flex items-center gap-2 text-slate-50 font-bold text-xs">
+                        <span>3. Charged Giant Arrow</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950/80 border border-cyan-400/40 text-cyan-200">3</span>
+                    </button>
+                </div>
+
+                <!-- Spread/Focus Toggle & Speed Controls -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-700/60 text-[11px]">
+                        <span class="text-[10px] text-slate-400 font-bold px-1">ARROWS:</span>
+                        <button id="btn-mode-spread" class="pill-btn active px-2 py-0.5 rounded-lg border border-transparent font-semibold text-slate-300">Spread</button>
+                        <button id="btn-mode-focus" class="pill-btn px-2 py-0.5 rounded-lg border border-transparent font-semibold text-slate-300">Focus</button>
+                    </div>
+                    <div class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-700/60 text-[11px]">
+                        <button id="btn-ts-1" class="pill-btn active px-2 py-0.5 rounded-lg border border-transparent font-semibold text-slate-300">1.0x</button>
+                        <button id="btn-ts-2" class="pill-btn px-2 py-0.5 rounded-lg border border-transparent font-semibold text-slate-300">0.4x</button>
+                        <button id="btn-ts-3" class="pill-btn px-2 py-0.5 rounded-lg border border-transparent font-semibold text-slate-300">0.15x</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        /* ============================================================================
+           1. ZERO-OSCILLATOR REAL-TIME WEB AUDIO ENGINE
+              Strictly 6-second stereo Pink, Brown & White noise AudioBuffers routed
+              through sweeping resonant BiquadFilterNodes, WaveShaperNodes,
+              StereoPannerNodes, DynamicsCompressorNode & open-air ConvolverNode.
+           ============================================================================ */
+        class ZeroOscAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.compressor = null;
+                this.reverb = null;
+                this.satCurve = null;
+                this.volume = 0.82;
+                this.muted = false;
+                this.buffers = { white: null, pink: null, brown: null };
+            }
+
+            unlock() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+
+                    this.compressor = this.ctx.createDynamicsCompressor();
+                    this.compressor.threshold.value = -14;
+                    this.compressor.knee.value = 18;
+                    this.compressor.ratio.value = 6;
+
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.value = this.muted ? 0 : this.volume;
+
+                    // Open-air stone-arena ConvolverNode reverb
+                    const revLen = Math.floor(this.ctx.sampleRate * 2.2);
+                    const revBuf = this.ctx.createBuffer(2, revLen, this.ctx.sampleRate);
+                    for (let ch = 0; ch < 2; ch++) {
+                        const d = revBuf.getChannelData(ch);
+                        for (let i = 0; i < revLen; i++) {
+                            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / revLen, 2.5) * 0.45;
+                        }
+                    }
+                    this.reverb = this.ctx.createConvolver();
+                    this.reverb.buffer = revBuf;
+                    const revGain = this.ctx.createGain();
+                    revGain.gain.value = 0.34;
+
+                    this.compressor.connect(this.masterGain);
+                    this.compressor.connect(this.reverb);
+                    this.reverb.connect(revGain);
+                    revGain.connect(this.masterGain);
+                    this.masterGain.connect(this.ctx.destination);
+
+                    // Soft saturation curve
+                    const n = 256;
+                    this.satCurve = new Float32Array(n);
+                    for (let i = 0; i < n; i++) {
+                        const x = (i * 2) / n - 1;
+                        this.satCurve[i] = Math.tanh(x * 2.6);
+                    }
+
+                    // 6-second stereo White, Pink & Brown noise buffers
+                    const sr = this.ctx.sampleRate;
+                    const len = sr * 6;
+                    this.buffers.white = this.ctx.createBuffer(2, len, sr);
+                    this.buffers.pink = this.ctx.createBuffer(2, len, sr);
+                    this.buffers.brown = this.ctx.createBuffer(2, len, sr);
+
+                    for (let ch = 0; ch < 2; ch++) {
+                        const w = this.buffers.white.getChannelData(ch);
+                        const p = this.buffers.pink.getChannelData(ch);
+                        const b = this.buffers.brown.getChannelData(ch);
+                        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, lastOut = 0;
+                        for (let i = 0; i < len; i++) {
+                            const white = Math.random() * 2 - 1;
+                            w[i] = white;
+                            b0 = 0.99886 * b0 + white * 0.0555179;
+                            b1 = 0.99332 * b1 + white * 0.0750759;
+                            b2 = 0.96900 * b2 + white * 0.1538520;
+                            b3 = 0.86650 * b3 + white * 0.3104856;
+                            b4 = 0.55000 * b4 + white * 0.5329522;
+                            b5 = -0.7616 * b5 - white * 0.0168980;
+                            p[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+                            b6 = white * 0.115926;
+                            lastOut = (lastOut + 0.02 * white) / 1.02;
+                            b[i] = lastOut * 3.5;
+                        }
+                    }
+                }
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                const hint = document.getElementById('audio-hint');
+                if (hint) {
+                    hint.textContent = 'Audio Active';
+                    hint.classList.add('text-cyan-300', 'border-cyan-500/40');
+                }
+            }
+
+            setVolume(v) {
+                this.volume = parseFloat(v);
+                if (this.masterGain && !this.muted) {
+                    this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                if (this.masterGain) {
+                    this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
+                }
+                return this.muted;
+            }
+
+            _noise(type, startTime, duration) {
+                const src = this.ctx.createBufferSource();
+                src.buffer = this.buffers[type] || this.buffers.pink;
+                src.loop = true;
+                src.start(startTime, Math.random() * 4.0, duration + 0.06);
+                return src;
+            }
+
+            _pan(val = 0) {
+                const p = this.ctx.createStereoPanner();
+                p.pan.value = Math.max(-1, Math.min(1, val));
+                p.connect(this.compressor);
+                return p;
+            }
+
+            // Metallic blade draw + razor air-rending whoosh
+            playDaggerSlash(pan = 0, pitchMult = 1.0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+
+                // High-Q steel resonance (metallic draw)
+                [2400 * pitchMult, 4100 * pitchMult].forEach(freq => {
+                    const s = this._noise('white', now, 0.28);
+                    const bp = this.ctx.createBiquadFilter();
+                    bp.type = 'bandpass';
+                    bp.frequency.setValueAtTime(freq, now);
+                    bp.frequency.exponentialRampToValueAtTime(freq * 0.65, now + 0.25);
+                    bp.Q.value = 18;
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime(0.32, now + 0.015);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+                    s.connect(bp).connect(g).connect(this._pan(pan));
+                });
+
+                // Air-rending crimson slash whoosh
+                const w = this._noise('pink', now, 0.36);
+                const bp = this.ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(3600 * pitchMult, now);
+                bp.frequency.exponentialRampToValueAtTime(320, now + 0.32);
+                bp.Q.value = 2.4;
+                const wg = this.ctx.createGain();
+                wg.gain.setValueAtTime(0.001, now);
+                wg.gain.linearRampToValueAtTime(0.88, now + 0.025);
+                wg.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                w.connect(bp).connect(wg).connect(this._pan(pan));
+            }
+
+            // Blazing X-intersection impact crack
+            playXImpact(pan = 0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const shaper = this.ctx.createWaveShaper();
+                shaper.curve = this.satCurve;
+                shaper.connect(this._pan(pan));
+
+                const sub = this._noise('brown', now, 0.65);
+                const lp = this.ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(260, now);
+                lp.frequency.exponentialRampToValueAtTime(38, now + 0.6);
+                const sg = this.ctx.createGain();
+                sg.gain.setValueAtTime(1.15, now);
+                sg.gain.exponentialRampToValueAtTime(0.001, now + 0.64);
+                sub.connect(lp).connect(sg).connect(shaper);
+            }
+
+            // Taut bowstring snap + stereo-panned whistling arrow
+            playBowRelease(pan = 0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+
+                // Taut bowstring snap (short resonant brown+white burst)
+                const snap = this._noise('white', now, 0.14);
+                const bp = this.ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(1100, now);
+                bp.frequency.exponentialRampToValueAtTime(280, now + 0.12);
+                bp.Q.value = 8;
+                const sg = this.ctx.createGain();
+                sg.gain.setValueAtTime(0.75, now);
+                sg.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                snap.connect(bp).connect(sg).connect(this._pan(pan));
+
+                // Whistling arrow flight
+                const wh = this._noise('pink', now + 0.03, 0.45);
+                const wbp = this.ctx.createBiquadFilter();
+                wbp.type = 'bandpass';
+                wbp.frequency.setValueAtTime(1600, now + 0.03);
+                wbp.frequency.exponentialRampToValueAtTime(3200, now + 0.25);
+                wbp.frequency.exponentialRampToValueAtTime(1200, now + 0.45);
+                wbp.Q.value = 11;
+                const wg = this.ctx.createGain();
+                wg.gain.setValueAtTime(0.001, now + 0.03);
+                wg.gain.linearRampToValueAtTime(0.42, now + 0.08);
+                wg.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+                wh.connect(wbp).connect(wg).connect(this._pan(pan));
+            }
+
+            // Starburst arrow impact chime (filtered noise)
+            playArrowImpact(pan = 0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const s = this._noise('white', now, 0.22);
+                const bp = this.ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(2800, now);
+                bp.frequency.exponentialRampToValueAtTime(900, now + 0.2);
+                bp.Q.value = 10;
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.58, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+                s.connect(bp).connect(g).connect(this._pan(pan));
+            }
+
+            // 1.4s inhaling charge suction for Giant Magical Arrow
+            playChargeSuction(duration = 1.4) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const s = this._noise('pink', now, duration);
+                const bp = this.ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(240, now);
+                bp.frequency.exponentialRampToValueAtTime(2600, now + duration);
+                bp.Q.value = 6.5;
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.001, now);
+                g.gain.linearRampToValueAtTime(0.72, now + duration * 0.9);
+                g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                s.connect(bp).connect(g).connect(this.compressor);
+            }
+
+            // Supersonic release + massive sub-bass detonation
+            playGiantDetonation(pan = 0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const shaper = this.ctx.createWaveShaper();
+                shaper.curve = this.satCurve;
+                shaper.connect(this._pan(pan));
+
+                const sub = this._noise('brown', now, 1.8);
+                const lp = this.ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(340, now);
+                lp.frequency.exponentialRampToValueAtTime(34, now + 1.65);
+                const sg = this.ctx.createGain();
+                sg.gain.setValueAtTime(1.3, now);
+                sg.gain.exponentialRampToValueAtTime(0.001, now + 1.78);
+                sub.connect(lp).connect(sg).connect(shaper);
+
+                const blast = this._noise('pink', now, 1.1);
+                const bp = this.ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(2200, now);
+                bp.frequency.exponentialRampToValueAtTime(180, now + 1.0);
+                bp.Q.value = 1.6;
+                const bg = this.ctx.createGain();
+                bg.gain.setValueAtTime(0.95, now);
+                bg.gain.exponentialRampToValueAtTime(0.001, now + 1.08);
+                blast.connect(bp).connect(bg).connect(this._pan(pan));
+            }
+        }
+
+        const audio = new ZeroOscAudioEngine();
+
+        /* ============================================================================
+           2. SCENE, SUMI-E ARENA, DYNAMIC CASTER & 4 TARGET DUMMIES WITH 3D HP BARS
+           ============================================================================ */
+        let scene, camera, renderer, composer, controls;
+        let vfxLight, vfxLightIntensity = 0, shakeIntensity = 0;
+        let timeScale = 1.0;
+        let arrowMode = 'spread'; // 'spread' | 'focus'
+        let activeEffect = null;
+
+        const clock = new THREE.Clock();
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const defaultCamPos = new THREE.Vector3(0, 12.0, 23.5);
+        const defaultCamTarget = new THREE.Vector3(0, 2.2, 0.5);
+
+        let casterGroup, daggersGroup, bowGroup;
+        let lockReticle, selectedTargetIdx = 0;
+        const targets = [];
+        const floatingDmgs = [];
+        const overlayLayer = document.getElementById('overlay-layer');
+
+        function createGlowTex(hexCore = '#ffffff', hexMid = '#38bdf8') {
+            const c = document.createElement('canvas');
+            c.width = 64; c.height = 64;
+            const g = c.getContext('2d');
+            const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+            grad.addColorStop(0, hexCore);
+            grad.addColorStop(0.38, hexMid);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = grad;
+            g.fillRect(0, 0, 64, 64);
+            const t = new THREE.CanvasTexture(c);
+            t.needsUpdate = true;
+            return t;
+        }
+        const glowTexCyan = createGlowTex('#ffffff', '#38bdf8');
+        const glowTexCrimson = createGlowTex('#ffe4e6', '#e11d48');
+
+        function initScene() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x05070e);
+            scene.fog = new THREE.FogExp2(0x05070e, 0.017);
+
+            camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 220);
+            camera.position.copy(defaultCamPos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.16;
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            composer = new EffectComposer(renderer);
+            composer.addPass(new RenderPass(scene, camera));
+            const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.82, 0.45, 0.28);
+            composer.addPass(bloom);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI * 0.485;
+            controls.minDistance = 8;
+            controls.maxDistance = 56;
+            controls.target.copy(defaultCamTarget);
+
+            scene.add(new THREE.AmbientLight(0x334155, 1.05));
+            const moon = new THREE.DirectionalLight(0xbae6fd, 1.5);
+            moon.position.set(16, 28, 18);
+            scene.add(moon);
+            const rim = new THREE.DirectionalLight(0x9f1239, 0.65);
+            rim.position.set(-18, 10, -14);
+            scene.add(rim);
+
+            vfxLight = new THREE.PointLight(0x00d4ff, 0, 42);
+            vfxLight.position.set(0, 4, 0);
+            scene.add(vfxLight);
+
+            buildArena();
+            buildCaster();
+            buildTargets();
+        }
+
+        function buildArena() {
+            const base = new THREE.Mesh(
+                new THREE.CylinderGeometry(32, 34, 1.4, 48),
+                new THREE.MeshStandardMaterial({ color: 0x090d18, roughness: 0.9, metalness: 0.14, flatShading: true })
+            );
+            base.position.y = -0.75;
+            scene.add(base);
+
+            const hexGeo = new THREE.CylinderGeometry(1.65, 1.72, 0.18, 6);
+            const hexMat = new THREE.MeshStandardMaterial({ color: 0x131b2c, roughness: 0.84, metalness: 0.2, flatShading: true });
+            const coords = [];
+            for (let q = -8; q <= 8; q++) {
+                for (let r = -8; r <= 8; r++) {
+                    const x = 2.98 * (q + r * 0.5);
+                    const z = 2.58 * r;
+                    if (Math.hypot(x, z) < 30.2) coords.push({ x, z, y: (Math.random() - 0.5) * 0.08 });
+                }
+            }
+            const inst = new THREE.InstancedMesh(hexGeo, hexMat, coords.length);
+            const dummy = new THREE.Object3D();
+            coords.forEach((c, i) => {
+                dummy.position.set(c.x, c.y, c.z);
+                dummy.rotation.y = (Math.floor(Math.random() * 6) * Math.PI) / 3;
+                dummy.updateMatrix();
+                inst.setMatrixAt(i, dummy.matrix);
+            });
+            scene.add(inst);
+
+            const monoMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9, metalness: 0.15, flatShading: true });
+            for (let i = 0; i < 12; i++) {
+                const a = (i / 12) * Math.PI * 2 + 0.15;
+                const h = 4.6 + (i % 3) * 2.2;
+                const m = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.35, h, 5), monoMat);
+                m.position.set(Math.cos(a) * 30.8, h * 0.45, Math.sin(a) * 30.8);
+                m.rotation.z = (Math.random() - 0.5) * 0.15;
+                scene.add(m);
+            }
+        }
+
+        function buildCaster() {
+            casterGroup = new THREE.Group();
+            casterGroup.position.set(0, 0, 10.5);
+
+            const cloakMat = new THREE.MeshStandardMaterial({ color: 0x0b0f19, roughness: 0.72, metalness: 0.25, flatShading: true });
+            const trimMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+            const lower = new THREE.Mesh(new THREE.ConeGeometry(0.88, 1.65, 6), cloakMat);
+            lower.position.y = 0.82;
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 1.15, 6), cloakMat);
+            torso.position.y = 1.9;
+            const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), cloakMat);
+            head.position.y = 2.75;
+            const visor = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.24), trimMat);
+            visor.position.set(0, 2.78, -0.25);
+
+            casterGroup.add(lower, torso, head, visor);
+
+            // Manifested Twin Dark Daggers (visible for Attack 1)
+            daggersGroup = new THREE.Group();
+            const bladeMat = new THREE.MeshStandardMaterial({ color: 0x050508, roughness: 0.2, metalness: 0.9, flatShading: true });
+            const edgeMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+            [-1, 1].forEach(side => {
+                const dg = new THREE.Group();
+                dg.position.set(side * 0.85, 1.75, -0.55);
+                dg.rotation.set(0.35, 0, side * -0.45);
+                const blade = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.45, 4), bladeMat);
+                blade.rotation.x = -Math.PI / 2;
+                blade.position.z = -0.65;
+                const edge = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.48, 4), edgeMat);
+                edge.rotation.x = -Math.PI / 2;
+                edge.position.z = -0.65;
+                edge.scale.set(0.4, 1.0, 1.05);
+                dg.add(blade, edge);
+                daggersGroup.add(dg);
+            });
+            casterGroup.add(daggersGroup);
+
+            // Manifested Glowing Spiritual Energy Bow (visible for Attacks 2 & 3)
+            bowGroup = new THREE.Group();
+            bowGroup.position.set(0, 2.0, -0.95);
+            const bowCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 1.55, 0.35),
+                new THREE.Vector3(0, 0.85, -0.45),
+                new THREE.Vector3(0, 0, -0.65),
+                new THREE.Vector3(0, -0.85, -0.45),
+                new THREE.Vector3(0, -1.55, 0.35)
+            ]);
+            const bowLimb = new THREE.Mesh(
+                new THREE.TubeGeometry(bowCurve, 18, 0.065, 5, false),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95 })
+            );
+            const bowString = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 1.55, 0.35), new THREE.Vector3(0, -1.55, 0.35)]),
+                new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.9 })
+            );
+            bowGroup.add(bowLimb, bowString);
+            bowGroup.visible = false;
+            casterGroup.add(bowGroup);
+
+            scene.add(casterGroup);
+        }
+
+        function setCasterWeapon(mode) {
+            daggersGroup.visible = (mode === 'daggers');
+            bowGroup.visible = (mode === 'bow');
+        }
+
+        function buildTargets() {
+            const positions = [
+                new THREE.Vector3(0, 0, -3.5),
+                new THREE.Vector3(-7.5, 0, -1.0),
+                new THREE.Vector3(7.5, 0, -1.0),
+                new THREE.Vector3(0, 0, -10.5)
+            ];
+
+            positions.forEach((pos, idx) => {
+                const g = new THREE.Group();
+                g.position.copy(pos);
+
+                const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.38, metalness: 0.65, flatShading: true });
+                const coreMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.85, flatShading: true });
+
+                const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 1.08, 0.36, 6), bodyMat);
+                ped.position.y = 0.18;
+                const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.46, 1.6, 6), bodyMat);
+                torso.position.y = 1.24;
+                const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), coreMat);
+                core.position.set(0, 1.4, 0.42);
+                const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), bodyMat);
+                head.position.y = 2.42;
+
+                [ped, torso, core, head].forEach(m => { m.userData.targetIdx = idx; });
+                g.add(ped, torso, core, head);
+                scene.add(g);
+
+                // 3D-Projected HTML Health Bar
+                const hpEl = document.createElement('div');
+                hpEl.className = 'hp-bar-wrap';
+                hpEl.innerHTML = `
+                    <div class="text-[9px] font-bold text-center text-cyan-200 tracking-wider mb-0.5 drop-shadow">T${idx + 1}</div>
+                    <div class="w-full h-1.5 bg-slate-950/90 rounded-full border border-slate-600/80 overflow-hidden">
+                        <div class="hp-fill h-full bg-gradient-to-r from-cyan-400 to-sky-300 transition-[width] duration-150" style="width:100%"></div>
+                    </div>
+                `;
+                overlayLayer.appendChild(hpEl);
+
+                targets.push({
+                    idx, group: g, basePos: pos.clone(), vel: new THREE.Vector3(),
+                    coreMat, hitFlash: 0, hp: 1000, maxHp: 1000,
+                    hpEl, hpFill: hpEl.querySelector('.hp-fill')
+                });
+            });
+
+            lockReticle = new THREE.Mesh(
+                new THREE.RingGeometry(1.38, 1.62, 32),
+                new THREE.MeshBasicMaterial({ color: 0x00d4ff, side: THREE.DoubleSide, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending })
+            );
+            lockReticle.rotation.x = -Math.PI / 2;
+            lockReticle.position.set(positions[0].x, 0.14, positions[0].z);
+            scene.add(lockReticle);
+        }
+
+        function selectTarget(idx) {
+            selectedTargetIdx = idx;
+            const t = targets[idx];
+            lockReticle.position.set(t.basePos.x, 0.14, t.basePos.z);
+            document.querySelectorAll('.tgt-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+        }
+
+        function damageTarget(tObj, amount, colorHex = '#38bdf8', knockDir = null, knockStrength = 0.8) {
+            tObj.hp -= amount;
+            if (tObj.hp <= 0) tObj.hp = tObj.maxHp; // Auto-respawn dummy HP
+            tObj.hpFill.style.width = `${Math.max(0, (tObj.hp / tObj.maxHp) * 100)}%`;
+            tObj.hitFlash = 1.0;
+
+            if (knockDir) {
+                tObj.vel.addScaledVector(knockDir, knockStrength);
+            }
+
+            // Spawn floating damage number
+            const el = document.createElement('div');
+            el.className = 'dmg-float';
+            el.style.color = colorHex;
+            el.textContent = `-${amount}`;
+            overlayLayer.appendChild(el);
+            floatingDmgs.push({
+                el,
+                worldPos: tObj.group.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.9, 3.1, 0)),
+                life: 0.95
+            });
+        }
+
+        function updateOverlays(dt) {
+            const w = window.innerWidth, h = window.innerHeight;
+            const v = new THREE.Vector3();
+
+            targets.forEach(tObj => {
+                v.copy(tObj.group.position).add(new THREE.Vector3(0, 3.25, 0)).project(camera);
+                if (v.z > 1) {
+                    tObj.hpEl.style.opacity = '0';
+                } else {
+                    tObj.hpEl.style.opacity = '1';
+                    tObj.hpEl.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+                    tObj.hpEl.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+                }
+            });
+
+            for (let i = floatingDmgs.length - 1; i >= 0; i--) {
+                const f = floatingDmgs[i];
+                f.life -= dt;
+                f.worldPos.y += dt * 2.1;
+                v.copy(f.worldPos).project(camera);
+                f.el.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+                f.el.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+                f.el.style.opacity = Math.max(0, f.life / 0.95).toFixed(2);
+                if (f.life <= 0) {
+                    f.el.remove();
+                    floatingDmgs.splice(i, 1);
+                }
+            }
+        }
+
+        /* ============================================================================
+           3. ATTACK 1: TWIN DAGGER X-SLASH (ICHIGO TENSA ZANGETSU SUMI-E STYLE)
+              Up-right (+42 deg) followed by up-left (-42 deg) diagonal crescent waves
+              with pitch-black core & crimson-red outer aura intersecting into an X
+              scar with 190 flying black-ink & crimson spark shards.
+           ============================================================================ */
+        class TwinDaggerXSlashEffect {
+            constructor(tObj) {
+                setCasterWeapon('daggers');
+                this.tObj = tObj;
+                this.targetPos = tObj.basePos.clone().add(new THREE.Vector3(0, 1.8, 0));
+                this.startPos = casterGroup.position.clone().add(new THREE.Vector3(0, 1.8, -1.0));
+                this.elapsed = 0;
+                this.duration = 2.4;
+                this.slash2Fired = false;
+                this.xExploded = false;
+
+                this.group = new THREE.Group();
+                scene.add(this.group);
+
+                // Custom GLSL Sumi-e Pitch-Black Core + Crimson-Red Outer Aura Shader
+                const slashShader = () => new THREE.ShaderMaterial({
+                    uniforms: {
+                        uTime: { value: 0 },
+                        uOpacity: { value: 1.0 }
+                    },
+                    vertexShader: `
+                        varying vec2 vUv;
+                        void main() {
+                            vUv = uv;
+                            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                        }
+                    `,
+                    fragmentShader: `
+                        varying vec2 vUv;
+                        uniform float uTime;
+                        uniform float uOpacity;
+                        void main() {
+                            // Crescent arc mask
+                            float arc = sin(vUv.x * 3.14159);
+                            float distFromCenter = abs(vUv.y - 0.5) * 2.0;
+                            float brushNoise = 0.5 + 0.5 * sin(vUv.x * 36.0 - uTime * 18.0 + vUv.y * 12.0);
+                            float shape = smoothstep(arc * 0.95, arc * 0.15, distFromCenter);
+                            if (shape < 0.05) discard;
+
+                            vec3 blackCore = vec3(0.01, 0.01, 0.02);
+                            vec3 crimson = vec3(1.0, 0.06, 0.18) * (1.35 + brushNoise * 0.45);
+                            vec3 hotEdge = vec3(1.0, 0.72, 0.76);
+
+                            float coreMask = smoothstep(0.46, 0.22, distFromCenter / max(arc, 0.01));
+                            vec3 col = mix(crimson, blackCore, coreMask);
+                            col = mix(col, hotEdge, smoothstep(0.75, 0.95, distFromCenter / max(arc, 0.01)) * 0.65);
+
+                            gl_FragColor = vec4(col, shape * uOpacity);
+                        }
+                    `,
+                    transparent: true,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                });
+
+                const makeCrescent = (tiltRad) => {
+                    const m = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 2.2, 16, 4), slashShader());
+                    m.position.copy(this.startPos);
+                    m.lookAt(this.targetPos);
+                    m.rotateZ(tiltRad);
+                    return m;
+                };
+
+                // Slash 1: Up-Right (+42 deg)
+                this.slash1 = makeCrescent(THREE.MathUtils.degToRad(42));
+                // Slash 2: Up-Left (-42 deg)
+                this.slash2 = makeCrescent(THREE.MathUtils.degToRad(-42));
+                this.slash2.visible = false;
+                this.group.add(this.slash1, this.slash2);
+
+                // Blazing X Scar at target intersection
+                this.xScar = new THREE.Group();
+                this.xScar.position.copy(this.targetPos);
+                this.xScar.visible = false;
+                [THREE.MathUtils.degToRad(42), THREE.MathUtils.degToRad(-42)].forEach(rot => {
+                    const bar = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 1.35), slashShader());
+                    bar.rotation.z = rot;
+                    this.xScar.add(bar);
+                });
+                this.group.add(this.xScar);
+
+                // 190 flying black-ink & crimson spark shards
+                const pCount = 190;
+                const pPos = new Float32Array(pCount * 3);
+                const pCol = new Float32Array(pCount * 3);
+                this.shards = [];
+                const cInk = new THREE.Color(0x090408);
+                const cCrim = new THREE.Color(0xf43f5e);
+                const cHot = new THREE.Color(0xffe4e6);
+                for (let i = 0; i < pCount; i++) {
+                    pPos[i * 3] = this.targetPos.x;
+                    pPos[i * 3 + 1] = this.targetPos.y;
+                    pPos[i * 3 + 2] = this.targetPos.z;
+                    const vel = new THREE.Vector3((Math.random() - 0.5) * 18, (Math.random() - 0.2) * 14, (Math.random() - 0.5) * 18);
+                    this.shards.push(vel);
+                    const c = i % 3 === 0 ? cInk : (i % 3 === 1 ? cCrim : cHot);
+                    pCol[i * 3] = c.r; pCol[i * 3 + 1] = c.g; pCol[i * 3 + 2] = c.b;
+                }
+                const pGeo = new THREE.BufferGeometry();
+                pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+                pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+                this.shardPoints = new THREE.Points(pGeo, new THREE.PointsMaterial({
+                    map: glowTexCrimson, size: 0.44, vertexColors: true, transparent: true, opacity: 0,
+                    blending: THREE.AdditiveBlending, depthWrite: false
+                }));
+                this.group.add(this.shardPoints);
+
+                audio.playDaggerSlash(-0.4, 1.0);
+                document.getElementById('phase-status').textContent = 'Twin Daggers: +42° & -42° Crimson Sumi-e X-Slash!';
+            }
+
+            update(dt) {
+                this.elapsed += dt;
+                const t = this.elapsed;
+                document.getElementById('progress-fill').style.width = `${Math.min(100, (t / this.duration) * 100)}%`;
+
+                // Slash 1 travels 0.0s -> 0.42s
+                const p1 = Math.min(1, t / 0.42);
+                this.slash1.position.lerpVectors(this.startPos, this.targetPos, p1);
+                this.slash1.material.uniforms.uTime.value = t;
+                this.slash1.material.uniforms.uOpacity.value = t < 0.55 ? 1.0 : Math.max(0, 1 - (t - 0.55) * 4);
+
+                // Slash 2 launches at 0.14s -> 0.56s
+                if (t >= 0.14 && !this.slash2Fired) {
+                    this.slash2Fired = true;
+                    this.slash2.visible = true;
+                    audio.playDaggerSlash(0.4, 1.15);
+                }
+                if (this.slash2Fired) {
+                    const p2 = Math.min(1, (t - 0.14) / 0.42);
+                    this.slash2.position.lerpVectors(this.startPos, this.targetPos, p2);
+                    this.slash2.material.uniforms.uTime.value = t;
+                    this.slash2.material.uniforms.uOpacity.value = t < 0.7 ? 1.0 : Math.max(0, 1 - (t - 0.7) * 4);
+                }
+
+                // Intersection Blazing X Explosion at t = 0.56s
+                if (t >= 0.56 && !this.xExploded) {
+                    this.xExploded = true;
+                    this.xScar.visible = true;
+                    this.xScar.lookAt(camera.position);
+                    this.shardPoints.material.opacity = 1.0;
+
+                    const pan = THREE.MathUtils.clamp(this.targetPos.x / 12, -0.8, 0.8);
+                    audio.playXImpact(pan);
+                    shakeIntensity = 1.15;
+                    vfxLight.position.copy(this.targetPos);
+                    vfxLight.color.setHex(0xf43f5e);
+                    vfxLightIntensity = 36;
+
+                    const knockDir = new THREE.Vector3().subVectors(this.targetPos, this.startPos).setY(0).normalize();
+                    damageTarget(this.tObj, 340, '#fb7185', knockDir, 1.2);
+
+                    const fl = document.getElementById('screen-flash');
+                    fl.style.background = 'radial-gradient(circle, rgba(255,228,230,0.75), rgba(225,29,72,0.35))';
+                    fl.style.opacity = '0.72';
+                    setTimeout(() => { fl.style.opacity = '0'; }, 110);
+                }
+
+                if (this.xExploded) {
+                    const post = t - 0.56;
+                    const fade = Math.max(0, 1 - post / 1.84);
+                    this.xScar.lookAt(camera.position);
+                    this.xScar.scale.setScalar(0.85 + Math.min(1, post * 5) * 0.45);
+                    this.xScar.children.forEach(c => {
+                        c.material.uniforms.uTime.value = t;
+                        c.material.uniforms.uOpacity.value = fade;
+                    });
+
+                    const arr = this.shardPoints.geometry.attributes.position.array;
+                    for (let i = 0; i < this.shards.length; i++) {
+                        arr[i * 3] += this.shards[i].x * dt;
+                        arr[i * 3 + 1] = Math.max(0.1, arr[i * 3 + 1] + this.shards[i].y * dt);
+                        arr[i * 3 + 2] += this.shards[i].z * dt;
+                        this.shards[i].y -= 16 * dt;
+                    }
+                    this.shardPoints.geometry.attributes.position.needsUpdate = true;
+                    this.shardPoints.material.opacity = fade;
+                }
+
+                return t < this.duration;
+            }
+
+            dispose() { scene.remove(this.group); }
+        }
+
+        /* ============================================================================
+           4. ATTACK 2: 5 SEEKING MAGICAL ARROWS (WEAVING BEZIER TRAJECTORIES)
+              Summons 5 sculpted low-poly celestial light arrows in an arc above the
+              caster that weave along 5 distinct 3D Bezier curves with glowing trails
+              to strike targets (Spread across T1-T4 or Focus on selected target).
+           ============================================================================ */
+        class SeekingArrowsEffect {
+            constructor(mode, selectedIdx) {
+                setCasterWeapon('bow');
+                this.elapsed = 0;
+                this.duration = 2.6;
+                this.group = new THREE.Group();
+                scene.add(this.group);
+
+                const shaftMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+                const headMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+                this.arrows = [];
+                this.impacts = [];
+
+                for (let i = 0; i < 5; i++) {
+                    const tIdx = (mode === 'focus') ? selectedIdx : (i % targets.length);
+                    const tObj = targets[tIdx];
+                    const endPos = tObj.basePos.clone().add(new THREE.Vector3(0, 1.5 + (i % 2) * 0.4, 0));
+
+                    // Arc summon origin above caster
+                    const arcAng = ((i - 2) / 2) * 0.95;
+                    const startPos = casterGroup.position.clone().add(new THREE.Vector3(Math.sin(arcAng) * 3.4, 3.6 + Math.cos(arcAng) * 1.1, -0.8));
+
+                    // Distinct 3D weaving/helical Bezier control points
+                    const side = (i % 2 === 0 ? 1 : -1) * (4.5 + i * 1.1);
+                    const ctrl1 = startPos.clone().lerp(endPos, 0.35).add(new THREE.Vector3(side, 3.8 + (i % 3) * 1.2, 0));
+                    const ctrl2 = startPos.clone().lerp(endPos, 0.72).add(new THREE.Vector3(-side * 0.7, 1.8 + (i % 2) * 1.6, 0));
+                    const curve = new THREE.CubicBezierCurve3(startPos, ctrl1, ctrl2, endPos);
+
+                    // Sculpted low-poly celestial arrow
+                    const arrowMesh = new THREE.Group();
+                    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.9, 5), shaftMat);
+                    shaft.rotation.x = Math.PI / 2;
+                    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 4), headMat);
+                    tip.rotation.x = Math.PI / 2;
+                    tip.position.z = 1.1;
+                    arrowMesh.add(shaft, tip);
+                    arrowMesh.position.copy(startPos);
+                    this.group.add(arrowMesh);
+
+                    // Glowing trail line
+                    const trailPts = Array.from({ length: 18 }, () => startPos.clone());
+                    const trailGeo = new THREE.BufferGeometry().setFromPoints(trailPts);
+                    const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({
+                        color: 0x38bdf8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending
+                    }));
+                    this.group.add(trailLine);
+
+                    this.arrows.push({
+                        mesh: arrowMesh, curve, tObj, endPos,
+                        delay: i * 0.11, flightDur: 0.85,
+                        launched: false, hit: false,
+                        trailLine, trailPts
+                    });
+                }
+
+                document.getElementById('phase-status').textContent = `Astral Bow: 5 Seeking Arrows (${mode.toUpperCase()} Mode)!`;
+            }
+
+            _spawnStarburst(pos) {
+                const ring = new THREE.Mesh(
+                    new THREE.RingGeometry(0.2, 0.8, 16),
+                    new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide, transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending })
+                );
+                ring.position.copy(pos);
+                ring.lookAt(camera.position);
+                this.group.add(ring);
+                this.impacts.push({ mesh: ring, life: 0.55 });
+            }
+
+            update(dt) {
+                this.elapsed += dt;
+                const t = this.elapsed;
+                document.getElementById('progress-fill').style.width = `${Math.min(100, (t / this.duration) * 100)}%`;
+
+                this.arrows.forEach((a, idx) => {
+                    const localT = t - a.delay;
+                    if (localT < 0) return;
+
+                    if (!a.launched) {
+                        a.launched = true;
+                        audio.playBowRelease((idx - 2) * 0.35);
+                    }
+
+                    if (!a.hit) {
+                        const u = Math.min(1, localT / a.flightDur);
+                        const pos = a.curve.getPoint(u);
+                        const nextPos = a.curve.getPoint(Math.min(1, u + 0.03));
+                        a.mesh.position.copy(pos);
+                        a.mesh.lookAt(nextPos);
+
+                        // Shift trail buffer
+                        a.trailPts.pop();
+                        a.trailPts.unshift(pos.clone());
+                        a.trailLine.geometry.setFromPoints(a.trailPts);
+
+                        if (u >= 1) {
+                            a.hit = true;
+                            a.mesh.visible = false;
+                            this._spawnStarburst(a.endPos);
+                            const pan = THREE.MathUtils.clamp(a.endPos.x / 12, -0.8, 0.8);
+                            audio.playArrowImpact(pan);
+                            shakeIntensity = Math.max(shakeIntensity, 0.35);
+                            vfxLight.position.copy(a.endPos);
+                            vfxLight.color.setHex(0x38bdf8);
+                            vfxLightIntensity = 20;
+                            const knockDir = new THREE.Vector3().subVectors(a.endPos, casterGroup.position).setY(0).normalize();
+                            damageTarget(a.tObj, 115, '#7dd3fc', knockDir, 0.55);
+                        }
+                    } else {
+                        a.trailLine.material.opacity = Math.max(0, a.trailLine.material.opacity - dt * 2.5);
+                    }
+                });
+
+                for (let i = this.impacts.length - 1; i >= 0; i--) {
+                    const imp = this.impacts[i];
+                    imp.life -= dt;
+                    imp.mesh.scale.addScalar(dt * 6.5);
+                    imp.mesh.lookAt(camera.position);
+                    imp.mesh.material.opacity = Math.max(0, imp.life / 0.55);
+                    if (imp.life <= 0) {
+                        this.group.remove(imp.mesh);
+                        this.impacts.splice(i, 1);
+                    }
+                }
+
+                return t < this.duration;
+            }
+
+            dispose() { scene.remove(this.group); }
+        }
+
+        /* ============================================================================
+           5. ATTACK 3: CHARGED GIANT MAGICAL ARROW (1.4s CHARGE + MACH DETONATION)
+              1.4s charge-up with concentric rotating rune rings & 230 spiraling
+              particles, supersonic release tearing through 6 Mach rings, and a
+              massive Sumi-e light-and-ink blast dome with 280 flying shards.
+           ============================================================================ */
+        class ChargedGiantArrowEffect {
+            constructor(tObj) {
+                setCasterWeapon('bow');
+                this.tObj = tObj;
+                this.startPos = casterGroup.position.clone().add(new THREE.Vector3(0, 2.2, -1.6));
+                this.targetPos = tObj.basePos.clone().add(new THREE.Vector3(0, 1.8, 0));
+                this.elapsed = 0;
+                this.chargeDur = 1.4;
+                this.flightDur = 0.36;
+                this.duration = 3.8;
+                this.fired = false;
+                this.detonated = false;
+
+                this.group = new THREE.Group();
+                scene.add(this.group);
+
+                // Concentric rotating glowing rune rings around charge point
+                this.runeRings = [];
+                [1.3, 2.1, 2.9].forEach((rad, i) => {
+                    const r = new THREE.Mesh(
+                        new THREE.RingGeometry(rad - 0.08, rad, 24),
+                        new THREE.MeshBasicMaterial({ color: i === 1 ? 0xffffff : 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
+                    );
+                    r.position.copy(this.startPos);
+                    r.lookAt(this.targetPos);
+                    this.group.add(r);
+                    this.runeRings.push(r);
+                });
+
+                // 230 spiraling charge particles
+                const cCount = 230;
+                const cPos = new Float32Array(cCount * 3);
+                this.chargeData = [];
+                for (let i = 0; i < cCount; i++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const rad = 2.0 + Math.random() * 5.0;
+                    const zOff = (Math.random() - 0.5) * 4.0;
+                    this.chargeData.push({ a, rad, zOff });
+                    cPos[i * 3] = this.startPos.x + Math.cos(a) * rad;
+                    cPos[i * 3 + 1] = this.startPos.y + Math.sin(a) * rad;
+                    cPos[i * 3 + 2] = this.startPos.z + zOff;
+                }
+                const cGeo = new THREE.BufferGeometry();
+                cGeo.setAttribute('position', new THREE.BufferAttribute(cPos, 3));
+                this.chargePoints = new THREE.Points(cGeo, new THREE.PointsMaterial({
+                    map: glowTexCyan, size: 0.36, color: 0x7dd3fc, transparent: true, opacity: 0.9,
+                    blending: THREE.AdditiveBlending, depthWrite: false
+                }));
+                this.group.add(this.chargePoints);
+
+                // Massive Sculpted Spiritual Giant Arrow
+                this.giantArrow = new THREE.Group();
+                const shaft = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.24, 0.16, 6.2, 6),
+                    new THREE.MeshBasicMaterial({ color: 0xf0f9ff })
+                );
+                shaft.rotation.x = Math.PI / 2;
+                const head = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.75, 2.2, 5),
+                    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+                );
+                head.rotation.x = Math.PI / 2;
+                head.position.z = 3.8;
+                this.giantArrow.add(shaft, head);
+                this.giantArrow.position.copy(this.startPos);
+                this.giantArrow.lookAt(this.targetPos);
+                this.giantArrow.scale.setScalar(0.05);
+                this.group.add(this.giantArrow);
+
+                // 6 Mach shockwave rings along flight path
+                this.machRings = [];
+                for (let i = 0; i < 6; i++) {
+                    const m = new THREE.Mesh(
+                        new THREE.RingGeometry(0.8, 1.35, 28),
+                        new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })
+                    );
+                    m.position.lerpVectors(this.startPos, this.targetPos, (i + 1) / 7);
+                    m.lookAt(this.targetPos);
+                    this.group.add(m);
+                    this.machRings.push({ mesh: m, triggerU: (i + 1) / 7, active: false });
+                }
+
+                // Massive Sumi-e Light-and-Ink Blast Dome
+                this.blastDome = new THREE.Mesh(
+                    new THREE.IcosahedronGeometry(1.0, 2),
+                    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, wireframe: false, blending: THREE.AdditiveBlending, depthWrite: false })
+                );
+                this.blastDome.position.copy(this.targetPos);
+                this.blastCore = new THREE.Mesh(
+                    new THREE.IcosahedronGeometry(0.72, 1),
+                    new THREE.MeshBasicMaterial({ color: 0x050812, transparent: true, opacity: 0 })
+                );
+                this.blastCore.position.copy(this.targetPos);
+                this.group.add(this.blastDome, this.blastCore);
+
+                // 280 flying blast shards
+                const bCount = 280;
+                const bPos = new Float32Array(bCount * 3);
+                const bCol = new Float32Array(bCount * 3);
+                this.blastShards = [];
+                const cCyan = new THREE.Color(0x00d4ff);
+                const cWhite = new THREE.Color(0xffffff);
+                const cInk = new THREE.Color(0x0b1120);
+                for (let i = 0; i < bCount; i++) {
+                    bPos[i * 3] = this.targetPos.x;
+                    bPos[i * 3 + 1] = this.targetPos.y;
+                    bPos[i * 3 + 2] = this.targetPos.z;
+                    this.blastShards.push(new THREE.Vector3((Math.random() - 0.5) * 26, Math.random() * 18, (Math.random() - 0.5) * 26));
+                    const c = i % 3 === 0 ? cCyan : (i % 3 === 1 ? cWhite : cInk);
+                    bCol[i * 3] = c.r; bCol[i * 3 + 1] = c.g; bCol[i * 3 + 2] = c.b;
+                }
+                const bGeo = new THREE.BufferGeometry();
+                bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+                bGeo.setAttribute('color', new THREE.BufferAttribute(bCol, 3));
+                this.blastPoints = new THREE.Points(bGeo, new THREE.PointsMaterial({
+                    map: glowTexCyan, size: 0.48, vertexColors: true, transparent: true, opacity: 0,
+                    blending: THREE.AdditiveBlending, depthWrite: false
+                }));
+                this.group.add(this.blastPoints);
+
+                audio.playChargeSuction(1.4);
+                document.getElementById('phase-status').textContent = 'Astral Bow: Charging Giant Spiritual Arrow...';
+            }
+
+            update(dt) {
+                this.elapsed += dt;
+                const t = this.elapsed;
+                document.getElementById('progress-fill').style.width = `${Math.min(100, (t / this.duration) * 100)}%`;
+
+                // Phase 1: 1.4s Charge-Up
+                if (t < this.chargeDur) {
+                    const p = t / this.chargeDur;
+                    this.giantArrow.scale.setScalar(0.15 + p * 0.95);
+                    this.runeRings.forEach((r, i) => {
+                        r.rotation.z += dt * (i % 2 === 0 ? 4.5 : -5.5);
+                        r.scale.setScalar(1.2 - p * 0.35);
+                    });
+
+                    // Spiral 230 particles inward
+                    const arr = this.chargePoints.geometry.attributes.position.array;
+                    for (let i = 0; i < this.chargeData.length; i++) {
+                        const d = this.chargeData[i];
+                        d.a += dt * 7.5;
+                        const curR = d.rad * (1 - p * 0.88);
+                        arr[i * 3] = this.startPos.x + Math.cos(d.a) * curR;
+                        arr[i * 3 + 1] = this.startPos.y + Math.sin(d.a) * curR;
+                        arr[i * 3 + 2] = this.startPos.z + d.zOff * (1 - p);
+                    }
+                    this.chargePoints.geometry.attributes.position.needsUpdate = true;
+                    vfxLight.position.copy(this.startPos);
+                    vfxLight.color.setHex(0x38bdf8);
+                    vfxLightIntensity = 10 + p * 16;
+                }
+
+                // Phase 2: Supersonic Release (1.4s -> 1.76s)
+                if (t >= this.chargeDur && !this.fired) {
+                    this.fired = true;
+                    this.chargePoints.visible = false;
+                    this.runeRings.forEach(r => r.visible = false);
+                    audio.playBowRelease(0);
+                    document.getElementById('phase-status').textContent = 'Astral Bow: Supersonic Giant Arrow Release!';
+                }
+                if (this.fired && !this.detonated) {
+                    const u = Math.min(1, (t - this.chargeDur) / this.flightDur);
+                    this.giantArrow.position.lerpVectors(this.startPos, this.targetPos, u);
+                    this.machRings.forEach(m => {
+                        if (u >= m.triggerU && !m.active) {
+                            m.active = true;
+                            m.mesh.material.opacity = 0.95;
+                        }
+                        if (m.active) {
+                            m.mesh.scale.addScalar(dt * 8.0);
+                            m.mesh.material.opacity = Math.max(0, m.mesh.material.opacity - dt * 2.8);
+                        }
+                    });
+                    if (u >= 1) {
+                        this.detonated = true;
+                        this.giantArrow.visible = false;
+                        this.blastPoints.material.opacity = 1.0;
+
+                        const pan = THREE.MathUtils.clamp(this.targetPos.x / 12, -0.8, 0.8);
+                        audio.playGiantDetonation(pan);
+                        shakeIntensity = 1.65;
+                        vfxLight.position.copy(this.targetPos);
+                        vfxLight.color.setHex(0xe0f2fe);
+                        vfxLightIntensity = 48;
+
+                        // Heavy knockback to selected target + splash to nearby targets
+                        targets.forEach(tgt => {
+                            const dist = tgt.basePos.distanceTo(this.tObj.basePos);
+                            if (dist < 9.5) {
+                                const dir = new THREE.Vector3().subVectors(tgt.basePos, this.startPos).setY(0).normalize();
+                                const dmg = tgt === this.tObj ? 580 : 290;
+                                damageTarget(tgt, dmg, '#e0f2fe', dir, tgt === this.tObj ? 2.2 : 1.1);
+                            }
+                        });
+
+                        const fl = document.getElementById('screen-flash');
+                        fl.style.background = 'radial-gradient(circle, rgba(240,249,255,0.9), rgba(56,189,248,0.4))';
+                        fl.style.opacity = '0.88';
+                        setTimeout(() => { fl.style.opacity = '0'; }, 140);
+                        document.getElementById('phase-status').textContent = 'Astral Bow: Sumi-e Light & Ink Detonation!';
+                    }
+                }
+
+                // Phase 3: Detonation Blast Dome & 280 Shards
+                if (this.detonated) {
+                    const post = t - (this.chargeDur + this.flightDur);
+                    const fade = Math.max(0, 1 - post / 2.0);
+                    const rad = 1.5 + Math.min(1, post * 3.8) * 8.2;
+                    this.blastDome.scale.setScalar(rad);
+                    this.blastDome.material.opacity = fade * 0.62;
+                    this.blastCore.scale.setScalar(rad * 0.72);
+                    this.blastCore.material.opacity = fade * 0.75;
+
+                    const arr = this.blastPoints.geometry.attributes.position.array;
+                    for (let i = 0; i < this.blastShards.length; i++) {
+                        arr[i * 3] += this.blastShards[i].x * dt;
+                        arr[i * 3 + 1] = Math.max(0.1, arr[i * 3 + 1] + this.blastShards[i].y * dt);
+                        arr[i * 3 + 2] += this.blastShards[i].z * dt;
+                        this.blastShards[i].y -= 18 * dt;
+                    }
+                    this.blastPoints.geometry.attributes.position.needsUpdate = true;
+                    this.blastPoints.material.opacity = fade;
+                }
+
+                return t < this.duration;
+            }
+
+            dispose() { scene.remove(this.group); }
+        }
+
+        /* ============================================================================
+           6. CONTROLLER, UI BINDINGS & CLEAN HTML DOWNLOAD
+           ============================================================================ */
+        function triggerAttack(num) {
+            if (activeEffect) {
+                activeEffect.dispose();
+                activeEffect = null;
+            }
+            document.getElementById('btn-atk-1').classList.toggle('active', num === 1);
+            document.getElementById('btn-atk-2').classList.toggle('active', num === 2);
+            document.getElementById('btn-atk-3').classList.toggle('active', num === 3);
+
+            const tObj = targets[selectedTargetIdx];
+            if (num === 1) activeEffect = new TwinDaggerXSlashEffect(tObj);
+            else if (num === 2) activeEffect = new SeekingArrowsEffect(arrowMode, selectedTargetIdx);
+            else if (num === 3) activeEffect = new ChargedGiantArrowEffect(tObj);
+        }
+
+        function bindUI() {
+            document.getElementById('btn-atk-1').addEventListener('click', () => { audio.unlock(); triggerAttack(1); });
+            document.getElementById('btn-atk-2').addEventListener('click', () => { audio.unlock(); triggerAttack(2); });
+            document.getElementById('btn-atk-3').addEventListener('click', () => { audio.unlock(); triggerAttack(3); });
+
+            document.getElementById('btn-mode-spread').addEventListener('click', () => {
+                arrowMode = 'spread';
+                document.getElementById('btn-mode-spread').classList.add('active');
+                document.getElementById('btn-mode-focus').classList.remove('active');
+            });
+            document.getElementById('btn-mode-focus').addEventListener('click', () => {
+                arrowMode = 'focus';
+                document.getElementById('btn-mode-focus').classList.add('active');
+                document.getElementById('btn-mode-spread').classList.remove('active');
+            });
+
+            const setSpeed = (s) => {
+                timeScale = s;
+                document.getElementById('btn-ts-1').classList.toggle('active', s === 1.0);
+                document.getElementById('btn-ts-2').classList.toggle('active', s === 0.4);
+                document.getElementById('btn-ts-3').classList.toggle('active', s === 0.15);
+            };
+            document.getElementById('btn-ts-1').addEventListener('click', () => setSpeed(1.0));
+            document.getElementById('btn-ts-2').addEventListener('click', () => setSpeed(0.4));
+            document.getElementById('btn-ts-3').addEventListener('click', () => setSpeed(0.15));
+
+            document.querySelectorAll('.tgt-btn').forEach(b => {
+                b.addEventListener('click', () => selectTarget(parseInt(b.dataset.tgt, 10)));
+            });
+
+            document.getElementById('btn-reset-cam').addEventListener('click', () => {
+                camera.position.copy(defaultCamPos);
+                controls.target.copy(defaultCamTarget);
+                controls.update();
+            });
+
+            document.getElementById('btn-mute').addEventListener('click', () => {
+                audio.unlock();
+                const m = audio.toggleMute();
+                document.getElementById('icon-vol-on').classList.toggle('hidden', m);
+                document.getElementById('icon-vol-off').classList.toggle('hidden', !m);
+            });
+
+            document.getElementById('volume-slider').addEventListener('input', (e) => {
+                audio.unlock();
+                audio.setVolume(e.target.value);
+            });
+
+            // Clean HTML Download ("daggers-and-astral-bow.html")
+            document.getElementById('btn-download').addEventListener('click', () => {
+                const clone = document.documentElement.cloneNode(true);
+                const c = clone.querySelector('#canvas-container');
+                if (c) c.innerHTML = '';
+                const ov = clone.querySelector('#overlay-layer');
+                if (ov) ov.innerHTML = '';
+                const fl = clone.querySelector('#screen-flash');
+                if (fl) fl.style.opacity = '0';
+                const htmlText = '<!DOCTYPE html>\n' + clone.outerHTML;
+                const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'daggers-and-astral-bow.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            });
+
+            renderer.domElement.addEventListener('pointerdown', (e) => {
+                audio.unlock();
+                pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+                pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(pointer, camera);
+                const hits = raycaster.intersectObjects(targets.map(t => t.group), true);
+                if (hits.length > 0 && hits[0].object.userData.targetIdx !== undefined) {
+                    selectTarget(hits[0].object.userData.targetIdx);
+                }
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key === '1') { audio.unlock(); triggerAttack(1); }
+                else if (e.key === '2') { audio.unlock(); triggerAttack(2); }
+                else if (e.key === '3') { audio.unlock(); triggerAttack(3); }
+                else if (e.key.toLowerCase() === 'r') {
+                    camera.position.copy(defaultCamPos);
+                    controls.target.copy(defaultCamTarget);
+                } else if (e.key.toLowerCase() === 'm') {
+                    audio.unlock();
+                    const m = audio.toggleMute();
+                    document.getElementById('icon-vol-on').classList.toggle('hidden', m);
+                    document.getElementById('icon-vol-off').classList.toggle('hidden', !m);
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                composer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const rawDt = Math.min(0.05, clock.getDelta());
+            const dt = rawDt * timeScale;
+
+            if (activeEffect) {
+                const alive = activeEffect.update(dt);
+                if (!alive) {
+                    activeEffect.dispose();
+                    activeEffect = null;
+                    document.getElementById('progress-fill').style.width = '0%';
+                    document.getElementById('phase-status').textContent = 'Ready — Select Attack 1, 2, or 3';
+                }
+            }
+
+            // Target knockback spring & hit flashes
+            targets.forEach(tObj => {
+                tObj.group.position.addScaledVector(tObj.vel, rawDt * 8);
+                tObj.vel.multiplyScalar(Math.pow(0.05, rawDt));
+                tObj.group.position.lerp(tObj.basePos, rawDt * 5);
+
+                if (tObj.hitFlash > 0) {
+                    tObj.hitFlash = Math.max(0, tObj.hitFlash - rawDt * 3.5);
+                    tObj.coreMat.emissiveIntensity = 0.85 + tObj.hitFlash * 3.0;
+                }
+            });
+
+            lockReticle.rotation.z += rawDt * 1.6;
+            controls.update();
+
+            if (shakeIntensity > 0.005) {
+                camera.position.x += (Math.random() - 0.5) * shakeIntensity * 0.42;
+                camera.position.y += (Math.random() - 0.5) * shakeIntensity * 0.42;
+                shakeIntensity = Math.max(0, shakeIntensity - rawDt * 3.2);
+            }
+            if (vfxLightIntensity > 0.05) {
+                vfxLight.intensity = vfxLightIntensity;
+                vfxLightIntensity = Math.max(0, vfxLightIntensity - rawDt * 24);
+            } else {
+                vfxLight.intensity = 0;
+            }
+
+            composer.render();
+            updateOverlays(rawDt);
+        }
+
+        window.addEventListener('load', () => {
+            initScene();
+            bindUI();
+            animate();
+            setTimeout(() => triggerAttack(1), 350);
+        });
+    </script>
+</body>
+</html>

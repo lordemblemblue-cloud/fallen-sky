@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherForge 3D VFX — Aerial Dagger Vortex & Energy Wolf</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #070a10;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: #e2e8f0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            outline: none;
+        }
+        .glass-panel {
+            background: rgba(10, 15, 26, 0.68);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 212, 255, 0.24);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        .cast-btn {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(2, 132, 199, 0.42));
+            border: 1px solid rgba(0, 212, 255, 0.65);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+            transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+        }
+        .cast-btn:hover {
+            border-color: #38bdf8;
+            box-shadow: 0 0 26px rgba(0, 212, 255, 0.48);
+        }
+        .cast-btn.channeling {
+            background: linear-gradient(135deg, rgba(14, 116, 144, 0.92), rgba(0, 212, 255, 0.6));
+            border-color: #ffffff;
+            box-shadow: 0 0 38px rgba(0, 212, 255, 0.85), inset 0 0 18px rgba(255, 255, 255, 0.35);
+            transform: scale(0.985);
+        }
+        .pill-btn {
+            transition: all 0.15s ease;
+        }
+        .pill-btn.active {
+            background: rgba(0, 212, 255, 0.22);
+            border-color: rgba(0, 212, 255, 0.8);
+            color: #ffffff;
+            box-shadow: 0 0 12px rgba(0, 212, 255, 0.35);
+        }
+        .phase-step {
+            transition: all 0.2s ease;
+        }
+        .phase-step.active {
+            background: rgba(0, 212, 255, 0.22);
+            border-color: rgba(0, 212, 255, 0.85);
+            color: #ffffff;
+            box-shadow: 0 0 14px rgba(0, 212, 255, 0.38);
+        }
+        #screen-flash {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 15;
+            transition: opacity 0.12s ease-out;
+        }
+        #overlay-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 10;
+        }
+        .hp-bar-wrap {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            width: 68px;
+            pointer-events: none;
+        }
+        .dmg-float {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 800;
+            font-size: 13px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 212, 255, 0.8);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+    </style>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <!-- 3D Projected HP Bars & Floating Damage Numbers -->
+    <div id="overlay-layer"></div>
+
+    <!-- Screen Flash Overlay -->
+    <div id="screen-flash"></div>
+
+    <!-- Top-Left Title & Status Panel -->
+    <div class="fixed top-4 left-4 z-20 max-w-md pointer-events-auto">
+        <div class="glass-panel rounded-2xl px-4 py-3 flex flex-col gap-2">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_12px_#00d4ff] shrink-0"></span>
+                <div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-wider text-slate-100 leading-tight">
+                        AERIAL DAGGER VORTEX &amp; ENERGY WOLF
+                    </h1>
+                    <p class="text-[10px] text-slate-400 tracking-wide">
+                        3-Stage Hold &amp; Release Sumi-e AoE • Drag to Orbit • Scroll to Zoom
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center justify-between gap-3 text-[11px] pt-1 border-t border-slate-800/80">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-slate-400">State:</span>
+                    <span id="phase-label" class="font-bold text-cyan-200 tracking-wide">Standby — Hold SPACE or Button</span>
+                </div>
+                <span id="audio-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-900/90 border border-slate-700 text-slate-300 shrink-0">
+                    Click for Audio
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top-Right Utility Controls -->
+    <div class="fixed top-4 right-4 z-20 flex items-center gap-2 pointer-events-auto">
+        <button id="btn-download" title="Download standalone HTML file" class="glass-panel pill-btn px-3 py-2 rounded-xl text-[11px] font-bold text-cyan-200 hover:border-cyan-400 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+            </svg>
+            <span>Download HTML</span>
+        </button>
+
+        <button id="btn-reset-cam" title="Reset Camera (R)" class="glass-panel pill-btn px-3 py-2 rounded-xl text-[11px] font-semibold text-slate-200 hover:border-cyan-400">
+            Reset Cam
+        </button>
+
+        <button id="btn-mute" title="Toggle Audio (M)" class="glass-panel pill-btn p-2 rounded-xl text-slate-200 hover:border-cyan-400 flex items-center justify-center">
+            <svg id="icon-vol-on" class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 010 7m2.8-9.8a9 9 0 010 12.6"/>
+            </svg>
+            <svg id="icon-vol-off" class="w-4 h-4 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm10 4l-6 6m0-6l6 6"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Bottom-Center Liquid-Glass Control Dock -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[95vw] max-w-3xl pointer-events-auto">
+        <div class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
+            <!-- 3-Stage Progress & Charge Multiplier -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="grid grid-cols-3 gap-2 flex-1 text-[10px] sm:text-[11px] font-bold text-slate-400 text-center">
+                        <div id="step-1" class="phase-step py-1 rounded-lg bg-slate-900/60 border border-slate-800">1. IGNITE</div>
+                        <div id="step-2" class="phase-step py-1 rounded-lg bg-slate-900/60 border border-slate-800">2. HOLDING WOLF</div>
+                        <div id="step-3" class="phase-step py-1 rounded-lg bg-slate-900/60 border border-slate-800">3. RELEASE BLAST</div>
+                    </div>
+                    <div id="charge-badge" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-950/85 border border-cyan-500/40 text-[11px] font-mono font-bold text-cyan-200">
+                        0.0s • 1.00x
+                    </div>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-950/90 border border-slate-800 overflow-hidden">
+                    <div id="progress-fill" class="h-full w-0 bg-gradient-to-r from-blue-600 via-cyan-400 to-white shadow-[0_0_12px_#00d4ff] transition-[width] duration-75"></div>
+                </div>
+            </div>
+
+            <!-- Action Buttons & Speed Toggles -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-hold" class="cast-btn rounded-xl px-4 py-2.5 flex items-center gap-2 text-slate-50 font-bold text-xs tracking-wide touch-none cursor-pointer">
+                        <span class="w-2.5 h-2.5 rounded-full bg-cyan-300 shadow-[0_0_8px_#00d4ff]"></span>
+                        <span id="hold-btn-text">HOLD TO CHANNEL</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950/80 border border-cyan-400/40 text-cyan-200">SPACE</span>
+                    </button>
+
+                    <button id="btn-demo" class="pill-btn px-3.5 py-2.5 rounded-xl border border-slate-700/80 bg-slate-900/80 text-xs font-semibold text-slate-200 hover:border-cyan-400/80 cursor-pointer">
+                        Tap Auto-Demo <span class="text-[10px] font-mono text-cyan-300 ml-1">D</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-[11px]">
+                    <button id="btn-ts-1" class="pill-btn active px-2.5 py-1 rounded-lg border border-transparent font-semibold text-slate-300 cursor-pointer">1.0x</button>
+                    <button id="btn-ts-2" class="pill-btn px-2.5 py-1 rounded-lg border border-transparent font-semibold text-slate-300 cursor-pointer">0.4x</button>
+                    <button id="btn-ts-3" class="pill-btn px-2.5 py-1 rounded-lg border border-transparent font-semibold text-slate-300 cursor-pointer">0.15x</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+        /* ============================================================================
+           1. ZERO-OSCILLATOR REAL-TIME AUDIO ENGINE (Filtered Noise + Arena Reverb)
+           ============================================================================ */
+        class OrganicAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.compressor = null;
+                this.reverb = null;
+                this.muted = false;
+                this.buffers = { white: null, pink: null, brown: null };
+                this.holdLoop = null;
+                this.satCurve = this._makeSatCurve(3.2);
+            }
+
+            _makeSatCurve(amount) {
+                const n = 2048;
+                const curve = new Float32Array(n);
+                for (let i = 0; i < n; i++) {
+                    const x = (i * 2) / n - 1;
+                    curve[i] = Math.tanh(x * amount);
+                }
+                return curve;
+            }
+
+            unlock() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return;
+                    this.ctx = new AC();
+
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.value = this.muted ? 0 : 0.82;
+                    this.masterGain.connect(this.ctx.destination);
+
+                    this.compressor = this.ctx.createDynamicsCompressor();
+                    this.compressor.threshold.value = -14;
+                    this.compressor.ratio.value = 6;
+                    this.compressor.attack.value = 0.005;
+                    this.compressor.release.value = 0.2;
+                    this.compressor.connect(this.masterGain);
+
+                    // Procedural stone-arena impulse response reverb
+                    this.reverb = this.ctx.createConvolver();
+                    const irLen = this.ctx.sampleRate * 2.1;
+                    const ir = this.ctx.createBuffer(2, irLen, this.ctx.sampleRate);
+                    for (let ch = 0; ch < 2; ch++) {
+                        const d = ir.getChannelData(ch);
+                        for (let i = 0; i < irLen; i++) {
+                            const decay = Math.pow(1 - i / irLen, 2.8);
+                            d[i] = (Math.random() * 2 - 1) * decay * 0.45;
+                        }
+                    }
+                    this.reverb.buffer = ir;
+                    const revGain = this.ctx.createGain();
+                    revGain.gain.value = 0.34;
+                    this.compressor.connect(this.reverb);
+                    this.reverb.connect(revGain);
+                    revGain.connect(this.masterGain);
+
+                    this._generateNoiseBuffers();
+                }
+
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+
+                const badge = document.getElementById('audio-badge');
+                if (badge) {
+                    badge.textContent = this.muted ? 'Audio Muted' : 'Audio Active';
+                    badge.classList.toggle('text-cyan-300', !this.muted);
+                }
+            }
+
+            _generateNoiseBuffers() {
+                const sr = this.ctx.sampleRate;
+                const len = sr * 5;
+                const wBuf = this.ctx.createBuffer(2, len, sr);
+                const pBuf = this.ctx.createBuffer(2, len, sr);
+                const bBuf = this.ctx.createBuffer(2, len, sr);
+
+                for (let ch = 0; ch < 2; ch++) {
+                    const w = wBuf.getChannelData(ch);
+                    const p = pBuf.getChannelData(ch);
+                    const b = bBuf.getChannelData(ch);
+                    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+                    let lastB = 0;
+
+                    for (let i = 0; i < len; i++) {
+                        const white = Math.random() * 2 - 1;
+                        w[i] = white * 0.6;
+
+                        b0 = 0.99886 * b0 + white * 0.0555179;
+                        b1 = 0.99332 * b1 + white * 0.0750759;
+                        b2 = 0.96900 * b2 + white * 0.1538520;
+                        b3 = 0.86650 * b3 + white * 0.3104856;
+                        b4 = 0.55000 * b4 + white * 0.5329522;
+                        b5 = -0.7616 * b5 - white * 0.0168980;
+                        p[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+                        b6 = white * 0.115926;
+
+                        lastB = (lastB + 0.02 * white) / 1.02;
+                        b[i] = lastB * 3.2;
+                    }
+                }
+                this.buffers = { white: wBuf, pink: pBuf, brown: bBuf };
+            }
+
+            _spawnNoise(type, startTime, duration) {
+                const src = this.ctx.createBufferSource();
+                src.buffer = this.buffers[type];
+                src.loop = true;
+                const offset = Math.random() * 3.0;
+                src.start(startTime, offset, duration + 0.05);
+                return src;
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                if (this.masterGain && this.ctx) {
+                    this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.82, this.ctx.currentTime, 0.04);
+                }
+                const badge = document.getElementById('audio-badge');
+                if (badge) {
+                    badge.textContent = this.muted ? 'Audio Muted' : 'Audio Active';
+                    badge.classList.toggle('text-cyan-300', !this.muted);
+                }
+                return this.muted;
+            }
+
+            // Orbiting dagger air-shear whoosh
+            playDaggerWhoosh(pan = 0, intensity = 0.8) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const dur = 0.28;
+
+                const src = this._spawnNoise('white', now, dur);
+                const bp = this.ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(900, now);
+                bp.frequency.exponentialRampToValueAtTime(3400, now + dur * 0.45);
+                bp.frequency.exponentialRampToValueAtTime(650, now + dur);
+                bp.Q.value = 3.2;
+
+                const panner = this.ctx.createStereoPanner();
+                panner.pan.value = Math.max(-1, Math.min(1, pan));
+
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.001, now);
+                g.gain.linearRampToValueAtTime(0.32 * intensity, now + 0.06);
+                g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+                src.connect(bp).connect(panner).connect(g).connect(this.compressor);
+            }
+
+            // Continuous Stage 2 suction wind bed
+            startHoldLoop() {
+                if (!this.ctx || this.ctx.state !== 'running' || this.holdLoop) return;
+                const now = this.ctx.currentTime;
+
+                const windSrc = this.ctx.createBufferSource();
+                windSrc.buffer = this.buffers.pink;
+                windSrc.loop = true;
+
+                const windBp = this.ctx.createBiquadFilter();
+                windBp.type = 'bandpass';
+                windBp.frequency.setValueAtTime(420, now);
+                windBp.frequency.exponentialRampToValueAtTime(1150, now + 1.1);
+                windBp.Q.value = 4.2;
+
+                const windGain = this.ctx.createGain();
+                windGain.gain.setValueAtTime(0.001, now);
+                windGain.gain.linearRampToValueAtTime(0.52, now + 0.4);
+                windSrc.connect(windBp).connect(windGain).connect(this.compressor);
+                windSrc.start(now);
+
+                const subSrc = this.ctx.createBufferSource();
+                subSrc.buffer = this.buffers.brown;
+                subSrc.loop = true;
+
+                const subLp = this.ctx.createBiquadFilter();
+                subLp.type = 'lowpass';
+                subLp.frequency.setValueAtTime(140, now);
+                subLp.frequency.exponentialRampToValueAtTime(240, now + 1.1);
+
+                const subGain = this.ctx.createGain();
+                subGain.gain.setValueAtTime(0.001, now);
+                subGain.gain.linearRampToValueAtTime(0.65, now + 0.4);
+                subSrc.connect(subLp).connect(subGain).connect(this.compressor);
+                subSrc.start(now);
+
+                this.holdLoop = { windSrc, windBp, windGain, subSrc, subLp, subGain };
+            }
+
+            updateHoldLoop(chargeRatio) {
+                if (!this.ctx || !this.holdLoop) return;
+                const now = this.ctx.currentTime;
+                this.holdLoop.windBp.frequency.setTargetAtTime(950 + chargeRatio * 950, now, 0.1);
+                this.holdLoop.windGain.gain.setTargetAtTime(0.5 + chargeRatio * 0.25, now, 0.1);
+                this.holdLoop.subLp.frequency.setTargetAtTime(190 + chargeRatio * 140, now, 0.1);
+            }
+
+            stopHoldLoop() {
+                if (!this.ctx || !this.holdLoop) return;
+                const now = this.ctx.currentTime;
+                const n = this.holdLoop;
+                this.holdLoop = null;
+                try {
+                    n.windGain.gain.cancelScheduledValues(now);
+                    n.windGain.gain.setTargetAtTime(0.0001, now, 0.05);
+                    n.subGain.gain.cancelScheduledValues(now);
+                    n.subGain.gain.setTargetAtTime(0.0001, now, 0.05);
+                    n.windSrc.stop(now + 0.25);
+                    n.subSrc.stop(now + 0.25);
+                } catch (_) {}
+            }
+
+            // Periodic low filtered-noise wolf growl during Stage 2
+            playWolfGrowl(intensity = 1.0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const dur = 0.85;
+                const shaper = this.ctx.createWaveShaper();
+                shaper.curve = this.satCurve;
+                shaper.connect(this.compressor);
+
+                [160, 330].forEach((freq, i) => {
+                    const src = this._spawnNoise('brown', now, dur);
+                    const bp = this.ctx.createBiquadFilter();
+                    bp.type = 'bandpass';
+                    bp.frequency.setValueAtTime(freq, now);
+                    bp.frequency.exponentialRampToValueAtTime(freq * 1.28, now + 0.35);
+                    bp.frequency.exponentialRampToValueAtTime(freq * 0.86, now + dur);
+                    bp.Q.value = 10.0;
+
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime((i === 0 ? 0.65 : 0.35) * intensity, now + 0.18);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+                    src.connect(bp).connect(g).connect(shaper);
+                });
+            }
+
+            // Ethereal multi-formant filtered-noise wolf howl on release
+            playWolfHowl(duration = 1.6, mult = 1.0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const shaper = this.ctx.createWaveShaper();
+                shaper.curve = this.satCurve;
+                shaper.connect(this.compressor);
+
+                const formants = [
+                    { f1: 310, f2: 640, f3: 440, q: 18, gain: 0.72 },
+                    { f1: 620, f2: 1280, f3: 880, q: 22, gain: 0.42 },
+                    { f1: 930, f2: 1850, f3: 1200, q: 20, gain: 0.24 }
+                ];
+
+                formants.forEach((fm) => {
+                    const src = this._spawnNoise('pink', now, duration);
+                    const bp = this.ctx.createBiquadFilter();
+                    bp.type = 'bandpass';
+                    bp.frequency.setValueAtTime(fm.f1, now);
+                    bp.frequency.exponentialRampToValueAtTime(fm.f2, now + duration * 0.35);
+                    bp.frequency.exponentialRampToValueAtTime(fm.f3, now + duration);
+                    bp.Q.value = fm.q;
+
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime(fm.gain * Math.min(1.35, 0.85 + mult * 0.2), now + duration * 0.2);
+                    g.gain.setValueAtTime(fm.gain * 0.85, now + duration * 0.6);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    src.connect(bp).connect(g).connect(shaper);
+                });
+            }
+
+            // Sub-bass shockwave boom & radial air tear
+            playShockwaveFinisher(mult = 1.0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+
+                const boom = this._spawnNoise('brown', now, 1.85);
+                const lp = this.ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(360, now);
+                lp.frequency.exponentialRampToValueAtTime(34, now + 1.6);
+                lp.Q.value = 2.5;
+
+                const shaper = this.ctx.createWaveShaper();
+                shaper.curve = this.satCurve;
+
+                const gB = this.ctx.createGain();
+                gB.gain.setValueAtTime(0.001, now);
+                gB.gain.linearRampToValueAtTime(Math.min(1.9, 1.2 + mult * 0.35), now + 0.015);
+                gB.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
+                boom.connect(lp).connect(shaper).connect(gB).connect(this.compressor);
+
+                const tear = this._spawnNoise('white', now, 0.65);
+                const hp = this.ctx.createBiquadFilter();
+                hp.type = 'highpass';
+                hp.frequency.setValueAtTime(1400, now);
+                hp.frequency.exponentialRampToValueAtTime(320, now + 0.6);
+
+                const gT = this.ctx.createGain();
+                gT.gain.setValueAtTime(0.001, now);
+                gT.gain.linearRampToValueAtTime(0.55, now + 0.02);
+                gT.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+                tear.connect(hp).connect(gT).connect(this.compressor);
+            }
+        }
+
+        const audio = new OrganicAudioEngine();
+
+        /* ============================================================================
+           2. PROCEDURAL CANVAS TEXTURES & CUSTOM SUMI-E GLSL SHADERS
+           ============================================================================ */
+        function createGlowTexture() {
+            const c = document.createElement('canvas');
+            c.width = 64;
+            c.height = 64;
+            const ctx = c.getContext('2d');
+            const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            grad.addColorStop(0, 'rgba(255,255,255,1)');
+            grad.addColorStop(0.35, 'rgba(0,212,255,0.75)');
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 64, 64);
+            const tex = new THREE.CanvasTexture(c);
+            tex.needsUpdate = true;
+            return tex;
+        }
+
+        function createSumiSigilTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.translate(256, 256);
+
+            // Outer brush ring
+            ctx.strokeStyle = 'rgba(0, 212, 255, 0.85)';
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.arc(0, 0, 210, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Inner white ink ring
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.lineWidth = 4;
+            ctx.setLineDash([28, 16]);
+            ctx.beginPath();
+            ctx.arc(0, 0, 165, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 8 swirling Sumi-e brush arcs
+            for (let i = 0; i < 8; i++) {
+                ctx.save();
+                ctx.rotate((i / 8) * Math.PI * 2);
+                ctx.strokeStyle = i % 2 === 0 ? 'rgba(0, 212, 255, 0.9)' : 'rgba(255, 255, 255, 0.85)';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.arc(70, 0, 110, -0.4, 1.2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.needsUpdate = true;
+            return tex;
+        }
+
+        function createSumiVortexShaderMat() {
+            return new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uOpacity: { value: 0 },
+                    uSpinSpeed: { value: 4.5 }
+                },
+                vertexShader: `
+                    varying vec2 vUv;
+                    varying vec3 vNormal;
+                    varying vec3 vViewPos;
+                    uniform float uTime;
+                    void main() {
+                        vUv = uv;
+                        vec3 pos = position;
+                        float twist = uv.y * 5.0 - uTime * 4.0;
+                        float wobble = sin(twist + atan(pos.z, pos.x) * 3.0) * 0.16 * uv.y;
+                        pos.x += normalize(pos.xz).x * wobble;
+                        pos.z += normalize(pos.xz).y * wobble;
+                        vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+                        vViewPos = -mvPos.xyz;
+                        vNormal = normalize(normalMatrix * normal);
+                        gl_Position = projectionMatrix * mvPos;
+                    }
+                `,
+                fragmentShader: `
+                    varying vec2 vUv;
+                    varying vec3 vNormal;
+                    varying vec3 vViewPos;
+                    uniform float uTime;
+                    uniform float uOpacity;
+                    uniform float uSpinSpeed;
+
+                    float hash(vec2 p) {
+                        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+                    }
+                    float noise(vec2 p) {
+                        vec2 i = floor(p);
+                        vec2 f = fract(p);
+                        f = f * f * (3.0 - 2.0 * f);
+                        return mix(
+                            mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+                            f.y
+                        );
+                    }
+
+                    void main() {
+                        vec2 uv = vUv;
+                        float angle = uv.x * 10.0 + uv.y * 6.5 - uTime * uSpinSpeed;
+                        float n1 = noise(vec2(angle, uv.y * 8.0 - uTime * 2.5));
+                        float n2 = noise(vec2(angle * 2.1, uv.y * 14.0 - uTime * 4.2));
+                        float brush = smoothstep(0.28, 0.78, n1 * 0.65 + n2 * 0.35);
+
+                        float edgeFade = smoothstep(0.0, 0.16, uv.y) * smoothstep(1.0, 0.72, uv.y);
+                        vec3 viewDir = normalize(vViewPos);
+                        float fresnel = pow(1.0 - abs(dot(normalize(vNormal), viewDir)), 1.6);
+
+                        vec3 inkBlack = vec3(0.02, 0.04, 0.08);
+                        vec3 cyanBlue = vec3(0.0, 0.83, 1.0);
+                        vec3 crispWhite = vec3(1.0, 1.0, 1.0);
+
+                        vec3 col = mix(inkBlack, cyanBlue, smoothstep(0.35, 0.72, brush + fresnel * 0.45));
+                        col = mix(col, crispWhite, smoothstep(0.76, 0.96, brush * 0.8 + fresnel * 0.6));
+
+                        float alpha = brush * edgeFade * uOpacity;
+                        if (alpha < 0.02) discard;
+                        gl_FragColor = vec4(col, alpha);
+                    }
+                `,
+                transparent: true,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending
+            });
+        }
+
+        function createEnergyWolfShaderMat() {
+            return new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uOpacity: { value: 0 },
+                    uHowlPulse: { value: 0 }
+                },
+                vertexShader: `
+                    varying vec3 vNormal;
+                    varying vec3 vViewPos;
+                    varying vec3 vWorldPos;
+                    uniform float uTime;
+                    uniform float uHowlPulse;
+                    void main() {
+                        vec3 pos = position;
+                        float wave = sin(pos.y * 4.0 - uTime * 7.5 + pos.x * 2.5) * (0.04 + uHowlPulse * 0.05);
+                        pos += normal * wave;
+                        vec4 wp = modelMatrix * vec4(pos, 1.0);
+                        vWorldPos = wp.xyz;
+                        vec4 mvPos = viewMatrix * wp;
+                        vViewPos = -mvPos.xyz;
+                        vNormal = normalize(normalMatrix * normal);
+                        gl_Position = projectionMatrix * mvPos;
+                    }
+                `,
+                fragmentShader: `
+                    varying vec3 vNormal;
+                    varying vec3 vViewPos;
+                    varying vec3 vWorldPos;
+                    uniform float uTime;
+                    uniform float uOpacity;
+                    uniform float uHowlPulse;
+
+                    float hash(vec2 p) {
+                        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+                    }
+                    float noise(vec2 p) {
+                        vec2 i = floor(p);
+                        vec2 f = fract(p);
+                        f = f * f * (3.0 - 2.0 * f);
+                        return mix(
+                            mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+                            f.y
+                        );
+                    }
+
+                    void main() {
+                        vec3 viewDir = normalize(vViewPos);
+                        float fresnel = pow(1.0 - abs(dot(normalize(vNormal), viewDir)), 1.9);
+                        float streak = noise(vec2(vWorldPos.x * 2.4 + vWorldPos.z * 2.4, vWorldPos.y * 3.5 - uTime * 3.8));
+
+                        vec3 deepInk = vec3(0.03, 0.06, 0.14);
+                        vec3 elecBlue = vec3(0.0, 0.83, 1.0);
+                        vec3 whiteCore = vec3(0.96, 0.99, 1.0);
+
+                        vec3 col = mix(deepInk, elecBlue, clamp(fresnel * 1.3 + streak * 0.45, 0.0, 1.0));
+                        col = mix(col, whiteCore, clamp(pow(fresnel, 2.5) + uHowlPulse * 0.35, 0.0, 1.0));
+
+                        float alpha = clamp((0.35 + fresnel * 0.85) * uOpacity, 0.0, 1.0);
+                        gl_FragColor = vec4(col, alpha);
+                    }
+                `,
+                transparent: true,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending
+            });
+        }
+
+        /* ============================================================================
+           3. LOW-POLY SCULPTED GEOMETRY BUILDERS
+           ============================================================================ */
+        function createLowPolyDagger(scale = 1.0) {
+            const g = new THREE.Group();
+
+            // Obsidian beveled blade
+            const bladeGeo = new THREE.ConeGeometry(0.14, 1.65, 4);
+            bladeGeo.scale(1.0, 1.0, 0.32);
+            const bladeMat = new THREE.MeshStandardMaterial({
+                color: 0x070b14,
+                roughness: 0.2,
+                metalness: 0.9,
+                emissive: 0x004466,
+                emissiveIntensity: 0.65,
+                flatShading: true
+            });
+            const blade = new THREE.Mesh(bladeGeo, bladeMat);
+            blade.position.y = 0.9;
+            g.add(blade);
+
+            // Glowing electric-blue / white edge aura
+            const edgeGeo = new THREE.ConeGeometry(0.17, 1.72, 4);
+            edgeGeo.scale(1.0, 1.0, 0.14);
+            const edgeMat = new THREE.MeshBasicMaterial({
+                color: 0x00d4ff,
+                transparent: true,
+                opacity: 0.85,
+                blending: THREE.AdditiveBlending
+            });
+            const edge = new THREE.Mesh(edgeGeo, edgeMat);
+            edge.position.y = 0.9;
+            g.add(edge);
+
+            // Crossguard & grip
+            const guard = new THREE.Mesh(
+                new THREE.BoxGeometry(0.46, 0.08, 0.14),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.3, flatShading: true })
+            );
+            guard.position.y = 0.06;
+            g.add(guard);
+
+            const grip = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.05, 0.06, 0.42, 6),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8, flatShading: true })
+            );
+            grip.position.y = -0.18;
+            g.add(grip);
+
+            g.scale.setScalar(scale);
+            return g;
+        }
+
+        function buildAbstractEnergyWolf() {
+            const root = new THREE.Group();
+            root.position.set(0, 8.5, 0);
+
+            const mat = createEnergyWolfShaderMat();
+            const headPivot = new THREE.Group();
+            root.add(headPivot);
+
+            // Angular Wolf Cranium
+            const cranium = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 1), mat);
+            cranium.scale.set(1.0, 0.95, 1.25);
+            headPivot.add(cranium);
+
+            // Upper Snout
+            const snout = new THREE.Mesh(new THREE.ConeGeometry(0.78, 2.0, 5), mat);
+            snout.rotation.x = Math.PI / 2;
+            snout.position.set(0, -0.1, 1.75);
+            headPivot.add(snout);
+
+            // Articulated Lower Jaw
+            const jawPivot = new THREE.Group();
+            jawPivot.position.set(0, -0.55, 0.65);
+            headPivot.add(jawPivot);
+
+            const jaw = new THREE.Mesh(new THREE.ConeGeometry(0.58, 1.65, 5), mat);
+            jaw.rotation.x = Math.PI / 2;
+            jaw.scale.set(1.0, 1.0, 0.55);
+            jaw.position.set(0, -0.12, 0.95);
+            jawPivot.add(jaw);
+
+            // Swept-back Low-Poly Ears
+            [-1, 1].forEach((side) => {
+                const ear = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.55, 4), mat);
+                ear.position.set(side * 0.88, 1.35, -0.35);
+                ear.rotation.z = -side * 0.32;
+                ear.rotation.x = -0.45;
+                headPivot.add(ear);
+            });
+
+            // Glowing Crisp-White / Cyan Eyes
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            [-1, 1].forEach((side) => {
+                const eye = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), eyeMat);
+                eye.scale.set(1.4, 0.55, 0.7);
+                eye.position.set(side * 0.62, 0.25, 1.12);
+                eye.rotation.y = side * 0.35;
+                eye.rotation.z = -side * 0.22;
+                headPivot.add(eye);
+            });
+
+            // 18 Undulating Abstract Energy Mane Shards
+            const maneShards = [];
+            for (let i = 0; i < 18; i++) {
+                const a = (i / 18) * Math.PI * 2;
+                const shard = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.85 + (i % 3) * 0.55, 4), mat);
+                const r = 1.45 + (i % 2) * 0.35;
+                const basePos = new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r * 0.85, -0.8 - (i % 3) * 0.45);
+                shard.position.copy(basePos);
+                shard.rotation.x = -Math.PI / 2 - 0.35;
+                shard.rotation.z = a - Math.PI / 2;
+                headPivot.add(shard);
+                maneShards.push({ mesh: shard, basePos, phase: i * 0.65 });
+            }
+
+            return { root, headPivot, jawPivot, mat, maneShards };
+        }
+
+        /* ============================================================================
+           4. SCENE, ARENA, CASTER & 6 REACTIVE TARGET DUMMIES
+           ============================================================================ */
+        let scene, camera, renderer, composer, controls;
+        let vfxLight, vfxLightIntensity = 0;
+        let playerArmsGroup;
+        let glowTex, sigilTex;
+
+        const targets = [];
+        const floatingDmgs = [];
+        const overlayLayer = document.getElementById('overlay-layer');
+
+        const defaultCamPos = new THREE.Vector3(0, 12.6, 22.8);
+        const defaultCamTarget = new THREE.Vector3(0, 3.6, 0);
+        const baseFov = 46;
+        let targetFov = baseFov;
+        let shakeIntensity = 0;
+
+        let activeSequence = null;
+        let isInputHeld = false;
+        let autoDemoTimer = 0;
+        let timeScale = 1.0;
+        const clock = new THREE.Clock();
+
+        function initScene() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x070a10);
+            scene.fog = new THREE.FogExp2(0x070a10, 0.017);
+
+            camera = new THREE.PerspectiveCamera(baseFov, window.innerWidth / window.innerHeight, 0.1, 200);
+            camera.position.copy(defaultCamPos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            document.body.appendChild(renderer.domElement);
+
+            // Post-Processing with UnrealBloomPass
+            composer = new EffectComposer(renderer);
+            composer.addPass(new RenderPass(scene, camera));
+            const bloomPass = new UnrealBloomPass(
+                new THREE.Vector2(window.innerWidth, window.innerHeight),
+                0.78, // strength
+                0.45, // radius
+                0.28  // threshold
+            );
+            composer.addPass(bloomPass);
+            composer.addPass(new OutputPass());
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.target.copy(defaultCamTarget);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI * 0.485;
+            controls.minDistance = 8;
+            controls.maxDistance = 42;
+            controls.update();
+
+            // Lighting
+            scene.add(new THREE.AmbientLight(0x1e293b, 1.35));
+            const dirLight = new THREE.DirectionalLight(0x94a3b8, 1.6);
+            dirLight.position.set(14, 26, 16);
+            scene.add(dirLight);
+
+            const rimLight = new THREE.DirectionalLight(0x00d4ff, 0.9);
+            rimLight.position.set(-16, 12, -18);
+            scene.add(rimLight);
+
+            vfxLight = new THREE.PointLight(0x00d4ff, 0, 32, 1.4);
+            vfxLight.position.set(0, 4.5, 0);
+            scene.add(vfxLight);
+
+            glowTex = createGlowTexture();
+            sigilTex = createSumiSigilTexture();
+
+            buildArena();
+            buildCaster();
+            buildTargets();
+
+            window.addEventListener('resize', onResize);
+        }
+
+        function buildArena() {
+            // Base dark obsidian floor disc (radius 32)
+            const baseFloor = new THREE.Mesh(
+                new THREE.CylinderGeometry(32, 33, 0.6, 36),
+                new THREE.MeshStandardMaterial({ color: 0x0b101b, roughness: 0.88, metalness: 0.25, flatShading: true })
+            );
+            baseFloor.position.y = -0.35;
+            scene.add(baseFloor);
+
+            // Instanced fractured hexagonal lunar-slate stone tiles
+            const hexGeo = new THREE.CylinderGeometry(1.42, 1.48, 0.24, 6);
+            const hexMat = new THREE.MeshStandardMaterial({
+                color: 0x131b2c,
+                roughness: 0.76,
+                metalness: 0.28,
+                flatShading: true
+            });
+            const tilePositions = [];
+            for (let q = -10; q <= 10; q++) {
+                for (let r = -10; r <= 10; r++) {
+                    const x = 2.65 * (q + r * 0.5);
+                    const z = 2.3 * r;
+                    if (Math.hypot(x, z) < 28.5) {
+                        tilePositions.push({ x, z, y: (Math.random() - 0.5) * 0.08 });
+                    }
+                }
+            }
+            const inst = new THREE.InstancedMesh(hexGeo, hexMat, tilePositions.length);
+            const dummy = new THREE.Object3D();
+            tilePositions.forEach((p, idx) => {
+                dummy.position.set(p.x, p.y - 0.08, p.z);
+                dummy.rotation.y = (idx % 6) * (Math.PI / 3);
+                dummy.updateMatrix();
+                inst.setMatrixAt(idx, dummy.matrix);
+            });
+            scene.add(inst);
+
+            // Perimeter weathered stone monoliths
+            const monoMat = new THREE.MeshStandardMaterial({
+                color: 0x0f172a,
+                roughness: 0.85,
+                metalness: 0.2,
+                flatShading: true
+            });
+            for (let i = 0; i < 14; i++) {
+                const a = (i / 14) * Math.PI * 2;
+                const h = 5.5 + (i % 4) * 2.4;
+                const mono = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.55, h, 5), monoMat);
+                mono.position.set(Math.cos(a) * 29.5, h * 0.5 - 0.4, Math.sin(a) * 29.5);
+                mono.rotation.y = a;
+                mono.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.08;
+                scene.add(mono);
+            }
+        }
+
+        function buildCaster() {
+            const caster = new THREE.Group();
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: 0x0b1120,
+                roughness: 0.55,
+                metalness: 0.45,
+                flatShading: true
+            });
+
+            // Cloaked torso & legs
+            const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.68, 2.2, 6), bodyMat);
+            cloak.position.y = 1.1;
+            caster.add(cloak);
+
+            // Head & glowing visor
+            const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), bodyMat);
+            head.position.y = 2.42;
+            caster.add(head);
+
+            const visor = new THREE.Mesh(
+                new THREE.BoxGeometry(0.36, 0.07, 0.2),
+                new THREE.MeshBasicMaterial({ color: 0x00d4ff })
+            );
+            visor.position.set(0, 2.44, 0.22);
+            caster.add(visor);
+
+            // Dual-dagger arms group (rotates during channeling)
+            playerArmsGroup = new THREE.Group();
+            playerArmsGroup.position.y = 1.65;
+            caster.add(playerArmsGroup);
+
+            [-1, 1].forEach((side) => {
+                const d = createLowPolyDagger(0.75);
+                d.position.set(side * 0.88, 0, 0.28);
+                d.rotation.z = -side * 1.15;
+                d.rotation.x = 0.35;
+                playerArmsGroup.add(d);
+            });
+
+            scene.add(caster);
+        }
+
+        function buildTargets() {
+            const armorMat = new THREE.MeshStandardMaterial({
+                color: 0x1e293b,
+                roughness: 0.45,
+                metalness: 0.65,
+                flatShading: true
+            });
+
+            for (let i = 0; i < 6; i++) {
+                const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+                const basePos = new THREE.Vector3(Math.cos(a) * 9.5, 0, Math.sin(a) * 9.5);
+                const g = new THREE.Group();
+                g.position.copy(basePos);
+                g.lookAt(0, 0, 0);
+
+                // Pedestal
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.92, 0.3, 6), armorMat);
+                base.position.y = 0.15;
+                g.add(base);
+
+                // Armored torso & head
+                const torsoMat = armorMat.clone();
+                const torso = new THREE.Mesh(new THREE.OctahedronGeometry(0.72, 0), torsoMat);
+                torso.scale.set(0.9, 1.55, 0.75);
+                torso.position.y = 1.45;
+                g.add(torso);
+
+                const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), torsoMat);
+                head.position.y = 2.75;
+                g.add(head);
+
+                // Crystal core
+                const core = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.24, 0),
+                    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+                );
+                core.position.set(0, 1.55, 0.42);
+                g.add(core);
+
+                scene.add(g);
+
+                // 3D-Projected HP Bar DOM
+                const hpWrap = document.createElement('div');
+                hpWrap.className = 'hp-bar-wrap';
+                hpWrap.innerHTML = `
+                    <div class="w-full h-1.5 rounded-full bg-slate-950/90 border border-slate-700/80 overflow-hidden">
+                        <div class="hp-fill h-full w-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-[width] duration-150"></div>
+                    </div>
+                `;
+                overlayLayer.appendChild(hpWrap);
+
+                targets.push({
+                    idx: i,
+                    group: g,
+                    torsoMat,
+                    basePos,
+                    hp: 1000,
+                    maxHp: 1000,
+                    hpWrap,
+                    hpFill: hpWrap.querySelector('.hp-fill'),
+                    knockVel: new THREE.Vector3(),
+                    pullLean: 0,
+                    hitFlash: 0
+                });
+            }
+        }
+
+        function damageTarget(tObj, amount, dirVec, knockPower = 0.4) {
+            tObj.hp -= amount;
+            if (tObj.hp <= 0) tObj.hp = tObj.maxHp; // Auto-respawn HP for continuous testing
+            tObj.hpFill.style.width = `${(tObj.hp / tObj.maxHp) * 100}%`;
+            tObj.hitFlash = 1.0;
+
+            if (dirVec) {
+                tObj.knockVel.addScaledVector(dirVec, knockPower);
+            }
+
+            // Spawn floating damage number
+            const el = document.createElement('div');
+            el.className = 'dmg-float';
+            el.style.color = amount >= 250 ? '#ffffff' : '#38bdf8';
+            el.style.fontSize = amount >= 250 ? '17px' : '12px';
+            el.textContent = `-${amount}`;
+            overlayLayer.appendChild(el);
+
+            const worldPos = tObj.group.position.clone().add(new THREE.Vector3(
+                (Math.random() - 0.5) * 0.8,
+                3.1 + Math.random() * 0.5,
+                (Math.random() - 0.5) * 0.8
+            ));
+            floatingDmgs.push({ el, pos: worldPos, life: 0, maxLife: 0.95 });
+        }
+
+        /* ============================================================================
+           5. 3-STAGE HOLD & RELEASE AERIAL DAGGER VORTEX & ENERGY WOLF SEQUENCE
+           ============================================================================ */
+        class AerialDaggerVortexSequence {
+            constructor() {
+                this.group = new THREE.Group();
+                scene.add(this.group);
+
+                this.elapsed = 0;
+                this.stage = 1; // 1 = Ignite, 2 = Holding Wolf, 3 = Release Blast
+                this.holdTime = 0;
+                this.stage2Time = 0;
+                this.releaseElapsed = 0;
+                this.releaseDuration = 1.85;
+                this.chargeMult = 1.0;
+
+                this.nextWhoosh = 0;
+                this.nextTickDmg = 1.55;
+                this.nextGrowl = 1.5;
+
+                // Ground Sumi-e Sigil
+                this.groundSigil = new THREE.Mesh(
+                    new THREE.PlaneGeometry(16, 16),
+                    new THREE.MeshBasicMaterial({
+                        map: sigilTex,
+                        transparent: true,
+                        opacity: 0,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false
+                    })
+                );
+                this.groundSigil.rotation.x = -Math.PI / 2;
+                this.groundSigil.position.y = 0.08;
+                this.group.add(this.groundSigil);
+
+                // 10 Orbiting Black-Obsidian Daggers
+                this.daggers = [];
+                for (let i = 0; i < 10; i++) {
+                    const mesh = createLowPolyDagger(1.15);
+                    mesh.scale.setScalar(0.01);
+                    this.group.add(mesh);
+                    this.daggers.push({
+                        mesh,
+                        baseAngle: (i / 10) * Math.PI * 2,
+                        heightOffset: 0.95 + (i % 5) * 0.6,
+                        tilt: (i % 2 === 0 ? 1 : -1) * 0.42
+                    });
+                }
+
+                // Multi-layered Sumi-e Vortex Funnel (rises to y = 9)
+                this.vortexMatOuter = createSumiVortexShaderMat();
+                this.vortexMatInner = createSumiVortexShaderMat();
+                this.vortexMatInner.uniforms.uSpinSpeed.value = -5.2;
+
+                this.outerFunnel = new THREE.Mesh(
+                    new THREE.CylinderGeometry(5.5, 1.9, 9.0, 24, 10, true),
+                    this.vortexMatOuter
+                );
+                this.outerFunnel.position.y = 4.5;
+                this.outerFunnel.scale.set(1, 0.01, 1);
+                this.group.add(this.outerFunnel);
+
+                this.innerFunnel = new THREE.Mesh(
+                    new THREE.CylinderGeometry(3.3, 1.1, 8.5, 18, 8, true),
+                    this.vortexMatInner
+                );
+                this.innerFunnel.position.y = 4.25;
+                this.innerFunnel.scale.set(1, 0.01, 1);
+                this.group.add(this.innerFunnel);
+
+                // 12 Inward-Spiraling Wind Suction Ribbons
+                this.suctionRibbons = [];
+                for (let i = 0; i < 12; i++) {
+                    const pts = [];
+                    const startA = (i / 12) * Math.PI * 2;
+                    for (let s = 0; s <= 18; s++) {
+                        const u = s / 18;
+                        const r = THREE.MathUtils.lerp(13.8, 1.5, u);
+                        const a = startA + u * Math.PI * 2.2;
+                        const y = 0.25 + Math.pow(u, 1.55) * 8.2;
+                        pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+                    }
+                    const curve = new THREE.CatmullRomCurve3(pts);
+                    const tube = new THREE.Mesh(
+                        new THREE.TubeGeometry(curve, 24, 0.08, 4, false),
+                        new THREE.MeshBasicMaterial({
+                            color: i % 3 === 0 ? 0xffffff : (i % 3 === 1 ? 0x00d4ff : 0x1d4ed8),
+                            transparent: true,
+                            opacity: 0,
+                            blending: THREE.AdditiveBlending,
+                            depthWrite: false
+                        })
+                    );
+                    this.group.add(tube);
+                    this.suctionRibbons.push(tube);
+                }
+
+                // 380 Black/Blue/White Spiraling Ink Particles
+                const pCount = 380;
+                const pGeo = new THREE.BufferGeometry();
+                const pPos = new Float32Array(pCount * 3);
+                const pCol = new Float32Array(pCount * 3);
+                this.particles = [];
+                const cObj = new THREE.Color();
+                for (let i = 0; i < pCount; i++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const r = 2.0 + Math.random() * 12.2;
+                    const y = Math.random() * 3.0;
+                    this.particles.push({ a, r, y, speed: 2.8 + Math.random() * 4.5, rise: 1.8 + Math.random() * 3.6 });
+                    pPos[i * 3] = Math.cos(a) * r;
+                    pPos[i * 3 + 1] = y;
+                    pPos[i * 3 + 2] = Math.sin(a) * r;
+
+                    if (i % 3 === 0) cObj.setHex(0x00d4ff);
+                    else if (i % 3 === 1) cObj.setHex(0xffffff);
+                    else cObj.setHex(0x1e3a8a);
+                    pCol[i * 3] = cObj.r;
+                    pCol[i * 3 + 1] = cObj.g;
+                    pCol[i * 3 + 2] = cObj.b;
+                }
+                pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+                pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+                this.particlePoints = new THREE.Points(
+                    pGeo,
+                    new THREE.PointsMaterial({
+                        map: glowTex,
+                        size: 0.42,
+                        vertexColors: true,
+                        transparent: true,
+                        opacity: 0,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false
+                    })
+                );
+                this.group.add(this.particlePoints);
+
+                // Abstract Low-Poly Energy Wolf Bust
+                this.wolf = buildAbstractEnergyWolf();
+                this.wolf.root.scale.setScalar(0.01);
+                this.wolf.root.visible = false;
+                this.group.add(this.wolf.root);
+
+                // Stage 3 Finisher: Shockwave Dome, Ground Ring & 10 Radial Slashes
+                this.finisherDomeMat = createEnergyWolfShaderMat();
+                this.finisherDome = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0, 2), this.finisherDomeMat);
+                this.finisherDome.position.y = 2.2;
+                this.finisherDome.visible = false;
+                this.group.add(this.finisherDome);
+
+                this.finisherRing = new THREE.Mesh(
+                    new THREE.RingGeometry(0.84, 1.0, 64),
+                    new THREE.MeshBasicMaterial({
+                        color: 0x00d4ff,
+                        side: THREE.DoubleSide,
+                        transparent: true,
+                        opacity: 0,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false
+                    })
+                );
+                this.finisherRing.rotation.x = -Math.PI / 2;
+                this.finisherRing.position.y = 0.14;
+                this.finisherRing.visible = false;
+                this.group.add(this.finisherRing);
+
+                this.radialSlashes = [];
+                const slashGeo = new THREE.PlaneGeometry(5.5, 1.15);
+                for (let i = 0; i < 10; i++) {
+                    const sMesh = new THREE.Mesh(
+                        slashGeo,
+                        new THREE.MeshBasicMaterial({
+                            color: i % 2 === 0 ? 0x00d4ff : 0xffffff,
+                            side: THREE.DoubleSide,
+                            transparent: true,
+                            opacity: 0,
+                            blending: THREE.AdditiveBlending,
+                            depthWrite: false
+                        })
+                    );
+                    const a = (i / 10) * Math.PI * 2;
+                    sMesh.position.set(Math.cos(a) * 2.5, 2.0 + (i % 3) * 0.5, Math.sin(a) * 2.5);
+                    sMesh.rotation.y = -a + Math.PI / 2;
+                    sMesh.rotation.x = i % 2 === 0 ? 0.35 : -0.35;
+                    sMesh.visible = false;
+                    this.group.add(sMesh);
+                    this.radialSlashes.push({ mesh: sMesh, angle: a });
+                }
+
+                updatePhaseHUD(1, 'Stage 1: Dagger Vortex Ignition (Keep Holding...)');
+            }
+
+            release() {
+                if (this.stage === 3) return;
+                this.stage = 3;
+                this.releaseElapsed = 0;
+                audio.stopHoldLoop();
+
+                if (!this.wolf.root.visible) {
+                    this.wolf.root.visible = true;
+                    this.wolf.root.scale.setScalar(0.95);
+                    this.wolf.mat.uniforms.uOpacity.value = 0.95;
+                }
+
+                const dmg = Math.round(320 * this.chargeMult);
+                updatePhaseHUD(3, `Stage 3: Wolf Howl & AoE Release (${this.chargeMult.toFixed(2)}x Power!)`);
+                audio.playWolfHowl(1.6, this.chargeMult);
+                audio.playShockwaveFinisher(this.chargeMult);
+
+                this.finisherDome.visible = true;
+                this.finisherRing.visible = true;
+                this.radialSlashes.forEach((s) => { s.mesh.visible = true; });
+
+                targets.forEach((tObj) => {
+                    tObj.pullLean = 0;
+                    const outDir = tObj.group.position.clone().normalize();
+                    damageTarget(tObj, dmg, outDir, 1.35 + this.chargeMult * 0.55);
+                });
+
+                shakeIntensity = Math.min(1.8, 0.85 + this.chargeMult * 0.42);
+                targetFov = 51.0 + this.chargeMult * 2.2;
+                vfxLight.color.setHex(0xffffff);
+                vfxLightIntensity = 36 + this.chargeMult * 10;
+
+                const flash = document.getElementById('screen-flash');
+                flash.style.background = 'radial-gradient(circle, rgba(224,242,254,0.68), rgba(0,212,255,0.25))';
+                flash.style.opacity = `${Math.min(0.42, 0.2 + this.chargeMult * 0.08)}`;
+                setTimeout(() => { flash.style.opacity = '0'; }, 110);
+            }
+
+            update(dt) {
+                this.elapsed += dt;
+                const t = this.elapsed;
+
+                playerArmsGroup.rotation.y += dt * (this.stage < 3 ? (6.5 + this.chargeMult * 2.2) : 1.5);
+
+                if (this.stage === 1) {
+                    this.holdTime += dt;
+                    const p = Math.min(1.0, this.holdTime / 1.4);
+                    this.chargeMult = 1.0 + Math.min(0.2, p * 0.2);
+
+                    document.getElementById('progress-fill').style.width = `${p * 33}%`;
+                    document.getElementById('charge-badge').textContent = `${this.holdTime.toFixed(1)}s • ${this.chargeMult.toFixed(2)}x`;
+
+                    if (t >= this.nextWhoosh) {
+                        this.nextWhoosh = t + 0.22;
+                        audio.playDaggerWhoosh(Math.sin(t * 7.0) * 0.75, 0.78);
+                    }
+
+                    this.groundSigil.material.opacity = Math.min(0.75, p * 1.25);
+                    this.groundSigil.rotation.z += dt * (2.8 + p * 4.5);
+
+                    this.daggers.forEach((d, idx) => {
+                        const a = d.baseAngle + t * (4.2 + p * 7.0);
+                        const r = THREE.MathUtils.lerp(2.2, 4.5, p);
+                        d.mesh.scale.setScalar(Math.min(1.0, p * 2.6));
+                        d.mesh.position.set(Math.cos(a) * r, d.heightOffset + Math.sin(t * 5 + idx) * 0.2, Math.sin(a) * r);
+                        d.mesh.rotation.set(d.tilt, -a, Math.PI / 2);
+                    });
+
+                    this.outerFunnel.scale.set(0.65 + p * 0.35, 0.15 + p * 0.45, 0.65 + p * 0.35);
+                    this.innerFunnel.scale.set(0.65 + p * 0.35, 0.15 + p * 0.45, 0.65 + p * 0.35);
+                    this.vortexMatOuter.uniforms.uTime.value = t;
+                    this.vortexMatInner.uniforms.uTime.value = t;
+                    this.vortexMatOuter.uniforms.uOpacity.value = p * 0.68;
+                    this.vortexMatInner.uniforms.uOpacity.value = p * 0.8;
+
+                    this.particlePoints.material.opacity = p * 0.75;
+                    vfxLight.color.setHex(0x00d4ff);
+                    vfxLightIntensity = Math.max(vfxLightIntensity, 12 * p);
+
+                    if (this.holdTime >= 1.4) {
+                        this.stage = 2;
+                        this.wolf.root.visible = true;
+                        updatePhaseHUD(2, 'Stage 2: Holding Energy Wolf — Release to Detonate!');
+                        audio.startHoldLoop();
+                        audio.playWolfGrowl(0.95);
+                    }
+                } else if (this.stage === 2) {
+                    this.holdTime += dt;
+                    this.stage2Time += dt;
+                    const chargeRatio = Math.min(1.0, this.stage2Time / 4.5);
+                    this.chargeMult = 1.2 + chargeRatio * 1.3;
+
+                    document.getElementById('progress-fill').style.width = `${33 + chargeRatio * 34}%`;
+                    document.getElementById('charge-badge').textContent = `${this.holdTime.toFixed(1)}s • ${this.chargeMult.toFixed(2)}x`;
+
+                    audio.updateHoldLoop(chargeRatio);
+
+                    if (t >= this.nextWhoosh) {
+                        this.nextWhoosh = t + Math.max(0.11, 0.18 - chargeRatio * 0.06);
+                        audio.playDaggerWhoosh(Math.sin(t * 9.0) * 0.8, 0.85 + chargeRatio * 0.25);
+                    }
+                    if (t >= this.nextGrowl) {
+                        this.nextGrowl = t + 1.45;
+                        audio.playWolfGrowl(0.85 + chargeRatio * 0.35);
+                    }
+
+                    this.groundSigil.rotation.z += dt * (8.5 + chargeRatio * 4.5);
+                    this.groundSigil.material.opacity = 0.82;
+
+                    const spinRate = 12.5 + chargeRatio * 5.0;
+                    this.daggers.forEach((d, idx) => {
+                        const a = d.baseAngle + t * spinRate;
+                        const r = 4.6 + Math.sin(this.stage2Time * 2.5) * 0.65 + chargeRatio * 1.1;
+                        d.mesh.scale.setScalar(1.0 + chargeRatio * 0.15);
+                        d.mesh.position.set(Math.cos(a) * r, d.heightOffset + 1.4 + Math.sin(t * 8 + idx) * 0.25, Math.sin(a) * r);
+                        d.mesh.rotation.set(d.tilt * 0.6, -a, Math.PI / 2);
+                    });
+
+                    const riseP = Math.min(1.0, this.stage2Time / 0.8);
+                    this.outerFunnel.scale.set(1.0 + chargeRatio * 0.22, 0.6 + riseP * 0.45, 1.0 + chargeRatio * 0.22);
+                    this.innerFunnel.scale.set(1.0 + chargeRatio * 0.15, 0.6 + riseP * 0.45, 1.0 + chargeRatio * 0.15);
+                    this.vortexMatOuter.uniforms.uTime.value = t;
+                    this.vortexMatInner.uniforms.uTime.value = t;
+                    this.vortexMatOuter.uniforms.uOpacity.value = 0.78;
+                    this.vortexMatInner.uniforms.uOpacity.value = 0.88;
+
+                    this.suctionRibbons.forEach((rMesh, idx) => {
+                        rMesh.rotation.y += dt * (5.2 + (idx % 3) + chargeRatio * 2.5);
+                        rMesh.material.opacity = Math.min(0.75, riseP * 0.75) * (0.75 + 0.25 * Math.sin(t * 6 + idx));
+                    });
+
+                    const wRamp = Math.min(1.0, this.stage2Time / 0.9);
+                    const pulse = 1.0 + Math.sin(t * (6.0 + chargeRatio * 6.0)) * 0.05;
+                    const wScale = THREE.MathUtils.lerp(0.35, 1.32 + chargeRatio * 0.28, Math.pow(wRamp, 0.6)) * pulse;
+                    this.wolf.root.scale.setScalar(wScale);
+                    this.wolf.root.position.y = 8.5 + Math.sin(t * 2.8) * 0.28;
+                    this.wolf.headPivot.rotation.y = Math.sin(t * 1.6) * 0.22;
+                    this.wolf.jawPivot.rotation.x = 0.16 + Math.sin(t * 4.5) * 0.12 + chargeRatio * 0.18;
+
+                    this.wolf.mat.uniforms.uTime.value = t;
+                    this.wolf.mat.uniforms.uOpacity.value = Math.min(1.0, wRamp * 1.4);
+                    this.wolf.mat.uniforms.uHowlPulse.value = 0.2 + chargeRatio * 0.65;
+
+                    this.wolf.maneShards.forEach((ms) => {
+                        ms.mesh.position.y = ms.basePos.y + Math.sin(t * (6.0 + chargeRatio * 4.0) + ms.phase) * (0.18 + chargeRatio * 0.12);
+                    });
+
+                    targets.forEach((tObj) => {
+                        tObj.pullLean = 0.22 + chargeRatio * 0.12 + Math.sin(t * 28 + tObj.idx) * 0.05;
+                    });
+                    if (t >= this.nextTickDmg) {
+                        this.nextTickDmg = t + 0.44;
+                        const tickDmg = Math.round(35 + chargeRatio * 25);
+                        targets.forEach((tObj) => {
+                            const toCenter = tObj.group.position.clone().negate().normalize();
+                            damageTarget(tObj, tickDmg, toCenter, 0.32);
+                        });
+                        shakeIntensity = Math.max(shakeIntensity, 0.14 + chargeRatio * 0.12);
+                    }
+
+                    targetFov = THREE.MathUtils.lerp(baseFov, 41.5, chargeRatio);
+                    vfxLightIntensity = Math.max(vfxLightIntensity, 16 + chargeRatio * 12);
+                } else {
+                    this.releaseElapsed += dt;
+                    const p = Math.min(1.0, this.releaseElapsed / this.releaseDuration);
+                    document.getElementById('progress-fill').style.width = `${67 + p * 33}%`;
+
+                    if (p > 0.18) targetFov = baseFov;
+                    const fade = Math.max(0, 1.0 - p);
+
+                    this.wolf.headPivot.rotation.x = THREE.MathUtils.lerp(0, -0.62, Math.min(1, p * 4.2));
+                    this.wolf.jawPivot.rotation.x = THREE.MathUtils.lerp(0.35, 0.88, Math.min(1, p * 4.6));
+                    this.wolf.mat.uniforms.uTime.value = t;
+                    this.wolf.mat.uniforms.uOpacity.value = fade;
+                    this.wolf.mat.uniforms.uHowlPulse.value = 1.0;
+
+                    this.vortexMatOuter.uniforms.uOpacity.value = fade * 0.45;
+                    this.vortexMatInner.uniforms.uOpacity.value = fade * 0.45;
+                    this.groundSigil.material.opacity = fade * 0.7;
+                    this.suctionRibbons.forEach((r) => { r.material.opacity = Math.max(0, r.material.opacity - dt * 3.5); });
+                    this.daggers.forEach((d) => { d.mesh.scale.setScalar(Math.max(0.01, fade)); });
+
+                    const blastScale = 0.8 + this.chargeMult * 0.35;
+                    this.finisherDome.scale.setScalar((1.5 + Math.pow(p, 0.55) * 14.5) * blastScale);
+                    this.finisherDome.rotation.y += dt * 2.4;
+                    this.finisherDomeMat.uniforms.uTime.value = t;
+                    this.finisherDomeMat.uniforms.uOpacity.value = fade * 0.94;
+
+                    this.finisherRing.scale.setScalar((1.0 + p * 23.0) * blastScale);
+                    this.finisherRing.material.opacity = Math.max(0, 0.95 * (1.0 - p * 1.15));
+
+                    this.radialSlashes.forEach((s) => {
+                        const dist = 2.5 + p * 15.5 * blastScale;
+                        s.mesh.position.x = Math.cos(s.angle) * dist;
+                        s.mesh.position.z = Math.sin(s.angle) * dist;
+                        s.mesh.scale.set(1.0 + p * 1.5, 1.0 - p * 0.5, 1.0);
+                        s.mesh.material.opacity = Math.max(0, 0.92 * (1.0 - p * 1.25));
+                    });
+                }
+
+                // Update 380 swirling particles
+                const arr = this.particlePoints.geometry.attributes.position.array;
+                for (let i = 0; i < this.particles.length; i++) {
+                    const pt = this.particles[i];
+                    if (this.stage < 3) {
+                        pt.a += dt * pt.speed * (this.stage === 2 ? 1.4 : 1.0);
+                        pt.r -= dt * (this.stage === 2 ? 5.6 : 2.2);
+                        pt.y += dt * pt.rise;
+                        if (pt.r < 1.2 || pt.y > 11.2) {
+                            pt.r = 11.5 + Math.random() * 3.0;
+                            pt.y = Math.random() * 1.5;
+                        }
+                    } else {
+                        pt.r += dt * 8.2;
+                        pt.y += dt * 1.6;
+                    }
+                    arr[i * 3] = Math.cos(pt.a) * pt.r;
+                    arr[i * 3 + 1] = pt.y;
+                    arr[i * 3 + 2] = Math.sin(pt.a) * pt.r;
+                }
+                this.particlePoints.geometry.attributes.position.needsUpdate = true;
+                if (this.stage === 3) {
+                    this.particlePoints.material.opacity = Math.max(0, 0.85 * (1.0 - this.releaseElapsed / this.releaseDuration));
+                }
+
+                return !(this.stage === 3 && this.releaseElapsed >= this.releaseDuration);
+            }
+
+            dispose() {
+                audio.stopHoldLoop();
+                targetFov = baseFov;
+                targets.forEach((tObj) => { tObj.pullLean = 0; });
+                this.group.traverse((o) => {
+                    if (o.geometry) o.geometry.dispose();
+                    if (o.material) o.material.dispose();
+                });
+                if (this.group.parent) this.group.parent.remove(this.group);
+            }
+        }
+
+        /* ============================================================================
+           6. HUD, INPUT BINDINGS & DOWNLOAD HTML
+           ============================================================================ */
+        function updatePhaseHUD(stageNum, text) {
+            document.getElementById('phase-label').textContent = text;
+            for (let i = 1; i <= 3; i++) {
+                document.getElementById(`step-${i}`).classList.toggle('active', i === stageNum);
+            }
+        }
+
+        function setHoldVisual(holding) {
+            const btn = document.getElementById('btn-hold');
+            const txt = document.getElementById('hold-btn-text');
+            btn.classList.toggle('channeling', holding);
+            txt.textContent = holding ? 'CHANNELING — RELEASE TO BLAST' : 'HOLD TO CHANNEL';
+        }
+
+        function startChanneling(fromUser = true) {
+            if (fromUser) audio.unlock();
+            if (isInputHeld) return;
+            isInputHeld = true;
+            setHoldVisual(true);
+
+            if (activeSequence) {
+                activeSequence.dispose();
+                activeSequence = null;
+            }
+            activeSequence = new AerialDaggerVortexSequence();
+        }
+
+        function releaseChanneling() {
+            if (!isInputHeld) return;
+            isInputHeld = false;
+            autoDemoTimer = 0;
+            setHoldVisual(false);
+            if (activeSequence && activeSequence.stage < 3) {
+                activeSequence.release();
+            }
+        }
+
+        function triggerAutoDemo(fromUser = true) {
+            if (fromUser) audio.unlock();
+            if (isInputHeld) releaseChanneling();
+            startChanneling(fromUser);
+            autoDemoTimer = 4.5;
+        }
+
+        function setTimeScale(s) {
+            timeScale = s;
+            document.getElementById('btn-ts-1').classList.toggle('active', s === 1.0);
+            document.getElementById('btn-ts-2').classList.toggle('active', s === 0.4);
+            document.getElementById('btn-ts-3').classList.toggle('active', s === 0.15);
+        }
+
+        function resetCamera() {
+            camera.position.copy(defaultCamPos);
+            controls.target.copy(defaultCamTarget);
+            targetFov = baseFov;
+            controls.update();
+        }
+
+        function downloadStandaloneHTML() {
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'aerial-dagger-vortex-wolf.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function bindUI() {
+            const holdBtn = document.getElementById('btn-hold');
+            holdBtn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                autoDemoTimer = 0;
+                startChanneling(true);
+            });
+            holdBtn.addEventListener('pointerleave', () => {
+                if (isInputHeld && autoDemoTimer <= 0) releaseChanneling();
+            });
+            window.addEventListener('pointerup', () => {
+                if (isInputHeld && autoDemoTimer <= 0) releaseChanneling();
+            });
+            window.addEventListener('pointercancel', () => {
+                if (isInputHeld && autoDemoTimer <= 0) releaseChanneling();
+            });
+
+            document.getElementById('btn-demo').addEventListener('click', () => triggerAutoDemo(true));
+            document.getElementById('btn-ts-1').addEventListener('click', () => setTimeScale(1.0));
+            document.getElementById('btn-ts-2').addEventListener('click', () => setTimeScale(0.4));
+            document.getElementById('btn-ts-3').addEventListener('click', () => setTimeScale(0.15));
+            document.getElementById('btn-reset-cam').addEventListener('click', resetCamera);
+            document.getElementById('btn-download').addEventListener('click', downloadStandaloneHTML);
+
+            document.getElementById('btn-mute').addEventListener('click', () => {
+                audio.unlock();
+                const muted = audio.toggleMute();
+                document.getElementById('icon-vol-on').classList.toggle('hidden', muted);
+                document.getElementById('icon-vol-off').classList.toggle('hidden', !muted);
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    if (!e.repeat) {
+                        autoDemoTimer = 0;
+                        startChanneling(true);
+                    }
+                } else if (e.key.toLowerCase() === 'd') {
+                    triggerAutoDemo(true);
+                } else if (e.key.toLowerCase() === 'r') {
+                    resetCamera();
+                } else if (e.key.toLowerCase() === 'm') {
+                    audio.unlock();
+                    const muted = audio.toggleMute();
+                    document.getElementById('icon-vol-on').classList.toggle('hidden', muted);
+                    document.getElementById('icon-vol-off').classList.toggle('hidden', !muted);
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    if (isInputHeld && autoDemoTimer <= 0) releaseChanneling();
+                }
+            });
+        }
+
+        function onResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        /* ============================================================================
+           7. MAIN ANIMATION LOOP
+           ============================================================================ */
+        const projVec = new THREE.Vector3();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const rawDt = Math.min(clock.getDelta(), 0.05);
+            const dt = rawDt * timeScale;
+
+            if (autoDemoTimer > 0) {
+                autoDemoTimer -= dt;
+                if (autoDemoTimer <= 0) {
+                    autoDemoTimer = 0;
+                    releaseChanneling();
+                }
+            }
+
+            if (activeSequence) {
+                const alive = activeSequence.update(dt);
+                if (!alive) {
+                    activeSequence.dispose();
+                    activeSequence = null;
+                    updatePhaseHUD(0, 'Complete — Hold SPACE or Button to Cast Again');
+                    document.getElementById('progress-fill').style.width = '0%';
+                    document.getElementById('charge-badge').textContent = '0.0s • 1.00x';
+                }
+            }
+
+            // Update target dummies & project HP bars
+            targets.forEach((tObj) => {
+                tObj.group.position.addScaledVector(tObj.knockVel, dt * 8.0);
+                tObj.knockVel.multiplyScalar(Math.exp(-dt * 8.0));
+                tObj.group.position.lerp(tObj.basePos, Math.min(1, dt * 5.0));
+
+                tObj.group.rotation.x = THREE.MathUtils.lerp(tObj.group.rotation.x, tObj.pullLean, Math.min(1, dt * 10));
+
+                if (tObj.hitFlash > 0) {
+                    tObj.hitFlash = Math.max(0, tObj.hitFlash - dt * 5.0);
+                    tObj.torsoMat.emissive.setHex(0x00d4ff);
+                    tObj.torsoMat.emissiveIntensity = tObj.hitFlash * 1.4;
+                } else {
+                    tObj.torsoMat.emissiveIntensity = 0;
+                }
+
+                projVec.copy(tObj.group.position);
+                projVec.y += 3.55;
+                projVec.project(camera);
+                if (projVec.z < 1) {
+                    tObj.hpWrap.style.display = 'block';
+                    tObj.hpWrap.style.left = `${(projVec.x * 0.5 + 0.5) * window.innerWidth}px`;
+                    tObj.hpWrap.style.top = `${(-projVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+                } else {
+                    tObj.hpWrap.style.display = 'none';
+                }
+            });
+
+            // Update floating damage numbers
+            for (let i = floatingDmgs.length - 1; i >= 0; i--) {
+                const fd = floatingDmgs[i];
+                fd.life += rawDt;
+                fd.pos.y += rawDt * 1.8;
+                if (fd.life >= fd.maxLife) {
+                    fd.el.remove();
+                    floatingDmgs.splice(i, 1);
+                    continue;
+                }
+                projVec.copy(fd.pos).project(camera);
+                fd.el.style.left = `${(projVec.x * 0.5 + 0.5) * window.innerWidth}px`;
+                fd.el.style.top = `${(-projVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+                fd.el.style.opacity = `${1 - fd.life / fd.maxLife}`;
+            }
+
+            // Camera FOV & Shake
+            camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, Math.min(1, rawDt * 6));
+            camera.updateProjectionMatrix();
+
+            vfxLightIntensity = THREE.MathUtils.lerp(vfxLightIntensity, 0, Math.min(1, rawDt * 4.5));
+            vfxLight.intensity = vfxLightIntensity;
+
+            controls.update();
+
+            if (shakeIntensity > 0.005) {
+                camera.position.x += (Math.random() - 0.5) * shakeIntensity * 0.6;
+                camera.position.y += (Math.random() - 0.5) * shakeIntensity * 0.6;
+                shakeIntensity *= Math.exp(-rawDt * 8.0);
+            }
+
+            composer.render();
+        }
+
+        window.addEventListener('load', () => {
+            initScene();
+            bindUI();
+            animate();
+            setTimeout(() => triggerAutoDemo(false), 450);
+        });
+    </script>
+</body>
+</html>

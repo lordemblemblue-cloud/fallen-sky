@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherForge 3D VFX — Sumi-e Vortex & Spiritual Lightning Dragon</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background: #050810;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: #e2e8f0;
+        }
+        #canvas-container {
+            position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+            transition: filter 0.08s ease-out;
+        }
+        #canvas-container.reality-invert {
+            filter: invert(0.92) hue-rotate(180deg) contrast(1.35) saturate(1.4);
+        }
+        #screen-flash {
+            position: fixed; inset: 0; pointer-events: none; z-index: 15;
+            opacity: 0; transition: opacity 0.09s ease-out;
+        }
+        .glass-panel {
+            background: rgba(8, 13, 24, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        .vfx-btn {
+            transition: all 0.16s ease;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            background: linear-gradient(135deg, rgba(14, 116, 144, 0.35), rgba(15, 23, 42, 0.85));
+        }
+        .vfx-btn:hover {
+            border-color: #38bdf8;
+            background: linear-gradient(135deg, rgba(14, 116, 144, 0.65), rgba(2, 132, 199, 0.45));
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.42);
+            transform: translateY(-1px);
+        }
+        .vfx-btn.active {
+            border-color: #7dd3fc;
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.55), rgba(14, 116, 144, 0.72));
+            box-shadow: 0 0 22px rgba(56, 189, 248, 0.5);
+        }
+        .pill-btn { transition: all 0.15s ease; }
+        .pill-btn.active {
+            background: rgba(14, 116, 144, 0.7);
+            border-color: #38bdf8;
+            color: #ffffff;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="screen-flash"></div>
+
+    <!-- Top-Left Title & Status HUD -->
+    <div class="fixed top-3 left-3 z-20 max-w-md pointer-events-auto">
+        <div class="glass-panel rounded-2xl px-4 py-2.5 flex flex-col gap-1.5">
+            <div class="flex items-center gap-2.5">
+                <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#38bdf8] shrink-0"></div>
+                <div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-wider text-slate-100 leading-tight">
+                        AETHERFORGE 3D VFX — VORTEX & SPIRITUAL DRAGON
+                    </h1>
+                    <p class="text-[10px] text-cyan-300/90 font-medium tracking-wide">
+                        Sumi-e GLSL Shaders • Low-Poly Eastern Dragon • Organic Noise Audio
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center justify-between gap-3 text-[11px] pt-1 border-t border-slate-700/50">
+                <div class="flex items-center gap-1.5 truncate">
+                    <span class="text-slate-400 font-medium">Phase:</span>
+                    <span id="phase-status" class="font-bold text-cyan-200 truncate">Ready — Select Effect 1 or 2</span>
+                </div>
+                <span id="audio-hint" class="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300">
+                    Click for Audio
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top-Right Target, Camera, Audio & Download Controls -->
+    <div class="fixed top-3 right-3 z-20 flex flex-col items-end gap-2 pointer-events-auto">
+        <div class="glass-panel rounded-2xl p-2 flex flex-wrap items-center justify-end gap-2">
+            <!-- Target Selector T1-T3 -->
+            <div class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-700/60 text-[10px] font-bold">
+                <span class="text-slate-400 px-1">TARGET:</span>
+                <button data-tgt="0" class="tgt-btn pill-btn active px-2 py-0.5 rounded-lg border border-transparent text-slate-300">T1</button>
+                <button data-tgt="1" class="tgt-btn pill-btn px-2 py-0.5 rounded-lg border border-transparent text-slate-300">T2</button>
+                <button data-tgt="2" class="tgt-btn pill-btn px-2 py-0.5 rounded-lg border border-transparent text-slate-300">T3</button>
+            </div>
+            <!-- Camera Reset -->
+            <button id="btn-reset-cam" title="Reset Camera (R)" class="px-2.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/70 text-[11px] font-semibold text-slate-200">
+                Cam <span class="font-mono text-cyan-300">R</span>
+            </button>
+            <!-- Audio Controls -->
+            <div class="flex items-center gap-1.5 bg-slate-900/80 px-2 py-1 rounded-xl border border-slate-700/70">
+                <button id="btn-mute" title="Mute / Unmute (M)" class="text-cyan-300 hover:text-white">
+                    <svg id="icon-vol-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 010 7m2.8-9.8a9 9 0 010 12.6"/></svg>
+                    <svg id="icon-vol-off" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm8 4l-4 4m0-4l4 4"/></svg>
+                </button>
+                <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.82" class="w-14 accent-cyan-400 cursor-pointer">
+            </div>
+            <!-- Download HTML -->
+            <button id="btn-download" class="px-3 py-1.5 rounded-xl bg-cyan-600/85 hover:bg-cyan-500/95 border border-cyan-300/60 text-[11px] font-bold text-white flex items-center gap-1.5 shadow-[0_0_14px_rgba(56,189,248,0.4)] transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+                <span>Download HTML</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Bottom Center Control Dock -->
+    <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[96vw] max-w-3xl pointer-events-auto">
+        <div class="glass-panel rounded-2xl p-2.5 flex flex-col gap-2">
+            <!-- Timeline Progress Bar -->
+            <div class="w-full h-1.5 rounded-full bg-slate-900/90 border border-slate-700/60 overflow-hidden">
+                <div id="progress-fill" class="h-full w-0 bg-gradient-to-r from-blue-600 via-cyan-400 to-white shadow-[0_0_12px_#00d4ff] transition-[width] duration-75"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <!-- Effect Triggers -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-vortex" class="vfx-btn active rounded-xl px-3.5 py-2 flex items-center gap-2 text-slate-50 font-bold text-xs">
+                        <span>1. Sumi-e Reality Vortex</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950/80 border border-cyan-400/40 text-cyan-200">1</span>
+                    </button>
+                    <button id="btn-dragon" class="vfx-btn rounded-xl px-3.5 py-2 flex items-center gap-2 text-slate-50 font-bold text-xs">
+                        <span>2. Spiritual Lightning Dragon</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950/80 border border-cyan-400/40 text-cyan-200">2</span>
+                    </button>
+                </div>
+
+                <!-- Speed & Auto-Loop Controls -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-autoloop" class="pill-btn px-2.5 py-1.5 rounded-xl border border-slate-700/80 bg-slate-900/75 text-[11px] font-semibold text-slate-300 hover:border-cyan-400/70">
+                        Auto-Loop
+                    </button>
+                    <div class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-700/60 text-[11px]">
+                        <button id="btn-ts-1" class="pill-btn active px-2 py-0.5 rounded-lg border border-transparent font-semibold text-slate-300">1.0x</button>
+                        <button id="btn-ts-2" class="pill-btn px-2 py-0.5 rounded-lg border border-transparent font-semibold text-slate-300">0.35x</button>
+                        <button id="btn-ts-3" class="pill-btn px-2 py-0.5 rounded-lg border border-transparent font-semibold text-slate-300">0.15x</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        /* ============================================================================
+           1. ZERO-OSCILLATOR REAL-TIME PROCEDURAL WEB AUDIO ENGINE
+              Strictly 6-second stereo Pink, Brown & White noise buffers routed through
+              sweeping resonant BiquadFilterNodes, WaveShapers, stereo panning,
+              DynamicsCompressorNode, and a stone-arena ConvolverNode reverb.
+           ============================================================================ */
+        class CinematicNoiseAudio {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.compressor = null;
+                this.reverb = null;
+                this.satCurve = null;
+                this.volume = 0.82;
+                this.muted = false;
+                this.buffers = { white: null, pink: null, brown: null };
+            }
+
+            unlock() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+
+                    this.compressor = this.ctx.createDynamicsCompressor();
+                    this.compressor.threshold.value = -14;
+                    this.compressor.knee.value = 18;
+                    this.compressor.ratio.value = 6;
+
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.value = this.muted ? 0 : this.volume;
+
+                    // Open-air stone-arena ConvolverNode reverb
+                    const revLen = Math.floor(this.ctx.sampleRate * 2.4);
+                    const revBuf = this.ctx.createBuffer(2, revLen, this.ctx.sampleRate);
+                    for (let ch = 0; ch < 2; ch++) {
+                        const d = revBuf.getChannelData(ch);
+                        for (let i = 0; i < revLen; i++) {
+                            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / revLen, 2.5) * 0.48;
+                        }
+                    }
+                    this.reverb = this.ctx.createConvolver();
+                    this.reverb.buffer = revBuf;
+                    const revGain = this.ctx.createGain();
+                    revGain.gain.value = 0.36;
+
+                    this.compressor.connect(this.masterGain);
+                    this.compressor.connect(this.reverb);
+                    this.reverb.connect(revGain);
+                    revGain.connect(this.masterGain);
+                    this.masterGain.connect(this.ctx.destination);
+
+                    // Soft saturation curve for thunder & vocal-tract roar warmth
+                    const n = 256;
+                    this.satCurve = new Float32Array(n);
+                    for (let i = 0; i < n; i++) {
+                        const x = (i * 2) / n - 1;
+                        this.satCurve[i] = Math.tanh(x * 2.8);
+                    }
+
+                    // 6-second stereo White, Pink & Brown noise buffers
+                    const sr = this.ctx.sampleRate;
+                    const len = sr * 6;
+                    this.buffers.white = this.ctx.createBuffer(2, len, sr);
+                    this.buffers.pink = this.ctx.createBuffer(2, len, sr);
+                    this.buffers.brown = this.ctx.createBuffer(2, len, sr);
+
+                    for (let ch = 0; ch < 2; ch++) {
+                        const w = this.buffers.white.getChannelData(ch);
+                        const p = this.buffers.pink.getChannelData(ch);
+                        const b = this.buffers.brown.getChannelData(ch);
+                        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, lastOut = 0;
+                        for (let i = 0; i < len; i++) {
+                            const white = Math.random() * 2 - 1;
+                            w[i] = white;
+                            b0 = 0.99886 * b0 + white * 0.0555179;
+                            b1 = 0.99332 * b1 + white * 0.0750759;
+                            b2 = 0.96900 * b2 + white * 0.1538520;
+                            b3 = 0.86650 * b3 + white * 0.3104856;
+                            b4 = 0.55000 * b4 + white * 0.5329522;
+                            b5 = -0.7616 * b5 - white * 0.0168980;
+                            p[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+                            b6 = white * 0.115926;
+                            lastOut = (lastOut + 0.02 * white) / 1.02;
+                            b[i] = lastOut * 3.5;
+                        }
+                    }
+                }
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                const hint = document.getElementById('audio-hint');
+                if (hint) {
+                    hint.textContent = 'Audio Active';
+                    hint.classList.add('text-cyan-300', 'border-cyan-500/40');
+                }
+            }
+
+            setVolume(v) {
+                this.volume = parseFloat(v);
+                if (this.masterGain && !this.muted) {
+                    this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                if (this.masterGain) {
+                    this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
+                }
+                return this.muted;
+            }
+
+            _noise(type, startTime, duration) {
+                const src = this.ctx.createBufferSource();
+                src.buffer = this.buffers[type] || this.buffers.pink;
+                src.loop = true;
+                src.start(startTime, Math.random() * 4.0, duration + 0.08);
+                return src;
+            }
+
+            _pan(panVal = 0) {
+                const p = this.ctx.createStereoPanner();
+                p.pan.value = Math.max(-1, Math.min(1, panVal));
+                p.connect(this.compressor);
+                return p;
+            }
+
+            // Realistic howling tornado wind (layered sweeping Pink + Brown noise)
+            playHowlingVortexWind(duration = 3.2, pan = 0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+
+                // Deep roaring vortex core
+                const sub = this._noise('brown', now, duration);
+                const lp = this.ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(110, now);
+                lp.frequency.exponentialRampToValueAtTime(340, now + duration * 0.72);
+                lp.frequency.exponentialRampToValueAtTime(65, now + duration);
+                const subG = this.ctx.createGain();
+                subG.gain.setValueAtTime(0.001, now);
+                subG.gain.linearRampToValueAtTime(0.85, now + 0.4);
+                subG.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                sub.connect(lp).connect(subG).connect(this._pan(pan));
+
+                // Howling upper wind formants
+                [420, 880].forEach((f, idx) => {
+                    const s = this._noise('pink', now, duration);
+                    const bp = this.ctx.createBiquadFilter();
+                    bp.type = 'bandpass';
+                    bp.frequency.setValueAtTime(f * 0.65, now);
+                    bp.frequency.exponentialRampToValueAtTime(f * 1.9, now + duration * 0.65);
+                    bp.frequency.exponentialRampToValueAtTime(f * 0.85, now + duration);
+                    bp.Q.value = 5.5 + idx * 3.0;
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime(0.45 - idx * 0.14, now + 0.5);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    s.connect(bp).connect(g).connect(this._pan(pan + (idx === 0 ? -0.35 : 0.35)));
+                });
+            }
+
+            // Gravitational vacuum drop right before reality inversion
+            playVacuumDrop() {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const s = this._noise('brown', now, 0.55);
+                const lp = this.ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(420, now);
+                lp.frequency.exponentialRampToValueAtTime(38, now + 0.48);
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.85, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
+                s.connect(lp).connect(g).connect(this.compressor);
+            }
+
+            // Air-shearing X-slash finisher
+            playAirShearingXSlash(pan = 0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                [0, 0.09].forEach((delay, idx) => {
+                    const t = now + delay;
+                    const s = this._noise('white', t, 0.42);
+                    const bp = this.ctx.createBiquadFilter();
+                    bp.type = 'bandpass';
+                    bp.frequency.setValueAtTime(4400, t);
+                    bp.frequency.exponentialRampToValueAtTime(380, t + 0.38);
+                    bp.Q.value = 2.6;
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.001, t);
+                    g.gain.linearRampToValueAtTime(0.95, t + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+                    s.connect(bp).connect(g).connect(this._pan(pan + (idx === 0 ? -0.45 : 0.45)));
+                });
+                // Sub impact punch
+                const sub = this._noise('brown', now, 0.8);
+                const lp = this.ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(220, now);
+                lp.frequency.exponentialRampToValueAtTime(36, now + 0.75);
+                const sg = this.ctx.createGain();
+                sg.gain.setValueAtTime(1.1, now);
+                sg.gain.exponentialRampToValueAtTime(0.001, now + 0.78);
+                sub.connect(lp).connect(sg).connect(this.compressor);
+            }
+
+            // Rolling thunderclap + electric crackle
+            playRollingThunder(pan = 0) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const shaper = this.ctx.createWaveShaper();
+                shaper.curve = this.satCurve;
+                shaper.connect(this.compressor);
+
+                // Sharp lightning crackle
+                const crack = this._noise('white', now, 0.24);
+                const hp = this.ctx.createBiquadFilter();
+                hp.type = 'highpass';
+                hp.frequency.setValueAtTime(2200, now);
+                const cg = this.ctx.createGain();
+                cg.gain.setValueAtTime(0.85, now);
+                cg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                crack.connect(hp).connect(cg).connect(this._pan(pan));
+
+                // Deep rolling thunder
+                const roll = this._noise('brown', now + 0.04, 2.5);
+                const lp = this.ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(280, now + 0.04);
+                lp.frequency.exponentialRampToValueAtTime(48, now + 2.4);
+                const rg = this.ctx.createGain();
+                rg.gain.setValueAtTime(0.001, now + 0.04);
+                rg.gain.linearRampToValueAtTime(1.15, now + 0.14);
+                rg.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
+                roll.connect(lp).connect(rg).connect(shaper);
+            }
+
+            // Multi-formant vocal-tract spiritual dragon roar (filtered Pink/Brown noise)
+            playDragonRoar(duration = 1.65) {
+                if (!this.ctx || this.ctx.state !== 'running') return;
+                const now = this.ctx.currentTime;
+                const shaper = this.ctx.createWaveShaper();
+                shaper.curve = this.satCurve;
+                shaper.connect(this.compressor);
+
+                [
+                    { f0: 140, f1: 260, f2: 115, q: 9, g: 0.72 },
+                    { f0: 360, f1: 680, f2: 310, q: 12, g: 0.48 },
+                    { f0: 920, f1: 1480, f2: 760, q: 14, g: 0.28 }
+                ].forEach(fm => {
+                    const s = this._noise('pink', now, duration);
+                    const bp = this.ctx.createBiquadFilter();
+                    bp.type = 'bandpass';
+                    bp.frequency.setValueAtTime(fm.f0, now);
+                    bp.frequency.exponentialRampToValueAtTime(fm.f1, now + duration * 0.28);
+                    bp.frequency.exponentialRampToValueAtTime(fm.f2, now + duration);
+                    bp.Q.value = fm.q;
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime(fm.g, now + duration * 0.18);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    s.connect(bp).connect(g).connect(shaper);
+                });
+            }
+        }
+
+        const audio = new CinematicNoiseAudio();
+
+        /* ============================================================================
+           2. SCENE, LIGHTING, LUNAR-SLATE ARENA & 3 SELECTABLE TARGET DUMMIES
+           ============================================================================ */
+        let scene, camera, renderer, composer, controls;
+        let vfxLight, vfxLightIntensity = 0, shakeIntensity = 0;
+        let targetFov = 46;
+        let timeScale = 1.0, autoLoop = false;
+        let currentEffectType = 'vortex';
+        let activeEffect = null;
+
+        const clock = new THREE.Clock();
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const defaultCamPos = new THREE.Vector3(0, 12.5, 24.5);
+        const defaultCamTarget = new THREE.Vector3(0, 2.4, -1.5);
+
+        let lockReticle;
+        let selectedTargetIdx = 0;
+        const targets = [];
+
+        function createGlowTex(hexCore = '#ffffff', hexMid = '#38bdf8') {
+            const c = document.createElement('canvas');
+            c.width = 64; c.height = 64;
+            const g = c.getContext('2d');
+            const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+            grad.addColorStop(0, hexCore);
+            grad.addColorStop(0.38, hexMid);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = grad;
+            g.fillRect(0, 0, 64, 64);
+            const t = new THREE.CanvasTexture(c);
+            t.needsUpdate = true;
+            return t;
+        }
+        const glowTex = createGlowTex('#ffffff', '#38bdf8');
+        const inkTex = createGlowTex('#02040a', '#0ea5e9');
+
+        function initScene() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x050810);
+            scene.fog = new THREE.FogExp2(0x050810, 0.016);
+
+            camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 220);
+            camera.position.copy(defaultCamPos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            composer = new EffectComposer(renderer);
+            composer.addPass(new RenderPass(scene, camera));
+            const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.78, 0.45, 0.28);
+            composer.addPass(bloom);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI * 0.485;
+            controls.minDistance = 8;
+            controls.maxDistance = 58;
+            controls.target.copy(defaultCamTarget);
+
+            // Lunar-Slate Atmospheric Lighting
+            scene.add(new THREE.AmbientLight(0x334155, 1.0));
+            const moon = new THREE.DirectionalLight(0xbae6fd, 1.5);
+            moon.position.set(16, 28, 18);
+            scene.add(moon);
+            const rim = new THREE.DirectionalLight(0x1d4ed8, 0.9);
+            rim.position.set(-18, 12, -16);
+            scene.add(rim);
+
+            vfxLight = new THREE.PointLight(0x00d4ff, 0, 42);
+            vfxLight.position.set(0, 4, 0);
+            scene.add(vfxLight);
+
+            buildArena();
+            buildTargets();
+        }
+
+        function buildArena() {
+            const base = new THREE.Mesh(
+                new THREE.CylinderGeometry(32, 34, 1.4, 48),
+                new THREE.MeshStandardMaterial({ color: 0x090e19, roughness: 0.88, metalness: 0.15, flatShading: true })
+            );
+            base.position.y = -0.75;
+            scene.add(base);
+
+            // Instanced fractured hexagonal stone tiles
+            const hexGeo = new THREE.CylinderGeometry(1.65, 1.72, 0.18, 6);
+            const hexMat = new THREE.MeshStandardMaterial({ color: 0x131c2e, roughness: 0.82, metalness: 0.2, flatShading: true });
+            const coords = [];
+            for (let q = -8; q <= 8; q++) {
+                for (let r = -8; r <= 8; r++) {
+                    const x = 2.98 * (q + r * 0.5);
+                    const z = 2.58 * r;
+                    if (Math.hypot(x, z) < 30.2) coords.push({ x, z, y: (Math.random() - 0.5) * 0.08 });
+                }
+            }
+            const inst = new THREE.InstancedMesh(hexGeo, hexMat, coords.length);
+            const dummy = new THREE.Object3D();
+            coords.forEach((c, i) => {
+                dummy.position.set(c.x, c.y, c.z);
+                dummy.rotation.y = (Math.floor(Math.random() * 6) * Math.PI) / 3;
+                dummy.updateMatrix();
+                inst.setMatrixAt(i, dummy.matrix);
+            });
+            scene.add(inst);
+
+            // Weathered perimeter monoliths
+            const monoMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9, metalness: 0.15, flatShading: true });
+            for (let i = 0; i < 12; i++) {
+                const a = (i / 12) * Math.PI * 2 + 0.12;
+                const h = 4.5 + (i % 3) * 2.2;
+                const m = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.35, h, 5), monoMat);
+                m.position.set(Math.cos(a) * 30.8, h * 0.45, Math.sin(a) * 30.8);
+                m.rotation.z = (Math.random() - 0.5) * 0.14;
+                scene.add(m);
+            }
+        }
+
+        function buildTargets() {
+            const positions = [
+                new THREE.Vector3(0, 0, -2.5),
+                new THREE.Vector3(-9.0, 0, 1.5),
+                new THREE.Vector3(9.0, 0, 1.5)
+            ];
+
+            positions.forEach((pos, idx) => {
+                const g = new THREE.Group();
+                g.position.copy(pos);
+
+                const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.38, metalness: 0.65, flatShading: true });
+                const coreMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.85, flatShading: true });
+
+                const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.12, 0.38, 6), bodyMat);
+                ped.position.y = 0.19;
+                const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.48, 1.65, 6), bodyMat);
+                torso.position.y = 1.28;
+                const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), coreMat);
+                core.position.set(0, 1.42, 0.44);
+                const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), bodyMat);
+                head.position.y = 2.48;
+
+                [ped, torso, core, head].forEach(m => { m.userData.targetIdx = idx; });
+                g.add(ped, torso, core, head);
+                scene.add(g);
+
+                targets.push({
+                    idx, group: g, basePos: pos.clone(), vel: new THREE.Vector3(),
+                    coreMat, hitFlash: 0, vibrate: 0
+                });
+            });
+
+            lockReticle = new THREE.Mesh(
+                new THREE.RingGeometry(1.42, 1.68, 32),
+                new THREE.MeshBasicMaterial({ color: 0x00d4ff, side: THREE.DoubleSide, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending })
+            );
+            lockReticle.rotation.x = -Math.PI / 2;
+            lockReticle.position.set(positions[0].x, 0.14, positions[0].z);
+            scene.add(lockReticle);
+        }
+
+        function selectTarget(idx) {
+            selectedTargetIdx = idx;
+            const t = targets[idx];
+            lockReticle.position.set(t.basePos.x, 0.14, t.basePos.z);
+            document.querySelectorAll('.tgt-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+        }
+
+        /* ============================================================================
+           3. EFFECT 1: SUMI-E REALITY-WARPING VORTEX (5.2s)
+              Multi-layered GLSL tornado funnel, 320 logarithmic-spiral ink particles
+              & stone debris, gravitational FOV pull, chromatic reality-inversion
+              flash, and massive Sumi-e brush-stroked glowing X finisher.
+           ============================================================================ */
+        class SumieRealityVortexEffect {
+            constructor(tObj) {
+                this.tObj = tObj;
+                this.origin = tObj.basePos.clone();
+                this.elapsed = 0;
+                this.duration = 5.2;
+                this.vacuumFired = false;
+                this.xFired = false;
+
+                this.group = new THREE.Group();
+                this.group.position.copy(this.origin);
+                scene.add(this.group);
+
+                // Custom GLSL Sumi-e Ink-Wash & Dry-Brush Tornado Funnel Shader
+                const funnelVert = `
+                    varying vec2 vUv;
+                    uniform float uTime;
+                    uniform float uTwist;
+                    void main() {
+                        vUv = uv;
+                        vec3 p = position;
+                        float h = clamp((p.y + 7.5) / 15.0, 0.0, 1.0);
+                        float ang = h * uTwist - uTime * 6.5;
+                        float ca = cos(ang), sa = sin(ang);
+                        vec2 rxz = mat2(ca, -sa, sa, ca) * p.xz;
+                        float wobble = sin(uTime * 5.0 + h * 7.0) * 0.32 * h;
+                        p.x = rxz.x + wobble;
+                        p.z = rxz.y + cos(uTime * 4.2 + h * 6.0) * 0.28 * h;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+                    }
+                `;
+                const funnelFrag = `
+                    varying vec2 vUv;
+                    uniform float uTime;
+                    uniform float uOpacity;
+                    uniform float uLayer;
+                    void main() {
+                        float spiral = sin(vUv.x * 24.0 + vUv.y * 18.0 - uTime * 9.5);
+                        float dryBrush = 0.5 + 0.5 * sin(vUv.x * 58.0 - vUv.y * 22.0 + uTime * 7.0);
+                        float veins = smoothstep(0.76, 0.98, 0.5 + 0.5 * sin(vUv.x * 32.0 + vUv.y * 28.0 - uTime * 11.0));
+                        float edgeFade = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
+
+                        vec3 ink = vec3(0.02, 0.03, 0.06);
+                        vec3 cyan = vec3(0.0, 0.85, 1.0);
+                        vec3 white = vec3(0.92, 0.98, 1.0);
+
+                        vec3 col = mix(ink, cyan * 0.75, dryBrush * 0.42 * uLayer);
+                        col = mix(col, cyan * 1.45, veins * 0.85);
+                        col = mix(col, white * 1.35, smoothstep(0.88, 1.0, veins) * uLayer);
+
+                        float alpha = edgeFade * (0.45 + 0.55 * (0.5 + 0.5 * spiral)) * uOpacity;
+                        if (alpha < 0.04) discard;
+                        gl_FragColor = vec4(col, alpha);
+                    }
+                `;
+
+                // 3 nested volumetric funnel layers
+                this.funnels = [];
+                [
+                    { rTop: 5.2, rBot: 0.85, h: 15.0, layer: 0.35, twist: 5.2 },
+                    { rTop: 7.4, rBot: 1.55, h: 15.5, layer: 0.75, twist: 6.4 },
+                    { rTop: 9.6, rBot: 2.35, h: 16.0, layer: 1.0, twist: 7.6 }
+                ].forEach(cfg => {
+                    const mat = new THREE.ShaderMaterial({
+                        uniforms: {
+                            uTime: { value: 0 },
+                            uTwist: { value: cfg.twist },
+                            uOpacity: { value: 0 },
+                            uLayer: { value: cfg.layer }
+                        },
+                        vertexShader: funnelVert,
+                        fragmentShader: funnelFrag,
+                        transparent: true,
+                        side: THREE.DoubleSide,
+                        depthWrite: false
+                    });
+                    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(cfg.rTop, cfg.rBot, cfg.h, 36, 20, true), mat);
+                    mesh.position.y = cfg.h * 0.5;
+                    this.group.add(mesh);
+                    this.funnels.push({ mesh, mat });
+                });
+
+                // 320 logarithmic-spiral ink particles pulling inward
+                const pCount = 320;
+                const pPos = new Float32Array(pCount * 3);
+                const pCol = new Float32Array(pCount * 3);
+                this.pData = [];
+                const cInk = new THREE.Color(0x0b1120);
+                const cCyan = new THREE.Color(0x00d4ff);
+                const cWhite = new THREE.Color(0xe0f2fe);
+
+                for (let i = 0; i < pCount; i++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const r = 1.4 + Math.random() * 10.5;
+                    const y = Math.random() * 14.0;
+                    this.pData.push({ a, r, baseR: r, y, sp: 2.8 + Math.random() * 3.8 });
+                    pPos[i * 3] = Math.cos(a) * r;
+                    pPos[i * 3 + 1] = y;
+                    pPos[i * 3 + 2] = Math.sin(a) * r;
+                    const c = i % 3 === 0 ? cCyan : (i % 3 === 1 ? cWhite : cInk);
+                    pCol[i * 3] = c.r; pCol[i * 3 + 1] = c.g; pCol[i * 3 + 2] = c.b;
+                }
+                const pGeo = new THREE.BufferGeometry();
+                pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+                pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+                this.particles = new THREE.Points(pGeo, new THREE.PointsMaterial({
+                    map: glowTex, size: 0.42, vertexColors: true, transparent: true, opacity: 0.9,
+                    blending: THREE.AdditiveBlending, depthWrite: false
+                }));
+                this.group.add(this.particles);
+
+                // Orbiting low-poly stone debris chunks
+                this.debris = [];
+                const debMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85, flatShading: true });
+                for (let i = 0; i < 22; i++) {
+                    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18 + Math.random() * 0.28, 0), debMat);
+                    const a = Math.random() * Math.PI * 2;
+                    const r = 3.0 + Math.random() * 7.5;
+                    const y = 0.4 + Math.random() * 8.0;
+                    m.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+                    this.group.add(m);
+                    this.debris.push({ mesh: m, a, r, y, sp: 2.2 + Math.random() * 2.5 });
+                }
+
+                // Massive Sumi-e Brush-Stroked Glowing X Slash Finisher
+                this.xGroup = new THREE.Group();
+                this.xGroup.position.set(0, 3.6, 0);
+                this.xGroup.visible = false;
+                const xSlashGeo = new THREE.PlaneGeometry(11.5, 1.35);
+                const xMatInk = new THREE.MeshBasicMaterial({ color: 0x020612, side: THREE.DoubleSide, transparent: true, opacity: 0.95 });
+                const xMatGlow = new THREE.MeshBasicMaterial({ color: 0x00d4ff, side: THREE.DoubleSide, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending });
+                const xMatCore = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending });
+
+                [Math.PI * 0.25, -Math.PI * 0.25].forEach(rot => {
+                    const bar = new THREE.Group();
+                    bar.rotation.z = rot;
+                    const g1 = new THREE.Mesh(xSlashGeo, xMatGlow);
+                    const g2 = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 0.72), xMatInk);
+                    g2.position.z = 0.03;
+                    const g3 = new THREE.Mesh(new THREE.PlaneGeometry(11.8, 0.26), xMatCore);
+                    g3.position.z = 0.06;
+                    bar.add(g1, g2, g3);
+                    this.xGroup.add(bar);
+                });
+                this.group.add(this.xGroup);
+
+                const pan = THREE.MathUtils.clamp(this.origin.x / 14, -0.8, 0.8);
+                audio.playHowlingVortexWind(3.2, pan);
+                document.getElementById('phase-status').textContent = 'Vortex: Sumi-e Funnel & Gravitational Pull';
+            }
+
+            update(dt) {
+                this.elapsed += dt;
+                const t = this.elapsed;
+                document.getElementById('progress-fill').style.width = `${Math.min(100, (t / this.duration) * 100)}%`;
+
+                // Phase 1: Funnel Spin & Gravitational Pull (0.0s - 2.9s)
+                if (t < 2.9) {
+                    const p = Math.min(1.0, t / 0.9);
+                    const pull = Math.min(1.0, t / 2.8);
+                    this.funnels.forEach((f, idx) => {
+                        f.mat.uniforms.uTime.value = t;
+                        f.mat.uniforms.uOpacity.value = p * (0.85 - idx * 0.16);
+                        f.mesh.scale.set(0.6 + p * 0.4, 0.2 + p * 0.8, 0.6 + p * 0.4);
+                    });
+
+                    // Pull particles inward along logarithmic spiral
+                    const arr = this.particles.geometry.attributes.position.array;
+                    for (let i = 0; i < this.pData.length; i++) {
+                        const d = this.pData[i];
+                        d.a += dt * (d.sp + pull * 6.0);
+                        d.r = Math.max(0.55, d.r - dt * (1.8 + pull * 2.4));
+                        d.y = (d.y + dt * 4.5) % 14.5;
+                        arr[i * 3] = Math.cos(d.a) * d.r;
+                        arr[i * 3 + 1] = d.y;
+                        arr[i * 3 + 2] = Math.sin(d.a) * d.r;
+                    }
+                    this.particles.geometry.attributes.position.needsUpdate = true;
+
+                    this.debris.forEach(d => {
+                        d.a += dt * (d.sp + pull * 4.5);
+                        d.r = Math.max(1.2, d.r - dt * 1.4);
+                        d.mesh.position.set(Math.cos(d.a) * d.r, d.y + Math.sin(t * 4 + d.a) * 0.5, Math.sin(d.a) * d.r);
+                        d.mesh.rotation.x += dt * 3;
+                        d.mesh.rotation.y += dt * 2.5;
+                    });
+
+                    // Vibrate target & gravitational camera FOV pull
+                    this.tObj.vibrate = 0.22 * pull;
+                    targetFov = 46 - pull * 10.5;
+                    shakeIntensity = Math.max(shakeIntensity, 0.15 + pull * 0.25);
+                    vfxLight.position.copy(this.origin).add(new THREE.Vector3(0, 4, 0));
+                    vfxLight.color.setHex(0x00d4ff);
+                    vfxLightIntensity = 12 + pull * 10;
+                }
+
+                // Phase 2: Vacuum Pinch & Chromatic Reality Inversion (2.9s - 3.35s)
+                if (t >= 2.9 && !this.vacuumFired) {
+                    this.vacuumFired = true;
+                    audio.playVacuumDrop();
+                    document.getElementById('phase-status').textContent = 'Vortex: Reality Inversion Pinch!';
+                    const c = document.getElementById('canvas-container');
+                    c.classList.add('reality-invert');
+                    setTimeout(() => c.classList.remove('reality-invert'), 240);
+                }
+
+                // Phase 3: Sumi-e Brush-Stroked Glowing X Finisher (3.35s - 5.2s)
+                if (t >= 3.35 && !this.xFired) {
+                    this.xFired = true;
+                    this.tObj.vibrate = 0;
+                    this.xGroup.visible = true;
+                    this.xGroup.lookAt(camera.position);
+                    targetFov = 54;
+                    shakeIntensity = 1.35;
+                    vfxLight.color.setHex(0xffffff);
+                    vfxLightIntensity = 38;
+                    this.tObj.hitFlash = 1.0;
+
+                    const pan = THREE.MathUtils.clamp(this.origin.x / 14, -0.8, 0.8);
+                    audio.playAirShearingXSlash(pan);
+
+                    const fl = document.getElementById('screen-flash');
+                    fl.style.background = 'radial-gradient(circle, rgba(224,242,254,0.85), rgba(0,212,255,0.35))';
+                    fl.style.opacity = '0.78';
+                    setTimeout(() => { fl.style.opacity = '0'; }, 120);
+                    document.getElementById('phase-status').textContent = 'Vortex: Sumi-e X-Slash Reality Sever!';
+                }
+
+                if (t >= 3.35) {
+                    const fade = Math.max(0, 1 - (t - 3.35) / 1.85);
+                    this.funnels.forEach(f => {
+                        f.mat.uniforms.uTime.value = t;
+                        f.mat.uniforms.uOpacity.value = fade * 0.65;
+                    });
+                    this.particles.material.opacity = fade;
+                    const xScale = 0.75 + Math.min(1, (t - 3.35) * 4.5) * 0.55;
+                    this.xGroup.scale.setScalar(xScale);
+                    this.xGroup.lookAt(camera.position);
+                    this.xGroup.traverse(c => {
+                        if (c.isMesh) c.material.opacity = fade;
+                    });
+                }
+
+                return t < this.duration;
+            }
+
+            dispose() {
+                this.tObj.vibrate = 0;
+                targetFov = 46;
+                scene.remove(this.group);
+            }
+        }
+
+        /* ============================================================================
+           4. EFFECT 2: LOW-POLY REALISTIC SPIRITUAL LIGHTNING DRAGON (5.6s)
+              Sculpted Eastern spiritual dragon (faceted head, roaring jaw, fangs,
+              branching stag horns, whiskers, 40-segment serpentine body with dorsal
+              spikes, 4 clawed legs) with translucent Fresnel spirit GLSL shader,
+              emerging from a storm-cloud sky rift along a 3D S-curve spline.
+           ============================================================================ */
+        class SpiritualLightningDragonEffect {
+            constructor(tObj) {
+                this.tObj = tObj;
+                this.origin = tObj.basePos.clone();
+                this.elapsed = 0;
+                this.duration = 5.6;
+                this.impacted = false;
+                this.arcTimer = 0;
+
+                this.group = new THREE.Group();
+                scene.add(this.group);
+
+                // Translucent Fresnel Spirit GLSL Shader
+                this.spiritMat = new THREE.ShaderMaterial({
+                    uniforms: {
+                        uTime: { value: 0 },
+                        uOpacity: { value: 0.95 },
+                        uCoreCol: { value: new THREE.Color(0x0b2545) },
+                        uEdgeCol: { value: new THREE.Color(0x00e5ff) },
+                        uWhiteCol: { value: new THREE.Color(0xf0f9ff) }
+                    },
+                    vertexShader: `
+                        varying vec3 vNormal;
+                        varying vec3 vViewDir;
+                        void main() {
+                            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+                            vNormal = normalize(normalMatrix * normal);
+                            vViewDir = normalize(-mvPos.xyz);
+                            gl_Position = projectionMatrix * mvPos;
+                        }
+                    `,
+                    fragmentShader: `
+                        varying vec3 vNormal;
+                        varying vec3 vViewDir;
+                        uniform float uTime;
+                        uniform float uOpacity;
+                        uniform vec3 uCoreCol;
+                        uniform vec3 uEdgeCol;
+                        uniform vec3 uWhiteCol;
+                        void main() {
+                            float fresnel = pow(1.0 - abs(dot(vNormal, vViewDir)), 2.1);
+                            float pulse = 0.85 + 0.15 * sin(uTime * 14.0);
+                            vec3 col = mix(uCoreCol, uEdgeCol * 1.45, fresnel * pulse);
+                            col = mix(col, uWhiteCol * 1.6, smoothstep(0.68, 1.0, fresnel));
+                            gl_FragColor = vec4(col, (0.38 + fresnel * 0.62) * uOpacity);
+                        }
+                    `,
+                    transparent: true,
+                    side: THREE.DoubleSide,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+
+                this.accentMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.95 });
+                this.hornMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.92 });
+
+                // Storm-cloud sky rift at y = 21
+                this.riftGroup = new THREE.Group();
+                this.riftGroup.position.set(this.origin.x - 4.0, 21.0, this.origin.z - 5.0);
+                const cloudMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.95, flatShading: true, transparent: true, opacity: 0.88 });
+                for (let i = 0; i < 12; i++) {
+                    const a = (i / 12) * Math.PI * 2;
+                    const cl = new THREE.Mesh(new THREE.DodecahedronGeometry(2.4 + Math.random() * 1.8, 0), cloudMat);
+                    cl.position.set(Math.cos(a) * 5.2, (Math.random() - 0.5) * 1.4, Math.sin(a) * 5.2);
+                    cl.scale.set(1.4, 0.55, 1.4);
+                    this.riftGroup.add(cl);
+                }
+                const riftCore = new THREE.Mesh(
+                    new THREE.RingGeometry(0.4, 4.8, 24),
+                    new THREE.MeshBasicMaterial({ color: 0x00d4ff, side: THREE.DoubleSide, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
+                );
+                riftCore.rotation.x = Math.PI / 2;
+                this.riftGroup.add(riftCore);
+                this.group.add(this.riftGroup);
+
+                // 3D S-Curve Dive Spline from Sky Rift to Target
+                const o = this.origin;
+                this.spline = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(o.x - 4.0, 22.0, o.z - 5.0),
+                    new THREE.Vector3(o.x + 5.5, 15.5, o.z - 2.0),
+                    new THREE.Vector3(o.x - 4.5, 9.0, o.z + 3.5),
+                    new THREE.Vector3(o.x + 1.8, 4.2, o.z - 1.2),
+                    new THREE.Vector3(o.x, 1.3, o.z)
+                ]);
+
+                // Sculpted Low-Poly Eastern Spiritual Dragon Head
+                this.head = new THREE.Group();
+                const skull = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), this.spiritMat);
+                skull.scale.set(0.88, 0.78, 1.35);
+                const snout = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.9, 5), this.spiritMat);
+                snout.rotation.x = Math.PI / 2;
+                snout.position.set(0, 0.05, 1.35);
+
+                // Articulated Roaring Jaw & Fangs
+                this.jaw = new THREE.Group();
+                this.jaw.position.set(0, -0.35, 0.25);
+                const jawMesh = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.55, 4), this.spiritMat);
+                jawMesh.rotation.x = Math.PI / 2;
+                jawMesh.position.set(0, -0.05, 0.78);
+                const fangL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.35, 3), this.accentMat);
+                fangL.position.set(-0.24, 0.14, 1.25);
+                const fangR = fangL.clone(); fangR.position.x = 0.24;
+                this.jaw.add(jawMesh, fangL, fangR);
+
+                // Branching Stag Horns
+                [-1, 1].forEach(side => {
+                    const hMain = new THREE.Mesh(new THREE.ConeGeometry(0.11, 2.2, 4), this.hornMat);
+                    hMain.position.set(side * 0.48, 0.85, -0.65);
+                    hMain.rotation.set(-0.68, 0, side * -0.28);
+                    const hBranch = new THREE.Mesh(new THREE.ConeGeometry(0.07, 1.05, 4), this.hornMat);
+                    hBranch.position.set(side * 0.72, 1.25, -0.95);
+                    hBranch.rotation.set(-0.2, 0, side * -0.65);
+                    this.head.add(hMain, hBranch);
+
+                    // Flowing Whiskers
+                    const wCurve = new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(side * 0.42, -0.08, 1.65),
+                        new THREE.Vector3(side * 1.35, -0.45, 0.85),
+                        new THREE.Vector3(side * 1.95, -0.2, -0.65)
+                    ]);
+                    const whisker = new THREE.Mesh(new THREE.TubeGeometry(wCurve, 10, 0.04, 4, false), this.accentMat);
+                    this.head.add(whisker);
+
+                    // Glowing Eyes
+                    const eye = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), this.accentMat);
+                    eye.position.set(side * 0.56, 0.25, 0.55);
+                    this.head.add(eye);
+                });
+                this.head.add(skull, snout, this.jaw);
+                this.group.add(this.head);
+
+                // Unified 40-Segment Serpentine Body with Dorsal Spikes & 4 Clawed Legs
+                this.segments = [];
+                for (let i = 0; i < 40; i++) {
+                    const frac = i / 39;
+                    const rad = 0.82 * Math.sin(Math.pow(1 - frac, 0.65) * Math.PI * 0.85) + 0.14;
+                    const segGroup = new THREE.Group();
+                    const bodyMesh = new THREE.Mesh(new THREE.OctahedronGeometry(rad, 0), this.spiritMat);
+                    bodyMesh.scale.set(1.0, 0.9, 1.45);
+                    segGroup.add(bodyMesh);
+
+                    // Dorsal Spikes
+                    if (i % 2 === 0) {
+                        const spike = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.3, rad * 1.35, 3), this.hornMat);
+                        spike.position.set(0, rad * 0.95, 0);
+                        spike.rotation.x = -0.35;
+                        segGroup.add(spike);
+                    }
+
+                    // 4 Clawed Legs at shoulders (seg 8) & hips (seg 24)
+                    if (i === 8 || i === 24) {
+                        [-1, 1].forEach(side => {
+                            const leg = new THREE.Group();
+                            leg.position.set(side * rad * 0.85, -rad * 0.35, 0);
+                            const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.13, 1.2, 4), this.spiritMat);
+                            upper.position.set(side * 0.35, -0.45, 0.2);
+                            upper.rotation.z = side * 0.55;
+                            const claw = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.65, 3), this.accentMat);
+                            claw.position.set(side * 0.72, -1.02, 0.42);
+                            claw.rotation.x = 0.6;
+                            leg.add(upper, claw);
+                            segGroup.add(leg);
+                        });
+                    }
+                    this.group.add(segGroup);
+                    this.segments.push(segGroup);
+                }
+
+                // Branching Lightning Arcs & Ground Impact Shockwave
+                this.arcs = [];
+                this.shockRing = new THREE.Mesh(
+                    new THREE.RingGeometry(0.5, 1.3, 40),
+                    new THREE.MeshBasicMaterial({ color: 0x00e5ff, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+                );
+                this.shockRing.rotation.x = -Math.PI / 2;
+                this.shockRing.position.set(o.x, 0.15, o.z);
+                this.group.add(this.shockRing);
+
+                const pan = THREE.MathUtils.clamp(o.x / 14, -0.8, 0.8);
+                audio.playRollingThunder(pan);
+                setTimeout(() => audio.playDragonRoar(1.65), 350);
+                document.getElementById('phase-status').textContent = 'Dragon: Emerging from Storm Rift!';
+            }
+
+            _spawnLightningArc(fromPos) {
+                const pts = [fromPos.clone()];
+                let cur = fromPos.clone();
+                for (let i = 0; i < 6; i++) {
+                    cur = cur.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3.8, -1.5 - Math.random() * 1.8, (Math.random() - 0.5) * 3.8));
+                    pts.push(cur);
+                }
+                const geo = new THREE.BufferGeometry().setFromPoints(pts);
+                const mat = new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.95 });
+                const line = new THREE.Line(geo, mat);
+                this.group.add(line);
+                this.arcs.push({ line, life: 0.18 });
+            }
+
+            update(dt) {
+                this.elapsed += dt;
+                const t = this.elapsed;
+                this.spiritMat.uniforms.uTime.value = t;
+                document.getElementById('progress-fill').style.width = `${Math.min(100, (t / this.duration) * 100)}%`;
+
+                this.riftGroup.rotation.y += dt * 1.2;
+
+                // Head advances along 3D S-curve spline from 0.0 to 1.0 over 2.6s
+                const headU = Math.min(1.0, t / 2.6);
+                const headPos = this.spline.getPointAt(headU);
+                const lookU = Math.min(1.0, headU + 0.02);
+                const lookPos = this.spline.getPointAt(lookU);
+
+                this.head.position.copy(headPos);
+                if (headU < 0.99) this.head.lookAt(lookPos);
+                this.jaw.rotation.x = 0.25 + Math.sin(t * 10.0) * 0.22;
+
+                // Position 40 serpentine segments trailing behind the head
+                for (let i = 0; i < this.segments.length; i++) {
+                    const segU = Math.max(0, headU - (i + 1) * 0.017);
+                    const seg = this.segments[i];
+                    seg.visible = headU > (i + 1) * 0.017;
+                    if (seg.visible) {
+                        const pos = this.spline.getPointAt(segU);
+                        const nextPos = this.spline.getPointAt(Math.min(1.0, segU + 0.01));
+                        seg.position.copy(pos);
+                        seg.lookAt(nextPos);
+                    }
+                }
+
+                // Periodic branching lightning arcs
+                this.arcTimer += dt;
+                if (this.arcTimer > 0.11 && t < 3.4) {
+                    this.arcTimer = 0;
+                    this._spawnLightningArc(headPos);
+                }
+                for (let i = this.arcs.length - 1; i >= 0; i--) {
+                    this.arcs[i].life -= dt;
+                    this.arcs[i].line.material.opacity = Math.max(0, this.arcs[i].life * 5.5);
+                    if (this.arcs[i].life <= 0) {
+                        this.group.remove(this.arcs[i].line);
+                        this.arcs.splice(i, 1);
+                    }
+                }
+
+                // Ground Impact Shockwave at t = 2.6s
+                if (t >= 2.6 && !this.impacted) {
+                    this.impacted = true;
+                    const pan = THREE.MathUtils.clamp(this.origin.x / 14, -0.8, 0.8);
+                    audio.playRollingThunder(pan);
+                    shakeIntensity = 1.45;
+                    vfxLight.position.copy(this.origin).add(new THREE.Vector3(0, 3, 0));
+                    vfxLight.color.setHex(0xe0f2fe);
+                    vfxLightIntensity = 42;
+                    this.tObj.hitFlash = 1.0;
+
+                    const fl = document.getElementById('screen-flash');
+                    fl.style.background = 'radial-gradient(circle, rgba(240,249,255,0.88), rgba(0,229,255,0.35))';
+                    fl.style.opacity = '0.82';
+                    setTimeout(() => { fl.style.opacity = '0'; }, 130);
+                    document.getElementById('phase-status').textContent = 'Dragon: Lightning Ground Impact!';
+                }
+
+                if (this.impacted) {
+                    const post = t - 2.6;
+                    const fade = Math.max(0, 1 - post / 3.0);
+                    this.spiritMat.uniforms.uOpacity.value = fade;
+                    this.accentMat.opacity = fade;
+                    this.hornMat.opacity = fade;
+                    this.shockRing.scale.setScalar(1 + post * 10.5);
+                    this.shockRing.material.opacity = Math.max(0, 1 - post * 0.9);
+                }
+
+                return t < this.duration;
+            }
+
+            dispose() {
+                scene.remove(this.group);
+            }
+        }
+
+        /* ============================================================================
+           5. EFFECT CONTROLLER, UI BINDINGS & CLEAN HTML DOWNLOAD
+           ============================================================================ */
+        function triggerEffect(type) {
+            currentEffectType = type;
+            if (activeEffect) {
+                activeEffect.dispose();
+                activeEffect = null;
+            }
+            document.getElementById('btn-vortex').classList.toggle('active', type === 'vortex');
+            document.getElementById('btn-dragon').classList.toggle('active', type === 'dragon');
+
+            const tObj = targets[selectedTargetIdx];
+            if (type === 'vortex') activeEffect = new SumieRealityVortexEffect(tObj);
+            else activeEffect = new SpiritualLightningDragonEffect(tObj);
+        }
+
+        function bindUI() {
+            document.getElementById('btn-vortex').addEventListener('click', () => { audio.unlock(); triggerEffect('vortex'); });
+            document.getElementById('btn-dragon').addEventListener('click', () => { audio.unlock(); triggerEffect('dragon'); });
+
+            document.getElementById('btn-autoloop').addEventListener('click', (e) => {
+                audio.unlock();
+                autoLoop = !autoLoop;
+                e.target.classList.toggle('active', autoLoop);
+            });
+
+            const setSpeed = (s) => {
+                timeScale = s;
+                document.getElementById('btn-ts-1').classList.toggle('active', s === 1.0);
+                document.getElementById('btn-ts-2').classList.toggle('active', s === 0.35);
+                document.getElementById('btn-ts-3').classList.toggle('active', s === 0.15);
+            };
+            document.getElementById('btn-ts-1').addEventListener('click', () => setSpeed(1.0));
+            document.getElementById('btn-ts-2').addEventListener('click', () => setSpeed(0.35));
+            document.getElementById('btn-ts-3').addEventListener('click', () => setSpeed(0.15));
+
+            document.querySelectorAll('.tgt-btn').forEach(b => {
+                b.addEventListener('click', () => selectTarget(parseInt(b.dataset.tgt, 10)));
+            });
+
+            document.getElementById('btn-reset-cam').addEventListener('click', () => {
+                camera.position.copy(defaultCamPos);
+                controls.target.copy(defaultCamTarget);
+                controls.update();
+            });
+
+            document.getElementById('btn-mute').addEventListener('click', () => {
+                audio.unlock();
+                const m = audio.toggleMute();
+                document.getElementById('icon-vol-on').classList.toggle('hidden', m);
+                document.getElementById('icon-vol-off').classList.toggle('hidden', !m);
+            });
+
+            document.getElementById('volume-slider').addEventListener('input', (e) => {
+                audio.unlock();
+                audio.setVolume(e.target.value);
+            });
+
+            // Clean HTML Download ("sumie-vortex-and-lightning-dragon.html")
+            document.getElementById('btn-download').addEventListener('click', () => {
+                const clone = document.documentElement.cloneNode(true);
+                const c = clone.querySelector('#canvas-container');
+                if (c) { c.innerHTML = ''; c.classList.remove('reality-invert'); }
+                const fl = clone.querySelector('#screen-flash');
+                if (fl) fl.style.opacity = '0';
+                const htmlText = '<!DOCTYPE html>\n' + clone.outerHTML;
+                const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'sumie-vortex-and-lightning-dragon.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            });
+
+            // Click-to-target raycasting
+            renderer.domElement.addEventListener('pointerdown', (e) => {
+                audio.unlock();
+                pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+                pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(pointer, camera);
+                const hits = raycaster.intersectObjects(targets.map(t => t.group), true);
+                if (hits.length > 0 && hits[0].object.userData.targetIdx !== undefined) {
+                    selectTarget(hits[0].object.userData.targetIdx);
+                }
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key === '1') { audio.unlock(); triggerEffect('vortex'); }
+                else if (e.key === '2') { audio.unlock(); triggerEffect('dragon'); }
+                else if (e.key.toLowerCase() === 'r') {
+                    camera.position.copy(defaultCamPos);
+                    controls.target.copy(defaultCamTarget);
+                } else if (e.key.toLowerCase() === 'm') {
+                    audio.unlock();
+                    const m = audio.toggleMute();
+                    document.getElementById('icon-vol-on').classList.toggle('hidden', m);
+                    document.getElementById('icon-vol-off').classList.toggle('hidden', !m);
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                composer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        /* ============================================================================
+           6. MAIN ANIMATION LOOP
+           ============================================================================ */
+        function animate() {
+            requestAnimationFrame(animate);
+            const rawDt = Math.min(0.05, clock.getDelta());
+            const dt = rawDt * timeScale;
+
+            if (activeEffect) {
+                const alive = activeEffect.update(dt);
+                if (!alive) {
+                    activeEffect.dispose();
+                    activeEffect = null;
+                    document.getElementById('progress-fill').style.width = '0%';
+                    if (autoLoop) triggerEffect(currentEffectType);
+                    else document.getElementById('phase-status').textContent = 'Ready — Select Effect 1 or 2';
+                }
+            }
+
+            // Target vibration & hit flashes
+            targets.forEach(tObj => {
+                if (tObj.vibrate > 0) {
+                    tObj.group.position.set(
+                        tObj.basePos.x + (Math.random() - 0.5) * tObj.vibrate,
+                        tObj.basePos.y,
+                        tObj.basePos.z + (Math.random() - 0.5) * tObj.vibrate
+                    );
+                } else {
+                    tObj.group.position.lerp(tObj.basePos, rawDt * 6);
+                }
+                if (tObj.hitFlash > 0) {
+                    tObj.hitFlash = Math.max(0, tObj.hitFlash - rawDt * 3.5);
+                    tObj.coreMat.emissiveIntensity = 0.85 + tObj.hitFlash * 3.0;
+                }
+            });
+
+            // Smooth gravitational FOV transitions
+            if (Math.abs(camera.fov - targetFov) > 0.05) {
+                camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, rawDt * 5.0);
+                camera.updateProjectionMatrix();
+            }
+
+            lockReticle.rotation.z += rawDt * 1.5;
+            controls.update();
+
+            if (shakeIntensity > 0.005) {
+                camera.position.x += (Math.random() - 0.5) * shakeIntensity * 0.42;
+                camera.position.y += (Math.random() - 0.5) * shakeIntensity * 0.42;
+                shakeIntensity = Math.max(0, shakeIntensity - rawDt * 3.0);
+            }
+            if (vfxLightIntensity > 0.05) {
+                vfxLight.intensity = vfxLightIntensity;
+                vfxLightIntensity = Math.max(0, vfxLightIntensity - rawDt * 24);
+            } else {
+                vfxLight.intensity = 0;
+            }
+
+            composer.render();
+        }
+
+        window.addEventListener('load', () => {
+            initScene();
+            bindUI();
+            animate();
+            setTimeout(() => triggerEffect('vortex'), 350);
+        });
+    </script>
+</body>
+</html>
