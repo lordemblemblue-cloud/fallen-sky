@@ -13,6 +13,7 @@ import { createSoloPreview } from './soloPreview.mjs';
 import { createStorySession } from './storySession.mjs';
 import { createStoryActors } from './storyActors.mjs';
 import { loadStoryRig, AYA_BODY_CANDIDATE } from './storyRig.mjs';
+import { storyClassOf } from './classKit.mjs';
 import '../../client/duelist.css';
 
 const CAMERA_PROFILE={radius:.14,height:.28,maxStep:0,maxDrop:0};
@@ -24,10 +25,25 @@ function comms(line){
  return i<0?{speaker:'Mission',text:line}:{speaker:line.slice(0,i),text:line.slice(i+1).trim()};
 }
 
+// The player's class in the mission: its four abilities with their keys and cooldowns, the special's meter and
+// Veil Breach; before the fight, just the class and level the player brings.
+function KitStrip({kit,keys}){
+ const label=action=>keys?keyLabel(keys[action],{short:true}):'';
+ const hex='#'+kit.color.toString(16).padStart(6,'0');
+ const chip=(key,name,ready,total)=>{const left=ready>0.05;return <span key={name} style={{display:'inline-flex',flexDirection:'column',alignItems:'center',minWidth:74,padding:'5px 7px',borderRadius:6,border:'1px solid '+(left?'#3b4b5c':hex),background:left?'rgba(20,30,42,.85)':'rgba(16,44,66,.9)',opacity:left?.65:1}}>
+  <b style={{fontSize:12}}>{key}</b><span style={{fontSize:11,whiteSpace:'nowrap'}}>{name}</span><small style={{fontSize:10}}>{left?ready.toFixed(1)+' s':'ready'}</small>{left&&total>0&&<span style={{display:'block',height:2,width:'100%',background:'#25313d',marginTop:2}}><span style={{display:'block',height:2,width:(100*(1-ready/total))+'%',background:hex}}/></span>}</span>;};
+ return <div aria-label="Class abilities" style={{...panel,position:'absolute',right:12,top:64,display:'flex',gap:6,alignItems:'stretch',flexWrap:'wrap',justifyContent:'flex-end',maxWidth:640,pointerEvents:'none'}}>
+  <span style={{display:'flex',flexDirection:'column',justifyContent:'center',marginRight:4}}><b style={{color:hex}}>{kit.name}</b><small>Level {kit.level}</small>{kit.inFight&&kit.maxWill>0&&<small>Will {Math.round(kit.will)}/{Math.round(kit.maxWill)}</small>}</span>
+  {kit.inFight&&kit.abilities.map(a=>chip(label('ability'+a.slot),a.name,a.ready,a.total))}
+  {kit.inFight&&<span style={{display:'inline-flex',flexDirection:'column',alignItems:'center',minWidth:84,padding:'5px 7px',borderRadius:6,border:'1px solid '+(kit.meter>=kit.special.cost?hex:'#3b4b5c'),background:'rgba(20,30,42,.85)'}}><b style={{fontSize:12}}>{label('special')}</b><span style={{fontSize:11}}>{kit.special.name}</span><span style={{display:'block',height:4,width:'100%',background:'#25313d',marginTop:3}}><span style={{display:'block',height:4,width:Math.min(100,kit.meter)+'%',background:hex}}/></span></span>}
+  {kit.inFight&&chip(label('breach'),'Veil Breach',kit.breach.ready,0)}
+ </div>;
+}
+
 function SoloScene({mode,api,onView,onStatus}){
  const mount=useRef(null);
  useEffect(()=>{
-  const host=mount.current,prefs=readPrefs();
+  const host=mount.current,prefs=readPrefs(),storyClass=storyClassOf(prefs);
   let disposed=false,frame=0,renderer,env,controls,voices,actors,vfx,rig,uniform,session,resizeObserver,offLost=()=>{};
   let lastTime=0,lastHud=0,lastDialogue='',interacting=false,guarding=false,lastAssetGate='';
   const recover=e=>{if(e.code==='F8'&&!e.repeat&&session?.view().canReset){e.preventDefault();guarding=false;interacting=false;session.retry();}};
@@ -71,7 +87,7 @@ function SoloScene({mode,api,onView,onStatus}){
     const disguised=!!(state.world?.disguised&&state.phase==='infiltration'&&uniform);
     if(rig)rig.model.visible=!disguised;if(uniform)uniform.model.visible=disguised;
     const working=state.cinematic?.type==='download'?{clip:'hack',loop:true,progress:0}:null;
-    (disguised?uniform:rig)?.update(dt,{position:state.position,yaw:player.rotation.y,crouched:state.crouched,attackPulse:state.attackPulse,guarding:state.guarding,working,armed:state.stage?.id==='combat',native:state.nativeActors?.you});
+    (disguised?uniform:rig)?.update(dt,{position:state.position,yaw:player.rotation.y,crouched:state.crouched,attackPulse:state.attackPulse,guarding:state.guarding,working,armed:state.stage?.id==='combat',native:state.nativeActors?.you,air:state.air});
     const eye=state.mode==='bike'?1.7:state.crouched?1.05:1.55;
     const dist=state.mode==='bike'?5.4:state.crouched?.15:3.4;
     const pitch=THREE.MathUtils.clamp(controls.pitch(),-.12,.55);
@@ -106,7 +122,7 @@ function SoloScene({mode,api,onView,onStatus}){
     env=buildFadedOnesEnvironment(THREE);scene.add(env.root);
     scene.add(new THREE.HemisphereLight(0xb6d8ff,0x637080,1.5),new THREE.AmbientLight(0xaab9d3,.65));
     const sun=new THREE.DirectionalLight(0xbad4ff,1.1);sun.position.set(-50,80,30);scene.add(sun);
-    session=mode==='story'?createStorySession(env):createSoloPreview(env,mode);
+    session=mode==='story'?createStorySession(env,storyClass):createSoloPreview(env,mode);
     controls=createControls(renderer.domElement,{keys:prefs.keys,sensitivity:prefs.sensitivity});
     controls.setYaw(mode==='bike'?Math.PI/2:Math.PI);
     voices=createVoices({enabled:prefs.voices!==false});
@@ -116,7 +132,7 @@ function SoloScene({mode,api,onView,onStatus}){
     function requestPlayerRig(isUniform=false){
      if(disposed||(isUniform?(uniform||uniformPending):(rig||rigPending)))return;
      if(isUniform)uniformPending=true;else{rigPending=true;onStatus(s=>({...s,modelPending:true}));}
-     loadStoryRig(seat,{uniform:isUniform}).then(loaded=>{
+     loadStoryRig(seat,{uniform:isUniform,classId:isUniform?null:storyClass.classId}).then(loaded=>{
       if(isUniform)uniformPending=false;else rigPending=false;
       if(disposed){loaded.dispose();return;}
       if(isUniform){uniform=loaded;uniform.model.visible=false;player.add(uniform.model);}
@@ -130,13 +146,15 @@ function SoloScene({mode,api,onView,onStatus}){
     api.current={interact:()=>session.interact(),retry:()=>{guarding=false;interacting=false;return session.retry?.();},crouch:()=>session.toggleCrouch(),retryAssets:()=>{
      onStatus(s=>({...s,assetError:null}));requestPlayerRig();if(mode==='story')requestPlayerRig(true);actors?.retryMissing();
     }};
+    // Dev builds only: the live play-through checks read the mission and drive it through the real controls.
+    if(import.meta.env?.DEV)window.__fadedOnes={session,controls,camera,scene,env,get voices(){return voices;},get rig(){return rig;},get actors(){return actors;},view:()=>session.view()};
     onView(session.view());onStatus({loading:false,modelPending:true,keys:controls.keys});
     frame=requestAnimationFrame(animate);
     requestPlayerRig();if(mode==='story')requestPlayerRig(true);
    }catch(error){fail(error);}
   }
   start();
-  return ()=>{disposed=true;api.current=null;window.removeEventListener('keydown',recover);cancelAnimationFrame(frame);offLost();resizeObserver?.disconnect();controls?.dispose();voices?.dispose();rig?.dispose();uniform?.dispose();vfx?.dispose();actors?.dispose();env?.dispose();beacon.geometry.dispose();beacon.material.dispose();if(renderer){renderer.domElement.remove();destroySceneRenderer(renderer);}};
+  return ()=>{disposed=true;api.current=null;if(window.__fadedOnes?.session===session)delete window.__fadedOnes;window.removeEventListener('keydown',recover);cancelAnimationFrame(frame);offLost();resizeObserver?.disconnect();controls?.dispose();voices?.dispose();rig?.dispose();uniform?.dispose();vfx?.dispose();actors?.dispose();env?.dispose();beacon.geometry.dispose();beacon.material.dispose();if(renderer){renderer.domElement.remove();destroySceneRenderer(renderer);}};
  },[mode,api,onView,onStatus]);
  return <div ref={mount} aria-label="Duelist Adventure mission scene" style={{position:'absolute',inset:0}}/>;
 }
@@ -166,6 +184,7 @@ export default function FadedOnesSoloPreview(){
    {status.modelPending&&<small>Loading Duelist rig and animations…</small>}{status.assetError&&<><p role="alert">Asset unavailable: {status.assetError}</p><button style={button} onClick={()=>api.current?.retryAssets()}>Retry character assets</button></>}
   </section>
   {line&&<Comms view={{comms:line,phase:'live'}}/>}
-  <div style={{...panel,position:'absolute',bottom:12,left:12,right:12,pointerEvents:'none'}}>WASD movement · Click scene for mouse look · Shift sprint · {useKey} interact · C crouch during infiltration · Left click / E strike · Right mouse guard · 1–4 powers · Space jump during combat · F8 recover checkpoint</div>
+  {mode==='story'&&view?.kit&&<KitStrip kit={view.kit} keys={status.keys}/>}
+  <div style={{...panel,position:'absolute',bottom:12,left:12,right:12,pointerEvents:'none'}}>WASD movement · Click scene for mouse look · Shift sprint · {useKey} interact · C crouch during infiltration · Space jump · Left click / E strike · Right mouse guard · 1–4 class abilities · Q special · R Veil Breach · Alt dash and C roll in the fight · F8 recover checkpoint</div>
  </main>;
 }

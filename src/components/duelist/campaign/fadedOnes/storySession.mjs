@@ -2,6 +2,15 @@ import { STAGES, PURSUIT_CHECKPOINTS, createCampaign, dispatchCampaign } from '.
 import { createTraversal, WALK_PROFILE, CROUCH_PROFILE, moveBike } from './traversal.mjs';
 import { createHangarCombat } from './nativeHangar.mjs';
 import { ENEMY_TYPES } from '../../sim/enemies.mjs';
+import { MOVES } from '../../core/moves.mjs';
+import { kitView } from './classKit.mjs';
+
+// The jump away from the hangar fight: the same height and gravity as a Duelist jump (core/moves.mjs jump.leap,
+// sim/world.mjs GRAVITY 18). It lands on anything up to that height and comes down at most as far as it can go up
+// (drop), so whatever a jump got onto it can get off, while the pad's edge, the catwalk and the ducts' ledges (all
+// higher than that) still hold everyone in, as the walk does.
+const LEAP=MOVES.jump?.leap??2.6;
+export const STORY_JUMP=Object.freeze({gravity:18,height:LEAP,drop:LEAP});
 
 // Story-specific placement; the ground-floor encounter reuses the existing Duelist combat engine and enemy types.
 export const CAST = Object.freeze([
@@ -47,8 +56,10 @@ const GUIDES=Object.freeze({
 export const AIR_PATH=Object.freeze([[94.5,52,12],[100,52,12.8],[102,-24,8],[75,-24,0]].map(Object.freeze));
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function createStorySession(env){
+// classId / level: the player's class and its saved level, for the hangar fight (null: classless).
+export function createStorySession(env,{classId=null,level=1}={}){
  const traversal=createTraversal(env.colliders);
+ let air=null; // a jump in the air: { vz, base } (base: the floor it left)
  let campaign=createCampaign(),position=[-10,-4,0],crouched=false,guideIndex=0,health=100,attackCD=0,guarding=false,failed=false,dialogue=STORY_LINES.briefing.slice(),cinematic=null,clock=0,suspicion=0,holdingSample=false;
  let checkpoint=null,phase='infiltration',trail=[],trailClock=0,attackPulse=0,conversationStarted=false,combat=null,queuedPresses=[],queuedFace=null,combatEffects=[],dialogueAge=0,recoveryNotice='',recoveryAge=0;
  const actors=CAST.map(def=>({...def,position:[...def.at],maxHp:def.hp,active:def.id==='aya',dead:false,patrolIndex:0,cooldown:0,yaw:0,moving:false,hit:0,attackPulse:0}));
@@ -74,8 +85,36 @@ export function createStorySession(env){
  }
  function reunite(p=position){aya.position=[...p];trail=[];}
  function remaining(){return actors.filter(a=>a.active&&!a.dead&&['enemy','boss'].includes(a.kind));}
- function startCombat(){combat=createHangarCombat(env,traversal,position,aya.position,actors.filter(a=>a.active&&!a.dead&&a.kind==='enemy'));queuedPresses=[];queuedFace=null;combatEffects=[];}
- function snapshot(){return {campaign,position:[...position],crouched,phase,holdingSample,health,guideIndex,elevatorFloor:env.elevatorFloor,dialogue:[...dialogue],conversationStarted,cinematic:cinematic&&{...cinematic},actors:actors.map(a=>({...a,position:[...a.position]}))};}
+ function startCombat(){air=null;combat=createHangarCombat(env,traversal,position,aya.position,actors.filter(a=>a.active&&!a.dead&&a.kind==='enemy'),{classId,level});queuedPresses=[];queuedFace=null;combatEffects=[];}
+ // The highest floor under (x, y) between `low` and z that a jump may land on (never more than STORY_JUMP.drop
+ // under its take-off floor), or null.
+ function landingTop(x,y,z,low=-Infinity){
+  const floor=Math.max(low,air.base-STORY_JUMP.drop);
+  if(floor>z)return null;
+  const s=traversal.supportAt(x,y,z,{...profile(),maxStep:0,maxDrop:z-floor});
+  return s?s.z:null;
+ }
+ function canJump(s){return !air&&!crouched&&!cinematic&&!failed&&phase!=='bike'&&!!s&&!['combat','upper'].includes(s.id)&&validGround(position);}
+ function jump(){const s=stage();if(!canJump(s))return false;air={vz:Math.sqrt(2*STORY_JUMP.gravity*STORY_JUMP.height),base:position[2]};return true;}
+ function airStep(dt,dx,dy){
+  const prof=profile(),n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));
+  for(let i=0;i<n;i++){
+   const p=[position[0]+dx/n,position[1]+dy/n,position[2]];
+   // Steer in the air only over a floor it may land on, and never into a wall.
+   if(!traversal.clearAt(p,prof)||landingTop(p[0],p[1],p[2])===null)break;
+   position=p;
+  }
+  const z0=position[2];air.vz-=STORY_JUMP.gravity*dt;const z1=z0+air.vz*dt;
+  if(air.vz>0){
+   if(traversal.clearAt([position[0],position[1],z1],prof))position=[position[0],position[1],z1];else air.vz=0;
+   return;
+  }
+  const top=landingTop(position[0],position[1],z0,z1);
+  if(top!==null){position=[position[0],position[1],top];air=null;return;}
+  position=[position[0],position[1],z1];
+  if(z1<air.base-STORY_JUMP.drop-.01){position[2]=air.base;air=null;} // never fall through a floor
+ }
+ function snapshot(){return {campaign,position:air?[position[0],position[1],air.base]:[...position],crouched,phase,holdingSample,health,guideIndex,elevatorFloor:env.elevatorFloor,dialogue:[...dialogue],conversationStarted,cinematic:cinematic&&{...cinematic},actors:actors.map(a=>({...a,position:[...a.position]}))};}
  function saveCheckpoint(){
   if(campaign.status!=='live')return;
   const saved=snapshot();
@@ -101,8 +140,8 @@ export function createStorySession(env){
    case 'briefing':say('entry');break;
    case 'vent':break;
    case 'hangar':reunite(position);say('hangar');break;
-   case 'shipment':break;
-   case 'disguise':reunite(position);say('disguise');break;
+   case 'shipment':say('disguise');break; // Aya asks for the uniforms as the disguise objective begins
+   case 'disguise':reunite(position);break;
    case 'intel':say('intel');break;
    case 'window':cinematic={type:'escape',elapsed:0,duration:6};break;
    case 'landing':phase='extraction';reunite(position);say('landing');for(const a of actors)if(a.kind==='guard')a.active=false;break;
@@ -129,7 +168,7 @@ export function createStorySession(env){
   if(failed||cinematic)return false;
   if(dialogue.length>1){nextLine();return true;}
   if(dialogue.length)nextLine();
-  if(!canInteract())return false;
+  if(air||!canInteract())return false;
   const s=stage();
   if(s.id==='vent'){
    const old=[...position];env.applyState({...campaign.world,ventOpen:true});
@@ -152,7 +191,7 @@ export function createStorySession(env){
   if(s.id==='window'){if(!advance())return false;position=[...AIR_PATH[0]];crouched=false;saveCheckpoint();return true;}
   return advance();
  }
- function toggleCrouch(){if(phase==='bike'||cinematic)return false;if(crouched&&!traversal.clearAt(position,WALK_PROFILE))return false;crouched=!crouched;return true;}
+ function toggleCrouch(){if(phase==='bike'||cinematic||air)return false;if(crouched&&!traversal.clearAt(position,WALK_PROFILE))return false;crouched=!crouched;return true;}
  // Compatibility for existing local callers; only enqueue normal native combat commands.
  function attack(yaw,ranged=false){
   if(failed||!combat||stage()?.id!=='combat')return false;
@@ -164,7 +203,7 @@ export function createStorySession(env){
   checkpoint.actors.forEach((a,i)=>Object.assign(actors[i],a,{position:[...a.position]}));
   health=checkpoint.health;failed=false;attackCD=0;attackPulse=0;guarding=false;guideIndex=checkpoint.guideIndex;
   dialogue=[...checkpoint.dialogue];dialogueAge=0;conversationStarted=checkpoint.conversationStarted;cinematic=checkpoint.cinematic&&{...checkpoint.cinematic};
-  trail=[];trailClock=0;suspicion=0;queuedPresses=[];queuedFace=null;combatEffects=[];combat=null;
+  air=null;trail=[];trailClock=0;suspicion=0;queuedPresses=[];queuedFace=null;combatEffects=[];combat=null;
   env.applyState(campaign.world);env.setElevatorFloor(checkpoint.elevatorFloor);
   if(stage()?.id==='combat')startCombat();
   notice('Restored the latest safe mission checkpoint.');return true;
@@ -175,7 +214,7 @@ export function createStorySession(env){
   dt=Math.min(.1,dt);
   if(recoveryAge>0){recoveryAge-=dt;if(recoveryAge<=0)recoveryNotice='';}
   if(dialogue.length){dialogueAge+=dt;const hold=Math.max(3,Math.min(11,dialogue[0].length*.075));if(dialogueAge>=hold)nextLine();}
-  if(!cinematic&&stage()?.id!=='combat'&&stage()?.id!=='upper'&&!validGround(position)){retry();return;}clock+=dt;attackCD=Math.max(0,attackCD-dt);attackPulse=Math.max(0,attackPulse-dt);guarding=!!guard;
+  if(!air&&!cinematic&&stage()?.id!=='combat'&&stage()?.id!=='upper'&&!validGround(position)){retry();return;}clock+=dt;attackCD=Math.max(0,attackCD-dt);attackPulse=Math.max(0,attackPulse-dt);guarding=!!guard;
   for(const a of actors){a.hit=Math.max(0,a.hit-dt);a.attackPulse=Math.max(0,a.attackPulse-dt);}
   if(cinematic){
    cinematic.elapsed+=dt;const t=clamp(cinematic.elapsed/cinematic.duration,0,1);
@@ -203,6 +242,8 @@ export function createStorySession(env){
    if(combat.remaining().length===0&&boss.active&&boss.dead&&mine.body.y<.09){position[2]=0;advance({requiredEnemiesRemaining:0});}
    return;
   }
+  if(nativeInput?.presses?.includes('jump'))jump();
+  if(air){airStep(dt,dx,dy);followAya(dt);return;} // nothing is reached or started in mid-air
   if(dx||dy){const res=phase==='bike'?moveBike(traversal,position,dx,dy):traversal.moveGrounded(position,dx,dy,profile());position=res.position;}
   const points=GUIDES[s.id]||[];while(guideIndex<points.length&&distance(position,points[guideIndex])<.65)guideIndex++;
   followAya(dt);
@@ -229,8 +270,8 @@ export function createStorySession(env){
 
  }
  function view(){
-  const s=stage(),at=guide();const nativeActors=combat?Object.fromEntries(['you',...actors.map(a=>a.id)].map(id=>[id,combat.state(id)]).filter(([,v])=>v)):null;return {nativeActors,projectiles:combat?.world.projectiles||[],maxHealth:combat?.state('you')?.fighter.vitals.max.hp??100,mode:phase==='bike'?'bike':'story',phase,position:[...position],crouched,index:campaign.stageIndex,total:STAGES.length,stage:s?{...s}:null,guide:at&&[...at],complete:campaign.status==='complete',distance:at?distance(at,position):0,canInteract:canInteract(),actors:actors.map(a=>({...a,position:[...a.position]})),health,guarding,failed,dialogue:dialogue[0]??'',dialogueMore:dialogue.length>1,cinematic:cinematic&&{...cinematic},suspicion,sample:holdingSample,attackPulse,world:{...campaign.world},enemies:remaining().length,recoveryNotice,canReset:!!checkpoint&&campaign.status==='live'};
+  const s=stage(),at=guide();const nativeActors=combat?Object.fromEntries(['you',...actors.map(a=>a.id)].map(id=>[id,combat.state(id)]).filter(([,v])=>v)):null;return {nativeActors,projectiles:combat?.world.projectiles||[],maxHealth:combat?.state('you')?.fighter.vitals.max.hp??100,mode:phase==='bike'?'bike':'story',phase,position:[...position],crouched,index:campaign.stageIndex,total:STAGES.length,stage:s?{...s}:null,guide:at&&[...at],complete:campaign.status==='complete',distance:at?distance(at,position):0,canInteract:canInteract(),actors:actors.map(a=>({...a,position:[...a.position]})),health,guarding,failed,dialogue:dialogue[0]??'',dialogueMore:dialogue.length>1,cinematic:cinematic&&{...cinematic},suspicion,sample:holdingSample,attackPulse,world:{...campaign.world},enemies:remaining().length,recoveryNotice,canReset:!!checkpoint&&campaign.status==='live',air:air?{height:Math.max(0,position[2]-air.base),vy:air.vz}:null,kit:combat?kitView(combat.state('you')?.fighter,combat.world.time):kitView(null,0,{classId,level})};
  }
  env.applyState(campaign.world);saveCheckpoint();
- return {view,interact,tick,toggleCrouch,attack,retry,traversal,combatWorld:()=>combat?.world??null,drainEffects:()=>combatEffects.splice(0)};
+ return {view,interact,tick,toggleCrouch,jump,attack,retry,traversal,combat:()=>combat,combatWorld:()=>combat?.world??null,drainEffects:()=>combatEffects.splice(0)};
 }
