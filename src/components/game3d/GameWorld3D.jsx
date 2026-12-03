@@ -2623,7 +2623,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge());
       playerAnim.setCombatJumpHooks?.({
         canJump: () => !entryModeRef.current && !window.__activeDuel && !dedicatedMode && !fs2Drop &&
-          !phantomBlade.isTravelling() && !phantomBlade.hidesModel() && !bowSpirit.hopping() &&
+          !phantomBlade.isTravelling() && !phantomBlade.holdsPress() && !phantomBlade.hidesModel() && !bowSpirit.hopping() &&
           !tornado.getState().active && getPlayerHUD().hp > 0,
         onJump: () => phantomBlade.cancelForJump(),
       });
@@ -5644,7 +5644,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const phantomHoldsPress = attackPressed.current && phantomBlade.holdsPress();
         const waitingCombatJump = !!playerAnim?.hasBufferedCombatJump?.();
         const canProcessBasicStrike = attackPressed.current && !phantomHoldsPress && !waitingCombatJump && playerAttackCooldown.current <= 0;
-        if (attackPressed.current && !phantomHoldsPress && !waitingCombatJump && !canProcessBasicStrike && !pendingSkillStrike) {
+        if (attackPressed.current && !phantomHoldsPress && !waitingCombatJump && !playerAnim?.hasCombatJumpFollowup?.() && !canProcessBasicStrike && !pendingSkillStrike) {
           if(rangedClickAttackPressed.current)bowVisuals.showNotice('COOLDOWN');
           attackPressed.current = false;
           rangedClickAttackPressed.current = false;
