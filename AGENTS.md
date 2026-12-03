@@ -1,5 +1,13 @@
 # AGENTS.md
 
+## Owner-protected Fallen Sky bow and dagger animations (2026-12-02)
+
+**DO NOT MODIFY, REPLACE, DISABLE, BYPASS, RETIME OR REGENERATE the approved Fallen Sky bow or dagger animation/combo systems unless the owner explicitly requests that particular change.** This applies to Claude, Codex, ChatGPT, Gemini, automated merge agents and all other contributors. Unrelated terrain, WebGPU, performance, security, asset intake, movement or animation-library tasks are not permission. If a change intersects these systems, preserve their behavior and stop for owner approval if that is not possible.
+
+Protected scope includes the spirit-manifestation bow choreography, stationary visual hops/spiritual avatar, bow draw/hold/release and shot timing, Phantom Blade dagger sequence, reverse grip, passage, aerial/spin clips, contact timing, dodge-cancellation, locomotion and associated visual effects, tests and both Adam/Eve authored clips. Protect the relevant sections of GameWorld3D.jsx and LunaDashboardPlayerController.jsx, player/bowManifestationRuntime.mjs, combat/phantomBlade/, combat/BowCinematicRules.mjs, weapons/weaponComboBinder.js, weapons/weaponComboClips.js, weapons/weaponClipPack.mjs, public/models/animations/weapons/ and their manifests and tests. These shared files may receive unrelated changes only when the protected behavior is unchanged. Never blanket-revert the world or player controller.
+
+Recovery references: Claude's Phantom Blade PR #489 and wiring commit 3370010e1ee3e2b26af9c0f06f46c7ee3749d7eb; bow spirit PR #607, wiring merge d1d0aa8b634873675442acab5908e8e3628d119f, stationary hops PR #619 and spirit avatar PRs #620/#621. The later Claude Unreal-combo overhaul PR #632 (head 2fee4dcb53a6d9f988c128fcba5db03c6dbc7771 at inspection) is a separate, unmerged candidate; do not silently replace either approved system with its new chains. Owner-authorized recovery must reconcile current main and retain unrelated work. Require focused regression tests and a live check of both rigs before declaring restoration complete; do not auto-merge a change to the protected behavior without explicit owner approval. This rule takes precedence over generic merge or optimization instructions.
+
 ## Project record and agent hand-offs (2026-11-27)
 
 Before taking any task on Fallen Sky, Duelist Adventure or Fantasy Battle, read [docs/project-record/](docs/project-record/README.md): the per-game development records, the centralized backlog, the work packages and the open missing-information requests. Hand work between ChatGPT, Claude, Gemini and other approved agents by [the hand-off protocol](docs/project-record/AGENT_HANDOFF_PROTOCOL.md). Build only Implementation-ready packages; never fill a missing-information gap by guessing.
