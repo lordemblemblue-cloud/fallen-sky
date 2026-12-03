@@ -120,12 +120,16 @@ function scheduleSequential(skill, level, castOptions = {}) {
       }));
     }, openDelay);
   }
+  // Double Shot is the bow's 3-hit skill now, on this schedule (owner 2026-12-02): its bow sound with every arrow
+  const isDoubleShot = skill.skill_id === 'ranged_double_shot';
   for (let i = 0; i < skill.hit_count; i += 1) {
     setTimeout(() => {
       dispatchStrike(skill, i, level, null, castOptions);
       if (isTripleSlash && i === skill.hit_count - 1) onTripleSlashFinalHit();
+      if (isDoubleShot) onDoubleShotHit();
     }, i * skill.hit_delay * 1000);
   }
+  if (isDoubleShot) setTimeout(() => onDoubleShotCastEnd(), ((skill.hit_count - 1) * skill.hit_delay * 1000) + 800);
 }
 
 function scheduleContinuousAOE(skill, level, castOptions) {
