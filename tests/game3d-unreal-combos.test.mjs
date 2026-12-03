@@ -158,7 +158,7 @@ const built = buildSync({
   entryPoints: ['src/components/game3d/player/LunaDashboardPlayerController.jsx'],
   bundle: true, platform: 'node', format: 'cjs', write: false, outdir: 'unused', external: ['three'],
 }).outputFiles;
-async function liveController(rigId, bodyName, { extra = null } = {}) {
+async function liveController(rigId, bodyName, { extra = null, combatJump = false } = {}) {
   const clock = { seconds: 0 };
   const runtime = { exports: {} };
   new Function('module', 'exports', 'require', 'performance', built[0].text)(
@@ -198,6 +198,7 @@ async function liveController(rigId, bodyName, { extra = null } = {}) {
       ctl.lateUpdate(1 / 60);
       model.updateMatrixWorld(true);
       for (const cue of ctl.pollComboEvents()) cues.push({ ...cue, at: clock.seconds });
+      if (combatJump) ctl.flushCombatJump();
       const state = ctl.getCurrent();
       if (states.at(-1)?.state !== state) states.push({ state, at: clock.seconds, y: holder.position.y });
       const r = ctl.consumeRootMotion();
@@ -255,16 +256,16 @@ for (const [rigId, bodyName] of BODIES) {
   });
 }
 
-test('after a plain jump (not a hop) the air chain takes the press once the take-off is over', async () => {
-  const { ctl, step } = await liveController('fused-female-v1', 'Female');
+test('a plain jump buffers an immediate bow press and blends into the air chain before the old takeoff ends', async () => {
+  const { ctl, step, cues, holder } = await liveController('fused-female-v1', 'Female',{combatJump:true});
   step(0.5);
   assert.equal(ctl.requestJump(), true);
-  step(0.05);
-  assert.equal(ctl.HandleCombat('bowQuick', { speed: 1, combo: false }), false, 'the take-off still refuses it');
-  step(0.4);
-  assert.equal(ctl.getCurrent(), 'jumpLoop');
   assert.equal(ctl.HandleCombat('bowQuick', { speed: 1, combo: false }), true);
+  step(0.12);
   assert.equal(ctl.getCurrent(), 'bowAir1');
+  assert.ok(holder.position.y > 0.12);
+  step(0.5);
+  assert.equal(cues.filter(c=>c.type==='hit'&&c.kind==='bowAir').length,1);
 });
 
 test('daggers: in the air left click chains the air combo; on the ground the press stays the game\'s (Phantom Blade\'s)', async () => {
@@ -862,3 +863,44 @@ test('the measured speed holds at a low frame rate (a long frame is not a telepo
   g.holder.position.z += 30; g.ctl.updateMotion(g.holder, 1 / 60, 0, () => 0);
   assert.ok(close(g.ctl.getMeasuredSpeed(), 4, 0.1), 'a 30 m blink in one frame is not a speed');
 });
+
+// Owner 2026-12-03: the actual controller, both fused rigs. Dagger clip fixtures
+// are still Archer stand-ins, as in the original #632 tests (remote pack).
+for (const [rigId, bodyName] of BODIES) {
+  test(bodyName+': ground bow contact -> buffered jump -> air attack keeps the chain and original serial',async()=>{
+    const {ctl,step,cues,holder}=await liveController(rigId,bodyName,{combatJump:true});
+    step(.5);
+    assert.equal(ctl.HandleCombat('bowQuick',{speed:1}),true);
+    const groundSerial=ctl.getLastSwingSerial();
+    assert.equal(ctl.requestJump(),true);
+    assert.equal(ctl.hasBufferedCombatJump(),true);
+    assert.equal(ctl.HandleCombat('bowQuick',{speed:1}),true);
+    const airSerial=ctl.getLastSwingSerial();
+    step(.35);
+    assert.equal(ctl.getCurrent(),'bowAir2');
+    assert.equal(ctl.getComboChain().step,2);
+    assert.ok(holder.position.y>.12);
+    step(.65);
+    assert.equal(cues.filter(c=>c.type==='hit'&&c.serial===groundSerial).length,1);
+    assert.equal(cues.filter(c=>c.type==='hit'&&c.serial===airSerial).length,1);
+    assert.ok(cues.find(c=>c.type==='hit'&&c.serial===groundSerial).at < cues.find(c=>c.type==='hit'&&c.serial===airSerial).at);
+  });
+  test(bodyName+': dagger launcher automatically takes off, then dagger air chain and slam remain available',async()=>{
+    const {ctl,step,cues,holder}=await liveController(rigId,bodyName,{combatJump:true});
+    ctl.setEquipmentContext({weaponType:'dual_blades',equipped:true,summon:true});
+    step(.5);
+    assert.equal(ctl.HandleCombat('daggerLaunch',{speed:1}),true);
+    const serial=ctl.getLastSwingSerial();
+    step(.5);
+    assert.ok(ctl.getAirState().airborne);
+    assert.ok(holder.position.y>0);
+    assert.equal(cues.filter(c=>c.type==='hit'&&c.serial===serial).length,1);
+    assert.equal(ctl.HandleCombat('daggerLight',{speed:1}),true);
+    step(.15);
+    assert.equal(ctl.getCurrent(),'daggerAir1');
+    step(.3);
+    assert.equal(ctl.HandleCombat('daggerSlam',{speed:1}),true);
+    step(.8);
+    assert.ok(holder.position.y<.1);
+  });
+}
