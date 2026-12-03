@@ -2524,13 +2524,24 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
     const maxWX=-1000+Math.ceil((waterPortal.x+13+1000)/cell)*cell;
     const minWZ=-1000+Math.floor((waterPortal.z-13+1000)/cell)*cell;
     const maxWZ=-1000+Math.ceil((waterPortal.z+13+1000)/cell)*cell;
-    const wp=waterGeo.attributes.position, wi=waterGeo.index.array, retained=[];
-    for(let i=0;i<wi.length;i+=3){
-      const ids=[wi[i],wi[i+1],wi[i+2]];
-      if(ids.every(j=>wp.getX(j)>=minWX-.01&&wp.getX(j)<=maxWX+.01&&wp.getZ(j)>=minWZ-.01&&wp.getZ(j)<=maxWZ+.01))continue;
-      retained.push(...ids);
+    // The sand throat can fall below sea level. The original global water
+    // plane must not cover it visually OR register as a swimming surface.
+    const minSX=-1000+Math.floor((sandPortal.x-sandPatchHalf+1000)/cell)*cell;
+    const maxSX=-1000+Math.ceil((sandPortal.x+sandPatchHalf+1000)/cell)*cell;
+    const minSZ=-1000+Math.floor((sandPortal.z-sandPatchHalf+1000)/cell)*cell;
+    const maxSZ=-1000+Math.ceil((sandPortal.z+sandPatchHalf+1000)/cell)*cell;
+    function cutWaterCells(geo,includeWhirlpool){
+      const wp=geo.attributes.position,wi=geo.index.array,retained=[];
+      const inRect=(j,x0,x1,z0,z1)=>wp.getX(j)>=x0-.01&&wp.getX(j)<=x1+.01&&wp.getZ(j)>=z0-.01&&wp.getZ(j)<=z1+.01;
+      for(let i=0;i<wi.length;i+=3){
+        const ids=[wi[i],wi[i+1],wi[i+2]];
+        if(ids.every(j=>inRect(j,minSX,maxSX,minSZ,maxSZ)))continue;
+        if(includeWhirlpool&&ids.every(j=>inRect(j,minWX,maxWX,minWZ,maxWZ)))continue;
+        retained.push(...ids);
+      }
+      geo.setIndex(retained);
     }
-    waterGeo.setIndex(retained);
+    cutWaterCells(waterGeo,true);
     const localWaterGeo=new THREE.PlaneGeometry(maxWX-minWX,maxWZ-minWZ,80,80);
     localWaterGeo.rotateX(-Math.PI/2);
     const lp=localWaterGeo.attributes.position,cx=(minWX+maxWX)/2,cz=(minWZ+maxWZ)/2;
@@ -2541,8 +2552,9 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
     localWaterGeo.setIndex(localIndices);localWaterGeo.computeVertexNormals();
     const localWater=new THREE.Mesh(localWaterGeo,waterMat);localWater.name='FS2 ocean whirlpool replacement patch';localWater.position.set(cx,-.35,cz);portalGroup.add(localWater);
     // Swim uses the normal ocean plane; the recessed funnel and capture own the throat.
-    const swimWater=new THREE.Mesh(new THREE.PlaneGeometry(WORLD_SIZE,WORLD_SIZE,1,1),waterMat);
-    swimWater.rotation.x=-Math.PI/2;swimWater.position.y=-.35;
+    const swimGeo=new THREE.PlaneGeometry(WORLD_SIZE,WORLD_SIZE,64,64);swimGeo.rotateX(-Math.PI/2);cutWaterCells(swimGeo,false);
+    const swimWater=new THREE.Mesh(swimGeo,waterMat);
+    swimWater.position.y=-.35;
     swimWater.visible=false;terrainGroup.add(swimWater);
     let pitTick=0;
 
