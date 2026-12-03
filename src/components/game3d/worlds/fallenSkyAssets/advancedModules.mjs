@@ -1,4 +1,5 @@
 import { A37_CLASS_PRESETS, createA37ElevationRegister } from "./a37ElevationRegister.mjs";
+import { buildA38RidgeSwitchback } from "./owner/a38RidgeSwitchback.mjs";
 import { buildA51FenceGateSignpost } from "./owner/a51FenceGateSignpost.mjs";
 import { buildA52StoneGateway } from "./owner/a52StoneGateway.mjs";
 import { buildA53TownHouse } from "./owner/a53TownHouse.mjs";
@@ -15,7 +16,7 @@ import { buildA64RitualRelic } from "./owner/a64RitualRelic.mjs";
 import { sampleFallenSkyWorldDraftHeight } from "./worldAtlasDraft.mjs";
 
 const SIZE = {
-  A37: [120, 100, 32], A38: [180, 44, 24], A39: [22, 18, 16],
+  A37: [120, 100, 32], A38: [129.6, 236, 54], A39: [22, 18, 16],
   A40: [42, 38, 26], A41: [92, 48, 38], A42: [180, 180, 95],
   A43: [14, 24, 3.2], A44: [24, 24, 5.5], A45: [14, 16, 18],
   A46: [3, 16, 3.4], A47: [4.2, 8, 4.6], A48: [4, 4, 0.25],
@@ -356,18 +357,14 @@ export function buildAdvancedFallenSkyModule(THREE, record, state, render, colli
     });
     pathRibbon(THREE, render, collision, "A37-elevation-register-trail", trail, 3.2, "#bba77f");
   } else if (id === "A38") {
-    const heightAt = (x, z) => y + 3 + 18 * Math.exp(-Math.pow(x / 44, 2)) * Math.exp(-Math.pow(z / 58, 2))
-      + 5 * Math.sin(z / 24) + (rngNoise(x, z, state.seed) - 0.5) * 1.8;
-    plane(THREE, render, collision, "#68736f", width, depth, [0, 0, 0], { heightAt, segments: 40, name: "A38-ridge-surface" });
-    const trail = Array.from({ length: 100 }, (_, i) => {
-      const t = i / 99, z = depth / 2 - t * depth, x = Math.sin(t * Math.PI * 7) * width * 0.31;
-      return [x, heightAt(x, z) + 0.06, z];
-    });
-    pathRibbon(THREE, render, collision, "A38-switchback-nav-ribbon", trail, 3.2, "#b39a72");
-    for (let i = 0; i < 9; i++) rock(THREE, render, collision, rng, 0.7 + rng(), "#666d70",
-      [Math.sin(i * 2.2) * 20, heightAt(Math.sin(i * 2.2) * 20, -30 + i * 7), -30 + i * 7], { collidable: true, name: "ridge-outcrop" });
-    cyl(THREE, render, collision, "#7e7466", 1.2, 1.2, 1.8, [0, heightAt(0, 0) + 0.9, 0], { collidable: true, name: "locked-ridge-cairn" });
-    ring(THREE, render, collision, "#34d399", 2.4, 0.14, [0, heightAt(0, 0) + 0.1, 0]);
+    // The owner's A38 (owner/a38RidgeSwitchback.mjs): a 180 m ridge turned by its ridge direction
+    // (35 deg by default); trailhead on the south apron at the base, summit pass on the north apron.
+    // The ridge and both aprons are the ground; the cairn and outcrop rocks are solid.
+    const built = buildA38RidgeSwitchback(THREE, {
+      preset: state.preset, seed: state.seed, params: state.params, material: state.material,
+      layers: state.layers, showNeighbors: state.showNeighbors, paintBuffer: state.paintBuffer,
+    }, { render, collision, sockets }, { lod: state.lod === "auto" || state.lod == null ? 0 : Number(state.lod), baseY: y });
+    render.userData.ownerModule = { id: "A38", source: "fallen_sky_module_a38_mountain_ridgeline_switchback_trail.html", trailStats: built.trailStats, checks: built.checks };
   } else if (id === "A39") {
     const shelfY = y + 16;
     box(THREE, render, collision, "#666b73", [width, 7, depth], [0, shelfY - 3.5, 0], { collidable: true, name: "plateau-rock-mass" });

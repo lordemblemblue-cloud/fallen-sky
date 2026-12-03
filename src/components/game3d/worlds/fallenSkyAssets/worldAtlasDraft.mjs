@@ -407,7 +407,8 @@ function addOpeningAndLandmarks(entries) {
       y: worldHeight(site.x, site.z),
     });
   }
-  makeEntry(entries, "map38:snow-switchback", "A38", -1700, 2600, { scale: 1.3 });
+  // The owner's A38 ridge at its own size (180 m long, 130 m wide, 28 m aprons at both ends).
+  makeEntry(entries, "map38:snow-switchback", "A38", -1700, 2600);
   makeEntry(entries, "map38:high-ridge", "A41", -2310, 3220, { scale: 2.3 });
   makeEntry(entries, "map38:plateau-shelf", "A39", -1650, 2560, { scale: 1.8 });
   makeEntry(entries, "map38:wind-boundary", "A42", -1000, 3160, { scale: 1 });

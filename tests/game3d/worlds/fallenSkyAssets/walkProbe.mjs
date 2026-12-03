@@ -80,6 +80,39 @@ walk('trade bridge A46 (along deck)', 1940 - 8 * Math.sin(22 * Math.PI / 180), -
 walk('stone culvert A47 (through opening)', 2920 - 8, -1320, 2920 + 8, -1320);
 walk('river crossing at 0,0 (north->south)', 0, 6, 0, -6);
 walk('desert approach 1640,560 -> 1900,-120', 1640, 560, 1900, -120);
+
+// Walk a polyline (world [x, z] points) the same way, step by step along it.
+function walkPath(label, pts) {
+  syncedKey = null; sync(pts[0][0], pts[0][1]);
+  let y = ground(pts[0][0], pts[0][1]), walked = 0;
+  for (let j = 1; j < pts.length; j++) {
+    const [ax, az] = pts[j - 1], [bx, bz] = pts[j];
+    const len = Math.hypot(bx - ax, bz - az), steps = Math.max(1, Math.ceil(len / 0.25));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      sync(x, z);
+      const g = ground(x, z, y);
+      if (g === null) { console.log(`${label}: STOP no ground at (${x.toFixed(1)},${z.toFixed(1)}) after ${(walked + t * len).toFixed(1)} m`); return; }
+      const by = blockedBy({ x, y: g, z });
+      if (by.length) { console.log(`${label}: STOP at (${x.toFixed(1)},${z.toFixed(1)}) after ${(walked + t * len).toFixed(1)} m by ${by.slice(0, 3).map((b) => b.inst + '/' + b.name).join(', ')} (feet ${g.toFixed(2)})`); return; }
+      if (g - y > 1.1) { console.log(`${label}: STOP step ${(g - y).toFixed(2)} m at (${x.toFixed(1)},${z.toFixed(1)})`); return; }
+      y = g;
+    }
+    walked += len;
+  }
+  console.log(`${label}: clear ${walked.toFixed(1)} m, climbed to ${y.toFixed(2)}`);
+}
+{
+  // The owner's A38 switchback trail, trailhead (south apron) to summit pass (north apron).
+  const entry = manifest.entries.find((e) => e.instanceId === 'map38:snow-switchback');
+  const { buildA38RidgeSwitchback } = await mod('src/components/game3d/worlds/fallenSkyAssets/owner/a38RidgeSwitchback.mjs');
+  syncedKey = null; sync(entry.position.x, entry.position.z); scene.updateMatrixWorld(true);
+  const placed = scene.getObjectByName('A38_RIDGE_SWITCHBACK_01');
+  const local = buildA38RidgeSwitchback(THREE, { seed: entry.state.seed }, { render: new THREE.Group(), collision: null, sockets: null }, {}).trailSamples;
+  const world = local.map((p) => new THREE.Vector3(p.x, p.y, p.z).applyMatrix4(placed.matrixWorld));
+  walkPath('A38 switchback trail (trailhead -> summit pass)', world.map((p) => [p.x, p.z]));
+  walkPath('A38 switchback trail (summit pass -> trailhead)', world.slice().reverse().map((p) => [p.x, p.z]));
+}
 // Count blockers whose top is within a step of the ground under them (low invisible ledges).
 const lowLedges = new Map();
 for (const [x, z] of [[0, 0], [0, -26], [560, 360], [1320, 1080], [-700, 240], [1940, -860]]) {
