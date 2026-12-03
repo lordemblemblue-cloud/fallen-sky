@@ -391,8 +391,6 @@ export function createThreadsStoryRuntime({
     if (npcs.wolf) npcs.wolf.holder.visible = progress.quest === 'M01' || progress.quest === 'M02';
   }
   applyProgressVisuals();
-  let idChecked = false;
-
   function startSkyFall() {
     flags.sky = true;
     save();
@@ -522,7 +520,12 @@ export function createThreadsStoryRuntime({
     t += dt;
     while (later.length) later.shift()();
     const p = getPlayer?.();
-    if (p && !idChecked && getCharacterId) { idChecked = true; adoptCharacter(String(getCharacterId() || activeId)); }
+    // The world can tick behind character selection. Keep waiting while no character is
+    // active, then follow the selected character instead of binding story progress to "default".
+    if (p && getCharacterId) {
+      const id = getCharacterId();
+      if (id) adoptCharacter(String(id));
+    }
     dialogue.update(dt);
     if (noticeTimer > 0) { noticeTimer -= dt; if (noticeTimer <= 0) setStoryUi({ notice: null }); }
     // pieces

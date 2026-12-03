@@ -5257,7 +5257,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Move + animate each world boss (chase/wander/idle).
         updateBossMovement(delta, bossEntities, model, mapReady, sampleGroundY);
         quarryDragon?.update(delta);
-        threadsStory?.update(delta);
+        // The world renders behind character selection. Do not consume the opening
+        // beat until the player actually enters the atlas, or the intro can finish
+        // unseen under the entry screen.
+        if (!entryModeRef.current) threadsStory?.update(delta);
         lakeStormDragon?.update(delta);
 
         // Clone town residents use the repaired imported town's own floor
