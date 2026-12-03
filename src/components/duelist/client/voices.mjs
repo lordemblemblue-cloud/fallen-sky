@@ -20,6 +20,17 @@ export const CAST = Object.freeze({
   Rooke: { gender: 'male', pitch: 0.72, rate: 1.0 },
   Defender: { gender: 'male', pitch: 1.15, rate: 1.15 },
 });
+// The Faded Ones (campaign/fadedOnes): its own crew, cast on that mission's page (createVoices({ parts })).
+// The Commander is the player: 'Commander (f)' when the chosen body is a woman (storySession.mjs voicedSpeaker).
+export const FADED_ONES_CAST = Object.freeze({
+  Commander: { gender: 'male', pitch: 0.82, rate: 0.98 },
+  'Commander (f)': { gender: 'female', pitch: 0.95, rate: 0.98 },
+  Aya: { gender: 'female', pitch: 1.15, rate: 1.04 },
+  'Shipment guard': { gender: 'male', pitch: 0.72, rate: 1.0 },
+  'Cargo supervisor': { gender: 'male', pitch: 1.05, rate: 1.02 },
+  Pilot: { gender: 'male', pitch: 1.25, rate: 1.08 },
+  Liaison: { gender: 'any', pitch: 0.62, rate: 0.95 },
+});
 const ALIKE = 0.1; // two parts sharing a voice this close in pitch sound like one person
 const ANYONE = Object.freeze({ gender: 'any', pitch: 1, rate: 1.02 });
 
@@ -37,9 +48,10 @@ const quality = (voice) => (/natural|neural|online|premium|enhanced/i.test(voice
  * else), nobody sharing while there are voices enough, the better voices to the parts listed first; when
  * voices must be shared, not with a part of about the same pitch if another will do. The parts written as a
  * woman or a man choose before the 'any' ones, which take what is left. Returns { speaker: { voice, pitch,
- * rate, volume } } (voice: a voice's name; null when there are no voices at all).
+ * rate, volume } } (voice: a voice's name; null when there are no voices at all). parts: the table the speakers'
+ * parts come from (CAST; a page with its own crew passes its own, e.g. FADED_ONES_CAST).
  */
-export function castVoices(voices, speakers = Object.keys(CAST)) {
+export function castVoices(voices, speakers = Object.keys(CAST), parts = CAST) {
   const english = voices.filter((v) => /^en([-_]|$)/i.test(v.lang || ''));
   const pool = (english.length ? english : voices).map((v) => ({ name: v.name, gender: genderOf(v), quality: quality(v) }));
   const used = new Map(); // voice name -> the pitches it already speaks at
@@ -58,11 +70,11 @@ export function castVoices(voices, speakers = Object.keys(CAST)) {
     return best ? best.p.name : null;
   };
   const playing = (part, voice) => ({ voice, pitch: part.pitch ?? 1, rate: part.rate ?? 1, volume: part.volume ?? 1 });
-  const parts = speakers.map((speaker) => [speaker, CAST[speaker] || ANYONE]);
-  const own = parts.filter(([, part]) => !part.as).sort(([, a], [, b]) => (a.gender === 'any') - (b.gender === 'any'));
+  const listed = speakers.map((speaker) => [speaker, parts[speaker] || ANYONE]);
+  const own = listed.filter(([, part]) => !part.as).sort(([, a], [, b]) => (a.gender === 'any') - (b.gender === 'any'));
   for (const [speaker, part] of own) cast[speaker] = playing(part, pick(part));
-  for (const [speaker, part] of parts) {
-    if (part.as) cast[speaker] = playing(part, (cast[part.as] || playing(CAST[part.as] || ANYONE, pick(CAST[part.as] || ANYONE))).voice);
+  for (const [speaker, part] of listed) {
+    if (part.as) cast[speaker] = playing(part, (cast[part.as] || playing(parts[part.as] || ANYONE, pick(parts[part.as] || ANYONE))).voice);
   }
   return Object.fromEntries(speakers.map((speaker) => [speaker, cast[speaker]]));
 }
@@ -84,7 +96,7 @@ const REPLAY_MS = 8000; // a line the browser held back is still worth saying th
  * only once the player has clicked or pressed a key on the page (arriving from the menu counts; a reload
  * does not): a line held back for that is said at the player's first click or key, if it is still fresh.
  */
-export function createVoices({ audio = null, enabled = true, base = '/audio/duelist/voices/' } = {}) {
+export function createVoices({ audio = null, enabled = true, base = '/audio/duelist/voices/', parts = CAST } = {}) {
   const synth = typeof window !== 'undefined' && window.speechSynthesis ? window.speechSynthesis : null;
   let cast = null;
   let recorded = {}; // line id -> file name
@@ -93,7 +105,7 @@ export function createVoices({ audio = null, enabled = true, base = '/audio/duel
   let heldBack = null; // { speaker, text, at }: the browser would not say it yet
   const holdBack = (speaker, text) => { heldBack = { speaker, text, at: now() }; };
   const voices = () => (synth ? synth.getVoices() : []);
-  const recast = () => { const list = voices(); cast = list.length ? castVoices(list) : null; };
+  const recast = () => { const list = voices(); cast = list.length ? castVoices(list, Object.keys(parts), parts) : null; };
   recast();
   synth?.addEventListener?.('voiceschanged', recast);
   if (typeof fetch === 'function') {
@@ -102,7 +114,7 @@ export function createVoices({ audio = null, enabled = true, base = '/audio/duel
   const loudness = () => (audio ? (audio.muted ? 0 : audio.volume ?? 1) : 1);
   const partFor = (speaker) => {
     if (!cast) recast();
-    if (cast && !cast[speaker]) cast[speaker] = castVoices(voices(), [...Object.keys(CAST), speaker])[speaker];
+    if (cast && !cast[speaker]) cast[speaker] = castVoices(voices(), [...Object.keys(parts), speaker], parts)[speaker];
     return cast?.[speaker] || null;
   };
   const stop = () => {
@@ -118,7 +130,7 @@ export function createVoices({ audio = null, enabled = true, base = '/audio/duel
     if (file && typeof Audio !== 'undefined') {
       const playing = new Audio(base + file);
       clip = playing;
-      playing.volume = Math.min(1, level * (CAST[speaker]?.volume ?? 1)); // a recording of Arden is quieter here too
+      playing.volume = Math.min(1, level * (parts[speaker]?.volume ?? 1)); // a recording of Arden is quieter here too
       playing.play()?.catch?.((e) => { if (e?.name === 'NotAllowedError' && clip === playing) holdBack(speaker, text); });
       return;
     }

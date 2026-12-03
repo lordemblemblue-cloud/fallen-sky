@@ -31,6 +31,14 @@ const CAST = {
   Perrin: { voice: 'XrExE9yKIg1WjnnlVkGX', name: 'Matilda' }, // the broker: a cool alto
   Rooke: { voice: 'pNInz6obpgDQGcFmaJgB', name: 'Adam' }, // the security chief: firm
   Defender: { voice: 'SOYHLrjzK2X1ezoPC6cr', name: 'Harry' }, // a refuge defender at the lock
+  // The Faded Ones (campaign/fadedOnes). The Commander is the player, so twice: the woman's voice for a woman's body.
+  Commander: { voice: 'nPczCjzI2devNBz1zQrb', name: 'Brian' }, // deep, steady
+  'Commander (f)': { voice: 'USEQXnsXRJlw2k9LUzG4', name: 'Tessa' },
+  Aya: { voice: 'si0svtk05vPEuvwAW93c', name: 'Blondie' }, // provisional: the owner has not said how Aya sounds
+  'Shipment guard': { voice: 'CwhRBWXzGAHq8TQ4Fs17', name: 'Roger' },
+  'Cargo supervisor': { voice: 'pqHfZKP75CvOlQylNhV4', name: 'Bill' },
+  Pilot: { voice: 'IKne3meq5aSn9XLyUdCD', name: 'Charlie' },
+  Liaison: { voice: 'cjVigY5qzO86Huf0OWal', name: 'Eric' },
 };
 
 const args = process.argv.slice(2);

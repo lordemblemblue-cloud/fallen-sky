@@ -1,10 +1,13 @@
 // The Faded Ones (Duelist Adventure, story mission 3): the player's own class in the hangar fight (abilities 1-4,
-// the special and its meter), the jump away from the fight, and the order the story's lines come in.
+// the special and its meter), the jump away from the fight, the order the story's lines come in and their recorded voices.
 //   node --test tests/duelist-faded-ones-finish.test.mjs
+/* global URL */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildFadedOnesEnvironment } from '../src/components/duelist/campaign/fadedOnes/environment.mjs';
-import { createStorySession, STORY_LINES, STORY_JUMP } from '../src/components/duelist/campaign/fadedOnes/storySession.mjs';
+import { createStorySession, STORY_LINES, STORY_JUMP, OWNER_LINES, COMMANDER_FEMALE, storyComms, splitStoryLine, voicedSpeaker, storyLineSeconds } from '../src/components/duelist/campaign/fadedOnes/storySession.mjs';
+import { FADED_ONES_CAST, castVoices, lineId, genderOf } from '../src/components/duelist/client/voices.mjs';
+import { readFileSync } from 'node:fs';
 import { createTraversal } from '../src/components/duelist/campaign/fadedOnes/traversal.mjs';
 import { createHangarCombat } from '../src/components/duelist/campaign/fadedOnes/nativeHangar.mjs';
 import { kitView, storyClassOf } from '../src/components/duelist/campaign/fadedOnes/classKit.mjs';
@@ -177,3 +180,81 @@ test('Aya asks for the uniforms as the disguise objective begins, not after it i
   assert.equal(stage(), 'disguise');
   assert.equal(v().dialogue, STORY_LINES.disguise[0]);
 }));
+
+// ---- the voices: every line recorded with ElevenLabs (tools/duelist/record-comms.mjs), as the earlier missions' comms
+// a constant-rate MP3's length: the bytes after its ID3 tag at the first frame's bit rate (MPEG layer III)
+function mp3Seconds(buf) {
+  let at = buf.toString('latin1', 0, 3) === 'ID3' ? 10 + (((buf[6] & 0x7f) << 21) | ((buf[7] & 0x7f) << 14) | ((buf[8] & 0x7f) << 7) | (buf[9] & 0x7f)) : 0;
+  while (at < buf.length - 2 && !(buf[at] === 0xff && (buf[at + 1] & 0xe0) === 0xe0)) at++;
+  const mpeg1 = ((buf[at + 1] >> 3) & 3) === 3;
+  const kbps = (mpeg1 ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320] : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160])[buf[at + 2] >> 4];
+  return ((buf.length - at) * 8) / (kbps * 1000);
+}
+const voicesDir = new URL('../public/audio/duelist/voices/', import.meta.url);
+const json = (name) => JSON.parse(readFileSync(new URL(name, voicesDir), 'utf8'));
+
+test('every line the story says is listed and recorded, the Commander in a man\'s and a woman\'s voice', () => {
+  const { lines } = json('lines.json');
+  const recorded = json('voices.json').lines;
+  const said = storyComms();
+  assert.equal(said.length, Object.values(STORY_LINES).flat().length + said.filter((l) => l.speaker === COMMANDER_FEMALE).length);
+  for (const l of OWNER_LINES) assert.ok(Object.values(STORY_LINES).flat().includes(l), `the owner's line is said: ${l}`);
+  for (const { speaker, text } of said) {
+    const id = lineId(speaker, text);
+    assert.ok(FADED_ONES_CAST[speaker], `${speaker} has a part`);
+    assert.ok(lines.some((l) => l.id === id && l.mission === 'faded-ones'), `not in lines.json (node tools/duelist/comms-lines.mjs): ${speaker}: ${text}`);
+    assert.equal(recorded[id], `${id}.mp3`, `not recorded (tools/duelist/record-comms.mjs): ${speaker}: ${text}`);
+    const head = readFileSync(new URL(recorded[id], voicesDir)).subarray(0, 3);
+    assert.ok(head.toString('latin1') === 'ID3' || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0), `${recorded[id]} is an MP3`);
+  }
+  assert.equal(said.filter((l) => l.speaker === 'Commander').length, said.filter((l) => l.speaker === COMMANDER_FEMALE).length);
+});
+
+test('every recorded voice ends before its line leaves the screen (the next line would cut it off)', (t) => {
+  const recorded = json('voices.json').lines;
+  let worst = Infinity;
+  for (const line of Object.values(STORY_LINES).flat()) {
+    const { speaker, text } = splitStoryLine(line);
+    for (const s of speaker === 'Commander' ? [speaker, COMMANDER_FEMALE] : [speaker]) {
+      const voice = mp3Seconds(readFileSync(new URL(recorded[lineId(s, text)], voicesDir)));
+      const shown = storyLineSeconds(line);
+      worst = Math.min(worst, shown - voice);
+      assert.ok(voice + 0.25 <= shown, `${s}: the voice takes ${voice.toFixed(2)} s, the line is up for ${shown.toFixed(2)} s: ${text}`);
+    }
+  }
+  t.diagnostic(`the tightest line still has ${worst.toFixed(2)} s after its voice`);
+});
+
+test('the Commander speaks with the voice of the body the player chose; nobody else changes', () => {
+  assert.equal(voicedSpeaker('Commander', 'huntress'), COMMANDER_FEMALE);
+  assert.equal(voicedSpeaker('Commander', 'female'), COMMANDER_FEMALE);
+  assert.equal(voicedSpeaker('Commander', 'male'), 'Commander');
+  assert.equal(voicedSpeaker('Commander', 'maskedWarrior'), 'Commander');
+  assert.equal(voicedSpeaker('Commander', undefined), 'Commander');
+  assert.equal(voicedSpeaker('Aya', 'huntress'), 'Aya');
+  assert.deepEqual(splitStoryLine('Aya: Keep low.'), { speaker: 'Aya', text: 'Keep low.' });
+  assert.deepEqual(splitStoryLine('No speaker'), { speaker: 'Mission', text: 'No speaker' });
+});
+
+test('without a recording (or before one loads) the page\'s own crew get browser voices: their own, women and men as written', () => {
+  const VOICES = [
+    { name: 'Microsoft David - English (United States)', lang: 'en-US', localService: true },
+    { name: 'Microsoft Zira - English (United States)', lang: 'en-US', localService: true },
+    { name: 'Microsoft Mark - English (United States)', lang: 'en-US', localService: true },
+    { name: 'Microsoft Aria Online (Natural) - English (United States)', lang: 'en-US', localService: false },
+    { name: 'Microsoft Guy Online (Natural) - English (United States)', lang: 'en-US', localService: false },
+    { name: 'Google UK English Female', lang: 'en-GB', localService: false },
+    { name: 'Google UK English Male', lang: 'en-GB', localService: false },
+    { name: 'Google US English', lang: 'en-US', localService: false },
+  ];
+  const parts = Object.keys(FADED_ONES_CAST);
+  const cast = castVoices(VOICES, parts, FADED_ONES_CAST);
+  assert.equal(new Set(parts.map((s) => cast[s].voice)).size, parts.length, 'nobody shares');
+  for (const s of ['Commander (f)', 'Aya']) assert.equal(genderOf({ name: cast[s].voice }), 'female', s);
+  for (const s of ['Commander', 'Shipment guard', 'Cargo supervisor', 'Pilot']) assert.equal(genderOf({ name: cast[s].voice }), 'male', s);
+  // two voices: shared, but never at about the same pitch
+  const two = castVoices(VOICES.slice(0, 2), parts, FADED_ONES_CAST);
+  for (const a of parts) for (const b of parts) {
+    if (a < b && two[a].voice === two[b].voice) assert.ok(Math.abs(two[a].pitch - two[b].pitch) >= 0.1 - 1e-9, `${a} and ${b} sound alike`);
+  }
+});

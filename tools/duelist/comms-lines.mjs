@@ -14,6 +14,9 @@ import { createMission, stepMission, MISSION_ORDER } from '../../src/components/
 import { createAutopilot, thinkAutopilot } from '../../src/components/duelist/sim/autopilot.mjs';
 import { lineId } from '../../src/components/duelist/client/voices.mjs';
 import { writtenLines } from './written-lines.mjs';
+import { storyComms } from '../../src/components/duelist/campaign/fadedOnes/storySession.mjs';
+
+const FADED_ONES = 'faded-ones'; // its lines' mission in lines.json
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const out = join(root, 'public', 'audio', 'duelist', 'voices', 'lines.json');
@@ -51,7 +54,11 @@ for (const mission of MISSION_ORDER) {
   }
 }
 
-const list = MISSION_ORDER.flatMap((mission) => [...lines.values()].filter((l) => l.mission === mission));
+// 3. The Faded Ones (campaign/fadedOnes, its own page): every line its story says, the Commander's twice (a man's
+// and a woman's voice, as the player's body: storySession.mjs voicedSpeaker)
+for (const { speaker, text } of storyComms()) add(FADED_ONES, speaker, text);
+
+const list = [...MISSION_ORDER, FADED_ONES].flatMap((mission) => [...lines.values()].filter((l) => l.mission === mission));
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify({ lines: list }, null, 2)}\n`);
 const speakers = [...new Set(list.map((l) => l.speaker))];

@@ -4,13 +4,13 @@ import * as THREE from 'three';
 import { createSceneRenderer, destroySceneRenderer, onSceneDeviceLost } from '../../../../lib/webgpuSceneRenderer.js';
 import { readPrefs } from '../../client/prefs.mjs';
 import { createControls } from '../../client/controls.mjs';
-import { createVoices } from '../../client/voices.mjs';
+import { createVoices, FADED_ONES_CAST } from '../../client/voices.mjs';
 import { createDuelVfx } from '../../client/vfx.mjs';
 import { keyLabel } from '../../client/bindings.mjs';
 import { Comms } from '../../client/MissionHud.jsx';
 import { buildFadedOnesEnvironment } from './environment.mjs';
 import { createSoloPreview } from './soloPreview.mjs';
-import { createStorySession } from './storySession.mjs';
+import { createStorySession, splitStoryLine, voicedSpeaker } from './storySession.mjs';
 import { createStoryActors } from './storyActors.mjs';
 import { loadStoryRig, AYA_BODY_CANDIDATE } from './storyRig.mjs';
 import { storyClassOf } from './classKit.mjs';
@@ -19,11 +19,7 @@ import '../../client/duelist.css';
 const CAMERA_PROFILE={radius:.14,height:.28,maxStep:0,maxDrop:0};
 const panel={background:'rgba(8,21,36,.92)',border:'1px solid #52677a',borderRadius:8,padding:12,color:'#eef5ff'};
 const button={background:'#183e65',border:'1px solid #7395b8',borderRadius:5,padding:'8px 14px',color:'#fff',cursor:'pointer'};
-function comms(line){
- if(!line)return null;
- const i=line.indexOf(':');
- return i<0?{speaker:'Mission',text:line}:{speaker:line.slice(0,i),text:line.slice(i+1).trim()};
-}
+const comms=splitStoryLine;
 
 // The player's class in the mission: its four abilities with their keys and cooldowns, the special's meter and
 // Veil Breach; before the fight, just the class and level the player brings.
@@ -104,7 +100,7 @@ function SoloScene({mode,api,onView,onStatus}){
     actors?.sync(state,camera,dt);
     if(vfx){playerVisual.yaw=player.rotation.y;playerVisual.model=rig?.model??null;const map={...actors?.visuals(),you:playerVisual};for(const effect of session.drainEffects?.()||[])vfx.effect(effect,map);vfx.update(dt);}
     if(state.dialogue!==lastDialogue){
-     lastDialogue=state.dialogue||'';const line=comms(lastDialogue);if(line)voices?.say(line.speaker,line.text);
+     lastDialogue=state.dialogue||'';const line=comms(lastDialogue);if(line)voices?.say(voicedSpeaker(line.speaker,prefs.fighter),line.text);
     }
     renderer.render(scene,camera);
     if(now-lastHud>80){lastHud=now;const goal=state.guide,heading=goal?Math.atan2(goal[0]-x,goal[1]-y):yaw;onView({...state,nativeActors:undefined,bearing:Math.atan2(Math.sin(heading-yaw),Math.cos(heading-yaw))*180/Math.PI});}
@@ -125,7 +121,7 @@ function SoloScene({mode,api,onView,onStatus}){
     session=mode==='story'?createStorySession(env,storyClass):createSoloPreview(env,mode);
     controls=createControls(renderer.domElement,{keys:prefs.keys,sensitivity:prefs.sensitivity});
     controls.setYaw(mode==='bike'?Math.PI/2:Math.PI);
-    voices=createVoices({enabled:prefs.voices!==false});
+    voices=createVoices({enabled:prefs.voices!==false,parts:FADED_ONES_CAST});
     if(mode==='story'){actors=createStoryActors(scene,{ayaBody:AYA_BODY_CANDIDATE,onAssetError:assetError});vfx=createDuelVfx(scene,{camera});}
     const seat={id:'you',body:prefs.fighter,weapon:'sword'};
     let rigPending=false,uniformPending=false;

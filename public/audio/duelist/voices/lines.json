@@ -55,12 +55,6 @@
       "text": "One core. Two more signatures on every transfer."
     },
     {
-      "id": "51a26cef",
-      "mission": "contraband",
-      "speaker": "Rooke",
-      "text": "Seal it. Nobody walks out of here with a core."
-    },
-    {
       "id": "578bc465",
       "mission": "contraband",
       "speaker": "Perrin",
@@ -71,6 +65,12 @@
       "mission": "contraband",
       "speaker": "Ione",
       "text": "Two. One more and we know all of it."
+    },
+    {
+      "id": "51a26cef",
+      "mission": "contraband",
+      "speaker": "Rooke",
+      "text": "Seal it. Nobody walks out of here with a core."
     },
     {
       "id": "a685ea0e",
@@ -299,6 +299,156 @@
       "mission": "saltmarch",
       "speaker": "Ione",
       "text": "Crane's in custody. First supply train just called in. Our people at the bridge finally have something to defend it with."
+    },
+    {
+      "id": "33e8dfd7",
+      "mission": "faded-ones",
+      "speaker": "Commander",
+      "text": "The clinic is where this started. Codefen is moving through Crane’s facility."
+    },
+    {
+      "id": "1e1368ce",
+      "mission": "faded-ones",
+      "speaker": "Commander (f)",
+      "text": "The clinic is where this started. Codefen is moving through Crane’s facility."
+    },
+    {
+      "id": "0c20ff2b",
+      "mission": "faded-ones",
+      "speaker": "Aya",
+      "text": "We find the shipment, get the records, and leave before they know we are here."
+    },
+    {
+      "id": "544665a7",
+      "mission": "faded-ones",
+      "speaker": "Commander",
+      "text": "This must be the place."
+    },
+    {
+      "id": "8733fe32",
+      "mission": "faded-ones",
+      "speaker": "Commander (f)",
+      "text": "This must be the place."
+    },
+    {
+      "id": "c7bc044b",
+      "mission": "faded-ones",
+      "speaker": "Aya",
+      "text": "Keep low. We need to hear what the shipment crew is saying."
+    },
+    {
+      "id": "5cdcca26",
+      "mission": "faded-ones",
+      "speaker": "Shipment guard",
+      "text": "The Codefen shipment is ready. Crane wants the records upstairs."
+    },
+    {
+      "id": "0d413c8c",
+      "mission": "faded-ones",
+      "speaker": "Cargo supervisor",
+      "text": "Get the containers sealed. The transfer must go through."
+    },
+    {
+      "id": "dc54fe9c",
+      "mission": "faded-ones",
+      "speaker": "Aya",
+      "text": "That connects Crane to the cargo. We need those records."
+    },
+    {
+      "id": "a6120493",
+      "mission": "faded-ones",
+      "speaker": "Aya",
+      "text": "Take a uniform. We can reach administration without drawing attention."
+    },
+    {
+      "id": "dbd874c1",
+      "mission": "faded-ones",
+      "speaker": "Commander",
+      "text": "Intelligence secured."
+    },
+    {
+      "id": "fe991bc8",
+      "mission": "faded-ones",
+      "speaker": "Commander (f)",
+      "text": "Intelligence secured."
+    },
+    {
+      "id": "793c6b35",
+      "mission": "faded-ones",
+      "speaker": "Aya",
+      "text": "The alarm is live. Get out through the exterior window!"
+    },
+    {
+      "id": "9cdb5465",
+      "mission": "faded-ones",
+      "speaker": "Commander",
+      "text": "Aya. We need a sample of that drug."
+    },
+    {
+      "id": "5cc15884",
+      "mission": "faded-ones",
+      "speaker": "Commander (f)",
+      "text": "Aya. We need a sample of that drug."
+    },
+    {
+      "id": "7c7ea509",
+      "mission": "faded-ones",
+      "speaker": "Aya",
+      "text": "I’ll be your backup. I’m with you to the end, Commander."
+    },
+    {
+      "id": "6138ebc5",
+      "mission": "faded-ones",
+      "speaker": "Aya",
+      "text": "Security is coming in. Clear the hangar before we approach the cargo."
+    },
+    {
+      "id": "c61e838e",
+      "mission": "faded-ones",
+      "speaker": "Aya",
+      "text": "The security captain is here. Take down the captain to secure the shipment."
+    },
+    {
+      "id": "fd7857d6",
+      "mission": "faded-ones",
+      "speaker": "Commander",
+      "text": "Codefen sample recovered."
+    },
+    {
+      "id": "db3e8ac7",
+      "mission": "faded-ones",
+      "speaker": "Commander (f)",
+      "text": "Codefen sample recovered."
+    },
+    {
+      "id": "174c4505",
+      "mission": "faded-ones",
+      "speaker": "Aya",
+      "text": "Back to the landing pad. Our extraction is inbound."
+    },
+    {
+      "id": "971e16bb",
+      "mission": "faded-ones",
+      "speaker": "Pilot",
+      "text": "Friendly aircraft inbound. We’ll handle the hostile craft."
+    },
+    {
+      "id": "2cc6dc6f",
+      "mission": "faded-ones",
+      "speaker": "Aya",
+      "text": "I’m boarding. Commander, take the motorcycle and meet us at the rendezvous."
+    },
+    {
+      "id": "3263af72",
+      "mission": "faded-ones",
+      "speaker": "Liaison",
+      "text": "Commander, you made it. We have the intelligence and sample."
+    },
+    {
+      "id": "e5f8745e",
+      "mission": "faded-ones",
+      "speaker": "Aya",
+      "text": "We were spotted. Stay low and approach again."
     }
   ]
 }

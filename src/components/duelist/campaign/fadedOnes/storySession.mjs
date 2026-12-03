@@ -39,8 +39,33 @@ export const STORY_LINES = Object.freeze({
  sample:['Commander: Codefen sample recovered.','Aya: Back to the landing pad. Our extraction is inbound.'],
  aircraft:['Pilot: Friendly aircraft inbound. We’ll handle the hostile craft.'],
  aya:['Aya: I’m boarding. Commander, take the motorcycle and meet us at the rendezvous.'],
- rendezvous:['Liaison: Commander, you made it. We have the intelligence and sample.']
+ rendezvous:['Liaison: Commander, you made it. We have the intelligence and sample.'],
+ spotted:['Aya: We were spotted. Stay low and approach again.']
 });
+// Where the three lines recovered from the owner's own writing are (campaign/fadedOnes/README.md); every other line
+// above was drafted by the agent that built the mission and waits for the owner's script.
+export const OWNER_LINES = Object.freeze(['Commander: This must be the place.','Commander: Aya. We need a sample of that drug.','Aya: I’ll be your backup. I’m with you to the end, Commander.']);
+/** 'Speaker: words' as { speaker, text } (a line with no speaker is the mission's own). */
+export function splitStoryLine(line){
+ if(!line)return null;
+ const i=line.indexOf(':');
+ return i<0?{speaker:'Mission',text:line}:{speaker:line.slice(0,i),text:line.slice(i+1).trim()};
+}
+// The Commander is the player: their lines are recorded twice, in a man's and a woman's voice, and play in the one
+// that goes with the player's body (as the match roars and taunts do, client/DuelistGame.jsx).
+export const COMMANDER_FEMALE='Commander (f)';
+export const voicedSpeaker=(speaker,body)=>speaker==='Commander'&&/huntress|female/i.test(body||'')?COMMANDER_FEMALE:speaker;
+/** How long a line stays up before the next (its recording must end by then: tools/duelist/record-comms.mjs). */
+export const storyLineSeconds=line=>Math.max(3,Math.min(11,(line||'').length*.075));
+/** Every line the mission can say, once each, with the speakers its recordings are made under. */
+export function storyComms(){
+ const out=[];
+ for(const line of Object.values(STORY_LINES).flat()){
+  const l=splitStoryLine(line);
+  out.push(l);if(l.speaker==='Commander')out.push({speaker:COMMANDER_FEMALE,text:l.text});
+ }
+ return out;
+}
 const GUIDES=Object.freeze({
  vent:[[-10,49,0],[-8.6,49.8,0]],
  hangar:[[-8.6,61.1,3.2],[8,61.1,3.2],[8,52,3.2],[8,48.5,3.2]],
@@ -213,7 +238,7 @@ export function createStorySession(env,{classId=null,level=1}={}){
   if(![dx,dy].every(Number.isFinite))return;
   dt=Math.min(.1,dt);
   if(recoveryAge>0){recoveryAge-=dt;if(recoveryAge<=0)recoveryNotice='';}
-  if(dialogue.length){dialogueAge+=dt;const hold=Math.max(3,Math.min(11,dialogue[0].length*.075));if(dialogueAge>=hold)nextLine();}
+  if(dialogue.length){dialogueAge+=dt;if(dialogueAge>=storyLineSeconds(dialogue[0]))nextLine();}
   if(!air&&!cinematic&&stage()?.id!=='combat'&&stage()?.id!=='upper'&&!validGround(position)){retry();return;}clock+=dt;attackCD=Math.max(0,attackCD-dt);attackPulse=Math.max(0,attackPulse-dt);guarding=!!guard;
   for(const a of actors){a.hit=Math.max(0,a.hit-dt);a.attackPulse=Math.max(0,a.attackPulse-dt);}
   if(cinematic){
@@ -265,7 +290,7 @@ export function createStorySession(env,{classId=null,level=1}={}){
    }
    suspicion=Math.max(0,suspicion-dt*(crouched?.6:.12));
    // Detection interrupts the approach; it does not falsely complete the shipment.
-   if(suspicion>=.99&&s.id==='shipment'){position=[8,42.5,0];reunite(position);crouched=true;guideIndex=0;suspicion=0;conversationStarted=false;dialogue=['Aya: We were spotted. Stay low and approach again.'];dialogueAge=0;}
+   if(suspicion>=.99&&s.id==='shipment'){position=[8,42.5,0];reunite(position);crouched=true;guideIndex=0;suspicion=0;conversationStarted=false;dialogue=STORY_LINES.spotted.slice();dialogueAge=0;}
   }
 
  }

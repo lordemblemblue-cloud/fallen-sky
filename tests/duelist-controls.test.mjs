@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ACTIONS, DEFAULT_KEYS, keysFrom, rebind, actionFor, keyLabel, helpLine, bindable } from '../src/components/duelist/client/bindings.mjs';
-import { CAST, castVoices, lineId, genderOf, createVoices } from '../src/components/duelist/client/voices.mjs';
+import { CAST, FADED_ONES_CAST, castVoices, lineId, genderOf, createVoices } from '../src/components/duelist/client/voices.mjs';
 import { MISSION_ORDER, commsSeconds } from '../src/components/duelist/sim/mission.mjs';
 import { writtenLines } from '../tools/duelist/written-lines.mjs';
 
@@ -169,9 +169,10 @@ test('the voices are cast: everyone their own, women and men as written, the nat
   const missions = Object.groupBy(lines, (l) => l.mission);
   const pane = VOICES.slice(0, 3); // David, Zira, Mark: what a Windows desktop browser without online voices has
   for (const [name, set] of [['three voices', pane], ['two voices', VOICES.slice(0, 2)], ['eight voices', VOICES]]) {
-    const c = castVoices(set);
     for (const [mission, said] of Object.entries(missions)) {
-      const speakers = [...new Set(said.map((l) => l.speaker))].filter((s) => !CAST[s].as);
+      const parts = mission === 'faded-ones' ? FADED_ONES_CAST : CAST; // the Faded Ones' page casts its own crew
+      const c = castVoices(set, Object.keys(parts), parts);
+      const speakers = [...new Set(said.map((l) => l.speaker))].filter((s) => !parts[s].as);
       for (const a of speakers) {
         for (const b of speakers) {
           if (a < b && c[a].voice === c[b].voice) assert.ok(Math.abs(c[a].pitch - c[b].pitch) >= 0.1 - 1e-9, `${name}, ${mission}: ${a} and ${b} sound alike`);
@@ -302,10 +303,10 @@ test('every line of the story has a speaker with a part, and an id its recording
   const { lines } = JSON.parse(readFileSync(new URL('../public/audio/duelist/voices/lines.json', import.meta.url), 'utf8'));
   assert.ok(lines.length >= 40, `${lines.length} lines`);
   for (const l of lines) {
-    assert.ok(CAST[l.speaker], `${l.speaker} has a voice`);
+    assert.ok((l.mission === 'faded-ones' ? FADED_ONES_CAST : CAST)[l.speaker], `${l.speaker} has a voice`);
     assert.equal(l.id, lineId(l.speaker, l.text));
   }
-  assert.deepEqual(new Set(lines.map((l) => l.mission)), new Set(MISSION_ORDER));
+  assert.deepEqual(new Set(lines.map((l) => l.mission)), new Set([...MISSION_ORDER, 'faded-ones']));
   // every line written in a mission's file is listed, the opening lines included
   for (const mission of MISSION_ORDER) {
     const source = readFileSync(new URL(`../src/components/duelist/sim/missions/${mission}.mjs`, import.meta.url), 'utf8');
