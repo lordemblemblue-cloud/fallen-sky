@@ -51,11 +51,13 @@ export const FALLEN_SKY_A37_MOUNTAIN_SITES = Object.freeze([
   { x: -1700, z: 2840, scale: 1.4, presetClass: "massif" },
   { x: -420, z: 3160, scale: 1.5, presetClass: "massif" },
   { x: 1120, z: 3040, scale: 1.6, presetClass: "massif" },
-  { id: "opening-west-foothill", region: "map02", x: -155, z: 118, scale: 0.9, presetClass: "foothill" },
-  { id: "opening-east-foothill", region: "map02", x: 155, z: 118, scale: 0.9, presetClass: "foothill" },
-  { id: "opening-west", region: "map02", x: -210, z: 218, scale: 1.5, presetClass: "foothill" },
-  { id: "opening-north", region: "map02", x: 0, z: 292, scale: 1.65, presetClass: "foothill" },
-  { id: "opening-east", region: "map02", x: 210, z: 218, scale: 1.5, presetClass: "foothill" },
+  // Repeated A37 ridges shape the shared heightfield around the MAP02 valley (positions from main).
+  // The road and clearing stay open; each module's trail and outcrops sit on the carved terrain.
+  { id: "opening-west-front", region: "map02", x: -185, z: -45, scale: 1.35, presetClass: "foothill" },
+  { id: "opening-east-front", region: "map02", x: 185, z: -45, scale: 1.35, presetClass: "foothill" },
+  { id: "opening-west-mid", region: "map02", x: -155, z: -140, scale: 1.4, presetClass: "foothill" },
+  { id: "opening-east-mid", region: "map02", x: 155, z: -140, scale: 1.4, presetClass: "foothill" },
+  { id: "opening-north-ridge", region: "map02", x: 0, z: -205, scale: 1.55, presetClass: "foothill" },
 ].map((site) => Object.freeze({ ...site, seed: entrySeed(site.x, site.z, "A37"), variation: site.variation ?? 0 })));
 
 /** The owner's A37 register state for a map site. */
@@ -149,11 +151,15 @@ const RIVER_PATH = Object.freeze([
 ]);
 
 const MAIN_ROUTE = Object.freeze([
-  [0, -42], [100, -60], [260, 15], [420, 175], [560, 360], [800, 500],
+  [0, -45.5], [100, -60], [260, 15], [420, 175], [560, 360], [800, 500],
   [1060, 720], [1320, 1080], [1720, 1240],
 ]);
 
+const OPENING_ROAD_PATH = Object.freeze([[0, 14], [0, -10]]);
+const OPENING_CONNECTOR_PATH = Object.freeze([[0, -12], [0, -45.5]]);
+
 const WORLD_ROUTES = Object.freeze([
+  Object.freeze({ id: "opening-connector", path: OPENING_CONNECTOR_PATH }),
   Object.freeze({ id: "trade-road", path: MAIN_ROUTE }),
   Object.freeze({ id: "west-root-trail", path: [[-12, -26], [-180, 20], [-370, 110], [-560, 190], [-700, 260]] }),
   Object.freeze({ id: "northern-switchback", path: [[1320, 1080], [900, 1420], [280, 1840], [-520, 2200], [-1180, 2540], [-1700, 2840]] }),
@@ -162,7 +168,7 @@ const WORLD_ROUTES = Object.freeze([
   Object.freeze({ id: "ashland-trail", path: [[-12, -26], [-420, -240], [-940, -620], [-1760, -1260], [-2780, -1770]] }),
 ]);
 
-const DISTANCE_ROUTES = WORLD_ROUTES.map(({ path }) => path);
+const DISTANCE_ROUTES = [...WORLD_ROUTES.map(({ path }) => path), OPENING_ROAD_PATH];
 
 function baseWorldHeight(x, z) {
   const gaussian = (value, center, spread) => Math.exp(-Math.pow((value - center) / spread, 2));
@@ -264,16 +270,20 @@ function addForestScatter(entries) {
       const z = -WORLD_HALF + STREAM_CELL / 2 + iz * STREAM_CELL;
       const biome = biomeAt(x, z);
       const scatter = hash(ix, iz, 901);
-      const nearRoad = DISTANCE_ROUTES.some((path) => distanceToPath(x, z, path) < 52);
-      const nearRiver = distanceToPath(x, z, RIVER_PATH) < 32;
+      const nearRoad = DISTANCE_ROUTES.some((path) => distanceToPath(x, z, path) < 18);
+      const nearRiver = distanceToPath(x, z, RIVER_PATH) < 16;
       const nearOpening = Math.hypot(x, z) < 90;
-      if (!nearRoad && !nearRiver && !nearOpening && biome === "forest" && scatter < 0.085) {
-        const treeId = hash(ix, iz, 902) < 0.62 ? "A21" : "A20";
-        const tx = x + (hash(ix, iz, 903) - 0.5) * 36;
-        const tz = z + (hash(ix, iz, 904) - 0.5) * 36;
-        makeEntry(entries, `forest-tree:${ix}:${iz}`, treeId, tx, tz, { scale: 1.1 + scatter * 2.2 });
-        if (scatter < 0.025) {
-          makeEntry(entries, `forest-understory:${ix}:${iz}`, "A23", tx + 5, tz - 4, { scale: 1.2 });
+      if (!nearRoad && !nearRiver && !nearOpening && biome === "forest" && scatter < 0.42) {
+        const treeCount = scatter < 0.09 ? 3 : scatter < 0.25 ? 2 : 1;
+        for (let localIndex = 0; localIndex < treeCount; localIndex++) {
+          const treeId = hash(ix, iz, 902 + localIndex * 17) < 0.62 ? "A21" : "A20";
+          const tx = x + (hash(ix, iz, 903 + localIndex * 19) - 0.5) * 46;
+          const tz = z + (hash(ix, iz, 904 + localIndex * 23) - 0.5) * 46;
+          const scale = 1.35 + hash(ix, iz, 905 + localIndex * 29) * 0.95;
+          makeEntry(entries, `forest-tree:${ix}:${iz}:${localIndex}`, treeId, tx, tz, { scale });
+          if (localIndex === 0 && scatter < 0.16) {
+            makeEntry(entries, `forest-understory:${ix}:${iz}`, "A23", tx + 5, tz - 4, { scale: 1.2 });
+          }
         }
       } else if (!nearRoad && biome === "desert" && scatter < 0.045) {
         const moduleId = hash(ix, iz, 905) < 0.4 ? "A32" : "A33";

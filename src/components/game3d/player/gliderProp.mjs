@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createAetherWingVisual } from './aetherWingVisual.mjs';
 
 // The glider a hero hangs from (player/playerGlide.mjs): a swept crescent kite of indigo cloth with a jade centre
 // stripe on a bamboo bar and two struts, ~44 triangles. It follows the two hands (the bar sits in them), turns with
@@ -77,11 +78,14 @@ function handBones(model) {
  * A glider for one actor. update({ open, model, bank, dt }) each frame after the actor's animation: it unfolds while
  * open, sits between the actor's hands (or above the head if the rig has none), turns with the actor and banks.
  */
-export function createGliderProp(scene, { unfoldSeconds = 0.25 } = {}) {
+export function createGliderProp(scene, { unfoldSeconds = 0.25, detailed = true, visualFactory = createAetherWingVisual } = {}) {
   const root = createGliderMesh();
   root.visible = false;
   scene?.add(root);
   let unfold = 0;
+  // Lazy creation keeps idle actors cheap; headless runtime retains the fallback.
+  const fallback = root.children.slice();
+  let visual = null, attempted = false;
   const a = new THREE.Vector3(), b = new THREE.Vector3(), yaw = new THREE.Quaternion(), roll = new THREE.Quaternion();
   const forward = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), fwdAxis = new THREE.Vector3(0, 0, 1);
   return {
@@ -91,6 +95,17 @@ export function createGliderProp(scene, { unfoldSeconds = 0.25 } = {}) {
       unfold = open ? Math.min(1, unfold + step / unfoldSeconds) : Math.max(0, unfold - step / (unfoldSeconds * 0.8));
       root.visible = unfold > 0.001 && !!model;
       if (!root.visible) return;
+      if (open && detailed && !attempted && typeof document !== 'undefined') {
+        attempted = true;
+        try {
+          visual = visualFactory();
+          root.add(visual.root);
+          for (const mesh of fallback) mesh.visible = false;
+        } catch {
+          // Preserve the legacy glider if canvas creation or the detailed asset fails.
+          visual = null;
+        }
+      }
       model.updateWorldMatrix(true, true);
       const bones = handBones(model);
       if (bones) {
@@ -105,11 +120,19 @@ export function createGliderProp(scene, { unfoldSeconds = 0.25 } = {}) {
       roll.setFromAxisAngle(fwdAxis, bank);
       root.quaternion.copy(yaw).multiply(roll);
       const s = 0.25 + 0.75 * unfold * unfold * (3 - 2 * unfold);
-      root.scale.set(s, 0.4 + 0.6 * s, s);
+      if (visual) {
+        root.scale.setScalar(1);
+        visual.update(step, unfold);
+      } else root.scale.set(s, 0.4 + 0.6 * s, s);
     },
     dispose() {
       scene?.remove(root);
-      root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+      visual?.dispose();
+      visual = null;
+      const geometries = new Set(), materials = new Set();
+      root.traverse((o) => { if (o.isMesh) { geometries.add(o.geometry); materials.add(o.material); } });
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
     },
   };
 }

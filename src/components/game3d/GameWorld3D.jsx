@@ -79,6 +79,9 @@ import { createKillFlowCounter, isKillFlowCastEligible } from './combat/KillFlow
 import { AXE_AOE_CHANNEL, isAOEChannelUnlocked } from './combat/ContinuousAOERules.mjs';
 import { pickForwardCombatTargets } from './combat/FreeAimCombatTargets';
 import { createPhantomBladeRuntime } from './combat/phantomBlade/phantomBladeRuntime.mjs';
+import { createAirJuggle } from './combat/airJuggle.mjs';
+import { packDodgePlan } from './player/packDodgeTiming.mjs';
+import { loadPackRunCycles } from './player/packRunCycles.mjs';
 import { BOW_PVE_RANGE, selectCameraBowTarget, selectLockedBowAbilityTarget, cameraBowImpactPoint } from './combat/BowCameraAim.mjs';
 import { getBowChargeStatus, applyBowImpactDamage, BOW_ARROW_ON_RELEASE_FRAME, bowReleaseContactIndex } from './combat/ArcheryChargeRules.mjs';
 import { holdChargeMultiplier, holdChargeStatus, isChargePassiveMaxed } from './combat/HoldChargeRules.mjs';
@@ -123,7 +126,8 @@ import { listenForSumiInkHits } from './vfx/sumiInk/sumiInkWorldHits.js';
 import { inkWeaponFor } from './vfx/sumiInk/sumiInkPalette.mjs';
 import { createWeaponComboBinder } from './weapons/weaponComboBinder.js';
 import { loadWeaponClipPack } from './weapons/weaponClipPack.mjs';
-import { swordSkillComboKind } from './weapons/weaponComboClips.js';
+import { loadUnrealComboSegments } from './weapons/unrealComboSegments.mjs';
+import { swordSkillComboKind, weaponSkillComboKind } from './weapons/weaponComboClips.js';
 import { canSpendCombatResource, spendCombatResource, tickCombatResources, resetCombatResources, getCombatResources } from './combat/combatResourcesStore';
 import { selectCombatSwingSound, selectCombatImpactSound, AUTHORED_SKILL_SOUNDS } from './combat/CombatSoundRouter';
 import { AbilitySystem } from './skills/AbilitySystem';
@@ -186,8 +190,10 @@ import {isInsideMeadowCircle,meadowGroundHeight}
   from './wolfveil/WolfveilMeadowField.mjs';
 import { buildGrassEnvironment } from './buildGrassEnvironment';
 import {isPlatformRegion,createTemporaryPlatform,insidePlatform,clampPlatformPosition,PLATFORM_EDGE} from './worlds/temporaryPlatform.mjs';
-import {createFallenSkySceneRuntime} from './worlds/fallenSkyAssets/sceneRuntime.mjs';
-import {createFallenSkyPlayableWorldManifest,FALLEN_SKY_PLAY_REGION,FALLEN_SKY_PLAY_START,
+import {createFallenSky2Runtime} from './worlds/fallenSky2/atlasRuntime.mjs';
+import {createFS2NativeDungeon} from './worlds/fallenSky2/nativeDungeon.mjs';
+import {FS2_WATER,FS2_OVERWORLD,isFS2Dungeon,stepFS2Vortex,fs2ReturnLanding} from './worlds/fallenSky2/vortexTravel.mjs';
+import {FALLEN_SKY_PLAY_REGION,FALLEN_SKY_PLAY_START,
   FALLEN_SKY_PLAY_CHUNK_METERS,isFallenSkyPlayRegion,isInsideFallenSkyPlayBounds,
   isFallenSkyPlayFootprintBlocked,collectFallenSkyPlayBlockers}
   from './worlds/fallenSkyAssets/playWorld.mjs';
@@ -381,6 +387,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
   }, []);
   const flatPlatform=isPlatformRegion(region);
   const fallenSkyPlayWorld=isFallenSkyPlayRegion(region);
+  const fs2DungeonRegion=isFS2Dungeon(region);
   const [bowPractice,setBowPractice]=useState(BOW_PRACTICE_DEFAULTS);
   const bowPracticeRef=useRef(BOW_PRACTICE_DEFAULTS);
   const [bowPracticeStats,setBowPracticeStats]=useState({hits:0,misses:0,damage:0});
@@ -388,7 +395,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const next={...bowPracticeRef.current,[key]:!bowPracticeRef.current[key]};
     bowPracticeRef.current=next;setBowPractice(next);
   };
-  const [enemyCount, setEnemyCount] = useState(flatPlatform||fallenSkyPlayWorld||region==='wolfveil'?0:region===LUNAR_CAVE_REGION?LUNAR_CAVE_TRAINING_SPAWNS.length:region===ASTRAL_DUNGEON_REGION?ASTRAL_MONSTER_SPAWNS.length:ENEMY_SPAWNS.length);
+  const [enemyCount, setEnemyCount] = useState(flatPlatform||fallenSkyPlayWorld||fs2DungeonRegion||region==='wolfveil'?0:region===LUNAR_CAVE_REGION?LUNAR_CAVE_TRAINING_SPAWNS.length:region===ASTRAL_DUNGEON_REGION?ASTRAL_MONSTER_SPAWNS.length:ENEMY_SPAWNS.length);
   const [score, setScore] = useState(0);
   const [playerLevel, setPlayerLevel] = useState(1);
   const [playerXP, setPlayerXP] = useState(0);
@@ -605,6 +612,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let redrawAfterResize = () => {};
     const rendererChoice = recoveryReason
       ? { kind: 'webgl', reason: recoveryReason }
+      // The supplied atlas's instanced grass and sky effects use GLSL and
+      // onBeforeCompile. Do not silently drop them in the WebGPU backend.
+      // Remove this atlas-only compatibility fence when node twins are validated.
+      : fallenSkyPlayWorld ? {kind:'webgl',reason:'fallen-sky-2-source-shader-compatibility'}
       : chooseSceneRendererFor('fallen-sky', window);
     window.__gw3dRendererChoice = rendererChoice;
     const checkEmptyDraws = createWorldDrawWatchdog();
@@ -839,10 +850,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     remoteManagerRef.current.setBlinkDodgeVfx(blinkDodgeVfx);
     // Dedicated duels use server-owned X/Z and 2D capsule collision.
     // This is a visual projection, NOT a replacement for world terrain physics.
-    let dedicatedMode=flatPlatform?null:(window.__game3dDedicatedMode||null);
+    let dedicatedMode=flatPlatform||fs2DungeonRegion?null:(window.__game3dDedicatedMode||null);
     let dedicatedPose=window.__game3dDedicatedPose||null;
     const onDedicatedMode=event=>{
-      if(flatPlatform)return;
+      if(flatPlatform||fs2DungeonRegion)return;
       dedicatedMode=event.detail||null;
       if(!dedicatedMode){
         dedicatedPose=null;
@@ -907,15 +918,16 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // the overworld ~1.4 km of clear-weather visibility (weather still thins it).
     // The owner's 2000 m atlas gets the same view distance (its own page sees ~1.7 km).
     const envSystem = createWorldEnvironmentSystem({ scene, sun, hemi, fog: scene.fog, camera, renderer, dayLengthSeconds: 86400,
-      viewScale: region === 'wolfveil' || (fallenSkyPlayWorld && isOwnerAtlasMapEnabled()) ? 5.5 : 1 });
+      viewScale: region === 'wolfveil' || fallenSkyPlayWorld ? 5.5 : 1 });
     setEnvSystem(envSystem);
     window.__worldEnv = envSystem;
     // Start Fallen Sky in bright daylight so the opening terrain is readable.
     // The normal day/night cycle continues from this point.
     if(fallenSkyPlayWorld)envSystem.setTime(10.75);
     if(flatPlatform){envSystem.setSkyEnabled(false);scene.background=new THREE.Color(0x9ba9b7);sun.intensity=2.2;hemi.intensity=1.3;}
-    if(region===ASTRAL_DUNGEON_REGION){
+    if(region===ASTRAL_DUNGEON_REGION||fs2DungeonRegion){
       envSystem.setSkyEnabled(false);
+      if(fs2DungeonRegion){scene.background=new THREE.Color(0x100f12);scene.fog=new THREE.Fog(0x100f12,35,190);}
       sun.intensity=0;hemi.intensity=0;
     }
 
@@ -950,8 +962,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         }
       } catch (e) { /* keep the probabilistic fallback until the next fetch */ }
     };
-    if(!flatPlatform&&!fallenSkyPlayWorld)fetchWeather();
-    const weatherInterval = flatPlatform||fallenSkyPlayWorld?null:setInterval(fetchWeather, 30 * 60 * 1000);
+    if(!flatPlatform&&!fallenSkyPlayWorld&&!fs2DungeonRegion)fetchWeather();
+    const weatherInterval = flatPlatform||fallenSkyPlayWorld||fs2DungeonRegion?null:setInterval(fetchWeather, 30 * 60 * 1000);
 
     // Game 1 Verdant Wilds forest: real raised bark, wind/rain grass, water,
     // muddy puddles, and wandering fauna on this world's Three.js scene.
@@ -964,24 +976,23 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       ?suigenGroundMeshes:groundMeshes;
     const fallenSkyWorldRoot=fallenSkyPlayWorld?new THREE.Group():null;
     if(fallenSkyWorldRoot){
-      fallenSkyWorldRoot.name='FallenSky_StreamedWorld';
+      fallenSkyWorldRoot.name='FallenSky2_ReplacementOverworld';
       scene.add(fallenSkyWorldRoot);
     }
-    // The owner's Unified 3D World Atlas is the play world (owner, 2026-12-03, worlds/fallenSkyAtlas);
-    // ?fallenSkyMap=draft brings back the earlier streamed 8 km draft map.
+    // The owner's Unified 3D World Atlas is the play world, live and in preview (owner, 2026-12-03:
+    // "The one you are doing is going to be the one that replace it"); ?fallenSkyMap=fs2 brings back
+    // the Fallen Sky 2 candidate (PR #645), kept in the code, not deleted.
     const ownerAtlasMap=fallenSkyPlayWorld&&isOwnerAtlasMapEnabled();
     const fallenSkyRuntime=!fallenSkyWorldRoot?null:ownerAtlasMap
       ?createOwnerAtlasRuntime(THREE,fallenSkyWorldRoot)
-      :createFallenSkySceneRuntime(
-      THREE,fallenSkyWorldRoot,createFallenSkyPlayableWorldManifest(),{
-        chunkSize:FALLEN_SKY_PLAY_CHUNK_METERS,
-        // Match the streamed window to the clear-weather terrain view.
-        chunkRadius:4,
-        initialFocus:FALLEN_SKY_PLAY_START,
-      });
+      :createFallenSky2Runtime(THREE,fallenSkyWorldRoot,{initialFocus:FALLEN_SKY_PLAY_START});
+    // Fallen Sky 2's own hooks (sky islands, wind columns, vortex travel) only when it is the map.
+    const fs2World=fallenSkyRuntime&&!ownerAtlasMap?fallenSkyRuntime:null;
     const fallenSkyStart=ownerAtlasMap?ownerAtlasStart(fallenSkyRuntime.world):FALLEN_SKY_PLAY_START;
     const fallenSkyInBounds=(x,z,margin)=>ownerAtlasMap
       ?isInsideOwnerAtlasBounds(x,z,margin):isInsideFallenSkyPlayBounds(x,z,margin);
+    const fs2Dungeon=fs2DungeonRegion?createFS2NativeDungeon(THREE,scene,region):null;
+    let fs2TravelDispatched=false,fs2Drop=null,fs2DiveDepth=0,fs2WindFlight=false,fs2WindSpent=null;
     let fallenSkyStreamChunkKey=null;
     // Shape-true blocker index (oriented boxes, step height ignored), rebuilt per streamed chunk.
     let fallenSkyBlockerBounds=null;
@@ -991,6 +1002,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const WOLFVEIL_FLOOR_STEP_UP = 1.1;
     /** Returns terrain Y at (x,z), or null if no hit. `referenceY`: the feet (see below). */
     const sampleGroundY = (x, z, referenceY=null) => {
+      if(fs2Dungeon)return fs2Dungeon.groundAt(x,z,referenceY);
       const terrain=activeGroundMeshes();
       if (terrain.length === 0) return null;
       // Wolfveil mountains exceed the old 50m ray origin. Cast from above
@@ -1018,8 +1030,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         floorY=(hits.find(hit=>hit.point.y<=referenceY+WOLFVEIL_FLOOR_STEP_UP)??hits[hits.length-1]).point.y;
       // The old town's analytic floor belongs ONLY to the Classic map; it
       // would otherwise make the new import's roads float above the ground.
+      const skyFloor=fs2World&&Number.isFinite(referenceY)
+        ? fs2World.sampleSkyGround(x,referenceY,z):null;
       return suigenActive?hits[0].point.y:
-        Math.max(floorY, importedSpawnTown?.groundY(x, z) ?? -Infinity);
+        Math.max(floorY,skyFloor??-Infinity, importedSpawnTown?.groundY(x, z) ?? -Infinity);
     };
     // Aerial reports sample from above the highest peaks rather than the
     // regular player-foot 50m ray origin; this preserves mountain elevations.
@@ -1273,7 +1287,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const wolfveilCaveDestination=region===WOLFVEIL_CAVES_REGION?createWolfveilCaveDestination(scene):null;
     const lunarDungeon = region===LUNAR_CAVE_REGION ? createLunarCaveDungeon(scene) : null;
     const astralDungeon = region===ASTRAL_DUNGEON_REGION ? createAstralDungeon(scene) : null;
-    const grassGround=flatPlatform?createTemporaryPlatform(THREE,scene):fallenSkyPlayWorld?fallenSkyWorldRoot:(wolfveilVillage?.ground||lunarDungeon?.ground||astralDungeon?.ground||wolfveilCaveDestination?.floor||buildGrassEnvironment(scene));
+    const grassGround=flatPlatform?createTemporaryPlatform(THREE,scene):fallenSkyPlayWorld?fallenSkyWorldRoot:fs2Dungeon?fs2Dungeon.ground:(wolfveilVillage?.ground||lunarDungeon?.ground||astralDungeon?.ground||wolfveilCaveDestination?.floor||buildGrassEnvironment(scene));
     const forestBiome = grassGround?.userData?.forestBiome;
     if(wolfveilCaveDestination)groundMeshes.push(...wolfveilCaveDestination.walkableSurfaces);
     else if(fallenSkyRuntime)syncFallenSkyStream(fallenSkyStart);
@@ -1962,7 +1976,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // fixed, steep-ground-checked encounter sites. The SAFE settlement and
     // legacy AXE arena coordinates are not mixed. These client visuals are
     // not an authoritative server enemy/XP/loot seed.
-    const enemySpawnDefinitions=flatPlatform?[]:region===LUNAR_CAVE_REGION
+    const enemySpawnDefinitions=flatPlatform||fs2DungeonRegion?[]:region===LUNAR_CAVE_REGION
       ?LUNAR_CAVE_TRAINING_SPAWNS
       :region===ASTRAL_DUNGEON_REGION?ASTRAL_MONSTER_SPAWNS
       :region==='wolfveil'?selectWolfveilGroundedEnemySpawns(sampleGroundY)
@@ -2142,7 +2156,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let avatarDrawCalls = null; // skips the avatar's parked skill-effect meshes (docs/game3d/AVATAR_DRAW_CALLS.md)
     const playerStateMachine = new CorePlayerStateMachine();
     let coreAnimationController = null;
-    const otsCameraColliders = createOTSCameraColliders({ groundMeshes, roots: () => [wolfveilVillage?.world?.group, importedSpawnTown?.root, naturalZones?.cameraRoot] }); const playerCameraSystem = new PlayerCameraSystem({ camera, orbit, modelRef, lockOnTargetRef, groundMeshes, aim: otsAim.current, cameraColliders: otsCameraColliders });
+    const otsCameraColliders = createOTSCameraColliders({ groundMeshes, roots: () => [wolfveilVillage?.world?.group, importedSpawnTown?.root, naturalZones?.cameraRoot, fs2Dungeon?.roof] }); const playerCameraSystem = new PlayerCameraSystem({ camera, orbit, modelRef, lockOnTargetRef, groundMeshes, aim: otsAim.current, cameraColliders: otsCameraColliders });
     const hudProjection = new THREE.Vector3(); // reuse: no per-frame vector allocations for stamina anchor
     // Clone already owns the tiny OTS aim dot. Add only the confirmed-hit
     // brackets and original spirit-bird animation, not a second crosshair.
@@ -2167,9 +2181,34 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     playerCameraSystem.bowCinematic=bowCinematic;
     const bowPracticeBase=bowCinematic.config();
     // Temporary platform is the isolated staging map. Never add the dummy to the normal enemy or reward arrays.
-    const bowPracticeDummy=flatPlatform ? createBowPracticeDummy(THREE,scene,getAXEEnemyStats(1,'normal'),{x:0,y:sampleGroundY(0,5)??0,z:5}) : null;
+    const practiceSpot=flatPlatform?{x:0,z:5}:fallenSkyPlayWorld?{x:fallenSkyStart.x,z:fallenSkyStart.z+5}:null;
+    const practiceY=practiceSpot?sampleGroundY(practiceSpot.x,practiceSpot.z):null;
+    const bowPracticeDummy=practiceSpot&&Number.isFinite(practiceY)?createBowPracticeDummy(THREE,scene,getAXEEnemyStats(1,'normal'),{...practiceSpot,y:practiceY}):null;
     const practiceAvailable=()=>!!bowPracticeDummy&&!entryModeRef.current&&!window.__activeDuel&&!dedicatedMode;
     const practiceTargets=()=>practiceAvailable()?[bowPracticeDummy]:[];
+    // Launch, juggle and slam (owner 2026-12-02, "Back + click"; combat/airJuggle.mjs): who is up, lying or getting up.
+    // Each frame every such body stands at its ground height plus its height in the air, leaning back as it says.
+    const airJuggle=createAirJuggle();
+    if(import.meta.env?.DEV)window.__gw3dAirJuggle=airJuggle; // QA: stateOf(target), heightOf(target)
+    const juggleEuler=new THREE.Euler(0,0,0,'YXZ');
+    const juggleYaw=new WeakMap(); // each body's facing when it left its feet
+    const placeJuggled=(events)=>{
+      const at=performance.now()/1000;
+      for(const target of airJuggle.targets()){
+        const g=target.group;
+        if(!juggleYaw.has(target))juggleYaw.set(target,juggleEuler.setFromQuaternion(g.quaternion,'YXZ').y);
+        const ground=sampleGroundY(g.position.x,g.position.z);
+        if(ground!==null&&ground!==undefined)g.position.y=ground+airJuggle.heightOf(target);
+        g.quaternion.setFromEuler(juggleEuler.set(-airJuggle.tiltOf(target,at),juggleYaw.get(target),0,'YXZ'));
+      }
+      for(const event of events){
+        if(event.type!=='recovered'&&airJuggle.holds(event.target))continue;
+        // back on its feet (or dead on the ground): upright, facing as it was
+        const yaw=juggleYaw.get(event.target);
+        if(yaw!==undefined)event.target.group.quaternion.setFromEuler(juggleEuler.set(0,yaw,0,'YXZ'));
+        juggleYaw.delete(event.target);
+      }
+    };
     // Explicit selection only; never put this actor in normal AI/reward or auto-target arrays.
     const practiceLocked=()=>practiceAvailable()&&lockOnTargetRef.current?.id===bowPracticeDummy.id;
     const markPracticeLock=target=>target&&bowPracticeDummy&&target.id===bowPracticeDummy.id?{...target,practiceDummy:true}:target;
@@ -2234,6 +2273,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     if (vortexLake?.water) waterSurface.addMesh(vortexLake.water);
     // The owner's atlas: its water plane (rivers, the sunken lake, marsh and the eastern ocean).
     if (ownerAtlasMap) waterSurface.addMesh(fallenSkyRuntime.world.waterMesh);
+    if(fs2World?.water)waterSurface.addMesh(fs2World.water);
+    if(fs2Dungeon?.water)waterSurface.addMesh(fs2Dungeon.water);
     window.__gw3dWater = waterSurface;
     const playerSwim = createPlayerSwimState();
     const swimNotice = createSwimNotice((text) => showCombatNotice(text));
@@ -2306,6 +2347,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let nextMeleeVariant='light'; // 'normal' after a dagger right click
     // Basic melee strikes waiting for their swing's contact frame: [{ serial, at, land }]
     const pendingMeleeContacts=[];
+    const PACK_SKILL_RELEASE_WAIT_MS=700; // the longest a bow skill's arrow waits for its move's release
     let pendingBowShotCharge=null;
     // Hold to charge a melee swing (combat/HoldChargeRules.mjs): the left button held down, since when.
     const meleeHold={active:false,at:0};
@@ -2347,6 +2389,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const stationGroundRay = new THREE.Raycaster();
     const stationGroundOrigin = new THREE.Vector3();
     const isRuntimeFootprintBlocked = (position, radius) => {
+        if(fs2Dungeon)return fs2Dungeon.blocked(position,radius);
         if(fallenSkyPlayWorld&&isFallenSkyPlayFootprintBlocked(position,radius,fallenSkyBlockerBounds))return true;
         const offsetZ = region === 'wolfveil' ? 70 : 0;
         if (wolfveilVillage?.colliders.some(b => Math.abs(position.x - b.x) < b.w / 2 + radius + .8 && Math.abs(position.z - (b.z + offsetZ)) < b.d / 2 + radius + .8)) return true;
@@ -2462,7 +2505,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const returnSite=portalReturn==='astral'?ASTRAL_DUNGEON_ENTRANCE:LUNAR_CAVE_ENTRANCE;
       const vortexReturn=portalReturn==='vortex'?VORTEX_LAKE.safeReturn:null;
       const sumiReturn=portalReturn==='sumi'?{x:-360,z:-400+70}:null;
-      const fallenSkySpawn=!swap&&fallenSkyPlayWorld?fallenSkyStart:null;
+      const fs2Landing=!swap&&fallenSkyPlayWorld&&portalLanding&&[portalLanding.x,portalLanding.z].every(Number.isFinite)
+        ? portalLanding:null;
+      const candidate=fs2Landing??fallenSkyStart;
+      const candidateY=fallenSkyPlayWorld?sampleGroundY(candidate.x,candidate.z):null;
+      const validFS2Landing=Number.isFinite(candidateY)&&fallenSkyInBounds(candidate.x,candidate.z,.65)&&
+        !isRuntimeFootprintBlocked({x:candidate.x,y:candidateY,z:candidate.z},.62);
+      const fallenSkySpawn=!swap&&fallenSkyPlayWorld?validFS2Landing?{x:candidate.x,z:candidate.z,y:candidateY+.23}:{
+        ...fallenSkyStart,y:(sampleGroundY(fallenSkyStart.x,fallenSkyStart.z)??fallenSkyStart.y)+.23,
+      }:!swap&&fs2Dungeon?fs2Dungeon.entry:null;
       const returnPosition=!swap&&region==='wolfveil'&&portalReturn ? {
         x:vortexReturn?.x??sumiReturn?.x??returnSite.approachX,
         z:vortexReturn?.z??sumiReturn?.z??returnSite.approachZ,
@@ -2508,7 +2559,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // After the avatar loads, so the armor bridge (mounted with the page) hears the start-up equips.
       armorEquipSync = createAXEArmorEquipSync();
       // Workflow already uses the live ground height; normal Play keeps its market snap.
-      if (!swap&&!workflowSpawn&&!returnPosition&&!areaArrival) snapToGround(fbx, 0);
+      if (!swap&&!workflowSpawn&&!returnPosition&&!areaArrival&&!fs2Dungeon) snapToGround(fbx, 0);
+      if(!swap&&fs2Dungeon)fs2Drop={y:fs2Dungeon.entry.y,vy:fs2Dungeon.entry.vy};
       if (!swap && !entryModeRef.current && resumeCheckpoint && !workflowSpawn && !returnPosition&&!areaArrival)
         tryResumeCheckpoint(resumeCheckpoint);
       if (workflowSpawn) window.dispatchEvent(new CustomEvent('axeWorkflowArrived', {
@@ -2548,9 +2600,21 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // replace their baked ones once loaded; without that pack every weapon keeps its baked clips.
       if (weaponCombos) {
         const binder = weaponCombos;
-        loadWeaponClipPack(fbx).then((clips) => {
-          if (weaponCombos === binder && Object.keys(clips).length) binder.setAuthoredClips(clips);
-        }).catch(() => {});
+        // the weapon pack, then the retargeted Archer and Dagger packs' combo segments over it (weapons/unrealComboSegments.mjs:
+        // the bow's ground and air combos, the daggers' air combo, Phantom Blade's cuts); either may be missing
+        // Bind the original local clips as soon as they arrive; remote Dagger chunks
+        // must not hold the already approved bow/Phantom Blade pack hostage.
+        let originalClips = {}, recoveredSegments = {};
+        const applyRecoveredClips = () => {
+          const all = { ...originalClips, ...recoveredSegments };
+          if (weaponCombos === binder && Object.keys(all).length) binder.setAuthoredClips(all);
+        };
+        loadWeaponClipPack(fbx).then(clips => { originalClips = clips; applyRecoveredClips(); })
+          .catch(error => console.warn('[Fallen Sky] Original weapon clip load failed', error));
+        loadUnrealComboSegments(fbx).then(segments => { recoveredSegments = segments; applyRecoveredClips(); })
+          .catch(error => console.warn('[Fallen Sky] Recovered weapon segment load failed', error));
+        // the bow's and daggers' slow walk and jog from the same packs (player/packRunCycles.mjs; owner 2026-12-02)
+        loadPackRunCycles(fbx).then((gaits) => { if (weaponCombos === binder) playerAnim?.setPackGaitClips?.(gaits); }).catch(() => {});
       }
       // The held weapon's enchantment light (enchantVfx/weaponEnchantVfx.js): visual only.
       enchantPercentCache = createEnchantPercentCache();
@@ -2561,6 +2625,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // The bow's combo joins the dodge's cancel (player/bowManifestationRuntime.mjs; this replaces the Phantom Blade
       // hook set above): a dodge first ends a Phantom Blade attack, else a bow hop or spirit, where the hero is.
       playerAnim.setDodgeCancel?.(() => phantomBlade.cancelForDodge() || bowSpirit.cancelForDodge());
+      playerAnim.setCombatJumpHooks?.({
+        canJump: () => !entryModeRef.current && !window.__activeDuel && !dedicatedMode && !fs2Drop &&
+          !phantomBlade.isTravelling() && !phantomBlade.holdsPress() && !phantomBlade.hidesModel() && !bowSpirit.hopping() &&
+          !tornado.getState().active && getPlayerHUD().hp > 0,
+        onJump: () => phantomBlade.cancelForJump(),
+      });
       let previewAirDodgeMove = null;
       const getPreviewDodgeIntent = (scenario) => {
         const direction = String(scenario?.direction || 'forward').toLowerCase();
@@ -2646,7 +2716,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // Preserve the original quest IDs, positions, dialogues and player XP.
       // Only use an authored GLB if it actually contains a playable idle clip.
       let questNpcSharedIdle=null;
-      if(!swap&&!flatPlatform&&region!==LUNAR_CAVE_REGION&&region!==ASTRAL_DUNGEON_REGION) QUEST_NPCS.forEach((npcDef) => {
+      if(!swap&&!flatPlatform&&!fs2DungeonRegion&&region!==LUNAR_CAVE_REGION&&region!==ASTRAL_DUNGEON_REGION) QUEST_NPCS.forEach((npcDef) => {
         loadAXEQuestNPCVisual({
           npcId:npcDef.id,gltfLoader:worldGltfLoader,
           fbxLoader:loader,fallbackUrl:ARCHER_URL,
@@ -2711,7 +2781,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       });
 
       // Wire up the quest enemy spawner — set on the ref so the React layer can call it
-      if (!swap&&!flatPlatform) spawnQuestEnemiesRef.current = createQuestEnemySpawner({ scene, enemies, loader, snapToGround, walkClipPromise, idleClipPromise, setEnemyCount, creatureSource });
+      if (!swap&&!flatPlatform&&!fs2DungeonRegion) spawnQuestEnemiesRef.current = createQuestEnemySpawner({ scene, enemies, loader, snapToGround, walkClipPromise, idleClipPromise, setEnemyCount, creatureSource });
       window.__gw3dSpawnQuestEnemies = spawnQuestEnemiesRef.current;
 
       // Load player animation clips once — bind to player AND reuse for quest NPC idle
@@ -2761,7 +2831,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             });
           }
           // Spawn the oversized Living Quest NPC away from the cluster (once: not again for a swapped body)
-          if (!swap&&!flatPlatform) spawnLivingQuestNPC({
+          if (!swap&&!flatPlatform&&!fs2DungeonRegion) spawnLivingQuestNPC({
             scene, loader, archerUrl: ARCHER_URL, snapToGround,
             idleClip: sourceClips['idle'] || null,
             onReady: (h) => { livingQuestEntity = h; window.__gw3dLivingQuestNPC = h?.group || null; },
@@ -3018,12 +3088,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const selected = findWeaponDodgeAction(pack, direction, airborne, combat);
       const clip = selected?.clip;
       const data = clip?.userData || {};
-      const duration = Number.isFinite(clip?.duration) && clip.duration > 0 ? clip.duration : null;
+      // fast and fluid (owner 2026-12-01; player/packDodgeTiming.mjs): from its first motion, back in control after 0.6 s
+      // (0.45 s in the air), travelling only while and as far as the clip does; null: the whole clip, as before
+      const plan = packDodgePlan(data, { airborne });
+      const duration = plan ? plan.duration : Number.isFinite(clip?.duration) && clip.duration > 0 ? clip.duration : null;
       const distance = blinkTravelLocked ? 0
-        : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : null;
+        : plan ? plan.distance : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : null;
 
       if (!playerAnim?.requestDodge?.(vector, direction, {
-        animationKey: selected?.key || null, duration, distance, airborne,
+        animationKey: selected?.key || null, duration, distance, airborne, plan,
       })) return false;
       const lock = duration ? Math.max(BLINK_DODGE.lockSeconds, Math.min(duration, 1.25)) : BLINK_DODGE.lockSeconds;
       if (!playerStateMachine.startCombat('dodge', { lock, cancel: 0.18 })) return false;
@@ -3037,7 +3110,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
 
       const from = { x: model.position.x, y: model.position.y, z: model.position.z };
       const trailDistance = blinkTravelLocked ? 0
-        : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : BLINK_DODGE.distance;
+        : plan ? plan.distance : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : BLINK_DODGE.distance;
       const directionXZ = { x: vector.x, z: vector.z };
       const landing = airborne
         ? planAirBlink({ from, dir: directionXZ, distance: trailDistance,
@@ -3052,13 +3125,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
 
     // Click-to-move: a Settings option, off by default (axe/player/AXEClickToMove.js). With it off,
     // nothing below changes WASD play. Walkable = terrain under the point, inside the arena clamp.
-    const arenaRadius = flatPlatform?PLATFORM_EDGE:fallenSkyPlayWorld?Infinity:region===LUNAR_CAVE_REGION?675:region===ASTRAL_DUNGEON_REGION?330:region===WOLFVEIL_CAVES_REGION?675:36.5; // dungeon bounds use their dedicated collision geometry
+    const arenaRadius = flatPlatform?PLATFORM_EDGE:fallenSkyPlayWorld||fs2DungeonRegion?Infinity:region===LUNAR_CAVE_REGION?675:region===ASTRAL_DUNGEON_REGION?330:region===WOLFVEIL_CAVES_REGION?675:36.5; // dungeon bounds use their dedicated collision geometry
     // Wolfveil is an explorable landscape, not the 36.5m combat test arena.
     // Both click-to-move and keyboard movement stop only at actual terrain edges.
     const isClickMoveWalkable = (x, z) => {
-      const inWorld=fallenSkyPlayWorld?fallenSkyInBounds(x,z,.65):flatPlatform?insidePlatform(x,z):region===LUNAR_CAVE_REGION?lunarDungeon?.isWalkable(x,z):region===ASTRAL_DUNGEON_REGION?astralDungeon?.isWalkable(x,z):region==='wolfveil'||region===WOLFVEIL_CAVES_REGION||Math.hypot(x,z)<=arenaRadius;
+      const inWorld=fs2Dungeon?fs2Dungeon.inside(x,z):fallenSkyPlayWorld?fallenSkyInBounds(x,z,.65):flatPlatform?insidePlatform(x,z):region===LUNAR_CAVE_REGION?lunarDungeon?.isWalkable(x,z):region===ASTRAL_DUNGEON_REGION?astralDungeon?.isWalkable(x,z):region==='wolfveil'||region===WOLFVEIL_CAVES_REGION||Math.hypot(x,z)<=arenaRadius;
       const ground=sampleGroundY(x,z);
-      return !!inWorld&&ground!==null&&(!fallenSkyPlayWorld||!isRuntimeFootprintBlocked({x,y:ground,z},.62));
+      return !!inWorld&&ground!==null&&(!(fallenSkyPlayWorld||fs2DungeonRegion)||!isRuntimeFootprintBlocked({x,y:ground,z},.62));
     };
     const clickMoveMarker = createAXEClickToMoveMarker(scene);
     const clickToMove = createAXEClickToMove({
@@ -3121,6 +3194,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // E operates its genuine front, balcony sliders and attic door; if no
       // mansion door is nearby, the existing NPC/loot interaction is unchanged.
       if(k==='e'&&!e.repeat&&model){
+        if(fs2Dungeon?.interact(model.position)){e.preventDefault();showCombatNotice('Counterweight released.');return;}
         // Discover the actual chamber treasure cache with E; no client loot
         // or XP is granted. Server ledger validation is a separate gate.
         if(region===LUNAR_CAVE_REGION){
@@ -3238,7 +3312,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               haloPercent:profile.haloPercent,directionVector:vector,doubleTap:kickDoubleTap,
             })
             :{ok:!!playerAnim?.requestJump?.(),action:'jump'};
-          if(result?.ok && ['jump','air_walk','air_walk_finisher'].includes(result.action))
+          if(result?.ok && ['jump','air_walk','air_walk_finisher'].includes(result.action) && !playerAnim?.hasBufferedCombatJump?.())
             playActionSound('player_jump');
           if(result?.ok && result.action==='air_walk')lastAirKickTapMs=nowMs;
           else if(result?.ok && result.action==='air_walk_finisher')lastAirKickTapMs=0;
@@ -3702,9 +3776,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         respond({ ok:false, reason:'This dungeon checkpoint is no longer available.' });
         return;
       }
-      const returningToWolfveil = !flatPlatform && region !== 'wolfveil' &&
+      const returningToFS2=fs2DungeonRegion;
+      const returningToWolfveil = !flatPlatform && !fallenSkyPlayWorld && !fs2DungeonRegion && region !== 'wolfveil' &&
         request.source !== 'axe-dungeon-checkpoint';
-      const candidates = flatPlatform?[{id:'temporary-platform-center',x:0,z:0}]:request.source === NEARBY_RESPAWN_ID && region === 'wolfveil'
+      const candidates = returningToFS2?[{...fs2ReturnLanding(region),id:'fs2-vortex-return'}]:fallenSkyPlayWorld?[{...fallenSkyStart,id:'fs2-start'}]:flatPlatform?[{id:'temporary-platform-center',x:0,z:0}]:request.source === NEARBY_RESPAWN_ID && region === 'wolfveil'
         ? [resolveSafeNearbyRespawn(request.deathPosition), getRespawnPoint(), getDefaultSpawnPoint()]
         : request.source === 'axe-dungeon-checkpoint'
           ? [dungeonPoint]
@@ -3715,6 +3790,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (!candidate || !Number.isFinite(candidate.x) || !Number.isFinite(candidate.z)) continue;
         const candidateArea = (region === 'wolfveil' || returningToWolfveil)
           ? wolfveilAreaAtWorld(candidate) : null;
+        if(returningToFS2){landing=candidate;break;}
         if (returningToWolfveil) {
           // The current cave/dungeon scene contains no Wolfveil geometry.
           // Ask GameView to remount the correct world area; its avatar entry
@@ -3758,7 +3834,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       rangedClickAttackPressed.current = false;
       playerInvulTimer.current = PLAYER_INVUL_AFTER_HIT;
       resetCombatResources();
-      if (returningToWolfveil) {
+      if(returningToFS2){
+        window.dispatchEvent(new CustomEvent('game3dPortalTravel',{detail:{target:FS2_OVERWORLD,source:'death-respawn'}}));
+      }else if (returningToWolfveil) {
         window.dispatchEvent(new CustomEvent('game3dPortalTravel', {
           detail: {
             target:'wolfveil', source:'death-respawn',
@@ -3883,7 +3961,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       airWalkCeilingRay.set(airWalkCeilingOrigin,airWalkUp);
       airWalkCeilingRay.near=.2;
       airWalkCeilingRay.far=3.8;
-      const hit=airWalkCeilingRay.intersectObjects(groundMeshes,true)
+      const hit=airWalkCeilingRay.intersectObjects(fs2Dungeon?.roof?[...groundMeshes,fs2Dungeon.roof]:groundMeshes,true)
         .find(entry=>entry.object?.visible!==false && Number.isFinite(entry.distance));
       return hit?.point?.y ?? null;
     };
@@ -3892,7 +3970,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // is client presentation only; server-authoritative duel positions stay
     // owned by their existing worker and are not modified by animation code.
     const moveWorldActor=(actor,dx,dz,mounted=false)=>{
-      if(!actor || !Number.isFinite(dx) || !Number.isFinite(dz))return false;
+      if(!actor || !Number.isFinite(dx) || !Number.isFinite(dz)||fs2TravelDispatched||(fs2Drop&&actor===modelRef.current))return false;
       const fromX=actor.position.x,fromZ=actor.position.z;
       actor.position.x+=dx;
       actor.position.z+=dz;
@@ -3901,6 +3979,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     if(flatPlatform){
       const safe=clampPlatformPosition(model.position.x,model.position.z);
       model.position.x=safe.x;model.position.z=safe.z;
+    }else if(fs2Dungeon){
+      const y=fs2Dungeon.groundAt(model.position.x,model.position.z,model.position.y);
+      if(y===null||y>model.position.y+1.45||fs2Dungeon.blocked({...model.position,y},mounted?.85:.62)){model.position.x=fromX;model.position.z=fromZ;}
     }else if(fallenSkyPlayWorld){
       if(!fallenSkyInBounds(model.position.x,model.position.z,.65)||
          sampleGroundY(model.position.x,model.position.z,model.position.y)===null||
@@ -3999,6 +4080,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       getController: () => playerAnim,
       isEnabled: () => !isMountedRef.current && !window.__activeDuel && !dedicatedMode && !playerSwim.isSwimming()
         && !playerGlide.isGliding() && inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon()) === 'dual_blades',
+      // another weapon drawn: a switch mid-combo keeps the swing and the count (weapons/weaponSwitchCombo.mjs)
+      switchedAway: () => inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon()) !== 'dual_blades',
       // presentation cues for the ink and camera stages; recorded for checks in development builds
       onCue: (cue) => {
         if (!import.meta.env?.DEV) return;
@@ -4020,7 +4103,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       maxStepUp: WOLFVEIL_FLOOR_STEP_UP, maxStepDown: WOLFVEIL_FLOOR_STEP_UP,
       getEnemies: () => [...enemies, ...bossEntities, ...(window.__gw3dRogues || []), ...practiceTargets()],
       getController: () => playerAnim,
-      isSpiritAvatarEnabled: () => practiceAvailable() && bowPracticeRef.current.spiritAvatar,
+      isSpiritAvatarEnabled: () => (practiceAvailable()||fs2DungeonRegion) && bowPracticeRef.current.spiritAvatar,
       isEnabled: () => getActiveWeaponPath() === 'ranged' && !isMountedRef.current && !window.__activeDuel && !dedicatedMode
         && !playerSwim.isSwimming() && !playerGlide.isGliding() && getPlayerHUD().hp > 0,
       // a hop's lift: the jump physics' own hook (the studio's jump and hover branch); without it the hops stay low
@@ -4029,12 +4112,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       hasClip: (state) => !!playerAnim?.getWeaponComboTiming?.(state),
     });
     window.__fallenSkyBowSpirit = bowSpirit; // QA and playtests: describe()
+    const comboRootStep = new THREE.Vector3(); // a pack combo segment's travel this frame (weapons/unrealComboSegments.mjs)
 
     // Save while playing, on scene handoff, and before navigation. Never save
     // the login camera's origin or a dedicated duel worker's arena position.
     const flushCheckpoint = () => {
       // Test teleports must not replace the character's normal saved location.
-      if (flatPlatform || questTestRuntimeActive()) return;
+      if (flatPlatform || questTestRuntimeActive() || fs2WindFlight) return;
       const actor = modelRef.current;
       if (!actor || entryModeRef.current || dedicatedMode || getPlayerHUD().hp <= 0 ||
           checkpointOwnerRef.current !== getStorageUser() + '::' + getActiveId()) return;
@@ -4088,13 +4172,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         keys.current={};
         attackPressed.current=false;
         rangedClickAttackPressed.current=false;
-        if(!flatPlatform&&region!==ASTRAL_DUNGEON_REGION)envSystem.update(delta);
+        if(!flatPlatform&&!fs2DungeonRegion&&region!==ASTRAL_DUNGEON_REGION)envSystem.update(delta);
         // The creator studio covers the world: keep its last frame instead of updating and redrawing
         // the whole scene behind it every frame (a resize still redraws it: redrawAfterResize).
         if(entryBackdrop.shouldHold(entryPreviewModeRef.current,renderNow))return;
         regionStream?.update(loaderPosition(),
           {paused:entryModeRef.current});
         syncFallenSkyStream(modelRef.current?.position||initialAreaPosition);
+        fs2World?.update(delta);
+        fs2Dungeon?.update(delta);
         areaPortals?.update(delta,modelRef.current?.position||initialAreaPosition,regionStream?.getArea());
         areaMist?.setMist(areaPortals?.mist??0);areaMist?.update(delta);
         wolfveilVillage?.update(delta,envSystem.getState(),modelRef.current?.position,regionStream?.getArea());importedSpawnTown?.update(delta,modelRef.current?.position);
@@ -4137,11 +4223,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       weaponSummon?.preUpdate();
       impactFeedback.preUpdate(); // restore additive bone recoil before enemy Mixers pose
       const npcsVisible = npcsVisibleRef.current; // '=' toggles all non-boss entities (NPCs/enemies/companion)
-      if(!flatPlatform&&region!==ASTRAL_DUNGEON_REGION)envSystem.update(delta);
+      if(!flatPlatform&&!fs2DungeonRegion&&region!==ASTRAL_DUNGEON_REGION)envSystem.update(delta);
       forestBiome?.update(delta, envSystem.getState(), modelRef.current?.position);
       regionStream?.update(loaderPosition(),
           {paused:entryModeRef.current});
         syncFallenSkyStream(modelRef.current?.position||initialAreaPosition);
+        fs2World?.update(delta);
+        fs2Dungeon?.update(delta);
         areaPortals?.update(delta,modelRef.current?.position||initialAreaPosition,regionStream?.getArea());
         passAreaGate();
         areaMist?.setMist(areaPortals?.mist??0);areaMist?.update(delta);
@@ -4268,9 +4356,16 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             blade: weaponSummon?.isOut() ? weaponRuntime?.getBladeAnchors() : null });
         }
       }
-      // a swing cut short before its contact (a dodge, a hit, a newer press) lands nothing
-      for (let i = pendingMeleeContacts.length - 1; i >= 0; i--)
-        if (performance.now() - pendingMeleeContacts[i].at > 2000) pendingMeleeContacts.splice(i, 1);
+      // A combat jump consumes only recovery, after the original swing's contact
+      // has been dispatched. No new attack, damage or stamina event is invented.
+      if (playerAnim?.flushCombatJump?.()) playActionSound('player_jump');
+      // a swing cut short before its contact (a dodge, a hit, a newer press) lands nothing; a skill's shot always lands,
+      // on its release or at most PACK_SKILL_RELEASE_WAIT_MS after its cast (its cooldown is paid)
+      for (let i = pendingMeleeContacts.length - 1; i >= 0; i--) {
+        const waited = performance.now() - pendingMeleeContacts[i].at;
+        if (pendingMeleeContacts[i].skill && waited > PACK_SKILL_RELEASE_WAIT_MS) pendingMeleeContacts.splice(i, 1)[0].land(1);
+        else if (waited > 2000) pendingMeleeContacts.splice(i, 1);
+      }
       ascensionVisualRuntime?.lateUpdate?.(); // levitation lifts the posed skeleton
       ascendedGearVisualRuntime?.lateUpdate?.(); // animated hand socket placement
       if (dodgeVanish.active) {
@@ -4450,11 +4545,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const jumpNow=playerAnim?.getDebugState?.()?.jumpPhase;
         const regularJump=jumpNow==='takeoff'||jumpNow==='airborne';
         playerStateMachine.setAirborneState({
-          grounded:!bossFallActive && tornadoRes.liftY<=0 &&
+          grounded:!bossFallActive && tornadoRes.liftY<=0 && !fs2WindFlight &&
             (airNow?.mode||'idle')==='idle' && !regularJump,
           verticalVelocity:bossFallActive?-1:tornadoRes.liftY>0?1:
             (airNow?.mode||'idle')!=='idle'?(airNow?.velocityY||-1):
-            regularJump?1:0,
+            fs2WindFlight?playerGlide.verticalSpeed():regularJump?1:0,
         });
         // The blink dodge in flight (player/game3dBlinkDodge.mjs): the unseen hero is carried along the line the
         // sweep cleared and reappears at its end. Where the hero is held in place, a blink lands where it started.
@@ -4477,6 +4572,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (hopStep) {
           const hopMoved = moveWorldActor(model, hopStep.x - model.position.x, hopStep.z - model.position.z);
           if (hopMoved && !hopStep.lifted) model.position.y = hopStep.y;
+        }
+        // A retargeted pack's combo segment carries the body along its own travel (a lunge, a roll, an aerial drift:
+        // weapons/unrealComboSegments.mjs), turned to the body's facing, through the same mover and its rules.
+        const rootStep = playerAnim?.consumeRootMotion?.();
+        if (rootStep) {
+          comboRootStep.set(rootStep.x, 0, rootStep.z).applyQuaternion(model.quaternion).multiply(model.scale);
+          moveWorldActor(model, comboRootStep.x, comboRootStep.z);
         }
         // One camera-yaw movement basis for ALL WASD states. A lock controls
         // facing/skill selection, not a separate W/S axis that fights the camera.
@@ -4612,6 +4714,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Phantom Blade (combat/phantomBlade): the passage carries the unseen phantom through the enemy (the keys do not
         // steer it), and the continuation window materializes a hero who stopped attacking where they stand.
         phantomBlade.update();
+        // Sample the wind at the real actor height BEFORE terrain glue.
+        // The existing fall/glide solver alone owns the resulting vertical motion.
+        const fs2WindAllowed=fs2World&&mapReady&&!mounted&&!bossFallActive&&!bossSpecialLock&&
+          !dedicatedMode&&!window.__activeDuel&&!fs2TravelDispatched&&!tornado.getState().active&&
+          !haloWingsFlying()&&!playerGlide.isGliding()&&!blinkDodge.isActive()&&
+          !phantomBlade.isActive()&&!bowSpirit.hopping()&&!playerAnim?.getComboState?.()&&getPlayerHUD().hp>0;
+        if(fs2WindSpent&&!fs2World?.insideWindColumn(model.position,fs2WindSpent))fs2WindSpent=null;
+        const fs2Wind=fs2WindAllowed?fs2World.getWindUpdraft(model.position,playerGlide.getUpdraftId(),fs2WindSpent):null;
+        if(fs2Wind&&playerSwim.isSwimming()){playerSwim.reset();playerAnim?.setSwimming?.(false);}
         // Glue player feet to terrain, then let the manual controller add jump/roll offsets.
         // Skip during the boss pattern's forced fall — the controller owns Y until landing.
         if (mapReady && !bossFallActive) {
@@ -4643,11 +4754,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           const air = playerGlide.update({
             dt: delta, x: model.position.x, z: model.position.z, groundY: feetGroundY, heroY: model.position.y,
             surfaceY: waterSurface.surfaceAt(model.position.x, model.position.z, model.position.y),
-            steer: glideSteer, dive: !!keys.current['shift'], jumping: glideJumping(), groundAt: glideGroundAt, hover: playerHover,
+            steer: glideSteer, dive: !!keys.current['shift'], jumping: glideJumping(), groundAt: glideGroundAt, hover: playerHover, updraft:fs2Wind,
             allowed: !mounted && !bossFallActive && !dedicatedMode && getPlayerHUD().hp > 0 &&
               !playerSwim.isSwimming() && !haloWingsFlying() && !tornadoRes.lockMovement,
           });
           if (air.changed) playerAnim?.setGliding?.(air.mode);
+          fs2WindFlight=!!((fs2Wind||fs2WindFlight)&&air.mode!=='ground');
+          if(fs2Wind&&fs2WindFlight&&!playerGlide.getUpdraftId())fs2WindSpent=fs2Wind.id;
           if (air.y !== null) model.position.y = air.y;
           if (air.x !== null) { model.position.x = air.x; model.position.z = air.z; } // a move into a wall, taken back
           window.__localGliding = air.mode === 'glide';
@@ -4660,7 +4773,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             surfaceY: waterSurface.surfaceAt(model.position.x, model.position.z, model.position.y),
             bedY: feetGroundY,
             currentY: model.position.y,
-            allowed: !mounted && !bossFallActive && !dedicatedMode && getPlayerHUD().hp > 0,
+            allowed: !mounted && !bossFallActive && !dedicatedMode && !fs2WindFlight && getPlayerHUD().hp > 0,
           });
           if (swim.entered || swim.left) playerAnim?.setSwimming?.(swim.swimming);
           if (swim.rootY !== null) model.position.y = swim.rootY;
@@ -4675,14 +4788,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         window.__gw3dAirFlightMode=traversalAfterMotion?.mode||'idle';
         const jumpAfterMotion=playerAnim?.getDebugState?.()?.jumpPhase;
         if(!bossFallActive && tornadoRes.liftY<=0){
-          const inFlight=(traversalAfterMotion?.mode||'idle')!=='idle' ||
+          const inFlight=fs2WindFlight||(traversalAfterMotion?.mode||'idle')!=='idle' ||
             jumpAfterMotion==='takeoff'||jumpAfterMotion==='airborne';
           const justLanded=wasAirborneLastFrame && !inFlight;
           wasAirborneLastFrame=inFlight;
           playerStateMachine.setAirborneState({
             grounded:!inFlight,
             verticalVelocity:(traversalAfterMotion?.mode||'idle')!=='idle'
-              ?(traversalAfterMotion?.velocityY||-1):inFlight?1:0,
+              ?(traversalAfterMotion?.velocityY||-1):fs2WindFlight?playerGlide.verticalSpeed():inFlight?1:0,
             justLanded,
           });
         }else{
@@ -4857,6 +4970,55 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           for(const p of pose.players)if(p.id!==pose.playerId){
             const remote=remoteManagerRef.current?.getRemotes?.().get(p.id);
             if(remote)place(remote.group,p,true);
+          }
+        }
+        // Actual native vortex travel, after the existing controller has resolved
+        // locomotion/swimming/flight. No teleport while flying or in a signed duel.
+        if(!fs2TravelDispatched&&getPlayerHUD().hp>0&&!dedicatedMode&&!window.__activeDuel){
+          const actor=model.position;
+          if(fs2World){
+            const airMode=playerAnim?.getAirWalkState?.()?.mode||'idle';
+            const step=stepFS2Vortex(actor,delta,{
+              groundAt:(x,z)=>fs2World.getTerrainHeight(x,z),
+              waterAt:(x,z)=>waterSurface.surfaceAt(x,z,actor.y),
+              blocked:mounted||airMode!=='idle'||fs2WindFlight||playerGlide.isAirborne()||['takeoff','airborne'].includes(playerAnim?.getDebugState?.()?.jumpPhase),
+            });
+            if(step?.captured){
+              fs2TravelDispatched=true;clickToMove.cancel('vortex');keys.current={};attackPressed.current=false;rangedClickAttackPressed.current=false;
+              window.dispatchEvent(new CustomEvent('game3dPortalTravel',{detail:{target:step.target,source:'fallen-sky-2-capture'}}));
+            }else if(step){
+              moveWorldActor(model,step.dx,step.dz,false);
+              const ground=sampleGroundY(actor.x,actor.z,actor.y);
+              if(Number.isFinite(ground)&&!playerSwim.isSwimming())actor.y=ground;
+            }
+          }else if(fs2Dungeon){
+            if(fs2Drop){
+              const bed=fs2Dungeon.groundAt(actor.x,actor.z,fs2Drop.y)??0;
+              const stop=region===FS2_WATER?Math.max(bed,fs2Dungeon.waterLevel):bed;
+              const dt=Math.min(.1,Math.max(0,delta));
+              fs2Drop.vy-=13.5*dt;fs2Drop.y+=fs2Drop.vy*dt;
+              actor.y=Math.max(stop,fs2Drop.y);
+              if(fs2Drop.y<=stop)fs2Drop=null;
+            }else{
+              // The source's exit is below the water surface: hold Shift to
+              // dive in the source dive pool, release to rise.
+              if(region===FS2_WATER){
+                const inPool=Math.hypot(actor.x-42,actor.z+60)<17;
+                const surface=waterSurface.surfaceAt(actor.x,actor.z);
+                const dt=Math.min(.1,Math.max(0,delta));
+                if(inPool&&Number.isFinite(surface)){
+                  fs2DiveDepth=Math.max(0,Math.min(6,fs2DiveDepth+(keys.current['shift']?1.8:-2.2)*dt));
+                  if(fs2DiveDepth>0){
+                    const bed=fs2Dungeon.groundAt(actor.x,actor.z,actor.y);
+                    actor.y=Math.max(bed??surface-6,surface-fs2DiveDepth);
+                  }
+                }else fs2DiveDepth=0;
+              }
+              if(fs2Dungeon.canExit(actor)){
+                fs2TravelDispatched=true;keys.current={};clickToMove.cancel('dungeon-exit');
+                window.dispatchEvent(new CustomEvent('game3dPortalTravel',{detail:{target:FS2_OVERWORLD,source:'fallen-sky-2-exit'}}));
+              }
+            }
           }
         }
         // Position projection is published just after the camera updates below.
@@ -5153,6 +5315,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         }
 
         zombieCamps?.update(delta,model.position);
+        // Launched, juggled and slammed bodies (combat/airJuggle.mjs) are placed before the AI, which leaves them alone.
+        placeJuggled(airJuggle.update(delta, performance.now() / 1000));
         // ─── Enemy AI: wander state machine (walk ~3s → idle ~5s → repeat) ───
         enemies.forEach((enemy) => {
           // Dying enemies must keep processing so the death animation, fade-out
@@ -5244,6 +5408,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             enemy.attacking = false;
             enemy.attackPlan = null;
             if (enemy.attackAction) enemy.attackAction.fadeOut(0.1);
+            return;
+          }
+          // Up in the air, lying after a slam or getting up (combat/airJuggle.mjs): no strike, no step, no turn.
+          if (airJuggle.holds(enemy)) {
+            enemyTelegraphs.clear(enemy);
+            enemy.attacking = false;
+            enemy.attackPlan = null;
+            enemy.attackAction?.fadeOut(0.1);
+            enemy.walkAction?.fadeOut(0.1);
+            enemy.runAction?.fadeOut(0.1);
+            if (enemy.hitCooldown > 0) enemy.hitCooldown -= delta;
             return;
           }
           const profile = combatEnemyProfile(enemy);
@@ -5482,8 +5657,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // A click during cooldown should not abort the animation frame. One made while the Phantom Blade's phantom is
         // passing through an enemy waits for it to emerge, then attacks from behind (combat/phantomBlade).
         const phantomHoldsPress = attackPressed.current && phantomBlade.holdsPress();
-        const canProcessBasicStrike = attackPressed.current && !phantomHoldsPress && playerAttackCooldown.current <= 0;
-        if (attackPressed.current && !phantomHoldsPress && !canProcessBasicStrike && !pendingSkillStrike) {
+        const waitingCombatJump = !!playerAnim?.hasBufferedCombatJump?.();
+        const canProcessBasicStrike = attackPressed.current && !phantomHoldsPress && !waitingCombatJump && playerAttackCooldown.current <= 0;
+        if (attackPressed.current && !phantomHoldsPress && !waitingCombatJump && !playerAnim?.hasCombatJumpFollowup?.() && !canProcessBasicStrike && !pendingSkillStrike) {
           if(rangedClickAttackPressed.current)bowVisuals.showNotice('COOLDOWN');
           attackPressed.current = false;
           rangedClickAttackPressed.current = false;
@@ -5513,6 +5689,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           const styleMultiplier = window.__activeDuel ? 1 : weaponStyleMultiplier({ family: styleFamily,
             stance: swordStanceActive, variant: meleeVariant, isSkill: isSkillStrike, skillWeaponType: pendingSkillStrike?.weaponType });
           const strikeMultiplier = (isSkillStrike ? pendingSkillStrike.multiplier : 1) * styleMultiplier;
+          // The bow's and daggers' first single-hit and 3-hit skills play the packs' moves at their mastery tier (owner
+          // 2026-12-02, weapons/weaponComboClips.js weaponSkillComboKind), when this body has them; else their old moves.
+          const packSkillWanted = isSkillStrike && pendingSkillStrike?.skillId
+            ? weaponSkillComboKind(pendingSkillStrike.skillId, getSkillMasteryLevel(pendingSkillStrike.skillId),
+              getSkillById(pendingSkillStrike.skillId)?.max_level, styleFamily) : null;
+          const packSkillKind = packSkillWanted && playerAnim?.hasPackCombo?.(packSkillWanted) ? packSkillWanted : null;
 
           const activeDuel = typeof window !== 'undefined' ? window.__activeDuel : null;
           const activeWeaponPath = getActiveWeaponPath();
@@ -5528,9 +5710,28 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             : spendCombatResource('basic');
           // Phantom Blade (combat/phantomBlade): outside duels a basic dagger left click is a step of its combination,
           // a cut ({ hitIndex, speed }) or the passage through the enemy
-          const phantomPress = basicBudget.ok && !isSkillStrike && !activeDuel && !isRangedClickAttack &&
+          // (in the air, the Dagger pack's air combo takes the press: weapons/unrealComboSegments.mjs)
+          // Launch and slam (owner 2026-12-02, "Back + click"; combat/airJuggle.mjs): S held with a basic left click is the
+          // launcher on the ground and the slam in the air, for the bow and the daggers, outside duels, when this body has
+          // the packs' moves (weapons/unrealComboSegments.mjs). Any other hit on a body that is up juggles it.
+          const juggleWeapon = activeWeaponPath === 'ranged' ? 'bow' : basicMeleeKind === 'daggerLight' ? 'dagger' : null;
+          const juggleWanted = basicBudget.ok && !isSkillStrike && !activeDuel && !isMountedRef.current && juggleWeapon
+            && !!keys.current['s'] && (juggleWeapon === 'bow') === !!isRangedClickAttack
+            ? juggleWeapon + (playerAnim?.getAirState?.().airborne ? 'Slam' : 'Launch') : null;
+          const launchSlam = juggleWanted && playerAnim?.hasPackCombo?.(juggleWanted) ? juggleWanted : null;
+          const juggleAction = launchSlam ? (/Launch$/.test(launchSlam) ? 'launch' : 'slam') : 'hit';
+          const juggleStruck = (target) => {
+            const at = performance.now() / 1000;
+            if (juggleAction === 'launch') airJuggle.launch(target, at);
+            else if (juggleAction === 'slam') airJuggle.slam(target, at);
+            else airJuggle.hit(target, at);
+          };
+          const phantomPress = basicBudget.ok && !isSkillStrike && !activeDuel && !isRangedClickAttack && !launchSlam &&
             basicMeleeKind === 'daggerLight' && !isMountedRef.current
-            ? phantomBlade.press({ attackSpeed: getAXEAttackSpeedMult(getPlayerHUD().derived) }) : null;
+            && !(playerAnim?.getAirState?.().airborne && playerAnim?.hasPackCombo?.('daggerAir'))
+            // (a switch from the bow mid-combo carries the count: its cuts go on from the next step, weapons/weaponSwitchCombo.mjs)
+            ? phantomBlade.press({ attackSpeed: getAXEAttackSpeedMult(getPlayerHUD().derived),
+              carry: playerAnim?.comboCarryFor?.('daggerPhantom') ?? null }) : null;
           const phantomCut = phantomPress?.action === 'cut' ? phantomPress : null;
           if (!basicBudget.ok) {
             showCombatNotice('Not enough stamina to attack');
@@ -5553,8 +5754,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 ?swordSkillComboKind(pendingSkillStrike.skillId,
                   getSkillMasteryLevel(pendingSkillStrike.skillId),
                   getSkillById(pendingSkillStrike.skillId)?.max_level):null;
-              const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? 'bowCombo' : 'bowQuick')
-                : (swordSkillKind||basicMeleeKind)) : null;
+              const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? (packSkillKind || 'bowCombo') : 'bowCombo')
+                : (swordSkillKind||packSkillKind||basicMeleeKind)) : null;
               const montage = comboKind || (activeWeaponPath === 'ranged' ? 'attack' : 'kick');
               if (playerAnim?.HandleCombat) {
                 playerAnim.HandleCombat(montage, {
@@ -5605,7 +5806,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             playerAttackCooldown.current = basicAttackCooldown(getAXEAttackSpeedMult(getPlayerHUD().derived));
             phantomBlade.started(phantomPress);
           } else {
-            const practiceBow=practiceAvailable()&&activeWeaponPath==='ranged'&&!isSkillStrike;
+            const practiceBow=practiceAvailable()&&(flatPlatform||practiceLocked())&&activeWeaponPath==='ranged'&&!isSkillStrike;
             const practiceTuning=practiceBow?bowPracticeTuning(bowPracticeBase,bowPracticeRef.current):null;
             if(practiceTuning)bowCinematic.setTuning(practiceTuning.overrides);
             const bowAimStartedAt=activeWeaponPath==='ranged'?performance.now():0;
@@ -5635,7 +5836,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // and its one hitbox stay at the original combo position. null: a plain arrow from the body.
             const bowDanceBasis = activeWeaponPath === 'ranged' && !isSkillStrike
               ? getPlanarBasisFromYaw(orbit.current.yaw) : null;
-            const bowSpiritShot = activeWeaponPath === 'ranged' && !isSkillStrike
+            // (with the retargeted Archer pack's combos on this body, left click chains those: weapons/unrealComboSegments.mjs)
+            const forceBowSpirit = activeWeaponPath === 'ranged' && !isSkillStrike && !launchSlam &&
+              (bowPracticeRef.current.spiritCombo || bowPracticeRef.current.spiritAvatar || bowPracticeRef.current.stationary || !playerAnim?.hasPackCombo?.(playerAnim?.getAirState?.().airborne ? 'bowAir' : 'bowGround'));
+            const bowSpiritShot = forceBowSpirit
               ? bowSpirit.planShot({ nowMs: performance.now(),
                 target: (practiceBow&&practiceLocked()?bowPracticeDummy.group.position:null) || bowAimTarget?.target?.group?.position || null,
                 aimPoint: cameraBowImpactPoint(camera, otsCameraColliders(), BOW_PVE_RANGE),
@@ -5653,14 +5857,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 getSkillById(pendingSkillStrike.skillId)?.max_level):null;
             // A basic melee click swings the held weapon's own combo (player/weaponRightClick.mjs): a sword's
             // three hits (two-handed in the stance), daggers' light chain or stab; empty hands punch and kick.
-            const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? 'bowCombo' : 'bowQuick')
-              : !isRangedClickAttack ? (swordSkillKind||basicMeleeKind) : null) : null;
+            const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? (packSkillKind || 'bowCombo') : (launchSlam || (forceBowSpirit ? 'bowCombo' : 'bowQuick')))
+              : !isRangedClickAttack ? (swordSkillKind||packSkillKind||launchSlam||basicMeleeKind) : null) : null;
             const montage = comboKind || (isRangedClickAttack || activeWeaponPath === 'ranged' ? 'attack' : 'kick');
             let swingAccepted = false;
             if (playerAnim?.HandleCombat) {
               // a Phantom Blade cut swings its own segment (the studio's daggerPhantom set, or the dagger's hooks)
               swingAccepted = playerAnim.HandleCombat(phantomCut?.kind || montage, {
-                combo: isSkillStrike, speed: practiceTuning?.animation ?? getAXEAttackSpeedMult(getPlayerHUD().derived),
+                combo: isSkillStrike, forceBowSpirit, speed: practiceTuning?.animation ?? getAXEAttackSpeedMult(getPlayerHUD().derived),
                 hitIndex: comboKind && !isSkillStrike ? undefined : pendingSkillStrike?.hitIndex ?? 0,
                 heavy: /heavy_strike|crushing_blow/.test(pendingSkillStrike?.skillId || ''),
                 // a Phantom Blade cut (combat/phantomBlade): its own segment, at its fitted speed
@@ -5768,6 +5972,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // Single-target attacks pick only the leading foe in front of the
             // model; AoE may hit up to 12 living enemies in its radius.
             // Never select a remote player in this PvE path.
+            // the training dummy on the staging platform takes launches, juggles and slams too (presentation only; its own
+            // hits and misses are counted as before)
+            if (practiceAvailable() && (launchSlam || airJuggle.holds(bowPracticeDummy))) {
+              const dummyStruck = activeWeaponPath === 'ranged' ? bowAimTarget?.target?.id === bowPracticeDummy.id
+                : pickForwardCombatTargets({ enemies: practiceTargets(), origin: model.position, yaw: heroFacingYaw(model),
+                  maxRange: attackRange }).length > 0;
+              if (dummyStruck) juggleStruck(bowPracticeDummy);
+            }
             for (const chosen of targetChoices) {
             const closestEnemy = chosen.target;
             const closestEnemyDist = chosen.distance;
@@ -5829,6 +6041,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               sound: selectCombatImpactSound({ kind: feedbackKind, hasSound: hasCombatSound }),
               crit: !!strike.critical, lethal: !!strike.lethal,
             });
+            // the launcher sends it up, the slam down; any other hit keeps a body that is up in the air (combat/airJuggle.mjs)
+            if(appliedDamage>0&&!closestEnemy.practiceDummy)juggleStruck(closestEnemy);
             if(appliedDamage>0)recordGame3DCombatEvent('dealt',appliedDamage,{
               target:closestEnemy.bossName||closestEnemy.name||'Enemy',
             });
@@ -5993,10 +6207,20 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // A basic melee swing lands at its clip's contact frame: the controller's 'hit' cue carrying this
             // swing's number. A basic bow shot looses its arrow on its shot clip's release frame the same way
             // (combat/ArcheryChargeRules.mjs). Anything else, or a press that started no combo swing, lands right away.
-            const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && comboKind === 'bowCombo';
-            const contactSerial = swingAccepted && !isSkillStrike && comboKind && (comboKind === basicMeleeKind || bowShotWaits) &&
+            // (a retargeted Archer pack's step waits for its own release too: weapons/unrealComboSegments.mjs)
+            // (the press may wait behind another step: a bow step queued after a dagger cut, a switch mid-combo)
+            const packComboNow = playerAnim?.getComboState?.();
+            // (and the bow's launcher and slam: combat/airJuggle.mjs)
+            const packBowShot = (comboKind === 'bowQuick'
+              && /^bow(Ground|Air)$/.test((packComboNow?.queued ? packComboNow.queuedKind : packComboNow?.kind) || ''))
+              || (!!launchSlam && comboKind === launchSlam && activeWeaponPath === 'ranged');
+            // (a bow skill's pack move looses its arrow on its own release too, at most PACK_SKILL_RELEASE_WAIT_MS later:
+            // weapons/unrealComboSegments.mjs; a dagger skill's cut lands when cast, as the sword's)
+            const packBowSkill = isSkillStrike && activeWeaponPath === 'ranged' && !!packSkillKind && comboKind === packSkillKind;
+            const bowShotWaits = BOW_ARROW_ON_RELEASE_FRAME && activeWeaponPath === 'ranged' && (comboKind === 'bowCombo' || packBowShot || packBowSkill);
+            const contactSerial = swingAccepted && (!isSkillStrike || packBowSkill) && comboKind && (comboKind === basicMeleeKind || comboKind === launchSlam || bowShotWaits) &&
               playerAnim?.getComboState?.() ? playerAnim.getLastSwingSerial?.() : null;
-            if (contactSerial) pendingMeleeContacts.push({ serial: contactSerial, at: performance.now(), land: landStrike, bow: bowShotWaits });
+            if (contactSerial) pendingMeleeContacts.push({ serial: contactSerial, at: performance.now(), land: landStrike, bow: bowShotWaits, skill: packBowSkill });
             else if (!practiceBow || swingAccepted) landStrike();
             // the finisher's spirits loose their arrows through this shot's strike, each from its own spot
             if (bowSpiritShot && (!practiceBow || swingAccepted)) bowSpirit.setVolley((from) => landStrike(1, { origin: from, spirit: true }));
@@ -6788,6 +7012,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       window.removeEventListener('game3dWorldRegionChange',onAreaMist);
       regionStream?.dispose();
       fallenSkyRuntime?.dispose();
+      fs2Dungeon?.dispose();
       farOutline?.disposeAll();
       if(window.__gw3dRegionStreamer===regionStream)window.__gw3dRegionStreamer=null;
       if(window.__gw3dAreaLoader===regionStream)window.__gw3dAreaLoader=null;
@@ -6842,11 +7067,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     <div className="relative w-full h-full">
       <div ref={containerRef} className="w-full h-full" />
       {animationPreview && animationPreviewRuntime && <AnimationPreviewPanel runtime={animationPreviewRuntime} />}
-      {!entryMode && !loading && flatPlatform && (
+      {!entryMode && !loading && (flatPlatform||fallenSkyPlayWorld||fs2DungeonRegion) && (
         <section aria-label="Bow training controls" className="absolute top-28 right-3 z-[70] w-[min(245px,80vw)] rounded-xl bg-slate-950/85 border border-amber-300/40 p-3 text-xs text-amber-100" onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>
-          <h2 className="font-semibold tracking-wider mb-2">BOW TRAINING</h2>
-          <p className="mb-2 text-white/70">Immortal dummy · middle-click to lock/unlock · ALT for cursor</p>
-          {[['fastAnimation','Animation and effects',bowPractice.fastAnimation?'2×':'1×'],['fastAttack','Attack cooldown',bowPractice.fastAttack?'2×':'1×'],['stationary','Combo movement',bowPractice.stationary?'Stationary':'Dance'],['spiritAvatar','Spiritual avatar',bowPractice.spiritAvatar?'On':'Off']].map(([key,label,value])=>(
+          <h2 className="font-semibold tracking-wider mb-2">BOW COMBAT / TRAINING</h2>
+          <p className="mb-2 text-white/70">{fs2DungeonRegion?'Bow style · ALT for cursor':'Immortal dummy · middle-click to lock/unlock · ALT for cursor'}</p>
+          {[['spiritCombo','Bow combo style',bowPractice.spiritCombo?'Spirit hops':'Archer pack'],['fastAnimation','Animation and effects',bowPractice.fastAnimation?'2×':'1×'],['fastAttack','Attack cooldown',bowPractice.fastAttack?'2×':'1×'],['stationary','Combo movement',bowPractice.stationary?'Stationary':'Dance'],['spiritAvatar','Spiritual avatar',bowPractice.spiritAvatar?'On':'Off']].map(([key,label,value])=>(
             <button key={key} type="button" aria-pressed={bowPractice[key]} className="flex w-full justify-between items-center gap-2 rounded-md border border-white/20 px-2 py-2 mb-1 hover:bg-white/10 focus-visible:outline focus-visible:outline-2" onClick={()=>toggleBowPractice(key)}><span>{label}</span><strong>{value}</strong></button>
           ))}
           <p className="mt-2 text-white/80">Hits {bowPracticeStats.hits} · Misses {bowPracticeStats.misses} · Damage {Math.round(bowPracticeStats.damage)}</p>

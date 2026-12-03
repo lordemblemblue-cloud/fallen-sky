@@ -11,9 +11,13 @@ const CORE_MULT = Object.freeze([0.70, 1.20, 0.95, 1.45, 0.72, 1.70, 0.68, 1.65,
 const LEGACY = Object.freeze({
   sword_heavy_strike: { weaponPath:'damage', offsets:[120], multiplier:1.30, cooldownMs:4000 },
   sword_triple_slash: { weaponPath:'damage', offsets:[0,500,1000], multiplier:0.90, cooldownMs:8000 },
-  guardian_crushing_blow: { weaponPath:'defense', offsets:[120], multiplier:1.20, cooldownMs:4000 },
-  guardian_twin_fang: { weaponPath:'defense', offsets:[0,80,500,900], multiplier:0.90, cooldownMs:8000 },
-  ranged_double_shot: { weaponPath:'ranged', offsets:[0,200], multiplier:1.10, cooldownMs:4000 },
+  // The bow's and daggers' first single-hit and 3-hit skills take the sword's numbers (owner 2026-12-02, "Rework first
+  // slots"; src skillRegistry.jsx and AXECoreSkillLadder.js). Before: crushing 1.20; twin fang [0,80,500,900]; double
+  // shot [0,200] x1.10 / 4 s; ranged skill 2 from the core ladder (x1.20 / 5 s).
+  guardian_crushing_blow: { weaponPath:'defense', offsets:[120], multiplier:1.30, cooldownMs:4000 },
+  guardian_twin_fang: { weaponPath:'defense', offsets:[0,500,1000], multiplier:0.90, cooldownMs:8000 },
+  ranged_double_shot: { weaponPath:'ranged', offsets:[0,500,1000], multiplier:0.90, cooldownMs:8000 },
+  axe_ranged_skill_2: { weaponPath:'ranged', offsets:[120], multiplier:1.30, cooldownMs:4000 },
   ranged_barrage: { weaponPath:'ranged', offsets:[0,300,600,900,1200], multiplier:0.80, cooldownMs:10000 },
 });
 export function duelSkillProfile(id) {

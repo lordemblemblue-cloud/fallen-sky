@@ -68,17 +68,19 @@ export function createFallenSkyOpeningPilotManifest() {
   let forestPropIndex = 0;
   for (const [x, z] of [
     [-18, 12], [18, 12], [-18, 4], [18, 4], [-18, -4], [18, -4],
-  ]) add(`map02:pine:${forestPropIndex++}`, "A21", x, z);
+  ]) add(`map02:pine:${forestPropIndex++}`, "A21", x, z, { scale: 1.65 });
   for (const [x, z] of [
     [-12, 12], [12, 12], [-12, -8], [12, -8],
-  ]) add(`map02:broadleaf:${forestPropIndex++}`, "A20", x, z);
+  ]) add(`map02:broadleaf:${forestPropIndex++}`, "A20", x, z, { scale: 1.6 });
   // Repeat canopy source modules as a broken forest rim around the road and
   // clearing, leaving the center open for the MAP02 route.
   const canopyRing = [
+    [-38, 25, "A20", 2.35], [38, 25, "A21", 2.4], [42, -15, "A20", 2.35], [-42, -15, "A21", 2.4],
+    [-54, 58, "A20", 2.2], [54, 58, "A21", 2.25], [58, -52, "A20", 2.25], [-58, -52, "A21", 2.2],
     [-46, 32, "A20", 2.05], [-28, 58, "A21", 2.15], [12, 66, "A20", 2.1], [46, 44, "A21", 2.2],
-    [68, 14, "A20", 2.3], [61, -22, "A21", 2.1], [42, -56, "A20", 2.2], [14, -75, "A21", 2.15],
-    [-22, -72, "A20", 2.2], [-50, -51, "A21", 2.3], [-71, -19, "A20", 2.2], [-66, 17, "A21", 2.15],
-    [-92, 53, "A20", 2.35], [93, 39, "A21", 2.35], [89, -47, "A20", 2.25], [-88, -60, "A21", 2.35],
+    [68, 14, "A20", 2.3], [61, -22, "A21", 2.1], [42, -76, "A20", 2.2], [14, -95, "A21", 2.15],
+    [-22, -92, "A20", 2.2], [-50, -71, "A21", 2.3], [-71, -19, "A20", 2.2], [-66, 17, "A21", 2.15],
+    [-92, 53, "A20", 2.35], [93, 39, "A21", 2.35], [89, -67, "A20", 2.25], [-88, -80, "A21", 2.35],
   ];
   for (const [index, [x, z, uploadId, scale]] of canopyRing.entries()) {
     add("map02:canopy:" + (index + 1), uploadId, x, z, { scale });

@@ -1631,8 +1631,8 @@
       "agentLabel": "Codex",
       "promptId": "owner-world-construction-handoff-20261201",
       "taskId": "FS_ASSET_INTEGRATION_A01_A70",
-      "stage": "A01–A70 native modules plus the isolated /fallen-sky-modular-world-editor route are on draft PR #626, head edf07db3788acb475c701dd2641262b27094a29e. Asset CI #28, Base44 security/build #674, and Game 3D entry #2975 pass. Suigen #315 fails on legacy archived-content assertions; WebGPU #909 fails in unit tests. Story-map/gameplay integration and owner transfers remain pending.",
-      "state": "CLAIMED",
+      "stage": "Handed off to Claude OWNER-20261202-MODULAR-MAP by the owner (2026-12-02). Last Codex work is in main b9017d45.",
+      "state": "HANDED_OFF",
       "baseMainSha": "f5b816ccde6468be076f395d22a8cf47a06e3c21",
       "branch": "codex/fallen-sky-assets-a01-a70-main-20261201",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/626",
@@ -1651,7 +1651,7 @@
         "A57 HTML source is not located in the scanned intake; the adapter is derived from the supplied A57 prompt. Reconcile the HTML source location before claiming source fidelity.",
         "Story map placement and activation depend on the MAP01 atlas handoff; this task is limited to reusable asset modules."
       ],
-      "lastCheckedUtc": "2026-12-01 19:33:32 UTC",
+      "lastCheckedUtc": "2026-12-02T06:31:12.445Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1703,7 +1703,7 @@
         "Latest issue #624 comment list still contains only Codex's transfer request; no owner response or transfer has been recorded. Active claims and source paths were left untouched.",
         "Fresh ownership audit after owner authorization: WORK_PACKAGES.md assigns terrain layout and cave/dungeon architecture to Claude. MAP01 branch compare is 1 ahead / 68 behind main f5b816ccde6468be076f395d22a8cf47a06e3c21 (merge base f1175d5771affce2f2fd81fa0c5cedb311f834ef); searches for board-listed MAP02/03, MAP04 and MAP05 branches returned none. Issue #624 comment updated with these findings; no transfer inferred."
       ],
-      "note": "A01–A70 adapters and manifest scene runtime are implemented; A57 remains prompt-derived because its HTML viewer was not found. PR #626 adds an isolated modular editor route and local Three.js viewport, but it is not a playable story region. Asset CI, Base44 security/build, and Game 3D entry checks pass. Suigen and WebGPU gates remain red; the WebGPU job log was unavailable through the connector. Transfer request #624 remains unanswered, so MAP01/atlas, active map packages, GameView and Temporary Platform paths remain untouched. Temporary Platform Mode remains until a replacement region is validated."
+      "note": "A01–A70 adapters and manifest scene runtime are implemented; A57 remains prompt-derived because its HTML viewer was not found. PR #626 adds an isolated modular editor route and local Three.js viewport, but it is not a playable story region. Asset CI, Base44 security/build, and Game 3D entry checks pass. Suigen and WebGPU gates remain red; the WebGPU job log was unavailable through the connector. Transfer request #624 remains unanswered, so MAP01/atlas, active map packages, GameView and Temporary Platform paths remain untouched. Temporary Platform Mode remains until a replacement region is validated. | Owner decision 2026-12-02 in the Claude modular-map session (\"Yes, as recommended\"): Claude takes over the A01-A70 map files and fixes them in place (Codex to stop editing them); keep the current 8 km layout as the starting point and replace its pieces; template-only A40-A50: older real pieces for A46/A48/A49/A50, A43-A45/A47 from the prompt book marked prompt-derived, A40-A42 left out; A57 source still unknown."
     },
     {
       "agentSessionId": "chatgpt-owner-animation-correction-20261201-a",
@@ -1760,9 +1760,9 @@
       "agentLabel": "Claude",
       "promptId": "hub-owner-bow-spirit-combo-20261129",
       "taskId": "OWNER-20261201-UNREAL-COMBOS",
-      "stage": "slice 5 first half pushed (eb287f1b): the packs' 97 dodge clips play by measured timing (start at the first motion, control back at 0.6 s on the ground / 0.45 s in the air, travel only in the roll's window and its real distance, tail cut into the stance or run); player/packDodgeTiming.mjs. Next: the packs' run cycles for bow and daggers, then Duelist daggers",
+      "stage": "slice 5 complete (2fee4dcb): hybrid gaits for bow and daggers by measured speed (owner: packs for slow walk + jog, today's runs at full speed); main 99b5ae4e (Codex's map integration PR #629 + terrain) merged in, no conflicts. Next: Duelist Adventure daggers (slice 6)",
       "state": "IN_PROGRESS",
-      "baseMainSha": "76a5845b",
+      "baseMainSha": "99b5ae4e",
       "branch": "claude/unreal-combos-20261201",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/unreal-combos-20261201 (draft PR opened by the owner; no gh auth on this PC)",
       "exclusivePaths": [
@@ -1773,7 +1773,8 @@
         "docs/project-record/handoffs/20261201-claude-unreal-combos.md",
         "src/components/game3d/weapons/weaponSwitchCombo.mjs",
         "src/components/game3d/combat/airJuggle.mjs",
-        "src/components/game3d/player/packDodgeTiming.mjs"
+        "src/components/game3d/player/packDodgeTiming.mjs",
+        "src/components/game3d/player/packRunCycles.mjs"
       ],
       "sharedInterfaces": [
         "LunaDashboardPlayerController.jsx (shared hot file): only the weapon combo selection and chaining for bow and dagger (ground vs air chain, cross-weapon chain); jump, fall, hover, dodge, blink, TURN_LEAN and idle lines stay other claims (studio, OWNER-20261201-ANIMATION-PRESENTATION)",
@@ -1784,14 +1785,17 @@
         "skills/skillRegistry.jsx, skills/skillExecutor.jsx, axe/skills/AXECoreSkillLadder.js (AXE_SKILL_OVERRIDES): the four first-slot bow/dagger skills only (owner \"Rework first slots\", 2026-12-02)",
         "base44/shared/duelComboPolicy.mjs and duelChargePolicy.mjs: the same four skills' profiles and charge eligibility; deploying them is the owner's",
         "combat/airJuggle.mjs (new, this claim) and the GameWorld3D.jsx enemy loop: held (launched or lying) PvE enemies skip their AI; the staging dummy takes launches (no damage)",
-        "LunaDashboardPlayerController.jsx requestDodge / startSpecialMove: an optional pack-dodge plan argument only (slice 5; the air-dodge and dodge-cancel claims are in main); GameWorld3D.jsx startDirectionalDodge passes it"
+        "LunaDashboardPlayerController.jsx requestDodge / startSpecialMove: an optional pack-dodge plan argument only (slice 5; the air-dodge and dodge-cancel claims are in main); GameWorld3D.jsx startDirectionalDodge passes it",
+        "Coordinated with Codex's world integration (codex/fallen-sky-map-integration-20261201 = main 599a09ce): merged into this branch before pushing; this claim touches GameWorld3D.jsx only in the weapon-combo load block (loadPackRunCycles next to loadUnrealComboSegments), the enemy AI loop (airJuggle), startDirectionalDodge (dodge plan) and the basic-attack press (combos, skills, launch); Codex's streamed-world, spawn and blocker sections are untouched",
+        "LunaDashboardPlayerController.jsx locomotion: PACK_GAIT_STATES / PACK_GAIT / FAMILY_GAIT, STRIDE_STATE and LOOP_STATES entries, gaitState (packGaitFor), lateUpdate band switch, updateMotion measured speed, blendDiagonal pack pattern, setGroundSpeed(speed, bodyScale), setPackGaitClips / getMeasuredSpeed / getPackGaitTier",
+        "player/fusedLocomotionSync.js: the pack gait states in LOCOMOTION_STATES; the stride follows the controller's measured speed"
       ],
       "dependencies": [
         "Owner request 2026-12-01 (this session): combos from the new bow and dagger animations, in the air and on the ground; LMB plays a montage of single animations; bow and dagger single-hit and 3-hit skills; mix bow and dagger combos (switch weapons mid-combo and continue); air combos hitting enemies in the air; Duelist Adventure: long reverse-grip daggers, simple left/right swings, air combos, hit them down; dodge and run animations perfect, fast and fluid in the air and on the ground",
         "Owner answers 2026-12-01: dagger LMB \"Phantom Blade, new clips\"; skill values \"Match the sword skills\"; \"All here, one at a time\"; usage \"Continue here now\"",
         "Retargeted Unreal libraries in main (d39971f8, catalog 2d199edf/e3830165); the Dagger attack clips are in remote-only completion chunks (media.base44.com)"
       ],
-      "lastCheckedUtc": "2026-12-02T01:57:23Z",
+      "lastCheckedUtc": "2026-12-02T05:54:06Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -1810,9 +1814,137 @@
         "0f1f224d: game3d-unreal-combos 13/13; 109 test files that read the controller, Phantom Blade or GameWorld3D (940 tests) with and without the change: the same 67 failing names (main's), none new; live dev Adam (real mouse/key events): bow 1,2 -> Shift+1 -> Phantom Blade cut 3; daggers 1 -> Shift+2 -> bowGround2 with arrows; ESLint 0 errors",
         "c9b4556a: game3d-unreal-combos 20/20; 122 test files reading the controller, world, skills, duel rules or the combo modules (1034 tests) with and without the change: the same 76 failing names (main's), none new; live dev Adam: all 16 skill kinds loaded and the four skills cast played their tier-1 pack moves (pane hidden, timing by tests); ESLint 0 errors",
         "ea21af2f: game3d-unreal-combos 27/27; wide set (122 files, 1041 tests): the same failing names as before slice 3 (main's), none new; live dev Adam on the staging dummy: the dagger launcher lifted it to 3.2 m, an air combo juggled it at 1.75 m, the slam drove it down in ~0.1 s with the hero diving; ESLint 0 errors",
-        "eb287f1b: game3d-unreal-combos 32/32; wide set plus every dodge test (126 files, 1087 tests): no new failing name; live dev Adam: ground bow dodge 0.56 s on screen (was 1.68 s), travel done at 0.39 s; air dodge 0.41 s at 3.1 m (was 0.93 s); ESLint 0 errors"
+        "eb287f1b: game3d-unreal-combos 32/32; wide set plus every dodge test (126 files, 1087 tests): no new failing name; live dev Adam: ground bow dodge 0.56 s on screen (was 1.68 s), travel done at 0.39 s; air dodge 0.41 s at 3.1 m (was 0.93 s); ESLint 0 errors",
+        "2fee4dcb: game3d-unreal-combos 38/38; wide set 1183 tests before the merge: same 76 failing names with and without; after the merge + Codex's world tests (1204): one more name, fallen-sky-temporary-platform, which main fails itself (FALLEN_SKY_PLATFORM_MODE off by 599a09ce); live Adam (~2 fps, pane hidden): 4 m/s = pack jog, feet = measured (no slide), Shift = today's run, lean 0, shot while jogging returns to the jog, same on the streamed map; ESLint 0 errors"
       ],
       "note": "Claude local session (resumed 2026-12-02 in a new session after local_f4a62544 ended), working directly with the owner. Own topic branch only; no merge, publish or main push."
+    },
+    {
+      "agentSessionId": "chatgpt-faded-ones-20261202-0615",
+      "agentLabel": "ChatGPT",
+      "promptId": "owner-faded-ones-map-intake",
+      "taskId": "DA-07-Faded-Ones-Intake",
+      "state": "REVIEW",
+      "stage": "isolated height-aware traversal repairs and collision route checks completed; native mission still gated",
+      "baseMainSha": "e5db03720ee1cb7924b716b6549b8e3f06451e27",
+      "branch": "feat/duelist-faded-ones-intake-20261202",
+      "exclusivePaths": [
+        "src/components/duelist/campaign/fadedOnes/"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "Owner supplied map and requested new mission; existing DA-D4/#340 preserved; 3D physics/actor integration not authorized by intake alone"
+      ],
+      "lastCheckedUtc": "2026-12-02T08:02:33.299Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Office window Y44 remains inside hangar; direct exterior escape geometry decision needed. Initial vent cabinet climb, gameplay host, actors/combat/cinematics, native renderer and tests outstanding. #340 shared catalog not modified."
+      ],
+      "evidence": [
+        "main e5db03720ee1cb7924b716b6549b8e3f06451e27; 100 open PRs surveyed; exact files checked for 632, 384, 361, 357, 346, 340, 338, 333, 232, 230, 160, 635; no overlap with new isolated path; no faded branch found; board checked",
+        "PR #636 head 2aba4eaf311001b5561bf549a263fd8284892d62; exact files src/components/duelist/campaign/fadedOnes/README.md, src/components/duelist/campaign/fadedOnes/campaign.mjs, src/components/duelist/campaign/fadedOnes/campaign.test.mjs, src/components/duelist/campaign/fadedOnes/environment.mjs; 78 precommit reducer assertions; readback {\"geometrySyntax\":\"parsed\",\"committedReducerAssertions\":77}",
+        "Continuation owner approved; main 2a438a8181864030a34dd086768a426fd253a78f, PR #636 head 2aba4eaf311001b5561bf549a263fd8284892d62; 11 Duelist-relevant PR file lists checked, no overlap; no shared runtime edits",
+        "PR #636 updated head 549e23608b9f5f595d671add3108ea674b7058ab; six files under exclusive prefix; 10/10 exact readback harness cases, 436/436 assertions, 340 collider records, seven slopes; mock Three only; no native Node/browser/lint/build."
+      ],
+      "note": "Next intended: resolve direct window-to-platform geometry and connect mission host, actor and combat interfaces with relevant owner coordination; no next reservation; retain draft review claim.",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/636"
+    },
+    {
+      "agentSessionId": "claude-modular-map-20261202",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261202-modular-map",
+      "taskId": "OWNER-20261202-MODULAR-MAP",
+      "stage": "Branch claude/modular-map-20261202 at bea3238a (pushed, not merged): invisible walls fixed (97d5278c, shape-true blockers, walkable pieces are ground), owner's A37 elevation register ported (b6167021, matches the owner's HTML exactly), progress doc + walk probe + CI (bea3238a). Next: port A38, A39, A51-A56, A58-A64, A67 in place of the advancedModules stand-ins, then water/bridges, river and crypt carve, placements, live walk. See docs/game3d/modular-map/PROGRESS_20261202.md.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "b9017d45",
+      "branch": "claude/modular-map-20261202",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/modular-map-20261202?expand=1",
+      "exclusivePaths": [
+        "docs/game3d/modular-map/",
+        "src/components/game3d/worlds/fallenSkyAssets/ (taken over from FS_ASSET_INTEGRATION_A01_A70 by owner decision)",
+        "tests/game3d/worlds/fallenSkyAssets/",
+        "docs/game3d/worlds/fallenSkyAssets/",
+        ".github/workflows/fallen-sky-asset-library.yml"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx: only the Fallen Sky Play-world wiring (fallenSkyRuntime creation, syncFallenSkyStream, isRuntimeFootprintBlocked first line, the Play-world movement guard); the combo, dodge and controls sections stay other claims"
+      ],
+      "dependencies": [
+        "Owner module files A01-A70 (Downloads), Fallen_Sky_Advanced_Modular_World_Master_Prompts.md; main 599a09ce (PR #629), 99b5ae4e, e5db0372"
+      ],
+      "lastCheckedUtc": "2026-12-02T06:48:20.965Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "A57 HTML source not found (owner asked; Codex's prompt-derived A57 stays until it arrives)"
+      ],
+      "evidence": [
+        "Read the 70 module files and the master prompt book; scanned every HTML for geometry, collider code and hard-coded PASS",
+        "Walk probe against main e5db0372 with the game's own blocker and ground rules: crypt mouth, A46 bridge, A47 culvert, A51 fence by spawn and A62 pillar on the clearing lane stop the player",
+        "node --test tests/game3d/worlds/fallenSkyAssets/ tests/game3d/world-atlas/ on e5db0372: 29 tests, 28 pass, 1 fail (opening canopy assertion)"
+      ],
+      "note": "Claude local side session started by the hub for the owner's request to build the new Fallen Sky map from the 70 modules with no invisible walls. Docs only so far; no edits to other claims' files. No merge, publish or main push. | Owner decision 2026-12-02 in the Claude modular-map session (\"Yes, as recommended\"): Claude takes over the A01-A70 map files and fixes them in place (Codex to stop editing them); keep the current 8 km layout as the starting point and replace its pieces; template-only A40-A50: older real pieces for A46/A48/A49/A50, A43-A45/A47 from the prompt book marked prompt-derived, A40-A42 left out; A57 source still unknown."
+    },
+    {
+      "agentSessionId": "chatgpt-faded-ones-menu-20261202",
+      "agentLabel": "ChatGPT",
+      "promptId": "owner-story-menu-missing-faded-ones",
+      "taskId": "DA-Faded-Ones-Menu-Visibility",
+      "state": "REVIEW",
+      "stage": "Menu briefing visible in proposed branch; awaiting merge and Base44 sync",
+      "baseMainSha": "aff993c1d49f7407f14e3d2262716d24ecefcc80",
+      "branch": "feat/duelist-faded-ones-story-menu-20261202",
+      "exclusivePaths": [
+        "src/components/duelist/menu/DuelistStoryMenu.jsx",
+        "tests/duelist-faded-ones-menu.test.mjs"
+      ],
+      "sharedInterfaces": [],
+      "dependencies": [
+        "PR #636 merged; owner reports missing Story listing; no gameplay activation until runtime gates pass; #340 missions.js untouched"
+      ],
+      "lastCheckedUtc": "2026-12-02T15:06:44.902Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Full campaign runtime remains unimplemented; this is menu visibility only."
+      ],
+      "evidence": [
+        "Read current AGENTS and project records/parallel rules. Checked ten relevant open PR file lists including #340; no target overlap. #636 merged. Current main aff993c1d49f7407f14e3d2262716d24ecefcc80",
+        "PR head e9bd26b53ec128208f2b8faac2b667112f14b1f2; 2/2 source contract tests, 13 assertions; actual catalog 3 operations; no native build or browser test."
+      ],
+      "note": "No merge or publish in this turn. Full gameplay stays disabled, not reserved.",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/637"
     }
   ],
   "history": [
@@ -14972,6 +15104,207 @@
         "eb287f1b: game3d-unreal-combos 32/32; wide set plus every dodge test (126 files, 1087 tests): no new failing name; live dev Adam: ground bow dodge 0.56 s on screen (was 1.68 s), travel done at 0.39 s; air dodge 0.41 s at 3.1 m (was 0.93 s); ESLint 0 errors"
       ],
       "note": "Claude local session (resumed 2026-12-02 in a new session after local_f4a62544 ended), working directly with the owner. Own topic branch only; no merge, publish or main push."
+    },
+    {
+      "agentSessionId": "claude-local-bow-spirit-f4a62544-20261129",
+      "agentLabel": "Claude",
+      "promptId": "hub-owner-bow-spirit-combo-20261129",
+      "taskId": "OWNER-20261201-UNREAL-COMBOS",
+      "stage": "slice 5 complete (2fee4dcb): hybrid gaits for bow and daggers by measured speed (owner: packs for slow walk + jog, today's runs at full speed); main 99b5ae4e (Codex's map integration PR #629 + terrain) merged in, no conflicts. Next: Duelist Adventure daggers (slice 6)",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "99b5ae4e",
+      "branch": "claude/unreal-combos-20261201",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/unreal-combos-20261201 (draft PR opened by the owner; no gh auth on this PC)",
+      "exclusivePaths": [
+        "src/components/game3d/weapons/unrealComboSegments.mjs",
+        "src/components/game3d/weapons/unrealComboTiming.json",
+        "tests/game3d-unreal-combos.test.mjs",
+        "docs/game3d/UNREAL_COMBOS_20261201.md",
+        "docs/project-record/handoffs/20261201-claude-unreal-combos.md",
+        "src/components/game3d/weapons/weaponSwitchCombo.mjs",
+        "src/components/game3d/combat/airJuggle.mjs",
+        "src/components/game3d/player/packDodgeTiming.mjs",
+        "src/components/game3d/player/packRunCycles.mjs"
+      ],
+      "sharedInterfaces": [
+        "LunaDashboardPlayerController.jsx (shared hot file): only the weapon combo selection and chaining for bow and dagger (ground vs air chain, cross-weapon chain); jump, fall, hover, dodge, blink, TURN_LEAN and idle lines stay other claims (studio, OWNER-20261201-ANIMATION-PRESENTATION)",
+        "GameWorld3D.jsx (shared hot file): only the basic bow/dagger attack lines and the segment loading next to loadWeaponClipPack",
+        "weapons/weaponComboClips.js and weaponComboBinder.js: new pack-only combo states for the segments",
+        "playerAnimationLibrary.jsx is OWNER-20261201-ANIMATION-PRESENTATION's (PR #625): not edited here; the Unreal pack modules (player/unrealAnimationPack.mjs, unrealAnimationMontages.mjs) are used as they are",
+        "combat/phantomBlade: the owner chose \"Phantom Blade, new clips\" (2026-12-01): its cuts play pack segments; slice 2 adds a carry (the frontal cuts go on from the switched-in step) and a switchedAway hook (a weapon switch keeps the swing and the chain); other rules unchanged",
+        "skills/skillRegistry.jsx, skills/skillExecutor.jsx, axe/skills/AXECoreSkillLadder.js (AXE_SKILL_OVERRIDES): the four first-slot bow/dagger skills only (owner \"Rework first slots\", 2026-12-02)",
+        "base44/shared/duelComboPolicy.mjs and duelChargePolicy.mjs: the same four skills' profiles and charge eligibility; deploying them is the owner's",
+        "combat/airJuggle.mjs (new, this claim) and the GameWorld3D.jsx enemy loop: held (launched or lying) PvE enemies skip their AI; the staging dummy takes launches (no damage)",
+        "LunaDashboardPlayerController.jsx requestDodge / startSpecialMove: an optional pack-dodge plan argument only (slice 5; the air-dodge and dodge-cancel claims are in main); GameWorld3D.jsx startDirectionalDodge passes it",
+        "Coordinated with Codex's world integration (codex/fallen-sky-map-integration-20261201 = main 599a09ce): merged into this branch before pushing; this claim touches GameWorld3D.jsx only in the weapon-combo load block (loadPackRunCycles next to loadUnrealComboSegments), the enemy AI loop (airJuggle), startDirectionalDodge (dodge plan) and the basic-attack press (combos, skills, launch); Codex's streamed-world, spawn and blocker sections are untouched",
+        "LunaDashboardPlayerController.jsx locomotion: PACK_GAIT_STATES / PACK_GAIT / FAMILY_GAIT, STRIDE_STATE and LOOP_STATES entries, gaitState (packGaitFor), lateUpdate band switch, updateMotion measured speed, blendDiagonal pack pattern, setGroundSpeed(speed, bodyScale), setPackGaitClips / getMeasuredSpeed / getPackGaitTier",
+        "player/fusedLocomotionSync.js: the pack gait states in LOCOMOTION_STATES; the stride follows the controller's measured speed"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-01 (this session): combos from the new bow and dagger animations, in the air and on the ground; LMB plays a montage of single animations; bow and dagger single-hit and 3-hit skills; mix bow and dagger combos (switch weapons mid-combo and continue); air combos hitting enemies in the air; Duelist Adventure: long reverse-grip daggers, simple left/right swings, air combos, hit them down; dodge and run animations perfect, fast and fluid in the air and on the ground",
+        "Owner answers 2026-12-01: dagger LMB \"Phantom Blade, new clips\"; skill values \"Match the sword skills\"; \"All here, one at a time\"; usage \"Continue here now\"",
+        "Retargeted Unreal libraries in main (d39971f8, catalog 2d199edf/e3830165); the Dagger attack clips are in remote-only completion chunks (media.base44.com)"
+      ],
+      "lastCheckedUtc": "2026-12-02T05:54:06Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "bcd9803b: game3d-unreal-combos 8/8 (both bodies, real controller, real Archer segments); full suite by name vs main d4fe130a (226 failing on main; no new names); live dev WebGPU Eve: bowGround 1-4 with arrows on releases and an 11 m root-motion path, bowAir after a plain jump, Phantom Blade cuts on pack segments, daggerAir 1-4 with the hang (2.2-3.1 m); ESLint 0 errors",
+        "0f1f224d: game3d-unreal-combos 13/13; 109 test files that read the controller, Phantom Blade or GameWorld3D (940 tests) with and without the change: the same 67 failing names (main's), none new; live dev Adam (real mouse/key events): bow 1,2 -> Shift+1 -> Phantom Blade cut 3; daggers 1 -> Shift+2 -> bowGround2 with arrows; ESLint 0 errors",
+        "c9b4556a: game3d-unreal-combos 20/20; 122 test files reading the controller, world, skills, duel rules or the combo modules (1034 tests) with and without the change: the same 76 failing names (main's), none new; live dev Adam: all 16 skill kinds loaded and the four skills cast played their tier-1 pack moves (pane hidden, timing by tests); ESLint 0 errors",
+        "ea21af2f: game3d-unreal-combos 27/27; wide set (122 files, 1041 tests): the same failing names as before slice 3 (main's), none new; live dev Adam on the staging dummy: the dagger launcher lifted it to 3.2 m, an air combo juggled it at 1.75 m, the slam drove it down in ~0.1 s with the hero diving; ESLint 0 errors",
+        "eb287f1b: game3d-unreal-combos 32/32; wide set plus every dodge test (126 files, 1087 tests): no new failing name; live dev Adam: ground bow dodge 0.56 s on screen (was 1.68 s), travel done at 0.39 s; air dodge 0.41 s at 3.1 m (was 0.93 s); ESLint 0 errors",
+        "2fee4dcb: game3d-unreal-combos 38/38; wide set 1183 tests before the merge: same 76 failing names with and without; after the merge + Codex's world tests (1204): one more name, fallen-sky-temporary-platform, which main fails itself (FALLEN_SKY_PLATFORM_MODE off by 599a09ce); live Adam (~2 fps, pane hidden): 4 m/s = pack jog, feet = measured (no slide), Shift = today's run, lean 0, shot while jogging returns to the jog, same on the streamed map; ESLint 0 errors"
+      ],
+      "note": "Claude local session (resumed 2026-12-02 in a new session after local_f4a62544 ended), working directly with the owner. Own topic branch only; no merge, publish or main push."
+    },
+    {
+      "agentSessionId": "claude-modular-map-20261202",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261202-modular-map",
+      "taskId": "OWNER-20261202-MODULAR-MAP",
+      "stage": "Audit pushed (d5bfab9c, docs/game3d/modular-map/AUDIT_20261202.md): which owner modules carry real geometry, what main does differently, walk probe of the invisible walls. BLOCKED on owner decisions before any code: take over Codex's fallenSkyAssets/ files or build beside them, keep or replace the 8 km layout, what to do with the template-only A40-A50, the missing A57.",
+      "state": "BLOCKED",
+      "baseMainSha": "e5db03720ee1cb7924b716b6549b8e3f06451e27",
+      "branch": "claude/modular-map-20261202",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/modular-map-20261202?expand=1",
+      "exclusivePaths": [
+        "docs/game3d/modular-map/",
+        "src/components/game3d/worlds/modularMap/ (planned, new)",
+        "tests/game3d/worlds/modularMap/ (planned, new)"
+      ],
+      "sharedInterfaces": [
+        "Planned only after the owner decides: the Play-world wiring in GameWorld3D.jsx (syncFallenSkyStream / isRuntimeFootprintBlocked) and playWorld.mjs, which are inside Codex's FS_ASSET_INTEGRATION_A01_A70 claim; no edit there without the owner's explicit handoff."
+      ],
+      "dependencies": [
+        "Owner module files A01-A70 (Downloads), Fallen_Sky_Advanced_Modular_World_Master_Prompts.md; main 599a09ce (PR #629), 99b5ae4e, e5db0372"
+      ],
+      "lastCheckedUtc": "2026-12-02T06:27:49.553Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": false,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Overlap with Codex FS_ASSET_INTEGRATION_A01_A70 (fallenSkyAssets/, still being changed on fix/fallen-sky-opening-forest-composition-20261202): needs the owner's handoff decision",
+        "Owner decisions: layout, template-only A40-A50, A57 source"
+      ],
+      "evidence": [
+        "Read the 70 module files and the master prompt book; scanned every HTML for geometry, collider code and hard-coded PASS",
+        "Walk probe against main e5db0372 with the game's own blocker and ground rules: crypt mouth, A46 bridge, A47 culvert, A51 fence by spawn and A62 pillar on the clearing lane stop the player",
+        "node --test tests/game3d/worlds/fallenSkyAssets/ tests/game3d/world-atlas/ on e5db0372: 29 tests, 28 pass, 1 fail (opening canopy assertion)"
+      ],
+      "note": "Claude local side session started by the hub for the owner's request to build the new Fallen Sky map from the 70 modules with no invisible walls. Docs only so far; no edits to other claims' files. No merge, publish or main push."
+    },
+    {
+      "agentSessionId": "claude-modular-map-20261202",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261202-modular-map",
+      "taskId": "OWNER-20261202-MODULAR-MAP",
+      "stage": "Owner decisions received; taking over the map files. Order: invisible walls (shape-true blockers, walkable roles) first, then the owner's real modules in place of the stand-ins, water/bridges per the decisions, ground conformance, tests and a live walk.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "b9017d45",
+      "branch": "claude/modular-map-20261202",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/modular-map-20261202?expand=1",
+      "exclusivePaths": [
+        "docs/game3d/modular-map/",
+        "src/components/game3d/worlds/fallenSkyAssets/ (taken over from FS_ASSET_INTEGRATION_A01_A70 by owner decision)",
+        "tests/game3d/worlds/fallenSkyAssets/",
+        "docs/game3d/worlds/fallenSkyAssets/",
+        ".github/workflows/fallen-sky-asset-library.yml"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx: only the Fallen Sky Play-world wiring (fallenSkyRuntime creation, syncFallenSkyStream, isRuntimeFootprintBlocked first line, the Play-world movement guard); the combo, dodge and controls sections stay other claims"
+      ],
+      "dependencies": [
+        "Owner module files A01-A70 (Downloads), Fallen_Sky_Advanced_Modular_World_Master_Prompts.md; main 599a09ce (PR #629), 99b5ae4e, e5db0372"
+      ],
+      "lastCheckedUtc": "2026-12-02T06:31:12.445Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "A57 HTML source not found (owner asked; Codex's prompt-derived A57 stays until it arrives)"
+      ],
+      "evidence": [
+        "Read the 70 module files and the master prompt book; scanned every HTML for geometry, collider code and hard-coded PASS",
+        "Walk probe against main e5db0372 with the game's own blocker and ground rules: crypt mouth, A46 bridge, A47 culvert, A51 fence by spawn and A62 pillar on the clearing lane stop the player",
+        "node --test tests/game3d/worlds/fallenSkyAssets/ tests/game3d/world-atlas/ on e5db0372: 29 tests, 28 pass, 1 fail (opening canopy assertion)"
+      ],
+      "note": "Claude local side session started by the hub for the owner's request to build the new Fallen Sky map from the 70 modules with no invisible walls. Docs only so far; no edits to other claims' files. No merge, publish or main push. | Owner decision 2026-12-02 in the Claude modular-map session (\"Yes, as recommended\"): Claude takes over the A01-A70 map files and fixes them in place (Codex to stop editing them); keep the current 8 km layout as the starting point and replace its pieces; template-only A40-A50: older real pieces for A46/A48/A49/A50, A43-A45/A47 from the prompt book marked prompt-derived, A40-A42 left out; A57 source still unknown."
+    },
+    {
+      "agentSessionId": "claude-modular-map-20261202",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261202-modular-map",
+      "taskId": "OWNER-20261202-MODULAR-MAP",
+      "stage": "Branch claude/modular-map-20261202 at bea3238a (pushed, not merged): invisible walls fixed (97d5278c, shape-true blockers, walkable pieces are ground), owner's A37 elevation register ported (b6167021, matches the owner's HTML exactly), progress doc + walk probe + CI (bea3238a). Next: port A38, A39, A51-A56, A58-A64, A67 in place of the advancedModules stand-ins, then water/bridges, river and crypt carve, placements, live walk. See docs/game3d/modular-map/PROGRESS_20261202.md.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "b9017d45",
+      "branch": "claude/modular-map-20261202",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/modular-map-20261202?expand=1",
+      "exclusivePaths": [
+        "docs/game3d/modular-map/",
+        "src/components/game3d/worlds/fallenSkyAssets/ (taken over from FS_ASSET_INTEGRATION_A01_A70 by owner decision)",
+        "tests/game3d/worlds/fallenSkyAssets/",
+        "docs/game3d/worlds/fallenSkyAssets/",
+        ".github/workflows/fallen-sky-asset-library.yml"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx: only the Fallen Sky Play-world wiring (fallenSkyRuntime creation, syncFallenSkyStream, isRuntimeFootprintBlocked first line, the Play-world movement guard); the combo, dodge and controls sections stay other claims"
+      ],
+      "dependencies": [
+        "Owner module files A01-A70 (Downloads), Fallen_Sky_Advanced_Modular_World_Master_Prompts.md; main 599a09ce (PR #629), 99b5ae4e, e5db0372"
+      ],
+      "lastCheckedUtc": "2026-12-02T06:48:20.965Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "A57 HTML source not found (owner asked; Codex's prompt-derived A57 stays until it arrives)"
+      ],
+      "evidence": [
+        "Read the 70 module files and the master prompt book; scanned every HTML for geometry, collider code and hard-coded PASS",
+        "Walk probe against main e5db0372 with the game's own blocker and ground rules: crypt mouth, A46 bridge, A47 culvert, A51 fence by spawn and A62 pillar on the clearing lane stop the player",
+        "node --test tests/game3d/worlds/fallenSkyAssets/ tests/game3d/world-atlas/ on e5db0372: 29 tests, 28 pass, 1 fail (opening canopy assertion)"
+      ],
+      "note": "Claude local side session started by the hub for the owner's request to build the new Fallen Sky map from the 70 modules with no invisible walls. Docs only so far; no edits to other claims' files. No merge, publish or main push. | Owner decision 2026-12-02 in the Claude modular-map session (\"Yes, as recommended\"): Claude takes over the A01-A70 map files and fixes them in place (Codex to stop editing them); keep the current 8 km layout as the starting point and replace its pieces; template-only A40-A50: older real pieces for A46/A48/A49/A50, A43-A45/A47 from the prompt book marked prompt-derived, A40-A42 left out; A57 source still unknown."
     }
   ],
   "requiredChecks": [

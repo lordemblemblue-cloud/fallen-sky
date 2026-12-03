@@ -147,16 +147,16 @@ test("pieces are kept by 64 m cell: only those within two cells of the player ar
   assert.ok(runtime.getWalkableSurfaces().includes(world.terrainMesh));
 });
 
-test("bounds follow the page's walker clamp (+-980 m); the old draft map stays one switch away", () => {
+test("bounds follow the page's walker clamp (+-980 m); Fallen Sky 2 stays one switch away", () => {
   assert.equal(isInsideOwnerAtlasBounds(980, -980), true);
   assert.equal(isInsideOwnerAtlasBounds(980.5, 0), false);
   assert.equal(isInsideOwnerAtlasBounds(975, 0, 10), false);
   assert.equal(isInsideOwnerAtlasBounds(Number.NaN, 0), false);
   assert.equal(isOwnerAtlasMapEnabled(""), true);
   assert.equal(isOwnerAtlasMapEnabled("?character=x"), true);
-  assert.equal(isOwnerAtlasMapEnabled("?fallenSkyMap=draft"), false);
-  assert.equal(isOwnerAtlasMapEnabled("?a=1&fallenSkyMap=draft&b=2"), false);
-  assert.equal(isOwnerAtlasMapEnabled("?fallenSkyMap=drafty"), true);
+  assert.equal(isOwnerAtlasMapEnabled("?fallenSkyMap=fs2"), false);
+  assert.equal(isOwnerAtlasMapEnabled("?a=1&fallenSkyMap=fs2&b=2"), false);
+  assert.equal(isOwnerAtlasMapEnabled("?fallenSkyMap=fs2y"), true);
 });
 
 test("dispose takes the atlas out of the scene once", () => {

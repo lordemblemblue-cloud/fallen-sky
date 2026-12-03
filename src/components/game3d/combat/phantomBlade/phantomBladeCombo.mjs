@@ -51,12 +51,16 @@ export function createPhantomBladeCombo({ config = PHANTOM_BLADE } = {}) {
      * What a basic dagger press at `at` does, without changing anything (commit() does, once the press is accepted).
      *   canPass          an eligible enemy can be passed through now (the runtime planned a valid passage)
      *   replacesQueued   the controller still holds an earlier press that has not started: this one takes its place
+     *   carry            a switch from the bow mid-combo (weapons/weaponSwitchCombo.mjs): the steps the combo has played;
+     *                    the frontal cuts go on from the one after them instead of starting over (not behind the enemy)
      * Returns { action: 'hold' } (a passage is under way: the world keeps the press until the phantom emerges),
      * { action: 'passage' }, or { action: 'cut', stage, index, move, kind, hitIndex, fresh }.
      */
-    plan({ at, canPass = false, replacesQueued = false } = {}) {
+    plan({ at, canPass = false, replacesQueued = false, carry = null } = {}) {
       if (passage) return { action: 'hold' };
       if (replacesQueued && last) return { ...last, replaces: true };
+      if (Number.isInteger(carry) && carry >= 0 && stage !== PHANTOM_STAGES.REAR)
+        return cut(PHANTOM_STAGES.FRONTAL, carry % config.frontalCuts, stage === PHANTOM_STAGES.IDLE || !windowOpen(at));
       if (stage === PHANTOM_STAGES.IDLE || !windowOpen(at)) return cut(PHANTOM_STAGES.FRONTAL, 0, true);
       if (stage === PHANTOM_STAGES.FRONTAL) {
         if (index < config.frontalCuts - 1) return cut(PHANTOM_STAGES.FRONTAL, index + 1);
@@ -68,8 +72,8 @@ export function createPhantomBladeCombo({ config = PHANTOM_BLADE } = {}) {
       return cut(PHANTOM_STAGES.FRONTAL, 0, true);
     },
     /** True when a press at `at` would pass through the enemy, if one can be passed (the end of the frontal cuts). */
-    nextIsPassage({ at, replacesQueued = false } = {}) {
-      return !passage && !(replacesQueued && last) && stage === PHANTOM_STAGES.FRONTAL && windowOpen(at)
+    nextIsPassage({ at, replacesQueued = false, carry = null } = {}) {
+      return !passage && !(replacesQueued && last) && !Number.isInteger(carry) && stage === PHANTOM_STAGES.FRONTAL && windowOpen(at)
         && index >= config.frontalCuts - 1;
     },
     /** The accepted press's plan takes effect at `at`. Returns the events it causes (a materialization). */

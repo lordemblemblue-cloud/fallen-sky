@@ -10,6 +10,7 @@ import { setQuestTestRuntimePreview } from '../components/game3d/threeroads/ques
 import GameWorld3D from '../components/game3d/GameWorld3D';
 import {FALLEN_SKY_PLATFORM_MODE,PLATFORM_REGION,isPlatformRegion} from '../components/game3d/worlds/temporaryPlatform.mjs';
 import {FALLEN_SKY_PLAY_REGION} from '../components/game3d/worlds/fallenSkyAssets/playWorld.mjs';
+import {isFS2Dungeon,fs2TravelAllowed,fs2EntryLanding,fs2ReturnLanding} from '../components/game3d/worlds/fallenSky2/vortexTravel.mjs';
 import MobileTouchControls from '../components/mobile/MobileTouchControls';
 import { createFallenTouchBridge } from '../components/mobile/fallenMobileTouchBridge.mjs';
 import {WOLFVEIL_AREA_IDS,wolfveilAreaAtWorld} from '../components/game3d/wolfveil/streaming/WolfveilFiveAreaPlan.mjs';
@@ -395,8 +396,8 @@ export default function GameView({ animationPreview = false } = {}) {
         WOLFVEIL_AREA_IDS.includes(detail.area)&&detail.area!==worldArea&&
         landing&&[landing.x,landing.y,landing.z].every(Number.isFinite)&&
         wolfveilAreaAtWorld(landing)===detail.area;
-      if(!areaTravel&&(target!=='wolfveil'||
-        target===worldRegion))return;
+      const fs2Travel=fs2TravelAllowed(worldRegion,target,detail.source);
+      if(!fs2Travel&&!areaTravel&&(target!=='wolfveil'||target===worldRegion||isFS2Dungeon(worldRegion)))return;
       services.controller.close();
       setPauseMenuOpen(false);
       setStoreOpen(false);
@@ -408,6 +409,15 @@ export default function GameView({ animationPreview = false } = {}) {
       worldReadyRef.current=false;
       setWorldReady(false);
       setWorldEntryStatus('loading');
+      if(fs2Travel){
+        // Whitelisted native region pair; do not accept arbitrary event coordinates.
+        // Keyed GameWorld3D remount disposes the previous scene and its geometry.
+        setPortalReturn(false);
+        setPortalSpawnAtGate(false);
+        setPortalLanding(isFS2Dungeon(target)?fs2EntryLanding(target):fs2ReturnLanding(worldRegion));
+        setWorldRegion(target);
+        return;
+      }
       if(detail.source==='death-respawn'&&target==='wolfveil'&&landing&&
         [landing.x,landing.y,landing.z].every(Number.isFinite)){
         // Unlike a normal dungeon return, a death choice explicitly names
@@ -879,8 +889,8 @@ export default function GameView({ animationPreview = false } = {}) {
       {services.active && <AXEServiceWorkspace mode={services} onClose={() => services.controller.close()} />}
       {!services.active && services.message && <div className="axe-service-session-notice" role="status">{services.message}</div>}
       {/* World boss UI removed in the systems/animation test scene. */}
-      {!isPlatformRegion(worldRegion)&&<MultiplayerSystem envUrl="game_world_lowpoly" surface="game-world" />}
-      {!isPlatformRegion(worldRegion)&&<GameWorldServerManager region={worldRegion} area={worldRegion==='wolfveil'&&wolfveilAreaScenesEnabled()?worldArea:null} showHud={communityHUD.online && !services.active && !services.expanded} />}
+      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<MultiplayerSystem envUrl="game_world_lowpoly" surface="game-world" />}
+      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<GameWorldServerManager region={worldRegion} area={worldRegion==='wolfveil'&&wolfveilAreaScenesEnabled()?worldArea:null} showHud={communityHUD.online && !services.active && !services.expanded} />}
       {/* Equipped weapon is the canonical source for mastery/class/role identity. */}
       <AXEWeaponIdentityMount />
       {/* Wuxia blueprint: Shift+1 / Shift+2 draw the two quick-slot weapons. */}
@@ -897,7 +907,7 @@ export default function GameView({ animationPreview = false } = {}) {
       />
       {/* Host-authoritative enemy/boss sync — elects one host per channel,
           broadcasts world snapshots, and applies them on non-hosts. */}
-      {!isPlatformRegion(worldRegion)&&<WorldSyncMount />}
+      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<WorldSyncMount />}
       {/* AXE Prompt 003 — logical region/POI/travel streaming follows the live player position. */}
       {/* AXEWorldStreamingMount is paused while Game 3D runs the self-contained forest biome prototype. */}
       {/* AXE Prompt 004 — first 2.4 km macro-region blockout. */}
@@ -953,14 +963,14 @@ export default function GameView({ animationPreview = false } = {}) {
       <MiniGamesHub userId={user?.id} showLauncher={communityHUD.miniGames} suppressed={services.active || services.expanded ||
         storeOpen || progressionOpen || pauseMenuOpen || friendsListOpen || clanOverlayOpen} />
       <Game3DCompetitionInbox enabled={phase==='world'} userId={user?.id} />
-      {!isPlatformRegion(worldRegion)&&<DuelSystem userId={user?.id} />}
-      {!isPlatformRegion(worldRegion)&&<DuelMarkers localUserId={user?.id} />}
+      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<DuelSystem userId={user?.id} />}
+      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<DuelMarkers localUserId={user?.id} />}
 
       {/* Slice B — feature-flagged. Default OFF, no effect on existing systems. */}
-      {!isPlatformRegion(worldRegion)&&<NetworkBridgeMount />}
+      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<NetworkBridgeMount />}
       <NetworkBridgeHUD />
       {/* Slice C — feature-flagged. Default OFF, runs alongside legacy WebRTC remotes. */}
-      {!isPlatformRegion(worldRegion)&&<NetworkRemotesMount />}
+      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<NetworkRemotesMount />}
       <LegacyRemotesVisibilityToggle />
       <NetworkRemotesDebugOverlay />
       <NetworkValidationTelemetry />
@@ -968,17 +978,17 @@ export default function GameView({ animationPreview = false } = {}) {
       <RenderStatsOverlay />
 
       {/* Loot drop layer — spawns world items on enemy death, handles E-to-pickup */}
-      {!isPlatformRegion(worldRegion)&&<GameWorldLootLayer />}
+      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<GameWorldLootLayer />}
 
       {/* Exploration discoveries — material nodes and elite finds out in the land, E to gather;
           the server grants the reward for a character it keeps */}
-      {!isPlatformRegion(worldRegion)&&<ExplorationDiscoveryMount />}
+      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<ExplorationDiscoveryMount />}
 
       {/* Hostile rogue-player AIs — kill them for gold, XP, loot, and PvP title kills */}
-      {!isPlatformRegion(worldRegion)&&<EnemyPlayerSpawner />}
+      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<EnemyPlayerSpawner />}
 
       {/* HP bars (level + random name + liquid-glass HP) above each rogue AI */}
-      {!isPlatformRegion(worldRegion)&&<RogueAIHPBarLayer />}
+      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<RogueAIHPBarLayer />}
 
       {/* Shop consumable effects — applies buffs/heals when items are used from the shop */}
       <ShopEffectsBridge />
@@ -1063,6 +1073,7 @@ export default function GameView({ animationPreview = false } = {}) {
           setCreatorOnLogin(false);
           setWorldEntryStatus('idle');
           setPlayIntroCamera(false);
+          if(isFS2Dungeon(worldRegion)){setPortalLanding(null);setWorldRegion(FALLEN_SKY_PLAY_REGION);}
           setPhase('login');
         }}
       />
@@ -1071,7 +1082,7 @@ export default function GameView({ animationPreview = false } = {}) {
         status={worldEntryStatus}
         error={worldEntryError}
         onRetry={()=>{worldReadyRef.current=false;setWorldReady(false);setWorldEntryError('');setWorldEntryStatus('loading');setWorldEntryCycle(cycle=>cycle+1);}}
-        onReturn={()=>{setWorldEntryStatus('idle');setPlayIntroCamera(false);setPhase('login');}}
+        onReturn={()=>{setWorldEntryStatus('idle');setPlayIntroCamera(false);if(isFS2Dungeon(worldRegion)){setPortalLanding(null);setWorldRegion(FALLEN_SKY_PLAY_REGION);}setPhase('login');}}
       />}
         </>
       )}

@@ -33,8 +33,25 @@ test("the Play world manifest includes the streamed atlas and opening landmarks"
   assert.equal(new Set(ids).size, ids.length, "world entry IDs must be unique");
   assert.ok(ids.some((id) => id.startsWith("terrain:forest:")));
   assert.ok(ids.includes("map02:merchant-staging"));
+  assert.equal(ids.filter((id) => id.startsWith("map02:road:")).length, 6, "the source-sized A01 opening trail should be included in Play");
   assert.ok(ids.some((id) => id.startsWith("map02:canopy:")), "opening canopy modules should be in the Play manifest");
-  assert.ok(ids.filter((id) => id.startsWith("map02:canopy:") || id.startsWith("map02:canopy-cluster:")).length >= 28, "the opening should load its layered A20/A21 forest edge");
+  assert.ok(ids.filter((id) => id.startsWith("map02:canopy:") || id.startsWith("map02:canopy-cluster:")).length >= 36, "the opening should load a closer, layered A20/A21 forest edge");
+  const openingConnector = manifest.entries
+    .filter((entry) => entry.instanceId.startsWith("route:opening-connector:"))
+    .sort((a, b) => b.position.z - a.position.z);
+  assert.equal(openingConnector.length, 7, "the modular opening road should connect the pilot trail to the trade road");
+  for (let index = 1; index < openingConnector.length; index++) {
+    const gap = openingConnector[index - 1].position.z - openingConnector[index].position.z;
+    assert.ok(gap > 4.7 && gap <= 4.8,
+      "A01 connector tiles should touch with only a small overlap");
+  }
+  const tradeRoadStart = manifest.entries.find((entry) => entry.instanceId === "route:trade-road:0");
+  const tradeRoadGap = openingConnector.at(-1).position.z - tradeRoadStart.position.z;
+  assert.ok(tradeRoadGap > 4.7 && tradeRoadGap <= 4.8,
+    "the connector should meet the first overland road module");
+  const pilotRoadEnd = manifest.entries.find((entry) => entry.instanceId === "map02:road:6");
+  assert.ok(pilotRoadEnd.position.z - openingConnector[0].position.z <= 4.8,
+    "the connector should meet the end of the source-sized opening trail");
   assert.ok(ids.filter((id) => id.startsWith("map02:forest-detail:")).length >= 12, "the opening should include A16/A17/A18 ground detail");
   assert.ok(ids.includes("map03:boss-arena"));
 });
@@ -47,7 +64,11 @@ test("terrain cells share one sculpted heightfield and A37 peaks shape the range
   assert.equal(groundCells.length, FALLEN_SKY_WORLD_ATLAS_DRAFT_INFO.terrainTileCount);
   assert.ok(groundCells.every((entry) => entry.uploadId === "A14"), "every biome uses the same continuous ground adapter");
   assert.equal(carvedMountains.length, FALLEN_SKY_A37_MOUNTAIN_SITES.length);
+  const openingMountains = FALLEN_SKY_A37_MOUNTAIN_SITES.filter((site) => site.region === "map02");
+  assert.equal(openingMountains.length, 5);
   assert.ok(carvedMountains.filter((entry) => entry.instanceId.startsWith("map02:opening-mountain:")).length >= 5, "the opening should use repeated A37 relief to shape the surrounding terrain");
+  assert.ok(openingMountains.every((site) => Math.hypot(site.x, site.z) < 220),
+    "A37 source profiles should frame the opening within visible range rather than sit hundreds of meters away");
   assert.ok(carvedMountains.every((entry) => entry.uploadId === "A37"));
 
   const registers = FALLEN_SKY_A37_MOUNTAIN_SITES.map((_, index) => getFallenSkyA37SiteRegister(index));

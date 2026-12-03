@@ -2,7 +2,7 @@
 // positions (phantomBladePositioning.mjs) to the player controller and the world's collision. GameWorld3D creates one
 // per world and calls it from a few places:
 //
-//   press({ attackSpeed })        a basic dagger left click about to be processed (PvE, stamina already paid):
+//   press({ attackSpeed, carry }) a basic dagger left click about to be processed (PvE, stamina already paid):
 //                                 { action: 'cut', kind, hitIndex, speed } -> the world swings it as usual;
 //                                 { action: 'passage' } -> no swing and no strike: the phantom passes through the enemy
 //   started(plan, serial)         the world accepted that press (the swing's serial for a cut)
@@ -49,6 +49,9 @@ export function createPhantomBladeRuntime({
   stepTo, // the world's collision probe (phantomBladePositioning.mjs)
   getController = () => null,
   isEnabled = () => true, // false in a duel, mounted, swimming...: the press is not Phantom Blade's
+  // true when it is off because another weapon was drawn: a switch mid-combo (weapons/weaponSwitchCombo.mjs) ends the
+  // combination but leaves the swing on screen and the combo's count to the next weapon
+  switchedAway = () => false,
   onCue = () => {},
   now = () => (globalThis.performance ? globalThis.performance.now() : Date.now()),
   config = PHANTOM_BLADE,
@@ -108,13 +111,16 @@ export function createPhantomBladeRuntime({
     travel = null;
     pendingTarget = null;
     show(model);
-    if (result.active || travelling) getController()?.interruptWeaponCombo?.();
+    // (a weapon switch keeps the cut on screen and the chain, unless the phantom was passing through an enemy)
+    const keepSwing = (reason === 'weapon-switch' || reason === 'combat-jump') && !travelling;
+    if ((result.active || travelling) && !keepSwing) getController()?.interruptWeaponCombo?.();
     emit(result.events, { at: spot || (model ? { x: model.position.x, y: model.position.y, z: model.position.z } : null) });
     return result.active || travelling;
   };
 
   return {
-    press({ attackSpeed = 1 } = {}) {
+    // carry: a switch from the bow mid-combo, the steps already played (weapons/weaponSwitchCombo.mjs)
+    press({ attackSpeed = 1, carry = null } = {}) {
       const model = getModel?.();
       if (!model || !isEnabled()) return null;
       const at = now();
@@ -122,9 +128,9 @@ export function createPhantomBladeRuntime({
       // the controller holds one press during a swing; a newer press takes its place (it does not add a second cut)
       const replacesQueued = !!controller?.getComboState?.()?.queued;
       // the passage is planned only where it may happen: the press after the last frontal cut
-      const target = combo.nextIsPassage({ at, replacesQueued }) ? pickTarget(model) : null;
+      const target = combo.nextIsPassage({ at, replacesQueued, carry }) ? pickTarget(model) : null;
       const passage = target && passable(target) ? planFor(model, target) : null;
-      const plan = combo.plan({ at, canPass: !!passage?.ok, replacesQueued });
+      const plan = combo.plan({ at, canPass: !!passage?.ok, replacesQueued, carry });
       if (plan.action === 'hold') return plan;
       if (plan.action === 'passage') return { ...plan, target };
       // the studio's own segment for this cut when this body has the whole set (the controller swings a kind only when
@@ -159,7 +165,7 @@ export function createPhantomBladeRuntime({
     update() {
       const model = getModel?.();
       const at = now();
-      if (combo.isActive() && (!model || !isEnabled())) { settle('cancel'); return; }
+      if (combo.isActive() && (!model || !isEnabled())) { settle(model && switchedAway() ? 'weapon-switch' : 'cancel'); return; }
       if (!model) return;
       const controller = getController();
       if (combo.passagePhase() === PASSAGE_PHASES.WAITING) {
@@ -216,6 +222,8 @@ export function createPhantomBladeRuntime({
     // The controller's dodge hook (§9): cancel the rest of the attack, resolve where the hero is, materialize them; the
     // dodge then starts from there with its own stamina, invulnerability and lock, unchanged.
     cancelForDodge: () => settle('dodge'),
+    // A jump ends a grounded cut chain after its hit, never a live passage.
+    cancelForJump: () => { if (combo.passagePhase() === PASSAGE_PHASES.TRAVEL || hidden) return false; settle('combat-jump'); return true; },
     cancel: (reason = 'cancel') => settle(reason),
     hidesModel: () => hidden,
     isTravelling: () => combo.passagePhase() === PASSAGE_PHASES.TRAVEL,
