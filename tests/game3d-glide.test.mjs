@@ -9,7 +9,7 @@ import { buildSync } from 'esbuild';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { GLIDE, GLIDE_REACH, createPlayerGlide, glideLandingY } from '../src/components/game3d/player/playerGlide.mjs';
-import { createGliderMesh, createGliderProp, gliderTriangleCount } from '../src/components/game3d/player/gliderProp.mjs';
+import { createGliderProp } from '../src/components/game3d/player/gliderProp.mjs';
 import { mobilityClipPackEntries, clipBindsToActor } from '../src/components/game3d/player/mobilityClipPack.mjs';
 import { createPlayerMovementFallbackClips } from '../src/components/game3d/player/playerMovementFallbackClips.js';
 import { nativePlayerAnimationClips } from '../src/components/game3d/player/playerNativeAnimationClips.js';
@@ -321,13 +321,16 @@ test('both fused bodies hang from the bar: hands above the head, a loop that nev
   assert.match(read('src/components/game3d/player/playerAnimationLibrary.jsx'), /Glide_Hang: 'glideHang'/);
 });
 
-test('the glider prop is low-poly, sits between the hands, banks, and folds away', async () => {
-  const mesh = createGliderMesh();
-  assert.ok(gliderTriangleCount(mesh) <= 60, `${gliderTriangleCount(mesh)} triangles`);
+test('the glider prop sits between the hands, banks, and folds away', async () => {
   const scene = new THREE.Scene();
   const root = (await body('Female')).clone(true);
   scene.add(root);
-  const prop = createGliderProp(scene);
+  // Isolate hand tracking from the browser texture factory (covered in game3d-aether-wing-visual.test.mjs).
+  const prop = createGliderProp(scene, { visualFactory() {
+    const visualRoot = new THREE.Group();
+    visualRoot.name = 'AetherWingVisual';
+    return { root: visualRoot, update() {}, dispose() { visualRoot.removeFromParent(); } };
+  } });
   prop.update({ open: true, model: root, bank: -0.4, dt: 1 });
   assert.equal(prop.root.visible, true);
   root.updateMatrixWorld(true);
