@@ -1,0 +1,217 @@
+// The owner's Unified 3D World Atlas as the Fallen Sky play world (owner, 2026-12-03: "take the
+// map, the biggest one of all of them, and integrate it into the new map of Fallen Sky").
+// The world itself is the owner's page code, copied by tools/fallen-sky-atlas/import-owner-atlas.mjs
+// into ownerAtlasWorld.mjs. This file only gives it the game's world interface (the one
+// GameWorld3D uses for the streamed map): ground meshes and solid pieces near the player,
+// focus updates, dispose; plus the page's per-frame world motion.
+//
+// Game rules applied to the owner's pieces (the same rules as the modular map's collision fix):
+//   - ground = the terrain, the dirt roads and the top of every opaque piece: the feet take the
+//     highest floor within a 1.1 m step;
+//   - ground only = low pieces you can stand on (top within 1.1 m of the lowest ground around
+//     them, 1 m wide or more both ways): yard slabs, paving, plinths and steps are walked onto;
+//   - solid = every other opaque landmark piece and NPC marker in its real shape (oriented box,
+//     round for upright cylinders and cones, torus rings as segments), tree trunks, rocks,
+//     bamboo; a body column from 0.4 m to 1.7 m above the feet, so ankle-high pieces never stop
+//     you and anything taller is a wall you can see;
+//   - walked through = flat pieces (planes, rings), see-through pieces (glows, water, ink),
+//     pieces that move (the spinning map beacons, armillary rings, wheels),
+//     the roads, tree crowns, bushes, flowers, grass, clouds, vortices;
+//   - the page's studio overlays (250 m planning grid, portal graph lines, the hidden planning
+//     boxes of its collision layer) stay hidden, as its layer buttons can hide them.
+import { buildOwnerAtlasWorld } from "./ownerAtlasWorld.mjs";
+
+export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
+export const OWNER_ATLAS_CELL_METERS = 64;
+export const OWNER_ATLAS_STEP_UP_METERS = 1.1; // the game's floor step (WOLFVEIL_FLOOR_STEP_UP)
+const CELL_RADIUS = 2; // pieces within two cells of the player's cell (a 320 m square)
+const FLAT_TYPES = new Set(["PlaneGeometry", "RingGeometry", "CircleGeometry", "ShapeGeometry"]);
+
+/** The page's own walker start (its avatarGroup: x 0, z -14, on the ground). */
+export function ownerAtlasStart(world) {
+  return { x: 0, y: world.getTerrainHeight(0, -14) + 0.08, z: -14 };
+}
+
+export function isInsideOwnerAtlasBounds(x, z, margin = 0) {
+  const half = OWNER_ATLAS_REGION_HALF_METERS - Math.max(0, Number(margin) || 0);
+  return Number.isFinite(x) && Number.isFinite(z) && Math.abs(x) <= half && Math.abs(z) <= half;
+}
+
+function isSeeThrough(material) {
+  const list = Array.isArray(material) ? material : [material];
+  return list.some((m) => !m || m.transparent || m.opacity < 1 || m.wireframe || m.colorWrite === false);
+}
+
+function mapCodeOf(object) {
+  for (let o = object; o; o = o.parent) if (o.userData?.kind === "map" && o.userData.data?.code) return o.userData.data.code;
+  return null;
+}
+
+/**
+ * Build the owner's atlas under `parent` and return the world runtime.
+ * options.document: canvas factory for the page's textures (the browser's by default).
+ */
+export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
+  const world = buildOwnerAtlasWorld(THREE, { document: options.document });
+  world.gridOverlayGroup.visible = false;
+  world.portalsGroup.visible = false;
+  world.collisionGroup.visible = false;
+  world.root.name = "FallenSky_OwnerAtlas";
+  parent.add(world.root);
+  world.root.updateMatrixWorld(true);
+
+  const roads = new Set(world.compactedRoadSegments || []);
+  world.terrainMesh.name = "atlas-terrain";
+  world.terrainMesh.userData.role = "walkable-surface";
+  world.waterMesh.name = "atlas-water";
+  for (const road of roads) { road.name = road.name || "atlas-dirt-road"; road.userData.role = "walkable-surface"; }
+
+  // Cell index over the solid pieces (each also a floor) and their world bounds.
+  const cells = new Map();
+  const cellKey = (cx, cz) => cx + "," + cz;
+  const box = new THREE.Box3();
+  const insert = (item, bounds) => {
+    const c0x = Math.floor(bounds.min.x / OWNER_ATLAS_CELL_METERS), c1x = Math.floor(bounds.max.x / OWNER_ATLAS_CELL_METERS);
+    const c0z = Math.floor(bounds.min.z / OWNER_ATLAS_CELL_METERS), c1z = Math.floor(bounds.max.z / OWNER_ATLAS_CELL_METERS);
+    for (let cx = c0x; cx <= c1x; cx++) for (let cz = c0z; cz <= c1z; cz++) {
+      const key = cellKey(cx, cz);
+      if (!cells.has(key)) cells.set(key, { solids: [], floors: [] });
+      const cell = cells.get(key);
+      if (item.solid) cell.solids.push(item.solid);
+      if (item.floor) cell.floors.push(item.floor);
+    }
+  };
+  // Pieces that move every frame (the spinning beacon crystals, rotators) never collide.
+  const moving = new Set([...(world.animatedSeals || []), ...(world.animatedRotators || []).map((r) => r.mesh)]);
+  const isMovingOrHidden = (object) => {
+    for (let o = object; o; o = o.parent) if (moving.has(o) || o.visible === false) return true;
+    return false;
+  };
+  let solidCount = 0, lowCount = 0;
+  const lowestGroundUnder = (b) => {
+    let low = Infinity;
+    for (const x of [b.min.x, (b.min.x + b.max.x) / 2, b.max.x]) {
+      for (const z of [b.min.z, (b.min.z + b.max.z) / 2, b.max.z]) low = Math.min(low, world.getTerrainHeight(x, z));
+    }
+    return low;
+  };
+  const scale = new THREE.Vector3(), size = new THREE.Vector3();
+  const standableWidth = (object) => {
+    if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
+    object.getWorldScale(scale);
+    object.geometry.boundingBox.getSize(size).multiply(scale);
+    return Math.min(Math.abs(size.x), Math.abs(size.z));
+  };
+  const classify = (group, prefix) => group.traverse((object) => {
+    if (!object.isMesh || object.isInstancedMesh || roads.has(object) || isMovingOrHidden(object)) return;
+    const type = object.geometry?.type;
+    if (!type || FLAT_TYPES.has(type) || isSeeThrough(object.material)) return;
+    const code = mapCodeOf(object);
+    object.userData.ownerInstanceId = (prefix + (code ? ":" + code : "")).toLowerCase();
+    if (!object.name) object.name = type.replace("Geometry", "").toLowerCase();
+    object.userData.role = "walkable-surface";
+    box.setFromObject(object);
+    if (box.isEmpty()) return;
+    // A low piece (yard slab, paving, plinth, step) whose top is within the 1.1 m step above the
+    // lowest ground around it, and wide enough to stand on (1 m both ways, so fence rails and
+    // thin beams stay solid), is ground only, the way the modular map treats floors and decks:
+    // the feet step onto it instead of the body column stopping at its edge.
+    if (box.max.y - lowestGroundUnder(box) <= OWNER_ATLAS_STEP_UP_METERS && standableWidth(object) >= 1) {
+      insert({ solid: null, floor: object }, box);
+      lowCount++;
+      return;
+    }
+    insert({ solid: object, floor: object }, box);
+    solidCount++;
+  });
+  classify(world.landmarksGroup, "atlas");
+  classify(world.npcMarkersGroup, "atlas:npc");
+
+  // Instanced scatter: trunks, rocks and bamboo are solid (rocks also a floor); crowns, bushes,
+  // flowers and grass are walked through.
+  const instanced = [];
+  world.scatterGroup.traverse((o) => { if (o.isInstancedMesh) instanced.push(o); });
+  const solidScatter = (mesh) => {
+    const t = mesh.geometry?.type, p = mesh.geometry?.parameters || {};
+    if (t === "CylinderGeometry") return p.height >= 4 ? (p.height > 9 ? "atlas-bamboo" : "atlas-tree-trunk") : null;
+    if (mesh.geometry === world.SHARED_CARVED_ROCK_GEO) return "atlas-rock";
+    return null;
+  };
+  const instMatrix = new THREE.Matrix4();
+  for (const mesh of instanced) {
+    const name = solidScatter(mesh);
+    if (!name) continue;
+    if (name === "atlas-rock") mesh.userData.role = "walkable-surface";
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, instMatrix);
+      const matrixWorld = new THREE.Matrix4().multiplyMatrices(mesh.matrixWorld, instMatrix);
+      const proxy = { geometry: mesh.geometry, matrixWorld, name, userData: { ownerInstanceId: "atlas:scatter", role: "collider" } };
+      box.copy(mesh.geometry.boundingBox).applyMatrix4(matrixWorld);
+      insert({ solid: proxy, floor: null }, box);
+      solidCount++;
+    }
+  }
+  const rockFloors = instanced.filter((m) => m.userData.role === "walkable-surface");
+
+  let focusKey = null, walkables = [], blockers = [];
+  function updateFocus(position) {
+    const cx = Math.floor(position.x / OWNER_ATLAS_CELL_METERS), cz = Math.floor(position.z / OWNER_ATLAS_CELL_METERS);
+    const key = cellKey(cx, cz);
+    if (key === focusKey) return false;
+    focusKey = key;
+    const floors = new Set(), solids = new Set();
+    for (let dx = -CELL_RADIUS; dx <= CELL_RADIUS; dx++) for (let dz = -CELL_RADIUS; dz <= CELL_RADIUS; dz++) {
+      const cell = cells.get(cellKey(cx + dx, cz + dz));
+      if (!cell) continue;
+      cell.floors.forEach((f) => floors.add(f));
+      cell.solids.forEach((s) => solids.add(s));
+    }
+    walkables = [world.terrainMesh, ...roads, ...rockFloors, ...floors];
+    blockers = [...solids];
+    return true;
+  }
+  updateFocus(options.initialFocus || ownerAtlasStart(world));
+
+  // The page's per-frame world motion (flora wind time, rotators, seals, clouds, vortices,
+  // water shimmer), driven from the terrain's own draw (map worlds get no frame loop here).
+  let lastNow = null;
+  world.terrainMesh.onBeforeRender = () => {
+    const now = globalThis.performance?.now?.() ?? Date.now();
+    if (lastNow === null) lastNow = now;
+    const dt = Math.min(0.05, (now - lastNow) / 1000);
+    if (dt <= 0) return;
+    lastNow = now;
+    world.animate(dt, now * 0.001);
+  };
+
+  let disposed = false;
+  return {
+    kind: "owner-atlas",
+    world,
+    get disposed() { return disposed; },
+    get solidCount() { return solidCount; },
+    get lowFloorCount() { return lowCount; },
+    get loadedChunkIds() { return focusKey ? [focusKey] : []; },
+    updateFocus,
+    getWalkableSurfaces: () => walkables.slice(),
+    getBlockingColliders: () => blockers.slice(),
+    groundHeightAt: (x, z) => world.getTerrainHeight(x, z),
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      world.terrainMesh.onBeforeRender = () => {};
+      parent.remove(world.root);
+      const textures = new Set();
+      world.root.traverse((o) => {
+        o.geometry?.dispose?.();
+        for (const m of [o.material].flat()) {
+          if (!m) continue;
+          for (const v of Object.values(m)) if (v?.isTexture) textures.add(v);
+          m.dispose?.();
+        }
+      });
+      textures.forEach((t) => t.dispose());
+    },
+  };
+}

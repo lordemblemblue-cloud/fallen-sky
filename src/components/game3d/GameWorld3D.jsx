@@ -191,6 +191,8 @@ import {createFallenSkyPlayableWorldManifest,FALLEN_SKY_PLAY_REGION,FALLEN_SKY_P
   FALLEN_SKY_PLAY_CHUNK_METERS,isFallenSkyPlayRegion,isInsideFallenSkyPlayBounds,
   isFallenSkyPlayFootprintBlocked,collectFallenSkyPlayBlockers}
   from './worlds/fallenSkyAssets/playWorld.mjs';
+import {createOwnerAtlasRuntime,ownerAtlasStart,isInsideOwnerAtlasBounds} from './worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs';
+import {isOwnerAtlasMapEnabled} from './worlds/fallenSkyAtlas/atlasMode.mjs';
 import {createWolfveilVillage,createWolfveilCaveDestination} from './wolfveil/WolfveilScene';
 import {WOLFVEIL_CAVES_REGION,createWolfveilDungeonPortals} from './wolfveil/WolfveilDungeonPortals.js';
 import {createWolfveilAreaLoader} from './wolfveil/streaming/WolfveilAreaLoader.mjs';
@@ -903,8 +905,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Day/night + seasons + dynamic weather (rain, snow, storm, fog, clouds)
     // Wolfveil's landscape is framed by mountain ranges 450-900 m away: give
     // the overworld ~1.4 km of clear-weather visibility (weather still thins it).
+    // The owner's 2000 m atlas gets the same view distance (its own page sees ~1.7 km).
     const envSystem = createWorldEnvironmentSystem({ scene, sun, hemi, fog: scene.fog, camera, renderer, dayLengthSeconds: 86400,
-      viewScale: region === 'wolfveil' ? 5.5 : 1 });
+      viewScale: region === 'wolfveil' || (fallenSkyPlayWorld && isOwnerAtlasMapEnabled()) ? 5.5 : 1 });
     setEnvSystem(envSystem);
     window.__worldEnv = envSystem;
     // Start Fallen Sky in bright daylight so the opening terrain is readable.
@@ -964,13 +967,21 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       fallenSkyWorldRoot.name='FallenSky_StreamedWorld';
       scene.add(fallenSkyWorldRoot);
     }
-    const fallenSkyRuntime=fallenSkyWorldRoot?createFallenSkySceneRuntime(
+    // The owner's Unified 3D World Atlas is the play world (owner, 2026-12-03, worlds/fallenSkyAtlas);
+    // ?fallenSkyMap=draft brings back the earlier streamed 8 km draft map.
+    const ownerAtlasMap=fallenSkyPlayWorld&&isOwnerAtlasMapEnabled();
+    const fallenSkyRuntime=!fallenSkyWorldRoot?null:ownerAtlasMap
+      ?createOwnerAtlasRuntime(THREE,fallenSkyWorldRoot)
+      :createFallenSkySceneRuntime(
       THREE,fallenSkyWorldRoot,createFallenSkyPlayableWorldManifest(),{
         chunkSize:FALLEN_SKY_PLAY_CHUNK_METERS,
         // Match the streamed window to the clear-weather terrain view.
         chunkRadius:4,
         initialFocus:FALLEN_SKY_PLAY_START,
-      }):null;
+      });
+    const fallenSkyStart=ownerAtlasMap?ownerAtlasStart(fallenSkyRuntime.world):FALLEN_SKY_PLAY_START;
+    const fallenSkyInBounds=(x,z,margin)=>ownerAtlasMap
+      ?isInsideOwnerAtlasBounds(x,z,margin):isInsideFallenSkyPlayBounds(x,z,margin);
     let fallenSkyStreamChunkKey=null;
     // Shape-true blocker index (oriented boxes, step height ignored), rebuilt per streamed chunk.
     let fallenSkyBlockerBounds=null;
@@ -1032,7 +1043,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       fallenSkyBlockerBounds=collectFallenSkyPlayBlockers(fallenSkyRuntime);
       return true;
     };
-    if(fallenSkyRuntime)syncFallenSkyStream(FALLEN_SKY_PLAY_START);
+    if(fallenSkyRuntime)syncFallenSkyStream(fallenSkyStart);
 
     let mapReady = false;
     const pendingFootings = []; // entities waiting to be snapped to ground once map loads
@@ -1049,8 +1060,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const areaFallback=wolfveilAreaAtWorld(areaForward)===worldArea
       ?areaForward:areaBackward;
     const initialAreaPosition=portalLanding||(
-      fallenSkyPlayWorld&&resumeCheckpoint?.region===FALLEN_SKY_PLAY_REGION
-        ?resumeCheckpoint:fallenSkyPlayWorld?FALLEN_SKY_PLAY_START:null)||(
+      fallenSkyPlayWorld&&!ownerAtlasMap&&resumeCheckpoint?.region===FALLEN_SKY_PLAY_REGION
+        ?resumeCheckpoint:fallenSkyPlayWorld?fallenSkyStart:null)||(
       resumeCheckpoint?.region==='wolfveil'&&wolfveilAreaAtWorld(resumeCheckpoint)===worldArea
         ?resumeCheckpoint:null)||areaFallback||{x:0,z:70};
     // Portal scenes (default): only this area exists until a gate is passed.
@@ -1265,7 +1276,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const grassGround=flatPlatform?createTemporaryPlatform(THREE,scene):fallenSkyPlayWorld?fallenSkyWorldRoot:(wolfveilVillage?.ground||lunarDungeon?.ground||astralDungeon?.ground||wolfveilCaveDestination?.floor||buildGrassEnvironment(scene));
     const forestBiome = grassGround?.userData?.forestBiome;
     if(wolfveilCaveDestination)groundMeshes.push(...wolfveilCaveDestination.walkableSurfaces);
-    else if(fallenSkyRuntime)syncFallenSkyStream(FALLEN_SKY_PLAY_START);
+    else if(fallenSkyRuntime)syncFallenSkyStream(fallenSkyStart);
     else groundMeshes.push(...(grassGround.userData.walkableSurfaces || [grassGround]));
     // The owner's Japanese-Egyptian artisan town now replaces the old 80-tile
     // Blender town, while the authoritative Wolfveil terrain stays intact.
@@ -2221,6 +2232,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const waterSurface = createWaterSurfaceIndex();
     if (wolfveilVillage?.river?.water) waterSurface.addMesh(wolfveilVillage.river.water);
     if (vortexLake?.water) waterSurface.addMesh(vortexLake.water);
+    // The owner's atlas: its water plane (rivers, the sunken lake, marsh and the eastern ocean).
+    if (ownerAtlasMap) waterSurface.addMesh(fallenSkyRuntime.world.waterMesh);
     window.__gw3dWater = waterSurface;
     const playerSwim = createPlayerSwimState();
     const swimNotice = createSwimNotice((text) => showCombatNotice(text));
@@ -2449,7 +2462,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const returnSite=portalReturn==='astral'?ASTRAL_DUNGEON_ENTRANCE:LUNAR_CAVE_ENTRANCE;
       const vortexReturn=portalReturn==='vortex'?VORTEX_LAKE.safeReturn:null;
       const sumiReturn=portalReturn==='sumi'?{x:-360,z:-400+70}:null;
-      const fallenSkySpawn=!swap&&fallenSkyPlayWorld?FALLEN_SKY_PLAY_START:null;
+      const fallenSkySpawn=!swap&&fallenSkyPlayWorld?fallenSkyStart:null;
       const returnPosition=!swap&&region==='wolfveil'&&portalReturn ? {
         x:vortexReturn?.x??sumiReturn?.x??returnSite.approachX,
         z:vortexReturn?.z??sumiReturn?.z??returnSite.approachZ,
@@ -3043,7 +3056,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Wolfveil is an explorable landscape, not the 36.5m combat test arena.
     // Both click-to-move and keyboard movement stop only at actual terrain edges.
     const isClickMoveWalkable = (x, z) => {
-      const inWorld=fallenSkyPlayWorld?isInsideFallenSkyPlayBounds(x,z,.65):flatPlatform?insidePlatform(x,z):region===LUNAR_CAVE_REGION?lunarDungeon?.isWalkable(x,z):region===ASTRAL_DUNGEON_REGION?astralDungeon?.isWalkable(x,z):region==='wolfveil'||region===WOLFVEIL_CAVES_REGION||Math.hypot(x,z)<=arenaRadius;
+      const inWorld=fallenSkyPlayWorld?fallenSkyInBounds(x,z,.65):flatPlatform?insidePlatform(x,z):region===LUNAR_CAVE_REGION?lunarDungeon?.isWalkable(x,z):region===ASTRAL_DUNGEON_REGION?astralDungeon?.isWalkable(x,z):region==='wolfveil'||region===WOLFVEIL_CAVES_REGION||Math.hypot(x,z)<=arenaRadius;
       const ground=sampleGroundY(x,z);
       return !!inWorld&&ground!==null&&(!fallenSkyPlayWorld||!isRuntimeFootprintBlocked({x,y:ground,z},.62));
     };
@@ -3889,7 +3902,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const safe=clampPlatformPosition(model.position.x,model.position.z);
       model.position.x=safe.x;model.position.z=safe.z;
     }else if(fallenSkyPlayWorld){
-      if(!isInsideFallenSkyPlayBounds(model.position.x,model.position.z,.65)||
+      if(!fallenSkyInBounds(model.position.x,model.position.z,.65)||
          sampleGroundY(model.position.x,model.position.z,model.position.y)===null||
          isRuntimeFootprintBlocked(model.position,mounted?.85:.62)){
         model.position.x=fromX;
