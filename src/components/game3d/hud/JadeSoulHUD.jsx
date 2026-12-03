@@ -192,6 +192,25 @@ function WeaponStack({ playerLevel }) {
     return ()=>el.removeEventListener('wheel',onWheel);
   },[cycleAvailable]);
 
+  // Q owns weapon cycling before the world keydown listener can treat Q
+  // as crouch. Shift+Q intentionally reaches the original crouch handler.
+  useEffect(()=>{
+    const onQ=e=>{
+      if(e.code!=='KeyQ'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||
+        e.defaultPrevented||e.isComposing||
+        e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||''))return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if(e.repeat||window.__axeServiceModeOpen||window.__axeWorldMapOpen||
+        window.__axePauseMenuOpen||window.__axeUiModalOpen||window.__axeDialogueOpen||
+        window.__axeHudEditMode||window.__axeTileInspectionEditing||
+        document.querySelector('[data-testid="threads-choices"],[data-testid="threads-line"]'))return;
+      cycleAvailable(1);
+    };
+    window.addEventListener('keydown',onQ,true);
+    return ()=>window.removeEventListener('keydown',onQ,true);
+  },[cycleAvailable]);
+
   const drawFavorite=useCallback(()=>{
     if(getAXERoleWeapon('offensive'))performDraw('offensive');
     else cycleAvailable(1);
@@ -221,7 +240,7 @@ function WeaponStack({ playerLevel }) {
   },[cycleAvailable,drawFavorite]);
 
   return (
-    <div className="jade-weapon-position" aria-label="Three weapon roles: damage, defense, ranged">
+    <div className="jade-weapon-position" aria-label="Three weapon roles: damage, defense, ranged. Q cycles equipped weapons" title="Q: switch weapon · Shift+Q: crouch">
       <AXEConceptDWeaponTemplate
         rows={AXE_HUD_WEAPON_ROLES}
         getItem={getAXERoleWeapon}
