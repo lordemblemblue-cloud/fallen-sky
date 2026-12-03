@@ -64,7 +64,29 @@ export const WEAPON_COMBO_STATES = Object.freeze({
   bowHopUpLeft: Object.freeze(['bowHopUpLeft']),
   bowAirRelease: Object.freeze(['bowAirRelease']),
   bowSpinShot: Object.freeze(['bowSpinShot']),
+  // The retargeted Unreal packs' combos (owner 2026-12-01, weapons/unrealComboSegments.mjs): segments of the Archer and
+  // Dagger packs, loaded with the weapon pack. Left click chains the bow's ground combo, its air combo in the air, and the
+  // daggers' air combo in the air (on the ground the daggers' Phantom Blade cuts play the Dagger pack's segments).
+  bowGround: Object.freeze(['bowGround1', 'bowGround2', 'bowGround3', 'bowGround4']),
+  bowAir: Object.freeze(['bowAir1', 'bowAir2', 'bowAir3', 'bowAir4']),
+  daggerAir: Object.freeze(['daggerAir1', 'daggerAir2', 'daggerAir3', 'daggerAir4']),
+  // Launch and slam (owner 2026-12-02, "Back + click"; combat/airJuggle.mjs): S held with a left click on the ground
+  // launches the enemy, in the air slams it down. The packs' segments only.
+  bowLaunch: Object.freeze(['bowLaunch']),
+  daggerLaunch: Object.freeze(['daggerLaunch']),
+  bowSlam: Object.freeze(['bowSlam']),
+  daggerSlam: Object.freeze(['daggerSlam']),
+  // The bow's and daggers' single-hit and 3-hit skills (owner 2026-12-02, "Rework first slots"): one move per mastery tier,
+  // as the sword's (weaponSkillComboKind), made only from the packs' segments.
+  ...Object.fromEntries([1, 2, 3, 4].flatMap((tier) => [
+    ['bowSingleTier' + tier, Object.freeze(['bowSingleTier' + tier])],
+    ['bowTripleTier' + tier, Object.freeze([1, 2, 3].map((hit) => 'bowTripleTier' + tier + 'Hit' + hit))],
+    ['daggerSingleTier' + tier, Object.freeze(['daggerSingleTier' + tier])],
+    ['daggerTripleTier' + tier, Object.freeze([1, 2, 3].map((hit) => 'daggerTripleTier' + tier + 'Hit' + hit))],
+  ])),
 });
+// The pack skill kinds above, by weapon (bow, daggers).
+export const PACK_SKILL_COMBO_KINDS = Object.freeze(Object.keys(WEAPON_COMBO_STATES).filter((kind) => /^(bow|dagger)(Single|Triple)Tier[1-4]$/.test(kind)));
 // The bow hop combo's hops: nothing is loosed in a hop (its clip has no contact frame and sends no 'hit' cue); the
 // player controller carries each one on into its shot in the air (bowAirRelease), as the same swing.
 export const BOW_HOP_STATES = Object.freeze([...WEAPON_COMBO_STATES.bowHopBack, ...WEAPON_COMBO_STATES.bowHopUpRight,
@@ -74,6 +96,9 @@ export const BOW_HOP_STATES = Object.freeze([...WEAPON_COMBO_STATES.bowHopBack, 
 export const PACK_ONLY_COMBO_STATES = Object.freeze([
   ...WEAPON_COMBO_STATES.daggerPhantom, ...WEAPON_COMBO_STATES.daggerPhantomAerial, ...WEAPON_COMBO_STATES.daggerPhantomSpin,
   ...BOW_HOP_STATES, ...WEAPON_COMBO_STATES.bowAirRelease, ...WEAPON_COMBO_STATES.bowSpinShot,
+  ...WEAPON_COMBO_STATES.bowGround, ...WEAPON_COMBO_STATES.bowAir, ...WEAPON_COMBO_STATES.daggerAir,
+  ...PACK_SKILL_COMBO_KINDS.flatMap((kind) => WEAPON_COMBO_STATES[kind]),
+  'bowLaunch', 'daggerLaunch', 'bowSlam', 'daggerSlam',
 ]);
 // Other players' avatars bake the code-made clips only (weapons/remoteWeaponCombos.js), not the pack:
 // - a frontal cut they are sent plays the dagger hook that cut played before the studio's segments (combat/phantomBlade
@@ -84,6 +109,14 @@ export const PACK_ONLY_REMOTE_STAND_INS = Object.freeze({
   ...Object.fromEntries(WEAPON_COMBO_STATES.daggerPhantom.map((state, i) => [state, WEAPON_COMBO_STATES.daggerLight[(i + 1) % 2]])),
   bowAirRelease: 'bowRelease',
   bowSpinShot: 'bowCombo3',
+  // the packs' combos: each bow step a quick shot, each dagger air step a hook, alternating
+  ...Object.fromEntries([...WEAPON_COMBO_STATES.bowGround, ...WEAPON_COMBO_STATES.bowAir].map((state) => [state, 'bowQuick'])),
+  ...Object.fromEntries(WEAPON_COMBO_STATES.daggerAir.map((state, i) => [state, WEAPON_COMBO_STATES.daggerLight[(i + 1) % 2]])),
+  // launch and slam: the bow's a quick shot, the daggers' a hook
+  bowLaunch: 'bowQuick', bowSlam: 'bowQuick', daggerLaunch: 'daggerLight2', daggerSlam: 'daggerLight1',
+  // the skills: each bow skill shot a quick shot, each dagger skill step a hook, alternating
+  ...Object.fromEntries(PACK_SKILL_COMBO_KINDS.flatMap((kind) => WEAPON_COMBO_STATES[kind].map((state, i) =>
+    [state, kind.startsWith('bow') ? 'bowQuick' : WEAPON_COMBO_STATES.daggerLight[i % 2]]))),
 });
 // The charge move a held basic swing of each kind turns into (a held Phantom Blade frontal cut: the dagger's, as before).
 export const CHARGE_STATE_FOR_KIND = Object.freeze({
@@ -106,15 +139,34 @@ export function weaponIdleState(family, { twoHand = false } = {}) {
   return null;
 }
 
+// The mastery tier (1-4) of a skill level: levels 1-3, 4-6, 7-9 and 10 on a 10-level skill.
+export function skillMasteryTier(level=1, maxLevel=10) {
+  const max=Math.max(1,Number(maxLevel)||10);
+  const value=Math.min(max,Math.max(1,Number(level)||1));
+  const tier=Math.min(4,1+Math.floor((value-1)*3/Math.max(1,max-1)));
+  return tier;
+}
 // The two existing sword skills gain four visual tiers at mastery levels 1, 4, 7 and 10.
 export function swordSkillComboKind(skillId, level=1, maxLevel=10) {
   const family=skillId==='sword_triple_slash'?'swordTripleTier'
     :skillId==='sword_heavy_strike'?'swordSingleTier':null;
   if(!family)return null;
-  const max=Math.max(1,Number(maxLevel)||10);
-  const value=Math.min(max,Math.max(1,Number(level)||1));
-  const tier=Math.min(4,1+Math.floor((value-1)*3/Math.max(1,max-1)));
-  return family+tier;
+  return family+skillMasteryTier(level,maxLevel);
+}
+// The bow's and daggers' first single-hit and 3-hit skills (the Range and Defense trees' first slots; owner 2026-12-02,
+// "Rework first slots"), each with its weapon's family: their moves are the packs' (weapons/unrealComboSegments.mjs).
+export const PACK_SKILL_FAMILIES = Object.freeze({
+  axe_ranged_skill_2: Object.freeze({ weapon: 'bow', family: 'bowSingleTier' }),
+  ranged_double_shot: Object.freeze({ weapon: 'bow', family: 'bowTripleTier' }),
+  guardian_crushing_blow: Object.freeze({ weapon: 'dual_blades', family: 'daggerSingleTier' }),
+  guardian_twin_fang: Object.freeze({ weapon: 'dual_blades', family: 'daggerTripleTier' }),
+});
+// The move a cast of one of those skills plays with the weapon in hand (its mastery family: 'bow', 'dual_blades'), at the
+// tier of its mastery level; null for any other skill or weapon (a shield's Crushing Blow keeps its own move).
+export function weaponSkillComboKind(skillId, level=1, maxLevel=10, weaponFamily=null) {
+  const entry=Object.prototype.hasOwnProperty.call(PACK_SKILL_FAMILIES,skillId)?PACK_SKILL_FAMILIES[skillId]:null;
+  if(!entry||entry.weapon!==weaponFamily)return null;
+  return entry.family+skillMasteryTier(level,maxLevel);
 }
 
 // Which family of clips a weapon class bakes: 'bow' -> bowCombo; dagger / dual blades -> daggerCombo;
