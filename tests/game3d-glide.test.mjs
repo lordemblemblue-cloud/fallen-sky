@@ -408,7 +408,13 @@ test('the world opens the glider in the air with Space and keeps the glide besid
   assert.ok(glue > 0 && glue < air && air < swim, 'glue, then the air, then the water');
   assert.match(world, /const feetGroundY = model\.position\.y - \(playerAnim\?\.getJumpOffset\?\.\(\) \|\| 0\);/);
   assert.match(world, /bedY: feetGroundY,/);
-  assert.match(world, /if \(air\.changed\) playerAnim\?\.setGliding\?\.\(air\.mode\);\s*if \(air\.y !== null\) model\.position\.y = air\.y;/);
+  assert.match(world, /if \(air\.changed\) playerAnim\?\.setGliding\?\.\(air\.mode\);/);
+  assert.match(world, /if \(air\.y !== null\) model\.position\.y = air\.y;/);
+  assert.ok(
+    world.indexOf('if (air.y !== null) model.position.y = air.y;') >
+      world.indexOf('if (air.changed) playerAnim?.setGliding?.(air.mode);'),
+    'the updated glide mode is applied before the air height',
+  );
   // the glider carries the hero through the ordinary collision-checked move, at its own speed, no run or sprint
   assert.match(world, /glideSteer\.copy\(move\);\s*const glidingNow = playerGlide\.isGliding\(\) && !mounted;\s*if \(glidingNow\) \{ const v = playerGlide\.velocity\(\); move\.set\(v\.x, 0, v\.z\); \}/);
   assert.match(world, /const speed = glidingNow \? playerGlide\.travelSpeed\(\) : \(baseMoveSpeed/);
@@ -422,7 +428,7 @@ test('the world opens the glider in the air with Space and keeps the glide besid
   assert.match(world, /if \(\(playerSwim\.isSwimming\(\) \|\| playerGlide\.isGliding\(\)\) && \(attackPressed\.current/);
   assert.match(world, /else if \(!isMountedRef\.current && playerGlide\.isAirborne\(\)\) \{ if \(!e\.repeat\) swimNotice\("You can't mount in the air"\); \}/);
   assert.match(world, /momentGestures\.update\(\);\s*gliderProp\.update\(\{ open: playerGlide\.isGliding\(\), model, bank: playerGlide\.bank\(\), dt: delta \}\);/);
-  assert.match(world, /gliderProp\.dispose\(\);/);
+  assert.match(world, /gliderProp\?\.dispose\?\.\(\);/);
   // remote players: the hang pose retargeted like the swim, and a glider in their hands
   const remote = read('src/components/game3d/RemotePlayersManager.jsx');
   assert.match(remote, /glideHang: '\/models\/animations\/mocap\/Glide_Hang\.glb'/);
