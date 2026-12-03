@@ -286,7 +286,7 @@ export function createLunaDashboardPlayerController({
   let comboChain = { kind: null, index: -1, until: -Infinity };
   let activeCombo = null; // { state, kind, index, sweepSent, hitSent, serial }
   let queuedCombo = null; // { kind, config, at, from, serial }
-  let combatJumpRequest = null, airChainCarry = null;
+  let combatJumpRequest = null, airChainCarry = null, combatJumpAscent = false, autoJumpAttemptSerial = null;
   let canCombatJump = () => true, onCombatJump = () => true;
   // Every accepted swing (started now or buffered) gets a number; its cues carry it, so the world can land
   // each click's strike on that swing's own contact frame (and drop it if the swing never happens).
@@ -374,9 +374,11 @@ export function createLunaDashboardPlayerController({
     // ...and, played in the jump's air, a hang: its start sets the vertical speed to a small upward pop (a rise or a fall
     // under way stops there), and gravity is lighter while it plays (airComboGravityScale), so a chain of air steps holds
     // the hero up about where it began
-    if (segment.airHang && jumpAir()) jumpVelocity = Number(segment.airHang.pop) || 0;
+    // On the first linked rising attack, keep the real jump's upward momentum.
+    // Normal gravity remains in force until its apex; subsequent hangs keep Claude's timings.
+    if (segment.airHang && jumpAir() && !(combatJumpAscent && jumpVelocity > 0)) jumpVelocity = Number(segment.airHang.pop) || 0;
     // ...and a slam dives: its start sends the hero down fast, so the ground comes about with its strike
-    if (segment.airSlam && jumpAir()) jumpVelocity = -Math.abs(Number(segment.airSlam.speed) || 0);
+    if (segment.airSlam && jumpAir()) { combatJumpAscent=false; jumpVelocity = -Math.abs(Number(segment.airSlam.speed) || 0); }
     // a montage: a chain's next hit cuts in quickly, the first one blends in from the walk / idle
     const fade = UPPER_BODY_STATES.has(currentState) ? 0.06 : MONTAGE_BLEND.inSeconds;
     if (!playState(state, { force: true, fade, timeScale: speed, startAt: config.startAt })) return false;
@@ -532,15 +534,16 @@ export function createLunaDashboardPlayerController({
     if (!queuedCombo) return false;
     const at = now();
     if (combatJumpRequest && at <= combatJumpRequest.until && comboAction()?.time >= 0 && activeCombo?.serial === combatJumpRequest.serial) return false;
-    if (queuedCombo.jumpFollowup && jumpAir() && jumpOffset < COMBAT_JUMP.minAirHeight) return false;
-    if (isDead || isMounted || at - queuedCombo.at > WEAPON_COMBO_BUFFER_SECONDS || currentState !== queuedCombo.from) {
+    if (queuedCombo.jumpFollowup && (!jumpAir() || at - queuedCombo.at > WEAPON_COMBO_BUFFER_SECONDS)) { queuedCombo=null; return false; }
+    if (queuedCombo.jumpFollowup && jumpOffset < COMBAT_JUMP.minAirHeight) return false;
+    if (isDead || isMounted || isSwimming || isGliding || at - queuedCombo.at > WEAPON_COMBO_BUFFER_SECONDS || currentState !== queuedCombo.from) {
       queuedCombo = null; // expired, or a dodge / hit / jump took over
       pendingShots = 0;
       return false;
     }
     if (!queuedCombo.jumpFollowup && isBusy && (actions[currentState]?.time ?? 0) < comboCancelAt(currentState)) return false;
     const { kind, config, serial, jumpFollowup } = queuedCombo;
-    if (jumpFollowup) { jumpPhase = 'airborne'; jumpPhaseSeconds = 0; }
+    if (jumpFollowup) { combatJumpAscent=jumpVelocity>0; jumpPhase = 'airborne'; jumpPhaseSeconds = 0; }
     const started = startWeaponCombo(kind, config, at, serial);
     if (started && pendingShots > 0 && BOW_SHOT_KINDS.has(kind)) {
       pendingShots -= 1; // the next waiting arrow: a quick shot from the nock once this one has loosed
@@ -597,7 +600,7 @@ export function createLunaDashboardPlayerController({
     const cut = swing ? { serial: activeCombo.serial, kind: activeCombo.kind, hitSent: activeCombo.hitSent }
       : { serial: queuedCombo.serial, kind: queuedCombo.kind, hitSent: false };
     hold = null; activeCombo = null; queuedCombo = null; pendingShots = 0;
-    combatJumpRequest = null; airChainCarry = null;
+    combatJumpRequest = null; airChainCarry = null; combatJumpAscent=false;
     comboChain = { kind: null, index: -1, until: -Infinity };
     if (isBusy && ATTACK_STATES.has(currentState)) { isBusy = false; busyResetAt = 0; if (oneShotRef) oneShotRef.current = false; }
     if (!isBusy) handleMovement(lastMovement);
@@ -1171,6 +1174,7 @@ export function createLunaDashboardPlayerController({
       return true;
     }
     if(isDead || isMounted || isSwimming || isGliding || isFalling || isBusy || jumpPhase || jumpOffset>0 || !hasAction(STATES.JUMP_START))return false;
+    airChainCarry=null; combatJumpAscent=false;
     jumpOffset=0;
     jumpVelocity=JUMP_SPEED;
     jumpTakeoffY=Number.isFinite(lastAirGroundY)?lastAirGroundY:null;
@@ -1197,8 +1201,10 @@ export function createLunaDashboardPlayerController({
   // event per accepted swing. The jump uses the existing vertical solver and collision.
   const flushCombatJump = () => {
     const swing = comboAction(), at = now();
-    if (!combatJumpRequest && swing && activeCombo.hitSent && isCombatLauncher(activeCombo.kind) && !jumpPhase && canCombatJump())
-      combatJumpRequest = {serial:activeCombo.serial, until:at + COMBAT_JUMP.bufferSeconds};
+    if (!combatJumpRequest && swing && activeCombo.hitSent && isCombatLauncher(activeCombo.kind) && autoJumpAttemptSerial!==activeCombo.serial) {
+      autoJumpAttemptSerial=activeCombo.serial;
+      if (!jumpPhase && canCombatJump()) combatJumpRequest = {serial:activeCombo.serial, until:at + COMBAT_JUMP.bufferSeconds};
+    }
     if (!combatJumpRequest) return false;
     const decision = combatJumpDecision(combatJumpRequest, swing && {...activeCombo, time:swing.time,
       cancel:comboCancelAt(currentState), charging:!!hold?.engaged || !!(hold && hold.releasedAt === null)}, at);
@@ -1212,6 +1218,7 @@ export function createLunaDashboardPlayerController({
     // End the ground-only Phantom Blade state without undoing a delivered contact.
     if (onCombatJump() === false) { combatJumpRequest = null; return false; }
     combatJumpRequest = null; activeCombo = null; queuedCombo = null; hold = null; pendingShots = 0;
+    combatJumpAscent=true;
     jumpOffset = 0; jumpVelocity = JUMP_SPEED; jumpPhase = 'takeoff';
     jumpTakeoffY = Number.isFinite(lastAirGroundY) ? lastAirGroundY : null;
     jumpPhaseSeconds = Math.min(ONE_SHOT_DURATION[STATES.JUMP_START], actions[STATES.JUMP_START].getClip().duration);
@@ -1372,6 +1379,8 @@ export function createLunaDashboardPlayerController({
   };
   // While a pack combo's air step plays, the share of the jump's gravity it leaves (userData.airHang); 1 otherwise.
   const airComboGravityScale = () => {
+    if (combatJumpAscent && jumpVelocity > 0) return 1;
+    combatJumpAscent=false;
     const hang = comboAction()?.getClip().userData?.airHang;
     return hang && Number(hang.gravityScale) >= 0 ? Number(hang.gravityScale) : 1;
   };
@@ -1606,7 +1615,7 @@ export function createLunaDashboardPlayerController({
       if(jumpPhase==='airborne'&&!hovering&&currentState===STATES.JUMP_LOOP&&jumpVelocity<-JUMP.fallPoseSpeed&&hasAction('fallLoop'))
         playState('fallLoop',{force:true,fade:.3});
       if(jumpVelocity<=0 && jumpOffset===0){
-        airChainCarry=null;
+        airChainCarry=null; combatJumpAscent=false;
         if(queuedCombo?.jumpFollowup)queuedCombo=null;
         jumpPhase='landing';
         jumpLandedAt=now();
@@ -2113,6 +2122,7 @@ export function createLunaDashboardPlayerController({
     getComboChain: () => ({ ...comboChain }),
     flushCombatJump,
     hasBufferedCombatJump: () => !!combatJumpRequest && now() <= combatJumpRequest.until && activeCombo?.serial === combatJumpRequest.serial,
+    hasCombatJumpFollowup: () => jumpAir() && ((!!airChainCarry && now() <= airChainCarry.until) || jumpPhase === 'takeoff'),
     setCombatJumpHooks: ({canJump, onJump} = {}) => {canCombatJump=typeof canJump==='function'?canJump:()=>true;onCombatJump=typeof onJump==='function'?onJump:()=>true;},
     interruptWeaponCombo,
     setDodgeCancel: (fn) => { worldDodgeCancel = typeof fn === 'function' ? fn : null; },
