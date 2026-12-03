@@ -983,7 +983,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const fallenSkyRuntime=fallenSkyWorldRoot?createFallenSky2Runtime(
       THREE,fallenSkyWorldRoot,{initialFocus:FALLEN_SKY_PLAY_START}):null;
     const fs2Dungeon=fs2DungeonRegion?createFS2NativeDungeon(THREE,scene,region):null;
-    let fs2TravelDispatched=false,fs2Drop=null,fs2DiveDepth=0,fs2WindFlight=false;
+    let fs2TravelDispatched=false,fs2Drop=null,fs2DiveDepth=0,fs2WindFlight=false,fs2WindSpent=null;
     let fallenSkyStreamChunkKey=null;
     const fallenSkyBlockerBounds=[];
     const groundRaycaster = new THREE.Raycaster();
@@ -4716,7 +4716,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           !dedicatedMode&&!window.__activeDuel&&!fs2TravelDispatched&&!tornado.getState().active&&
           !haloWingsFlying()&&!playerGlide.isGliding()&&!blinkDodge.isActive()&&
           !phantomBlade.isActive()&&!bowSpirit.hopping()&&!playerAnim?.getComboState?.()&&getPlayerHUD().hp>0;
-        const fs2Wind=fs2WindAllowed?fallenSkyRuntime.getWindUpdraft(model.position,playerGlide.getUpdraftId()):null;
+        if(fs2WindSpent&&!fallenSkyRuntime?.insideWindColumn(model.position,fs2WindSpent))fs2WindSpent=null;
+        const fs2Wind=fs2WindAllowed?fallenSkyRuntime.getWindUpdraft(model.position,playerGlide.getUpdraftId(),fs2WindSpent):null;
         if(fs2Wind&&playerSwim.isSwimming()){playerSwim.reset();playerAnim?.setSwimming?.(false);}
         // Glue player feet to terrain, then let the manual controller add jump/roll offsets.
         // Skip during the boss pattern's forced fall — the controller owns Y until landing.
@@ -4755,6 +4756,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           });
           if (air.changed) playerAnim?.setGliding?.(air.mode);
           fs2WindFlight=!!((fs2Wind||fs2WindFlight)&&air.mode!=='ground');
+          if(fs2Wind&&fs2WindFlight&&!playerGlide.getUpdraftId())fs2WindSpent=fs2Wind.id;
           if (air.y !== null) model.position.y = air.y;
           if (air.x !== null) { model.position.x = air.x; model.position.z = air.z; } // a move into a wall, taken back
           window.__localGliding = air.mode === 'glide';
