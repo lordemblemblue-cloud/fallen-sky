@@ -1956,44 +1956,47 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261202-finish-duelist-story-mission-3",
       "taskId": "OWNER-20261202-FADED-ONES-FINISH",
-      "stage": "Owner asked (relayed by the Claude hub, 2026-12-02): finish Duelist Adventure's third story mission (The Faded Ones) on its own map, full dialogue voiced with ElevenLabs, the character controllable with all class abilities. Audit done: main c1cd7270 has the ChatGPT DA-07 work (PRs 639, 641, 642, 643, all merged); only three lines of the owner's dialogue were recovered. Next: live browser play-through of main, fixes, ElevenLabs lines, tests.",
-      "state": "IN_PROGRESS",
+      "stage": "Done on the branch, waiting for the owner's review and merge. Owner decisions 2026-12-03 (relayed by the Claude hub): \"Voice all 20 lines\" (17 drafted + 3 recovered, as they are), Aya a female voice (model still open, Masked Warrior stand-in kept), Commander \"Always male\"; the map is the owner's Faded Ones level file. Built: the hangar fight as the player's own class (abilities 1-4, special + meter, class weapon, HUD strip), Space jump in the infiltration, uniform line timing, all 20 lines recorded with ElevenLabs (eleven_v4) and played from the recordings, opening-line race fixed (createVoices().ready).",
+      "state": "REVIEW",
       "baseMainSha": "c1cd7270",
       "branch": "claude/duelist-faded-ones-finish-20261202",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/duelist-faded-ones-finish-20261202?expand=1",
       "exclusivePaths": [
-        "src/components/duelist/campaign/fadedOnes/ (continues DA-07-Faded-Ones-Intake by the owner's direction; DA-07 is REVIEW with no next reservation and all its PRs are merged)",
-        "public/audio/duelist/voices/faded-ones/ (new)",
-        "tools/duelist/record-faded-ones.mjs (new)",
+        "src/components/duelist/campaign/fadedOnes/ (continues DA-07-Faded-Ones-Intake by the owner's direction)",
         "docs/duelist/FADED_ONES_FINISH_20261202.md (new)",
-        "tests/duelist-faded-ones-*.test.mjs"
+        "tests/duelist-faded-ones-finish.test.mjs (new)",
+        "public/audio/duelist/voices/<20 Faded Ones line ids>.mp3 (new)"
       ],
       "sharedInterfaces": [
-        "src/components/duelist/menu/DuelistStoryMenu.jsx: only the Faded Ones entry",
-        "src/components/duelist/client/voices.mjs and public/audio/duelist/voices/voices.json: only additions for Faded Ones line ids"
+        "src/components/duelist/client/voices.mjs: additive (FADED_ONES_CAST, a parts option defaulting to CAST, a ready promise)",
+        "public/audio/duelist/voices/lines.json and voices.json: Faded Ones entries added (mission 'faded-ones')",
+        "tools/duelist/comms-lines.mjs and record-comms.mjs: Faded Ones source and cast added",
+        "tests/duelist-controls.test.mjs: mission set and casting check include 'faded-ones'"
       ],
-      "dependencies": [
-        "Owner level file duelist_adventure_the_faded_ones_studio_3d_inspector_level_viewer.html (already extracted to environment.mjs); the owner's full dialogue script is not in the repository (asked)"
-      ],
+      "dependencies": [],
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": null,
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [
-        "Owner's full Faded Ones dialogue and story plan not found in any branch, PR or doc (only the story contract in campaign/fadedOnes/README.md and three recovered lines); Aya's model and voice not decided."
+        "Owner question still open: which model is Aya (she uses the male Masked Warrior stand-in with a woman's voice)."
       ],
       "evidence": [
-        "Checked claim DA-07-Faded-Ones-Intake (chatgpt-faded-ones-20261202-0615, REVIEW, PR 643 merged at c1cd7270) and DA-Faded-Ones-Menu-Visibility (HANDED_OFF); git log -S Codefen over every remote branch finds only the DA-07 commits; PR 639/641/642/643 bodies read; DUELIST_RECORD.md section 5 lists a third mission as undesigned."
+        "node --test tests/duelist-faded-ones-finish.test.mjs src/components/duelist/campaign/fadedOnes/campaign.test.mjs src/components/duelist/campaign/fadedOnes/traversal.test.mjs tests/duelist-faded-ones-menu.test.mjs tests/duelist-controls.test.mjs: 42/42 pass (2026-12-03).",
+        "All Duelist tests: 662, 656 pass, 6 fail; 4 (duelist-levels mastery/boost) fail the same on main c1cd7270; 2 server suites pass alone twice (fail only under the full parallel run).",
+        "Live dev-server play-through /duelist-next/faded-ones (Duelist class, level 1): 23/23 objectives in 408 s; abilities 1-4 and the Execution special used; Space jump; every one of the 20 lines played from its ElevenLabs recording, the spotted line included.",
+        "Commits 47bf8b1a, b1c58938, 1b548a23, 74f69ed5, e431c8fe on the branch, pushed; nothing merged, main not pushed."
       ],
-      "lastCheckedUtc": "2026-12-02T23:40:50.921Z"
+      "lastCheckedUtc": "2026-12-03T05:31:00.725Z",
+      "headSha": "e431c8fe"
     }
   ],
   "history": [
@@ -15398,6 +15401,53 @@
         "Checked claim DA-07-Faded-Ones-Intake (chatgpt-faded-ones-20261202-0615, REVIEW, PR 643 merged at c1cd7270) and DA-Faded-Ones-Menu-Visibility (HANDED_OFF); git log -S Codefen over every remote branch finds only the DA-07 commits; PR 639/641/642/643 bodies read; DUELIST_RECORD.md section 5 lists a third mission as undesigned."
       ],
       "lastCheckedUtc": "2026-12-02T23:40:50.921Z"
+    },
+    {
+      "agentSessionId": "claude-faded-ones-finish-20261202",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261202-finish-duelist-story-mission-3",
+      "taskId": "OWNER-20261202-FADED-ONES-FINISH",
+      "stage": "Done on the branch, waiting for the owner's review and merge. Owner decisions 2026-12-03 (relayed by the Claude hub): \"Voice all 20 lines\" (17 drafted + 3 recovered, as they are), Aya a female voice (model still open, Masked Warrior stand-in kept), Commander \"Always male\"; the map is the owner's Faded Ones level file. Built: the hangar fight as the player's own class (abilities 1-4, special + meter, class weapon, HUD strip), Space jump in the infiltration, uniform line timing, all 20 lines recorded with ElevenLabs (eleven_v4) and played from the recordings, opening-line race fixed (createVoices().ready).",
+      "state": "REVIEW",
+      "baseMainSha": "c1cd7270",
+      "branch": "claude/duelist-faded-ones-finish-20261202",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/compare/main...claude/duelist-faded-ones-finish-20261202?expand=1",
+      "exclusivePaths": [
+        "src/components/duelist/campaign/fadedOnes/ (continues DA-07-Faded-Ones-Intake by the owner's direction)",
+        "docs/duelist/FADED_ONES_FINISH_20261202.md (new)",
+        "tests/duelist-faded-ones-finish.test.mjs (new)",
+        "public/audio/duelist/voices/<20 Faded Ones line ids>.mp3 (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/duelist/client/voices.mjs: additive (FADED_ONES_CAST, a parts option defaulting to CAST, a ready promise)",
+        "public/audio/duelist/voices/lines.json and voices.json: Faded Ones entries added (mission 'faded-ones')",
+        "tools/duelist/comms-lines.mjs and record-comms.mjs: Faded Ones source and cast added",
+        "tests/duelist-controls.test.mjs: mission set and casting check include 'faded-ones'"
+      ],
+      "dependencies": [],
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Owner question still open: which model is Aya (she uses the male Masked Warrior stand-in with a woman's voice)."
+      ],
+      "evidence": [
+        "node --test tests/duelist-faded-ones-finish.test.mjs src/components/duelist/campaign/fadedOnes/campaign.test.mjs src/components/duelist/campaign/fadedOnes/traversal.test.mjs tests/duelist-faded-ones-menu.test.mjs tests/duelist-controls.test.mjs: 42/42 pass (2026-12-03).",
+        "All Duelist tests: 662, 656 pass, 6 fail; 4 (duelist-levels mastery/boost) fail the same on main c1cd7270; 2 server suites pass alone twice (fail only under the full parallel run).",
+        "Live dev-server play-through /duelist-next/faded-ones (Duelist class, level 1): 23/23 objectives in 408 s; abilities 1-4 and the Execution special used; Space jump; every one of the 20 lines played from its ElevenLabs recording, the spotted line included.",
+        "Commits 47bf8b1a, b1c58938, 1b548a23, 74f69ed5, e431c8fe on the branch, pushed; nothing merged, main not pushed."
+      ],
+      "lastCheckedUtc": "2026-12-03T05:31:00.725Z",
+      "headSha": "e431c8fe"
     }
   ],
   "requiredChecks": [
