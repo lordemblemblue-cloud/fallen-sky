@@ -10,7 +10,7 @@
 //     highest floor within a 1.1 m step;
 //   - ground only = low pieces you can stand on (top within 1.1 m of the lowest ground around
 //     them, 1 m wide or more both ways): yard slabs, paving, plinths and steps are walked onto;
-//   - solid = every other opaque landmark piece and NPC marker in its real shape (oriented box,
+//   - solid = every other opaque landmark piece in its real shape (oriented box,
 //     round for upright cylinders and cones, torus rings as segments), tree trunks, rocks,
 //     bamboo; a body column from 0.4 m to 1.7 m above the feet, so ankle-high pieces never stop
 //     you and anything taller is a wall you can see;
@@ -120,6 +120,10 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   world.gridOverlayGroup.visible = false;
   world.portalsGroup.visible = false;
   world.collisionGroup.visible = false;
+  // The 30 purple cylinder/sphere NPCs are studio planning markers, not actors.
+  // Owner 2026-12-03: remove them everywhere in the live atlas. Keep the
+  // group attached for normal resource disposal; the studio source stays intact.
+  world.npcMarkersGroup.visible = false;
   world.root.name = "FallenSky_OwnerAtlas";
   parent.add(world.root);
   world.root.updateMatrixWorld(true);
@@ -191,7 +195,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     solidCount++;
   });
   classify(world.landmarksGroup, "atlas");
-  classify(world.npcMarkersGroup, "atlas:npc");
+  // Studio NPC markers are not gameplay floors or blocking colliders.
 
   // Instanced scatter: trunks, rocks and bamboo are solid (rocks also a floor); crowns, bushes,
   // flowers and grass are walked through.
