@@ -2598,10 +2598,15 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
       }
       return Number.isFinite(result)?result:null;
     }
-    function getWindUpdraft(position,activeId=null){
+    function insideWindColumn(position,id){
+      const v=activeVortices.find(v=>v.id===id);
+      return !!v&&Math.hypot(position.x-v.x,position.z-v.z)<=v.topRadius;
+    }
+    function getWindUpdraft(position,activeId=null,spentId=null){
       if(disposed)return null;
       const specs=[];
       for(const v of activeVortices){
+        if(v.id===spentId||Math.hypot(position.x-v.x,position.z-v.z)>v.topRadius)continue;
         const asset=loadedSky.get(v.id);
         // Don't lift toward an unloaded or failed island. Ocean has no supplied island.
         if(v.id!=='ocean'&&!asset)continue;
@@ -2657,7 +2662,7 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
     }
     updateFocus(initialFocus);
     worldRoot.updateMatrixWorld(true);
-    return {root:worldRoot,updateFocus,update,dispose,sampleSkyGround,captureAt,getWindUpdraft,
+    return {root:worldRoot,updateFocus,update,dispose,sampleSkyGround,captureAt,getWindUpdraft,insideWindColumn,
       getWalkableSurfaces:()=>disposed?[]:walkable,
       // Provisional per-mesh structural blockers; all routes need collision QA.
       getBlockingColliders:()=>disposed?[]:blockers,
