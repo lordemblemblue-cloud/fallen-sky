@@ -105,7 +105,7 @@ ${body}
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const out = buildOwnerDragonModule(readFileSync(OWNER_DRAGON_SOURCE, 'utf8'));
   if (process.argv.includes('--check')) {
-    const current = readFileSync(OWNER_DRAGON_MODULE, 'utf8');
+    const current = readFileSync(OWNER_DRAGON_MODULE, 'utf8').replace(/\r\n/g, '\n');
     if (current !== out) { console.error('ownerSumieDragon.mjs is out of date: run node tools/fallen-sky-story/import-owner-dragon.mjs'); process.exit(1); }
     console.log('ownerSumieDragon.mjs matches the owner page');
   } else {

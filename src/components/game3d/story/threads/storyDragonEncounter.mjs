@@ -350,7 +350,10 @@ export function createStoryDragonEncounter({
   }
 
   function update(delta) {
-    if (state === 'dormant') return;
+    if (state === 'dormant') { // shown but not fighting: it flies the owner's flight path, no moves
+      if (container.visible) { const t = Math.min(Math.max(Number(delta) || 0, 0), 0.1); elapsed += t; handle.step(t, elapsed); }
+      return;
+    }
     const dt = Math.min(Math.max(Number(delta) || 0, 0), 0.1);
     elapsed += dt;
     const player = getPlayer?.();

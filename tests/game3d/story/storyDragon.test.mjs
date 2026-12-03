@@ -27,9 +27,9 @@ const STEP = 1 / 60;
 
 test('the dragon module is the owner page as written (only the listed substitutions)', () => {
   const html = readFileSync(OWNER_DRAGON_SOURCE, 'utf8');
-  assert.equal(readFileSync(OWNER_DRAGON_MODULE, 'utf8'), buildOwnerDragonModule(html), 're-run the importer');
+  assert.equal(readFileSync(OWNER_DRAGON_MODULE, 'utf8').replace(/\r\n/g, '\n'), buildOwnerDragonModule(html), 're-run the importer');
   const { text } = extractOwnerDragonSection(html);
-  let generated = readFileSync(OWNER_DRAGON_MODULE, 'utf8');
+  let generated = readFileSync(OWNER_DRAGON_MODULE, 'utf8').replace(/\r\n/g, '\n');
   for (const { from, to } of OWNER_DRAGON_SUBSTITUTIONS) generated = generated.split(to).join(from);
   assert.ok(generated.includes(text), 'every copied owner line is in the module, in order');
   for (const name of ['class LowPolySumieDragon', 'class ModernVFXManager', 'function updateChoreography', 'const PALETTES']) {
