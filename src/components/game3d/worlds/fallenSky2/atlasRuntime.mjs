@@ -1,4 +1,5 @@
 // Owner atlas preview geometry, extracted into a native scene runtime. No demo camera, canvas, renderer or RAF.
+import {MeshBVH, acceleratedRaycast} from 'three-mesh-bvh';
 import {createAethelgard} from './aethel.mjs';
 import {createKazehana} from './cryo.mjs';
 import {createSirocco} from './sirocco.mjs';
@@ -825,6 +826,7 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
 
       const previewRoadMaps = PreviewTextures.createDirtRoadMaps();
       const roadMat = new THREE.MeshStandardMaterial({
+        side: THREE.DoubleSide,
         vertexColors: true,
         normalMap: previewRoadMaps.normalMap,
         normalScale: new THREE.Vector2(1.4, 1.4),
@@ -2549,7 +2551,7 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
       for(const asset of loadedSky.values())asset.update(elapsed);
       for(const p of plantSystems)if(p.uniforms?.uTime)p.uniforms.uTime.value=elapsed;
       waterFunnel.rotation.y-=dt*1.35;
-      if((pitTick+=dt)>.15){pitTick=0;updatePit(elapsed*1.35);}
+      if((pitTick+=dt)>.15){pitTick=0;updatePit(elapsed*1.35);pitGeo.boundsTree?.refit();}
       for(const v of activeVortices){if(v.id==='ocean')continue;for(const r of v.ribbons)r.mesh.rotation.y+=r.speed*dt;v.baseRing.rotation.y+=1.8*dt;for(const m of v.motes){m.t=(m.t+m.riseSpeed*dt)%1;m.angle+=m.spinSpeed*dt;const radius=THREE.MathUtils.lerp(v.baseRadius,v.topRadius,Math.pow(m.t,1.2))*m.rFactor;m.mesh.position.set(Math.cos(m.angle)*radius,m.t*v.height,Math.sin(m.angle)*radius);}}
       for(const item of animatedRotators){item.mesh.rotation.x+=(item.speedX||0)*dt;item.mesh.rotation.y+=(item.speedY||0)*dt;}
       for(const item of animatedSeals)item.rotation.y+=dt*1.4;
@@ -2559,12 +2561,32 @@ export function createFallenSky2Runtime(THREE,parent,{initialFocus={x:0,z:13},sk
       disposeObjects([worldRoot,...plantSystems.map(p=>p.group),...plantSystems.map(p=>p.mesh)]);
       parent.remove(worldRoot);loadedSky.clear();plantSystems=[];
     }
+    // Native physics candidates: preserve source geometry and use actual individual
+    // structural meshes rather than the studio's whole-landmark survey boxes.
+    const roadSet=new Set(compactedRoadSegments);
+    const walkable=[terrainMesh,pitMesh,...compactedRoadSegments];
+    const blockers=[];
+    const solidMaterials=new Set([MAT.timber,MAT.plaster,MAT.limestone,MAT.basalt,MAT.sandstone,MAT.charred]);
+    worldRoot.updateMatrixWorld(true);
+    landmarksGroup.traverseVisible(mesh=>{
+      if(!mesh.isMesh||roadSet.has(mesh)||!solidMaterials.has(mesh.material))return;
+      if(!['BoxGeometry','CylinderGeometry'].includes(mesh.geometry.type))return;
+      const box=new THREE.Box3().setFromObject(mesh);
+      if(box.isEmpty())return;
+      const width=box.max.x-box.min.x,depth=box.max.z-box.min.z,height=box.max.y-box.min.y;
+      if(height<=.85&&width>=1.1&&depth>=1.1)walkable.push(mesh);
+      else if(height>=1.2&&width>=.25&&depth>=.25)blockers.push(mesh);
+    });
+    for(const mesh of [terrainMesh,pitMesh,...compactedRoadSegments]){
+      mesh.geometry.boundsTree=new MeshBVH(mesh.geometry);
+      mesh.raycast=acceleratedRaycast;
+    }
     updateFocus(initialFocus);
     worldRoot.updateMatrixWorld(true);
     return {root:worldRoot,updateFocus,update,dispose,sampleSkyGround,captureAt,
-      getWalkableSurfaces:()=>disposed?[]:[terrainMesh,pitMesh,...compactedRoadSegments],
-      // Editor wireframe survey boxes are NOT gameplay colliders.
-      getBlockingColliders:()=>[],
+      getWalkableSurfaces:()=>disposed?[]:walkable,
+      // Provisional per-mesh structural blockers; all routes need collision QA.
+      getBlockingColliders:()=>disposed?[]:blockers,
       getLoadedSkyIds:()=>[...loadedSky.keys()],
       getTerrainHeight:(x,z)=>pitSurface(x,z,elapsed*1.35),
       getLandmarkAnchors:()=>MAPS_DATA.map(({code,x,z,computedY})=>({code,x,z,y:computedY})),
