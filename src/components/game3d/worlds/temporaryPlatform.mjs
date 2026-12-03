@@ -1,5 +1,5 @@
-// Owner-directed map unload (2026-12-02). Keep all map assets intact; do not re-enable until explicitly directed.
-export const FALLEN_SKY_PLATFORM_MODE=true;
+// Owner-directed Fallen Sky 2 activation. Retain the empty staging floor for explicit rollback.
+export const FALLEN_SKY_PLATFORM_MODE=false;
 export const PLATFORM_REGION='temporary-platform';
 export const PLATFORM_SIZE=24;
 export const PLATFORM_EDGE=PLATFORM_SIZE/2-.8;
