@@ -202,6 +202,7 @@ import {FALLEN_SKY_PLAY_REGION,FALLEN_SKY_PLAY_START,
   from './worlds/fallenSkyAssets/playWorld.mjs';
 import {createOwnerAtlasRuntime,ownerAtlasStart,isInsideOwnerAtlasBounds} from './worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs';
 import {isOwnerAtlasMapEnabled} from './worlds/fallenSkyAtlas/atlasMode.mjs';
+import {createAtlasStormRuntime} from './worlds/fallenSkyAtlas/storms/atlasStormRuntime.mjs';
 import {createOwnerLagoonVortex} from './worlds/fallenSkyAtlas/vortex/ownerLagoonVortex.mjs';
 import {stepAtlasWhirlpool} from './worlds/fallenSkyAtlas/vortex/atlasVortexTravel.mjs';
 import {createWolfveilVillage,createWolfveilCaveDestination} from './wolfveil/WolfveilScene';
@@ -999,6 +1000,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       createCanvas:(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h})}):null;
     const fallenSkyInBounds=(x,z,margin)=>ownerAtlasMap
       ?isInsideOwnerAtlasBounds(x,z,margin):isInsideFallenSkyPlayBounds(x,z,margin);
+    // The owner's sandstorm and winter storm in the atlas's desert and snow (worlds/fallenSkyAtlas/storms).
+    const atlasStorms=ownerAtlasMap?createAtlasStormRuntime(THREE,scene,fallenSkyRuntime.world):null;
+    if(atlasStorms)window.__atlasStorms=atlasStorms;
     const fs2Dungeon=fs2DungeonRegion?createFS2NativeDungeon(THREE,scene,region):null;
     let fs2TravelDispatched=false,fs2Drop=null,fs2DiveDepth=0,fs2WindFlight=false,fs2WindSpent=null;
     let fallenSkyStreamChunkKey=null;
@@ -6846,6 +6850,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if(playerFace){const fighting=isInCombat();playerFace.setMood(fighting?'fierce':'neutral',fighting?.85:1);playerFace.update(Math.min(delta,.1));}
       const activeCamera=window.__axeTileInspectionCamera?.worldId === 'game3d'
         ? window.__axeTileInspectionCamera.camera : camera;
+      atlasStorms?.update(delta,activeCamera,modelRef.current?.position,{draw:renderThisFrame});
       if(renderThisFrame)drawWorld(activeCamera,renderNow);
     };
     animate();
@@ -7064,6 +7069,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       areaMist?.dispose();
       window.removeEventListener('game3dWorldRegionChange',onAreaMist);
       regionStream?.dispose();
+      atlasStorms?.dispose();if(window.__atlasStorms===atlasStorms)window.__atlasStorms=null;
       atlasWhirlpool?.dispose();
       fallenSkyRuntime?.dispose();
       fs2Dungeon?.dispose();
