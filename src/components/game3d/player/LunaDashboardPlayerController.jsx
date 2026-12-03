@@ -983,6 +983,7 @@ export function createLunaDashboardPlayerController({
     const requested = resolvePlayerAnimationKey(kind);
     const state = isDeathState(requested) ? requested : /back/i.test(kind) ? 'deathBackward' : 'deathForward';
     const available = hasAction(state) ? state : PLAYER_DEATH_ACTIONS.find(hasAction);
+    combatJumpRequest=null; airChainCarry=null; combatJumpAscent=false;
     queuedCombo = null;
     pendingShots = 0;
     hold = null;
@@ -1058,6 +1059,8 @@ export function createLunaDashboardPlayerController({
     // between cuts, or one passing through an enemy): the world ends it where the hero is and materializes them first
     if (dodgeCancel && hasAction(state) && !isDead && !isMounted) dodgeCancel();
     if (isDead || isMounted || isSwimming || isGliding || (isFalling && !allowAir) || isBusy || !hasAction(state)) return false;
+    combatJumpRequest=null; airChainCarry=null; combatJumpAscent=false;
+    if(queuedCombo?.jumpFollowup)queuedCombo=null;
     const dir = directionVector?.clone?.() || new THREE.Vector3(0, 0, -1);
     if (dir.lengthSq() === 0) dir.set(0, 0, -1);
     dir.y = 0;
@@ -1151,6 +1154,8 @@ export function createLunaDashboardPlayerController({
     // After the world's hooks, any other shot or swing is cut from its cancel point on (dodgeCancel above).
     if (dodgeCancel && !isDead && !isMounted) dodgeCancel();
     if (isDead || isMounted || isSwimming || isGliding || isFalling || isBusy) return false;
+    combatJumpRequest=null; airChainCarry=null; combatJumpAscent=false;
+    if(queuedCombo?.jumpFollowup)queuedCombo=null;
     if (cutsHeldSwing || dodgeCutRecovery) handleMovement(lastMovement); // out of the swing's pose before the hero is seen again
     if (jumpPhase === 'landing') { jumpPhase = null; jumpPhaseSeconds = 0; } // the landing's recovery ends in the blink
     isBusy = true;
@@ -1175,7 +1180,12 @@ export function createLunaDashboardPlayerController({
       return true;
     }
     if(isDead || isMounted || isSwimming || isGliding || isFalling || isBusy || jumpPhase || jumpOffset>0 || !hasAction(STATES.JUMP_START))return false;
-    airChainCarry=null; combatJumpAscent=false;
+    // A jump pressed just after recovery also carries the still-open ground chain.
+    const carryAt=now();
+    const carryGround=canCombatJump() && canBridgeGroundSwing({kind:comboChain.kind}) && !isCombatLauncher(comboChain.kind)
+      && comboChain.step>0 && carryAt<=comboChain.until && onCombatJump()!==false;
+    airChainCarry=carryGround?{step:comboChain.step,until:carryAt+COMBAT_JUMP.carrySeconds}:null;
+    combatJumpAscent=!!airChainCarry;
     jumpOffset=0;
     jumpVelocity=JUMP_SPEED;
     jumpTakeoffY=Number.isFinite(lastAirGroundY)?lastAirGroundY:null;
@@ -1455,6 +1465,8 @@ export function createLunaDashboardPlayerController({
     // Do not cancel a dodge or other mobility move for a cosmetic hit reaction.
     if (isBusy && !ATTACK_STATES.has(currentState)) return false;
     if (!playState(state, { force: true, fade: 0.06, timeScale: 1.05 })) return false;
+    combatJumpRequest=null; airChainCarry=null; combatJumpAscent=false;
+    if(queuedCombo?.jumpFollowup)queuedCombo=null;
     isBusy = true;
     bowAttackAllowsMovement = false;
     busyResetAt = now() + durationFor(state, 1.05);
@@ -1914,6 +1926,7 @@ export function createLunaDashboardPlayerController({
     if ((glide || fall) && (isDead || isMounted || isSwimming)) return 'ground';
     isGliding = glide; isFalling = fall;
     if (glide || fall) {
+      combatJumpRequest=null; airChainCarry=null; combatJumpAscent=false;
       isBusy = false; bowAttackAllowsMovement = false; busyResetAt = 0;
       jumpOffset = 0; jumpVelocity = 0; jumpPhase = null; jumpPhaseSeconds = 0;
       specialMoveTimer = 0; specialMoveVelocity = null; travelMove = null;
@@ -1950,6 +1963,7 @@ export function createLunaDashboardPlayerController({
     if (next && (isDead || isMounted)) return false;
     isSwimming = next;
     if (next) {
+      combatJumpRequest=null; airChainCarry=null; combatJumpAscent=false;
       isBusy = false; bowAttackAllowsMovement = false; busyResetAt = 0;
       jumpOffset = 0; jumpVelocity = 0; jumpPhase = null; jumpPhaseSeconds = 0;
       specialMoveTimer = 0; specialMoveVelocity = null; travelMove = null;
@@ -2035,6 +2049,8 @@ export function createLunaDashboardPlayerController({
     setAirWalkHeld,
     cancelAirWalk,
     resetAirWalkMotion:()=>{
+      combatJumpRequest=null; airChainCarry=null; combatJumpAscent=false;
+      if(queuedCombo?.jumpFollowup)queuedCombo=null;
       resetAirWalk();jumpOffset=0;jumpVelocity=0;jumpPhase=null;
       jumpPhaseSeconds=0;externallyAirborne=false;
       isBusy=false;busyResetAt=0;
