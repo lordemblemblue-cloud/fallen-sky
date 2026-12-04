@@ -20,6 +20,7 @@
 //   - the page's studio overlays (250 m planning grid, portal graph lines, the hidden planning
 //     boxes of its collision layer) stay hidden, as its layer buttons can hide them.
 import { buildOwnerAtlasWorld } from "./ownerAtlasWorld.mjs";
+import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ownerMoonSanctum.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -126,6 +127,13 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   world.npcMarkersGroup.visible = false;
   world.root.name = "FallenSky_OwnerAtlas";
   parent.add(world.root);
+  // MAP03 is now the entrance/return clearing. Retire its old altar and
+  // ring of placeholder stones without altering the generated studio source.
+  for (const group of world.landmarksGroup.children) {
+    if (group.userData?.data?.code === "MAP03") group.visible = false;
+  }
+  const moonSanctum = buildOwnerMoonSanctum(THREE, world.root);
+  world.moonSanctum = moonSanctum;
   world.root.updateMatrixWorld(true);
 
   const roads = new Set(world.compactedRoadSegments || []);
@@ -195,6 +203,20 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     solidCount++;
   });
   classify(world.landmarksGroup, "atlas");
+  for (const floor of moonSanctum.floors) {
+    floor.userData.role = "walkable-surface";
+    floor.userData.ownerInstanceId = "atlas:moon-sanctum";
+    box.setFromObject(floor);
+    insert({ floor, solid: null }, box);
+    lowCount++;
+  }
+  for (const solid of moonSanctum.colliders) {
+    solid.userData.role = "collider";
+    solid.userData.ownerInstanceId = "atlas:moon-sanctum";
+    box.setFromObject(solid);
+    insert({ floor: null, solid }, box);
+    solidCount++;
+  }
   // Studio NPC markers are not gameplay floors or blocking colliders.
 
   // Instanced scatter: trunks, rocks and bamboo are solid (rocks also a floor); crowns, bushes,
@@ -209,6 +231,28 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   };
   const instMatrix = new THREE.Matrix4();
   for (const mesh of instanced) {
+    // Compact the rock instance batch before indexing. This removes both
+    // visible boulders and their physics from the entrance and new arena.
+    if (mesh.geometry === world.SHARED_CARVED_ROCK_GEO) {
+      let kept = 0;
+      const position = new THREE.Vector3(), color = new THREE.Color();
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, instMatrix);
+        position.setFromMatrixPosition(instMatrix).applyMatrix4(mesh.matrixWorld);
+        if (Math.hypot(position.x + 75, position.z + 330) < 40 ||
+            Math.hypot(position.x - MOON_SANCTUM_SITE.x, position.z - MOON_SANCTUM_SITE.z) < 48) continue;
+        if (kept !== i) {
+          mesh.setMatrixAt(kept, instMatrix);
+          if (mesh.instanceColor) { mesh.getColorAt(i, color); mesh.setColorAt(kept, color); }
+        }
+        kept++;
+      }
+      mesh.count = kept;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      mesh.computeBoundingBox();
+    }
     const name = solidScatter(mesh);
     if (!name) continue;
     if (name === "atlas-rock") mesh.userData.role = "walkable-surface";
@@ -225,9 +269,11 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   const rockFloors = instanced.filter((m) => m.userData.role === "walkable-surface");
 
   let focusKey = null, walkables = [], blockers = [];
+  let nearMoonSanctum = false;
   function updateFocus(position) {
     const cx = Math.floor(position.x / OWNER_ATLAS_CELL_METERS), cz = Math.floor(position.z / OWNER_ATLAS_CELL_METERS);
     const key = cellKey(cx, cz);
+    nearMoonSanctum = Math.hypot(position.x - MOON_SANCTUM_SITE.x, position.z - MOON_SANCTUM_SITE.z) < 180;
     if (key === focusKey) return false;
     focusKey = key;
     const floors = new Set(), solids = new Set();
@@ -253,6 +299,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     if (dt <= 0) return;
     lastNow = now;
     world.animate(dt, now * 0.001);
+    if (nearMoonSanctum) moonSanctum.update(dt, now * 0.001);
   };
 
   let disposed = false;
