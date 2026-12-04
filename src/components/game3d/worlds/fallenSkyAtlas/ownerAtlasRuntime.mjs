@@ -24,6 +24,7 @@ import { MOON_FOUNDATION } from "./moonSanctumFoundation.mjs";
 import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ownerMoonSanctum.mjs";
 import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
 import { installOwnerWaterCrossings } from "./bridgeKit/waterCrossings.mjs";
+import { installRoadForgeTerrain } from "./roadForge/roadForgeTerrain.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -219,6 +220,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   const territoryTowns = installTerritoryTowns(THREE, world, options);
   world.root.updateMatrixWorld(true);
   const waterCrossings = installOwnerWaterCrossings(THREE, world);
+  const roadForge = installRoadForgeTerrain(THREE, world, { document: options.document, waterCrossings });
+  world.roadForge = roadForge;
   const lunarClearing = world.MAPS_DATA.find((map) => map.code === "MAP03");
   if (!lunarClearing) throw new Error("Fallen Sky atlas is missing MAP03 lunar clearing");
   const moonSite = Object.freeze({
@@ -388,7 +391,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       cell.floors.forEach((f) => floors.add(f));
       cell.solids.forEach((s) => solids.add(s));
     }
-    walkables = [world.terrainMesh, ...roads, ...rockFloors, ...territoryTowns.townGrounds, ...floors];
+    walkables = [world.terrainMesh, ...roadForge.floors, ...rockFloors, ...territoryTowns.townGrounds, ...floors];
     blockers = [...solids];
     return true;
   }
@@ -417,6 +420,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     roadGaps,
     territoryTowns,
     waterCrossings,
+    roadForge,
     get loadedChunkIds() { return focusKey ? [focusKey] : []; },
     updateFocus,
     getWalkableSurfaces: () => walkables.slice(),
