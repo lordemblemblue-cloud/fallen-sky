@@ -3,7 +3,8 @@
 // NPCs as low-poly Meshy models (Aldren and the Moon Goddess first), +5 % damage per dragon defeated,
 // dragon variants at a story site and on the floating islands. Positions are the atlas's (ownerAtlasWorld.mjs).
 import { createDialoguePlayer } from './threadsDialogue.mjs';
-import { MOON_SANCTUM_SITE } from './ownerMoonSanctum.mjs';
+import { MOON_SANCTUM_SITE } from './ownerMoonSanctumDragonFree.mjs';
+import { moonFragmentSceneLayout, createGoddessMotion } from './moonFragmentNpcMotion.mjs';
 import { THREADS_INTRO_TEXT, THREADS_INTRO_QUESTS } from './threadsIntroScript.mjs';
 import { createStoryDragonEncounter } from './storyDragonEncounter.mjs';
 import { collectDragonPower, hasDragonPower } from './dragonPowerStore.mjs';
@@ -122,10 +123,10 @@ export function createThreadsStoryRuntime({
   const hasSanctum = Boolean(world?.moonSanctum);
   const C = hasSanctum ? (world.moonSanctum.site || MOON_SANCTUM_SITE) : entrance;
   const sanctumRemote = hasSanctum && dist(C, entrance) > 1;
-  const layout = clearingLayout(C);
+  const layout = moonFragmentSceneLayout(C, world?.moonSanctum?.fragmentLocalPosition, clearingLayout(C));
   // Put the goddess on the broad first step, not on the narrow edge of the
   // upper dais; the existing clue and readiness gates keep their offsets.
-  if (hasSanctum) { layout.goddess.z = C.z + 7; layout.safe.z = C.z + 9.5; }
+  if (hasSanctum && !world?.moonSanctum?.fragmentLocalPosition) { layout.goddess.z = C.z + 7; layout.safe.z = C.z + 9.5; }
   const arrival = clearingLayout(entrance).fragment;
   const sanctumSpawn = { x: C.x, z: C.z + 12 };
   let postFightStarted = false;
@@ -191,20 +192,32 @@ export function createThreadsStoryRuntime({
   const notice = (text, seconds = 4) => { noticeTimer = seconds; setStoryUi({ notice: text }); };
 
   // ---- the clearing's pieces (cheap unlit materials) ----
-  const silver = keep(new THREE.MeshBasicMaterial({ color: 0xcfe8ff }));
   const glowMat = keep(new THREE.MeshBasicMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.85, depthWrite: false }));
-  const fragment = new THREE.Mesh(keep(new THREE.OctahedronGeometry(0.42, 0)), silver);
+  const sanctumFragment = world?.moonSanctum?.fragmentGroup || null;
+  if (hasSanctum && !sanctumFragment) throw new Error('MAP03 sanctum missing authored Moon Fragment');
+  const fragment = sanctumFragment ? null : new THREE.Mesh(keep(new THREE.OctahedronGeometry(0.42, 0)), keep(new THREE.MeshBasicMaterial({ color: 0xcfe8ff })));
+  const fragmentVisual = sanctumFragment || fragment;
+  const setFragmentVisible = (visible) => {
+    if (sanctumFragment && world.moonSanctum.setFragmentQuestVisible) world.moonSanctum.setFragmentQuestVisible(visible);
+    else fragmentVisual.visible = visible;
+  };
+  function fragmentWorldPosition() {
+    if (!sanctumFragment) return fragment.position.clone();
+    sanctumFragment.updateWorldMatrix(true, false);
+    return sanctumFragment.getWorldPosition(new THREE.Vector3());
+  }
   function seatFragment() {
+    if (sanctumFragment) return;
     const p = hasSanctum && progress.quest === 'M01' ? arrival : layout.fragment;
     fragment.position.set(p.x, surfaceAt(p.x, p.z) + 1.35, p.z);
   }
   seatFragment();
-  fragment.visible = false;
-  root.add(fragment);
-  const halo = new THREE.Mesh(keep(new THREE.SphereGeometry(0.9, 16, 10)), keep(new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.18, depthWrite: false })));
-  fragment.add(halo);
+  setFragmentVisible(false);
+  if (!sanctumFragment) root.add(fragmentVisual);
+  const halo = sanctumFragment ? null : new THREE.Mesh(keep(new THREE.SphereGeometry(0.9, 16, 10)), keep(new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.18, depthWrite: false })));
+  if (halo) fragmentVisual.add(halo);
   const barrierMat = keep(new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));
-  const barrier = new THREE.Mesh(keep(new THREE.SphereGeometry(4.2, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2)), barrierMat);
+  const barrier = new THREE.Mesh(keep(new THREE.SphereGeometry(sanctumFragment ? 9.2 : 4.2, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2)), barrierMat);
   barrier.position.set(layout.fragment.x, surfaceAt(layout.fragment.x, layout.fragment.z), layout.fragment.z);
   barrier.visible = false;
   barrier.raycast = () => {};
@@ -296,7 +309,8 @@ export function createThreadsStoryRuntime({
     root.add(holder);
     let mixer = null;
     let action = null;
-    if (gltf.animations?.length) {
+    const motion = key === 'goddess' ? createGoddessMotion(THREE, model, holder, gltf.animations || []) : null;
+    if (!motion && gltf.animations?.length) {
       mixer = new THREE.AnimationMixer(model);
       action = mixer.clipAction(gltf.animations[0]);
       action.play();
@@ -304,7 +318,7 @@ export function createThreadsStoryRuntime({
       action.time = poseTime;
       mixer.update(0);
     }
-    npcs[key] = { holder, model, mixer, action, yaw: 0 };
+    npcs[key] = { holder, model, mixer, action, motion, yaw: 0 };
     return npcs[key];
   }
   function hideAtlasMarker(npcId) {
@@ -317,7 +331,7 @@ export function createThreadsStoryRuntime({
     hideAtlasMarker('FS_NPC_001');
     loads.push(loadGltf(STORY_NPC_MODELS.aldren.url).then((g) => placeModel('aldren', g, THREADS_SITES.aldren)).catch(() => null));
     loads.push(loadGltf(STORY_NPC_MODELS.goddess.url).then((g) => {
-      const n = placeModel('goddess', g, layout.goddess, { animate: true });
+      const n = placeModel('goddess', g, layout.goddess);
       n.holder.rotation.y = Math.PI; // facing the fragment (south)
       n.yaw = Math.PI;
       return n;
@@ -439,7 +453,7 @@ export function createThreadsStoryRuntime({
   function applyProgressVisuals() {
     publish({ objective: progress.quest === 'M02' ? THREADS_INTRO_TEXT.m02Objective : progress.quest === 'M01' && flags.sky ? THREADS_INTRO_TEXT.m01Journal : null });
     seatFragment();
-    fragment.visible = progress.quest !== 'M01' || !!flags.sky;
+    setFragmentVisible(progress.quest !== 'M01' || !!flags.sky);
     barrier.visible = progress.quest !== 'M01';
     if (npcs.wolf) npcs.wolf.holder.visible = progress.quest === 'M01' || progress.quest === 'M02';
   }
@@ -447,7 +461,7 @@ export function createThreadsStoryRuntime({
   function startSkyFall() {
     flags.sky = true;
     save();
-    const to = new THREE.Vector3(fragment.position.x, fragment.position.y, fragment.position.z);
+    const to = fragmentWorldPosition();
     const from = new THREE.Vector3(entrance.x + 140, groundAt(entrance.x, entrance.z) + 170, entrance.z - 120);
     skyFall = { t: 0, from, to, duration: 3.2 };
     streak.visible = true;
@@ -460,7 +474,7 @@ export function createThreadsStoryRuntime({
   function landFragment() {
     streak.visible = false;
     trail.visible = false;
-    fragment.visible = true;
+    setFragmentVisible(true);
     skyFall = null;
   }
 
@@ -491,7 +505,7 @@ export function createThreadsStoryRuntime({
     if (flags.skyLines && !flags.glow && dClearing < 75) { flags.glow = true; save(); dialogue.play('m01_glow'); }
     if (dClearing < 24) {
       if (skyFall) landFragment();
-      fragment.visible = true;
+      setFragmentVisible(true);
       if (!flags.skyLines) addJournal(THREADS_INTRO_TEXT.m01Journal);
       if (sanctumRemote) flags.sanctumReturn = { x: p.x, z: p.z };
       progress.quest = 'M02';
@@ -529,7 +543,8 @@ export function createThreadsStoryRuntime({
     const dC = dist(p, C);
     if (!sanctumRemote && dC > 45 && !m02LeftOnce && flags.meet) { m02LeftOnce = true; dialogue.play('m02_leaving', null, { again: true }); }
     if (dC < 30) m02LeftOnce = false;
-    if (dGoddess < 8) faceToward('goddess', p, dt);
+    if (sanctumFragment) faceToward('goddess', layout.fragment, dt);
+    else if (dGoddess < 8) faceToward('goddess', p, dt);
   }
 
   function updateM03(p, dt) {
@@ -589,7 +604,7 @@ export function createThreadsStoryRuntime({
     dialogue.update(dt);
     if (noticeTimer > 0) { noticeTimer -= dt; if (noticeTimer <= 0) setStoryUi({ notice: null }); }
     // pieces
-    if (fragment.visible) { fragment.rotation.y += dt * 0.6; fragment.rotation.x = Math.sin(t * 0.7) * 0.3; halo.scale.setScalar(1 + Math.sin(t * 2.1) * 0.08); }
+    if (fragmentVisual.visible && fragment) { fragment.rotation.y += dt * 0.6; fragment.rotation.x = Math.sin(t * 0.7) * 0.3; halo?.scale.setScalar(1 + Math.sin(t * 2.1) * 0.08); }
     if (barrierFlash > 0) { barrierFlash = Math.max(0, barrierFlash - dt * 1.5); barrier.scale.setScalar(1 - barrierFlash * 0.12); }
     mote.position.y = 0.45 + Math.sin(t * 2) * 0.06;
     twigShadows[1].rotation.z = -0.5 + Math.sin(t * 0.9) * 0.35; // the second shadow does not follow the light
@@ -629,7 +644,7 @@ export function createThreadsStoryRuntime({
       setStoryUi({ fade: f });
       if (fadeT > 5) { fadeT = -1; setStoryUi({ fade: 0 }); }
     }
-    Object.values(npcs).forEach((n) => n.mixer?.update(dt));
+    Object.values(npcs).forEach((n) => { if (n.motion) n.motion.update(dt); else n.mixer?.update(dt); });
     if (p && !dais && dist(p, C) < 140 && (daisLookT -= dt) <= 0) {
       daisLookT = 1;
       dais = findClearingDais(scene, C);
@@ -657,6 +672,7 @@ export function createThreadsStoryRuntime({
 
   function dispose() {
     dialogue.stop();
+    Object.values(npcs).forEach(n => n.motion?.dispose());
     dragons.forEach((rec) => rec.fight.dispose());
     dragons.clear();
     scene.remove(root);
@@ -684,7 +700,7 @@ export function createThreadsStoryRuntime({
       if (quest !== 'done') { delete flags.sanctumDragonDefeated; delete flags.sanctumReturnPending; postFightStarted = false; }
       seatFragment();
       Object.assign(flags, { teleported: true, opened: true });
-      if (quest !== 'M01') { Object.assign(flags, { merchant: true, sky: true, skyLines: true, glow: true }); fragment.visible = true; barrier.visible = true; }
+      if (quest !== 'M01') { Object.assign(flags, { merchant: true, sky: true, skyLines: true, glow: true }); setFragmentVisible(true); barrier.visible = true; }
       if (quest === 'M03' || quest === 'done') Object.assign(flags, { meet: true, twig: true, wolf: true, readyBeat: true });
       save();
       publish({ objective: quest === 'M02' ? THREADS_INTRO_TEXT.m02Objective : null });
