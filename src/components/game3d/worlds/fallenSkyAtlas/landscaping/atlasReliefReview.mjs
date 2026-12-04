@@ -43,6 +43,20 @@ export function buildReliefProtection(world){
   return w<.0001?0:w;
  };
 }
+// The owner terrain uses a regular grid with the same diagonal as PlaneGeometry.
+ // Outside the grid preserve the pre-existing analytic sampler.
+export function makeRenderedReliefHeight(position,size,fallback){
+ const side=Math.round(Math.sqrt(position.count)),n=side-1;
+ if(n<1||side*side!==position.count||!(size>0))return fallback;
+ return (x,z)=>{
+  const gx=(x+size/2)*n/size,gz=(z+size/2)*n/size;
+  if(!Number.isFinite(gx+gz)||gx<0||gz<0||gx>n||gz>n)return fallback(x,z);
+  const ix=Math.min(n-1,Math.floor(gx)),iz=Math.min(n-1,Math.floor(gz));
+  const u=gx-ix,v=gz-iz,a=iz*side+ix,b=a+side;
+  const h0=position.getY(a),h1=position.getY(a+1),h2=position.getY(b),h3=position.getY(b+1);
+  return u+v<=1?h0*(1-u-v)+h1*u+h2*v:h3*(u+v-1)+h1*(1-v)+h2*(1-u);
+ };
+}
 export function installAtlasReliefReview(THREE,world){
  const geo=world.terrainMesh.geometry,p=geo.attributes.position,n=Math.round(Math.sqrt(p.count))-1,side=n+1,size=world.WORLD_SIZE;
  if(side*side!==p.count)return {skipped:"unexpected-terrain-grid"};
@@ -50,13 +64,30 @@ export function installAtlasReliefReview(THREE,world){
  const delta=new Float32Array(p.count);
  let changed=0,min=0,max=0;
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),base=p.getY(i),w=weight(x,z,base);delta[i]=reviewRelief(x,z,base,w);if(Math.abs(delta[i])>.05)changed++;min=Math.min(min,delta[i]);max=Math.max(max,delta[i]);}
- if(!changed)return {changed:0,min,max};
+ // Even a fully protected terrain needs scatter aligned to its actual triangles.
  function deltaAt(x,z){const gx=clamp((x+size/2)*n/size,0,n),gz=clamp((z+size/2)*n/size,0,n),ix=Math.min(n-1,Math.floor(gx)),iz=Math.min(n-1,Math.floor(gz)),u=gx-ix,v=gz-iz,a=iz*side+ix,b=a+side;return u+v<=1?delta[a]*(1-u-v)+delta[b]*v+delta[a+1]*u:delta[b+1]*(u+v-1)+delta[a+1]*(1-v)+delta[b]*(1-u);}
- for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+delta[i]);
- p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
- const original=world.getTerrainHeight;world.getTerrainHeight=(x,z)=>original(x,z)+deltaAt(x,z);
- // Existing rocks, bushes and bamboo are re-grounded before their colliders are built.
- const matrix=new THREE.Matrix4();
- for(const mesh of world.scatterGroup.children){if(!mesh.isInstancedMesh)continue;for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,matrix);const e=matrix.elements;if(e[13]<-10)continue;e[13]+=deltaAt(e[12],e[14]);mesh.setMatrixAt(i,matrix);}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingBox();mesh.computeBoundingSphere();}
- return {changed,min,max,deltaAt};
+ if(changed){
+  for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+delta[i]);
+  p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
+ }
+ const original=world.getTerrainHeight;
+ const ground=makeRenderedReliefHeight(p,size,original);
+ // Align the original scatter to the mesh, preserving each model's authored
+ // offset (e.g. a partly embedded rock or the raised center of a trunk).
+ const matrix=new THREE.Matrix4();let regrounded=0,maxGroundCorrection=0;
+ for(const mesh of world.scatterGroup.children){
+  if(!mesh.isInstancedMesh)continue;
+  let moved=false;
+  for(let i=0;i<mesh.count;i++){
+   mesh.getMatrixAt(i,matrix);const e=matrix.elements;
+   // Skip deliberately hidden instances and uninitialized zero matrices.
+   if(e[13]<-10||!Number.isFinite(e[12]+e[13]+e[14])||Math.hypot(e[0],e[1],e[2])<.005)continue;
+   const correction=ground(e[12],e[14])-original(e[12],e[14]);
+   if(!Number.isFinite(correction)||Math.abs(correction)<.0001)continue;
+   e[13]+=correction;mesh.setMatrixAt(i,matrix);moved=true;regrounded++;maxGroundCorrection=Math.max(maxGroundCorrection,Math.abs(correction));
+  }
+  if(moved){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingBox();mesh.computeBoundingSphere();}
+ }
+ world.getTerrainHeight=ground;
+ return {changed,min,max,deltaAt,regrounded,maxGroundCorrection};
 }
