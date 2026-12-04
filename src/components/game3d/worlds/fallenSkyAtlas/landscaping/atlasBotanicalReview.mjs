@@ -108,6 +108,10 @@ function replaceAuthoredTrees(THREE,world,templates){
  return candidates.length;
 }
 function groupedPoints(points,size){const groups=new Map();for(const p of points){const k=Math.floor(p.x/size)+","+Math.floor(p.z/size)+","+p.sp;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);}return groups;}
+// Small dead band avoids rapid toggles when the player crosses a detail boundary.
+export function vegetationRangeVisible(distance,wasVisible,enter,exit){
+ return Number.isFinite(distance)&&distance<(wasVisible?exit:enter);
+}
 export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clearRadius}){
  let safe;try{safe=makeGuard(world,moonSite,clearRadius);}catch{return {skipped:"road-guard-unavailable"};}
  const treeRoot=new THREE.Group();treeRoot.name="Stage01 botanical atlas trees";
@@ -340,7 +344,12 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  }
 
  return {authoredTrees,trees:treePoints.length,flowerError,flowers:flowerError?0:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,extraWoodland,extraHighland,extraDesert,desertGardenCount,rockGardenCount,gardenLampSites,update(position){
-  if(!position)return;for(const g of lod){const d=Math.hypot(position.x-g.x,position.z-g.z),close=d<145&&position.y-world.getTerrainHeight(g.x,g.z)<110;g.near.visible=close;g.far.visible=!close;}
-  for(const b of flowerBatches)b.g.visible=Math.hypot(position.x-b.x,position.z-b.z)<150;
+  if(!position)return;
+  for(const g of lod){
+   const d=Math.hypot(position.x-g.x,position.z-g.z),altitude=position.y-world.getTerrainHeight(g.x,g.z);
+   const close=vegetationRangeVisible(d,g.near.visible,135,155)&&vegetationRangeVisible(altitude,g.near.visible,100,120);
+   g.near.visible=close;g.far.visible=!close;
+  }
+  for(const b of flowerBatches)b.g.visible=vegetationRangeVisible(Math.hypot(position.x-b.x,position.z-b.z),b.g.visible,140,160);
  }};
 }
