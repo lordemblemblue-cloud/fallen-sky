@@ -149,7 +149,7 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  for(const m of treeLegacy){world.scatterGroup.remove(m);m.dispose();m.geometry.dispose();}
  world.scatterGroup.add(trunkProxy);world.root.add(treeRoot);world.root.updateMatrixWorld(true);
  const gardens=[],gardenLampSites=[];
- let flowerError=null;
+ let flowerError=null,extraWoodland=0,extraHighland=0,extraDesert=0;
  try {
  // Wildflowers: species and spacing from the review, constrained to current grass/roads.
  const palettes={wood:[7,8,11,5,4,10],meadow:[5,1,13,8,3,9],sun:[2,13,5,1,9]};
@@ -171,6 +171,42 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
    flowers.push({x:fx,y:q.y+.015,z:fz,sp:palette[(seq+(j%4===0?1:0))%palette.length],s:.48+hash(seq,j+208)*.45,rot:hash(seq,j+209)*Math.PI*2});
   }
  }
+ // Additional low-density undergrowth in biome-specific pockets. Reuse supplied
+ // plant models and existing batch/LOD system. Never blanket the playable fields.
+ const extraPlantBins=new Map(),extraCell=4;
+ const extraKey=(x,z)=>Math.floor(x/extraCell)+","+Math.floor(z/extraCell);
+ const remember=p=>{const k=extraKey(p.x,p.z);if(!extraPlantBins.has(k))extraPlantBins.set(k,[]);extraPlantBins.get(k).push(p);};
+ flowers.forEach(remember);
+ const caps={grass:420,highland:180,desert:120};
+ const counts={grass:0,highland:0,desert:0};
+ const palettesExtra={grass:[7,8,10,11],highland:[5,7,8,11],desert:[14]};
+ let patchId=0;
+ for(let z=-925;z<925;z+=31)for(let x=-925;x<775;x+=31){
+  patchId++;const px=x+(hash(patchId,3401)-.5)*24,pz=z+(hash(patchId,3402)-.5)*24;
+  if(!safe(px,pz,3))continue;
+  const ground=surface(world,px,pz);if(!ground||!caps[ground.biome]||counts[ground.biome]>=caps[ground.biome])continue;
+  const biome=ground.biome,patch=noise(px*.019+17,pz*.019-9);
+  const nearTrees=[];
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)nearTrees.push(...(treeBins.get((Math.floor(px/42)+dx)+","+(Math.floor(pz/42)+dz))||[]));
+  const treeDistance=Math.min(99,...nearTrees.map(t=>Math.hypot(t.x-px,t.z-pz)));
+  if(biome==="grass"&&(treeDistance<5||treeDistance>29||patch<.52))continue;
+  if(biome==="highland"&&(patch<.67||treeDistance>34))continue;
+  if(biome==="desert"&&(patch<.76||hash(patchId,3403)>.45))continue;
+  const palette=palettesExtra[biome];
+  for(let j=0;j<(biome==="desert"?3:7)&&counts[biome]<caps[biome];j++){
+   const angle=j*2.39996323+hash(patchId,3404)*6.28,rr=.9+Math.sqrt(j)*1.25;
+   const fx=px+Math.cos(angle)*rr,fz=pz+Math.sin(angle)*rr;
+   if(!safe(fx,fz,1.3)||nearTrees.some(t=>Math.hypot(t.x-fx,t.z-fz)<2.6))continue;
+   const q=surface(world,fx,fz);if(!q||q.biome!==biome||(biome!=="desert"&&(world.landscapeSurface?.dirtAt?.(fx,fz)??0)>.35))continue;
+   let occupied=false;
+   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)
+    if((extraPlantBins.get((Math.floor(fx/extraCell)+dx)+","+(Math.floor(fz/extraCell)+dz))||[]).some(p=>Math.hypot(p.x-fx,p.z-fz)<1.15))occupied=true;
+   if(occupied)continue;
+   const plant={x:fx,y:q.y+.015,z:fz,sp:palette[(patchId+j)%palette.length],s:.45+hash(patchId,j+3410)*.3,rot:hash(patchId,j+3420)*6.28};
+   flowers.push(plant);remember(plant);counts[biome]++;
+  }
+ }
+ extraWoodland=counts.grass;extraHighland=counts.highland;extraDesert=counts.desert;
  // Stage 08 formal beds follow the current forest town's real six building roots.
  // No relocation to the review's provisional (-65,25) footprint.
  const forest=world.landmarksGroup.children.find(g=>g.userData?.data?.code==="MAP05")?.children.find(g=>g.userData?.territoryTown==="forest");
@@ -225,7 +261,7 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
   flowerError=String(error);console.warn("[Fallen Sky] Flower review failed; botanical trees remain installed.",error);
  }
 
- return {authoredTrees,trees:treePoints.length,flowerError,flowers:flowerError?0:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,gardenLampSites,update(position){
+ return {authoredTrees,trees:treePoints.length,flowerError,flowers:flowerError?0:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,extraWoodland,extraHighland,extraDesert,gardenLampSites,update(position){
   if(!position)return;for(const g of lod){const d=Math.hypot(position.x-g.x,position.z-g.z),close=d<145&&position.y-world.getTerrainHeight(g.x,g.z)<110;g.near.visible=close;g.far.visible=!close;}
   for(const b of flowerBatches)b.g.visible=Math.hypot(position.x-b.x,position.z-b.z)<150;
  }};
