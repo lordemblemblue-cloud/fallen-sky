@@ -25,6 +25,11 @@ import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ow
 import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
 import { installOwnerWaterCrossings } from "./bridgeKit/waterCrossings.mjs";
 import { installRoadForgeTerrain } from "./roadForge/roadForgeTerrain.mjs";
+import { installNaturalAtlasGrass } from "./landscaping/naturalAtlasGrass.mjs";
+import { installAtlasSurfaceReview } from "./landscaping/atlasSurfaceReview.mjs";
+import { installAtlasBotanicalReview } from "./landscaping/atlasBotanicalReview.mjs";
+import { installAtlasReliefReview } from "./landscaping/atlasReliefReview.mjs";
+import { installAtlasGardenLighting } from "./landscaping/atlasGardenLighting.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -192,6 +197,7 @@ function mapCodeOf(object) {
  */
 export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   const world = buildOwnerAtlasWorld(THREE, { document: options.document });
+  world.landscapeRelief = installAtlasReliefReview(THREE, world);
   world.gridOverlayGroup.visible = false;
   world.portalsGroup.visible = false;
   world.collisionGroup.visible = false;
@@ -324,6 +330,17 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   }
   // Studio NPC markers are not gameplay floors or blocking colliders.
 
+  // Stage 02: edit the current atlas in place before scatter collider indexing.
+  world.landscapeSurface = installAtlasSurfaceReview(THREE, world);
+  world.naturalGrass = installNaturalAtlasGrass(THREE, world);
+  try {
+    world.botanicalReview = installAtlasBotanicalReview(THREE, world, { document: options.document, moonSite, clearRadius: OWNER_MOON_SANCTUM_CLEAR_RADIUS_METERS });
+  } catch (error) {
+    console.warn("[Fallen Sky] Botanical review intake failed; retaining legacy scatter.", error);
+    world.botanicalReview = { skipped: "asset-build-failed" };
+  }
+  world.gardenLighting = installAtlasGardenLighting(THREE, world);
+
   // Instanced scatter: trunks, rocks and bamboo are solid (rocks also a floor); crowns, bushes,
   // flowers and grass are walked through.
   const instanced = [];
@@ -378,6 +395,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   let focusKey = null, walkables = [], blockers = [];
   let nearMoonSanctum = false;
   function updateFocus(position) {
+    world.botanicalReview.update?.(position);
+    world.gardenLighting.update?.(position);
     const cx = Math.floor(position.x / OWNER_ATLAS_CELL_METERS), cz = Math.floor(position.z / OWNER_ATLAS_CELL_METERS);
     const key = cellKey(cx, cz);
     nearMoonSanctum = Math.hypot(position.x - moonSanctum.site.x, position.z - moonSanctum.site.z) < 180;
@@ -407,6 +426,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     if (dt <= 0) return;
     lastNow = now;
     world.animate(dt, now * 0.001);
+    world.landscapeSurface.update?.(now * 0.001);
     if (nearMoonSanctum) moonSanctum.update(dt, now * 0.001);
   };
 
@@ -430,6 +450,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       if (disposed) return;
       disposed = true;
       world.terrainMesh.onBeforeRender = () => {};
+      world.landscapeSurface.dispose?.();
       parent.remove(world.root);
       const textures = new Set();
       world.root.traverse((o) => {
