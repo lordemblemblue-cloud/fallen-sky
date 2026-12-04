@@ -1997,6 +1997,51 @@
       ],
       "lastCheckedUtc": "2026-12-03T05:31:00.725Z",
       "headSha": "e431c8fe"
+    },
+    {
+      "agentSessionId": "claude-atlas-biome-landscape-20261204",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261204-full-sky-map-landscaping",
+      "taskId": "OWNER-20261204-ATLAS-BIOME-LANDSCAPE",
+      "stage": "Claimed. Owner 2026-12-04: landscape the whole Fallen Sky atlas map (snow, desert, forest, mountain lands; towns sitting evenly on the ground; trees rooted; prefer the procedural low-poly tree studio). Reference video not yet received.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "a4ff1131",
+      "branch": "claude/atlas-biome-landscape-20261204",
+      "prOrIssue": null,
+      "exclusivePaths": [
+        "src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasBiomeLandscape.mjs (new)",
+        "src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasLowPolyForest.mjs (new)",
+        "tests/game3d/worlds/fallenSkyAtlas/biomeLandscape.test.mjs (new)",
+        "docs/game3d/modular-map/LANDSCAPE_BIOMES_20261204.md (new)"
+      ],
+      "sharedInterfaces": [
+        "ownerAtlasRuntime.mjs: only the install calls of the biome terrain/surface/forest passes and the town ground handling; open PRs #673 and #677 also edit this file (reconcile on merge)",
+        "landscaping/atlasBotanicalReview.mjs: biome lookup hook only"
+      ],
+      "dependencies": [
+        "main a4ff1131",
+        "owner viewers: interactive_procedural_foliage_low_poly_trees_studio.html, territory_gated_towns, rolling mound terrain"
+      ],
+      "lastCheckedUtc": "2026-12-04T21:49:52Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Owner's reference video and moon-piece description not received yet; layout follows the atlas's own biome placement until then"
+      ],
+      "evidence": [
+        "Headless render of main a4ff1131: terrain wire overlay, 50% dirt blotches, rectangular sand holes at map footprints, town ground squares, 597 trees on the 2 km map"
+      ],
+      "note": "Checked open PRs #677 (MAP37 Sirocco grading, overlaps desert town seating: MAP37 left to that PR), #673 (sanctum fragment wiring, runtime lines only), #658 (storms). No edits to their files beyond the shared runtime install lines. No merge, publish or main push."
     }
   ],
   "history": [
@@ -15448,6 +15493,13 @@
       ],
       "lastCheckedUtc": "2026-12-03T05:31:00.725Z",
       "headSha": "e431c8fe"
+    },
+    {
+      "utc": "2026-12-04T21:49:52Z",
+      "agentSessionId": "claude-atlas-biome-landscape-20261204",
+      "taskId": "OWNER-20261204-ATLAS-BIOME-LANDSCAPE",
+      "action": "CLAIMED",
+      "note": "New owner request; branch claude/atlas-biome-landscape-20261204"
     }
   ],
   "requiredChecks": [
