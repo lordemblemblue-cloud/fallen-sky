@@ -7147,7 +7147,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     <div className="relative w-full h-full">
       <div ref={containerRef} className="w-full h-full" />
       {animationPreview && animationPreviewRuntime && <AnimationPreviewPanel runtime={animationPreviewRuntime} />}
-      {!entryMode && !loading && (flatPlatform||fallenSkyPlayWorld||fs2DungeonRegion) && (
+      {animationPreview && !entryMode && !loading && (flatPlatform||fallenSkyPlayWorld||fs2DungeonRegion) && (
         <section aria-label="Bow training controls" className="absolute top-28 right-3 z-[70] w-[min(245px,80vw)] rounded-xl bg-slate-950/85 border border-amber-300/40 p-3 text-xs text-amber-100" onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>
           <h2 className="font-semibold tracking-wider mb-2">BOW COMBAT / TRAINING</h2>
           <p className="mb-2 text-white/70">{fs2DungeonRegion?'Bow style · ALT for cursor':'Immortal dummy · middle-click to lock/unlock · ALT for cursor'}</p>
