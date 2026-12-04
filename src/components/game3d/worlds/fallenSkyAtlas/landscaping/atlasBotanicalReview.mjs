@@ -145,7 +145,7 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  trunkProxy.name="atlas-botanical-trunk-proxies";trunkProxy.visible=false;trunkProxy.instanceMatrix.needsUpdate=true;trunkProxy.computeBoundingSphere();
  // Commit tree replacement independently so an unrelated flower or garden
  // error cannot leave generic trees visible in the actual game preview.
- // Only remove legacy wildflowers after the new flowers are built.
+ const authoredTrees=replaceAuthoredTrees(THREE,world,templates);
  for(const m of treeLegacy){world.scatterGroup.remove(m);m.dispose();m.geometry.dispose();}
  world.scatterGroup.add(trunkProxy);world.root.add(treeRoot);world.root.updateMatrixWorld(true);
  const gardens=[],gardenLampSites=[];
@@ -217,7 +217,6 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
   flowerBatches.push({g,x:points.reduce((s,p)=>s+p.x,0)/points.length,z:points.reduce((s,p)=>s+p.z,0)/points.length});
  }
  disposeSource(plantRoots,new Set([...plantTemplates.values()].flat().map(p=>p.material)));
- const authoredTrees=replaceAuthoredTrees(THREE,world,templates);
  // Only after both candidate layers build successfully do we alter the existing scatter.
  for(const m of (flowers.length?flowerLegacy:[])){world.scatterGroup.remove(m);m.dispose();m.geometry.dispose();}
  world.root.add(flowerRoot);world.root.updateMatrixWorld(true);
