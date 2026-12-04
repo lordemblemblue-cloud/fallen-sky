@@ -70,7 +70,11 @@ export class PlayerCameraSystem {
   }
 
   clipAgainstTerrain(pose){
-    const meshes=this.groundMeshes;
+    // Include architectural blockers (town walls, roofs, and the Moon Sanctum)
+    // so the follow camera cannot pass behind them and hide the avatar.
+    const meshes=typeof this.cameraColliders==='function'
+      ?this.cameraColliders()
+      :this.groundMeshes;
     if(!pose?.eye||!pose?.target||!Array.isArray(meshes)||meshes.length===0)
       return pose;
     const {eye,target}=pose;

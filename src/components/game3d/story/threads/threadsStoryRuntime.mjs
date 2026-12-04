@@ -53,7 +53,7 @@ export function findClearingDais(scene, c = THREADS_SITES.clearing) {
 
 export const STORY_NPC_MODELS = Object.freeze({
   aldren: { url: '/game3d/story/npc/aldren_walk.glb', height: 1.78 },
-  goddess: { url: 'https://media.base44.com/files/public/6af625cd654fa5b8954442ce/571662d90746c39e9ca2575f824bb4f5_goddess_character_3d_model__1_.glb', height: 1.8 },
+  goddess: { url: '/game3d/story/npc/moon_goddess_walk.glb', height: 1.8 },
   // The only wolf in the game today (the faction mount); a wounded ordinary wolf model needs the owner's OK.
   wolf: { url: 'https://media.base44.com/files/public/6876751a602125f45f1861b9/238bac526_fantasy_armored_wolf_3d_model__1_.glb', height: 1.05 },
 });
@@ -120,7 +120,8 @@ export function createThreadsStoryRuntime({
   // The original map coordinates remain the M01 quest approach/return.
   // Runtime fixture worlds lacking the new site retain their old layout.
   const hasSanctum = Boolean(world?.moonSanctum);
-  const C = hasSanctum ? MOON_SANCTUM_SITE : entrance;
+  const C = hasSanctum ? (world.moonSanctum.site || MOON_SANCTUM_SITE) : entrance;
+  const sanctumRemote = hasSanctum && dist(C, entrance) > 1;
   const layout = clearingLayout(C);
   // Put the goddess on the broad first step, not on the narrow edge of the
   // upper dais; the existing clue and readiness gates keep their offsets.
@@ -131,9 +132,11 @@ export function createThreadsStoryRuntime({
   const withinSanctum = (p) => Math.hypot(p.x - C.x, p.z - C.z) < 30 &&
     (!Number.isFinite(p.y) || p.y >= C.y - 1);
   function enterSanctum() {
+    if (!sanctumRemote) return;
     teleportPlayer?.(sanctumSpawn.x, sanctumSpawn.z, layout.goddess.x, layout.goddess.z);
   }
   function returnFromSanctum() {
+    if (!sanctumRemote) return;
     const saved = flags.sanctumReturn;
     const valid = saved && Number.isFinite(saved.x) && Number.isFinite(saved.z) &&
       Math.hypot(saved.x - entrance.x, saved.z - entrance.z) <= 30;
@@ -277,7 +280,7 @@ export function createThreadsStoryRuntime({
 
   // ---- NPC models ----
   const npcs = {};
-  function placeModel(key, gltf, at, { poseTime = 0.27 } = {}) {
+  function placeModel(key, gltf, at, { poseTime = 0.27, animate = false } = {}) {
     const spec = STORY_NPC_MODELS[key];
     const model = gltf.scene;
     model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -297,7 +300,7 @@ export function createThreadsStoryRuntime({
       mixer = new THREE.AnimationMixer(model);
       action = mixer.clipAction(gltf.animations[0]);
       action.play();
-      action.paused = true;
+      action.paused = !animate;
       action.time = poseTime;
       mixer.update(0);
     }
@@ -314,7 +317,7 @@ export function createThreadsStoryRuntime({
     hideAtlasMarker('FS_NPC_001');
     loads.push(loadGltf(STORY_NPC_MODELS.aldren.url).then((g) => placeModel('aldren', g, THREADS_SITES.aldren)).catch(() => null));
     loads.push(loadGltf(STORY_NPC_MODELS.goddess.url).then((g) => {
-      const n = placeModel('goddess', g, layout.goddess);
+      const n = placeModel('goddess', g, layout.goddess, { animate: true });
       n.holder.rotation.y = Math.PI; // facing the fragment (south)
       n.yaw = Math.PI;
       return n;
@@ -490,7 +493,7 @@ export function createThreadsStoryRuntime({
       if (skyFall) landFragment();
       fragment.visible = true;
       if (!flags.skyLines) addJournal(THREADS_INTRO_TEXT.m01Journal);
-      if (hasSanctum) flags.sanctumReturn = { x: p.x, z: p.z };
+      if (sanctumRemote) flags.sanctumReturn = { x: p.x, z: p.z };
       progress.quest = 'M02';
       seatFragment();
       barrier.visible = true;
@@ -524,7 +527,7 @@ export function createThreadsStoryRuntime({
       return;
     }
     const dC = dist(p, C);
-    if (!hasSanctum && dC > 45 && !m02LeftOnce && flags.meet) { m02LeftOnce = true; dialogue.play('m02_leaving', null, { again: true }); }
+    if (!sanctumRemote && dC > 45 && !m02LeftOnce && flags.meet) { m02LeftOnce = true; dialogue.play('m02_leaving', null, { again: true }); }
     if (dC < 30) m02LeftOnce = false;
     if (dGoddess < 8) faceToward('goddess', p, dt);
   }
@@ -626,7 +629,7 @@ export function createThreadsStoryRuntime({
       setStoryUi({ fade: f });
       if (fadeT > 5) { fadeT = -1; setStoryUi({ fade: 0 }); }
     }
-    Object.values(npcs).forEach((n) => n.mixer?.update(0));
+    Object.values(npcs).forEach((n) => n.mixer?.update(dt));
     if (p && !dais && dist(p, C) < 140 && (daisLookT -= dt) <= 0) {
       daisLookT = 1;
       dais = findClearingDais(scene, C);
@@ -635,11 +638,11 @@ export function createThreadsStoryRuntime({
     if (p) {
       // A respawn, reload or fall must not strand the player outside the
       // remote arena while this mission is active. Preserve the return point.
-      if (hasSanctum && p.alive !== false && flags.sanctumReturnPending && progress.quest === 'done') {
+      if (sanctumRemote && p.alive !== false && flags.sanctumReturnPending && progress.quest === 'done') {
         returnFromSanctum();
         return;
       }
-      if (hasSanctum && p.alive !== false && (progress.quest === 'M02' || progress.quest === 'M03') && !withinSanctum(p)) {
+      if (sanctumRemote && p.alive !== false && (progress.quest === 'M02' || progress.quest === 'M03') && !withinSanctum(p)) {
         enterSanctum();
         return;
       }
