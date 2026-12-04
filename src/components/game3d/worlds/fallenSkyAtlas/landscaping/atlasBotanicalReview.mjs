@@ -114,6 +114,49 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
    flowers.push({x:fx,y:q.y+.015,z:fz,sp:palette[(seq+(j%4===0?1:0))%palette.length],s:.48+hash(seq,j+208)*.45,rot:hash(seq,j+209)*Math.PI*2});
   }
  }
+ // Stage 08 formal beds follow the current forest town's real six building roots.
+ // No relocation to the review's provisional (-65,25) footprint.
+ const forest=world.landmarksGroup.children.find(g=>g.userData?.data?.code==="MAP05")?.children.find(g=>g.userData?.territoryTown==="forest");
+ const gardens=[],gardenLampSites=[];
+ if(forest){
+  forest.updateWorldMatrix(true,true);
+  const ground=forest.children.find(o=>o.isMesh&&o.geometry?.type==="PlaneGeometry");
+  const origin=forest.getWorldPosition(new THREE.Vector3()),box=new THREE.Box3();
+  const houses=forest.children.filter(o=>o.isGroup&&[[-17.5,12.5],[17.5,12.5],[-19.5,-3.5],[19.5,-3.5],[-15.5,-18.5],[15.5,-18.5]].some(([x,z])=>Math.abs(o.position.x-x)<.01&&Math.abs(o.position.z-z)<.01));
+  const obstacles=[];
+  for(const child of forest.children){
+   if(child===ground)continue;
+   if(houses.includes(child)){box.setFromObject(child);if(!box.isEmpty())obstacles.push(box.clone());continue;}
+   child.traverse(o=>{if(!o.isMesh||!o.visible)return;box.setFromObject(o);if(!box.isEmpty()&&box.min.y<origin.y+2.4)obstacles.push(box.clone());});
+  }
+  const dist=(b,x,z)=>Math.hypot(Math.max(b.min.x-x,0,x-b.max.x),Math.max(b.min.z-z,0,z-b.max.z));
+  function gardenY(x,z,r){
+   if(!ground||Math.abs(x-origin.x)>ground.geometry.parameters.width/2-3||Math.abs(z-origin.z)>ground.geometry.parameters.height/2-3)return null;
+   if(Math.abs(x-origin.x)<6+r||Math.hypot(x-origin.x,z-origin.z+2)<12+r)return null;
+   if(obstacles.some(b=>dist(b,x,z)<1.35+r))return null;
+   for(const h of houses){const b=new THREE.Box3().setFromObject(h),cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2;if(dist(b,x,z)<7&&(Math.abs(x-cx)<3.1+r||Math.abs(z-cz)<3.1+r))return null;}
+   const y=ground.getWorldPosition(new THREE.Vector3()).y;if(world.getTerrainHeight(x,z)>y+.12)return null;
+   return y+.035;
+  }
+  const formal=[0,3,4,5,6,12,13],wood=[7,8,11,5,4,10];
+  for(let h=0;h<houses.length;h++){
+   const b=new THREE.Box3().setFromObject(houses[h]),cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2,wx=b.max.x-b.min.x,wz=b.max.z-b.min.z;
+   for(let side=0;side<4;side++)for(const sign of [-1,1]){
+    const along=side<2?wz:wx,bx=side===0?b.min.x-3.1:side===1?b.max.x+3.1:cx+sign*along*.36,bz=side===2?b.min.z-3.1:side===3?b.max.z+3.1:cz+sign*along*.36,palette=side===0?wood:formal;
+    let n=0;
+    for(let j=0;j<45&&n<13;j++){
+     const u=hash(h*1000+side*130+j,sign*111),v=hash(h*1000+side*130+j,sign*272),sp=palette[(h+side+(j%5===0?2:0))%palette.length],s=.58+v*.38,r=flowerFactory.SPECIES_LIST[sp].radius*s,x=bx+(u-.5)*(side<2?3.4:6),z=bz+(v-.5)*(side<2?6:3.4),y=gardenY(x,z,r);
+     if(y===null||gardens.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+r+.13))continue;
+     const p={x,y,z,sp,s,r,rot:hash(Math.round(x*100),Math.round(z*100))*Math.PI*2,town:true};gardens.push(p);flowers.push(p);n++;
+    }
+   }
+  }
+  for(const p of gardens){
+   if(gardenLampSites.length>=24)break;
+   if(gardenLampSites.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<8))continue;
+   for(let k=0;k<8;k++){const a=k*Math.PI/4,x=p.x+Math.cos(a)*1.8,z=p.z+Math.sin(a)*1.8,y=gardenY(x,z,.38);if(y===null||gardens.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+.5)||gardenLampSites.some(q=>Math.hypot(q.x-x,q.z-z)<6))continue;gardenLampSites.push({x,y,z});break;}
+  }
+ }
  for(const points of groupedPoints(flowers,96).values()){
   const g=new THREE.Group();flowerRoot.add(g);batch(THREE,g,rootBySpecies(points[0].sp),points);
   flowerBatches.push({g,x:points.reduce((s,p)=>s+p.x,0)/points.length,z:points.reduce((s,p)=>s+p.z,0)/points.length});
@@ -122,7 +165,7 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  // Only after both candidate layers build successfully do we alter the existing scatter.
  for(const m of [...treeLegacy,...(flowers.length?flowerLegacy:[])]){world.scatterGroup.remove(m);m.dispose();m.geometry.dispose();}
  world.scatterGroup.add(trunkProxy);world.root.add(treeRoot,flowerRoot);world.root.updateMatrixWorld(true);
- return {trees:treePoints.length,flowers:flowers.length,treePoints,flowerPoints:flowers,update(position){
+ return {trees:treePoints.length,flowers:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,gardenLampSites,update(position){
   if(!position)return;for(const g of lod){const d=Math.hypot(position.x-g.x,position.z-g.z),close=d<145&&position.y-world.getTerrainHeight(g.x,g.z)<110;g.near.visible=close;g.far.visible=!close;}
   for(const b of flowerBatches)b.g.visible=Math.hypot(position.x-b.x,position.z-b.z)<150;
  }};
