@@ -127,3 +127,26 @@ export const LANDSCAPE_SOURCE_PALETTE = {
     ]
   }
 };
+
+// Spatially indexed road footprint, with caller-supplied object radius.
+export function makeRoadClearanceGuard(sections,cellSize=64){
+ const bins=new Map(), key=(x,z)=>x+","+z;
+ for(const s of sections){
+  const {a,b,halfWidth:w}=s;
+  if(![a.x,a.z,b.x,b.z,w].every(Number.isFinite)||w<0)continue;
+  for(let z=Math.floor((Math.min(a.z,b.z)-w)/cellSize);z<=Math.floor((Math.max(a.z,b.z)+w)/cellSize);z++)
+   for(let x=Math.floor((Math.min(a.x,b.x)-w)/cellSize);x<=Math.floor((Math.max(a.x,b.x)+w)/cellSize);x++){
+    const k=key(x,z);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(s);
+   }
+ }
+ return (x,z,radius=0)=>{
+  if(![x,z,radius].every(Number.isFinite)||radius<0)return true;
+  for(let iz=Math.floor((z-radius)/cellSize);iz<=Math.floor((z+radius)/cellSize);iz++)
+   for(let ix=Math.floor((x-radius)/cellSize);ix<=Math.floor((x+radius)/cellSize);ix++)
+    for(const {a,b,halfWidth:w} of bins.get(key(ix,iz))||[]){
+     const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));
+     if(Math.hypot(x-a.x-t*dx,z-a.z-t*dz)<=w+radius)return true;
+    }
+  return false;
+ };
+}
