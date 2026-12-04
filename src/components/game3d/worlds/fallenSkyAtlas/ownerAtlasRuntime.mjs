@@ -274,6 +274,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     const cx = Math.floor(position.x / OWNER_ATLAS_CELL_METERS), cz = Math.floor(position.z / OWNER_ATLAS_CELL_METERS);
     const key = cellKey(cx, cz);
     nearMoonSanctum = Math.hypot(position.x - MOON_SANCTUM_SITE.x, position.z - MOON_SANCTUM_SITE.z) < 180;
+    moonSanctum.root.visible = nearMoonSanctum;
     if (key === focusKey) return false;
     focusKey = key;
     const floors = new Set(), solids = new Set();
