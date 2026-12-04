@@ -12,7 +12,7 @@ test('intro boss HP is halved without changing damage or regional dragon HP', ()
   assert.equal(storyDragonMaxHp(100, intro.hpScale), 750);
   assert.equal(storyDragonMaxHp(200, intro.hpScale), 1500);
   assert.deepEqual(STORY_DRAGONS.slice(1).map(({ def }) => def.hpScale), [1.6, 2.2, 2.2]);
-  assert.match(STORY_NPC_MODELS.goddess.url, /goddess_character_3d_model__1_\.glb$/);
+  assert.match(STORY_NPC_MODELS.goddess.url, /moon_goddess_walk\.glb$/);
 });
 
 test('sanctum supplies a real three-level walkable platform and isolated solid pillars', () => {
@@ -20,6 +20,7 @@ test('sanctum supplies a real three-level walkable platform and isolated solid p
   const sanctum = buildOwnerMoonSanctum(THREE, scene);
   scene.updateMatrixWorld(true);
   const { x, y, z, radius } = MOON_SANCTUM_SITE;
+  assert.deepEqual({ x, z }, { x: -75, z: -330 });
   assert.equal(radius, 34);
   assert.equal(sanctum.root.name, 'Sacred Lunar Sanctum V2');
   assert.equal(sanctum.floors.length, 3);
