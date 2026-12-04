@@ -6,6 +6,7 @@
 // (page lines 4278-4327, without the avatar step). Left out: section 3 (renderer, camera,
 // controls, sky dome, moon, lights) and sections 7 onward (labels, inspector, avatar, studio UI).
 /* eslint-disable */
+import { createMoonSanctumFoundation, clipMoonSanctumRoadIndices } from "./moonSanctumFoundation.mjs";
 
 /**
  * Build the owner's atlas world. Returns its groups, meshes, data and height sampler, and
@@ -635,7 +636,7 @@ export function buildOwnerAtlasWorld(THREE, options = {}) {
     return 74 + Math.sin(z * 0.006) * 45 + Math.max(0, -z) * 0.34;
   }
 
-  function sampleBaseHeight(x, z) {
+  function sampleUnmodifiedBaseHeight(x, z) {
     let h = 3.5 + fbm(x * 0.0025, z * 0.0025) * 14 + fbm(x * 0.008, z * 0.008) * 3.5;
 
     if (z > 220) {
@@ -706,6 +707,12 @@ export function buildOwnerAtlasWorld(THREE, options = {}) {
     return h;
   }
 
+  // Grade MAP03 before building terrain, roads, landmarks and scatter.
+  const moonFoundation = createMoonSanctumFoundation(sampleUnmodifiedBaseHeight);
+  function sampleBaseHeight(x, z) {
+    return moonFoundation.heightAt(x, z);
+  }
+
   function getSculptOffsetAt(x, z) {
     const gx = ((x + WORLD_SIZE / 2) / WORLD_SIZE) * TERRAIN_SEGMENTS;
     const gz = ((z + WORLD_SIZE / 2) / WORLD_SIZE) * TERRAIN_SEGMENTS;
@@ -720,7 +727,7 @@ export function buildOwnerAtlasWorld(THREE, options = {}) {
   }
 
   function getTerrainHeight(x, z) {
-    return sampleBaseHeight(x, z) + getSculptOffsetAt(x, z);
+    return moonFoundation.heightAt(x, z, sampleUnmodifiedBaseHeight(x, z) + getSculptOffsetAt(x, z));
   }
 
 
@@ -785,7 +792,7 @@ export function buildOwnerAtlasWorld(THREE, options = {}) {
     for (let i = 0; i < posAttr.count; i++) {
       const vx = posAttr.getX(i);
       const vz = posAttr.getZ(i);
-      const vy = sampleBaseHeight(vx, vz) + sculptOffsets[i];
+      const vy = moonFoundation.heightAt(vx, vz, sampleUnmodifiedBaseHeight(vx, vz) + sculptOffsets[i]);
       posAttr.setY(i, vy);
 
       let r = pal.grassLow[0], g = pal.grassLow[1], b = pal.grassLow[2];
@@ -902,7 +909,7 @@ export function buildOwnerAtlasWorld(THREE, options = {}) {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-      geo.setIndex(indices);
+      geo.setIndex(clipMoonSanctumRoadIndices(positions, indices));
       geo.computeVertexNormals();
 
       const mesh = new THREE.Mesh(geo, roadMat);
