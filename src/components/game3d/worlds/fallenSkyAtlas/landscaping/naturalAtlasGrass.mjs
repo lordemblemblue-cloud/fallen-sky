@@ -71,7 +71,7 @@ export function installNaturalAtlasGrass(THREE, world) {
       mesh.getMatrixAt(i, matrix);
       pos.setFromMatrixPosition(matrix);
       const h = world.getTerrainHeight(pos.x, pos.z);
-      if (!Number.isFinite(h) || h < .8 || !guard.allowsProp(pos.x, pos.z, .5)) {
+      if (!Number.isFinite(h) || h < .8 || !guard.allowsProp(pos.x, pos.z, .5) || (world.landscapeSurface?.dirtAt?.(pos.x, pos.z) ?? 0) > .48) {
         excluded++; continue;
       }
       // Preserve original world coordinates and rotations; root blades at the current
