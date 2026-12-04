@@ -205,6 +205,7 @@ import {isOwnerAtlasMapEnabled} from './worlds/fallenSkyAtlas/atlasMode.mjs';
 import {createAtlasStormRuntime} from './worlds/fallenSkyAtlas/storms/atlasStormRuntime.mjs';
 import {createOwnerLagoonVortex} from './worlds/fallenSkyAtlas/vortex/ownerLagoonVortex.mjs';
 import {stepAtlasWhirlpool} from './worlds/fallenSkyAtlas/vortex/atlasVortexTravel.mjs';
+import {createAtlasWindGlider,ATLAS_WIND} from './worlds/fallenSkyAtlas/vortex/windGlider.mjs';
 import {createWolfveilVillage,createWolfveilCaveDestination} from './wolfveil/WolfveilScene';
 import {WOLFVEIL_CAVES_REGION,createWolfveilDungeonPortals} from './wolfveil/WolfveilDungeonPortals.js';
 import {createWolfveilAreaLoader} from './wolfveil/streaming/WolfveilAreaLoader.mjs';
@@ -994,6 +995,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       :createFallenSky2Runtime(THREE,fallenSkyWorldRoot,{initialFocus:FALLEN_SKY_PLAY_START});
     // Fallen Sky 2's own hooks (sky islands, wind columns, vortex travel) only when it is the map.
     const fs2World=fallenSkyRuntime&&!ownerAtlasMap?fallenSkyRuntime:null;
+    const ownerWind=ownerAtlasMap?createAtlasWindGlider(THREE,fallenSkyRuntime.world):null;
+    const windWorld=ownerWind||fs2World;
     const fallenSkyStart=ownerAtlasMap?ownerAtlasStart(fallenSkyRuntime.world):FALLEN_SKY_PLAY_START;
     // The owner's lagoon whirlpool in the atlas sea under its Eastern Sea Vortex: down to the Whirlpool Grotto.
     const atlasWhirlpool=ownerAtlasMap?createOwnerLagoonVortex({THREE,world:fallenSkyRuntime.world,
@@ -1042,8 +1045,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         floorY=(hits.find(hit=>hit.point.y<=referenceY+WOLFVEIL_FLOOR_STEP_UP)??hits[hits.length-1]).point.y;
       // The old town's analytic floor belongs ONLY to the Classic map; it
       // would otherwise make the new import's roads float above the ground.
-      const skyFloor=fs2World&&Number.isFinite(referenceY)
-        ? fs2World.sampleSkyGround(x,referenceY,z):null;
+      const skyFloor=windWorld&&Number.isFinite(referenceY)
+        ? windWorld.sampleSkyGround(x,referenceY,z):null;
       return suigenActive?hits[0].point.y:
         Math.max(floorY,skyFloor??-Infinity, importedSpawnTown?.groundY(x, z) ?? -Infinity);
     };
@@ -1060,6 +1063,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
 
     const syncFallenSkyStream=(position)=>{
       if(!fallenSkyRuntime||!Number.isFinite(position?.x)||!Number.isFinite(position?.z))return false;
+      ownerWind?.updateFocus(position);
       const nextKey=`${Math.floor(position.x/FALLEN_SKY_PLAY_CHUNK_METERS)},${Math.floor(position.z/FALLEN_SKY_PLAY_CHUNK_METERS)}`;
       if(nextKey===fallenSkyStreamChunkKey)return false;
       fallenSkyRuntime.updateFocus(position);
@@ -2353,6 +2357,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const profile = getHaloFlightProfile({ level: getHaloState().level });
       const wingsAllowed = profile.unlocked && !dedicatedMode && !window.__activeDuel;
       if (playerGlide.isGliding()) {
+        if(playerGlide.isWindLifting())fs2WindSpent=playerGlide.getUpdraftId();
         if (wingsAllowed && playerAnim?.requestWingsFromGlide?.({ worldY: model.position.y, floorY: groundY,
           haloPercent: profile.haloPercent })?.ok) { playerGlide.reset(); return true; }
         playerGlide.toggle();
@@ -4230,6 +4235,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           {paused:entryModeRef.current});
         syncFallenSkyStream(modelRef.current?.position||initialAreaPosition);
         fs2World?.update(delta);
+        ownerWind?.update(delta);
         atlasWhirlpool?.update(delta,clock.elapsedTime,modelRef.current?.position);
         fs2Dungeon?.update(delta);
         areaPortals?.update(delta,modelRef.current?.position||initialAreaPosition,regionStream?.getArea());
@@ -4280,6 +4286,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           {paused:entryModeRef.current});
         syncFallenSkyStream(modelRef.current?.position||initialAreaPosition);
         fs2World?.update(delta);
+        ownerWind?.update(delta);
         atlasWhirlpool?.update(delta,clock.elapsedTime,modelRef.current?.position);
         fs2Dungeon?.update(delta);
         areaPortals?.update(delta,modelRef.current?.position||initialAreaPosition,regionStream?.getArea());
@@ -4687,7 +4694,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // the hero along its heading at its own speed.
         glideSteer.copy(move);
         const glidingNow = playerGlide.isGliding() && !mounted;
-        if (glidingNow) { const v = playerGlide.velocity(); move.set(v.x, 0, v.z); }
+        if (glidingNow) {
+          if(playerGlide.isWindLifting()){
+            const manual=keys.current['w']||keys.current['a']||keys.current['s']||keys.current['d'];
+            if(manual&&glideSteer.lengthSq()>0)move.copy(glideSteer).normalize().multiplyScalar(ATLAS_WIND.steerSpeed);
+            else{move.set(0,0,0);glideSteer.set(0,0,0);}
+          }else{const v=playerGlide.velocity();move.set(v.x,0,v.z);}
+        }
         const isMoving = move.lengthSq() > 0;
         weaponPlayerMoving = isMoving;
         // Deep water has one pace (player/playerSwimState.mjs): no Shift run while swimming.
@@ -4721,7 +4734,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const baseMoveSpeed=swimmingNow?SWIM.speed:airTravel
           ?WALK_SPEED*1.24 // limited steerable forward glide, never sprint XP
           :isRunning ? RUN_SPEED * getRunMultiplier() : WALK_SPEED;
-        const speed = glidingNow ? playerGlide.travelSpeed() : (baseMoveSpeed * (isCrouching ? 0.58 : 1)) *
+        const speed = glidingNow ? (playerGlide.isWindLifting()?ATLAS_WIND.steerSpeed:playerGlide.travelSpeed()) : (baseMoveSpeed * (isCrouching ? 0.58 : 1)) *
           speedMult * getWeaponMoveSpeedMult() *
           (swordStanceActive ? SWORD_STANCE.moveSpeedMultiplier : 1) *
           (skillApproaching ? 2.2 : 1);
@@ -4768,12 +4781,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         phantomBlade.update();
         // Sample the wind at the real actor height BEFORE terrain glue.
         // The existing fall/glide solver alone owns the resulting vertical motion.
-        const fs2WindAllowed=fs2World&&mapReady&&!mounted&&!bossFallActive&&!bossSpecialLock&&
+        const fs2WindAllowed=windWorld&&mapReady&&!mounted&&!bossFallActive&&!bossSpecialLock&&
           !dedicatedMode&&!window.__activeDuel&&!fs2TravelDispatched&&!tornado.getState().active&&
-          !haloWingsFlying()&&!playerGlide.isGliding()&&!blinkDodge.isActive()&&
+          !haloWingsFlying()&&(ownerWind||!playerGlide.isGliding())&&!blinkDodge.isActive()&&
           !phantomBlade.isActive()&&!bowSpirit.hopping()&&!playerAnim?.getComboState?.()&&getPlayerHUD().hp>0;
-        if(fs2WindSpent&&!fs2World?.insideWindColumn(model.position,fs2WindSpent))fs2WindSpent=null;
-        const fs2Wind=fs2WindAllowed?fs2World.getWindUpdraft(model.position,playerGlide.getUpdraftId(),fs2WindSpent):null;
+        if(fs2WindSpent&&!windWorld?.insideWindColumn(model.position,fs2WindSpent))fs2WindSpent=null;
+        const priorWindId=playerGlide.getUpdraftId();
+        const fs2Wind=fs2WindAllowed?windWorld.getWindUpdraft(model.position,priorWindId,fs2WindSpent,glideJumping()||playerGlide.isAirborne()):null;
+        if(ownerWind&&fs2Wind&&!priorWindId){clickToMove.cancel('wind-lift');glideSteer.set(0,0,0);}
         if(fs2Wind&&playerSwim.isSwimming()){playerSwim.reset();playerAnim?.setSwimming?.(false);}
         // Glue player feet to terrain, then let the manual controller add jump/roll offsets.
         // Skip during the boss pattern's forced fall — the controller owns Y until landing.
@@ -4813,6 +4828,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           if (air.changed) playerAnim?.setGliding?.(air.mode);
           fs2WindFlight=!!((fs2Wind||fs2WindFlight)&&air.mode!=='ground');
           if(fs2Wind&&fs2WindFlight&&!playerGlide.getUpdraftId())fs2WindSpent=fs2Wind.id;
+          else if(ownerWind&&priorWindId&&!playerGlide.getUpdraftId())fs2WindSpent=priorWindId;
           if (air.y !== null) model.position.y = air.y;
           if (air.x !== null) { model.position.x = air.x; model.position.z = air.z; } // a move into a wall, taken back
           window.__localGliding = air.mode === 'glide';
@@ -7074,6 +7090,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       regionStream?.dispose();
       atlasStorms?.dispose();if(window.__atlasStorms===atlasStorms)window.__atlasStorms=null;
       atlasWhirlpool?.dispose();
+      ownerWind?.dispose();
       fallenSkyRuntime?.dispose();
       fs2Dungeon?.dispose();
       farOutline?.disposeAll();

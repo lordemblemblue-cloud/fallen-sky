@@ -71,7 +71,7 @@ export function glideLandingY(groundY, surfaceY, swimDepth = GLIDE.swimDepth) {
 export function createPlayerGlide({ glide = GLIDE } = {}) {
   let mode = 'ground', y = null, vy = 0, speed = 0, heading = 0, bank = 0;
   let lastY = null, lastX = null, lastZ = null, lastVy = 0, planar = 0, lastGround = null, lastSurface = null;
-  let wall = 'clear', lastFrame = 0, updraftId = null;
+  let wall = 'clear', lastFrame = 0, updraftId = null, gliderLift = false;
   const velocity = { x: 0, z: 0 };
   const result = (patch) => ({ mode, y: mode === 'ground' ? null : y, x: null, z: null, heading, speed, bank,
     velocity: { ...velocity }, wall, changed: false, landed: false, ...patch });
@@ -80,7 +80,7 @@ export function createPlayerGlide({ glide = GLIDE } = {}) {
     velocity.x = mode === 'glide' ? Math.sin(heading) * speed : 0;
     velocity.z = mode === 'glide' ? Math.cos(heading) * speed : 0;
   };
-  const toGround = () => { updraftId=null; mode = 'ground'; y = null; vy = 0; speed = 0; bank = 0; setVelocity(); };
+  const toGround = () => { updraftId=null; gliderLift=false; mode = 'ground'; y = null; vy = 0; speed = 0; bank = 0; setVelocity(); };
 
   // The ground ahead of an open glider: more than wallHeight above it is a wall. The glide slides along the face (the
   // part of its travel into the face is dropped) or, head-on or in a corner, is held there; either way it goes on
@@ -117,6 +117,7 @@ export function createPlayerGlide({ glide = GLIDE } = {}) {
   return {
     mode: () => mode,
     getUpdraftId: () => updraftId,
+    isWindLifting: () => gliderLift,
     isGliding: () => mode === 'glide',
     isAirborne: () => mode !== 'ground',
     velocity: () => ({ ...velocity }),
@@ -134,7 +135,7 @@ export function createPlayerGlide({ glide = GLIDE } = {}) {
      */
     toggle({ heroY, groundY, surfaceY = null, bodyHeading = heading, horizontalSpeed = 0, jumping = false } = {}) {
       if (mode === 'glide') {
-        mode = 'fall'; vy = Math.min(0, vy); bank = 0; setVelocity();
+        mode = 'fall'; updraftId=null; gliderLift=false; vy = Math.min(0, vy); bank = 0; setVelocity();
         return { ok: true, action: 'closed' };
       }
       if (mode !== 'fall' && !jumping) return { ok: false, reason: 'on_ground' };
@@ -178,6 +179,40 @@ export function createPlayerGlide({ glide = GLIDE } = {}) {
         lastY = finite(heroY) ? heroY : lastY; lastVy = 0; keep();
         return result({ changed: before !== mode });
       }
+      // Owner atlas wind: the open glider is lifted vertically. Explicit
+      // steering is the only planar motion; leaving or reaching the cap
+      // returns to the same normal glide solver with no second jump loop.
+      const windGlider = updraft?.glider === true && typeof updraft.id === 'string' &&
+        [updraft.startY,updraft.capY,updraft.speed,updraft.accel,updraft.steerSpeed].every(finite) &&
+        updraft.speed>0 && updraft.accel>0 && updraft.steerSpeed>0 && updraft.capY>updraft.startY;
+      if(windGlider){
+        if(!gliderLift){
+          y=mode==='ground'?updraft.startY:Math.max(y??updraft.startY,updraft.startY);
+          mode='glide';vy=0;bank=0;speed=0;
+          if(finite(updraft.exitHeading))heading=updraft.exitHeading;
+        }
+        gliderLift=true;updraftId=updraft.id;
+        for(let left=frame;left>1e-9;){
+          const step=Math.min(glide.stepSeconds,left);left-=step;
+          vy=Math.min(updraft.speed,Math.max(0,vy)+updraft.accel*step);
+          y=Math.min(updraft.capY,y+vy*step);
+          if(y>=updraft.capY-.001){
+            y=updraft.capY;vy=0;updraftId=null;gliderLift=false;speed=glide.trimSpeed;
+            if(finite(updraft.exitHeading)&&!(steer?.x||steer?.z))heading=updraft.exitHeading;
+            break;
+          }
+        }
+        if(gliderLift){
+          const len=Math.hypot(steer?.x||0,steer?.z||0);
+          velocity.x=len>0?(steer.x/len)*updraft.steerSpeed:0;
+          velocity.z=len>0?(steer.z/len)*updraft.steerSpeed:0;
+          if(len>0)heading=Math.atan2(velocity.x,velocity.z);
+          bank=0;
+        }else setVelocity();
+        lastVy=vy;lastY=y;keep();
+        return result({changed:before!==mode,windLifting:gliderLift});
+      }
+      if(gliderLift){gliderLift=false;updraftId=null;speed=glide.trimSpeed;vy=0;setVelocity();}
       // In the air, ground more than wallHeight above the hero is a wall, never a landing: a move that still went into
       // it (a long frame, or a fall steered at a cliff) is taken back to where the hero was.
       let back = null;
