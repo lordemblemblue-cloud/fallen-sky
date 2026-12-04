@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Check, Crown, Feather, Gem, Search, Shield, Shirt, Sparkles, UserRound } from 'lucide-react';
 import { subscribeAXEVanity,getAXEVanityState,equipAXEVanityPiece } from '../progression/AXEVanityStore';
-import { subscribeAXECostumes,getAXECostumeState,equipAXECostume } from '../progression/AXECostumeStore';
+import { subscribeAXECostumes,getAXECostumeState,equipAXECostume,unequipAXECostume } from '../progression/AXECostumeStore';
 import { AXE_VANITY_PIECES,AXE_VANITY_SLOTS } from '../progression/AXEVanitySystem';
 import { AXE_COSTUME_DEFINITIONS } from '../progression/AXECostumeSystem';
 import { getCompanionState,subscribeCompanion,setActiveCompanion } from '../../companionStore';
@@ -80,10 +80,11 @@ export default function AXECompanionStylePane({ page='Vanity', onNotice=()=>{}, 
     if(!piece)return;
     setSelected(piece.itemKey);
     // Canonical PLAYER equip path only, never invent companion wearable assets.
+    const removing=piece.kind==='costume'&&getAXECostumeState().equippedCostumeId===piece.id;
     const result=piece.kind==='vanity'?equipAXEVanityPiece(piece.id):
-      piece.kind==='costume'?equipAXECostume(piece.id):
+      piece.kind==='costume'?(removing?unequipAXECostume():equipAXECostume(piece.id)):
         {ok:false,reason:'UNSUPPORTED_APPEARANCE'};
-    onNotice(result?.ok?(result.message||piece.name+' equipped on player.'):
+    onNotice(result?.ok?(result.message||(removing?piece.name+' removed from player.':piece.name+' equipped on player.')):
       (result?.message||result?.reason||'Unable to equip item.'));
     if(result?.ok)setPreviewOwner('wardrobe');
   };
@@ -219,9 +220,9 @@ export default function AXECompanionStylePane({ page='Vanity', onNotice=()=>{}, 
             Companion armor still needs compatible fitted meshes; these player
             outfits never attach to the companion.</p>
           <button type="button" className="axe-app-unified-enchant axe-comp-imbue-button"
-            disabled={!!item.equipped} onClick={()=>equipOwnedWardrobe(item)}>
-            {item.equipped?<Check size={18}/>:<Shirt size={18}/>}
-            {item.equipped?'Equipped on Player':'Equip on Player'}</button>
+            disabled={!!item.equipped&&item.kind!=='costume'} onClick={()=>equipOwnedWardrobe(item)}>
+            {item.equipped&&item.kind!=='costume'?<Check size={18}/>:<Shirt size={18}/>}
+            {item.equipped?(item.kind==='costume'?'Unequip Costume':'Equipped on Player'):'Equip on Player'}</button>
         </>:<p className="axe-app-description">Select an owned vanity piece or costume to inspect it.</p>}
       </Pane>
     </aside>
