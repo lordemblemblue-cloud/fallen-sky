@@ -3,6 +3,7 @@
 // NPCs as low-poly Meshy models (Aldren and the Moon Goddess first), +5 % damage per dragon defeated,
 // dragon variants at a story site and on the floating islands. Positions are the atlas's (ownerAtlasWorld.mjs).
 import { createDialoguePlayer } from './threadsDialogue.mjs';
+import { MOON_SANCTUM_SITE } from './ownerMoonSanctum.mjs';
 import { THREADS_INTRO_TEXT, THREADS_INTRO_QUESTS } from './threadsIntroScript.mjs';
 import { createStoryDragonEncounter } from './storyDragonEncounter.mjs';
 import { collectDragonPower, hasDragonPower } from './dragonPowerStore.mjs';
@@ -52,14 +53,14 @@ export function findClearingDais(scene, c = THREADS_SITES.clearing) {
 
 export const STORY_NPC_MODELS = Object.freeze({
   aldren: { url: '/game3d/story/npc/aldren_walk.glb', height: 1.78 },
-  goddess: { url: '/game3d/story/npc/moon_goddess_walk.glb', height: 1.8 },
+  goddess: { url: 'https://media.base44.com/files/public/6af625cd654fa5b8954442ce/571662d90746c39e9ca2575f824bb4f5_goddess_character_3d_model__1_.glb', height: 1.8 },
   // The only wolf in the game today (the faction mount); a wounded ordinary wolf model needs the owner's OK.
   wolf: { url: 'https://media.base44.com/files/public/6876751a602125f45f1861b9/238bac526_fantasy_armored_wolf_3d_model__1_.glb', height: 1.05 },
 });
 
 /** The story dragons. Sites marked null wait for the map session's floating islands. */
 export const STORY_DRAGONS = Object.freeze([
-  { def: { id: 'm03_fractured_beast', name: 'Fractured Beast', palette: 'black', barrier: true, hpScale: 1, damageScale: 1, levelOffset: 0, story: 'M03' }, site: 'clearing' },
+  { def: { id: 'm03_fractured_beast', name: 'Fractured Beast', palette: 'black', barrier: true, hpScale: 0.5, damageScale: 1, levelOffset: 0, story: 'M03' }, site: 'clearing' },
   { def: { id: 'sand_dragon_map37', name: 'Sand Dragon', palette: 'sand', barrier: false, hpScale: 1.6, damageScale: 1.25, levelOffset: 2, story: null }, site: { x: 640, z: -300 }, after: 'done' },
   { def: { id: 'white_dragon_island', name: 'White Dragon', palette: 'white', barrier: false, hpScale: 2.2, damageScale: 1.5, levelOffset: 4, story: null }, site: null, after: 'done' },
   { def: { id: 'sumie_dragon_island', name: 'Ink Dragon', palette: 'sumie', barrier: false, hpScale: 2.2, damageScale: 1.5, levelOffset: 4, story: null }, site: null, after: 'done' },
@@ -112,10 +113,32 @@ export function createThreadsStoryRuntime({
     progress.journal = loaded.journal;
     Object.keys(flags).forEach((k) => delete flags[k]);
     Object.assign(flags, loaded.flags);
+    postFightStarted = false;
     applyProgressVisuals();
   }
-  const C = THREADS_SITES.clearing;
+  const entrance = THREADS_SITES.clearing;
+  // The original map coordinates remain the M01 quest approach/return.
+  // Runtime fixture worlds lacking the new site retain their old layout.
+  const hasSanctum = Boolean(world?.moonSanctum);
+  const C = hasSanctum ? MOON_SANCTUM_SITE : entrance;
   const layout = clearingLayout(C);
+  const arrival = clearingLayout(entrance).fragment;
+  const sanctumSpawn = { x: C.x, z: C.z + 12 };
+  let postFightStarted = false;
+  const withinSanctum = (p) => Math.hypot(p.x - C.x, p.z - C.z) < 30 &&
+    (!Number.isFinite(p.y) || p.y >= C.y - 1);
+  function enterSanctum() {
+    teleportPlayer?.(sanctumSpawn.x, sanctumSpawn.z, layout.goddess.x, layout.goddess.z);
+  }
+  function returnFromSanctum() {
+    const saved = flags.sanctumReturn;
+    const valid = saved && Number.isFinite(saved.x) && Number.isFinite(saved.z) &&
+      Math.hypot(saved.x - entrance.x, saved.z - entrance.z) <= 30;
+    const p = valid ? saved : { x: entrance.x, z: entrance.z + 24 };
+    teleportPlayer?.(p.x, p.z, THREADS_SITES.aldren.x, THREADS_SITES.aldren.z);
+    delete flags.sanctumReturnPending;
+    save();
+  }
   let dais = findClearingDais(scene, C); // the atlas streams the clearing in: looked for again near it
   const surfaceAt = (x, z) => {
     const g = groundAt(x, z);
@@ -157,7 +180,11 @@ export function createThreadsStoryRuntime({
   const silver = keep(new THREE.MeshBasicMaterial({ color: 0xcfe8ff }));
   const glowMat = keep(new THREE.MeshBasicMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.85, depthWrite: false }));
   const fragment = new THREE.Mesh(keep(new THREE.OctahedronGeometry(0.42, 0)), silver);
-  fragment.position.set(layout.fragment.x, surfaceAt(layout.fragment.x, layout.fragment.z) + 1.35, layout.fragment.z);
+  function seatFragment() {
+    const p = hasSanctum && progress.quest === 'M01' ? arrival : layout.fragment;
+    fragment.position.set(p.x, surfaceAt(p.x, p.z) + 1.35, p.z);
+  }
+  seatFragment();
   fragment.visible = false;
   root.add(fragment);
   const halo = new THREE.Mesh(keep(new THREE.SphereGeometry(0.9, 16, 10)), keep(new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.18, depthWrite: false })));
@@ -299,7 +326,7 @@ export function createThreadsStoryRuntime({
   /** Sets every clearing piece on the surface under it (again once the atlas dais has streamed in). */
   function seatClearingPieces() {
     const at = (o, p, lift = 0) => { if (o) o.position.y = surfaceAt(p.x, p.z) + lift; };
-    at(fragment, layout.fragment, 1.35);
+    seatFragment();
     at(barrier, layout.fragment);
     at(twig, layout.twig);
     at(safeRing, layout.safe, 0.06);
@@ -364,16 +391,28 @@ export function createThreadsStoryRuntime({
     const first = collectDragonPower(entry.def.id);
     if (first) notice(`Dragon power collected: +5 % damage (${boss?.name || entry.def.name})`, 6);
     if (entry.def.id !== 'm03_fractured_beast') { setTimeout0(() => dropDragon(entry.def.id)); return; }
+    if (hasSanctum) { flags.sanctumDragonDefeated = true; save(); }
+    finishStoryDragon(entry.def.id);
+  }
+  function finishStoryDragon(id) {
+    if (postFightStarted) return;
+    postFightStarted = true;
     setStoryUi({ objective: null });
     barrier.visible = true;
-    dialogue.play('m03_after', () => {
+    const finish = () => {
       addJournal(THREADS_INTRO_TEXT.m03Journal);
       fadeT = 0; // a quiet loss of awareness (M03 scene 3); M04 is not built yet
       progress.quest = 'done';
       save();
       publish({ objective: null });
-      setTimeout0(() => dropDragon(entry.def.id));
-    });
+      if (hasSanctum) {
+        flags.sanctumReturnPending = true;
+        save();
+        if (getPlayer?.()?.alive !== false && getPlayer?.()) returnFromSanctum();
+      }
+      setTimeout0(() => dropDragon(id));
+    };
+    if (!dialogue.play('m03_after', finish, { again: true })) finish();
   }
   const later = [];
   const setTimeout0 = (fn) => later.push(fn);
@@ -386,6 +425,7 @@ export function createThreadsStoryRuntime({
   let m02LeftOnce = false;
   function applyProgressVisuals() {
     publish({ objective: progress.quest === 'M02' ? THREADS_INTRO_TEXT.m02Objective : progress.quest === 'M01' && flags.sky ? THREADS_INTRO_TEXT.m01Journal : null });
+    seatFragment();
     fragment.visible = progress.quest !== 'M01' || !!flags.sky;
     barrier.visible = progress.quest !== 'M01';
     if (npcs.wolf) npcs.wolf.holder.visible = progress.quest === 'M01' || progress.quest === 'M02';
@@ -395,7 +435,7 @@ export function createThreadsStoryRuntime({
     flags.sky = true;
     save();
     const to = new THREE.Vector3(fragment.position.x, fragment.position.y, fragment.position.z);
-    const from = new THREE.Vector3(C.x + 140, surfaceAt(C.x, C.z) + 170, C.z - 120);
+    const from = new THREE.Vector3(entrance.x + 140, groundAt(entrance.x, entrance.z) + 170, entrance.z - 120);
     skyFall = { t: 0, from, to, duration: 3.2 };
     streak.visible = true;
     trail.visible = true;
@@ -428,7 +468,7 @@ export function createThreadsStoryRuntime({
       dialogue.play('m01_merchant', () => addJournal(THREADS_INTRO_TEXT.m01Note));
     }
     if (dialogue.choosing && dMerchant > 14 && !flags.sky) dialogue.walkAway();
-    const dClearing = dist(p, C);
+    const dClearing = dist(p, entrance);
     if (!flags.sky && ((flags.merchant && !dialogue.busy && dMerchant > 16) || dClearing < 70)) startSkyFall();
     if (flags.sky && dMerchant < 7 && !nearMerchant && !dialogue.busy && flags.skyLines) {
       nearMerchant = true;
@@ -440,10 +480,13 @@ export function createThreadsStoryRuntime({
       if (skyFall) landFragment();
       fragment.visible = true;
       if (!flags.skyLines) addJournal(THREADS_INTRO_TEXT.m01Journal);
+      if (hasSanctum) flags.sanctumReturn = { x: p.x, z: p.z };
       progress.quest = 'M02';
+      seatFragment();
       barrier.visible = true;
       save();
       publish({ objective: THREADS_INTRO_TEXT.m02Objective });
+      if (hasSanctum) enterSanctum();
     }
   }
 
@@ -477,6 +520,10 @@ export function createThreadsStoryRuntime({
   }
 
   function updateM03(p, dt) {
+    if (hasSanctum && flags.sanctumDragonDefeated) {
+      finishStoryDragon(STORY_DRAGONS[0].def.id);
+      return;
+    }
     const rec = buildDragon(STORY_DRAGONS[0]);
     if (!rec.started) {
       if (!rec.rising && dist(p, C) < 32) {
@@ -576,6 +623,16 @@ export function createThreadsStoryRuntime({
       if (dais) seatClearingPieces();
     }
     if (p) {
+      // A respawn, reload or fall must not strand the player outside the
+      // remote arena while this mission is active. Preserve the return point.
+      if (hasSanctum && p.alive !== false && flags.sanctumReturnPending && progress.quest === 'done') {
+        returnFromSanctum();
+        return;
+      }
+      if (hasSanctum && p.alive !== false && (progress.quest === 'M02' || progress.quest === 'M03') && !withinSanctum(p)) {
+        enterSanctum();
+        return;
+      }
       if (progress.quest === 'M01') updateM01(p, dt);
       else if (progress.quest === 'M02') updateM02(p, dt);
       else if (progress.quest === 'M03') updateM03(p, dt);
@@ -611,6 +668,8 @@ export function createThreadsStoryRuntime({
       if (!QUEST_ORDER.includes(quest)) return false;
       dialogue.stop();
       progress.quest = quest;
+      if (quest !== 'done') { delete flags.sanctumDragonDefeated; delete flags.sanctumReturnPending; postFightStarted = false; }
+      seatFragment();
       Object.assign(flags, { teleported: true, opened: true });
       if (quest !== 'M01') { Object.assign(flags, { merchant: true, sky: true, skyLines: true, glow: true }); fragment.visible = true; barrier.visible = true; }
       if (quest === 'M03' || quest === 'done') Object.assign(flags, { meet: true, twig: true, wolf: true, readyBeat: true });
