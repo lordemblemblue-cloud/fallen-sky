@@ -32,6 +32,7 @@ export function attachAtlasIsolation(THREE,runtime){
    for(const [id,o] of groups)if(id!==zone.id)detach(o);
    for(const o of [w.terrainMesh,w.inkWireMesh,...w.compactedRoadSegments,w.scatterGroup,w.vfxGroup,w.customPlacedGroup])detach(o);
    for(const m of meshes)local.add(m);
+   if(meshes[0])meshes[0].onBeforeRender=w.terrainMesh.onBeforeRender;
    // Keep the water plane only as a render layer; it was never a walkable surface.
    // Local sky, character and story runtime remain owned by the existing game.
    for(const [id,v] of veils)v.visible=id===zone.id;
@@ -67,6 +68,7 @@ export function attachAtlasIsolation(THREE,runtime){
  // Override only the public adapter, preserving world identity for existing NPC/quest code.
  return {
   ...runtime,world:w,
+  get disposed(){return runtime.disposed;},
   get activeZone(){return controller.active;},
   get loadedChunkIds(){return [...runtime.loadedChunkIds,controller.active?.id??"overworld"];},
   updateFocus(position){
