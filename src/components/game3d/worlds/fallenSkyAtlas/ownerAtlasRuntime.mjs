@@ -26,6 +26,7 @@ import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
 import { installOwnerWaterCrossings } from "./bridgeKit/waterCrossings.mjs";
 import { installRoadForgeTerrain } from "./roadForge/roadForgeTerrain.mjs";
 import { installNaturalAtlasGrass } from "./landscaping/naturalAtlasGrass.mjs";
+import { installAtlasSurfaceReview } from "./landscaping/atlasSurfaceReview.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -326,6 +327,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   // Studio NPC markers are not gameplay floors or blocking colliders.
 
   // Stage 02: edit the current atlas in place before scatter collider indexing.
+  world.landscapeSurface = installAtlasSurfaceReview(THREE, world);
   world.naturalGrass = installNaturalAtlasGrass(THREE, world);
 
   // Instanced scatter: trunks, rocks and bamboo are solid (rocks also a floor); crowns, bushes,
@@ -411,6 +413,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     if (dt <= 0) return;
     lastNow = now;
     world.animate(dt, now * 0.001);
+    world.landscapeSurface.update?.(now * 0.001);
     if (nearMoonSanctum) moonSanctum.update(dt, now * 0.001);
   };
 
@@ -434,6 +437,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       if (disposed) return;
       disposed = true;
       world.terrainMesh.onBeforeRender = () => {};
+      world.landscapeSurface.dispose?.();
       parent.remove(world.root);
       const textures = new Set();
       world.root.traverse((o) => {
