@@ -14,15 +14,29 @@ export default function DeathFlowController() {
     let timer = null;
     let sequence = 0;
     const stop = subscribePlayerHUD(hud => {
-      if (hud.hp > 0 || getDeathState().phase !== 'alive') return;
-      const pos = getPlayerPosition();
+      const current = getDeathState();
+      if (hud.hp > 0) {
+        // A character change or successful revival may arrive after the old
+        // world/controller was unmounted. Never inherit its death phase.
+        if (timer !== null) { clearTimeout(timer); timer = null; ++sequence; }
+        if (current.phase !== 'alive') setDeathPhase('alive', { deathPosition: null });
+        return;
+      }
+      if (current.phase === 'respawn') return;
+      // A remounted controller must resume a pending death sequence. The
+      // previous effect's cleanup cancels its timer but the store survives.
+      if (timer !== null) return;
+      if (current.phase === 'alive') {
+        const pos = getPlayerPosition();
+        setDeathPhase('dying', { deathPosition: { x: pos.x, z: pos.z } });
+        window.dispatchEvent(new CustomEvent('playerDeathAnimation'));
+      }
       const deathId = ++sequence;
-      setDeathPhase('dying', { deathPosition: { x: pos.x, z: pos.z } });
-      window.dispatchEvent(new CustomEvent('playerDeathAnimation'));
-      if (timer !== null) clearTimeout(timer);
       timer = setTimeout(() => {
-        // A stale timer cannot open a map after revival or a later death.
-        if (sequence === deathId && getDeathState().phase === 'dying') setDeathPhase('respawn');
+        timer = null;
+        if (sequence === deathId && ['dying', 'tips'].includes(getDeathState().phase)) {
+          setDeathPhase('respawn');
+        }
       }, DEATH_UI_DELAY_MS);
     });
     return () => { sequence++; if (timer !== null) clearTimeout(timer); stop(); };
