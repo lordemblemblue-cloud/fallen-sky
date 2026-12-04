@@ -65,14 +65,9 @@ export function roadForgeTerritory(x,z,height){
  if(x>340&&z< -120)return "desert";
  return "forest";
 }
-export function roadForgeProfile(u){
- const dist=Math.abs(u)*2;
- if(dist<1.18){
-  const t=dist/1.18;
-  return (1-t*t)*.045-.042*Math.exp(-Math.pow((t-.48)/.17,2));
- }
- return .02+Math.sin(Math.min(1,(dist-1.18)/.65)*Math.PI*.5)*.12;
-}
+// Keep the dry road visually flush; micro-relief comes from the bump map.
+export function roadForgeProfile(u){ return 0; }
+export const ROAD_GROUND_CLEARANCE = .02;
 export function roadRowsPresent(index){
  const rows=new Set();
  for(let k=0;k<index.length;k+=3)rows.add(Math.floor(Math.min(index[k],index[k+1],index[k+2])/5));
@@ -193,7 +188,7 @@ function makeMaterials(THREE,document){
     }
  return Object.fromEntries(Object.entries(TERRITORIES).map(([key,cfg])=>{
   const maps=createMicroGrainTextures(key);
-  return [key,{road:new THREE.MeshStandardMaterial({...maps,bumpScale:.09,roughness:key==="winter"?.62:.88,metalness:.04,flatShading:true}),curb:new THREE.MeshStandardMaterial({color:cfg.curbHex,roughness:.82,flatShading:true}),pebble:new THREE.MeshStandardMaterial({color:cfg.pebbleHex,roughness:.86,flatShading:true})}];
+  return [key,{road:new THREE.MeshStandardMaterial({...maps,bumpScale:.045,roughness:key==="winter"?.62:.88,metalness:.04,flatShading:true})}];
  }));
 }
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -208,10 +203,70 @@ export function atlasTerrainSampler(world){
   return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
  };
 }
+export function drapeRoadTriangles(g, worldSize, gridSide, height) {
+  // Split only where a road triangle crosses a terrain grid edge or its diagonal.
+  // Preserve interpolated UVs and bridge approach offsets while following the
+  // actual piecewise-planar ground rather than bridging over its creases.
+  const step = worldSize / (gridSide - 1), half = worldSize / 2;
+  if (!Number.isInteger(gridSide) || gridSide < 2 || !(step > 0)) return g;
+  const output = [];
+  const point = i => {
+    const x=g.pos[i*3], z=g.pos[i*3+2];
+    return {x,z,offset:g.pos[i*3+1]-height(x,z),u:g.uv[i*2],v:g.uv[i*2+1]};
+  };
+  const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,
+    offset:a.offset+(b.offset-a.offset)*t,u:a.u+(b.u-a.u)*t,v:a.v+(b.v-a.v)*t});
+  const clip=(poly,signed)=>{
+    const out=[];
+    for(let i=0;i<poly.length;i++){
+      const a=poly[i],b=poly[(i+1)%poly.length],da=signed(a),db=signed(b);
+      if(da>=0)out.push(a);
+      if((da>0&&db<0)||(da<0&&db>0))out.push(mix(a,b,da/(da-db)));
+    }
+    return out;
+  };
+  const append=p=>{
+    const i=g.pos.length/3;
+    g.pos.push(p.x,height(p.x,p.z)+p.offset,p.z);g.uv.push(p.u,p.v);return i;
+  };
+  const area=(a,b,c)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
+  const cell=t=>Math.min(gridSide-2,Math.max(0,Math.floor((t+half)/step)));
+  for(let i=0;i<g.idx.length;i+=3){
+    const ids=g.idx.slice(i,i+3),poly=ids.map(point);
+    const xs=poly.map(p=>p.x),zs=poly.map(p=>p.z);
+    const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+    if(minX < -half || maxX > half || minZ < -half || maxZ > half){
+      output.push(...ids);continue;
+    }
+    const ix0=cell(minX),ix1=cell(maxX),iz0=cell(minZ),iz1=cell(maxZ);
+    if(ix0===ix1&&iz0===iz1){
+      const d=-2*half+(ix0+iz0+1)*step;
+      if(poly.every(p=>p.x+p.z<=d)||poly.every(p=>p.x+p.z>=d)){
+        output.push(...ids);continue;
+      }
+    }
+    for(let iz=iz0;iz<=iz1;iz++)for(let ix=ix0;ix<=ix1;ix++){
+      const x=-half+ix*step,z=-half+iz*step;
+      let part=clip(poly,p=>p.x-x);
+      part=clip(part,p=>x+step-p.x);part=clip(part,p=>p.z-z);part=clip(part,p=>z+step-p.z);
+      if(part.length<3)continue;
+      for(const sign of [-1,1]){
+        const piece=clip(part,p=>sign*(p.x+p.z-x-z-step));
+        if(piece.length<3)continue;
+        const triangles=[];
+        for(let j=1;j<piece.length-1;j++)if(Math.abs(area(piece[0],piece[j],piece[j+1]))>1e-9)triangles.push(j);
+        if(!triangles.length)continue;
+        const mapped=piece.map(append);
+        for(const j of triangles)output.push(mapped[0],mapped[j],mapped[j+1]);
+      }
+    }
+  }
+  g.idx=output;return g;
+}
 export function installRoadForgeTerrain(THREE,world,{document=globalThis.document,waterCrossings}={}){
  const mats=makeMaterials(THREE,document),height=atlasTerrainSampler(world),level=world.waterMesh.position.y;
  const group=new THREE.Group();group.name="roadforge-dry-land-roads";world.worldRoot.add(group);
- const floors=[],reports=[],curbs={forest:[],winter:[],desert:[]},pebbles={forest:[],winter:[],desert:[]};
+ const floors=[],reports=[];
  const sockets=(waterCrossings?.reports??[]).filter(r=>r.status==="replaced"&&r.startPoint&&r.endPoint).flatMap(r=>[r.startPoint,r.endPoint]);
  const socketAt=p=>sockets.find(s=>distance(s,p)<.10);
  const segments=[];
@@ -228,7 +283,6 @@ export function installRoadForgeTerrain(THREE,world,{document=globalThis.documen
   }
   samples.push({...rows.at(-1),d:total});
   const geoByKey=new Map(),N=14;
-  let curbD=-Infinity;
   for(let i=0;i<samples.length-1;i++){
    const a=samples[i],b=samples[i+1],mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2};
    // No replacement dirt surface on open water. Existing modular bridges own it.
@@ -246,7 +300,7 @@ export function installRoadForgeTerrain(THREE,world,{document=globalThis.documen
     for(let k=0;k<=N;k++){
      const u=k/N*2-1,x=p.x+nx*u*width,z=p.z+nz*u*width;
      const ground=height(x,z);
-     const localY=ground+.065+roadForgeProfile(u)+Math.sin(x*7.3+z*5.1)*.014;
+     const localY=ground+ROAD_GROUND_CLEARANCE+roadForgeProfile(u);
      const y=blend>0?lerp(localY,socket.y+.034,blend):localY;
      g.pos.push(x,y,z);g.uv.push(k/N,p.d/4);
     }
@@ -257,20 +311,11 @@ export function installRoadForgeTerrain(THREE,world,{document=globalThis.documen
     const p=ra.base+k,q=rb.base+k;
     g.idx.push(p,p+1,q,p+1,q+1,q);
    }
-   if(a.d-curbD>=.72&&ra.blend<.12){
-    curbD=a.d;
-    for(const side of [-1,1]){
-     const x=a.x+ra.nx*ra.width*.66*side,z=a.z+ra.nz*ra.width*.66*side;
-     if(height(x,z)<level)continue;
-     curbs[key].push({x,y:height(x,z)+.12,z,yaw:Math.atan2(b.x-a.x,b.z-a.z)});
-     const px=a.x+ra.nx*ra.width*.85*side,pz=a.z+ra.nz*ra.width*.85*side;
-     pebbles[key].push({x:px,y:height(px,pz)+.11,z:pz});
-    }
-   }
    segments.push([a,b]);
   }
   for(const [key,g] of geoByKey){
    if(!g.idx.length)continue;
+   drapeRoadTriangles(g,world.WORLD_SIZE,Math.round(Math.sqrt(world.terrainMesh.geometry.attributes.position.count)),height);
    const geo=new THREE.BufferGeometry();
    geo.setAttribute("position",new THREE.Float32BufferAttribute(g.pos,3));
    geo.setAttribute("uv",new THREE.Float32BufferAttribute(g.uv,2));geo.setIndex(g.idx);geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
@@ -319,15 +364,6 @@ export function installRoadForgeTerrain(THREE,world,{document=globalThis.documen
    }
    if(run.length>1)build(run,code+"-local",halfWidth);
    old.visible=false;old.userData.roadForgeReplaced=true;reports.push({code,status:"legacy-lane-retired"});
-  }
- }
- const dummy=new THREE.Object3D();
- for(const key of Object.keys(mats)){
-  for(const [list,geo,mat,name] of [[curbs[key],new THREE.BoxGeometry(.24,.16,.52),mats[key].curb,"curbs"],[pebbles[key],new THREE.DodecahedronGeometry(.08,0),mats[key].pebble,"pebbles"]]){
-   if(!list.length){geo.dispose();continue;}
-   const mesh=new THREE.InstancedMesh(geo,mat,list.length);mesh.name="roadforge-"+key+"-"+name;
-   list.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.yaw??0,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
-   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);
   }
  }
  group.updateMatrixWorld(true);
