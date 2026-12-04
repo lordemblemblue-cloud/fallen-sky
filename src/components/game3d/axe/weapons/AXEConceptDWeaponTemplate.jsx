@@ -53,11 +53,10 @@ export default function AXEConceptDWeaponTemplate({
           <ChevronRight size={19} aria-hidden="true"/>
         </button>
       </div>
-      {/* Q remains the real crouch key in GameWorld3D; weapon selection
-          uses clickable circles, wheel, arrows and Shift+C instead. */}
-      <kbd className="jade-concept-d-q-key"
-        title="Q: crouch (weapon switching uses scroll, arrows or Shift+C)"
-        aria-label="Q key: crouch">Q</kbd>
+      <button type="button" className="jade-concept-d-q-key"
+        title="Q: switch weapon · Shift+Q: crouch"
+        aria-label="Q: cycle equipped weapons" aria-keyshortcuts="Q"
+        onClick={()=>onCycle(1)}>Q</button>
     </div>
   );
 }
