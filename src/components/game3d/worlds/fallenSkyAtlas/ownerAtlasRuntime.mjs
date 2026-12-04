@@ -23,6 +23,7 @@ import { buildOwnerAtlasWorld } from "./ownerAtlasWorld.mjs";
 import { MOON_FOUNDATION } from "./moonSanctumFoundation.mjs";
 import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ownerMoonSanctum.mjs";
 import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
+import { installOwnerWaterCrossings } from "./bridgeKit/waterCrossings.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -216,6 +217,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   }
   const roadGaps = openOwnerRoadGaps(THREE, world);
   const territoryTowns = installTerritoryTowns(THREE, world, options);
+  world.root.updateMatrixWorld(true);
+  const waterCrossings = installOwnerWaterCrossings(THREE, world);
   const lunarClearing = world.MAPS_DATA.find((map) => map.code === "MAP03");
   if (!lunarClearing) throw new Error("Fallen Sky atlas is missing MAP03 lunar clearing");
   const moonSite = Object.freeze({
@@ -288,6 +291,20 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     solidCount++;
   });
   classify(world.landmarksGroup, "atlas");
+  for (const floor of waterCrossings.floors) {
+    floor.userData.role = "walkable-surface";
+    floor.userData.ownerInstanceId = "atlas:water-bridge";
+    box.setFromObject(floor);
+    insert({ floor, solid: null }, box);
+    lowCount++;
+  }
+  for (const solid of waterCrossings.colliders) {
+    solid.userData.role = "collider";
+    solid.userData.ownerInstanceId = "atlas:water-bridge";
+    box.setFromObject(solid);
+    insert({ floor: null, solid }, box);
+    solidCount++;
+  }
   for (const floor of moonSanctum.floors) {
     floor.userData.role = "walkable-surface";
     floor.userData.ownerInstanceId = "atlas:moon-sanctum";
@@ -399,6 +416,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     get lowFloorCount() { return lowCount; },
     roadGaps,
     territoryTowns,
+    waterCrossings,
     get loadedChunkIds() { return focusKey ? [focusKey] : []; },
     updateFocus,
     getWalkableSurfaces: () => walkables.slice(),
