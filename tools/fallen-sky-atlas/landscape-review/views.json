@@ -1,0 +1,10 @@
+[{"name":"top_full","top":true,"half":1000},
+ {"name":"hub_oblique","pos":[0,160,260],"look":[0,0,0]},
+ {"name":"north_mountains","pos":[0,140,150],"look":[-200,40,700]},
+ {"name":"snow_town","pos":[-430,140,600],"look":[-520,90,730]},
+ {"name":"desert_town","pos":[560,70,-180],"look":[660,10,-280]},
+ {"name":"west_forest","pos":[-150,60,-120],"look":[-300,15,-40]},
+ {"name":"forest_ground","pos":[-290,2,-110],"look":[-290,4,-30],"ground":true,"fog":[120,900]},
+ {"name":"north_from_hub","pos":[0,30,120],"look":[0,60,700],"ground":true,"fog":[200,1600]},
+ {"name":"ne_range","pos":[300,120,300],"look":[600,80,700]},
+ {"name":"south_forest","pos":[60,50,-300],"look":[150,10,-500]}]

@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{
+"three":"/node_modules/three/build/three.module.js",
+"three/webgpu":"/node_modules/three/build/three.webgpu.js",
+"three/tsl":"/node_modules/three/build/three.tsl.js",
+"three/examples/jsm/":"/node_modules/three/examples/jsm/"}}</script>
+<style>body{margin:0;background:#000}</style>
+<!-- Landscape review renderer: builds the atlas runtime with a plain sun and sky and exposes window.shot(spec). See README.md. --></head><body>
+<script type="module">
+import * as THREE from 'three';
+const q = new URLSearchParams(location.search);
+const W = +q.get('w')||1600, H = +q.get('h')||1000;
+window.__log = [];
+const origWarn = console.warn; console.warn = (...a)=>{window.__log.push(a.join(' ')); origWarn(...a);};
+try {
+const { createOwnerAtlasRuntime, ownerAtlasStart } = await import('/src/components/game3d/worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fc6e8);
+scene.add(new THREE.HemisphereLight(0xdbeafe, 0x4a5a3a, 1.1));
+const sun = new THREE.DirectionalLight(0xfff3dd, 2.4); sun.position.set(400, 700, 300); scene.add(sun);
+const t0 = performance.now();
+const runtime = createOwnerAtlasRuntime(THREE, scene, {});
+window.__buildMs = performance.now() - t0;
+window.runtime = runtime; window.THREE = THREE; window.scene = scene; window.renderer = renderer;
+const persp = new THREE.PerspectiveCamera(55, W/H, 0.5, 6000);
+const ortho = new THREE.OrthographicCamera(-1000, 1000, 1000*H/W, -1000*H/W, 1, 5000);
+window.shot = (spec) => {
+  scene.fog = null;
+  let cam;
+  if (spec.top) { cam = ortho; const s = spec.half||1000; ortho.left=-s+(spec.cx||0); ortho.right=s+(spec.cx||0); ortho.top=s*H/W - (spec.cz||0); ortho.bottom=-s*H/W-(spec.cz||0);
+     ortho.position.set(spec.cx||0, 2000, spec.cz||0); ortho.up.set(0,0,-1); ortho.lookAt(spec.cx||0, 0, spec.cz||0); ortho.updateProjectionMatrix(); }
+  else { cam = persp; persp.fov = spec.fov||55; persp.updateProjectionMatrix();
+     const [x,y,z] = spec.pos, [lx,ly,lz] = spec.look;
+     const gy = spec.ground ? runtime.groundHeightAt(x,z) : 0;
+     persp.position.set(x, y+gy, z); persp.lookAt(lx, ly + (spec.ground? runtime.groundHeightAt(lx,lz):0), lz);
+     if (spec.fog) scene.fog = new THREE.Fog(0x9fc6e8, spec.fog[0], spec.fog[1]);
+     runtime.updateFocus({x, z}); }
+  renderer.render(scene, cam); renderer.render(scene, cam);
+  return renderer.domElement.toDataURL('image/jpeg', 0.85);
+};
+window.__ready = true;
+} catch (e) { window.__error = String(e && e.stack || e); console.error(e); }
+</script></body></html>

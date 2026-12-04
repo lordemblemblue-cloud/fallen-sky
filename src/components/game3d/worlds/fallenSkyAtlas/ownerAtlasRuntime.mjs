@@ -33,6 +33,8 @@ import { installAtlasBotanicalReview } from "./landscaping/atlasBotanicalReview.
 import { installAtlasReliefReview } from "./landscaping/atlasReliefReview.mjs";
 import { installAtlasGardenLighting } from "./landscaping/atlasGardenLighting.mjs";
 import { auditAtlasEnvironment } from "./landscaping/atlasEnvironmentAudit.mjs";
+import { installBiomeTerrain, installBiomeSurface, seatTownsOnTerrain, trimGrassToBiomes } from "./landscaping/atlasBiomeLandscape.mjs";
+import { installAtlasLowPolyForest } from "./landscaping/atlasLowPolyForest.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -210,6 +212,8 @@ function mapCodeOf(object) {
 export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   const world = buildOwnerAtlasWorld(THREE, { document: options.document });
   world.landscapeRelief = installAtlasReliefReview(THREE, world);
+  // Whole-map biome landscaping (2026-12-04): mountains in the open wilderness, town plateaus.
+  world.biomeTerrain = installBiomeTerrain(THREE, world);
   world.gridOverlayGroup.visible = false;
   world.portalsGroup.visible = false;
   world.collisionGroup.visible = false;
@@ -237,6 +241,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   world.map08RoadPlatform = removeMap08RoadPlatform(world);
   const roadGaps = openOwnerRoadGaps(THREE, world);
   const territoryTowns = installTerritoryTowns(THREE, world, options);
+  // Each town now stands on its terrain plateau; its square ground sheet is retired.
+  if (world.biomeTerrain?.towns?.length) territoryTowns.seated = seatTownsOnTerrain(territoryTowns.townGrounds);
   world.root.updateMatrixWorld(true);
   const waterCrossings = installOwnerWaterCrossings(THREE, world);
   const roadForge = installRoadForgeTerrain(THREE, world, { document: options.document, waterCrossings });
@@ -317,7 +323,9 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   });
   // Stage 02: edit the current atlas in place before scatter collider indexing.
   world.landscapeSurface = installAtlasSurfaceReview(THREE, world);
+  world.biomeSurface = installBiomeSurface(THREE, world, { towns: world.biomeTerrain?.towns || [] });
   world.naturalGrass = installNaturalAtlasGrass(THREE, world);
+  world.naturalGrass.biomeTrim = trimGrassToBiomes(THREE, world);
   try {
     world.botanicalReview = installAtlasBotanicalReview(THREE, world, { document: options.document, moonSite, clearRadius: OWNER_MOON_SANCTUM_CLEAR_RADIUS_METERS });
   } catch (error) {
@@ -325,6 +333,13 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     world.botanicalReview = { skipped: "asset-build-failed" };
   }
   world.gardenLighting = installAtlasGardenLighting(THREE, world);
+  // Forests from the owner's low-poly tree studio, rooted on the ground (2026-12-04).
+  try {
+    world.lowPolyForest = installAtlasLowPolyForest(THREE, world, { document: options.document, sanctum: moonSite });
+  } catch (error) {
+    console.warn("[Fallen Sky] Low-poly forest failed; the map keeps its other trees.", error);
+    world.lowPolyForest = { skipped: "forest-build-failed" };
+  }
 
   classify(world.landmarksGroup, "atlas");
   for (const floor of waterCrossings.floors) {
@@ -384,6 +399,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       if (pos.y < -10 || Math.hypot(...instMatrix.elements.slice(0,3)) < .005) continue;
       // The new botanical visual and trunk batches are placed together by their
       // own guard; do not independently trim their collision proxy here.
+      if (mesh.name === "atlas-forest-trunk-proxies") { kept++; continue; } // placed by its own guard
       if (mesh.name !== "atlas-botanical-trunk-proxies") {
         scatterWorldMatrix.multiplyMatrices(mesh.matrixWorld, instMatrix);
         box.copy(mesh.geometry.boundingBox).applyMatrix4(scatterWorldMatrix);
@@ -425,6 +441,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   let nearMoonSanctum = false;
   function updateFocus(position) {
     world.botanicalReview.update?.(position);
+    world.lowPolyForest?.update?.(position);
     world.gardenLighting.update?.(position);
     const cx = Math.floor(position.x / OWNER_ATLAS_CELL_METERS), cz = Math.floor(position.z / OWNER_ATLAS_CELL_METERS);
     const key = cellKey(cx, cz);
@@ -481,6 +498,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       disposed = true;
       world.terrainMesh.onBeforeRender = () => {};
       world.landscapeSurface.dispose?.();
+      world.lowPolyForest?.dispose?.();
       parent.remove(world.root);
       const textures = new Set();
       world.root.traverse((o) => {
