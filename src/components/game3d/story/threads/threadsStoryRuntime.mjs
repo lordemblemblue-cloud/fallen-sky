@@ -122,6 +122,9 @@ export function createThreadsStoryRuntime({
   const hasSanctum = Boolean(world?.moonSanctum);
   const C = hasSanctum ? MOON_SANCTUM_SITE : entrance;
   const layout = clearingLayout(C);
+  // Put the goddess on the broad first step, not on the narrow edge of the
+  // upper dais; the existing clue and readiness gates keep their offsets.
+  if (hasSanctum) { layout.goddess.z = C.z + 7; layout.safe.z = C.z + 9.5; }
   const arrival = clearingLayout(entrance).fragment;
   const sanctumSpawn = { x: C.x, z: C.z + 12 };
   let postFightStarted = false;
@@ -141,6 +144,14 @@ export function createThreadsStoryRuntime({
   }
   let dais = findClearingDais(scene, C); // the atlas streams the clearing in: looked for again near it
   const surfaceAt = (x, z) => {
+    // During construction/reload the streamed ground index may still point
+    // at Wolfveil. Use the authored platform's known step heights for props.
+    if (hasSanctum) {
+      const radius = Math.hypot(x - C.x, z - C.z);
+      if (radius < 5.6) return C.y + 1.3;
+      if (radius < 8.2) return C.y + 0.7;
+      if (radius < 32) return C.y + 0.2;
+    }
     const g = groundAt(x, z);
     return dais && Math.hypot(x - dais.x, z - dais.z) < dais.r - 0.15 ? Math.max(g, dais.top) : g;
   };
@@ -514,7 +525,7 @@ export function createThreadsStoryRuntime({
       return;
     }
     const dC = dist(p, C);
-    if (dC > 45 && !m02LeftOnce && flags.meet) { m02LeftOnce = true; dialogue.play('m02_leaving', null, { again: true }); }
+    if (!hasSanctum && dC > 45 && !m02LeftOnce && flags.meet) { m02LeftOnce = true; dialogue.play('m02_leaving', null, { again: true }); }
     if (dC < 30) m02LeftOnce = false;
     if (dGoddess < 8) faceToward('goddess', p, dt);
   }
