@@ -91,3 +91,11 @@ test("relief smoothing reduces isolated peaks and preserves protected ground",()
  assert.ok(result.every((v,i)=>i===4||v===0));
  assert.equal(raw[4],8);
 });
+
+import { classifyGroundContact } from "../../../../src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasEnvironmentAudit.mjs";
+test("rock ground-contact audit distinguishes hovering, buried and embedded objects",()=>{
+ assert.equal(classifyGroundContact(2,4,0),"floating-candidate");
+ assert.equal(classifyGroundContact(-4,-2,0),"buried-candidate");
+ assert.equal(classifyGroundContact(-.3,1,0),"contact");
+ assert.equal(classifyGroundContact(NaN,1,0),"invalid");
+});
