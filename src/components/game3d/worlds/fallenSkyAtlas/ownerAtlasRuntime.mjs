@@ -25,6 +25,7 @@ import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ow
 import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
 import { installOwnerWaterCrossings } from "./bridgeKit/waterCrossings.mjs";
 import { installRoadForgeTerrain } from "./roadForge/roadForgeTerrain.mjs";
+import { installNaturalAtlasGrass } from "./landscaping/naturalAtlasGrass.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -323,6 +324,9 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     solidCount++;
   }
   // Studio NPC markers are not gameplay floors or blocking colliders.
+
+  // Stage 02: edit the current atlas in place before scatter collider indexing.
+  world.naturalGrass = installNaturalAtlasGrass(THREE, world);
 
   // Instanced scatter: trunks, rocks and bamboo are solid (rocks also a floor); crowns, bushes,
   // flowers and grass are walked through.
