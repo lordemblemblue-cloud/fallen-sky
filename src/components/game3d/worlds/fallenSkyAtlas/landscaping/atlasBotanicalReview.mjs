@@ -149,7 +149,7 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  for(const m of treeLegacy){world.scatterGroup.remove(m);m.dispose();m.geometry.dispose();}
  world.scatterGroup.add(trunkProxy);world.root.add(treeRoot);world.root.updateMatrixWorld(true);
  const gardens=[],gardenLampSites=[];
- let flowerError=null,extraWoodland=0,extraHighland=0,extraDesert=0,desertGardenCount=0;
+ let flowerError=null,extraWoodland=0,extraHighland=0,extraDesert=0,desertGardenCount=0,rockGardenCount=0;
  try {
  // Wildflowers: species and spacing from the review, constrained to current grass/roads.
  const palettes={wood:[7,8,11,5,4,10],meadow:[5,1,13,8,3,9],sun:[2,13,5,1,9]};
@@ -207,6 +207,50 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
   }
  }
  extraWoodland=counts.grass;extraHighland=counts.highland;extraDesert=counts.desert;
+ // Natural rock-foot planting using the existing carved-boulder instances and
+ // the owner's FloraForge fern, clover, foxtail, hosta and stonecrop models.
+ // Avoid the entire projected rock footprint, not merely its center.
+ const rockMatrix=new THREE.Matrix4(),rockWorld=new THREE.Matrix4(),rockBox=new THREE.Box3(),rockCenter=new THREE.Vector3();
+ const rockSites=[];
+ for(const mesh of world.scatterGroup.children){
+  if(!mesh.isInstancedMesh||!mesh.visible||mesh.geometry!==world.SHARED_CARVED_ROCK_GEO)continue;
+  mesh.updateWorldMatrix(true,false);
+  if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+  for(let i=0;i<mesh.count;i++){
+   mesh.getMatrixAt(i,rockMatrix);
+   rockWorld.multiplyMatrices(mesh.matrixWorld,rockMatrix);
+   rockBox.copy(mesh.geometry.boundingBox).applyMatrix4(rockWorld);rockBox.getCenter(rockCenter);
+   const x=rockCenter.x,z=rockCenter.z,r=Math.max(rockBox.max.x-x,rockBox.max.z-z);
+   if(!Number.isFinite(x+z+r)||r<.3||r>8||rockCenter.y< -10)continue;
+   const q=surface(world,x,z);
+   if(!q||q.biome==="snow"||!safe(x,z,r+1)||rockBox.max.y<q.y+.12||rockBox.min.y>q.y+.65)continue;
+   rockSites.push({x,z,r,biome:q.biome,box:rockBox.clone()});
+  }
+ }
+ const rockBins=new Map(),rockCell=24;
+ for(const p of rockSites){const k=Math.floor(p.x/rockCell)+","+Math.floor(p.z/rockCell);if(!rockBins.has(k))rockBins.set(k,[]);rockBins.get(k).push(p);}
+ for(let k=0;k<rockSites.length&&rockGardenCount<180;k++){
+  const p=rockSites[k];
+  if(hash(k,5101)>.42)continue;
+  const palette=p.biome==="desert"?[14]:p.biome==="highland"?[9,5,7]:[7,8,11,9];
+  for(let j=0;j<5&&rockGardenCount<180;j++){
+   const angle=hash(k,5102)*6.28+j*.72,d=p.r+1+hash(k,j+5103)*1.8;
+   const x=p.x+Math.cos(angle)*d,z=p.z+Math.sin(angle)*d,sp=palette[(k+j)%palette.length],s=.45+hash(k,j+5110)*.35,r=flowerFactory.SPECIES_LIST[sp].radius*s;
+   if(!safe(x,z,r+1)||!Number.isFinite(x+z))continue;
+   const q=surface(world,x,z);
+   if(!q||q.biome!==p.biome||(q.biome!=="desert"&&(world.landscapeSurface?.dirtAt?.(x,z)??0)>.32))continue;
+   let blocked=false;
+   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+    if((rockBins.get((Math.floor(x/rockCell)+dx)+","+(Math.floor(z/rockCell)+dz))||[]).some(t=>Math.hypot(Math.max(t.box.min.x-x,0,x-t.box.max.x),Math.max(t.box.min.z-z,0,z-t.box.max.z))<r+.35))blocked=true;
+    if((treeBins.get((Math.floor(x/42)+dx)+","+(Math.floor(z/42)+dz))||[]).some(t=>Math.hypot(t.x-x,t.z-z)<2.6+r))blocked=true;
+    if((extraPlantBins.get((Math.floor(x/extraCell)+dx)+","+(Math.floor(z/extraCell)+dz))||[]).some(t=>Math.hypot(t.x-x,t.z-z)<1.15+r))blocked=true;
+   }
+   if(blocked)continue;
+   const plant={x,y:q.y+.015,z,sp,s,r,rot:hash(k,j+5120)*6.28};
+   flowers.push(plant);remember(plant);rockGardenCount++;
+  }
+ }
+
  // Stage 08 formal beds follow the current forest town's real six building roots.
  // No relocation to the review's provisional (-65,25) footprint.
  const forest=world.landmarksGroup.children.find(g=>g.userData?.data?.code==="MAP05")?.children.find(g=>g.userData?.territoryTown==="forest");
@@ -295,7 +339,7 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
   flowerError=String(error);console.warn("[Fallen Sky] Flower review failed; botanical trees remain installed.",error);
  }
 
- return {authoredTrees,trees:treePoints.length,flowerError,flowers:flowerError?0:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,extraWoodland,extraHighland,extraDesert,desertGardenCount,gardenLampSites,update(position){
+ return {authoredTrees,trees:treePoints.length,flowerError,flowers:flowerError?0:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,extraWoodland,extraHighland,extraDesert,desertGardenCount,rockGardenCount,gardenLampSites,update(position){
   if(!position)return;for(const g of lod){const d=Math.hypot(position.x-g.x,position.z-g.z),close=d<145&&position.y-world.getTerrainHeight(g.x,g.z)<110;g.near.visible=close;g.far.visible=!close;}
   for(const b of flowerBatches)b.g.visible=Math.hypot(position.x-b.x,position.z-b.z)<150;
  }};
