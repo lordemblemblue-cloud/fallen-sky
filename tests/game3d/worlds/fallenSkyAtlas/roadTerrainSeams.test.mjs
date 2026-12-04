@@ -55,3 +55,11 @@ test("town gateway clipping preserves earlier gaps and unaffected road triangles
  assert.deepEqual(clipped,{kept:[5,6,10,15,16,20],removedTriangles:1});
  assert.deepEqual(clipTownGatewayRoadIndices(position,clipped.kept,{x:0,z:125,halfLength:10}),{kept:clipped.kept,removedTriangles:0});
 });
+
+import { makeRenderedReliefHeight } from "../../../../src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasReliefReview.mjs";
+
+test("runtime ground height matches actual triangles on a non-planar hillside",()=>{
+ const position={count:4,getY:i=>[0,2,4,12][i]};
+ const h=makeRenderedReliefHeight(position,2,()=>99);
+ assert.deepEqual([h(-1,-1),h(0,0),h(.5,.5),h(1,1),h(2,0)],[0,3,7.5,12,99]);
+});
