@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { createBotanicalTreeFactory } from "./botanicalReviewFactory.mjs";
 import { createFloraForgeSpeciesFactory } from "./floraReviewFactory.mjs";
 import { atlasLandscapeProtection, sandWeight } from "./atlasSurfaceReview.mjs";
+import { rootedBase } from "./atlasLowPolyForest.mjs";
 
 const hash=(x,z)=>{const n=Math.sin(x*127.1+z*311.7)*43758.5453123;return n-Math.floor(n);};
 function noise(x,z){const a=Math.floor(x),b=Math.floor(z),u=x-a,v=z-b,s=u*u*(3-2*u),t=v*v*(3-2*v);return (hash(a,b)*(1-s)+hash(a+1,b)*s)*(1-t)+(hash(a,b+1)*(1-s)+hash(a+1,b+1)*s)*t;}
@@ -14,7 +15,10 @@ function surface(world,x,z){
  const ids=u+v<=1?[a,b,a+1]:[b+1,a+1,b],weights=u+v<=1?[1-u-v,v,u]:[u+v-1,1-v,1-u];
  const heights=ids.map(i=>p.getY(i)),y=heights.reduce((sum,h,i)=>sum+h*weights[i],0);
  if(y<1.1||(Math.max(...heights)-Math.min(...heights))/(size/n)>.68)return null;
- const biome=sandWeight(x,z,y)>0?"desert":y>52||(x< -360&&z>580&&y>36)?"snow":y>26?"highland":"grass";
+ // The whole-map biome landscaping (atlasBiomeLandscape.mjs) decides snow and sand when installed.
+ const land=world.landscapeBiome?.(x,z,y);
+ const biome=land?(land==="desert"?"desert":land==="snow"?"snow":y>26?"highland":"grass"):
+  sandWeight(x,z,y)>0?"desert":y>52||(x< -360&&z>580&&y>36)?"snow":y>26?"highland":"grass";
  return {y,biome};
 }
 function makeGuard(world,moonSite,clearRadius){
@@ -131,7 +135,12 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
   const chance=q.biome==="desert"?.08:q.biome==="snow"?.28:q.biome==="highland"?.21:n<.37?.025:.15+n*.54;
   if(hash(i,9139)>chance)continue;
   const u=hash(i,9141),sp=q.biome==="desert"?(u<.28?0:1):q.biome==="snow"?(u<.3?4:5):q.biome==="highland"?2:u<.21?3:2;
-  treePoints.push({x:px,z:pz,y:q.y,sp,s:.58+hash(i,9140)*.48,rot:hash(i,9142)*Math.PI*2});
+  const s=.58+hash(i,9140)*.48;
+  // Roots in the ground (owner, 2026-12-04): stand each tree at the lowest ground under its visible
+  // root spread, so downhill roots reach the soil, and leave slopes too steep for that to the rocks.
+  const rooted=rootedBase(world.getTerrainHeight,px,pz,2.6*s);
+  if(!rooted||rooted.slope>.3)continue;
+  treePoints.push({x:px,z:pz,y:Math.min(q.y,rooted.y)-.05*s,sp,s,rot:hash(i,9142)*Math.PI*2});
  }
  if(!treePoints.length)return {skipped:"no-safe-tree-sites"};
  // The review's material-baked near/far tree models, not generic cones.
