@@ -56,7 +56,22 @@ const smooth = (t) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3
 export const smoothstep = (a, b, x) => smooth((x - a) / (b - a));
 
 export function stormCycleSeconds(schedule) {
-  return schedule.calm + schedule.rollIn + schedule.peak + schedule.blowOver;
+  return schedule.slotSeconds || schedule.calm + schedule.rollIn + schedule.peak + schedule.blowOver;
+}
+
+// One randomly timed, bounded sandstorm per 15-minute slot; deterministic for a
+// given session seed, independent of frame rate. At least 300 s clear between events.
+export function createOccasionalSandSchedule(random = Math.random) {
+  return Object.freeze({ ...STORM_SCHEDULES.sand, calm: 300, rollIn: 15, peak: 35, blowOver: 15,
+    offset: 0, slotSeconds: 900, seed: Math.floor(random() * 4294967296) >>> 0 });
+}
+function calmForCycle(schedule, cycleIndex) {
+  if (!schedule.slotSeconds) return schedule.calm;
+  let x = (schedule.seed ^ Math.imul(cycleIndex + 1, 0x9e3779b9)) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x21f0aaad);
+  x = Math.imul(x ^ (x >>> 15), 0x735a2d97);
+  x = (x ^ (x >>> 15)) >>> 0;
+  return schedule.calm + (x % 536);
 }
 
 /**
@@ -72,19 +87,22 @@ export function stormPhaseAt(seconds, schedule = STORM_SCHEDULES.sand) {
   const presets = schedule.presets || [];
   const preset = presets.length ? presets[cycleIndex % presets.length] : null;
   const out = (phase, progress, intensity, travel) => ({ phase, progress, intensity, travel, cycleIndex, preset, active: intensity > 0 });
-  if (s < schedule.calm) return out("calm", s / schedule.calm, 0, -1);
-  s -= schedule.calm;
+  const calm = calmForCycle(schedule, cycleIndex);
+  if (s < calm) return out("calm", s / calm, 0, -1);
+  s -= calm;
   if (s < schedule.rollIn) { const p = s / schedule.rollIn; return out("rollIn", p, smooth(p), p - 1); }
   s -= schedule.rollIn;
   if (s < schedule.peak) return out("peak", s / schedule.peak, 1, 0);
   s -= schedule.peak;
+  if (s >= schedule.blowOver && schedule.slotSeconds) return out("calm", 1, 0, 1);
   const p = Math.min(1, s / schedule.blowOver);
   return out("blowOver", p, 1 - smooth(p), p);
 }
 
 /** Seconds of play at which `phase` of cycle `cycleIndex` begins (+ `into` seconds): for tests and the debug hook. */
 export function stormTimeFor(phase, schedule, { cycleIndex = 0, into = 0 } = {}) {
-  const starts = { calm: 0, rollIn: schedule.calm, peak: schedule.calm + schedule.rollIn, blowOver: schedule.calm + schedule.rollIn + schedule.peak };
+  const calm = calmForCycle(schedule, cycleIndex);
+  const starts = { calm: 0, rollIn: calm, peak: calm + schedule.rollIn, blowOver: calm + schedule.rollIn + schedule.peak };
   if (!(phase in starts)) throw new Error(`unknown storm phase ${phase}`);
   const cycle = stormCycleSeconds(schedule);
   let t = cycleIndex * cycle + starts[phase] + into - (schedule.offset || 0);
