@@ -4,7 +4,7 @@ import {ATLAS_ISOLATED_ZONES,LOCAL_GROUND_MARGIN,zoneBounds,createAtlasZoneContr
 // Does not rebuild story actors or change their world coordinates.
 export function attachAtlasIsolation(THREE,runtime){
  const w=runtime.world, root=w.root;
- const source=[w.terrainMesh,...w.compactedRoadSegments];
+ const source=[w.terrainMesh,...(w.roadForge?.floors??w.compactedRoadSegments)];
  const groups=new Map(w.landmarksGroup.children.map(o=>[o.userData?.data?.code,o]));
  groups.set("MAP03",w.moonSanctum.root);
  const zoneIds=new Set(ATLAS_ISOLATED_ZONES.map(z=>z.id));
@@ -30,7 +30,7 @@ export function attachAtlasIsolation(THREE,runtime){
   for(const [id,o] of groups)if(zoneIds.has(id)&&id!==zone?.id)detach(o);
   if(zone){
    for(const [id,o] of groups)if(id!==zone.id)detach(o);
-   for(const o of [w.terrainMesh,w.inkWireMesh,...w.compactedRoadSegments,w.scatterGroup,w.vfxGroup,w.customPlacedGroup])detach(o);
+   for(const o of [w.terrainMesh,w.inkWireMesh,...w.compactedRoadSegments,w.roadForge?.group,w.scatterGroup,w.vfxGroup,w.customPlacedGroup])detach(o);
    for(const m of meshes)local.add(m);
    if(meshes[0])meshes[0].onBeforeRender=w.terrainMesh.onBeforeRender;
    // Keep the water plane only as a render layer; it was never a walkable surface.
