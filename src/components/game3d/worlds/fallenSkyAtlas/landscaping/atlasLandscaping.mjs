@@ -624,7 +624,7 @@ export function createAtlasLandscaping(THREE, world, options = {}) {
   }
 
   let disposed = false;
-  return {
+  const api = {
     root, scatter, placement, treeSites, plantSites: allPlants, gardenSites, towns, roads, species, plantSpecies,
     trunkColliders, gardenFloors, tileMeshes, petals, snowPoints, seeds, stats, weather: weatherNow,
     get snowLoad() { return snowLoad; },
@@ -635,6 +635,7 @@ export function createAtlasLandscaping(THREE, world, options = {}) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      if (globalThis.__fallenSkyLandscaping === api) globalThis.__fallenSkyLandscaping = null;
       root.parent?.remove(root);
       const done = new Set();
       root.traverse((o) => {
@@ -645,6 +646,9 @@ export function createAtlasLandscaping(THREE, world, options = {}) {
       for (const m of plantMotion.values()) m.dispose();
     },
   };
+  // Live checks read it in the browser (window.__fallenSkyLandscaping), like window.__localPlayerPos.
+  if (globalThis.window) globalThis.__fallenSkyLandscaping = api;
+  return api;
 }
 
 const trunkGeometries = new Map();
