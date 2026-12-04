@@ -20,6 +20,7 @@
 //   - the page's studio overlays (250 m planning grid, portal graph lines, the hidden planning
 //     boxes of its collision layer) stay hidden, as its layer buttons can hide them.
 import { buildOwnerAtlasWorld } from "./ownerAtlasWorld.mjs";
+import { removeMap08RoadPlatform } from "./map08RoadPlatform.mjs";
 import { MOON_FOUNDATION } from "./moonSanctumFoundation.mjs";
 import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ownerMoonSanctum.mjs";
 import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
@@ -222,6 +223,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   for (const group of world.landmarksGroup.children) {
     if (["MAP01", "MAP45", "MAP07", "MAP03"].includes(group.userData?.data?.code)) group.visible = false;
   }
+  world.map08RoadPlatform = removeMap08RoadPlatform(world);
   const roadGaps = openOwnerRoadGaps(THREE, world);
   const territoryTowns = installTerritoryTowns(THREE, world, options);
   world.root.updateMatrixWorld(true);
@@ -278,7 +280,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     return Math.min(Math.abs(size.x), Math.abs(size.z));
   };
   const classify = (group, prefix) => group.traverse((object) => {
-    if (!object.isMesh || object.isInstancedMesh || roads.has(object) || isMovingOrHidden(object)) return;
+    if (!object.isMesh || object.isInstancedMesh || roads.has(object) || object.userData.ownerBotanicalVisual) return;
+    if (isMovingOrHidden(object) && !(object.userData.ownerBotanicalTrunk && !isMovingOrHidden(object.parent))) return;
     const type = object.geometry?.type;
     if (!type || FLAT_TYPES.has(type) || isSeeThrough(object.material)) return;
     const code = mapCodeOf(object);
@@ -299,6 +302,17 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     insert({ solid: object, floor: object }, box);
     solidCount++;
   });
+  // Stage 02: edit the current atlas in place before scatter collider indexing.
+  world.landscapeSurface = installAtlasSurfaceReview(THREE, world);
+  world.naturalGrass = installNaturalAtlasGrass(THREE, world);
+  try {
+    world.botanicalReview = installAtlasBotanicalReview(THREE, world, { document: options.document, moonSite, clearRadius: OWNER_MOON_SANCTUM_CLEAR_RADIUS_METERS });
+  } catch (error) {
+    console.warn("[Fallen Sky] Botanical review intake failed; retaining legacy scatter.", error);
+    world.botanicalReview = { skipped: "asset-build-failed" };
+  }
+  world.gardenLighting = installAtlasGardenLighting(THREE, world);
+
   classify(world.landmarksGroup, "atlas");
   for (const floor of waterCrossings.floors) {
     floor.userData.role = "walkable-surface";
@@ -329,17 +343,6 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     solidCount++;
   }
   // Studio NPC markers are not gameplay floors or blocking colliders.
-
-  // Stage 02: edit the current atlas in place before scatter collider indexing.
-  world.landscapeSurface = installAtlasSurfaceReview(THREE, world);
-  world.naturalGrass = installNaturalAtlasGrass(THREE, world);
-  try {
-    world.botanicalReview = installAtlasBotanicalReview(THREE, world, { document: options.document, moonSite, clearRadius: OWNER_MOON_SANCTUM_CLEAR_RADIUS_METERS });
-  } catch (error) {
-    console.warn("[Fallen Sky] Botanical review intake failed; retaining legacy scatter.", error);
-    world.botanicalReview = { skipped: "asset-build-failed" };
-  }
-  world.gardenLighting = installAtlasGardenLighting(THREE, world);
 
   // Instanced scatter: trunks, rocks and bamboo are solid (rocks also a floor); crowns, bushes,
   // flowers and grass are walked through.

@@ -59,6 +59,54 @@ function disposeSource(roots,keep){
  for(const m of materials)if(!keep.has(m)){for(const v of Object.values(m))if(v?.isTexture&&!retainedTextures.has(v))textures.add(v);m.dispose();}
  textures.forEach(t=>t.dispose());
 }
+// Detect original authored tree modules by exact signatures, not foliage color alone.
+// Town conifers/palms and the central forest tree are separate from global scatter.
+export function legacyAuthoredTreeKind(group,world){
+ if(!group.isGroup||group.isInstancedMesh||group.visible===false)return null;
+ const children=group.children.filter(o=>o.isMesh&&o.visible!==false);
+ const cylinder=(o,h,r)=>o.geometry?.type==="CylinderGeometry"&&o.geometry.parameters.height===h&&o.geometry.parameters.radiusTop===r;
+ if(children.length===2&&children.some(o=>cylinder(o,4.2,.35))&&children.some(o=>o.geometry?.type==="DodecahedronGeometry"&&o.geometry.parameters.radius===3.2))return 2;
+ if(children.length===3&&children.some(o=>cylinder(o,3.5,.3))&&children.filter(o=>o.geometry?.type==="ConeGeometry").length===2)return 5;
+ if(children.length===3&&children.some(o=>cylinder(o,11,1.1))&&children.filter(o=>o.geometry?.type==="IcosahedronGeometry"&&o.material===world.MAT.foliageOath).length===2)return 2;
+ // Each territory town uses a dedicated group for its tree; its base is
+ // at y=0 with either a 2.2 m trunk and three cones or a 5.6 m trunk and six fronds.
+ if(group.parent?.userData?.territoryTown){
+  const theme=group.parent.userData.territoryTown;
+  if(children.length===(theme==="winter"?7:4)&&children.filter(o=>o.geometry?.type==="ConeGeometry").length===(theme==="winter"?6:3)&&children.some(o=>o.geometry?.type==="CylinderGeometry"))return theme==="winter"?5:2;
+  if(theme==="desert"&&children.length===7&&children.filter(o=>o.geometry?.type==="BoxGeometry").length===6&&children.some(o=>o.geometry?.type==="CylinderGeometry"))return 1;
+ }
+ return null;
+}
+function replaceAuthoredTrees(THREE,world,templates){
+ const candidates=[];
+ // The forest town's central tree is authored as four direct meshes, not a group.
+ const forest=world.landmarksGroup.children.find(g=>g.userData?.data?.code==="MAP05")?.children.find(g=>g.userData?.territoryTown==="forest");
+ if(forest){
+  const trunk=forest.children.find(o=>o.isMesh&&o.geometry?.type==="CylinderGeometry"&&Math.abs(o.position.y-2.9)<.001&&Math.abs(o.position.z+2)<.001&&o.position.x===0);
+  const crowns=forest.children.filter(o=>o.isMesh&&o.geometry?.type==="DodecahedronGeometry"&&o.geometry.parameters.radius===1&&[[0,6.4,-2],[-2.1,5.6,-1.2],[2.1,5.5,-2.8]].some(([x,y,z])=>Math.abs(o.position.x-x)<.001&&Math.abs(o.position.y-y)<.001&&Math.abs(o.position.z-z)<.001));
+  if(trunk&&crowns.length===3){
+   const g=new THREE.Group();g.name="forest-central-tree";forest.add(g);g.position.z=-2;
+   for(const o of [trunk,...crowns]){g.add(o);o.position.z+=2;}
+   candidates.push({g,sp:2});
+  }
+ }
+ world.landmarksGroup.traverse(g=>{
+  for(let p=g;p;p=p.parent)if(p.visible===false)return;
+  const sp=legacyAuthoredTreeKind(g,world);if(sp!==null&&!candidates.some(p=>p.g===g))candidates.push({g,sp});
+ });
+ const box=new THREE.Box3(),size=new THREE.Vector3();
+ for(const {g,sp} of candidates){
+  g.updateWorldMatrix(true,true);box.setFromObject(g);const oldHeight=box.getSize(size).y/Math.max(.001,g.getWorldScale(new THREE.Vector3()).y);
+  const t=templates[sp].near;box.makeEmpty();for(const p of t)box.union(p.geo.boundingBox);const h=box.getSize(size).y;
+  if(!Number.isFinite(oldHeight)||oldHeight<=0||h<=0)continue;
+  const visual=new THREE.Group();visual.name="owner-botanical-authored-tree";visual.scale.setScalar(oldHeight/h);
+  for(const p of t){const mesh=new THREE.Mesh(p.geo,p.material);mesh.castShadow=false;mesh.receiveShadow=true;mesh.userData.ownerBotanicalVisual=true;mesh.raycast=()=>{};visual.add(mesh);}
+  // Keep only the existing trunk as a collision proxy (not visible); no crown collision.
+  for(const child of g.children){child.visible=false; if(child.geometry?.type==="CylinderGeometry"){child.userData.ownerBotanicalTrunk=true;}}
+  g.add(visual);
+ }
+ return candidates.length;
+}
 function groupedPoints(points,size){const groups=new Map();for(const p of points){const k=Math.floor(p.x/size)+","+Math.floor(p.z/size)+","+p.sp;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);}return groups;}
 export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clearRadius}){
  let safe;try{safe=makeGuard(world,moonSite,clearRadius);}catch{return {skipped:"road-guard-unavailable"};}
@@ -95,6 +143,14 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  const trunkProxy=new THREE.InstancedMesh(new THREE.CylinderGeometry(.32,.52,4.2,5),treeLegacy[0].material,treePoints.length);
  const dummy=new THREE.Object3D();treePoints.forEach((p,i)=>{dummy.position.set(p.x,p.y+2.1*p.s,p.z);dummy.rotation.set(0,p.rot,0);dummy.scale.setScalar(p.s);dummy.updateMatrix();trunkProxy.setMatrixAt(i,dummy.matrix);});
  trunkProxy.name="atlas-botanical-trunk-proxies";trunkProxy.visible=false;trunkProxy.instanceMatrix.needsUpdate=true;trunkProxy.computeBoundingSphere();
+ // Commit tree replacement independently so an unrelated flower or garden
+ // error cannot leave generic trees visible in the actual game preview.
+ const authoredTrees=replaceAuthoredTrees(THREE,world,templates);
+ for(const m of treeLegacy){world.scatterGroup.remove(m);m.dispose();m.geometry.dispose();}
+ world.scatterGroup.add(trunkProxy);world.root.add(treeRoot);world.root.updateMatrixWorld(true);
+ const gardens=[],gardenLampSites=[];
+ let flowerError=null;
+ try {
  // Wildflowers: species and spacing from the review, constrained to current grass/roads.
  const palettes={wood:[7,8,11,5,4,10],meadow:[5,1,13,8,3,9],sun:[2,13,5,1,9]};
  const flowerFactory=createFloraForgeSpeciesFactory(THREE,document),plantTemplates=new Map(),plantRoots=[];
@@ -117,7 +173,6 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  // Stage 08 formal beds follow the current forest town's real six building roots.
  // No relocation to the review's provisional (-65,25) footprint.
  const forest=world.landmarksGroup.children.find(g=>g.userData?.data?.code==="MAP05")?.children.find(g=>g.userData?.territoryTown==="forest");
- const gardens=[],gardenLampSites=[];
  if(forest){
   forest.updateWorldMatrix(true,true);
   const ground=forest.children.find(o=>o.isMesh&&o.geometry?.type==="PlaneGeometry");
@@ -163,9 +218,13 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  }
  disposeSource(plantRoots,new Set([...plantTemplates.values()].flat().map(p=>p.material)));
  // Only after both candidate layers build successfully do we alter the existing scatter.
- for(const m of [...treeLegacy,...(flowers.length?flowerLegacy:[])]){world.scatterGroup.remove(m);m.dispose();m.geometry.dispose();}
- world.scatterGroup.add(trunkProxy);world.root.add(treeRoot,flowerRoot);world.root.updateMatrixWorld(true);
- return {trees:treePoints.length,flowers:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,gardenLampSites,update(position){
+ for(const m of (flowers.length?flowerLegacy:[])){world.scatterGroup.remove(m);m.dispose();m.geometry.dispose();}
+ world.root.add(flowerRoot);world.root.updateMatrixWorld(true);
+ } catch(error){
+  flowerError=String(error);console.warn("[Fallen Sky] Flower review failed; botanical trees remain installed.",error);
+ }
+
+ return {authoredTrees,trees:treePoints.length,flowerError,flowers:flowerError?0:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,gardenLampSites,update(position){
   if(!position)return;for(const g of lod){const d=Math.hypot(position.x-g.x,position.z-g.z),close=d<145&&position.y-world.getTerrainHeight(g.x,g.z)<110;g.near.visible=close;g.far.visible=!close;}
   for(const b of flowerBatches)b.g.visible=Math.hypot(position.x-b.x,position.z-b.z)<150;
  }};
