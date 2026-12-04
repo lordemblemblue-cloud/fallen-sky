@@ -598,7 +598,7 @@
 .jade-hud .jade-combat-concept-d .jade-concept-d-favorite:focus-visible {
   outline:2px solid #ffeec0;
 }
-.jade-hud .jade-combat-concept-d .jade-concept-d-q-key {display:none;}
+.jade-hud .jade-combat-concept-d .jade-concept-d-q-key {display:grid;}
 .jade-hud .jade-combat-concept-d .jade-weapon-chooser {
   top:auto;
   bottom:calc(100% + 5px);
@@ -951,4 +951,18 @@
      slots and the three weapon controls retain their current positions. */
   right:max(8px,var(--game3d-safe-right,0px));
   max-width:calc(100% - 16px);
+}
+
+/* Q is a live weapon-cycle button beside the rail, not a crouch badge. */
+.jade-hud .jade-combat-concept-d .jade-concept-d-q-key {
+  position:absolute; left:auto; right:calc(100% + 4px); top:50%; bottom:auto;
+  transform:translateY(-50%); pointer-events:auto; cursor:pointer;
+  min-width:24px; height:24px; color:#ffeec0; background:rgba(10,18,28,.88);
+}
+.jade-hud .jade-combat-concept-d .jade-concept-d-q-key:hover,
+.jade-hud .jade-combat-concept-d .jade-concept-d-q-key:focus-visible {
+  outline:2px solid #ffeec0;
+}
+.jade-hud .jade-combat-concept-d[data-weapon-layout="vertical"] .jade-concept-d-q-key {
+  left:auto; right:calc(100% + 4px); bottom:auto; top:50%;
 }
