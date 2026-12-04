@@ -20,6 +20,7 @@
 //   - the page's studio overlays (250 m planning grid, portal graph lines, the hidden planning
 //     boxes of its collision layer) stay hidden, as its layer buttons can hide them.
 import { buildOwnerAtlasWorld } from "./ownerAtlasWorld.mjs";
+import { MOON_FOUNDATION } from "./moonSanctumFoundation.mjs";
 import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ownerMoonSanctum.mjs";
 import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
 
@@ -221,7 +222,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     ...MOON_SANCTUM_SITE,
     x: lunarClearing.x,
     z: lunarClearing.z,
-    y: world.getTerrainHeight(lunarClearing.x, lunarClearing.z),
+    // Small clearance prevents the slab top and native foundation z-fighting.
+    y: world.getTerrainHeight(lunarClearing.x, lunarClearing.z) + MOON_FOUNDATION.slabLift,
   });
   const moonSanctum = buildOwnerMoonSanctum(THREE, world.root, { site: moonSite });
   world.moonSanctum = moonSanctum;
