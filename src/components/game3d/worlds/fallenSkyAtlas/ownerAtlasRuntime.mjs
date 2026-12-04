@@ -22,7 +22,7 @@
 import { buildOwnerAtlasWorld } from "./ownerAtlasWorld.mjs";
 import { removeMap08RoadPlatform } from "./map08RoadPlatform.mjs";
 import { MOON_FOUNDATION } from "./moonSanctumFoundation.mjs";
-import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ownerMoonSanctum.mjs";
+import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ownerMoonSanctumDragonFree.mjs";
 import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
 import { installOwnerWaterCrossings } from "./bridgeKit/waterCrossings.mjs";
 import { makeRoadClearanceGuard, readAtlasRoadSections } from "./landscaping/landscapeGeometry.mjs";
@@ -252,7 +252,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     // Small clearance prevents the slab top and native foundation z-fighting.
     y: world.getTerrainHeight(lunarClearing.x, lunarClearing.z) + MOON_FOUNDATION.slabLift,
   });
-  const moonSanctum = buildOwnerMoonSanctum(THREE, world.root, { site: moonSite });
+  const moonSanctum = buildOwnerMoonSanctum(THREE, world.root, moonSite);
   world.moonSanctum = moonSanctum;
   world.root.updateMatrixWorld(true);
 

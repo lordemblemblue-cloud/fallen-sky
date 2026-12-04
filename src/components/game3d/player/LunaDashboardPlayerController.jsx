@@ -820,6 +820,7 @@ export function createLunaDashboardPlayerController({
     // the aim held with a bow: draw, then hold at full draw (over the walk / run while moving)
     if ((aiming || bowLowering()) && bowStatesReady()) return bowDrawn ? BOW_HOLD : BOW_DRAW;
     if (!moving) {
+      if (!equipment.equipped && !aiming && !blocking) return STATES.IDLE;
       if (aiming && hasAction('aimOverdraw')) return 'aimOverdraw';
       if (aiming && hasAction(STATES.COMBAT_IDLE)) return STATES.COMBAT_IDLE;
       // The armed idle and its look/examine variants come from the longbow pack: the hands hold a bow.
@@ -896,7 +897,7 @@ export function createLunaDashboardPlayerController({
       }
       return;
     }
-    if (isIdleVariant(currentState) && !moving && !aiming && !blocking) return;
+    if (equipment.equipped && isIdleVariant(currentState) && !moving && !aiming && !blocking) return;
     if (moving || aiming || blocking) idleStartedAt = null;
     else if (idleStartedAt === null) idleStartedAt = now();
     const runStop = equipment.equipped && equipment.family === 'bow' && hasAction(BOW_RUN_STOP) ? BOW_RUN_STOP : STATES.RUN_STOP;

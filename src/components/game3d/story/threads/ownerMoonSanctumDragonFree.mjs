@@ -8,6 +8,9 @@ export function buildOwnerMoonSanctum(THREE, parent, site) {
   scene.name = 'Sacred Lunar Sanctum';
   scene.position.set(site.x, site.y, site.z);
   parent.add(scene);
+  const cameraRoot = new THREE.Group();
+  cameraRoot.name = 'Moon Sanctum Camera Blockers';
+  scene.add(cameraRoot);
     function hash3(x, y, z) {
       const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
       return h - Math.floor(h);
@@ -1533,7 +1536,7 @@ export function buildOwnerMoonSanctum(THREE, parent, site) {
       new THREE.MeshBasicMaterial({ visible: false }));
     mesh.position.set(p.x, 3, p.z);
     mesh.name = 'moon-sanctum-pillar-collider';
-    scene.add(mesh);
+    cameraRoot.add(mesh);
     colliders.push(mesh);
   }
   // The fallen column drums are authored architecture, not random rubble.
@@ -1541,11 +1544,17 @@ export function buildOwnerMoonSanctum(THREE, parent, site) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.0, 2.2),
       new THREE.MeshBasicMaterial({ visible: false }));
     mesh.position.set(p.x, 1, p.z);
-    scene.add(mesh);
+    cameraRoot.add(mesh);
     colliders.push(mesh);
   }
   scene.updateWorldMatrix(true, true);
-  return { root: scene, floors: [floor, dais1, dais2], colliders, fragmentGroup, fragmentLocalPosition: FRAGMENT_BASE_POS.clone(),
+  return { root: scene, cameraRoot, site: { ...site }, floors: [floor, dais1, dais2], colliders, fragmentGroup, fragmentLocalPosition: FRAGMENT_BASE_POS.clone(),
+    setFragmentQuestVisible(visible) {
+      fragmentGroup.visible = visible;
+      levitationSigilGroup.visible = visible;
+      fragLight.visible = visible;
+      dustInstanced.visible = visible;
+    },
 
     update(dt, t) {
       const resFactor = Math.max(0.08, spiritualResonance);
