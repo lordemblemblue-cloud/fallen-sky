@@ -1,3 +1,4 @@
+import { clipMoonSanctumRoadIndices } from "../moonSanctumFoundation.mjs";
 // Owner source: roadforge_modular_webgpu_directx_12_road_builder (1)(1).html.
 // Native atlas adaptation: keep survey routes, clipped intervals and bridge sockets.
 // No studio renderer, editor baseplates, snap pins, or RoadForge timber bridge.
@@ -316,6 +317,12 @@ export function installRoadForgeTerrain(THREE,world,{document=globalThis.documen
   for(const [key,g] of geoByKey){
    if(!g.idx.length)continue;
    drapeRoadTriangles(g,world.WORLD_SIZE,Math.round(Math.sqrt(world.terrainMesh.geometry.attributes.position.count)),height);
+   // A partially clipped source row can still be present in the route runs.
+   // Reapply the protected sanctuary footprint to the rebuilt road triangles.
+   const beforeClip=g.idx.length;
+   g.idx=clipMoonSanctumRoadIndices(g.pos,g.idx);
+   if(g.idx.length!==beforeClip)reports.push({label,status:"sanctuary-overlap-trimmed",triangles:(beforeClip-g.idx.length)/3});
+   if(!g.idx.length)continue;
    const geo=new THREE.BufferGeometry();
    geo.setAttribute("position",new THREE.Float32BufferAttribute(g.pos,3));
    geo.setAttribute("uv",new THREE.Float32BufferAttribute(g.uv,2));geo.setIndex(g.idx);geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
