@@ -31,7 +31,7 @@ follows the atlas's own biome placement and keeps every map, road and story site
   north-east, meadow elsewhere. The borders are warped by noise so they read as natural edges.
 - **Mountains** (`installBiomeTerrain`):
   - A mountain rim on the north, west and south edges, plus seven massifs (`MOUNTAIN_MASSIFS`) in open
-    wilderness. Peaks reach up to +132 m and the terrain maximum is now about 176 m.
+    wilderness. Peaks reach up to +125 m and the terrain maximum is now about 176 m.
   - The ground is never raised within 30-120 m of a map footprint, 22-130 m of a road, or near the river,
     the lakes, the waterfall, the vortices, the snow updraft site, the lunar sanctum or the eastern coast.
   - Nothing is raised to within 25 m of a floating aerial map (MAP20, MAP42), or to within 40 m of the
@@ -69,8 +69,9 @@ Existing files:
 - `ownerAtlasRuntime.mjs` gets the install calls and keeps the forest trunk colliders out of the
   scatter trim.
 - `atlasBotanicalReview.mjs` stands each Stage 01 botanical tree at the lowest ground under its root
-  spread and skips slopes steeper than 0.3. It also takes snow and sand from the biome map when that map
-  is installed, so snow pines no longer grow on green hills.
+  spread and skips slopes steeper than 0.3. That takes the count from 597 to 369, because the steep sites
+  were the floating ones. It also takes snow and sand from the biome map when that map is installed, so
+  snow pines no longer grow on green hills.
 
 ## Evidence
 
@@ -95,6 +96,10 @@ Existing files:
 - Pictures are headless WebGL renders (SwiftShader) of the atlas runtime under a plain sun and sky, not
   the game's renderer.
 - Live WebGPU check in the game: NOT RUN (no dev server in this session).
+
+Full record (every source file, every function and value, how to re-run):
+`docs/project-record/handoffs/20261204-claude-atlas-biome-landscape.md`. Review tools:
+`tools/fallen-sky-atlas/landscape-review/`.
 
 ## Open points for the owner
 
