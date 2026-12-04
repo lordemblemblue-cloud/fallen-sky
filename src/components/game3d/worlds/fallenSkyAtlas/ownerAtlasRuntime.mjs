@@ -25,6 +25,7 @@ import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ow
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
 export const OWNER_ATLAS_STEP_UP_METERS = 1.1; // the game's floor step (WOLFVEIL_FLOOR_STEP_UP)
+export const OWNER_MOON_SANCTUM_CLEAR_RADIUS_METERS = 0.5 * 1609.344;
 const CELL_RADIUS = 2; // pieces within two cells of the player's cell (a 320 m square)
 const FLAT_TYPES = new Set(["PlaneGeometry", "RingGeometry", "CircleGeometry", "ShapeGeometry"]);
 
@@ -127,12 +128,20 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   world.npcMarkersGroup.visible = false;
   world.root.name = "FallenSky_OwnerAtlas";
   parent.add(world.root);
-  // MAP03 is now the entrance/return clearing. Retire its old altar and
-  // ring of placeholder stones without altering the generated studio source.
+  // MAP03 is the replacement site. Retire its old altar and placeholder
+  // stones without altering the generated studio source.
   for (const group of world.landmarksGroup.children) {
     if (group.userData?.data?.code === "MAP03") group.visible = false;
   }
-  const moonSanctum = buildOwnerMoonSanctum(THREE, world.root);
+  const lunarClearing = world.MAPS_DATA.find((map) => map.code === "MAP03");
+  if (!lunarClearing) throw new Error("Fallen Sky atlas is missing MAP03 lunar clearing");
+  const moonSite = Object.freeze({
+    ...MOON_SANCTUM_SITE,
+    x: lunarClearing.x,
+    z: lunarClearing.z,
+    y: world.getTerrainHeight(lunarClearing.x, lunarClearing.z),
+  });
+  const moonSanctum = buildOwnerMoonSanctum(THREE, world.root, { site: moonSite });
   world.moonSanctum = moonSanctum;
   world.root.updateMatrixWorld(true);
 
@@ -231,16 +240,15 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   };
   const instMatrix = new THREE.Matrix4();
   for (const mesh of instanced) {
-    // Compact the rock instance batch before indexing. This removes both
-    // visible boulders and their physics from the entrance and new arena.
-    if (mesh.geometry === world.SHARED_CARVED_ROCK_GEO) {
+    // Clear instanced vegetation and stones around the replacement arena,
+    // while preserving the terrain, roads, and authored landmarks.
+    if (mesh.count) {
       let kept = 0;
       const position = new THREE.Vector3(), color = new THREE.Color();
       for (let i = 0; i < mesh.count; i++) {
         mesh.getMatrixAt(i, instMatrix);
         position.setFromMatrixPosition(instMatrix).applyMatrix4(mesh.matrixWorld);
-        if (Math.hypot(position.x + 75, position.z + 330) < 40 ||
-            Math.hypot(position.x - MOON_SANCTUM_SITE.x, position.z - MOON_SANCTUM_SITE.z) < 48) continue;
+        if (Math.hypot(position.x - moonSite.x, position.z - moonSite.z) < OWNER_MOON_SANCTUM_CLEAR_RADIUS_METERS) continue;
         if (kept !== i) {
           mesh.setMatrixAt(kept, instMatrix);
           if (mesh.instanceColor) { mesh.getColorAt(i, color); mesh.setColorAt(kept, color); }
@@ -273,7 +281,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   function updateFocus(position) {
     const cx = Math.floor(position.x / OWNER_ATLAS_CELL_METERS), cz = Math.floor(position.z / OWNER_ATLAS_CELL_METERS);
     const key = cellKey(cx, cz);
-    nearMoonSanctum = Math.hypot(position.x - MOON_SANCTUM_SITE.x, position.z - MOON_SANCTUM_SITE.z) < 180;
+    nearMoonSanctum = Math.hypot(position.x - moonSanctum.site.x, position.z - moonSanctum.site.z) < 180;
     moonSanctum.root.visible = nearMoonSanctum;
     if (key === focusKey) return false;
     focusKey = key;

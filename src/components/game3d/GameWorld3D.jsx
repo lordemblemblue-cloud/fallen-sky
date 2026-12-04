@@ -1030,7 +1030,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Underground cave feet must never snap UP to an overlying mountain
         // roof merely because a ray found no reachable tread. A null contact
         // is blocked by the seven-foot cave edge movement guard instead.
-        
+
       }
       // Classic Wolfveil, given the feet (`referenceY`): the highest floor
       // within one step of them, so walking under a bridge deck (or an upper
@@ -1376,7 +1376,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         protectedTile:wolfveilIsProtectedSWTile,
         insideTown:insideWolfveilImportedTown,
         nearGameplaySite:(x,z,radius)=>
-          
+
           Object.values(WOLFVEIL_SITES).some(site=>
             Math.hypot(x-site.x,z-(site.z+70))<radius+18),
       }).then(layer=>{
@@ -2205,7 +2205,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let avatarDrawCalls = null; // skips the avatar's parked skill-effect meshes (docs/game3d/AVATAR_DRAW_CALLS.md)
     const playerStateMachine = new CorePlayerStateMachine();
     let coreAnimationController = null;
-    const otsCameraColliders = createOTSCameraColliders({ groundMeshes, roots: () => [wolfveilVillage?.world?.group, importedSpawnTown?.root, naturalZones?.cameraRoot, fs2Dungeon?.roof] }); const playerCameraSystem = new PlayerCameraSystem({ camera, orbit, modelRef, lockOnTargetRef, groundMeshes, aim: otsAim.current, cameraColliders: otsCameraColliders });
+    const otsCameraColliders = createOTSCameraColliders({ groundMeshes, roots: () => [wolfveilVillage?.world?.group, importedSpawnTown?.root, naturalZones?.cameraRoot, fs2Dungeon?.roof, fallenSkyRuntime?.world?.moonSanctum?.cameraRoot] }); const playerCameraSystem = new PlayerCameraSystem({ camera, orbit, modelRef, lockOnTargetRef, groundMeshes, aim: otsAim.current, cameraColliders: otsCameraColliders });
     const hudProjection = new THREE.Vector3(); // reuse: no per-frame vector allocations for stamina anchor
     // Clone already owns the tiny OTS aim dot. Add only the confirmed-hit
     // brackets and original spirit-bird animation, not a second crosshair.

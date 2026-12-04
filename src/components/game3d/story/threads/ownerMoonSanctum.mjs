@@ -1,12 +1,15 @@
 // Port of the owner-uploaded spiritual_moon_sanctum_3d_webgpu_viewer.html (2026-12-03).
 // Reuse the game's renderer; no HTML controls, duplicate guardian, loose rubble or extra scene.
-// The sanctum's location is an implementation proposal within the atlas's empty offshore sector.
-export const MOON_SANCTUM_SITE = Object.freeze({ x: 900, z: -700, y: 12, radius: 34 });
-export function buildOwnerMoonSanctum(THREE, parent) {
+// The sanctum replaces the old MAP03 lunar altar; runtime supplies its exact terrain height.
+export const MOON_SANCTUM_SITE = Object.freeze({ x: -75, z: -330, y: 0, radius: 34 });
+export function buildOwnerMoonSanctum(THREE, parent, { site = MOON_SANCTUM_SITE } = {}) {
   const scene = new THREE.Group();
   scene.name = 'Spiritual Moon Sanctum';
-  scene.position.set(MOON_SANCTUM_SITE.x, MOON_SANCTUM_SITE.y, MOON_SANCTUM_SITE.z);
+  scene.position.set(site.x, site.y, site.z);
   parent.add(scene);
+  const cameraRoot = new THREE.Group();
+  cameraRoot.name = 'Moon Sanctum Camera Blockers';
+  scene.add(cameraRoot);
     function hash3(x, y, z) {
       let h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
       return h - Math.floor(h);
@@ -792,7 +795,7 @@ export function buildOwnerMoonSanctum(THREE, parent) {
       new THREE.MeshBasicMaterial({ visible: false }));
     mesh.position.set(p.x, 3, p.z);
     mesh.name = 'moon-sanctum-pillar-collider';
-    scene.add(mesh);
+    cameraRoot.add(mesh);
     colliders.push(mesh);
   }
   // The fallen column drums are authored architecture, not random rubble.
@@ -800,11 +803,11 @@ export function buildOwnerMoonSanctum(THREE, parent) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.0, 2.2),
       new THREE.MeshBasicMaterial({ visible: false }));
     mesh.position.set(p.x, 1, p.z);
-    scene.add(mesh);
+    cameraRoot.add(mesh);
     colliders.push(mesh);
   }
   scene.updateWorldMatrix(true, true);
-  return { root: scene, floors: [floor, dais1, dais2], colliders,
+  return { root: scene, cameraRoot, site: { ...site }, floors: [floor, dais1, dais2], colliders,
     update(dt, t) {
       moonGroup.position.y = 14.5 + Math.sin(t * 0.7) * 0.35;
       moonGroup.rotation.y = Math.sin(t * 0.18) * 0.14; // Gentle sway keeping spiritual face visible
