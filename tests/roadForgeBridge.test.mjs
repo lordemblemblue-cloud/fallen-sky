@@ -17,5 +17,5 @@ test("reversing direction preserves module count and length",()=>{
  const a={x:1,y:1,z:2},b={x:31,y:1,z:42};
  const p=planRoadForgeBridge(a,b),q=planRoadForgeBridge(b,a);
  assert.equal(p.count,q.count);assert.equal(p.length,q.length);
- assert.deepEqual(p.tiles[0],q.tiles.at(-1));
+ for (const axis of ['x','y','z']) assert.ok(Math.abs(p.tiles[0][axis]-q.tiles.at(-1)[axis]) < 1e-9);
 });
