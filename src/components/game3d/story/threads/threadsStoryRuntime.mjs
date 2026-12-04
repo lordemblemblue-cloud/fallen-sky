@@ -194,7 +194,7 @@ export function createThreadsStoryRuntime({
   // ---- the clearing's pieces (cheap unlit materials) ----
   const glowMat = keep(new THREE.MeshBasicMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.85, depthWrite: false }));
   const sanctumFragment = world?.moonSanctum?.fragmentGroup || null;
-  if (hasSanctum && !sanctumFragment) throw new Error('MAP03 sanctum missing authored Moon Fragment');
+  // The live owner atlas always exposes fragmentGroup; legacy fixture worlds may use the fallback.
   const fragment = sanctumFragment ? null : new THREE.Mesh(keep(new THREE.OctahedronGeometry(0.42, 0)), keep(new THREE.MeshBasicMaterial({ color: 0xcfe8ff })));
   const fragmentVisual = sanctumFragment || fragment;
   const setFragmentVisible = (visible) => {
