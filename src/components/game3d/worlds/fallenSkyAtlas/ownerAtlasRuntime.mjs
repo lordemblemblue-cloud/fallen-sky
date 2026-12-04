@@ -32,6 +32,7 @@ import { installAtlasSurfaceReview } from "./landscaping/atlasSurfaceReview.mjs"
 import { installAtlasBotanicalReview } from "./landscaping/atlasBotanicalReview.mjs";
 import { installAtlasReliefReview } from "./landscaping/atlasReliefReview.mjs";
 import { installAtlasGardenLighting } from "./landscaping/atlasGardenLighting.mjs";
+import { auditAtlasEnvironment } from "./landscaping/atlasEnvironmentAudit.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -474,6 +475,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     getWalkableSurfaces: () => walkables.slice(),
     getBlockingColliders: () => blockers.slice(),
     groundHeightAt: (x, z) => world.getTerrainHeight(x, z),
+    auditEnvironment: (auditOptions) => auditAtlasEnvironment(THREE, world, auditOptions),
     dispose() {
       if (disposed) return;
       disposed = true;
