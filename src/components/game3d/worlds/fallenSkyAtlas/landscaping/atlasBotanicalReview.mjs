@@ -83,7 +83,7 @@ function replaceAuthoredTrees(THREE,world,templates){
  const forest=world.landmarksGroup.children.find(g=>g.userData?.data?.code==="MAP05")?.children.find(g=>g.userData?.territoryTown==="forest");
  if(forest){
   const trunk=forest.children.find(o=>o.isMesh&&o.geometry?.type==="CylinderGeometry"&&Math.abs(o.position.y-2.9)<.001&&Math.abs(o.position.z+2)<.001&&o.position.x===0);
-  const crowns=forest.children.filter(o=>o.isMesh&&o.geometry?.type==="SphereGeometry"&&[[0,6.4,-2],[-2.1,5.6,-1.2],[2.1,5.5,-2.8]].some(([x,y,z])=>Math.abs(o.position.x-x)<.001&&Math.abs(o.position.y-y)<.001&&Math.abs(o.position.z-z)<.001));
+  const crowns=forest.children.filter(o=>o.isMesh&&o.geometry?.type==="DodecahedronGeometry"&&o.geometry.parameters.radius===1&&[[0,6.4,-2],[-2.1,5.6,-1.2],[2.1,5.5,-2.8]].some(([x,y,z])=>Math.abs(o.position.x-x)<.001&&Math.abs(o.position.y-y)<.001&&Math.abs(o.position.z-z)<.001));
   if(trunk&&crowns.length===3){
    const g=new THREE.Group();g.name="forest-central-tree";forest.add(g);g.position.z=-2;
    for(const o of [trunk,...crowns]){g.add(o);o.position.z+=2;}
