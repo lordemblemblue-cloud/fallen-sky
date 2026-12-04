@@ -20,6 +20,7 @@
 //   - the page's studio overlays (250 m planning grid, portal graph lines, the hidden planning
 //     boxes of its collision layer) stay hidden, as its layer buttons can hide them.
 import { buildOwnerAtlasWorld } from "./ownerAtlasWorld.mjs";
+import { createAtlasLandscaping, isAtlasLandscapingEnabled } from "./landscaping/atlasLandscaping.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -131,6 +132,10 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   for (const road of roads) { road.name = road.name || "atlas-dirt-road"; road.userData.role = "walkable-surface"; }
 
   const roadGaps = openOwnerRoadGaps(THREE, world);
+  // The owner's trees, plants and gardens (landscaping/atlasLandscaping.mjs); it also clears the page's scatter
+  // off the roads, so it runs before the solid pieces are indexed. options.landscaping: false leaves it out.
+  const landscaping = options.landscaping === false || !isAtlasLandscapingEnabled(options.search)
+    ? null : createAtlasLandscaping(THREE, world, { document: options.document, ...(options.landscaping || {}) });
 
   // Cell index over the solid pieces (each also a floor) and their world bounds.
   const cells = new Map();
@@ -219,6 +224,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     }
   }
   const rockFloors = instanced.filter((m) => m.userData.role === "walkable-surface");
+  for (const { solid, bounds } of landscaping?.trunkColliders || []) { insert({ solid, floor: null }, bounds); solidCount++; }
+  for (const floor of landscaping?.gardenFloors || []) insert({ solid: null, floor }, box.setFromObject(floor));
 
   let focusKey = null, walkables = [], blockers = [];
   function updateFocus(position) {
@@ -249,6 +256,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     if (dt <= 0) return;
     lastNow = now;
     world.animate(dt, now * 0.001);
+    landscaping?.update(dt, now * 0.001);
   };
 
   let disposed = false;
@@ -259,6 +267,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     get solidCount() { return solidCount; },
     get lowFloorCount() { return lowCount; },
     roadGaps,
+    landscaping,
     get loadedChunkIds() { return focusKey ? [focusKey] : []; },
     updateFocus,
     getWalkableSurfaces: () => walkables.slice(),
@@ -268,6 +277,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       if (disposed) return;
       disposed = true;
       world.terrainMesh.onBeforeRender = () => {};
+      landscaping?.dispose();
       parent.remove(world.root);
       const textures = new Set();
       world.root.traverse((o) => {

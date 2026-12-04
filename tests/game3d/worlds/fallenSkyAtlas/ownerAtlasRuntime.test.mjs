@@ -74,12 +74,13 @@ test("solid pieces: opaque landmarks, trunks, bamboo and rocks; never flat, see-
         assert.match(piece.userData.ownerInstanceId, /^atlas(:npc)?(:map\d\d)?$/);
       } else {
         names.add(piece.name);
-        assert.equal(piece.userData.ownerInstanceId, "atlas:scatter");
+        assert.match(piece.userData.ownerInstanceId, /^atlas:(scatter|landscaping)$/);
       }
     }
   }
-  // Instanced scatter: only trunks, bamboo stems and rocks collide (crowns, bushes, flowers, grass do not).
-  assert.deepEqual([...names].sort(), ["atlas-bamboo", "atlas-rock", "atlas-tree-trunk"]);
+  // Instanced scatter: only bamboo stems and rocks collide (bushes, flowers, grass do not); the page's generic
+  // trees are replaced by the owner's landscaping trees, whose trunks collide (landscaping/atlasLandscaping.mjs).
+  assert.deepEqual([...names].sort(), ["atlas-bamboo", "atlas-landscape-trunk", "atlas-rock"]);
 });
 
 test("low pieces you can stand on are ground only: the gate fields yard is stepped onto from road 2", () => {
