@@ -74,3 +74,20 @@ test("road junction clearance includes the full prop footprint and spatial bin b
  assert.deepEqual([blocked(65,0),blocked(62,5,1),blocked(62,5,.5),blocked(73,0),blocked(74,0,.9),blocked(74,0,1)],[true,true,false,true,false,true]);
  assert.equal(blocked(NaN,0,1),true);
 });
+
+import { desertRelief, smoothReliefDelta } from "../../../../src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasReliefReview.mjs";
+
+test("desert relief forms a capped crescent without changing protected vertices",()=>{
+ const x=520-Math.sin(.3)*67,z=-660+Math.cos(.3)*67;
+ assert.ok(Math.abs(desertRelief(x,z,8,1)-7)<1e-8);
+ assert.equal(desertRelief(x,z,8,0),0);
+ assert.equal(desertRelief(x,z,17,1),.5);
+ assert.equal(desertRelief(0,0,8,1),0);
+});
+test("relief smoothing reduces isolated peaks and preserves protected ground",()=>{
+ const raw=new Float32Array([0,0,0,0,8,0,0,0,0]),weights=new Float32Array([0,0,0,0,1,0,0,0,0]);
+ const result=smoothReliefDelta(raw,weights,3);
+ assert.ok(result[4]>0&&result[4]<8);
+ assert.ok(result.every((v,i)=>i===4||v===0));
+ assert.equal(raw[4],8);
+});
