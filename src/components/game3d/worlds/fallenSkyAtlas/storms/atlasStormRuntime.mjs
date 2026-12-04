@@ -89,7 +89,7 @@ export function createAtlasStormRuntime(THREE, parent, world, options = {}) {
   for (const biome of Object.keys(STORM_SCHEDULES)) storms[biome] = createStorm(biome);
 
   function createStorm(biome) {
-    const schedule = biome === 'sand' ? createOccasionalSandSchedule(random) : STORM_SCHEDULES[biome];
+    const schedule = biome === 'sand' && options.reviewOriginal !== true ? createOccasionalSandSchedule(random) : STORM_SCHEDULES[biome];
     const biomeMap = createBiomeMap(biome, heightAt, { worldSize: world.WORLD_SIZE || 2000 });
     const group = new THREE.Group();
     group.name = `atlas-storm-${biome}`;

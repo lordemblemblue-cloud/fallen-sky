@@ -160,7 +160,7 @@ function installTerritoryTowns(THREE, world, options) {
 
     const town = towns[placement.theme];
     town.name = placement.name;
-    town.position.set(0, placement.code === "MAP05" ? 0.16 : placement.code === "MAP37" ? 0.12 : 0, 0);
+    town.position.set(0, placement.code === "MAP05" ? 0.16 : placement.code === "MAP37" && options.reviewOriginal !== true ? 0.12 : 0, 0);
     town.userData = { ...town.userData, mapCode: placement.code, role: "territory-town" };
     const ground = town.children.find((child) => child.isMesh && child.geometry?.type === "PlaneGeometry");
     if (ground) {
@@ -175,7 +175,7 @@ function installTerritoryTowns(THREE, world, options) {
   const forestTile = world.landmarksGroup.children.find((child) => child.userData?.data?.code === "MAP05");
   const map = forestTile.userData.data;
   const roadTrianglesRemoved = clearTownRoadSurface(THREE, world, { x: map.x, z: map.z });
-  const desertRoadTrianglesRemoved = clearTownRoadSurface(THREE, world, { x: 660, z: -280, halfWidth: 55, halfLength: 47.5 });
+  const desertRoadTrianglesRemoved = options.reviewOriginal === true ? 0 : clearTownRoadSurface(THREE, world, { x: 660, z: -280, halfWidth: 55, halfLength: 47.5 });
   return { townGrounds, roadTrianglesRemoved, desertRoadTrianglesRemoved, towns };
 }
 
@@ -189,7 +189,7 @@ function mapCodeOf(object) {
  * options.document: canvas factory for the page's textures (the browser's by default).
  */
 export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
-  const world = buildOwnerAtlasWorld(THREE, { document: options.document });
+  const world = buildOwnerAtlasWorld(THREE, { document: options.document, reviewOriginal: options.reviewOriginal === true });
   world.gridOverlayGroup.visible = false;
   world.portalsGroup.visible = false;
   world.collisionGroup.visible = false;

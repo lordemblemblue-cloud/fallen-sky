@@ -14,7 +14,9 @@ export function createSiroccoGrade(rawHeightAt) {
     const d=townEdgeDistance(px,pz), raw=rawHeightAt(px,pz);
     // Two terrain grid cells of flat padding prevent interpolated mesh triangles
     // from entering the town; smoothly feather out over the next 48 m.
-    const t=Math.max(0,Math.min(1,(d-17)/48)), w=t*t*(3-2*t);
+    if(d<=17)return elevation;
+    if(d>=65)return raw;
+    const t=(d-17)/48, w=t*t*(3-2*t);
     return elevation+(raw-elevation)*w;
   };
 }

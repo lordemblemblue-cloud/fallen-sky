@@ -707,7 +707,7 @@ export function buildOwnerAtlasWorld(THREE, options = {}) {
     return h;
   }
 
-  const sampleBaseHeight = createSiroccoGrade(rawBaseHeight);
+  const sampleBaseHeight = options.reviewOriginal === true ? rawBaseHeight : createSiroccoGrade(rawBaseHeight);
 
   function getSculptOffsetAt(x, z) {
     const gx = ((x + WORLD_SIZE / 2) / WORLD_SIZE) * TERRAIN_SEGMENTS;
@@ -2440,7 +2440,7 @@ export function buildOwnerAtlasWorld(THREE, options = {}) {
     const sharedSumiTex = createSumiBrushTexture();
     const vortexSpecs = [
       { id: 'grass', name: 'Emerald Meadow Vortex (Grass)', x: -145, z: 195, accent: 0x38bdf8, mapCode: 'MAP24' },
-      { id: 'sand',  name: 'Golden Dune Vortex (Sand)',     x: SIROCCO_VORTEX.x, z: SIROCCO_VORTEX.z, accent: 0xfbbf24, mapCode: 'MAP37' },
+      { id: 'sand',  name: 'Golden Dune Vortex (Sand)',     x: options.reviewOriginal === true ? 645 : SIROCCO_VORTEX.x, z: options.reviewOriginal === true ? -265 : SIROCCO_VORTEX.z, accent: 0xfbbf24, mapCode: 'MAP37' },
       { id: 'snow',  name: 'Astral Ridge Vortex (Snow)',    x: -514, z: 705,  accent: 0x67e8f9, mapCode: 'MAP38' },
       { id: 'ocean', name: 'Eastern Sea Vortex (Ocean)',    x: 915,  z: 165,  accent: 0x60a5fa, mapCode: 'MAP31' }
     ];
