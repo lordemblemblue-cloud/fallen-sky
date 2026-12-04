@@ -20,6 +20,7 @@
 //   - the page's studio overlays (250 m planning grid, portal graph lines, the hidden planning
 //     boxes of its collision layer) stay hidden, as its layer buttons can hide them.
 import { buildOwnerAtlasWorld } from "./ownerAtlasWorld.mjs";
+import { removeMap08RoadPlatform } from "./map08RoadPlatform.mjs";
 import { MOON_FOUNDATION } from "./moonSanctumFoundation.mjs";
 import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ownerMoonSanctum.mjs";
 import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
@@ -222,6 +223,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   for (const group of world.landmarksGroup.children) {
     if (["MAP01", "MAP45", "MAP07", "MAP03"].includes(group.userData?.data?.code)) group.visible = false;
   }
+  world.map08RoadPlatform = removeMap08RoadPlatform(world);
   const roadGaps = openOwnerRoadGaps(THREE, world);
   const territoryTowns = installTerritoryTowns(THREE, world, options);
   world.root.updateMatrixWorld(true);
