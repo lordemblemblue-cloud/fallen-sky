@@ -270,7 +270,7 @@ export function installRoadForgeTerrain(THREE,world,{document=globalThis.documen
  const floors=[],reports=[];
  const sockets=(waterCrossings?.reports??[]).filter(r=>r.status==="replaced"&&r.startPoint&&r.endPoint).flatMap(r=>[r.startPoint,r.endPoint]);
  const socketAt=p=>sockets.find(s=>distance(s,p)<.10);
- const segments=[];
+ const segments=[],clearanceSections=[];
  function build(rows,label,halfWidth=3.2){
   if(rows.length<2)return false;
   const lengths=[0];for(let i=1;i<rows.length;i++)lengths.push(lengths.at(-1)+distance(rows[i],rows[i-1]));
@@ -313,6 +313,7 @@ export function installRoadForgeTerrain(THREE,world,{document=globalThis.documen
     g.idx.push(p,p+1,q,p+1,q+1,q);
    }
    segments.push([a,b]);
+   clearanceSections.push({a,b,halfWidth:Math.max(ra.width,rb.width)});
   }
   for(const [key,g] of geoByKey){
    if(!g.idx.length)continue;
@@ -374,5 +375,5 @@ export function installRoadForgeTerrain(THREE,world,{document=globalThis.documen
   }
  }
  group.updateMatrixWorld(true);
- return {group,floors,reports};
+ return {group,floors,reports,clearanceSections};
 }
