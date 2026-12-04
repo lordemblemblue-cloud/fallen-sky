@@ -29,6 +29,7 @@ import { installNaturalAtlasGrass } from "./landscaping/naturalAtlasGrass.mjs";
 import { installAtlasSurfaceReview } from "./landscaping/atlasSurfaceReview.mjs";
 import { installAtlasBotanicalReview } from "./landscaping/atlasBotanicalReview.mjs";
 import { installAtlasReliefReview } from "./landscaping/atlasReliefReview.mjs";
+import { installAtlasGardenLighting } from "./landscaping/atlasGardenLighting.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -332,7 +333,13 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   // Stage 02: edit the current atlas in place before scatter collider indexing.
   world.landscapeSurface = installAtlasSurfaceReview(THREE, world);
   world.naturalGrass = installNaturalAtlasGrass(THREE, world);
-  world.botanicalReview = installAtlasBotanicalReview(THREE, world, { document: options.document, moonSite, clearRadius: OWNER_MOON_SANCTUM_CLEAR_RADIUS_METERS });
+  try {
+    world.botanicalReview = installAtlasBotanicalReview(THREE, world, { document: options.document, moonSite, clearRadius: OWNER_MOON_SANCTUM_CLEAR_RADIUS_METERS });
+  } catch (error) {
+    console.warn("[Fallen Sky] Botanical review intake failed; retaining legacy scatter.", error);
+    world.botanicalReview = { skipped: "asset-build-failed" };
+  }
+  world.gardenLighting = installAtlasGardenLighting(THREE, world);
 
   // Instanced scatter: trunks, rocks and bamboo are solid (rocks also a floor); crowns, bushes,
   // flowers and grass are walked through.
@@ -389,6 +396,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   let nearMoonSanctum = false;
   function updateFocus(position) {
     world.botanicalReview.update?.(position);
+    world.gardenLighting.update?.(position);
     const cx = Math.floor(position.x / OWNER_ATLAS_CELL_METERS), cz = Math.floor(position.z / OWNER_ATLAS_CELL_METERS);
     const key = cellKey(cx, cz);
     nearMoonSanctum = Math.hypot(position.x - moonSanctum.site.x, position.z - moonSanctum.site.z) < 180;
