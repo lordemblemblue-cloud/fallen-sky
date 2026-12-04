@@ -19,7 +19,7 @@ import { attribute, materialOpacity } from "three/tsl";
 import { attachNodes } from "../../../../../lib/webgpuNodeKit.js";
 import { PAGE_DEFAULTS, PAGE_LAYERS, STORM_CLEARING, STORM_PLACEMENT, STORM_PRESETS, STORM_SCHEDULES } from "./atlasStormPresets.mjs";
 import { createSandMoteTexture, createSandSmokeTexture } from "./atlasStormTextures.mjs";
-import { createBiomeMap, depthInside, insideFactor, nearCameraThinning, stormPhaseAt, stormTarget, stormTimeFor } from "./atlasStormLogic.mjs";
+import { createOccasionalSandSchedule, createBiomeMap, depthInside, insideFactor, nearCameraThinning, stormPhaseAt, stormTarget, stormTimeFor } from "./atlasStormLogic.mjs";
 
 const S = STORM_PLACEMENT.SMOKE_SCALE;
 const SV = STORM_PLACEMENT.SMOKE_VERTICAL_SCALE;
@@ -89,7 +89,7 @@ export function createAtlasStormRuntime(THREE, parent, world, options = {}) {
   for (const biome of Object.keys(STORM_SCHEDULES)) storms[biome] = createStorm(biome);
 
   function createStorm(biome) {
-    const schedule = STORM_SCHEDULES[biome];
+    const schedule = biome === 'sand' ? createOccasionalSandSchedule(random) : STORM_SCHEDULES[biome];
     const biomeMap = createBiomeMap(biome, heightAt, { worldSize: world.WORLD_SIZE || 2000 });
     const group = new THREE.Group();
     group.name = `atlas-storm-${biome}`;

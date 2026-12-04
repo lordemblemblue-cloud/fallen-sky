@@ -1,3 +1,4 @@
+import { SIROCCO_DRAGON } from "../../worlds/fallenSkyAtlas/siroccoCorrection.mjs";
 // The Threads of Our Pain on the owner's atlas map: the intro M01 -> M02 -> M03 and the story dragons.
 // Owner, 2026-12-03: intro = M01-M03 with M03 as the dragon fight (the owner's Sumi-e Energy Dragon),
 // NPCs as low-poly Meshy models (Aldren and the Moon Goddess first), +5 % damage per dragon defeated,
@@ -61,7 +62,7 @@ export const STORY_NPC_MODELS = Object.freeze({
 /** The story dragons. Sites marked null wait for the map session's floating islands. */
 export const STORY_DRAGONS = Object.freeze([
   { def: { id: 'm03_fractured_beast', name: 'Fractured Beast', palette: 'black', barrier: true, hpScale: 0.5, damageScale: 1, levelOffset: 0, story: 'M03' }, site: 'clearing' },
-  { def: { id: 'sand_dragon_map37', name: 'Sand Dragon', palette: 'sand', barrier: false, hpScale: 1.6, damageScale: 1.25, levelOffset: 2, story: null }, site: { x: 640, z: -300 }, after: 'done' },
+  { def: { id: 'sand_dragon_map37', name: 'Sand Dragon', palette: 'sand', barrier: false, hpScale: 1.6, damageScale: 1.25, levelOffset: 2, story: null }, site: SIROCCO_DRAGON, after: 'done' },
   { def: { id: 'white_dragon_island', name: 'White Dragon', palette: 'white', barrier: false, hpScale: 2.2, damageScale: 1.5, levelOffset: 4, story: null }, site: null, after: 'done' },
   { def: { id: 'sumie_dragon_island', name: 'Ink Dragon', palette: 'sumie', barrier: false, hpScale: 2.2, damageScale: 1.5, levelOffset: 4, story: null }, site: null, after: 'done' },
 ]);
@@ -567,7 +568,7 @@ export function createThreadsStoryRuntime({
       const d = dist(p, entry.site);
       const rec = dragons.get(entry.def.id);
       if (!rec && d < 160) buildDragon(entry).fight.showIdle();
-      else if (rec && d > 260 && rec.fight.getState().state !== 'dying') dropDragon(entry.def.id);
+      else if (rec && d > (rec.started ? 40 : 260) && rec.fight.getState().state !== 'dying') dropDragon(entry.def.id);
       else if (rec && !rec.started && d < 34) { rec.started = true; rec.fight.start(); }
     }
   }
