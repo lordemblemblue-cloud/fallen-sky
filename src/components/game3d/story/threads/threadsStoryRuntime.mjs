@@ -414,11 +414,10 @@ export function createThreadsStoryRuntime({
       addJournal(THREADS_INTRO_TEXT.m03Journal);
       fadeT = 0; // a quiet loss of awareness (M03 scene 3); M04 is not built yet
       progress.quest = 'done';
+      if (hasSanctum) flags.sanctumReturnPending = true;
       save();
       publish({ objective: null });
       if (hasSanctum) {
-        flags.sanctumReturnPending = true;
-        save();
         if (getPlayer?.()?.alive !== false && getPlayer?.()) returnFromSanctum();
       }
       setTimeout0(() => dropDragon(id));
