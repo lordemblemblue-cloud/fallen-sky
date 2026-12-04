@@ -25,12 +25,14 @@ import { MOON_FOUNDATION } from "./moonSanctumFoundation.mjs";
 import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ownerMoonSanctum.mjs";
 import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
 import { installOwnerWaterCrossings } from "./bridgeKit/waterCrossings.mjs";
+import { makeRoadClearanceGuard, readAtlasRoadSections } from "./landscaping/landscapeGeometry.mjs";
 import { installRoadForgeTerrain } from "./roadForge/roadForgeTerrain.mjs";
 import { installNaturalAtlasGrass } from "./landscaping/naturalAtlasGrass.mjs";
 import { installAtlasSurfaceReview } from "./landscaping/atlasSurfaceReview.mjs";
 import { installAtlasBotanicalReview } from "./landscaping/atlasBotanicalReview.mjs";
 import { installAtlasReliefReview } from "./landscaping/atlasReliefReview.mjs";
 import { installAtlasGardenLighting } from "./landscaping/atlasGardenLighting.mjs";
+import { auditAtlasEnvironment } from "./landscaping/atlasEnvironmentAudit.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -118,32 +120,41 @@ function openOwnerRoadGaps(THREE, world) {
   return opened;
 }
 
+/** Filter the actual surviving triangles, not their original dense row offsets.
+ * The sanctuary pass may already have removed triangles before this town pass.
+ */
+export function clipTownGatewayRoadIndices(position, indexArray, { x, z, halfWidth = 4, halfLength = 38 }) {
+  const kept = [];
+  let removedTriangles = 0;
+  for (let i = 0; i + 2 < indexArray.length; i += 3) {
+    const a = indexArray[i], b = indexArray[i + 1], c = indexArray[i + 2];
+    const row = Math.floor(Math.min(a,b,c) / 5);
+    const centerA = row * 5 + 2, centerB = centerA + 5;
+    if (centerB < position.count) {
+      const midX = (position.getX(centerA) + position.getX(centerB)) * 0.5;
+      const midZ = (position.getZ(centerA) + position.getZ(centerB)) * 0.5;
+      if (Math.abs(midX - x) <= halfWidth && Math.abs(midZ - z) <= halfLength) {
+        removedTriangles++;
+        continue;
+      }
+    }
+    kept.push(a,b,c);
+  }
+  return { kept, removedTriangles };
+}
+
 /** Remove the dirt triangles covered by the Forest town's gateway-to-gateway paving. */
-function clearTownRoadSurface(THREE, world, { x, z, halfWidth = 4, halfLength = 38 }) {
+function clearTownRoadSurface(THREE, world, bounds) {
   let removedTriangles = 0;
   for (const road of world.compactedRoadSegments || []) {
     const geometry = road.geometry;
     const position = geometry.attributes.position;
     const index = geometry.getIndex();
     if (!position || !index || position.count % 5 !== 0) continue;
-
-    const kept = [];
-    const indexArray = index.array;
-    const segmentCount = position.count / 5 - 1;
-    for (let row = 0; row < segmentCount; row++) {
-      const centerA = row * 5 + 2, centerB = centerA + 5;
-      const midX = (position.getX(centerA) + position.getX(centerB)) * 0.5;
-      const midZ = (position.getZ(centerA) + position.getZ(centerB)) * 0.5;
-      const insidePavedGateway = Math.abs(midX - x) <= halfWidth && Math.abs(midZ - z) <= halfLength;
-      const start = row * 24, end = start + 24;
-      if (insidePavedGateway) {
-        removedTriangles += (end - start) / 3;
-        continue;
-      }
-      for (let i = start; i < end; i++) kept.push(indexArray[i]);
-    }
-    if (kept.length === indexArray.length) continue;
-    geometry.setIndex(new THREE.BufferAttribute(new indexArray.constructor(kept), 1));
+    const clipped = clipTownGatewayRoadIndices(position, index.array, bounds);
+    if (!clipped.removedTriangles) continue;
+    removedTriangles += clipped.removedTriangles;
+    geometry.setIndex(new THREE.BufferAttribute(new index.array.constructor(clipped.kept), 1));
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
   }
@@ -230,6 +241,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   const waterCrossings = installOwnerWaterCrossings(THREE, world);
   const roadForge = installRoadForgeTerrain(THREE, world, { document: options.document, waterCrossings });
   world.roadForge = roadForge;
+  // Include original bridge approaches plus all reconstructed local lanes.
+  world.roadClearance = makeRoadClearanceGuard([...readAtlasRoadSections(world.compactedRoadSegments), ...roadForge.clearanceSections]);
   const lunarClearing = world.MAPS_DATA.find((map) => map.code === "MAP03");
   if (!lunarClearing) throw new Error("Fallen Sky atlas is missing MAP03 lunar clearing");
   const moonSite = Object.freeze({
@@ -354,17 +367,29 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     if (mesh.geometry === world.SHARED_CARVED_ROCK_GEO) return "atlas-rock";
     return null;
   };
-  const instMatrix = new THREE.Matrix4();
+  const instMatrix = new THREE.Matrix4(), scatterWorldMatrix = new THREE.Matrix4();
+  let clearedRoadScatter = 0;
   for (const mesh of instanced) {
     // Remove legacy scatter from authored town footprints and clear the
     // half-mile arena radius around the replacement sanctum. Compact before
     // building floor/collider indexes.
     const pos = new THREE.Vector3(), color = new THREE.Color();
     let kept = 0;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const townAreas = [[0, 0, 70, 70], [-520, 730, 57.5, 50], [660, -280, 55, 47.5]];
     for (let i = 0; i < mesh.count; i++) {
       mesh.getMatrixAt(i, instMatrix);
       pos.setFromMatrixPosition(instMatrix).applyMatrix4(mesh.matrixWorld);
+      // Discard hidden placeholders before they can become phantom colliders.
+      if (pos.y < -10 || Math.hypot(...instMatrix.elements.slice(0,3)) < .005) continue;
+      // The new botanical visual and trunk batches are placed together by their
+      // own guard; do not independently trim their collision proxy here.
+      if (mesh.name !== "atlas-botanical-trunk-proxies") {
+        scatterWorldMatrix.multiplyMatrices(mesh.matrixWorld, instMatrix);
+        box.copy(mesh.geometry.boundingBox).applyMatrix4(scatterWorldMatrix);
+        const radius = Math.hypot(Math.max(Math.abs(box.min.x-pos.x),Math.abs(box.max.x-pos.x)),Math.max(Math.abs(box.min.z-pos.z),Math.abs(box.max.z-pos.z)));
+        if (world.roadClearance(pos.x,pos.z,radius+.5)) { clearedRoadScatter++; continue; }
+      }
       if (townAreas.some(([x,z,w,d]) => Math.abs(pos.x-x) < w && Math.abs(pos.z-z) < d) ||
           Math.hypot(pos.x-moonSite.x,pos.z-moonSite.z) < OWNER_MOON_SANCTUM_CLEAR_RADIUS_METERS) continue;
       if (kept !== i) {
@@ -393,6 +418,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       solidCount++;
     }
   }
+  world.clearedRoadScatter = clearedRoadScatter;
   const rockFloors = instanced.filter((m) => m.userData.role === "walkable-surface");
 
   let focusKey = null, walkables = [], blockers = [];
@@ -449,6 +475,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     getWalkableSurfaces: () => walkables.slice(),
     getBlockingColliders: () => blockers.slice(),
     groundHeightAt: (x, z) => world.getTerrainHeight(x, z),
+    auditEnvironment: (auditOptions) => auditAtlasEnvironment(THREE, world, auditOptions),
     dispose() {
       if (disposed) return;
       disposed = true;
