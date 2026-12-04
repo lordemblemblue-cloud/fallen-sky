@@ -20,6 +20,7 @@
 //   - the page's studio overlays (250 m planning grid, portal graph lines, the hidden planning
 //     boxes of its collision layer) stay hidden, as its layer buttons can hide them.
 import { buildOwnerAtlasWorld } from "./ownerAtlasWorld.mjs";
+import { installSiroccoRoad } from "./siroccoRoad.mjs";
 import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ownerMoonSanctum.mjs";
 import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
 
@@ -142,7 +143,7 @@ function clearTownRoadSurface(THREE, world, { x, z, halfWidth = 4, halfLength = 
 }
 
 /** Replace the owner page's three basic tile treatments with its full gated-town designs. */
-function installTerritoryTowns(THREE, world, options) {
+function installTerritoryTowns(THREE, world, options, siroccoRoad) {
   const towns = buildTerritoryGatedTowns(THREE, { document: options.document });
   const placements = [
     { code: "MAP05", theme: "forest", name: "Sylvan Hollow Sanctuary" },
@@ -175,7 +176,7 @@ function installTerritoryTowns(THREE, world, options) {
   const forestTile = world.landmarksGroup.children.find((child) => child.userData?.data?.code === "MAP05");
   const map = forestTile.userData.data;
   const roadTrianglesRemoved = clearTownRoadSurface(THREE, world, { x: map.x, z: map.z });
-  const desertRoadTrianglesRemoved = options.reviewOriginal === true ? 0 : clearTownRoadSurface(THREE, world, { x: 660, z: -280, halfWidth: 55, halfLength: 47.5 });
+  const desertRoadTrianglesRemoved = siroccoRoad?.removedTriangles ?? 0;
   return { townGrounds, roadTrianglesRemoved, desertRoadTrianglesRemoved, towns };
 }
 
@@ -201,6 +202,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   parent.add(world.root);
   world.root.updateMatrixWorld(true);
 
+  // Keep the original review view unchanged; only the candidate gets the exterior road.
+  const siroccoRoad = options.reviewOriginal === true ? null : installSiroccoRoad(THREE, world, options.document ?? globalThis.document);
   const roads = new Set(world.compactedRoadSegments || []);
   world.terrainMesh.name = "atlas-terrain";
   world.terrainMesh.userData.role = "walkable-surface";
@@ -215,7 +218,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     if (["MAP01", "MAP45", "MAP07", "MAP03"].includes(group.userData?.data?.code)) group.visible = false;
   }
   const roadGaps = openOwnerRoadGaps(THREE, world);
-  const territoryTowns = installTerritoryTowns(THREE, world, options);
+  const territoryTowns = installTerritoryTowns(THREE, world, options, siroccoRoad);
   const lunarClearing = world.MAPS_DATA.find((map) => map.code === "MAP03");
   if (!lunarClearing) throw new Error("Fallen Sky atlas is missing MAP03 lunar clearing");
   const moonSite = Object.freeze({
@@ -397,6 +400,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     get solidCount() { return solidCount; },
     get lowFloorCount() { return lowCount; },
     roadGaps,
+    siroccoRoad,
     territoryTowns,
     get loadedChunkIds() { return focusKey ? [focusKey] : []; },
     updateFocus,
