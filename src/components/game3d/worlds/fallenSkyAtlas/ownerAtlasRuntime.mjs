@@ -28,6 +28,7 @@ import { installRoadForgeTerrain } from "./roadForge/roadForgeTerrain.mjs";
 import { installNaturalAtlasGrass } from "./landscaping/naturalAtlasGrass.mjs";
 import { installAtlasSurfaceReview } from "./landscaping/atlasSurfaceReview.mjs";
 import { installAtlasBotanicalReview } from "./landscaping/atlasBotanicalReview.mjs";
+import { installAtlasReliefReview } from "./landscaping/atlasReliefReview.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -195,6 +196,7 @@ function mapCodeOf(object) {
  */
 export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   const world = buildOwnerAtlasWorld(THREE, { document: options.document });
+  world.landscapeRelief = installAtlasReliefReview(THREE, world);
   world.gridOverlayGroup.visible = false;
   world.portalsGroup.visible = false;
   world.collisionGroup.visible = false;
