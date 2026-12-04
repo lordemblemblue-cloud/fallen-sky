@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from '../../../../src/components/game3d/story/threads/ownerMoonSanctum.mjs';
+import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from '../../../../src/components/game3d/story/threads/ownerMoonSanctumDragonFree.mjs';
 import { STORY_DRAGONS, STORY_NPC_MODELS } from '../../../../src/components/game3d/story/threads/threadsStoryRuntime.mjs';
 import { storyDragonMaxHp } from '../../../../src/components/game3d/story/threads/storyDragonEncounter.mjs';
 
@@ -17,14 +17,16 @@ test('intro boss HP is halved without changing damage or regional dragon HP', ()
 
 test('sanctum supplies a real three-level walkable platform and isolated solid pillars', () => {
   const scene = new THREE.Scene();
-  const sanctum = buildOwnerMoonSanctum(THREE, scene);
+  const site = { ...MOON_SANCTUM_SITE, y: 2.5 };
+  const sanctum = buildOwnerMoonSanctum(THREE, scene, site);
   scene.updateMatrixWorld(true);
-  const { x, y, z, radius } = MOON_SANCTUM_SITE;
+  const { x, y, z, radius } = site;
   assert.deepEqual({ x, z }, { x: -75, z: -330 });
   assert.equal(radius, 34);
-  assert.equal(sanctum.root.name, 'Sacred Lunar Sanctum V2');
+  assert.equal(sanctum.root.name, 'Sacred Lunar Sanctum');
   assert.equal(sanctum.floors.length, 3);
   assert.equal(sanctum.colliders.length, 21);
+  assert.ok(sanctum.fragmentGroup);
   const floorY = (dx, dz) => {
     const ray = new THREE.Raycaster(new THREE.Vector3(x + dx, y + 100, z + dz), new THREE.Vector3(0,-1,0));
     return ray.intersectObjects(sanctum.floors, false)[0]?.point.y;

@@ -20,7 +20,7 @@
 //   - the page's studio overlays (250 m planning grid, portal graph lines, the hidden planning
 //     boxes of its collision layer) stay hidden, as its layer buttons can hide them.
 import { buildOwnerAtlasWorld } from "./ownerAtlasWorld.mjs";
-import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ownerMoonSanctum.mjs";
+import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ownerMoonSanctumDragonFree.mjs";
 import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
@@ -223,7 +223,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     z: lunarClearing.z,
     y: world.getTerrainHeight(lunarClearing.x, lunarClearing.z),
   });
-  const moonSanctum = buildOwnerMoonSanctum(THREE, world.root, { site: moonSite });
+  const moonSanctum = buildOwnerMoonSanctum(THREE, world.root, moonSite);
   world.moonSanctum = moonSanctum;
   world.root.updateMatrixWorld(true);
 
