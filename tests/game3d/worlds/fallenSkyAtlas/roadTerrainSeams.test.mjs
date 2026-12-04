@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { drapeRoadTriangles, ROAD_GROUND_CLEARANCE, roadForgeProfile } from "../../../../src/components/game3d/worlds/fallenSkyAtlas/roadForge/roadForgeTerrain.mjs";
+
+const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-8, `${actual} != ${expected}`);
+function triangle(points,height,offset=()=>ROAD_GROUND_CLEARANCE){
+ return {pos:points.flatMap(([x,z])=>[x,height(x,z)+offset(x,z),z]),uv:points.flatMap(([x,z])=>[x+1,z+1]),idx:[0,1,2]};
+}
+function check(g,height,offset,expectedArea){
+ let area=0;
+ for(let i=0;i<g.idx.length;i+=3){
+  const ids=g.idx.slice(i,i+3);
+  const v=ids.map(k=>g.pos.slice(k*3,k*3+3));
+  area+=Math.abs((v[1][0]-v[0][0])*(v[2][2]-v[0][2])-(v[1][2]-v[0][2])*(v[2][0]-v[0][0]))/2;
+  for(const weights of [[1/3,1/3,1/3],[.7,.2,.1],[.1,.7,.2]]){
+   const [x,y,z]=[0,1,2].map(j=>v.reduce((s,p,k)=>s+p[j]*weights[k],0));
+   close(y,height(x,z)+offset(x,z));
+  }
+  for(const k of ids){close(g.uv[k*2],g.pos[k*3]+1);close(g.uv[k*2+1],g.pos[k*3+2]+1);}
+ }
+ close(area,expectedArea);
+}
+test("dry road shoulders have no raised profile",()=>{
+ for(let i=0;i<=100;i++)close(roadForgeProfile(i/50-1),0);
+ close(ROAD_GROUND_CLEARANCE,.02);
+});
+test("draping splits diagonal ridges without changing footprint or UVs",()=>{
+ const h=(x,z)=>Math.max(0,2*(x+z));
+ const g=triangle([[-1,-1],[1,-1],[1,1]],h);
+ drapeRoadTriangles(g,2,2,h);
+ assert.ok(g.idx.length>3);
+ check(g,h,()=>.02,2);
+});
+test("draping crosses multiple grid cells and keeps bridge approach offsets",()=>{
+ const h=(x,z)=>Math.abs(x)+Math.abs(z)+Math.max(0,x+z-1);
+ const offset=(x,z)=>.2+.1*x+.05*z;
+ const g=triangle([[-1,-1],[1,-1],[1,1]],h,offset);
+ drapeRoadTriangles(g,2,3,h);
+ check(g,h,offset,2);
+});
+test("already conforming triangles retain their original index buffer contents",()=>{
+ const h=(x,z)=>x+z;
+ const g=triangle([[-.9,-.9],[-.6,-.9],[-.9,-.6]],h);
+ drapeRoadTriangles(g,2,2,h);
+ assert.deepEqual(g.idx,[0,1,2]);
+ assert.equal(g.pos.length,9);
+});
