@@ -63,3 +63,14 @@ test("runtime ground height matches actual triangles on a non-planar hillside",(
  const h=makeRenderedReliefHeight(position,2,()=>99);
  assert.deepEqual([h(-1,-1),h(0,0),h(.5,.5),h(1,1),h(2,0)],[0,3,7.5,12,99]);
 });
+
+import { makeRoadClearanceGuard } from "../../../../src/components/game3d/worlds/fallenSkyAtlas/landscaping/landscapeGeometry.mjs";
+
+test("road junction clearance includes the full prop footprint and spatial bin boundaries",()=>{
+ const blocked=makeRoadClearanceGuard([
+  {a:{x:60,z:0},b:{x:70,z:0},halfWidth:3},
+  {a:{x:65,z:-15},b:{x:65,z:15},halfWidth:2},
+ ]);
+ assert.deepEqual([blocked(65,0),blocked(62,5,1),blocked(62,5,.5),blocked(73,0),blocked(74,0,.9),blocked(74,0,1)],[true,true,false,true,false,true]);
+ assert.equal(blocked(NaN,0,1),true);
+});
