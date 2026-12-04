@@ -59,6 +59,43 @@ function disposeSource(roots,keep){
  for(const m of materials)if(!keep.has(m)){for(const v of Object.values(m))if(v?.isTexture&&!retainedTextures.has(v))textures.add(v);m.dispose();}
  textures.forEach(t=>t.dispose());
 }
+// Detect original authored tree modules by exact signatures, not foliage color alone.
+// Town conifers/palms and the central forest tree are separate from global scatter.
+export function legacyAuthoredTreeKind(group,world){
+ if(!group.isGroup||group.isInstancedMesh||group.visible===false)return null;
+ const children=group.children.filter(o=>o.isMesh&&o.visible!==false);
+ const cylinder=(o,h,r)=>o.geometry?.type==="CylinderGeometry"&&o.geometry.parameters.height===h&&o.geometry.parameters.radiusTop===r;
+ if(children.length===2&&children.some(o=>cylinder(o,4.2,.35))&&children.some(o=>o.geometry?.type==="DodecahedronGeometry"&&o.geometry.parameters.radius===3.2))return 2;
+ if(children.length===3&&children.some(o=>cylinder(o,3.5,.3))&&children.filter(o=>o.geometry?.type==="ConeGeometry").length===2)return 5;
+ if(children.length===3&&children.some(o=>cylinder(o,11,1.1))&&children.filter(o=>o.geometry?.type==="IcosahedronGeometry"&&o.material===world.MAT.foliageOath).length===2)return 2;
+ // Each territory town uses a dedicated group for its tree; its base is
+ // at y=0 with either a 2.2 m trunk and three cones or a 5.6 m trunk and six fronds.
+ if(group.parent?.userData?.territoryTown){
+  const theme=group.parent.userData.territoryTown;
+  if(children.length===(theme==="winter"?7:4)&&children.filter(o=>o.geometry?.type==="ConeGeometry").length===(theme==="winter"?6:3)&&children.some(o=>o.geometry?.type==="CylinderGeometry"))return theme==="winter"?5:2;
+  if(theme==="desert"&&children.length===7&&children.filter(o=>o.geometry?.type==="BoxGeometry").length===6&&children.some(o=>o.geometry?.type==="CylinderGeometry"))return 1;
+ }
+ return null;
+}
+function replaceAuthoredTrees(THREE,world,templates){
+ const candidates=[];
+ world.landmarksGroup.traverse(g=>{
+  for(let p=g;p;p=p.parent)if(p.visible===false)return;
+  const sp=legacyAuthoredTreeKind(g,world);if(sp!==null)candidates.push({g,sp});
+ });
+ const box=new THREE.Box3(),size=new THREE.Vector3();
+ for(const {g,sp} of candidates){
+  g.updateWorldMatrix(true,true);box.setFromObject(g);const oldHeight=box.getSize(size).y/Math.max(.001,g.getWorldScale(new THREE.Vector3()).y);
+  const t=templates[sp].near;box.makeEmpty();for(const p of t)box.union(p.geo.boundingBox);const h=box.getSize(size).y;
+  if(!Number.isFinite(oldHeight)||oldHeight<=0||h<=0)continue;
+  const visual=new THREE.Group();visual.name="owner-botanical-authored-tree";visual.scale.setScalar(oldHeight/h);
+  for(const p of t){const mesh=new THREE.Mesh(p.geo,p.material);mesh.castShadow=false;mesh.receiveShadow=true;mesh.userData.ownerBotanicalVisual=true;mesh.raycast=()=>{};visual.add(mesh);}
+  // Keep only the existing trunk as a collision proxy (not visible); no crown collision.
+  for(const child of g.children){child.visible=false; if(child.geometry?.type==="CylinderGeometry"){child.userData.ownerBotanicalTrunk=true;}}
+  g.add(visual);
+ }
+ return candidates.length;
+}
 function groupedPoints(points,size){const groups=new Map();for(const p of points){const k=Math.floor(p.x/size)+","+Math.floor(p.z/size)+","+p.sp;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);}return groups;}
 export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clearRadius}){
  let safe;try{safe=makeGuard(world,moonSite,clearRadius);}catch{return {skipped:"road-guard-unavailable"};}
@@ -162,10 +199,11 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
   flowerBatches.push({g,x:points.reduce((s,p)=>s+p.x,0)/points.length,z:points.reduce((s,p)=>s+p.z,0)/points.length});
  }
  disposeSource(plantRoots,new Set([...plantTemplates.values()].flat().map(p=>p.material)));
+ const authoredTrees=replaceAuthoredTrees(THREE,world,templates);
  // Only after both candidate layers build successfully do we alter the existing scatter.
  for(const m of [...treeLegacy,...(flowers.length?flowerLegacy:[])]){world.scatterGroup.remove(m);m.dispose();m.geometry.dispose();}
  world.scatterGroup.add(trunkProxy);world.root.add(treeRoot,flowerRoot);world.root.updateMatrixWorld(true);
- return {trees:treePoints.length,flowers:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,gardenLampSites,update(position){
+ return {authoredTrees,trees:treePoints.length,flowers:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,gardenLampSites,update(position){
   if(!position)return;for(const g of lod){const d=Math.hypot(position.x-g.x,position.z-g.z),close=d<145&&position.y-world.getTerrainHeight(g.x,g.z)<110;g.near.visible=close;g.far.visible=!close;}
   for(const b of flowerBatches)b.g.visible=Math.hypot(position.x-b.x,position.z-b.z)<150;
  }};
