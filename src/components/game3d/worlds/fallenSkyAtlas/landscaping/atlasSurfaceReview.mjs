@@ -19,7 +19,7 @@ export function sandWeight(x,z,y){
 }
 export function sandTintFactor(x,z){x*=.055;z*=.055;const a=x*.78+z*.48;return clamp((.18+Math.sin(a*1.15)*.16+Math.cos(a*2.1-.5)*.065+Math.sin(z*1.65-x*.55)*.055+Math.sin(x*7.3+z*11.1)*.014-.02)/.36);}
 function distance(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1));return Math.hypot(x-a.x-t*dx,z-a.z-t*dz);}
-function protection(world){
+export function atlasLandscapeProtection(world){
  const bins=new Map(),unit=80, key=(x,z)=>Math.floor(x/unit)+","+Math.floor(z/unit);
  function add(x0,z0,x1,z1,test){for(let iz=Math.floor(z0/unit);iz<=Math.floor(z1/unit);iz++)for(let ix=Math.floor(x0/unit);ix<=Math.floor(x1/unit);ix++){const k=ix+","+iz;if(!bins.has(k))bins.set(k,[]);bins.get(k).push(test);}}
  // Use actual road width and map metadata; protect interpolation vertices as well.
@@ -44,7 +44,7 @@ export function installAtlasSurfaceReview(THREE,world){
  if(!p||!c||!mat?.normalMap||!mat.roughnessMap)return {skipped:"terrain-material-unavailable"};
  const roadMat=world.MAT?.sandstone;
  if(!roadMat?.normalMap||!roadMat.roughnessMap)return {skipped:"road-material-unavailable"};
- let protectedAt;try{protectedAt=protection(world);}catch{return {skipped:"road-guard-unavailable"};}
+ let protectedAt;try{protectedAt=atlasLandscapeProtection(world);}catch{return {skipped:"road-guard-unavailable"};}
  const sand=new Float32Array(p.count),dirt=new Float32Array(p.count),field=new Float32Array(p.count),eligible=[];
  const trough=new THREE.Color("#a66c2e"),mid=new THREE.Color("#dba154"),crest=new THREE.Color("#f5d08a"),tint=new THREE.Color();
  let sandCount=0;
