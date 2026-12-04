@@ -20,6 +20,7 @@
 //   - the page's studio overlays (250 m planning grid, portal graph lines, the hidden planning
 //     boxes of its collision layer) stay hidden, as its layer buttons can hide them.
 import { buildOwnerAtlasWorld } from "./ownerAtlasWorld.mjs";
+import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -106,6 +107,75 @@ function openOwnerRoadGaps(THREE, world) {
   return opened;
 }
 
+/** Remove the dirt triangles covered by the Forest town's gateway-to-gateway paving. */
+function clearTownRoadSurface(THREE, world, { x, z, halfWidth = 4, halfLength = 38 }) {
+  let removedTriangles = 0;
+  for (const road of world.compactedRoadSegments || []) {
+    const geometry = road.geometry;
+    const position = geometry.attributes.position;
+    const index = geometry.getIndex();
+    if (!position || !index || position.count % 5 !== 0) continue;
+
+    const kept = [];
+    const indexArray = index.array;
+    const segmentCount = position.count / 5 - 1;
+    for (let row = 0; row < segmentCount; row++) {
+      const centerA = row * 5 + 2, centerB = centerA + 5;
+      const midX = (position.getX(centerA) + position.getX(centerB)) * 0.5;
+      const midZ = (position.getZ(centerA) + position.getZ(centerB)) * 0.5;
+      const insidePavedGateway = Math.abs(midX - x) <= halfWidth && Math.abs(midZ - z) <= halfLength;
+      const start = row * 24, end = start + 24;
+      if (insidePavedGateway) {
+        removedTriangles += (end - start) / 3;
+        continue;
+      }
+      for (let i = start; i < end; i++) kept.push(indexArray[i]);
+    }
+    if (kept.length === indexArray.length) continue;
+    geometry.setIndex(new THREE.BufferAttribute(new indexArray.constructor(kept), 1));
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+  }
+  return removedTriangles;
+}
+
+/** Replace the owner page's three basic tile treatments with its full gated-town designs. */
+function installTerritoryTowns(THREE, world, options) {
+  const towns = buildTerritoryGatedTowns(THREE, { document: options.document });
+  const placements = [
+    { code: "MAP05", theme: "forest", name: "Sylvan Hollow Sanctuary" },
+    { code: "MAP38", theme: "winter", name: "Frostgate Timber Town" },
+    { code: "MAP37", theme: "desert", name: "Sirocco Oasis Citadel" },
+  ];
+  const townGrounds = [];
+  for (const placement of placements) {
+    const mapGroup = world.landmarksGroup.children.find((child) => child.userData?.data?.code === placement.code);
+    if (!mapGroup) throw new Error(`Owner atlas is missing ${placement.code} for ${placement.name}.`);
+
+    // Retain hidden owner meshes for normal atlas disposal; the new town wholly replaces their
+    // tile visuals and their colliders are ignored by the existing visibility-aware classifier.
+    for (const child of mapGroup.children) child.visible = false;
+
+    const town = towns[placement.theme];
+    town.name = placement.name;
+    town.position.set(0, placement.code === "MAP05" ? 0.16 : 0, 0);
+    town.userData = { ...town.userData, mapCode: placement.code, role: "territory-town" };
+    const ground = town.children.find((child) => child.isMesh && child.geometry?.type === "PlaneGeometry");
+    if (ground) {
+      ground.name = `${placement.code.toLowerCase()}-town-ground`;
+      ground.userData.role = "walkable-surface";
+      townGrounds.push(ground);
+    }
+    mapGroup.add(town);
+    mapGroup.updateMatrixWorld(true);
+  }
+
+  const forestTile = world.landmarksGroup.children.find((child) => child.userData?.data?.code === "MAP05");
+  const map = forestTile.userData.data;
+  const roadTrianglesRemoved = clearTownRoadSurface(THREE, world, { x: map.x, z: map.z });
+  return { townGrounds, roadTrianglesRemoved, towns };
+}
+
 function mapCodeOf(object) {
   for (let o = object; o; o = o.parent) if (o.userData?.kind === "map" && o.userData.data?.code) return o.userData.data.code;
   return null;
@@ -135,6 +205,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   for (const road of roads) { road.name = road.name || "atlas-dirt-road"; road.userData.role = "walkable-surface"; }
 
   const roadGaps = openOwnerRoadGaps(THREE, world);
+  const territoryTowns = installTerritoryTowns(THREE, world, options);
 
   // Cell index over the solid pieces (each also a floor) and their world bounds.
   const cells = new Map();
@@ -237,7 +308,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       cell.floors.forEach((f) => floors.add(f));
       cell.solids.forEach((s) => solids.add(s));
     }
-    walkables = [world.terrainMesh, ...roads, ...rockFloors, ...floors];
+    walkables = [world.terrainMesh, ...roads, ...rockFloors, ...territoryTowns.townGrounds, ...floors];
     blockers = [...solids];
     return true;
   }
@@ -263,6 +334,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     get solidCount() { return solidCount; },
     get lowFloorCount() { return lowCount; },
     roadGaps,
+    territoryTowns,
     get loadedChunkIds() { return focusKey ? [focusKey] : []; },
     updateFocus,
     getWalkableSurfaces: () => walkables.slice(),
