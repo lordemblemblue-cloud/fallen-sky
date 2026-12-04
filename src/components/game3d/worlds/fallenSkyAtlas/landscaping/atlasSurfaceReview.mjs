@@ -6,7 +6,7 @@ const smooth=(v,a,b)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
 const lerp=(a,b,t)=>a+(b-a)*t;
 function hash(x,z,seed){const n=Math.sin(x*127.1+z*311.7+seed*74.7)*43758.5453123;return n-Math.floor(n);}
 function noise(x,z,seed){const a=Math.floor(x),b=Math.floor(z),u=smooth(x-a,0,1),v=smooth(z-b,0,1);return lerp(lerp(hash(a,b,seed),hash(a+1,b,seed),u),lerp(hash(a,b+1,seed),hash(a+1,b+1,seed),u),v);}
-function fbm(x,z,octaves,seed){let val=0,amp=.5,freq=1,norm=0;for(let i=0;i<octaves;i++){val+=amp*noise(x*freq,z*freq,seed+i*19.3);norm+=amp;freq*=2.03;amp*=.5;}return val/norm;}
+export function fbm(x,z,octaves,seed){let val=0,amp=.5,freq=1,norm=0;for(let i=0;i<octaves;i++){val+=amp*noise(x*freq,z*freq,seed+i*19.3);norm+=amp;freq*=2.03;amp*=.5;}return val/norm;}
 export function meadowField(x,z,seed=9137){
  x/=15;z/=15;
  const wx=(fbm(x*.22,z*.22,3,seed+11)-.5)*3.4,wz=(fbm(x*.22,z*.22,3,seed+37)-.5)*3.4;
