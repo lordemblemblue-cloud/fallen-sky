@@ -83,5 +83,37 @@ ${indent(animate, 6)}
 }
 `;
 fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, source);
+// Preserve the owner-approved live MAP03 foundation on every regeneration.
+const foundationPatches = [
+  [
+    "/* eslint-disable */",
+    "/* eslint-disable */\nimport { createMoonSanctumFoundation, clipMoonSanctumRoadIndices } from \"./moonSanctumFoundation.mjs\";"
+  ],
+  [
+    "  function sampleBaseHeight(x, z) {",
+    "  function sampleUnmodifiedBaseHeight(x, z) {"
+  ],
+  [
+    "  function getSculptOffsetAt(x, z) {",
+    "  // Grade MAP03 before building terrain, roads, landmarks and scatter.\n  const moonFoundation = createMoonSanctumFoundation(sampleUnmodifiedBaseHeight);\n  function sampleBaseHeight(x, z) {\n    return moonFoundation.heightAt(x, z);\n  }\n\n  function getSculptOffsetAt(x, z) {"
+  ],
+  [
+    "    return sampleBaseHeight(x, z) + getSculptOffsetAt(x, z);",
+    "    return moonFoundation.heightAt(x, z, sampleUnmodifiedBaseHeight(x, z) + getSculptOffsetAt(x, z));"
+  ],
+  [
+    "      const vy = sampleBaseHeight(vx, vz) + sculptOffsets[i];",
+    "      const vy = moonFoundation.heightAt(vx, vz, sampleUnmodifiedBaseHeight(vx, vz) + sculptOffsets[i]);"
+  ],
+  [
+    "      geo.setIndex(indices);\n      geo.computeVertexNormals();\n\n      const mesh = new THREE.Mesh(geo, roadMat);",
+    "      geo.setIndex(clipMoonSanctumRoadIndices(positions, indices));\n      geo.computeVertexNormals();\n\n      const mesh = new THREE.Mesh(geo, roadMat);"
+  ]
+];
+let gradedSource = source;
+for (const [before, after] of foundationPatches) {
+  if (gradedSource.split(before).length !== 2) throw new Error("MAP03 foundation importer anchor changed: " + before);
+  gradedSource = gradedSource.replace(before, after);
+}
+fs.writeFileSync(out, gradedSource);
 console.log(`wrote ${path.relative(repo, out)}: owner lines ${n(start)}-${n(section3 - 1)}, ${n(layerGroups)}-${n(section7 - 1)}, animate ${n(animFrom)}-${n(animTo - 1)}`);
