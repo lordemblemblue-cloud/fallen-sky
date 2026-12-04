@@ -45,3 +45,13 @@ test("already conforming triangles retain their original index buffer contents",
  assert.deepEqual(g.idx,[0,1,2]);
  assert.equal(g.pos.length,9);
 });
+
+import { clipTownGatewayRoadIndices } from "../../../../src/components/game3d/worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs";
+
+test("town gateway clipping preserves earlier gaps and unaffected road triangles",()=>{
+ const position={count:25,getX:()=>0,getZ:i=>Math.floor(i/5)*50};
+ const original=[5,6,10,10,11,15,15,16,20];
+ const clipped=clipTownGatewayRoadIndices(position,original,{x:0,z:125,halfLength:10});
+ assert.deepEqual(clipped,{kept:[5,6,10,15,16,20],removedTriangles:1});
+ assert.deepEqual(clipTownGatewayRoadIndices(position,clipped.kept,{x:0,z:125,halfLength:10}),{kept:clipped.kept,removedTriangles:0});
+});
