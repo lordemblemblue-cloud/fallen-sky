@@ -143,6 +143,14 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  const trunkProxy=new THREE.InstancedMesh(new THREE.CylinderGeometry(.32,.52,4.2,5),treeLegacy[0].material,treePoints.length);
  const dummy=new THREE.Object3D();treePoints.forEach((p,i)=>{dummy.position.set(p.x,p.y+2.1*p.s,p.z);dummy.rotation.set(0,p.rot,0);dummy.scale.setScalar(p.s);dummy.updateMatrix();trunkProxy.setMatrixAt(i,dummy.matrix);});
  trunkProxy.name="atlas-botanical-trunk-proxies";trunkProxy.visible=false;trunkProxy.instanceMatrix.needsUpdate=true;trunkProxy.computeBoundingSphere();
+ // Commit tree replacement independently so an unrelated flower or garden
+ // error cannot leave generic trees visible in the actual game preview.
+ // Only remove legacy wildflowers after the new flowers are built.
+ for(const m of treeLegacy){world.scatterGroup.remove(m);m.dispose();m.geometry.dispose();}
+ world.scatterGroup.add(trunkProxy);world.root.add(treeRoot);world.root.updateMatrixWorld(true);
+ const gardens=[],gardenLampSites=[];
+ let flowerError=null;
+ try {
  // Wildflowers: species and spacing from the review, constrained to current grass/roads.
  const palettes={wood:[7,8,11,5,4,10],meadow:[5,1,13,8,3,9],sun:[2,13,5,1,9]};
  const flowerFactory=createFloraForgeSpeciesFactory(THREE,document),plantTemplates=new Map(),plantRoots=[];
@@ -165,7 +173,6 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  // Stage 08 formal beds follow the current forest town's real six building roots.
  // No relocation to the review's provisional (-65,25) footprint.
  const forest=world.landmarksGroup.children.find(g=>g.userData?.data?.code==="MAP05")?.children.find(g=>g.userData?.territoryTown==="forest");
- const gardens=[],gardenLampSites=[];
  if(forest){
   forest.updateWorldMatrix(true,true);
   const ground=forest.children.find(o=>o.isMesh&&o.geometry?.type==="PlaneGeometry");
@@ -212,9 +219,13 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  disposeSource(plantRoots,new Set([...plantTemplates.values()].flat().map(p=>p.material)));
  const authoredTrees=replaceAuthoredTrees(THREE,world,templates);
  // Only after both candidate layers build successfully do we alter the existing scatter.
- for(const m of [...treeLegacy,...(flowers.length?flowerLegacy:[])]){world.scatterGroup.remove(m);m.dispose();m.geometry.dispose();}
- world.scatterGroup.add(trunkProxy);world.root.add(treeRoot,flowerRoot);world.root.updateMatrixWorld(true);
- return {authoredTrees,trees:treePoints.length,flowers:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,gardenLampSites,update(position){
+ for(const m of (flowers.length?flowerLegacy:[])){world.scatterGroup.remove(m);m.dispose();m.geometry.dispose();}
+ world.root.add(flowerRoot);world.root.updateMatrixWorld(true);
+ } catch(error){
+  flowerError=String(error);console.warn("[Fallen Sky] Flower review failed; botanical trees remain installed.",error);
+ }
+
+ return {authoredTrees,trees:treePoints.length,flowerError,flowers:flowerError?0:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,gardenLampSites,update(position){
   if(!position)return;for(const g of lod){const d=Math.hypot(position.x-g.x,position.z-g.z),close=d<145&&position.y-world.getTerrainHeight(g.x,g.z)<110;g.near.visible=close;g.far.visible=!close;}
   for(const b of flowerBatches)b.g.visible=Math.hypot(position.x-b.x,position.z-b.z)<150;
  }};
