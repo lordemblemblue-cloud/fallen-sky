@@ -1,3 +1,4 @@
+/* eslint-disable -- owner-supplied generated asset factory */
 // Extracted from the owner's Stage 10 review; no studio renderer or DOM controls.
     export function createFloraForgeSpeciesFactory(THREE, document = globalThis.document) {
     const SPECIES_LIST = [
