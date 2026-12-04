@@ -99,3 +99,12 @@ test("rock ground-contact audit distinguishes hovering, buried and embedded obje
  assert.equal(classifyGroundContact(-.3,1,0),"contact");
  assert.equal(classifyGroundContact(NaN,1,0),"invalid");
 });
+
+import { vegetationRangeVisible } from "../../../../src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasBotanicalReview.mjs";
+test("vegetation detail remains stable near the viewing distance boundary",()=>{
+ assert.equal(vegetationRangeVisible(149,false,145,155),false);
+ assert.equal(vegetationRangeVisible(149,true,145,155),true);
+ assert.equal(vegetationRangeVisible(155,true,145,155),false);
+ assert.equal(vegetationRangeVisible(144,false,145,155),true);
+ assert.equal(vegetationRangeVisible(NaN,true,145,155),false);
+});
