@@ -25,6 +25,7 @@ import { MOON_FOUNDATION } from "./moonSanctumFoundation.mjs";
 import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from "../../story/threads/ownerMoonSanctum.mjs";
 import { buildTerritoryGatedTowns } from "./territoryGatedTowns.mjs";
 import { installOwnerWaterCrossings } from "./bridgeKit/waterCrossings.mjs";
+import { makeRoadClearanceGuard, readAtlasRoadSections } from "./landscaping/landscapeGeometry.mjs";
 import { installRoadForgeTerrain } from "./roadForge/roadForgeTerrain.mjs";
 import { installNaturalAtlasGrass } from "./landscaping/naturalAtlasGrass.mjs";
 import { installAtlasSurfaceReview } from "./landscaping/atlasSurfaceReview.mjs";
@@ -239,6 +240,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   const waterCrossings = installOwnerWaterCrossings(THREE, world);
   const roadForge = installRoadForgeTerrain(THREE, world, { document: options.document, waterCrossings });
   world.roadForge = roadForge;
+  // Include original bridge approaches plus all reconstructed local lanes.
+  world.roadClearance = makeRoadClearanceGuard([...readAtlasRoadSections(world.compactedRoadSegments), ...roadForge.clearanceSections]);
   const lunarClearing = world.MAPS_DATA.find((map) => map.code === "MAP03");
   if (!lunarClearing) throw new Error("Fallen Sky atlas is missing MAP03 lunar clearing");
   const moonSite = Object.freeze({
@@ -363,17 +366,29 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     if (mesh.geometry === world.SHARED_CARVED_ROCK_GEO) return "atlas-rock";
     return null;
   };
-  const instMatrix = new THREE.Matrix4();
+  const instMatrix = new THREE.Matrix4(), scatterWorldMatrix = new THREE.Matrix4();
+  let clearedRoadScatter = 0;
   for (const mesh of instanced) {
     // Remove legacy scatter from authored town footprints and clear the
     // half-mile arena radius around the replacement sanctum. Compact before
     // building floor/collider indexes.
     const pos = new THREE.Vector3(), color = new THREE.Color();
     let kept = 0;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const townAreas = [[0, 0, 70, 70], [-520, 730, 57.5, 50], [660, -280, 55, 47.5]];
     for (let i = 0; i < mesh.count; i++) {
       mesh.getMatrixAt(i, instMatrix);
       pos.setFromMatrixPosition(instMatrix).applyMatrix4(mesh.matrixWorld);
+      // Discard hidden placeholders before they can become phantom colliders.
+      if (pos.y < -10 || Math.hypot(...instMatrix.elements.slice(0,3)) < .005) continue;
+      // The new botanical visual and trunk batches are placed together by their
+      // own guard; do not independently trim their collision proxy here.
+      if (mesh.name !== "atlas-botanical-trunk-proxies") {
+        scatterWorldMatrix.multiplyMatrices(mesh.matrixWorld, instMatrix);
+        box.copy(mesh.geometry.boundingBox).applyMatrix4(scatterWorldMatrix);
+        const radius = Math.hypot(Math.max(Math.abs(box.min.x-pos.x),Math.abs(box.max.x-pos.x)),Math.max(Math.abs(box.min.z-pos.z),Math.abs(box.max.z-pos.z)));
+        if (world.roadClearance(pos.x,pos.z,radius+.5)) { clearedRoadScatter++; continue; }
+      }
       if (townAreas.some(([x,z,w,d]) => Math.abs(pos.x-x) < w && Math.abs(pos.z-z) < d) ||
           Math.hypot(pos.x-moonSite.x,pos.z-moonSite.z) < OWNER_MOON_SANCTUM_CLEAR_RADIUS_METERS) continue;
       if (kept !== i) {
@@ -402,6 +417,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       solidCount++;
     }
   }
+  world.clearedRoadScatter = clearedRoadScatter;
   const rockFloors = instanced.filter((m) => m.userData.role === "walkable-surface");
 
   let focusKey = null, walkables = [], blockers = [];
