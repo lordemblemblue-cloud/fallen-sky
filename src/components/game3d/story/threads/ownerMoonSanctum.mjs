@@ -60,6 +60,7 @@ export function buildOwnerMoonSanctum(THREE, parent) {
     function registerMat(mat) {
       toggleableMaterials.push(mat);
       return mat;
+    }
     const matMoonOuter = registerMat(new THREE.MeshStandardMaterial({
       color: 0xcbd5e1,
       roughness: 0.72,
