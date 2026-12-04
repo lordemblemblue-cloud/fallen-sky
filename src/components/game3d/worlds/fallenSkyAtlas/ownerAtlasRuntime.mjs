@@ -118,32 +118,41 @@ function openOwnerRoadGaps(THREE, world) {
   return opened;
 }
 
+/** Filter the actual surviving triangles, not their original dense row offsets.
+ * The sanctuary pass may already have removed triangles before this town pass.
+ */
+export function clipTownGatewayRoadIndices(position, indexArray, { x, z, halfWidth = 4, halfLength = 38 }) {
+  const kept = [];
+  let removedTriangles = 0;
+  for (let i = 0; i + 2 < indexArray.length; i += 3) {
+    const a = indexArray[i], b = indexArray[i + 1], c = indexArray[i + 2];
+    const row = Math.floor(Math.min(a,b,c) / 5);
+    const centerA = row * 5 + 2, centerB = centerA + 5;
+    if (centerB < position.count) {
+      const midX = (position.getX(centerA) + position.getX(centerB)) * 0.5;
+      const midZ = (position.getZ(centerA) + position.getZ(centerB)) * 0.5;
+      if (Math.abs(midX - x) <= halfWidth && Math.abs(midZ - z) <= halfLength) {
+        removedTriangles++;
+        continue;
+      }
+    }
+    kept.push(a,b,c);
+  }
+  return { kept, removedTriangles };
+}
+
 /** Remove the dirt triangles covered by the Forest town's gateway-to-gateway paving. */
-function clearTownRoadSurface(THREE, world, { x, z, halfWidth = 4, halfLength = 38 }) {
+function clearTownRoadSurface(THREE, world, bounds) {
   let removedTriangles = 0;
   for (const road of world.compactedRoadSegments || []) {
     const geometry = road.geometry;
     const position = geometry.attributes.position;
     const index = geometry.getIndex();
     if (!position || !index || position.count % 5 !== 0) continue;
-
-    const kept = [];
-    const indexArray = index.array;
-    const segmentCount = position.count / 5 - 1;
-    for (let row = 0; row < segmentCount; row++) {
-      const centerA = row * 5 + 2, centerB = centerA + 5;
-      const midX = (position.getX(centerA) + position.getX(centerB)) * 0.5;
-      const midZ = (position.getZ(centerA) + position.getZ(centerB)) * 0.5;
-      const insidePavedGateway = Math.abs(midX - x) <= halfWidth && Math.abs(midZ - z) <= halfLength;
-      const start = row * 24, end = start + 24;
-      if (insidePavedGateway) {
-        removedTriangles += (end - start) / 3;
-        continue;
-      }
-      for (let i = start; i < end; i++) kept.push(indexArray[i]);
-    }
-    if (kept.length === indexArray.length) continue;
-    geometry.setIndex(new THREE.BufferAttribute(new indexArray.constructor(kept), 1));
+    const clipped = clipTownGatewayRoadIndices(position, index.array, bounds);
+    if (!clipped.removedTriangles) continue;
+    removedTriangles += clipped.removedTriangles;
+    geometry.setIndex(new THREE.BufferAttribute(new index.array.constructor(clipped.kept), 1));
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
   }
