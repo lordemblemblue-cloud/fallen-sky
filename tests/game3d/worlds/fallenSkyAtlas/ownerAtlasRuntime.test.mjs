@@ -39,7 +39,13 @@ test("the owner's atlas is built as written: 2000 m, 45 maps, four vortices, stu
   assert.equal(world.portalsGroup.visible, false, "portal graph lines hidden");
   assert.equal(world.collisionGroup.visible, false, "the page's planning boxes hidden");
   assert.equal(world.landmarksGroup.visible, true);
-  assert.equal(world.npcMarkersGroup.visible, true);
+  assert.equal(world.npcMarkersGroup.visible, false, "owner removed the planning mannequins");
+  for (const code of ["MAP01", "MAP45", "MAP07", "MAP03"]) {
+    const legacy = world.landmarksGroup.children.find(g => g.userData?.data?.code === code);
+    assert.ok(legacy, code + " metadata retained");
+    assert.equal(legacy.visible, false, code + " obsolete visuals hidden");
+  }
+  assert.ok(world.moonSanctum?.root, "replacement sanctuary exists");
   assert.doesNotThrow(() => world.animate(0.016, 1.5), "the page's world motion runs");
 });
 
@@ -71,12 +77,29 @@ test("solid pieces: opaque landmarks, trunks, bamboo and rocks; never flat, see-
         const mats = [piece.material].flat();
         assert.ok(mats.every((mat) => !mat.transparent && mat.opacity >= 1 && !mat.wireframe), piece.name);
         assert.ok(!moving.has(piece) && !roads.has(piece), piece.name);
-        assert.match(piece.userData.ownerInstanceId, /^atlas(:npc)?(:map\d\d)?$/);
+        const id = piece.userData.ownerInstanceId;
+        if (id === "atlas:moon-sanctum") {
+          assert.ok(world.moonSanctum.colliders.includes(piece), "only authored sanctuary blockers");
+        } else {
+          assert.match(id, /^atlas(:map\d\d)?$/);
+          assert.ok(!["atlas:map01", "atlas:map45", "atlas:map07", "atlas:map03"].includes(id),
+            "hidden legacy geometry cannot retain blocking collision");
+          for (let node = piece; node; node = node.parent) {
+            assert.notEqual(node.visible, false, "hidden legacy mesh cannot block movement");
+          }
+        }
       } else {
         names.add(piece.name);
         assert.equal(piece.userData.ownerInstanceId, "atlas:scatter");
       }
     }
+  }
+  runtime.updateFocus(world.moonSanctum.site);
+  for (const piece of world.moonSanctum.colliders) {
+    assert.ok(runtime.getBlockingColliders().includes(piece), "sanctuary collider registered");
+  }
+  for (const floor of world.moonSanctum.floors) {
+    assert.ok(runtime.getWalkableSurfaces().includes(floor), "sanctuary floor registered");
   }
   // Instanced scatter: only trunks, bamboo stems and rocks collide (crowns, bushes, flowers, grass do not).
   assert.deepEqual([...names].sort(), ["atlas-bamboo", "atlas-rock", "atlas-tree-trunk"]);
