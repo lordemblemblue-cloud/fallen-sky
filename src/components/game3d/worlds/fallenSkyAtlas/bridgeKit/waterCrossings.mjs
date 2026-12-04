@@ -63,10 +63,32 @@ export function planSpan(rows,run,heightAt,isWater,waterLevel=WATER){
  dense.push({...path.at(-1)});
  return dense;
 }
+// Distance to the actual curved span, not its straight endpoint chord.
+export function distanceToBridgePath(p,points){
+ let best=Infinity;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],dx=b.x-a.x,dz=b.z-a.z;
+  const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1)));
+  best=Math.min(best,Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz));
+ }
+ return best;
+}
+export function legacyRoadCuts(length,isObsolete,step=.5){
+ const n=Math.max(1,Math.ceil(length/step)),kept=[];
+ let start=null;
+ for(let i=0;i<n;i++){
+  const a=i*length/n,b=(i+1)*length/n;
+  if(!isObsolete((a+b)/2)){if(start===null)start=a;}
+  else if(start!==null){kept.push([start,a]);start=null;}
+ }
+ if(start!==null)kept.push([start,length]);
+ return kept;
+}
+
 export function installOwnerWaterCrossings(THREE,world){
  const kit=createNativeBridgeKit(THREE,"sapphire",{standardModules:false});
  const group=new THREE.Group();group.name="owner-water-crossings";world.worldRoot.add(group);
- const floors=[],colliders=[],reports=[];
+ const floors=[],colliders=[],reports=[],bridgePaths=[];
  const level=world.waterMesh.position.y;
  // Sample the actual regular atlas terrain grid without expensive raycasts.
  const attr=world.terrainMesh.geometry.attributes.position;
@@ -93,7 +115,7 @@ export function installOwnerWaterCrossings(THREE,world){
    const points=planSpan(rows,run,terrainHeight,wet,level);
    if(!points){reports.push({roadIndex,...run,status:"survey-required"});continue;}
    const bridge=kit.buildSpan(points);group.add(bridge.root);
-   floors.push(...bridge.floors);colliders.push(...bridge.colliders);
+   floors.push(...bridge.floors);colliders.push(...bridge.colliders);bridgePaths.push(points);
    for(let i=run.start;i<run.end;i++)removed.add(i);
    reports.push({roadIndex,...run,status:"replaced",startPoint:points[0],endPoint:points.at(-1)});
   }
@@ -122,20 +144,52 @@ export function installOwnerWaterCrossings(THREE,world){
    const rows=[a,b].map(v=>({x:v.x,y:v.y,z:v.z}));
    const n=Math.max(2,Math.ceil(dist(rows[0],rows[1])));
    const probes=Array.from({length:n+1},(_,i)=>interp(rows[0],rows[1],i/n));
+   // Legacy placeholders that overlap an already-built crossing must be hidden
+   // BEFORE checking bank validity. Their rails/deck otherwise survive beside it.
+   const isNear=p=>bridgePaths.some(path=>distanceToBridgePath(p,path)<=5.0);
+   const nearCount=probes.filter(isNear).length;
+   if(nearCount>=Math.max(2,Math.ceil(probes.length*.35))){
+    old.visible=false;
+    reports.push({code,status:"duplicate-legacy-bridge-hidden"});
+    continue;
+   }
    if(!probes.some(p=>wet(p.x,p.z)))continue;
-   const overlaps=reports.some(r=>r.status==="replaced"&&r.startPoint&&probes.some(p=>{
-     const a=r.startPoint,b=r.endPoint,dx=b.x-a.x,dz=b.z-a.z;
-     const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1)));
-     return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz)<3;
-   }));
-   if(overlaps||wet(a.x,a.z)||wet(b.x,b.z)){reports.push({code,status:"survey-required"});continue;}
+   if(wet(a.x,a.z)||wet(b.x,b.z)){reports.push({code,status:"survey-required"});continue;}
    const points=planSpan(rows,{start:0,end:1},terrainHeight,wet,level);
    if(!points){reports.push({code,status:"survey-required"});continue;}
    const bridge=kit.buildSpan(points);group.add(bridge.root);
-   floors.push(...bridge.floors);colliders.push(...bridge.colliders);
+   floors.push(...bridge.floors);colliders.push(...bridge.colliders);bridgePaths.push(points);
    old.visible=false;
    reports.push({code,status:"replaced",startPoint:points[0],endPoint:points.at(-1)});
   }
+ }
+ // The opening forest road has a separate 110m sandstone box, not part of
+ // compactedRoadSegments. Cut only its redundant/wet bridge-adjacent portions.
+ // Retain the dry approaches, and hide the original before collision indexing.
+ const opening=world.landmarksGroup.children.find(o=>o.userData?.data?.code==="MAP02");
+ if(opening?.visible)for(const old of [...opening.children]){
+  const p=old.geometry?.parameters;
+  if(!old.visible||p?.width!==4.4||p?.height!==.35||p?.depth!==110)continue;
+  old.updateWorldMatrix(true,false);
+  const v=new THREE.Vector3();
+  const kept=legacyRoadCuts(p.depth,t=>{
+   const z=t-p.depth/2;
+   return [-p.width/2,0,p.width/2].some(x=>{
+    v.set(x,p.height/2,z).applyMatrix4(old.matrixWorld);
+    return bridgePaths.some(path=>distanceToBridgePath(v,path)<=4.6&&
+     (wet(v.x,v.z)||distanceToBridgePath(v,path)<=2.6));
+   });
+  });
+  if(kept.length===1&&kept[0][0]===0&&kept[0][1]===p.depth)continue;
+  for(const [a,b] of kept){
+   const part=new THREE.Mesh(new THREE.BoxGeometry(p.width,p.height,b-a),old.material);
+   part.position.copy(old.position).add(new THREE.Vector3(0,0,(a+b)/2-p.depth/2).applyQuaternion(old.quaternion));
+   part.quaternion.copy(old.quaternion);part.scale.copy(old.scale);
+   part.castShadow=old.castShadow;part.receiveShadow=old.receiveShadow;
+   part.name="opening-dry-road-approach";opening.add(part);
+  }
+  old.visible=false;
+  reports.push({code:"MAP02",status:"legacy-road-slab-trimmed",kept});
  }
  group.updateMatrixWorld(true);
  return {group,floors,colliders,reports};
