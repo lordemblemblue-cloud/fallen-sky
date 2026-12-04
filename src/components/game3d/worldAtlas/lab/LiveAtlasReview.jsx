@@ -87,7 +87,7 @@ export default function LiveAtlasReview(){
   return <main style={{position:'fixed',inset:0,background:'#0b1118',color:'#edf2f7',font:'13px/1.5 system-ui'}}>
     <div style={{position:'absolute',inset:0,display:'flex'}}>
       {pinned&&<figure style={{width:'50%',margin:0,position:'relative',background:'#101923',display:'grid',placeItems:'center'}}><img src={pinned.url} alt="Pinned comparison capture" style={{width:'100%',objectFit:'contain'}}/><figcaption style={{position:'absolute',bottom:8,left:8,background:'#111c',padding:5}}>{pinned.label} · captured frame</figcaption></figure>}
-      <canvas ref={canvas} style={{width:pinned?'50%':'100%',height:'100%',display:'block',touchAction:'none',minWidth:0}}/>
+      <canvas key={original ? 'original' : 'candidate'} ref={canvas} style={{width:pinned?'50%':'100%',height:'100%',display:'block',touchAction:'none',minWidth:0}}/>
     </div>
     <aside style={{position:'absolute',top:12,left:12,width:'min(350px,calc(100vw - 24px))',padding:14,border:'1px solid #597286',borderRadius:10,background:'#101a27ee',maxHeight:'calc(100dvh - 24px)',overflow:'auto'}}>
       <div style={{fontSize:11,letterSpacing:2,color:'#a8c7d4'}}>FALLEN SKY · DEVELOPMENT REVIEW</div><h1 style={{fontSize:20,margin:'3px 0'}}>Sirocco Oasis Citadel</h1>
