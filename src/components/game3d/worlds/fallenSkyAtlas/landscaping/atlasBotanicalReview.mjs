@@ -19,7 +19,7 @@ function surface(world,x,z){
 }
 function makeGuard(world,moonSite,clearRadius){
  const blocked=atlasLandscapeProtection(world);
- return (x,z)=>!blocked(x,z)&&Math.hypot(x-moonSite.x,z-moonSite.z)>=clearRadius&&
+ return (x,z,radius=0)=>!blocked(x,z)&&!world.roadClearance?.(x,z,radius)&&Math.hypot(x-moonSite.x,z-moonSite.z)>=clearRadius&&
   !(z<460&&Math.abs(x-world.getRiverCenterX(z))<26)&&
   !world.activeVortices.some(v=>Math.hypot(x-v.x,z-v.z)<45);
 }
@@ -121,7 +121,7 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  let i=0;
  for(let z=-950;z<950;z+=22)for(let x=-950;x<790;x+=22){
   i++;const px=x+(hash(i,9137)-.5)*22*.85,pz=z+(hash(i,9138)-.5)*22*.85;
-  if(!safe(px,pz))continue;const q=surface(world,px,pz);if(!q)continue;
+  if(!safe(px,pz,7))continue;const q=surface(world,px,pz);if(!q)continue;
   const n=noise(px*.011+4,pz*.011-2);
   // Leave broad running fields clear; clustered woodland, not blanket tree coverage.
   const chance=q.biome==="desert"?.08:q.biome==="snow"?.28:q.biome==="highland"?.21:n<.37?.025:.15+n*.54;
@@ -161,11 +161,12 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
   seq++;const px=x+(hash(seq,201)-.5)*30,pz=z+(hash(seq,203)-.5)*30;
   const nearby=[];for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)nearby.push(...(treeBins.get((Math.floor(px/42)+dx)+","+(Math.floor(pz/42)+dz))||[]));
   const dist=Math.min(99,...nearby.map(t=>Math.hypot(t.x-px,t.z-pz))),wood=dist>4&&dist<24,patch=noise(px*.014+27,pz*.014-19);
-  if(patch<.38||hash(seq,205)>(wood?.46:.18))continue;
+  // Concentrate extra plants at woodland edges; retain sparse open meadows.
+  if(patch<(wood?.34:.38)||hash(seq,205)>(wood?.60:.18))continue;
   const palette=wood?palettes.wood:patch>.7?palettes.sun:palettes.meadow;
-  for(let j=0;j<(wood?12:9);j++){
+  for(let j=0;j<(wood?15:9);j++){
    const a=j*2.39996323+hash(seq,206)*6.28,rr=1+Math.sqrt(j)*1.4,fx=px+Math.cos(a)*rr,fz=pz+Math.sin(a)*rr;
-   if(!safe(fx,fz)||nearby.some(t=>Math.hypot(t.x-fx,t.z-fz)<2.1)||(world.landscapeSurface?.dirtAt?.(fx,fz)??0)>.33)continue;
+   if(!safe(fx,fz,1.2)||nearby.some(t=>Math.hypot(t.x-fx,t.z-fz)<2.1)||(world.landscapeSurface?.dirtAt?.(fx,fz)??0)>.33)continue;
    const q=surface(world,fx,fz);if(!q||q.biome!=="grass")continue;
    flowers.push({x:fx,y:q.y+.015,z:fz,sp:palette[(seq+(j%4===0?1:0))%palette.length],s:.48+hash(seq,j+208)*.45,rot:hash(seq,j+209)*Math.PI*2});
   }
@@ -187,7 +188,7 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
   const dist=(b,x,z)=>Math.hypot(Math.max(b.min.x-x,0,x-b.max.x),Math.max(b.min.z-z,0,z-b.max.z));
   function gardenY(x,z,r){
    if(!ground||Math.abs(x-origin.x)>ground.geometry.parameters.width/2-3||Math.abs(z-origin.z)>ground.geometry.parameters.height/2-3)return null;
-   if(Math.abs(x-origin.x)<6+r||Math.hypot(x-origin.x,z-origin.z+2)<12+r)return null;
+   if(world.roadClearance?.(x,z,r+1)||Math.abs(x-origin.x)<6+r||Math.hypot(x-origin.x,z-origin.z+2)<12+r)return null;
    if(obstacles.some(b=>dist(b,x,z)<1.35+r))return null;
    for(const h of houses){const b=new THREE.Box3().setFromObject(h),cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2;if(dist(b,x,z)<7&&(Math.abs(x-cx)<3.1+r||Math.abs(z-cz)<3.1+r))return null;}
    const y=ground.getWorldPosition(new THREE.Vector3()).y;if(world.getTerrainHeight(x,z)>y+.12)return null;
