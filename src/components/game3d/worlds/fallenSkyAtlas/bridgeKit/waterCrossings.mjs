@@ -68,10 +68,17 @@ export function installOwnerWaterCrossings(THREE,world){
  const group=new THREE.Group();group.name="owner-water-crossings";world.worldRoot.add(group);
  const floors=[],colliders=[],reports=[];
  const level=world.waterMesh.position.y;
- const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),origin=new THREE.Vector3();
+ // Sample the actual regular atlas terrain grid without expensive raycasts.
+ const attr=world.terrainMesh.geometry.attributes.position;
+ const n=Math.round(Math.sqrt(attr.count)),step=world.WORLD_SIZE/(n-1);
  const terrainHeight=(x,z)=>{
-  ray.set(origin.set(x,1500,z),down);
-  return ray.intersectObject(world.terrainMesh,false)[0]?.point.y??world.getTerrainHeight(x,z);
+  if(n*n!==attr.count)return world.getTerrainHeight(x,z);
+  const gx=(x+world.WORLD_SIZE/2)/step,gz=(z+world.WORLD_SIZE/2)/step;
+  if(gx<0||gz<0||gx>n-1||gz>n-1)return world.getTerrainHeight(x,z);
+  const i=Math.min(n-2,Math.floor(gx)),j=Math.min(n-2,Math.floor(gz));
+  const u=gx-i,v=gz-j,a=attr.getY(j*n+i),b=attr.getY(j*n+i+1);
+  const c=attr.getY((j+1)*n+i),d=attr.getY((j+1)*n+i+1);
+  return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
  };
  const wet=(x,z)=>terrainHeight(x,z)<level-.03;
  for(const [roadIndex,road] of world.compactedRoadSegments.entries()){
@@ -97,6 +104,37 @@ export function installOwnerWaterCrossings(THREE,world){
     if(!removed.has(Math.floor(Math.min(a,b,c)/5)))keep.push(a,b,c);
    }
    geo.setIndex(keep);geo.computeBoundingBox();geo.computeBoundingSphere();
+  }
+ }
+ // Check legacy through-crossings separately, but never invent a destination for a dock.
+ const explicitMaps=new Set(["MAP02","MAP05","MAP13","MAP29","MAP34","MAP37"]);
+ for(const landmark of world.landmarksGroup.children){
+  const code=landmark.userData?.data?.code;
+  if(!explicitMaps.has(code)||!landmark.visible)continue;
+  for(const old of [...landmark.children]){
+   if(!old.visible)continue;
+   const deck=old.isMesh?old:old.children.find(o=>o.isMesh&&o.geometry?.type==="BoxGeometry");
+   const p=deck?.geometry?.parameters;
+   if(!p||!((p.width===12&&p.depth===4.2)||(p.width===28&&p.depth===7.5)||(code==="MAP34"&&p.width===52&&p.depth===6)))continue;
+   deck.updateWorldMatrix(true,false);
+   const a=new THREE.Vector3(-p.width/2,p.height/2,0).applyMatrix4(deck.matrixWorld);
+   const b=new THREE.Vector3(p.width/2,p.height/2,0).applyMatrix4(deck.matrixWorld);
+   const rows=[a,b].map(v=>({x:v.x,y:v.y,z:v.z}));
+   const n=Math.max(2,Math.ceil(dist(rows[0],rows[1])));
+   const probes=Array.from({length:n+1},(_,i)=>interp(rows[0],rows[1],i/n));
+   if(!probes.some(p=>wet(p.x,p.z)))continue;
+   const overlaps=reports.some(r=>r.status==="replaced"&&r.startPoint&&probes.some(p=>{
+     const a=r.startPoint,b=r.endPoint,dx=b.x-a.x,dz=b.z-a.z;
+     const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1)));
+     return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz)<3;
+   }));
+   if(overlaps||wet(a.x,a.z)||wet(b.x,b.z)){reports.push({code,status:"survey-required"});continue;}
+   const points=planSpan(rows,{start:0,end:1},terrainHeight,wet,level);
+   if(!points){reports.push({code,status:"survey-required"});continue;}
+   const bridge=kit.buildSpan(points);group.add(bridge.root);
+   floors.push(...bridge.floors);colliders.push(...bridge.colliders);
+   old.visible=false;
+   reports.push({code,status:"replaced",startPoint:points[0],endPoint:points.at(-1)});
   }
  }
  group.updateMatrixWorld(true);
