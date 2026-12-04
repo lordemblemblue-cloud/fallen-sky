@@ -1,0 +1,101 @@
+diff --git a/src/components/game3d/story/threads/threadsStoryRuntime.mjs b/src/components/game3d/story/threads/threadsStoryRuntime.mjs
+--- a/src/components/game3d/story/threads/threadsStoryRuntime.mjs
++++ b/src/components/game3d/story/threads/threadsStoryRuntime.mjs
+@@ -6,1 +6,2 @@
+-import { MOON_SANCTUM_SITE } from './ownerMoonSanctumDragonFree.mjs';
++import { MOON_SANCTUM_SITE } from './ownerMoonSanctumDragonFree.mjs';
++import { moonFragmentSceneLayout, createGoddessMotion } from './moonFragmentNpcMotion.mjs';
+@@ -125,4 +126,2 @@
+-  const layout = clearingLayout(C);
+-  // Put the goddess on the broad first step, not on the narrow edge of the
+-  // upper dais; the existing clue and readiness gates keep their offsets.
+-  if (hasSanctum) { layout.goddess.z = C.z + 7; layout.safe.z = C.z + 9.5; }
++  const layout = moonFragmentSceneLayout(C, world?.moonSanctum?.fragmentLocalPosition, clearingLayout(C));
++  if (hasSanctum && !world?.moonSanctum?.fragmentLocalPosition) { layout.goddess.z = C.z + 7; layout.safe.z = C.z + 9.5; }
+@@ -194,5 +193,9 @@
+-  const silver = keep(new THREE.MeshBasicMaterial({ color: 0xcfe8ff }));
+-  const glowMat = keep(new THREE.MeshBasicMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.85, depthWrite: false }));
+-  const fragment = new THREE.Mesh(keep(new THREE.OctahedronGeometry(0.42, 0)), silver);
+-  const sanctumFragment = world?.moonSanctum?.fragmentGroup || null;
+-  const fragmentVisual = sanctumFragment || fragment;
++  const glowMat = keep(new THREE.MeshBasicMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.85, depthWrite: false }));
++  const sanctumFragment = world?.moonSanctum?.fragmentGroup || null;
++  // Only fixture worlds without the owner sanctum require the old fallback.
++  const fragment = sanctumFragment ? null : new THREE.Mesh(keep(new THREE.OctahedronGeometry(0.42, 0)), keep(new THREE.MeshBasicMaterial({ color: 0xcfe8ff })));
++  const fragmentVisual = sanctumFragment || fragment;
++  const setFragmentVisible = (visible) => {
++    if (sanctumFragment && world.moonSanctum.setFragmentQuestVisible) world.moonSanctum.setFragmentQuestVisible(visible);
++    else fragmentVisual.visible = visible;
++  };
+@@ -210,4 +213,4 @@
+-  fragmentVisual.visible = false;
+-  if (!sanctumFragment) root.add(fragmentVisual);
+-  const halo = new THREE.Mesh(keep(new THREE.SphereGeometry(0.9, 16, 10)), keep(new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.18, depthWrite: false })));
+-  fragmentVisual.add(halo);
++  setFragmentVisible(false);
++  if (!sanctumFragment) root.add(fragmentVisual);
++  const halo = sanctumFragment ? null : new THREE.Mesh(keep(new THREE.SphereGeometry(0.9, 16, 10)), keep(new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.18, depthWrite: false })));
++  if (halo) fragmentVisual.add(halo);
+@@ -215,1 +218,2 @@
+-  const barrier = new THREE.Mesh(keep(new THREE.SphereGeometry(4.2, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2)), barrierMat);
++  // Visual shield encloses the existing full-scale levitating fragment. Fight logic remains unchanged.
++  const barrier = new THREE.Mesh(keep(new THREE.SphereGeometry(sanctumFragment ? 9.2 : 4.2, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2)), barrierMat);
+@@ -305,3 +309,4 @@
+-    let mixer = null;
+-    let action = null;
+-    if (gltf.animations?.length) {
++    let mixer = null;
++    let action = null;
++    const motion = key === 'goddess' ? createGoddessMotion(THREE, model, holder, gltf.animations || []) : null;
++    if (!motion && gltf.animations?.length) {
+@@ -315,1 +320,1 @@
+-    npcs[key] = { holder, model, mixer, action, yaw: 0 };
++    npcs[key] = { holder, model, mixer, action, motion, yaw: 0 };
+@@ -328,1 +333,1 @@
+-      const n = placeModel('goddess', g, layout.goddess, { animate: true });
++      const n = placeModel('goddess', g, layout.goddess);
+@@ -450,1 +455,1 @@
+-    fragmentVisual.visible = progress.quest !== 'M01' || !!flags.sky;
++    setFragmentVisible(progress.quest !== 'M01' || !!flags.sky);
+@@ -471,2 +476,2 @@
+-    fragmentVisual.visible = true;
+-    skyFall = null;
++    setFragmentVisible(true);
++    skyFall = null;
+@@ -502,2 +507,2 @@
+-      fragmentVisual.visible = true;
+-      if (!flags.skyLines)
++      setFragmentVisible(true);
++      if (!flags.skyLines)
+@@ -540,1 +545,3 @@
+-    if (dGoddess < 8) faceToward('goddess', p, dt);
++    // She holds the real fragment, rather than turning away from it to track the player.
++    if (sanctumFragment) faceToward('goddess', layout.fragment, dt);
++    else if (dGoddess < 8) faceToward('goddess', p, dt);
+@@ -602,1 +609,1 @@
+-      halo.scale.setScalar(1 + Math.sin(t * 2.1) * 0.08);
++      halo?.scale.setScalar(1 + Math.sin(t * 2.1) * 0.08);
+@@ -643,1 +650,1 @@
+-    Object.values(npcs).forEach((n) => n.mixer?.update(dt));
++    Object.values(npcs).forEach((n) => { if (n.motion) n.motion.update(dt); else n.mixer?.update(dt); });
+@@ -670,2 +677,3 @@
+-    dialogue.stop();
+-    dragons.forEach((rec) => rec.fight.dispose());
++    dialogue.stop();
++    Object.values(npcs).forEach(n => n.motion?.dispose());
++    dragons.forEach((rec) => rec.fight.dispose());
+@@ -698,1 +706,1 @@
+-      if (quest !== 'M01') { Object.assign(flags, { merchant: true, sky: true, skyLines: true, glow: true }); fragmentVisual.visible = true; barrier.visible = true; }
++      if (quest !== 'M01') { Object.assign(flags, { merchant: true, sky: true, skyLines: true, glow: true }); setFragmentVisible(true); barrier.visible = true; }
+diff --git a/src/components/game3d/story/threads/ownerMoonSanctumDragonFree.mjs b/src/components/game3d/story/threads/ownerMoonSanctumDragonFree.mjs
+--- a/src/components/game3d/story/threads/ownerMoonSanctumDragonFree.mjs
++++ b/src/components/game3d/story/threads/ownerMoonSanctumDragonFree.mjs
+@@ -1551,1 +1551,7 @@
+-  return { root: scene, cameraRoot, site: { ...site }, floors: [floor, dais1, dais2], colliders, fragmentGroup, fragmentLocalPosition: FRAGMENT_BASE_POS.clone(),
++  return { root: scene, cameraRoot, site: { ...site }, floors: [floor, dais1, dais2], colliders, fragmentGroup, fragmentLocalPosition: FRAGMENT_BASE_POS.clone(),
++    setFragmentQuestVisible(visible) {
++      fragmentGroup.visible = visible;
++      levitationSigilGroup.visible = visible;
++      fragLight.visible = visible;
++      dustInstanced.visible = visible;
++    },
