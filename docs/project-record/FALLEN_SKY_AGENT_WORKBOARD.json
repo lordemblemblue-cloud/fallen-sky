@@ -2307,27 +2307,32 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-map-layout-correction-13-screenshots-7-studio-files",
       "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
-      "stage": "Claimed, survey done, nothing edited yet. Owner request of 2026-12-05 07:03 EST with 13 screenshots and 7 studio files: correct the layout of the Fallen Sky atlas map. (1) The atlas page's stand-in structures at its map sites (flat boxes, pyramid roofs, floating slabs, trilithons, discs; 525 visible pieces at 38 sites, many floating or standing on a road): removed, or upgraded where a quest uses them. (2) Houses: the owner's three-biome homesteads (forest, desert, winter, each with its interior), seated on the ground. (3) Every bush replaced by the owner's botanical bush studio species (five forest, one winter, one desert). (4) The bamboo area. (5) Roads: nothing standing on them, natural edges, planting along them. (6) Sky lands: the three upgraded studio versions (Kazehana Celestia 5-district, Sirocco Solis 4-district, Aethelgard 3x) in place of the present three, the new Cloudborne sky island with its vortex, and no two sky lands near each other.",
-      "state": "CLAIMED",
-      "baseMainSha": "65dbcd6",
+      "stage": "In progress. Owner request of 2026-12-05 07:03 EST (re-sent 12:00 EST) with 13 screenshots and 7 studio files: correct the layout of the Fallen Sky atlas map. Built on the branch and under test: the atlas page's stand-in structures hidden at 38 map sites (412 pieces; the megalith ruins of MAP24 and the page's trees kept); 15 of the owner's homesteads where the page had houses, each on its own foundation; every bush replaced by the owner's seven bush studio species by ground; the bamboo sticks of MAP39 replaced by clumps (a stand-in, flagged); the merchant of chapter M01 and a cart on the bridge deck; broken road edges, planting along the roads, open road ends fade out. Still to do: the sky lands (Kazehana Celestia 5-district, Sirocco Solis 4-district, Aethelgard 3x, the Cloudborne island with its vortex), the owner's page with pictures and requests, the hand-back record.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "2b65e9a",
       "branch": "claude/atlas-layout-correction-20261205",
-      "prOrIssue": "draft PR to be opened from the branch",
+      "prOrIssue": "draft PR being opened from the branch",
       "exclusivePaths": [
-        "src/components/game3d/worlds/fallenSkyAtlas/layout/ (new folder: the site correction, the homesteads, the bush studio species, the road verges)",
+        "src/components/game3d/worlds/fallenSkyAtlas/layout/ (new folder: the site correction, the homesteads, the bush studio species, the road edges and verges, the two stand-ins)",
         "src/components/game3d/worlds/fallenSkyAtlas/skylands/ (new folder: the upgraded sky lands, the Cloudborne island, where each one hangs)",
-        "tools/fallen-sky-atlas/layout-correction/ (new: the import tools for the owner's pages and the review renders)",
+        "tools/fallen-sky-atlas/layout-correction/ (new: the import tool for the owner's pages and the review renders)",
         "tests/game3d/worlds/fallenSkyAtlas/layoutCorrection.test.mjs and skylands.test.mjs (new)",
         "docs/game3d/modular-map/LAYOUT_CORRECTION_20261205.md and docs/game3d/modular-map/layout-correction-20261205/ (new files only in that folder)",
         "docs/project-record/handoffs/20261205-claude-atlas-layout-correction.md (new)"
       ],
       "sharedInterfaces": [
-        "worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs (shared): the lines that call the correction, and the scatter rules for the page's bushes and bamboo. OVERLAP, declared: open PRs #673 (codex/moon-sanctum-fragment-wire), #677 (fix/map37-owner-visual-676) and #678 (sirocco-live-review) each change a few lines of this file and are not on the board; none of their lines are the ones planned here, and whichever lands second may have to merge by hand",
-        "worlds/fallenSkyAtlas/landscaping/atlasStudioProps.mjs (this chat's own merged file, PR #699): the bush it plants is replaced by the bush studio's species",
-        "worlds/fallenSkyAtlas/vortex/windGlider.mjs (shared): which sky land hangs at which vortex, their size and their loading distance",
+        "worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs (shared): the calls into the layout modules (site release before the roads are built, site correction after them, road edges after the terrain facets, page scatter replacement, near-field update) and their dispose lines. OVERLAP, declared: open PRs #673 (codex/moon-sanctum-fragment-wire), #677 (fix/map37-owner-visual-676) and #678 (sirocco-live-review) each change a few lines of this file and are not on the board; none of their lines are the ones changed here, and whichever lands second may have to merge by hand",
+        "worlds/fallenSkyAtlas/landscaping/atlasStudioProps.mjs (this chat's own merged file, PR #699): the bush it planted is replaced by the bush studio's species; pebbles and the planting along the roads added",
+        "worlds/fallenSkyAtlas/landscaping/atlasSurfaceReview.mjs (shared): atlasLandscapeProtection only, two options added (released, roads) and the house yards; its default result for every existing caller is unchanged except that it also keeps planting out of the new house yards",
+        "worlds/fallenSkyAtlas/landscaping/atlasLowPolyForest.mjs (PR #696 and this chat's PR #699, both merged; the ATLAS-BIOME-LANDSCAPE claim still lists it and is in REVIEW with its PR merged on 2026-12-04): one argument of one call (the forest plants on the cleared sites)",
+        "tests/game3d/worlds/fallenSkyAtlas/biomeLandscape.test.mjs (same history as the line above): the bush assertions only (the bush is the studio species now; grass may stand at a road's edge)",
+        "tests/game3d/worlds/fallenSkyAtlas/ownerAtlasRuntime.test.mjs (shared): one test rewritten, the one that stepped onto the gate fields yard slab, a stand-in that is now hidden",
+        "story/threads/threadsStoryRuntime.mjs (shared; quest work of PR #701 is merged): ONE coordinate, THREADS_SITES.aldren, from (19, -204) to (17.7, -201): the old point is under the bridge's east railing, in the lake",
+        "worlds/fallenSkyAtlas/vortex/windGlider.mjs (shared): one line so far (the per-frame position is passed to the atlas runtime's near field); the sky-land rework of this file is still to come",
         "worlds/fallenSkyAtlas/ownerAtlasWorld.mjs (generated from the owner's atlas page): read only, not edited; the page's own pieces are hidden by the runtime, as the gated towns already do",
+        "worlds/fallenSkyAtlas/roadForge/ and bridgeKit/: read only, not edited",
         "worlds/fallenSky2/aethel.mjs, cryo.mjs, sirocco.mjs: not edited (the Fallen Sky 2 map, ?fallenSkyMap=fs2, keeps its three islands as they are)",
-        "GameWorld3D.jsx (shared hot file, CRLF, owner-protected bow and dagger sections): not planned; if the new vortex needs a line there it is edited in bytes mode and declared here first",
-        "story/threads/threadsStoryRuntime.mjs: read only (the merchant's place at MAP02 and the clearing at MAP03 stay where the story has them)"
+        "GameWorld3D.jsx (shared hot file, CRLF, owner-protected bow and dagger sections): not edited and not planned"
       ],
       "dependencies": [
         "Owner request, 2026-12-05 07:03 EST, with 13 screenshots and 7 attached studio pages (Kazehana Celestia 5-district, Sirocco Solis 4-district, Aethelgard 3x archipelago, Golden Dragon Sanctum fixed, 1500x1500 Cloudborne sky island, botanical bush studio, three-biome homesteads)",
@@ -2335,14 +2340,14 @@
         "docs/game3d/QUEST_STORY_REVIEW_20261204.md, section 1 and 6: three chapters are playable (M01 at MAP02, M02 and M03 at MAP03); the atlas plans quests on 41 of its 45 maps",
         "Main 65dbcd6 (PR #705 and the workboard merge #707 are in)"
       ],
-      "lastCheckedUtc": "2026-12-05T12:20:00Z",
+      "lastCheckedUtc": "2026-12-05T17:47:00Z",
       "checkMarkers": {
-        "latestMainRead": "65dbcd6 at 2026-12-05T11:50Z",
-        "otherClaimsAndReservationsChecked": "all 45 claims read at d84df40: no claim holds worlds/fallenSkyAtlas/layout, skylands, ownerAtlasRuntime.mjs, vortex/windGlider.mjs or landscaping/atlasStudioProps.mjs (ATLAS-RELANDSCAPE, this chat's, is HANDED_OFF and merged; ATLAS-BIOME-LANDSCAPE lists two landscaping files that are not edited here; MODULAR-MAP lists docs/game3d/modular-map/, where only new files are added, as PR #699 did; MAP02/04/05/21 hold worldMaps/MAPxx folders, not the atlas)",
-        "openPRsBranchesHandoffsChecked": "open PRs listed 2026-12-05T12:10Z: #658 (atlas storms, already in main as storms/), #673, #675 (a test of the runtime), #677, #678 touch atlas files; see sharedInterfaces",
-        "pathAssetInterfaceOverlapClear": "new folders only, plus the shared files listed above with their overlaps declared",
-        "prerequisitesApprovalVerified": "owner request of 2026-12-05 07:03 EST",
-        "casClaimPersisted": "pending",
+        "latestMainRead": "2b65e9a at 2026-12-05T17:45Z (PRs #708 and #709, avatar and Low graphics entry: no file of this task)",
+        "otherClaimsAndReservationsChecked": "all 47 claims read at 4a37028: the one new claim, OWNER-20261205-LOW-POLY-ENTRY (Codex, IN_PROGRESS), holds character and avatar files only; ATLAS-BIOME-LANDSCAPE (REVIEW, PR #696 merged) lists atlasLowPolyForest.mjs and biomeLandscape.test.mjs, see sharedInterfaces",
+        "openPRsBranchesHandoffsChecked": "open PRs listed 2026-12-05T17:45Z: none opened since the claim; #673, #675, #677, #678 touch atlas files as declared",
+        "pathAssetInterfaceOverlapClear": "new folders, plus the shared files listed above with their overlaps declared",
+        "prerequisitesApprovalVerified": "owner request of 2026-12-05 07:03 EST, re-sent 12:00 EST",
+        "casClaimPersisted": "615d740 (claim), this update",
         "nextReservationClear": "none"
       },
       "nextTaskId": null,
@@ -15972,6 +15977,13 @@
       "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
       "action": "CLAIMED",
       "note": "Owner request of 2026-12-05 07:03 EST (13 screenshots, 7 studio pages): layout correction of the atlas map (stand-in structures, houses, bushes, bamboo, roads, sky lands). New folders worlds/fallenSkyAtlas/layout and skylands; shared files and the open PRs that touch ownerAtlasRuntime.mjs are declared in the claim."
+    },
+    {
+      "utc": "2026-12-05T17:47:00Z",
+      "agentSessionId": "claude-atlas-layout-correction-20261205",
+      "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
+      "action": "IN_PROGRESS",
+      "note": "Base main 2b65e9a. Shared files now edited are declared: atlasSurfaceReview.mjs (the protection function), atlasLowPolyForest.mjs (one argument), two test files, and one coordinate in threadsStoryRuntime.mjs (the merchant stood in the lake under the bridge railing)."
     }
   ],
   "requiredChecks": [
