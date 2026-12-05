@@ -16,6 +16,7 @@ export function createDialoguePlayer({ playVoice = () => null, setUi = () => {},
   let choices = null; // { beatId, list, left, walkAway }
   let doneFns = [];
   let beatQueue = [];
+  let combat = false; // the beat playing is spoken during a fight (the overlay keeps the HUD on screen)
   const played = new Set();
 
   const speakerLabel = (speaker) => (speaker === 'Hero' ? heroName() : STORY_SPEAKERS[speaker]?.label || speaker);
@@ -26,7 +27,7 @@ export function createDialoguePlayer({ playVoice = () => null, setUi = () => {},
     const voice = playVoice(line);
     const seconds = Math.max(readingSeconds(line.text), Number(voice?.duration) || 0) + 0.25;
     current = { id, left: seconds, voice };
-    setUi({ line: { id, speaker: line.speaker, label: speakerLabel(line.speaker), text: line.text } });
+    setUi({ line: { id, speaker: line.speaker, label: speakerLabel(line.speaker), text: line.text, combat } });
   }
 
   function finishBeat() {
@@ -46,6 +47,7 @@ export function createDialoguePlayer({ playVoice = () => null, setUi = () => {},
     const beat = THREADS_INTRO_BEATS[beatId];
     if (!beat) { onDone?.(); return; }
     played.add(beatId);
+    combat = !!beat.combat;
     queue = [...beat.lines];
     doneFns = onDone ? [onDone] : [];
     choices = beat.choices?.length ? { beatId, list: beat.choices, left: CHOICE_SECONDS, walkAway: beat.walkAwayChoice || null } : null;
@@ -58,6 +60,8 @@ export function createDialoguePlayer({ playVoice = () => null, setUi = () => {},
     get busy() { return !!current || !!choices || beatQueue.length > 0; },
     get speaking() { return !!current; },
     get choosing() { return !!choices && !current; },
+    /** A conversation is on screen (a line that is not a fight caption, or open choices): the HUD is hidden. */
+    get conversing() { return (!!current && !combat) || (!!choices && !current); },
     /** Plays a beat now, or after the one playing. Each beat plays once unless `again`. */
     play(beatId, onDone, { again = false } = {}) {
       if (!again && played.has(beatId)) return false;

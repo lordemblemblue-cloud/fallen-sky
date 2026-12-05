@@ -5,7 +5,8 @@
 import { createDialoguePlayer } from './threadsDialogue.mjs';
 import { MOON_SANCTUM_SITE } from './ownerMoonSanctumDragonFree.mjs';
 import { moonFragmentSceneLayout, createGoddessMotion } from './moonFragmentNpcMotion.mjs';
-import { THREADS_INTRO_TEXT, THREADS_INTRO_QUESTS } from './threadsIntroScript.mjs';
+import { THREADS_INTRO_TEXT, THREADS_INTRO_QUESTS, THREADS_BOSS_STAGES, THREADS_FIGHT_TEXT } from './threadsIntroScript.mjs';
+import { syncThreadsQuestLog, threadsRewardsDue } from './threadsQuestLog.mjs';
 import { createStoryDragonEncounter } from './storyDragonEncounter.mjs';
 import { collectDragonPower, hasDragonPower } from './dragonPowerStore.mjs';
 import { setStoryUi, bindStoryUiHandlers, resetStoryUi } from './threadsStoryUi.mjs';
@@ -88,14 +89,20 @@ export function saveThreadsProgress(characterId, progress) {
   } catch { /* no storage */ }
 }
 
+/** How far the merchant's voice carries from his cart (M01 scene 3: he is "calling from the roadside"). */
+export const MERCHANT_EARSHOT = 60;
+
 /**
  * `getPlayer()` → { x, y, z, alive, maxHp, level, name } · `teleportPlayer(x, z, faceX, faceZ)`
  * `loadGltf(url)` → Promise<gltf> · `playAudio(url)` → HTMLAudioElement-like or null
+ * `questLog` → the quest store's { getState, accept, report, complete } (threadsQuestLog.mjs): the chapters
+ * then show in the Quest Logbook and HUD tracker. `awardStoryXp({ id, title, xp })` pays a chapter's
+ * experience and returns true when it did. Both are optional: without them the story plays the same.
  */
 export function createThreadsStoryRuntime({
   THREE, scene, world, sampleGroundY, getPlayer, teleportPlayer, loadGltf, characterId = 'default', getCharacterId = null,
   bossEntities, setBosses, enemyStatsFor, applyPlayerDamage, createCanvas, playAudio = null,
-  voicesUrl = '/audio/fallen-sky/story/', fetchJson = null,
+  voicesUrl = '/audio/fallen-sky/story/', fetchJson = null, questLog = null, awardStoryXp = null,
 } = {}) {
   const groundAt = (x, z) => {
     const y = sampleGroundY?.(x, z);
@@ -115,6 +122,9 @@ export function createThreadsStoryRuntime({
     Object.keys(flags).forEach((k) => delete flags[k]);
     Object.assign(flags, loaded.flags);
     postFightStarted = false;
+    merchantNearest = Infinity;
+    stageBeat = null;
+    logSignature = null; // the quest log is read again for this character
     applyProgressVisuals();
   }
   const entrance = THREADS_SITES.clearing;
@@ -189,7 +199,28 @@ export function createThreadsStoryRuntime({
   const publish = (patch = {}) => setStoryUi({ quest: questTitle(), journal: [...progress.journal], ...patch });
   const addJournal = (text) => { if (text && !progress.journal.includes(text)) progress.journal.push(text); save(); publish(); };
   let noticeTimer = 0;
-  const notice = (text, seconds = 4) => { noticeTimer = seconds; setStoryUi({ notice: text }); };
+  let noticeKind = null;
+  const noticeQueue = []; // [text, seconds, kind]
+  /**
+   * A short notice. `after: true` waits for the one on screen instead of replacing it (rewards, a stage's
+   * hint after its card). `kind` lets a group be taken back when it is out of date (dropNotices).
+   */
+  const notice = (text, seconds = 4, { after = false, kind = null } = {}) => {
+    if (after && noticeTimer > 0) { noticeQueue.push([text, seconds, kind]); return; }
+    noticeTimer = seconds;
+    noticeKind = kind;
+    setStoryUi({ notice: text });
+  };
+  function nextNotice() {
+    const next = noticeQueue.shift();
+    if (next) notice(next[0], next[1], { kind: next[2] });
+    else { noticeTimer = 0; noticeKind = null; setStoryUi({ notice: null }); }
+  }
+  /** Takes back every notice of a kind, on screen or waiting (a stage's card once the stage is over). */
+  function dropNotices(kind) {
+    for (let i = noticeQueue.length - 1; i >= 0; i--) if (noticeQueue[i][2] === kind) noticeQueue.splice(i, 1);
+    if (noticeTimer > 0 && noticeKind === kind) nextNotice();
+  }
 
   // ---- the clearing's pieces (cheap unlit materials) ----
   const glowMat = keep(new THREE.MeshBasicMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.85, depthWrite: false }));
@@ -388,18 +419,21 @@ export function createThreadsStoryRuntime({
       THREE, scene, def: entry.def, arenaCenter: center, sampleGroundY: groundAt, getPlayer,
       applyPlayerDamage, bossEntities, setBosses, enemyStatsFor, createCanvas,
       getBarrierTarget: isStory ? () => layout.fragment : () => null,
-      onStage: (stage) => {
-        if (isStory && stage === 2) dialogue.play('m03_phase_b');
-      },
+      onStage: (stage) => enterStage(entry, stage),
+      onBarrierThreat: () => notice(THREADS_FIGHT_TEXT.barrierThreat, 3.5),
+      onInterrupt: () => notice(THREADS_FIGHT_TEXT.interrupted, 3),
       onBarrierHit: (left) => {
         barrierFlash = 1;
         barrierMat.opacity = 0.04 + 0.03 * left;
+        if (left > 0) notice(THREADS_FIGHT_TEXT.barrierHit(left), 4);
       },
-      onBarrierBroken: () => notice('The barrier failed: the fight starts again.'),
+      onBarrierBroken: () => notice(THREADS_FIGHT_TEXT.barrierBroken),
       onReset: (reason) => {
         barrierMat.opacity = 0.1;
-        if (reason === 'left-arena') notice('You left the fight: it starts again.');
-        else if (reason === 'player-down') notice('The fight starts again.');
+        stageBeat = null;
+        dropNotices('stage');
+        if (reason === 'left-arena') notice(THREADS_FIGHT_TEXT.leftArena);
+        else if (reason === 'player-down') notice(THREADS_FIGHT_TEXT.playerDown);
       },
       onDefeat: (boss) => onDragonDefeated(entry, boss),
     });
@@ -415,11 +449,44 @@ export function createThreadsStoryRuntime({
   }
   let barrierFlash = 0;
 
+  // ---- the fight's three stages (storyDragonEncounter.mjs: above 70 % HP, above 35 %, below) ----
+  // Each stage opens with its written card. M03's stages are also spoken: stage 1 has scene 2's exchange
+  // (updateM03, a few seconds into the fight), stage 2 and 3 have the beat their card names.
+  let stageBeat = null; // { beatId, left, dragonId, stage, needs, waits }: a stage's spoken beat, not yet due
+  function enterStage(entry, stage) {
+    const cards = THREADS_BOSS_STAGES[entry.def.id] || THREADS_BOSS_STAGES.default;
+    const card = cards.find((c) => c.stage === stage);
+    if (!card) return;
+    // The card, then its hint. The first card follows a reward notice still on screen; the later ones are
+    // news and replace what is there.
+    dropNotices('stage'); // the stage before it is over: its card and hint are out of date
+    notice(`Stage ${stage} of ${cards.length} · ${card.name}`, 3, { after: stage === 1, kind: 'stage' });
+    notice(card.hint, 4.5, { after: true, kind: 'stage' });
+    stageBeat = card.beat
+      ? { beatId: card.beat, left: card.beatDelay || 0, dragonId: entry.def.id, stage, needs: card.beatNeeds || null, waits: !!card.beatWaits }
+      : null;
+  }
+  function updateStageBeat(dt) {
+    if (!stageBeat) return;
+    const state = dragons.get(stageBeat.dragonId)?.fight.getState();
+    if (!state || state.state !== 'fight' || state.stage !== stageBeat.stage) { stageBeat = null; return; }
+    stageBeat.left -= dt;
+    if (stageBeat.left > 0) return;
+    if (stageBeat.needs && !dialogue.played.has(stageBeat.needs)) { stageBeat = null; return; }
+    if (stageBeat.waits && dialogue.busy) return; // it does not talk over the lines before it
+    dialogue.play(stageBeat.beatId, null, { again: true });
+    stageBeat = null;
+  }
+
   function onDragonDefeated(entry, boss) {
+    stageBeat = null;
+    dropNotices('stage');
     const first = collectDragonPower(entry.def.id);
     if (first) notice(`Dragon power collected: +5 % damage (${boss?.name || entry.def.name})`, 6);
     if (entry.def.id !== 'm03_fractured_beast') { setTimeout0(() => dropDragon(entry.def.id)); return; }
-    if (hasSanctum) { flags.sanctumDragonDefeated = true; save(); }
+    flags.beastDefeated = true; // M03's defeat: its experience is due now, the chapter ends after the aftermath
+    if (hasSanctum) flags.sanctumDragonDefeated = true;
+    save();
     finishStoryDragon(entry.def.id);
   }
   function finishStoryDragon(id) {
@@ -450,8 +517,29 @@ export function createThreadsStoryRuntime({
   let nearMerchant = false;
   let placedOnRoad = false;
   let m02LeftOnce = false;
+  let merchantNearest = Infinity; // how close the player has come to the merchant without stopping
+  /** The objective the story shows for where M01 and M02 stand (M03's is set when the fight begins). */
+  function objectiveNow() {
+    const T = THREADS_INTRO_TEXT;
+    if (progress.quest === 'M01') return flags.skyLines ? T.m01Journal : flags.merchant ? T.m01Onward : T.m01Road;
+    if (progress.quest === 'M02') {
+      if (!flags.meet) return T.m02Objective;
+      if (flags.readyBeat || (flags.twig && flags.wolf)) return T.m02Stand;
+      return flags.twig ? T.m02Moves : T.m02Edge;
+    }
+    return null;
+  }
+  const refreshObjective = () => publish({ objective: objectiveNow() });
   function applyProgressVisuals() {
-    publish({ objective: progress.quest === 'M02' ? THREADS_INTRO_TEXT.m02Objective : progress.quest === 'M01' && flags.sky ? THREADS_INTRO_TEXT.m01Journal : null });
+    // The game was left while the light was falling: it has fallen (M01: "If after rupture, persist the sky
+    // seam and residual clearing glow; no duplicate cinematics"). Without this the cue never finished.
+    if (progress.quest === 'M01' && flags.sky && !flags.skyLines && !skyFall) {
+      flags.skyLines = true;
+      flags.skyAlone = true;
+      if (!progress.journal.includes(THREADS_INTRO_TEXT.m01Journal)) progress.journal.push(THREADS_INTRO_TEXT.m01Journal);
+      save();
+    }
+    refreshObjective();
     seatFragment();
     setFragmentVisible(progress.quest !== 'M01' || !!flags.sky);
     barrier.visible = progress.quest !== 'M01';
@@ -493,8 +581,23 @@ export function createThreadsStoryRuntime({
       flags.merchant = true;
       save();
       dialogue.play('m01_merchant', () => addJournal(THREADS_INTRO_TEXT.m01Note));
+      refreshObjective();
+    }
+    // M01 scene 2: "If the player never approaches, proximity voice ... communicate the warning". He passed
+    // the cart without stopping and is walking away: the merchant calls after him.
+    if (!flags.merchant && !flags.sky) {
+      merchantNearest = Math.min(merchantNearest, dMerchant);
+      if (merchantNearest < 30 && dMerchant > Math.max(14, merchantNearest + 8) && !dialogue.busy) {
+        flags.merchant = true;
+        flags.merchantCalled = true;
+        save();
+        dialogue.play('m01_merchant_call');
+        refreshObjective();
+      }
     }
     if (dialogue.choosing && dMerchant > 14 && !flags.sky) dialogue.walkAway();
+    // the merchant's last answer is still open and he is out of earshot: the choice closes
+    if (dialogue.choosing && flags.skyLines && dMerchant > MERCHANT_EARSHOT) dialogue.closeChoices();
     const dClearing = dist(p, entrance);
     if (!flags.sky && ((flags.merchant && !dialogue.busy && dMerchant > 16) || dClearing < 70)) startSkyFall();
     if (flags.sky && dMerchant < 7 && !nearMerchant && !dialogue.busy && flags.skyLines) {
@@ -502,7 +605,9 @@ export function createThreadsStoryRuntime({
       dialogue.play('m01_return', null, { again: true });
     }
     if (dMerchant > 12) nearMerchant = false;
-    if (flags.skyLines && !flags.glow && dClearing < 75) { flags.glow = true; save(); dialogue.play('m01_glow'); }
+    // "That's not lightning." belongs to the ridge path, at a distant glow: a little further on when he has
+    // only just said his line about the light (he saw it fall from near the clearing)
+    if (flags.skyLines && !flags.glow && dClearing < (flags.skyAlone ? 55 : 75)) { flags.glow = true; save(); dialogue.play('m01_glow'); }
     if (dClearing < 24) {
       if (skyFall) landFragment();
       setFragmentVisible(true);
@@ -520,13 +625,14 @@ export function createThreadsStoryRuntime({
   function updateM02(p, dt) {
     const dGoddess = dist(p, layout.goddess);
     twig.visible = true;
-    if (!flags.meet && (dGoddess < 13 || dist(p, layout.wolf) < 7.5)) { flags.meet = true; save(); dialogue.play('m02_meet'); }
-    if (flags.meet && !flags.twig && dist(p, layout.twig) < 2.5) { flags.twig = true; save(); dialogue.play('m02_twig'); }
-    if (flags.meet && !flags.wolf && dist(p, layout.wolf) < 7.5) { flags.wolf = true; save(); wolfShadowT = 0; dialogue.play('m02_wolf'); }
+    if (!flags.meet && (dGoddess < 13 || dist(p, layout.wolf) < 7.5)) { flags.meet = true; save(); dialogue.play('m02_meet'); refreshObjective(); }
+    if (flags.meet && !flags.twig && dist(p, layout.twig) < 2.5) { flags.twig = true; save(); dialogue.play('m02_twig'); refreshObjective(); }
+    if (flags.meet && !flags.wolf && dist(p, layout.wolf) < 7.5) { flags.wolf = true; save(); wolfShadowT = 0; dialogue.play('m02_wolf'); refreshObjective(); }
     if (flags.meet && flags.twig && flags.wolf && !flags.readyBeat && !dialogue.busy) {
       flags.readyBeat = true;
       save();
       dialogue.play('m02_ready');
+      refreshObjective();
     }
     safeRing.visible = !!flags.readyBeat;
     lookoutRing.visible = !!flags.readyBeat;
@@ -587,6 +693,38 @@ export function createThreadsStoryRuntime({
     }
   }
 
+  // ---- the Quest Logbook and the chapters' experience (threadsQuestLog.mjs) ----
+  // The log is brought in line with the story when the story changes, and looked at again every few seconds
+  // (a chapter abandoned in the logbook, a quest store that loaded after the story). Experience is paid
+  // once per character: `flags.rewarded` is saved with the story's progress.
+  let logSignature = null;
+  let logRecheck = 0;
+  // What the log shows of the story, as one number (the chapter and the flags its steps follow): cheap to
+  // compare every frame.
+  const logKey = () => QUEST_ORDER.indexOf(progress.quest) * 64 + (flags.merchant ? 1 : 0) + (flags.skyLines ? 2 : 0) +
+    (flags.meet ? 4 : 0) + (flags.twig ? 8 : 0) + (flags.wolf ? 16 : 0) + (flags.beastDefeated || flags.sanctumDragonDefeated ? 32 : 0);
+  function syncQuestLog(dt) {
+    if (!questLog && !awardStoryXp) return;
+    if (getCharacterId && !getCharacterId()) return; // no character yet: nothing to write to
+    logRecheck -= dt;
+    const signature = logKey();
+    if (signature === logSignature && logRecheck > 0) return;
+    logSignature = signature;
+    logRecheck = 5;
+    if (questLog) syncThreadsQuestLog(progress, questLog);
+    if (!awardStoryXp) return;
+    const paidNow = [];
+    for (const due of threadsRewardsDue(progress)) {
+      if (awardStoryXp(due) !== true) continue; // not paid: it stays due
+      flags.rewarded = { ...(flags.rewarded || {}), [due.id]: true };
+      paidNow.push(due);
+    }
+    if (!paidNow.length) return;
+    save();
+    const xp = paidNow.reduce((sum, r) => sum + r.xp, 0);
+    notice(paidNow.length === 1 ? `${paidNow[0].title}: +${xp} XP` : `Story chapters: +${xp} XP`, 5, { after: true });
+  }
+
   let wolfShadowT = -1;
   const v = new THREE.Vector3();
 
@@ -602,7 +740,12 @@ export function createThreadsStoryRuntime({
       if (id) adoptCharacter(String(id));
     }
     dialogue.update(dt);
-    if (noticeTimer > 0) { noticeTimer -= dt; if (noticeTimer <= 0) setStoryUi({ notice: null }); }
+    // A notice is not on screen during a conversation or the fade (ThreadsStoryOverlay): its time waits,
+    // so a reward told at that moment is still read afterwards.
+    if (noticeTimer > 0 && !dialogue.conversing && fadeT < 0) {
+      noticeTimer -= dt;
+      if (noticeTimer <= 0) nextNotice();
+    }
     // pieces
     if (fragmentVisual.visible && fragment) { fragment.rotation.y += dt * 0.6; fragment.rotation.x = Math.sin(t * 0.7) * 0.3; halo?.scale.setScalar(1 + Math.sin(t * 2.1) * 0.08); }
     if (barrierFlash > 0) { barrierFlash = Math.max(0, barrierFlash - dt * 1.5); barrier.scale.setScalar(1 - barrierFlash * 0.12); }
@@ -621,8 +764,12 @@ export function createThreadsStoryRuntime({
       if (k >= 1) {
         landFragment();
         flags.skyLines = true;
+        // The exchange is with the merchant "calling from the roadside" (M01 scene 3). Out of his earshot
+        // the hero says his own line and nobody answers.
+        const heard = !!p && dist(p, THREADS_SITES.aldren) <= MERCHANT_EARSHOT;
+        if (!heard) flags.skyAlone = true;
         save();
-        dialogue.play('m01_sky', () => { addJournal(THREADS_INTRO_TEXT.m01Journal); });
+        dialogue.play(heard ? 'm01_sky' : 'm01_sky_alone', () => { addJournal(THREADS_INTRO_TEXT.m01Journal); });
         publish({ objective: THREADS_INTRO_TEXT.m01Journal });
       }
     }
@@ -666,8 +813,10 @@ export function createThreadsStoryRuntime({
       else if (progress.quest === 'M03') updateM03(p, dt);
       updateDragonSites(p);
       if (progress.quest === 'M03' || progress.quest === 'done') faceToward('aldren', p, dt);
+      syncQuestLog(dt);
     }
     dragons.forEach((rec) => rec.fight.update(dt));
+    updateStageBeat(dt);
   }
 
   function dispose() {
@@ -703,7 +852,9 @@ export function createThreadsStoryRuntime({
       if (quest !== 'M01') { Object.assign(flags, { merchant: true, sky: true, skyLines: true, glow: true }); setFragmentVisible(true); barrier.visible = true; }
       if (quest === 'M03' || quest === 'done') Object.assign(flags, { meet: true, twig: true, wolf: true, readyBeat: true });
       save();
-      publish({ objective: quest === 'M02' ? THREADS_INTRO_TEXT.m02Objective : null });
+      logSignature = null;
+      stageBeat = null;
+      refreshObjective();
       return true;
     },
   };

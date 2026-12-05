@@ -139,7 +139,7 @@ export function rebaseOwnerDragon(THREE, handle, container, position, yaw) {
 export function createStoryDragonEncounter({
   THREE, scene, def, arenaCenter, sampleGroundY, getPlayer, applyPlayerDamage,
   bossEntities, setBosses, enemyStatsFor, getBarrierTarget = () => null, createCanvas,
-  onStage, onDefeat, onBarrierHit, onInterrupt, onBarrierBroken, onReset, onPlayerHit,
+  onStage, onDefeat, onBarrierHit, onInterrupt, onBarrierBroken, onReset, onPlayerHit, onBarrierThreat,
 } = {}) {
   if (!THREE || !scene || !def?.id || !arenaCenter) throw new Error('story dragon: THREE, scene, def and arenaCenter are required');
   const groundAt = (x, z) => {
@@ -264,6 +264,8 @@ export function createStoryDragonEncounter({
     const barrierTarget = def.barrier && stage === 2 && name === 'groundblast' && integrity > 0 ? getBarrierTarget?.() : null;
     blastAtBarrier = !!barrierTarget;
     startMove(name, barrierTarget || player);
+    // M03: "The Goddess warns before integrity drops": the blast is aimed at the fragment and can still be broken
+    if (blastAtBarrier) onBarrierThreat?.(boss);
   }
 
   function damagePlayer(shape, info) {

@@ -1,5 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getStoryUi, subscribeStoryUi, chooseStoryOption, skipStoryLine } from '../story/threads/threadsStoryUi.mjs';
+import { getQuestState, subscribeQuests } from '../useQuestStore';
+import { verifiedQuestbookSession172 } from '../axe/quests/AXEVerifiedQuestbookRuntime172';
 
 // Keep the game mounted and running: hide only its visual HUD branches while
 // dialogue is present. GameView's first child inside GameWorld3D is the canvas host;
@@ -66,25 +68,42 @@ const stop = (e) => { e.stopPropagation(); };
 export default function ThreadsStoryOverlay() {
   const ui = useSyncExternalStore(subscribeStoryUi, getStoryUi, getStoryUi);
   const { line, caption, choices, objective, quest, notice, fade } = ui;
+  // The chapters are in the quest log (threadsQuestLog.mjs), so the HUD's quest tracker shows the chapter and
+  // its objective. This overlay's own objective panel is the fallback for a chapter the log does not hold.
+  const [questState, setQuestState] = useState(getQuestState);
+  useEffect(() => subscribeQuests(setQuestState), []);
+  // (With server-verified quests switched on the tracker lists the server's quests only: the panel stays.)
+  const inQuestTracker = Boolean(quest && questState?.acceptedIds?.includes(quest.id)) &&
+    !verifiedQuestbookSession172.getSnapshot()?.enabled;
   const hasChoices = Boolean(choices?.length);
-  const conversation = Boolean(line || hasChoices);
+  // A line spoken during the fight is a caption: the fight's HUD stays, and a click still reaches the game.
+  const fightLine = line?.combat ? line : null;
+  const talkLine = line && !line.combat ? line : null;
+  const conversation = Boolean(talkLine || hasChoices);
   if (!line && !caption && !hasChoices && !objective && !notice && !fade) return null;
   return (
     <div className="absolute inset-0 pointer-events-none select-none z-40" data-testid="threads-story"
       data-threads-conversation={conversation ? 'true' : undefined}>
       <style>{conversationCss}</style>
-      {!conversation && objective && (
+      {!conversation && objective && !inQuestTracker && (
         <div className="absolute left-4 top-28 max-w-[min(320px,40vw)] rounded-md bg-black/45 px-3 py-2 backdrop-blur-sm" data-testid="threads-objective">
           {quest && <div className="text-[9px] font-bold uppercase tracking-[0.25em] text-sky-200/80">{quest.id} · {quest.title}</div>}
           <div className="text-[13px] text-white drop-shadow">{objective}</div>
         </div>
       )}
       {!conversation && notice && (
-        <div className="absolute left-1/2 top-24 -translate-x-1/2 rounded-full bg-black/60 px-4 py-1.5 text-[13px] font-semibold text-amber-100" data-testid="threads-notice">{notice}</div>
+        <div className="absolute left-1/2 top-24 w-max max-w-[92vw] -translate-x-1/2 rounded-full bg-black/60 px-4 py-1.5 text-center text-[13px] font-semibold text-amber-100" data-testid="threads-notice">{notice}</div>
+      )}
+      {fightLine && (
+        <div className="absolute bottom-[max(150px,24vh)] left-1/2 w-[min(760px,88vw)] -translate-x-1/2 rounded-md bg-black/35 px-4 py-1.5 text-center"
+          data-testid="threads-fight-line" style={{ textShadow: '0 2px 5px #000, 0 0 12px #000' }}>
+          <span className="mr-2 text-[12px] font-bold uppercase tracking-[0.15em] text-amber-100">{fightLine.label}</span>
+          <span className="text-[16px] text-white">{fightLine.text}</span>
+        </div>
       )}
       <div className="absolute bottom-[max(24px,8vh)] left-1/2 flex w-[min(900px,92vw)] max-h-[60vh] -translate-x-1/2 flex-col items-center gap-3">
         {caption && <div className="text-[13px] italic text-sky-100/90 drop-shadow" data-testid="threads-caption">[{caption}]</div>}
-        {line && (
+        {talkLine && (
           <button type="button" className="pointer-events-auto border-0 bg-transparent px-4 py-2 text-center"
             onMouseDown={stop} onPointerDown={stop}
             onClick={(e) => { stop(e); skipStoryLine(); }}
