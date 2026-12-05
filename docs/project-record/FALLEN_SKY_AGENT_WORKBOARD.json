@@ -2519,7 +2519,7 @@
       "promptId": "owner-20261205-1413-dragon-hitbox-arena-unload-drops-monsters-minibosses",
       "taskId": "OWNER-20261205-QUEST-MONSTERS",
       "state": "REVIEW",
-      "stage": "Review: PR #714 to main (same commits as #713, which merged into the equipment branch after it had already reached main). No merge without the owner's word.",
+      "stage": "Review. #714 now also has d3369da (owner video 15:28): skills on a locked large body measure reach to its nearest part's surface (no more walking into the dragon until timeout), middle-click soft lock within 14 degrees of the reticle. The owner's video was recorded on main, which does not have #714.",
       "baseMainSha": "a54fb1b",
       "branch": "claude/quest-monsters-20261205 (stacked on claude/equipment-system-20261205, PR #712)",
       "prOrIssue": "#714 (re-opened to main; #713 had merged into the equipment branch after #712 reached main)",
@@ -2544,7 +2544,7 @@
         "Owner request 2026-12-05 14:13 EST and answers",
         "PR #712 (equipment) under it"
       ],
-      "lastCheckedUtc": "2026-12-05T20:10:00Z",
+      "lastCheckedUtc": "2026-12-05T20:55:00Z",
       "checkMarkers": {
         "latestMainRead": "a54fb1b",
         "otherClaimsAndReservationsChecked": "active claims read: OWNER-20261205-DUNGEONS-RAIDS holds worlds/raids and dungeon files: not touched; BOW-SPIRIT-COMBO files not touched; no claim holds story/threads code, BowCameraAim, FreeAimCombatTargets or middleClickHandler",
@@ -2570,11 +2570,11 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-1449-fish-deep-water-dive-swim-sprint-cave-dungeon-optimization",
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
-      "state": "IN_PROGRESS",
-      "stage": "In progress. Owner request 2026-12-05 14:49 EST: the owner's four fish in the atlas water; water 1.5x deeper; dive with Ctrl (a rebindable key); sprint while swimming (faster, faster swim animation); the owner's Skyrim-style cave as a new dungeon; optimization. Owner answers: cave mouth on the map (only the cave loads inside); boss: Spirit Shadow Lycanthrope; optimization: cut far detail, keep near where possible, speed first.",
+      "state": "REVIEW",
+      "stage": "Review. Fish (owner page imported), water 1.5x deeper, dive on rebindable Swim down (Ctrl), sprint swimming with faster stroke, Mossburn cave dungeon (cave mouth at -120,-194; Lycanthrope boss), atlas optimization (grid raycast ~5 ms -> 0.03-0.2 ms a ground probe; sites merged 8,910 -> 2,557 meshes; far sites/trees culled; 10,282 -> 3,277 objects at the start). layoutCorrection.test.mjs (claim OWNER-20261205-ATLAS-LAYOUT-CORRECTION, PR #710 already merged) counts merged parts now. Not Verified: no browser playtest; npm run lint not run (installs off).",
       "baseMainSha": "7bea288",
       "branch": "claude/water-cave-perf-20261205 (on claude/quest-monsters-20261205, PR #714)",
-      "prOrIssue": "draft PR to follow",
+      "prOrIssue": "draft PR #717 (stacked on #714), head d323c0b",
       "exclusivePaths": [
         "src/components/game3d/fish/ (new: the owner's fish and their schools)",
         "src/components/game3d/worlds/caves/ (new: the Mossburn cave dungeon)",
@@ -2595,7 +2595,7 @@
         "Owner request 2026-12-05 14:49 EST and answers",
         "PR #714 under it"
       ],
-      "lastCheckedUtc": "2026-12-05T20:10:00Z",
+      "lastCheckedUtc": "2026-12-05T20:55:00Z",
       "checkMarkers": {
         "latestMainRead": "7bea288",
         "otherClaimsAndReservationsChecked": "OWNER-20261205-DUNGEONS-RAIDS (worlds/raids, fallenSky2 dungeon files, the Raids menu): not touched, the cave is its own folder and entrance; no other active claim holds the swim, keybind or water files",
@@ -2609,7 +2609,11 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "tests/game3d-fish-dive-cave.test.mjs 12/12, tests/game3d-performance-20261205.test.mjs 7/7",
+        "atlas, swim, keybind, monster, dragon suites: every remaining failure also fails on the base branch",
+        "import-owner-monsters.mjs --check: fish and cave modules in step"
+      ]
     }
   ],
   "history": [
@@ -16250,6 +16254,20 @@
       "taskId": "OWNER-20261205-QUEST-MONSTERS",
       "action": "REVIEW",
       "note": "Re-opened as PR #714 to main."
+    },
+    {
+      "utc": "2026-12-05T20:55:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "REVIEW",
+      "note": "Draft PR #717 stacked on #714; docs/game3d/WATER_CAVE_PERF_20261205.md."
+    },
+    {
+      "utc": "2026-12-05T20:55:00Z",
+      "agentSessionId": "claude-quest-monsters-20261205",
+      "taskId": "OWNER-20261205-QUEST-MONSTERS",
+      "action": "UPDATE",
+      "note": "d3369da pushed to #714: dragon skill reach and soft lock-on, from the owner's combat video."
     }
   ],
   "requiredChecks": [
