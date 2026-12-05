@@ -4,6 +4,7 @@ import {AXE_FARMING_SET_PROFILES} from './AXEFarmingSetProfiles.mjs';
 import { AXE_ARMOR_PACK_SETS } from './AXEArmorPackCatalog.js';
 import { AXE_CHOSEN_SET_ID, AXE_CHOSEN_REQUIRED_SLOTS, getAXEChosenSetStatus } from './AXEChosenSetRules.mjs';
 import { getAXEFullSetAuraRank } from './AXESetAscensionRules.mjs';
+import { listAXECodexSets } from '../../../../../base44/shared/axeEquipmentCodex.ts';
 // Set identity, grade and activation thresholds are separate concepts so Rare,
 // Elite and Heroic versions can share a family without sharing balance values.
 
@@ -77,6 +78,13 @@ export const AXE_SET_DEFINITIONS = Object.freeze({
     allowMixedGrades:false,
     thresholds:Object.freeze({2:Object.freeze({}),4:Object.freeze({defense:2})}),
     conditionalThresholds:Object.freeze({2:family.uniqueEffect}),
+  })])),
+  // the equipment codex (owner, 2026-12-05): version n of every Epic, Legendary, Mythical and Chosen piece of one
+  // band is a set; its bonus grows with the rarity. Common and Unique have none.
+  ...Object.fromEntries(listAXECodexSets().map(set=>[set.id,Object.freeze({
+    id:set.id,name:set.name,theme:set.theme,codex:true,
+    allowedGrades:Object.freeze([set.rarity]),allowMixedGrades:false,
+    thresholds:set.thresholds,conditionalThresholds:set.conditionalThresholds,
   })])),
 });
 

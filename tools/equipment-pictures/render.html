@@ -51,7 +51,7 @@ try {
   window.setCatalog = (list) => { byId = new Map(list.map((p) => [p.id, p])); return byId.size; };
   window.renderPicture = async (id) => {
     const p = byId.get(id); if (!p) throw new Error('no picture ' + id);
-    const { group, view } = buildGearPictureModel(THREE, p.theme ? { kind: p.kind, theme: p.theme, band: p.band } : { kind: p.kind, rarity: p.rarity, band: p.band });
+    const { group, view } = buildGearPictureModel(THREE, p.theme ? { kind: p.kind, theme: p.theme, band: p.band } : { kind: p.kind, rarity: p.rarity, band: p.band, variant: p.variant || 0 });
     const v = VIEWS[view] || VIEWS.front, holder = new THREE.Group(); group.rotation.z += v.tilt; holder.add(group); scene.add(holder);
     holder.rotation.set(v.pitch, -v.yaw, 0); holder.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(holder), centre = box.getCenter(new THREE.Vector3()), sphere = box.getBoundingSphere(new THREE.Sphere());

@@ -18,6 +18,7 @@ import {getAXERoleWeapon} from '../weapons/AXEWeaponRoleSlots.js';
 import {AXE_HUD_WEAPON_ROLES} from '../weapons/AXEWeaponRoleSlots.mjs';
 import { filterInventoryWithSearch } from './AXEInventorySearch.mjs';
 import './AXEAppearanceWorkspace.css';
+import { axeRarityDisplayName } from '../../../../../base44/shared/axeEquipmentCodex.ts';
 
 const GameCharacterPreview = lazy(() => import('../../equipment/EquipmentPreview3D'));
 const CharacterWorkspace = lazy(() => import('./AXECharacterWorkspace'));
@@ -310,7 +311,7 @@ export default function AXEAppearanceWorkspace({
               <span className="axe-app-inventory-art"><ItemSymbol item={item}/></span>
               <span className="axe-app-inventory-name">{item.name}</span>
               <small>{item.kind === 'vanity' ? AXE_VANITY_SLOTS[item.slot]?.label || 'Vanity'
-                : item.rarity || 'Costume'}</small>
+                : item.rarity ? axeRarityDisplayName(item.rarity) : 'Costume'}</small>
               {(item.kind === 'vanity' && vanity.equippedBySlot?.[item.slot] === item.id ||
                 item.kind === 'costume' && costumes.equippedCostumeId === item.id) &&
                 <Check className="axe-app-equipped-check" size={17} aria-label="Equipped"/>}

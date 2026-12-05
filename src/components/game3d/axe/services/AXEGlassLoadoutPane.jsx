@@ -31,6 +31,7 @@ import './AXEAppearanceWorkspace.css';
 import AXECompanionFusionButton from './AXECompanionFusionButton';
 import AXECompanionUnifiedInsights from './AXECompanionUnifiedInsights';
 import AXECompanionMountCircleRail from './AXECompanionMountCircleRail';
+import { axeRarityDisplayName } from '../../../../../base44/shared/axeEquipmentCodex.ts';
 
 const PlayerModel = lazy(() => import('../../equipment/EquipmentPreview3D'));
 const CompanionModel = lazy(() => import('../../equipment/CompanionPreview3D'));
@@ -414,7 +415,7 @@ export default function AXEGlassLoadoutPane({ actor='player', initialWeaponRole=
     {(isPlayer || !insightsOpen) && <aside className="axe-app-right-stack" aria-label="Equipment details and set progress">
       <section className="axe-app-card axe-glass-loadout-details">
         <header className="axe-app-card-heading"><Gem size={20}/><h3>{selectedPrestige?.displayName||selected?.name||'Equipment Details'}</h3>
-          <small>{selected?.rarityLabel || caption(selected?.rarity || '—')}</small></header>
+          <small>{selected?.rarity ? axeRarityDisplayName(selected.rarity) : (selected?.rarityLabel || '—')}</small></header>
         <div className="axe-app-card-content">
           {selected ? <>
             <div className={'axe-glass-item-hero'+(selectedPrestige?' axe-inventory-prestige':'')}

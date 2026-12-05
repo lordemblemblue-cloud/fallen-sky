@@ -74,6 +74,7 @@ import { formatAXEItemStatTooltip } from '../equipment/AXEItemStatBreakdown.mjs'
 import { isAXEAscensionRarity } from '../equipment/AXEItemAdvancementSystem';
 import AXEItemStatBreakdownList from '../equipment/AXEItemStatBreakdownList';
 import './AXEEquipmentWorkspace.css';
+import { axeRarityDisplayName } from '../../../../../base44/shared/axeEquipmentCodex.ts';
 
 const PROGRESSION_PANELS = {
   companion: AXECompanionWorkspace,
@@ -183,7 +184,7 @@ function InventoryItemCard({ item, selected, picked, onClick, onDoubleClick, dis
         <div className="min-w-0 flex-1">
           <div className="truncate text-xs font-semibold text-white/85">{item.name}</div>
           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[9px] uppercase tracking-wider">
-            <span className={rarityClass(item.rarity)}>{item.rarity || 'common'}</span>
+            <span className={rarityClass(item.rarity)}>{axeRarityDisplayName(item.rarity)}</span>
             <span className="text-white/25">·</span>
             <span className="text-white/35">{item.slot || item.category}</span>
             {item.locked && <Lock className="h-2.5 w-2.5 text-amber-200/70" />}
@@ -501,7 +502,7 @@ export function EquipmentServicePanel({
               <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-white/40">
                 <span>{item.slot || item.category}</span>
                 <span>·</span>
-                <span className={rarityClass(item.rarity)}>{item.rarity}</span>
+                <span className={rarityClass(item.rarity)}>{axeRarityDisplayName(item.rarity)}</span>
                 {item.equipped && <span className="text-emerald-200/70">Equipped</span>}
                 {item.locked && <span className="text-amber-200/70">Locked</span>}
               </div>

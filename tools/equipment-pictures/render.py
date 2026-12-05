@@ -52,7 +52,7 @@ with open(os.path.join(out, 'index.csv'), 'w', newline='', encoding='utf-8') as 
     w = csv.writer(f); w.writerow(['picture', 'label', 'group', 'kind', 'rarity', 'band', 'set', 'game path'])
     for e in catalog: w.writerow([e['id'] + '.png', e['label'], e['group'], e['kind'], e['rarity'], e['band'], e['setLabel'], e['url']])
 groups = {}
-for e in catalog: groups.setdefault(e['group'] if e['group'] != 'look' else 'look-' + e['rarity'], []).append(e)
+for e in catalog: groups.setdefault(e['group'] if e['group'] not in ('look', 'codex') else e['group'] + '-' + e['rarity'], []).append(e)
 for name, entries in groups.items():
     entries = [e for e in entries if os.path.exists(os.path.join(out, 'framed', e['id'] + '.png'))]
     if not entries: continue
