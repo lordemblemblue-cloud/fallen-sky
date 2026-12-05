@@ -125,14 +125,12 @@ test('published Base44 hosts do not auto-grant skills merely from their hostname
   assert.equal(loot.includes("h.includes('base44.app')"), false);
 });
 
-test('Skill Book listens to loot, vault and learned ownership in BOTH layouts',()=>{
+test('Acquired roster retains loot, vault and learned ownership subscriptions without taking space in the active Skill Book',()=>{
   const panel=read('src/components/game3d/axe/services/AXEAcquiredSkillsPanel.jsx');
   assert.match(panel,/subscribeLearnedSkills\(refresh\)/);
   assert.match(panel,/subscribeLootInventory\(refresh\)/);
   assert.match(panel,/subscribeGame3DStorage\(refresh\)/);
-  for (const path of ['src/components/game3d/axe/services/AXESkillBookRedesign.jsx',
-    'src/components/game3d/axe/services/AXECloneSkillTreeWorkspace.jsx']) {
-    assert.match(read(path),/<AXEAcquiredSkillsPanel \/>/);
-  }
+  assert.match(read('src/components/game3d/axe/services/AXESkillBookRedesign.jsx'),/<AXEAcquiredSkillsPanel \/>/);
+  assert.doesNotMatch(read('src/components/game3d/axe/services/AXECloneSkillTreeWorkspace.jsx'),/<AXEAcquiredSkillsPanel\b/);
   assert.match(read('src/components/game3d/questRewards.jsx'),/grantLearnedSkillId\(unlock\.id\)/);
 });
