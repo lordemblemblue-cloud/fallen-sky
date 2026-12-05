@@ -1075,7 +1075,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let fs2TravelDispatched=false,fs2Drop=null,fs2WindFlight=false,fs2WindSpent=null;
     let fs2UseHint=null,fs2UseHintAt=0; // "Press E" for the dungeon's chests, lever and steles (the raids' doors, relics...)
     let fs2ZoneShown=null; // the page's zone name, shown when the player walks into a new one
-    let fs2Surfacing=null; // out of the Whirlpool Grotto: under the sea, rising to the surface (fs2ReturnLanding)
+    let fs2StartUnder=null; // out of the Whirlpool Grotto: start the swim this deep under the sea (fs2ReturnLanding)
     let fallenSkyStreamChunkKey=null;
     // Shape-true blocker index (oriented boxes, step height ignored), rebuilt per streamed chunk.
     let fallenSkyBlockerBounds=null;
@@ -2779,14 +2779,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // Workflow already uses the live ground height; normal Play keeps its market snap.
       if (!swap&&!workflowSpawn&&!returnPosition&&!areaArrival&&!fs2Dungeon) snapToGround(fbx, 0);
       // Out of a vortex dungeon onto the atlas (fs2ReturnLanding): face the way out of the opening or toward the
-      // beach; out of the Whirlpool Grotto the player starts under the sea and rises to the surface.
+      // beach; out of the Whirlpool Grotto the player starts swimming under the sea (the frame loop starts the swim).
       if(!swap&&fs2Landing&&validFS2Landing){
         if(Number.isFinite(fs2Landing.yaw))orbit.current.yaw=fs2Landing.yaw;
         const surface=fs2Landing.surfacing?waterSurface.surfaceAt(candidate.x,candidate.z):null;
-        if(Number.isFinite(surface)&&surface-candidateY>1.6){
-          const startY=Math.max(candidateY+.35,surface-fs2Landing.surfacing.depth);
-          fbx.position.y=startY;
-          fs2Surfacing={from:startY,to:surface-SWIM.waterline,t:0,seconds:fs2Landing.surfacing.seconds||2.2,started:false};
+        if(Number.isFinite(surface)&&surface-candidateY>=SWIM.enterDepth){
+          fbx.position.y=Math.max(candidateY+SWIM.bedClearance,surface-SWIM.waterline-fs2Landing.surfacing.depth);
+          fs2StartUnder={depth:fs2Landing.surfacing.depth};
         }
       }
       if(!swap&&fs2Dungeon){
@@ -5029,15 +5028,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           if (air.x !== null) { model.position.x = air.x; model.position.z = air.z; } // a move into a wall, taken back
           window.__localGliding = air.mode === 'glide';
         }
-        // Out of the Whirlpool Grotto into the sea: rising from under the water to the surface, swimming; then the
-        // swim below takes over at the surface and the player swims to the beach.
-        if(fs2Surfacing){
-          const s=fs2Surfacing;
-          if(!s.started){s.started=true;playerAnim?.setSwimming?.(true);}
-          s.t+=Math.min(.1,Math.max(0,delta));
-          const k=Math.min(1,s.t/s.seconds),ease=k*k*(3-2*k);
-          model.position.y=Math.max(Number.isFinite(feetGroundY)?feetGroundY:-Infinity,s.from+(s.to-s.from)*ease);
-          if(k>=1)fs2Surfacing=null;
+        // Out of the Whirlpool Grotto into the sea: the swim starts under the water as a dive (playerSwimState
+        // startUnder), so the player swims up with Jump or floats up, then swims to the beach and walks out.
+        if(fs2StartUnder){
+          if(playerSwim.startUnder({surfaceY:waterSurface.surfaceAt(model.position.x,model.position.z,model.position.y),
+            bedY:feetGroundY,depth:fs2StartUnder.depth})){
+            playerAnim?.setSwimming?.(true);
+            showCombatNotice('Back in the sea: hold Jump to swim up, then swim to the beach');
+          }
+          fs2StartUnder=null;
         }
         // Deep water (player/playerSwimState.mjs): the glue above put the feet on the bed; water up to the neck
         // floats the hero with the neck at the surface and the controller swims. The ground code is unchanged.
@@ -5047,7 +5046,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             surfaceY: waterSurface.surfaceAt(model.position.x, model.position.z, model.position.y),
             bedY: feetGroundY,
             currentY: model.position.y,
-            allowed: !mounted && !bossFallActive && !dedicatedMode && !fs2WindFlight && !fs2Surfacing && getPlayerHUD().hp > 0,
+            allowed: !mounted && !bossFallActive && !dedicatedMode && !fs2WindFlight && getPlayerHUD().hp > 0,
             dive: swimDownHeld ? -1 : keys.current[' '] ? 1 : 0,
           });
           if (swim.entered || swim.left) playerAnim?.setSwimming?.(swim.swimming);

@@ -53,8 +53,10 @@ new uploads, the Greco-Roman page added; the sand page was already the same).
   grotto page: the maelstrom basin, the brick quarters, the crystal cavern, the rotunda fountain, the waterfall, the
   shipwreck, the chests and steles, the counterweight lever that rolls the southern boulder aside (all E, as on the
   page). The old grotto and its dive pool are gone.
-- **Out:** the sunlit staircase exit puts you **in the sea**: 3 m under the surface, 49 m from the whirlpool's eye (its
-  pull reaches 19.5 m), facing the beach. You rise to the surface in about 2 s and swim about 19 m west to the sand.
+- **Out:** the sunlit staircase exit puts you **in the sea**, swimming 2.5 m under the surface, 49 m from the
+  whirlpool's eye (its pull reaches 19.5 m), facing the beach. Hold Jump to swim up (under a second), or let yourself
+  float up (about 5 s); Swim down (Ctrl) takes you deeper, as anywhere in the water. Then swim west: you can stand
+  after about 13 m and the sand is 18 m away.
 
 ![The grotto's rotunda](dungeons-raids-20261205/grotto-rotunda.jpg) ![The sunlit staircase out](dungeons-raids-20261205/grotto-sunlit-exit.jpg)
 

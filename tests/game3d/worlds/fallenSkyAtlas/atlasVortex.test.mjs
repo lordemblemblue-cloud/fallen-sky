@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { URL } from "node:url";
 import * as THREE from "three";
 import { atlasCanvasDocument } from "./canvasStub.mjs";
 import { createOwnerAtlasRuntime } from "../../../../src/components/game3d/worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs";
@@ -18,6 +20,7 @@ import {
   whirlpoolCutRect,
 } from "../../../../src/components/game3d/worlds/fallenSkyAtlas/vortex/ownerLagoonVortex.mjs";
 import { FS2_WATER, fs2ReturnLanding, fs2TravelAllowed, isFS2Dungeon } from "../../../../src/components/game3d/worlds/fallenSky2/vortexTravel.mjs";
+import { SWIM, createPlayerSwimState } from "../../../../src/components/game3d/player/playerSwimState.mjs";
 
 const W = ATLAS_WHIRLPOOL;
 const scene = new THREE.Scene();
@@ -142,6 +145,50 @@ test("travel uses main's grotto rules: down only by the capture, back up only by
   let shore = null;
   for (let s = 0; s <= 60 && shore === null; s++) if (world.getTerrainHeight(back.x - s, back.z) > W.waterY) shore = s;
   assert.ok(shore !== null && shore <= 30, `a beach within a short swim (${shore} m)`);
+});
+
+test("out of the grotto the hero swims under the sea, swims up or floats up, and swims out onto the beach", () => {
+  const back = fs2ReturnLanding(ATLAS_WATER_GROTTO);
+  const water = createWaterSurfaceIndex();
+  water.addMesh(world.waterMesh);
+  const bedAt = (x, z) => world.getTerrainHeight(x, z);
+  const surfaceAt = (x, z) => water.surfaceAt(x, z, bedAt(x, z));
+  const start = () => {
+    const swim = createPlayerSwimState();
+    assert.equal(swim.startUnder({ surfaceY: surfaceAt(back.x, back.z), bedY: bedAt(back.x, back.z), depth: back.surfacing.depth }), true);
+    return swim;
+  };
+  const rise = (swim, dive) => {
+    let t = 0;
+    for (; t < 20 && swim.getSubmerge() > 0; t += 1 / 30)
+      swim.update({ dt: 1 / 30, surfaceY: surfaceAt(back.x, back.z), bedY: bedAt(back.x, back.z), currentY: null, dive });
+    return t;
+  };
+  // it starts as a dive: under the water (the camera's underwater look), swimming, above the bed
+  const floating = start();
+  assert.ok(floating.isSwimming() && floating.isUnderwater(), "swimming under the water");
+  const neck = surfaceAt(back.x, back.z) - SWIM.waterline - floating.getSubmerge();
+  assert.ok(neck - bedAt(back.x, back.z) >= SWIM.bedClearance - 1e-9, "clear of the bed");
+  // with no key held the body floats up; with Jump held the player swims up much faster
+  const drift = rise(floating, 0), swimUp = rise(start(), 1);
+  assert.ok(drift > 3 && drift < 8, `floats up in ${drift.toFixed(1)} s`);
+  assert.ok(swimUp < 1.2, `swims up with Jump in ${swimUp.toFixed(1)} s`);
+  // then a swim toward the beach (west, the way the landing faces): out of the water where the bed comes back up
+  const swim = start();
+  rise(swim, 1);
+  let x = back.x, left = false;
+  for (let t = 0; t < 30 && !left; t += 1 / 30) {
+    x -= SWIM.speed / 30;
+    left = swim.update({ dt: 1 / 30, surfaceY: surfaceAt(x, back.z), bedY: bedAt(x, back.z), currentY: null }).left;
+  }
+  assert.ok(left && back.x - x < 30, `walks out of the sea ${(back.x - x).toFixed(1)} m on`);
+  // too shallow to swim: nothing starts
+  assert.equal(createPlayerSwimState().startUnder({ surfaceY: 0, bedY: -1, depth: 2 }), false);
+  // GameWorld3D starts the swim this way (the swim stays allowed: no scripted rise holds it back)
+  const gw = readFileSync(new URL("../../../../src/components/game3d/GameWorld3D.jsx", import.meta.url), "utf8");
+  assert.match(gw, /fs2StartUnder=\{depth:fs2Landing\.surfacing\.depth\};/);
+  assert.match(gw, /if\(playerSwim\.startUnder\(\{surfaceY:waterSurface\.surfaceAt\(model\.position\.x,model\.position\.z,model\.position\.y\),\r?\n\s*bedY:feetGroundY,depth:fs2StartUnder\.depth\}\)\)\{/);
+  assert.ok(gw.indexOf("if(fs2StartUnder){") < gw.indexOf("const swim = playerSwim.update({"), "before the frame's swim update");
 });
 
 test("dispose puts the atlas water back as it was", () => {

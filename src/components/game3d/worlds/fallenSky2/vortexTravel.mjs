@@ -10,7 +10,7 @@ export const FS2_PORTALS=Object.freeze({
 export const isFS2Dungeon=region=>region===FS2_SAND||region===FS2_WATER;
 // Back to the overworld. On the owner's atlas (the play world): out of the Sand-Fall Cavern at the opening by the
 // desert sand pit, facing the desert; out of the Whirlpool Grotto into the sea, away from the whirlpool, under water
-// (`surfacing`: GameWorld3D lets the player rise to the surface and swim to the beach). `atlas: false` is the
+// (`surfacing`: GameWorld3D starts the swim that deep; the player swims up and on to the beach). `atlas: false` is the
 // Fallen Sky 2 candidate map (?fallenSkyMap=fs2) with its own portals. `yaw` is the orbit camera's yaw.
 export const fs2ReturnLanding=(region,{atlas=true}={})=>{
   if(atlas&&region===FS2_SAND){
@@ -19,7 +19,7 @@ export const fs2ReturnLanding=(region,{atlas=true}={})=>{
   }
   if(atlas&&region===FS2_WATER){
     const s=ATLAS_SEA_RETURN;
-    return {x:s.x,z:s.z,y:-.35,yaw:orbitYawFacing(s.x,s.z,s.faceX,s.faceZ),surfacing:{depth:s.depth,seconds:s.riseSeconds},exit:'sea'};
+    return {x:s.x,z:s.z,y:-.35,yaw:orbitYawFacing(s.x,s.z,s.faceX,s.faceZ),surfacing:{depth:s.depth},exit:'sea'};
   }
   const p=FS2_PORTALS[region];return p?{x:p.returnX,z:p.returnZ,y:region===FS2_WATER?-.35:0,yaw:0}:null;
 };

@@ -25,10 +25,11 @@ export const ATLAS_SAND_EXIT = Object.freeze({
 });
 
 /**
- * Out of the grotto into the sea: 51 m from the whirlpool's eye (x 935 z 165, its pull reaches 19.5 m), 3.8 m deep,
- * 18 m from the beach to the west. The player starts under water and rises to the surface, facing the beach.
+ * Out of the grotto into the sea: 49 m from the whirlpool's eye (x 935 z 165, its pull reaches 19.5 m), 5.7 m deep,
+ * 18 m from the beach to the west. The player starts swimming `depth` m under the water, facing the beach, and swims
+ * up (Jump) or floats up (player/playerSwimState.mjs startUnder: the dive's own rise), then swims to the sand.
  */
-export const ATLAS_SEA_RETURN = Object.freeze({ x: 920, z: 118, faceX: 898, faceZ: 118, depth: 3.0, riseSeconds: 2.2 });
+export const ATLAS_SEA_RETURN = Object.freeze({ x: 920, z: 118, faceX: 898, faceZ: 118, depth: 2.5 });
 
 /** The orbit camera's yaw that faces the player from (x, z) toward (faceX, faceZ) (GameWorld3D teleportPlayer). */
 export const orbitYawFacing = (x, z, faceX, faceZ) => Math.atan2(x - faceX, z - faceZ);

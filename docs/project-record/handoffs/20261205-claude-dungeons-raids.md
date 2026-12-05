@@ -9,16 +9,16 @@ this record adds the method, the commands and the counts.
 | Agent | Claude (Anthropic), in a claude.ai cloud session |
 | Model | Claude Opus 5.5, model ID `claude-opus-5-5` |
 | Session | https://claude.ai/code/session_01TnNVGgQwDE1tNUS4kcNa77 |
-| Branch | `claude/dungeons-20261205`, on main `3ec2a2f` (PR #723). Started on `65dbcd6` and moved onto `2b65e9a` at midday; after a pause (60 commits landed on main: the Mossburn cave, the owner's monsters, deeper water and diving, the ground-probe index, frozen static matrices, the atlas light pool) it was moved onto `3ec2a2f` before the first commit. Two conflicts, both kept from both sides: in `GameWorld3D.jsx` the E key tries the dungeon, then the Mossburn cave, and the swim update keeps main's dive input with the surfacing guard; in `FALLEN_SKY_RECORD.md` main's Skillbooks row with this work's Arcana row. The checks below were run on `3ec2a2f` |
-| Pull request | draft, opened with this commit (see the PR body) |
-| Workboard claim | `OWNER-20261205-DUNGEONS-RAIDS` on `coordination/fallen-sky-workboard` (board commit `295687b`, read back before the commit) |
+| Branch | `claude/dungeons-20261205`, on main `3ec2a2f` (PR #723). Started on `65dbcd6` and moved onto `2b65e9a` at midday; after a pause (60 commits landed on main: the Mossburn cave, the owner's monsters, deeper water and diving, the ground-probe index, frozen static matrices, the atlas light pool) it was moved onto `3ec2a2f` before the first commit. Two conflicts, both kept from both sides: in `GameWorld3D.jsx` the E key tries the dungeon, then the Mossburn cave, and the swim update keeps main's dive input (the first commit also held the swim off during a scripted rise; the second commit removed that, section 2); in `FALLEN_SKY_RECORD.md` main's Skillbooks row with this work's Arcana row. The checks below were run on `3ec2a2f` |
+| Pull request | draft PR #726 (first commit `abd658d`; the second commit moves the sea exit onto main's diving and restores main's swim line, section 5) |
+| Workboard claim | `OWNER-20261205-DUNGEONS-RAIDS` on `coordination/fallen-sky-workboard` (claimed at board commit `295687b`, read back before the first commit; REVIEW at `c16b905`) |
 | Session tools | Node v22.23.5 (`node --test`), headless Chromium through Python Playwright (software WebGL), esbuild 0.28 and ESLint 10 found on the machine. Package installs are off for this account: three.js 0.171.0 from a vendored copy, linked as `node_modules/three` for the checks only (not committed); `three-mesh-bvh` replaced by three.js' plain raycast for the checks; three's `BufferGeometryUtils.js` (missing from the vendored copy) replaced by a `mergeGeometries` stand-in for the checks |
 
 ```
 Project / feature:            Fallen Sky, Game 3D. The owner's vortex dungeons (Sand-Fall Cavern, Whirlpool Grotto) placed
                               on the atlas with their ways in and out; the Golden Dragon Sanctum and the Greco-Roman
                               Abyssal Dungeon as boss raids from the Escape menu. Owner request, no backlog ID.
-Branch / head commit / PR:    claude/dungeons-20261205 on main 3ec2a2f; head and draft PR in the PR body.
+Branch / head commit / PR:    claude/dungeons-20261205 on main 3ec2a2f; draft PR #726 (head in the PR).
 Completed:                    see section 2.
 Approved:                     the owner's request (2026-12-05 07:14 EST, four pages) and the owner's answer to the one
                               question asked: "Both as menu raids (Recommended)". The exact spots (the sand pit, the cave
@@ -63,9 +63,12 @@ Sanctum and the Greco-Roman dungeon as menu raids.
   scale), capture at 1.85 m to `FS2_SAND`, no pull while flying, gliding or jumping. The cave mouth (an outcrop, two
   lotus pillars, a lintel, steps down) stands 34.4 m away; its rocks and pillars are play-world colliders.
 - **The way back out of each vortex dungeon** (`vortexTravel.mjs` `fs2ReturnLanding`): the cavern's exit lands in front
-  of the cave mouth, facing away from it; the grotto's exit lands at x 920, z 118 in the sea (bed −4.17 m, 3.82 m
-  deep), 49.3 m from the whirlpool's eye, and `GameWorld3D` starts the player 3 m down and raises them to the surface
-  over 2.2 s before the swim takes over. `?fallenSkyMap=fs2` keeps the Fallen Sky 2 map's own portals (`atlas: false`).
+  of the cave mouth, facing away from it; the grotto's exit lands at x 920, z 118 in the sea (bed −6.08 m, 5.73 m
+  deep on main `3ec2a2f`), 49.3 m from the whirlpool's eye, and `GameWorld3D` starts the swim 2.5 m under the water
+  with `playerSwimState.startUnder` (new, additive): main's dive then carries on, so Jump swims up (0.8 s), the body
+  floats up with no key held (5.6 s), and Swim down still dives. The swim stays allowed throughout (the first version's
+  scripted 2.2 s rise held it off and broke the swim contract test in CI). `?fallenSkyMap=fs2` keeps the Fallen Sky 2
+  map's own portals (`atlas: false`).
 - **The new Whirlpool Grotto** (`waterGrottoData.mjs`, regenerated from the new page) replaces the old one; the cavern
   data gained the page's falling sand. `nativeDungeon.mjs` draws both with standard materials split by the pages'
   material channels, canvas detail textures (`dungeonSurfaces.mjs`), the lights, the chests' lids, the lever and boulder,
@@ -76,7 +79,8 @@ Sanctum and the Greco-Roman dungeon as menu raids.
   `abyssalDungeon.mjs` (the pages' code with the game's adapters; each file's header lists every change).
 - **Wiring**: `GameView.jsx` (raid travel, the raid origin, local-only mounts for raids, the menu props),
   `PauseMenu.jsx` and `PauseMenuGold.css` (the Raids tile and its list), `GameWorld3D.jsx` (the raid scenes, their look,
-  hints and zone notices, exit source, entry yaw, the sand pit's life cycle, the sea surfacing).
+  hints and zone notices, exit source, entry yaw, the sand pit's life cycle, the start of the swim under the sea);
+  `player/playerSwimState.mjs` (`startUnder`).
 - **Tests and tools**: `tests/fallen-sky-raids.test.mjs`, `tests/game3d/worlds/fallenSkyAtlas/atlasSandPit.test.mjs`
   (new); `tools/fallen-sky-dungeons/` (the review harness, its plans, and the two scripts that cut the raid modules).
 
@@ -123,9 +127,20 @@ All on main `3ec2a2f` plus this work, with the sandbox stand-ins named above.
 | `node --test tests/fallen-sky-raids.test.mjs` | 6 / 6 pass |
 | `node --test tests/game3d/worlds/fallenSkyAtlas/atlasSandPit.test.mjs` | 4 / 4 pass |
 | `node --test tests/fallen-sky-2-vortex.test.mjs` | 7 / 7 pass (the native dungeon test updated to the new grotto) |
-| `node --test tests/game3d/worlds/fallenSkyAtlas/atlasVortex.test.mjs` | 8 / 8 pass (the way-back test updated to the sea exit) |
+| `node --test tests/game3d/worlds/fallenSkyAtlas/atlasVortex.test.mjs` | 9 / 9 pass (the way-back test updated to the sea exit; a new test swims out of the sea exit with the swim state) |
+| `node --test tests/game3d-swimming.test.mjs`, with esbuild 0.28 linked as `node_modules/esbuild` and a `GLTFLoader` stand-in in the vendored three (checks only) | the swim wiring contract ("the camera keeps above the water line...") passes; it failed on the first commit and in CI. 8 / 11 pass; the other 3 need the owner's GLB clips and the real `GLTFLoader`, and fail the same way at the first commit. `game3d-fish-dive-cave`, `playerScale`: pass |
 | `node --test tests/*.test.mjs tests/game3d/*.test.mjs` plus every `tests/game3d/**` subfolder test | branch: 3067 tests, 2803 pass, 249 fail, 15 skipped. Main `3ec2a2f`, same command and stand-ins: 3057 tests, 2793 pass, 249 fail, 15 skipped. The same 249 fail on both (compared by name; most need packages this sandbox lacks); the 10 new tests pass |
 | ESLint 10 with the repository's rules emulated (`@eslint/js` recommended, browser and node globals for .js/.jsx) on every new and changed source, test and tool file | no errors in new or changed code; the errors left in `GameWorld3D.jsx` (`dx`/`dy` near line 3960) and `PauseMenu.jsx` (the emulation lacks `react-hooks`) are on main too |
+
+CI on draft PR #726, first commit `abd658d`: lint, the Vite builds and the focused tests pass. Twelve jobs fail; each was
+compared by failing test name with draft PR #725 (`claude/block-gear-20261205`, on the same main `3ec2a2f`, started
+three minutes earlier) or, for the asset-library job #725 does not run, with #722, #721 and an earlier run: bow-aim,
+bow-centre-contract, armor-parity, the Air Walk and Halo jobs, guard-and-build, escape-services (a TypeError in "a stale
+async station response..."), original-authority-node22, suigen, security (one high-severity advisory in the
+dependency audit) and the atlas job fail with the same tests there. The WebGPU job had one failure of its own: the swim
+wiring contract, which matches the swim update's `allowed:` line exactly, and the first commit had added
+`!fs2Surfacing &&` to it. The second commit restores main's line (above). This sandbox had not run that test because
+the file imports esbuild, which was not importable here.
 
 Headless renders and probes (`tools/fallen-sky-dungeons/`, see its README): pictures of each scene; ground, blocker and
 zone probes; walks and breadth-first reach searches with the game's step rules. The vortex dungeons: drop to exit in
@@ -133,8 +148,9 @@ both (196 and 103 grid steps). The sanctum: cave to the dragon's exit (296 steps
 z −6, the vault reached through the opened door. The Abyssal Dungeon: hall to basement with the doors shut; the arena
 unreachable until the South Vault Door opens; the vault, the cistern and the arena reachable with the doors open. The
 atlas pit: the funnel profile (eye −1.41 m, rim 4.14 m, the desert 4.27 m 2 m beyond), capture from 14 m out in 321
-steps of 1/30 s, the landing and 12 m beyond it free in the game's own blocker index, the sea exit 3.82 m deep with the
-beach 19 m west.
+steps of 1/30 s, the landing and 12 m beyond it free in the game's own blocker index. The sea exit (on the ground
+mesh): 5.73 m deep; from 2.5 m under, the head is out in 0.70 s with Jump held or 4.8 s floating; standing depth
+13.5 m west, dry sand 18 m west (`atlasVortex.test.mjs` drives the swim state over that ground).
 
 Merging: the sanctum's 18,571 meshes become 156 (4.57 million triangles before the bevel change, 3.15 million after);
 the Abyssal page's 558 become 184 (21,728 triangles). Light pools: 45 and 20 page lights, 10 drawn.
@@ -152,6 +168,5 @@ the Abyssal page's 558 become 184 (21,728 triangles). Light pools: 45 and 20 pag
 - Main's newer systems, read against this work: the ground-probe index (`performance/gridRaycast.mjs`) rebuilds when
   the terrain's positions change, which the pit's terrain cut and its dispose do (`needsUpdate`); the pit is created
   after the atlas freezes its static matrices, so its moving parts are not frozen; the Mossburn cave's mouth is at
-  x −120, z −194, far from the pit; with main's diving, the sea exit still lifts the player for 2.2 s and then hands
-  over to the swim (dive input included). Open draft PRs #722 and #724 (trees, monster groups) also edit
-  `GameWorld3D.jsx`.
+  x −120, z −194, far from the pit; the sea exit now uses main's diving itself (above). Open draft PRs #722 and #724
+  (trees, monster groups) also edit `GameWorld3D.jsx`.
