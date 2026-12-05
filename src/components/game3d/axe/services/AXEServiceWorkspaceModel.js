@@ -153,8 +153,8 @@ export function getAXEServiceOperationPreview(serviceId, {
     }
     if (!isAXEAscensionRarity(item)) {
       return { ...preview, canAdvance: false, cost: {}, chance: null, requiresDonor: true, currentRank: rank, nextRank: null,
-        outcome: 'Ascension is for Rare, Elite and Legendary equipment',
-        risk: 'Common and Unique ascension is off; Mythical is not available yet.',
+        outcome: 'This item cannot ascend',
+        risk: 'Every rarity ascends except Mythical, which is not available yet.',
         reason: describeAXEDonorReason('ASCENSION_RARITY_NOT_ELIGIBLE') };
     }
     const validation = !next ? { ok: false, reason: 'MAX_STAGE' } : validateAXEAscensionDonor(item, donor);

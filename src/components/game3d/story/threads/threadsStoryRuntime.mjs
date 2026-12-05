@@ -491,11 +491,26 @@ export function createThreadsStoryRuntime({
     stageBeat = null;
   }
 
+  // A defeated dragon drops loot like every boss: the game's boss roll (gear 90 %, an armor-pack piece 35 %, and
+  // the usual materials), through the same loot layer as any kill (GameWorldLootLayer.jsx), on the ground under it.
+  function dropDragonLoot(entry, boss) {
+    const target = globalThis.window;
+    if (!target?.dispatchEvent || typeof CustomEvent !== 'function') return false;
+    const at = boss?.hudAnchor || boss?.group?.position || (dragons.get(entry.def.id)?.center ?? null);
+    if (!at) return false;
+    const x = Number(at.x) || 0, z = Number(at.z) || 0;
+    target.dispatchEvent(new CustomEvent('enemyLootDrop', { detail: {
+      enemyId: `story_dragon_${entry.def.id}`, tier: 'boss', isBoss: true,
+      enemyLevel: boss?.level ?? null, x, y: groundAt(x, z), z,
+    } }));
+    return true;
+  }
   function onDragonDefeated(entry, boss) {
     stageBeat = null;
     dropNotices('stage');
     const first = collectDragonPower(entry.def.id);
     if (first) notice(`Dragon power collected: +5 % damage (${boss?.name || entry.def.name})`, 6);
+    dropDragonLoot(entry, boss);
     if (entry.def.id !== 'm03_fractured_beast') { setTimeout0(() => dropDragon(entry.def.id)); return; }
     flags.beastDefeated = true; // M03's defeat: its experience is due now, the chapter ends after the aftermath
     if (hasSanctum) flags.sanctumDragonDefeated = true;

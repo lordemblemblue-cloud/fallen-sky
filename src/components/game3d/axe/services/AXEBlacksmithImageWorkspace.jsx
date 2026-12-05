@@ -89,7 +89,7 @@ const OPERATION_DESCRIPTIONS = {
   enchant: 'Enchant 0–200 %: each success adds 5 points. A failure loses 3 points (never below 0 %) and never breaks the item. The four +10 slots and Over-Enchant also add to the item and its enchant light.',
   over_enchant: 'Over-Enchant unlocks at this equipment’s maximum standard Enchant percentage. Select an Over-Enchant Catalyst to begin.',
   combine: 'Combine +0–12 with a donor of the same rarity, item level, slot and type. Each stage adds 2 % of the original stats. A failure keeps the stage and the donor. Weapon Legacy is a separate reward below.',
-  ascend: 'Ascension +0–4 for Rare, Elite and Legendary: one donor per attempt (same rarity and type, item level equal or lower). It raises this item’s own stats only; a failure keeps the donor and the rank.',
+  ascend: 'Ascension +0–4 for every rarity: one donor per attempt (same rarity and type, item level equal or lower). It raises this item’s own stats only; a failure keeps the donor and the rank.',
   tier: 'Tier Up moves this item to its next level step (e.g. Lv 45 → 55) with that step’s stats; past a band edge it takes the next look. Combine, Enchant and Ascension are kept.',
   sockets: 'Open a socket and insert a compatible owned gem using the existing forge controls.',
 };
@@ -959,7 +959,7 @@ export default function AXEBlacksmithImageWorkspace({
           </>}
           {selectedItem && !ascendEligible && <p>{isAXELegacyStageRarity(selectedItem)
             ? 'Chosen keeps its own stage path for the Chosen set (Evolution Stones, no donor, no item-stat change).'
-            : 'Ascension is for Rare, Elite and Legendary equipment. Common and Unique ascension is off; Mythical is not available yet.'}</p>}
+            : 'This item cannot ascend. Mythical is not available yet.'}</p>}
         </div>}
         {workflowMode && <details className="axe-blacksmith-advanced" aria-label="Detailed upgrade information">
           <summary>Advanced Equipment &amp; Forge Details</summary>

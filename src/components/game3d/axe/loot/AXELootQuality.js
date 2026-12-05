@@ -90,6 +90,13 @@ export function finalizeAXEDrop(item, {
 }
 
 
+// The loot dice of one kill: the enemy, its tier and which kill of that enemy it is (a respawned enemy keeps its id;
+// every kill gets new dice, and every client that saw the same kills derives the same drop).
+export function axeKillLootSeed(enemyId, tier = 'normal', isBoss = false, killIndex = 1) {
+  const base = `${enemyId}:${tier}:${isBoss ? 'boss' : 'mob'}`;
+  return Number(killIndex) > 1 ? `${base}:${Math.floor(Number(killIndex))}` : base;
+}
+
 export function createAXESeededRng(seedValue = 'axe-loot') {
   const text = String(seedValue);
   let seed = 2166136261;
