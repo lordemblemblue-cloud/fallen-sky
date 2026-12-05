@@ -8,6 +8,7 @@
 import { AXE_LEVEL_CAP } from './axePowerBudget.ts';
 import { SKILL_MASTERY_KEY, checkSkillMasterySave, skillMasteryRateFlags } from './skillMastery.ts';
 import { WEAPON_SKILL_POINTS_KEY, checkWeaponSkillPoints } from './weaponSkillPoints.mjs';
+import { MAGIC_ARCANA_KEY, checkMagicArcana } from './magicArcana.mjs';
 
 type Save = Record<string, string>;
 
@@ -105,6 +106,11 @@ export function checkCharacterSave(data: unknown, previous: Save | null = null, 
   // skill mastery: XP per skill, the level is read from it (skillMastery.ts)
   const mastery = parse(s[SKILL_MASTERY_KEY]);
   if (s[SKILL_MASTERY_KEY] !== undefined) errors.push(...checkSkillMasterySave(mastery));
+  // Arcana (src/components/game3d/skills/magic): learned spell ranks and school perks stay within the Arcane
+  // Points that the hero level and the school levels (read from the mastery XP above) allow (magicArcana.mjs).
+  if (s[MAGIC_ARCANA_KEY] !== undefined) {
+    errors.push(...checkMagicArcana(parse(s[MAGIC_ARCANA_KEY]), { heroLevel: level, masteryXp: (mastery?.xp || {}) as Record<string, number> }));
+  }
   // gear: a fully built level-100 heroic item stays far below these
   const inventory = parse(s.axe_equipment_inventory_v2);
   const items = (inventory?.items || []) as any[];

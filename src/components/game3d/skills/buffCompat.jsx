@@ -15,15 +15,19 @@ import {
   rollAXEControlProtection,
 } from './buffEngine';
 import { absorbAXEAscensionShield, getAXEAscensionShield } from '../axe/progression/AXEAscensionStore';
+import { absorbMagicWard, getMagicWard } from './magic/magicWardStore.mjs';
 
-// Damage absorption — old name: absorbShield. Aegis first, then the Defensive Nature's shield (Ascension).
+// Damage absorption — old name: absorbShield. Aegis first, then the Defensive Nature's shield (Ascension),
+// then the Arcana ward (skills/magic/magicWardStore.mjs).
 export function absorbShield(incoming) {
-  const shieldBefore = getAegisShield() + getAXEAscensionShield();
+  const shieldBefore = getAegisShield() + getAXEAscensionShield() + getMagicWard().amount;
   const aegis = absorbAegis(incoming);
   const rest = Math.max(0, (Number(incoming) || 0) - aegis);
-  const absorbed = aegis + (rest > 0 ? absorbAXEAscensionShield(rest) : 0);
+  const ascension = rest > 0 ? absorbAXEAscensionShield(rest) : 0;
+  const left = Math.max(0, rest - ascension);
+  const absorbed = aegis + ascension + (left > 0 ? absorbMagicWard(left) : 0);
   // Presentation hook (armor-break sound): this hit emptied the last shield.
-  if (shieldBefore > 0 && absorbed > 0 && getAegisShield() + getAXEAscensionShield() <= 0 &&
+  if (shieldBefore > 0 && absorbed > 0 && getAegisShield() + getAXEAscensionShield() + getMagicWard().amount <= 0 &&
       typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('axeShieldBroken', { detail: { target: 'player', absorbed } }));
   }

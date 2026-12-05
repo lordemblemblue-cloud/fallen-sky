@@ -26,7 +26,7 @@ import { pickForwardCombatTargets } from './combat/FreeAimCombatTargets';
  *                         playerXPRef, playerLevelRef, setScore, setPlayerXP,
  *                         setPlayerLevel, spawnXPFloat, xpForLevel, awardXP }
  */
-function handleEnemyKill(ctx) {
+export function handleEnemyKill(ctx) {
   const {
     en, cachedDeathClip, companionDefId,
     playerXPRef, playerLevelRef, setScore, setPlayerXP, setPlayerLevel,

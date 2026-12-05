@@ -1,3 +1,4 @@
+/* global URL */ // node global (eslint.config.js gives node globals to .js/.jsx only)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -5,25 +6,24 @@ import {selectUniversalSkills,selectUniversalKind} from '../src/components/game3
 const src=name=>readFileSync(new URL('../src/components/game3d/axe/services/'+name,import.meta.url),'utf8');
 const universal=src('AXEUniversalSkillHub.jsx');
 const css=src('AXESkillCollections.css');
+const universalCss=src('AXEUniversalSkillHub.css');
+const viewerCss=readFileSync(new URL('../src/components/game3d/skills/magic/SkillVfxViewer.css',import.meta.url),'utf8');
 const companionCss=src('AXECompanionSkillTree.css');
 const tree=src('AXECloneSkillTreeWorkspace.jsx');
-const service=src('AXESkillBookWorkspace.jsx');
 
-test('Universal has one combined Buffs+Passives library at 50% and a persistent information pane at 50%',()=>{
-  assert.match(universal,/data-universal-layout="split-detail"/);
-  assert.match(universal,/className="axe-sk-universal-library"/);
-  assert.match(universal,/className="axe-sk-universal-workspace"/);
-  assert.match(universal,/className="axe-sk-universal-columns"/);
-  assert.match(universal,/UniversalSkillsColumn title="Buffs" kind="buffs"/);
-  assert.match(universal,/UniversalSkillsColumn title="Passives" kind="passives"/);
-  assert.match(universal,/<aside className="axe-sk-universal-detail" aria-label="Selected universal skill details">/);
-  assert.match(universal,/Skill Information/);
+test('Universal (owner 2026-12-04 mockup): one filterable list and a persistent star tree / preview pane',()=>{
+  assert.match(universal,/data-universal-layout="skill-tree"/);
+  assert.match(universal,/className="axe-sk-universal-hub arcana-hub"/);
+  assert.match(universal,/className="arcana-split"/);
+  assert.match(universal,/className="arcana-left"/);
+  assert.match(universal,/<section className="arcana-right" aria-label="Selected universal skill details">/);
   assert.match(universal,/Choose a skill/);
   assert.doesNotMatch(universal,/detailOpen|setDetailOpen/);
-  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(css,/grid-template-rows:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(css,/position:static;inset:auto;width:auto;max-width:none;max-height:none/);
-  assert.match(css,/border:0;border-radius:0;\s*background:rgba\(10,25,40,\.17\)/);
+  assert.match(universalCss,/\.arcana-right\{[\s\S]*?display:flex;flex-direction:column/);
+  assert.match(universalCss,/\.arcana-infocard\{[^}]*overflow-y:auto/);
+  assert.doesNotMatch(universalCss,/position:fixed/);
+  // the old split-detail rules stay scoped to their own attribute and cannot leak into the new page
+  assert.match(css,/\.axe-sk-universal-hub\[data-universal-layout="split-detail"\]/);
 });
 
 test('Universal retains actual registered search, selection, mastery and equipping',()=>{
@@ -31,12 +31,12 @@ test('Universal retains actual registered search, selection, mastery and equippi
   assert.match(universal,/getSkillMastery\(selected\.skill_id\)/);
   assert.match(universal,/subscribeSkillMastery\(/);
   assert.match(universal,/onSelected\?\.\(skill\)/);
-  assert.match(universal,/onDoubleClick=\{\(\)=>onEquip\?\.\(skill\)\}/);
-  assert.match(universal,/onContextMenu=\{event=>\{event\.preventDefault\(\);onEquip\?\.\(skill\);\}\}/);
-  assert.match(universal,/onClick=\{\(\)=>onEquip\?\.\(selected\)\}/);
-  assert.match(universal,/isWeaponSkillUnlocked\(selected\.skill_id\)/);
-  assert.match(universal,/activeIds\.includes\(selected\.skill_id\)\|\|passiveIds\.includes\(selected\.skill_id\)/);
-  assert.match(universal,/value=\{query\} onChange=\{event=>setQuery\(event\.target\.value\)\}/);
+  assert.match(universal,/onDoubleClick=\{\(\) => onEquip\(skill\)\}/);
+  assert.match(universal,/onContextMenu=\{event => \{ event\.preventDefault\(\); onEquip\(skill\); \}\}/);
+  assert.match(universal,/onClick=\{\(\) => onEquip\(skill\)\}/);
+  assert.match(universal,/isWeaponSkillUnlocked\(skill\.skill_id\)/);
+  assert.match(universal,/activeIds\.includes\(selected\.skill_id\) \|\| passiveIds\.includes\(selected\.skill_id\)/);
+  assert.match(universal,/value=\{query\} onChange=\{event => setQuery\(event\.target\.value\)\}/);
   assert.match(tree,/onEquip=\{equipFromModernHub\}/);
   assert.match(tree,/AXEUniversalSkillHub/);
   const catalog=[
@@ -49,16 +49,17 @@ test('Universal retains actual registered search, selection, mastery and equippi
   assert.deepEqual(selectUniversalKind(catalog,'passives').map(x=>x.skill_id),['passive']);
 });
 
-test('Universal matches gold-glass treatment; no floating blue details box remains',()=>{
+test('Universal keeps the gold-glass treatment and its tokens',()=>{
   assert.match(css,/background:linear-gradient\(135deg,rgba\(18,37,54,\.17\),rgba\(30,46,61,\.12\)\)/);
-  assert.match(css,/border-right:1px solid rgba\(229,186,126,\.35\)/);
-  assert.match(css,/Skill Information/);
-  assert.match(css,/--universal-gold:rgba\(242,210,147,\.76\)/);
-  assert.match(css,/--universal-ivory:#f5e9d7/);
-  assert.match(css,/@media\(max-width:680px\)/);
-  assert.match(css,/prefers-reduced-motion:reduce/);
-  assert.doesNotMatch(css,/right:9px;bottom:8px/);
-  assert.doesNotMatch(css,/background:linear-gradient\(145deg,#183248f5,#0b1e31f5\)/);
+  assert.match(universalCss,/--universal-gold:rgba\(242,210,147,\.76\)/);
+  assert.match(universalCss,/--universal-ivory:#f5e9d7/);
+  assert.match(universalCss,/border-right:1px solid rgba\(229,186,126,\.35\)/);
+  assert.match(universalCss,/font-family:Georgia,serif/);
+  assert.match(universalCss,/@media\(max-width:980px\)/);
+  assert.match(universalCss,/prefers-reduced-motion:reduce/);
+  assert.match(viewerCss,/prefers-reduced-motion:reduce/);
+  assert.doesNotMatch(universalCss,/right:9px;bottom:8px/);
+  assert.doesNotMatch(universalCss,/background:linear-gradient\(145deg,#183248f5,#0b1e31f5\)/);
 });
 
 test('Companion gains only a faint tinted surface behind its skill tree, preserving its current UI',()=>{

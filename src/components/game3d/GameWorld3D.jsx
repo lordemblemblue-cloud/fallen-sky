@@ -105,6 +105,7 @@ import { SKILL_TYPE } from './skills/skillTypes';
 import { getPlayerHUD as getHUDForSkill } from './playerHUDStore';
 import { tickCompanionCooldowns } from './companionAbilityStore';
 import { processCompanionAbilityPress } from './companionAbilityHandler';
+import { processMagicCasts } from './skills/magic/magicWorldRuntime.mjs'; // Arcana spells (opt-in beta)
 import { tickFusion } from './fusionStore';
 import { handleCompanionKey } from './companionKeyHandler';
 import { applyFusionEffects } from './applyFusionEffects';
@@ -6361,6 +6362,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       tickCompanionCooldowns(delta); tickBuffs(); tickFusion();
       applyFusionEffects(model, companionGroupRef.current, isMountedRef.current);
       if (companionAbilityPressed.current) { const abId = companionAbilityPressed.current; companionAbilityPressed.current = null; processCompanionAbilityPress({ abilityId: abId, scene, model, companionGroup: companionGroupRef.current, enemies, cachedDeathClip, companionDefId: companionDefRef.current?.id, playerXPRef, playerLevelRef, setScore, setPlayerXP, setPlayerLevel, spawnXPFloat, spawnDamageFloat, xpForLevel, awardXP, activeEffectsRef: activeEffects }); }
+      processMagicCasts({ delta, scene, camera, model, enemies, cachedDeathClip, companionDefId: companionDefRef.current?.id, playerXPRef, playerLevelRef, setScore, setPlayerXP, setPlayerLevel, spawnDamageFloat, spawnXPFloat, xpForLevel, awardXP, activeEffectsRef: activeEffects, lockedTargetId: lockOnTargetRef.current?.id || null });
 
       // ─── Companion auto-combat AI ───
       // Auto-attacks the player's target with off-cooldown abilities, and

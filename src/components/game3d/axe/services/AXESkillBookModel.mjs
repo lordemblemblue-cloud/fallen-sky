@@ -5,9 +5,9 @@ export const SKILL_BOOK_CATEGORY_WEAPONS=Object.freeze({
 export function skillBelongsToCategory(skill,category,companion=false){
   if(!skill)return false;
   if(companion)return skill.category===category;
-  // Universal contains both weapon-independent buffs and registered passives.
+  // Universal contains weapon-independent buffs, registered passives and the Arcana spells.
   if(category==='universal')return skill.weapon_type==null&&
-    (skill.skill_type==='ACTIVE_BUFF'||skill.skill_type==='PASSIVE');
+    (skill.skill_type==='ACTIVE_BUFF'||skill.skill_type==='PASSIVE'||!!skill.magic);
   const weapon=SKILL_BOOK_CATEGORY_WEAPONS[category];
   return !!weapon&&skill.weapon_type===weapon;
 }
