@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebGPU / DX12 Botanical Bush Studio — 5 Forest, 1 Winter, 1 Desert</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #f1f5f9;
+    }
+    body.checker-preview {
+      background-color: #11151d;
+      background-image:
+        linear-gradient(45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.04) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.04) 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.14);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #10b981;
+      cursor: pointer;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.55);
+    }
+    .studio-scroll::-webkit-scrollbar { width: 5px; }
+    .studio-scroll::-webkit-scrollbar-track { background: transparent; }
+    .studio-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 999px; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.webgpu.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+  <!-- 3D WebGPU / DX12 Viewport -->
+  <div id="canvas-container" class="absolute inset-0 w-full h-full"></div>
+
+  <!-- Top-Left Header & Species Selector -->
+  <div class="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex flex-col gap-2 max-w-[calc(100vw-24px)] sm:max-w-4xl">
+    <div class="pointer-events-auto inline-flex items-center gap-3 px-3.5 py-2 rounded-2xl bg-slate-900/88 backdrop-blur-xl border border-white/10 shadow-2xl">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 via-sky-400 to-amber-400 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+        <svg class="w-4 h-4 text-slate-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 20V10m0 0l-5-5m5 5l5-5M7 15l-4-3m14 3l4-3" />
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-xs sm:text-sm font-semibold tracking-tight text-white truncate">Botanical Bush Studio (5 Forest + 1 Winter + 1 Desert)</h1>
+          <span id="gpu-badge" class="px-1.5 py-0.5 text-[10px] font-semibold rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 mono">WEBGPU / DX12</span>
+        </div>
+        <p class="text-[11px] text-slate-400 truncate">100% Sharp angular faceted wood branches &amp; serrated leaves (Zero cylinders/spheres) • Full internal branch skeleton</p>
+      </div>
+    </div>
+
+    <!-- 7 Bush Species Filter Bar -->
+    <div class="pointer-events-auto flex flex-wrap items-center gap-1 p-1.5 rounded-2xl bg-slate-900/88 backdrop-blur-xl border border-white/10 shadow-xl">
+      <button data-species="all" class="species-btn px-2.5 py-1 rounded-xl text-xs font-semibold transition-all bg-emerald-500 text-slate-950 shadow-md">
+        All 7 Bushes
+      </button>
+      <div class="h-4 w-px bg-white/15 mx-0.5"></div>
+      <button data-species="forest_hazel" class="species-btn px-2 py-1 rounded-xl text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/20 transition">
+        1. Woodland Hazel
+      </button>
+      <button data-species="forest_blackberry" class="species-btn px-2 py-1 rounded-xl text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/20 transition">
+        2. Serrated Blackberry
+      </button>
+      <button data-species="forest_fern" class="species-btn px-2 py-1 rounded-xl text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/20 transition">
+        3. Ancient Bog Fern
+      </button>
+      <button data-species="forest_holly" class="species-btn px-2 py-1 rounded-xl text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/20 transition">
+        4. Forest Holly
+      </button>
+      <button data-species="forest_birch" class="species-btn px-2 py-1 rounded-xl text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/20 transition">
+        5. Silver Birch Scrub
+      </button>
+      <div class="h-4 w-px bg-white/15 mx-0.5"></div>
+      <button data-species="winter_frostberry" class="species-btn px-2 py-1 rounded-xl text-[11px] font-medium text-sky-200 hover:bg-sky-500/20 transition">
+        6. Winter Frostberry
+      </button>
+      <button data-species="desert_agave_sage" class="species-btn px-2 py-1 rounded-xl text-[11px] font-medium text-amber-200 hover:bg-amber-500/20 transition">
+        7. Desert Agave Sage
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom-Left LOD, Branch Skeleton X-Ray & Telemetry -->
+  <div class="pointer-events-none absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-20 flex flex-wrap items-center gap-2">
+    <!-- High Poly / Low Poly Toggle -->
+    <div class="pointer-events-auto flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 backdrop-blur-xl border border-white/10 shadow-lg">
+      <button data-lod="high" class="lod-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500 text-slate-950 transition">
+        High-Poly Hero LOD
+      </button>
+      <button data-lod="low" class="lod-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white transition">
+        Low-Poly Game LOD
+      </button>
+    </div>
+
+    <!-- View Mode: Full Bush vs Exposed Internal Branch Skeleton vs Wireframe -->
+    <div class="pointer-events-auto flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 backdrop-blur-xl border border-white/10 shadow-lg">
+      <button data-mode="full" class="mode-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/15 text-white transition">
+        Full Foliage + Branches
+      </button>
+      <button data-mode="xray" class="mode-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-amber-300 hover:text-white transition">
+        Internal Skeleton X-Ray
+      </button>
+      <button data-mode="wireframe" class="mode-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition">
+        Facet Wireframe
+      </button>
+    </div>
+
+    <div class="pointer-events-auto hidden lg:flex items-center gap-3 px-3 py-1.5 rounded-xl bg-slate-900/85 backdrop-blur-xl border border-white/10 text-[11px] text-slate-300 mono">
+      <span id="stat-backend">Backend: WebGPU (DX12)</span>
+      <span class="text-white/20">|</span>
+      <span id="stat-facets">Active Tris: --</span>
+      <span class="text-white/20">|</span>
+      <span id="stat-anatomy" class="text-emerald-300">Geometry: 100% Angular (0 Cylinders)</span>
+    </div>
+  </div>
+
+  <!-- Right Collapsible Controls & ES6 Exporter -->
+  <div class="pointer-events-none absolute top-3 right-3 sm:top-4 sm:right-4 z-20 flex flex-col items-end">
+    <button id="toggle-panel-btn" class="pointer-events-auto mb-2 px-3 py-2 rounded-xl bg-slate-900/88 hover:bg-slate-800/90 backdrop-blur-xl border border-white/10 text-xs font-medium text-slate-200 flex items-center gap-2 shadow-xl transition">
+      <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+      </svg>
+      <span>Anatomy, Wind &amp; Export</span>
+    </button>
+
+    <div id="control-panel" class="pointer-events-auto w-72 sm:w-80 max-h-[calc(100vh-84px)] overflow-y-auto studio-scroll rounded-2xl bg-slate-900/88 backdrop-blur-2xl border border-white/10 shadow-2xl p-4 flex flex-col gap-3.5 transition-all">
+
+      <!-- Biome & Anatomy Inspector -->
+      <div class="flex flex-col gap-1.5">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Botanical Construction Rules</span>
+        <div class="p-2.5 rounded-xl bg-slate-950/75 border border-white/10 text-[11px] text-slate-300 leading-relaxed flex flex-col gap-1">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Trunks &amp; Twigs:</span>
+            <span class="text-amber-300 font-medium">3- &amp; 4-Sided Sharp Prisms</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Leaf Blades:</span>
+            <span class="text-emerald-300 font-medium">V-Creased Serrated Diamonds</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Cylinders / Spheres:</span>
+            <span class="text-rose-400 font-semibold">0 (Strictly Forbidden)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="h-px bg-white/10"></div>
+
+      <!-- Foliage Density & Internal Visibility -->
+      <div class="flex flex-col gap-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Canopy &amp; Branch Inspection</span>
+
+        <label class="flex flex-col gap-1">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-300">Canopy Openness (See Inside)</span>
+            <span id="val-canopyOpen" class="mono text-amber-300">0.28</span>
+          </div>
+          <input id="ctrl-canopyOpen" type="range" min="0.0" max="0.85" step="0.02" value="0.28">
+        </label>
+
+        <label class="flex flex-col gap-1">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-300">Wind Gust Intensity</span>
+            <span id="val-windStrength" class="mono text-emerald-400">1.00x</span>
+          </div>
+          <input id="ctrl-windStrength" type="range" min="0.0" max="2.5" step="0.05" value="1.00">
+        </label>
+
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-xs text-slate-300">Alpha Backdrop</span>
+          <button id="toggle-alpha-btn" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 text-[11px] font-medium text-slate-200 transition">
+            Transparent (Toggle Checker)
+          </button>
+        </div>
+      </div>
+
+      <div class="h-px bg-white/10"></div>
+
+      <!-- Species Directory Legend -->
+      <div class="flex flex-col gap-1.5">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">7 Species Architecture</span>
+        <div class="text-[11px] text-slate-300 space-y-1 bg-slate-950/60 p-2.5 rounded-xl border border-white/5">
+          <div><span class="text-emerald-400 font-semibold">1. Woodland Hazel:</span> Forked multi-stem hardwood + broad doubly-serrated leaves.</div>
+          <div><span class="text-emerald-400 font-semibold">2. Serrated Blackberry:</span> Arching thorny canes, jagged trifoliate leaves &amp; faceted berries.</div>
+          <div><span class="text-emerald-400 font-semibold">3. Ancient Bog Fern:</span> Crown rosette of arched rachis stems &amp; 18-pair pinna leaflets.</div>
+          <div><span class="text-emerald-400 font-semibold">4. Forest Holly:</span> Rigid pyramidal wood core + spiny pointed glossy leaves &amp; crimson drupes.</div>
+          <div><span class="text-emerald-400 font-semibold">5. Silver Birch Scrub:</span> White-barked angular trunks with lenticel scars + golden-green diamond leaves.</div>
+          <div><span class="text-sky-300 font-semibold">6. Winter Frostberry:</span> Exposed dark gnarled wood skeleton, frost-tipped leaves, ice crystals &amp; snow caps.</div>
+          <div><span class="text-amber-300 font-semibold">7. Desert Agave Sage:</span> Sun-bleached woody rootstock + rigid spiked succulent spears &amp; sage twigs.</div>
+        </div>
+      </div>
+
+      <div class="h-px bg-white/10"></div>
+
+      <!-- Standalone ES6 Class Export -->
+      <div class="flex flex-col gap-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">WebGPU / DX12 ES6 Export</span>
+        <button id="copy-class-btn" class="w-full px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-200 text-xs font-semibold transition flex items-center justify-between">
+          <span>Copy BotanicalBushSystem ES6 Class</span>
+          <span class="mono text-[10px] text-emerald-300/80">.js</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-emerald-400/40 text-emerald-300 text-xs font-medium shadow-2xl opacity-0 translate-y-2 transition-all duration-200">
+    Copied to clipboard!
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { WebGPURenderer } from 'three/webgpu';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /**
+     * ============================================================================
+     * 1. PROCEDURAL 512x512 HIGH-FREQUENCY PBR TEXTURES (BARK & LEAF VEINS)
+     *    Zero smooth plastic surfaces: generates crisp bark fissures, midribs,
+     *    serrated lateral veins, and crystalline frost/desert grain.
+     * ============================================================================
+     */
+    class BotanicalTextures {
+      static _heightToNormal(heightField, size, strength) {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const img = ctx.createImageData(size, size);
+
+        for (let y = 0; y < size; y++) {
+          const yU = (y - 1 + size) % size;
+          const yD = (y + 1) % size;
+          for (let x = 0; x < size; x++) {
+            const xL = (x - 1 + size) % size;
+            const xR = (x + 1) % size;
+            const dx = (heightField[y * size + xL] - heightField[y * size + xR]) * strength;
+            const dy = (heightField[yU * size + x] - heightField[yD * size + x]) * strength;
+            const dz = 1.0;
+            const inv = 1.0 / Math.hypot(dx, dy, dz);
+            const idx = (y * size + x) * 4;
+            img.data[idx] = ((dx * inv) * 0.5 + 0.5) * 255;
+            img.data[idx + 1] = ((dy * inv) * 0.5 + 0.5) * 255;
+            img.data[idx + 2] = ((dz * inv) * 0.5 + 0.5) * 255;
+            img.data[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      static createFoliageAndBarkMaps() {
+        const size = 512;
+        const heightField = new Float32Array(size * size);
+        const roughCanvas = document.createElement('canvas');
+        roughCanvas.width = size;
+        roughCanvas.height = size;
+        const rCtx = roughCanvas.getContext('2d');
+        const rImg = rCtx.createImageData(size, size);
+
+        for (let y = 0; y < size; y++) {
+          const ny = y / size;
+          for (let x = 0; x < size; x++) {
+            const nx = Math.abs((x / size) * 2.0 - 1.0);
+            // Sharp central midrib + angled lateral veins
+            const midrib = Math.exp(-nx * 20.0) * 0.9;
+            const veins = Math.max(0, Math.sin((ny * 14.0 - nx * 8.0) * Math.PI * 2.0)) * (1.0 - nx * 0.55) * 0.48;
+            const hash = Math.sin(x * 29.13 + y * 83.71) * 27193.41;
+            const grain = (hash - Math.floor(hash)) * 0.24;
+
+            const h = midrib + veins + grain;
+            heightField[y * size + x] = h;
+
+            const idx = (y * size + x) * 4;
+            const rVal = THREE.MathUtils.clamp(Math.floor(155 - h * 45 + grain * 35), 70, 225);
+            rImg.data[idx] = rVal;
+            rImg.data[idx + 1] = rVal;
+            rImg.data[idx + 2] = rVal;
+            rImg.data[idx + 3] = 255;
+          }
+        }
+        rCtx.putImageData(rImg, 0, 0);
+
+        const normalMap = this._heightToNormal(heightField, size, 3.2);
+        const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+        roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+
+        return { normalMap, roughnessMap };
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 2. BOTANICAL BUSH SYSTEM (`BotanicalBushSystem`)
+     *    - Generates 7 ultra-detailed bush species (5 Forest, 1 Winter, 1 Desert)
+     *      with BOTH 'high' (Hero LOD) and 'low' (Game LOD) geometry representations.
+     *    - STRICT ANATOMICAL GEOMETRY:
+     *        * Zero cylinders, zero spheres, zero rounded tubes.
+     *        * Every trunk, limb, and twig is built from sharp 3-sided or 4-sided
+     *          tapered angular prisms with chiseled fork joints running visibly
+     *          from the root flare through the entire interior of the bush.
+     *        * Every leaf is a V-creased, multi-triangle serrated diamond blade
+     *          attached directly to twig nodes so you see real botanical structure.
+     * ============================================================================
+     */
+    class BotanicalBushSystem {
+      constructor(species = 'forest_hazel', sharedMaps = null) {
+        this.species = species;
+        this.lod = 'high'; // 'high' | 'low'
+        this.group = new THREE.Group();
+        this.group.name = `BotanicalBush_${species}`;
+
+        const maps = sharedMaps || BotanicalTextures.createFoliageAndBarkMaps();
+
+        this.woodMaterial = new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          normalMap: maps.normalMap,
+          normalScale: new THREE.Vector2(1.4, 1.4),
+          roughnessMap: maps.roughnessMap,
+          roughness: 0.88,
+          metalness: 0.02,
+          flatShading: true
+        });
+
+        this.foliageMaterial = new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          normalMap: maps.normalMap,
+          normalScale: new THREE.Vector2(1.25, 1.25),
+          roughnessMap: maps.roughnessMap,
+          roughness: species === 'winter_frostberry' ? 0.52 : species === 'forest_holly' ? 0.44 : 0.64,
+          metalness: 0.02,
+          side: THREE.DoubleSide,
+          flatShading: true
+        });
+
+        // Localized physical contact points (each stores local hit pos, push vector, velocity, and decay)
+        // Ensures ONLY touched branches part around the hand/body while untouched side stays still,
+        // and pivots around the stem base so branch & leaf lengths NEVER stretch like rubber.
+        this.contactImpulses = [];
+        this.shedParticles = [];
+        this.shedGroup = new THREE.Group();
+        this.group.add(this.shedGroup);
+
+        this.lodData = {
+          high: this._generateSpeciesData('high'),
+          low: this._generateSpeciesData('low')
+        };
+
+        this._buildMeshesForLOD('high');
+      }
+
+      /**
+       * Appends a sharp, angular, non-cylindrical 3- or 4-sided tapered wood prism
+       * between `p0` and `p1` with a faceted twist and crisp flat-shaded normals.
+       */
+      _appendAngularBranchPrism(woodData, p0, p1, r0, r1, sides, twistAngle, cBot, cTop, phaseSeed) {
+        const dir = new THREE.Vector3().subVectors(p1, p0);
+        const len = dir.length();
+        if (len < 0.0001) return;
+        dir.divideScalar(len);
+
+        const upRef = Math.abs(dir.y) > 0.92 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+        const tangent = new THREE.Vector3().crossVectors(upRef, dir).normalize();
+        const bitangent = new THREE.Vector3().crossVectors(dir, tangent).normalize();
+
+        const ring0 = [];
+        const ring1 = [];
+        for (let s = 0; s < sides; s++) {
+          const a0 = twistAngle + (s / sides) * Math.PI * 2.0;
+          const a1 = twistAngle + 0.28 + (s / sides) * Math.PI * 2.0;
+          // Angular asymmetric ridge factor (eliminates any circular cross-section)
+          const ridge0 = s % 2 === 0 ? 1.18 : 0.84;
+          const ridge1 = s % 2 === 0 ? 1.14 : 0.86;
+
+          const v0 = p0
+            .clone()
+            .addScaledVector(tangent, Math.cos(a0) * r0 * ridge0)
+            .addScaledVector(bitangent, Math.sin(a0) * r0 * ridge0);
+          const v1 = p1
+            .clone()
+            .addScaledVector(tangent, Math.cos(a1) * r1 * ridge1)
+            .addScaledVector(bitangent, Math.sin(a1) * r1 * ridge1);
+
+          ring0.push(v0);
+          ring1.push(v1);
+        }
+
+        const e1 = new THREE.Vector3();
+        const e2 = new THREE.Vector3();
+        const fNorm = new THREE.Vector3();
+
+        for (let s = 0; s < sides; s++) {
+          const next = (s + 1) % sides;
+          const a = ring0[s];
+          const b = ring0[next];
+          const c = ring1[s];
+          const d = ring1[next];
+
+          const tris = [
+            [a, b, c, cBot, cBot, cTop],
+            [b, d, c, cBot, cTop, cTop]
+          ];
+
+          for (let t = 0; t < 2; t++) {
+            const [vA, vB, vC, colA, colB, colC] = tris[t];
+            e1.subVectors(vB, vA);
+            e2.subVectors(vC, vA);
+            fNorm.crossVectors(e1, e2);
+            if (fNorm.lengthSq() > 1e-12) fNorm.normalize();
+            else fNorm.set(0, 1, 0);
+
+            const pts = [vA, vB, vC];
+            const cols = [colA, colB, colC];
+            for (let k = 0; k < 3; k++) {
+              const pt = pts[k];
+              const col = cols[k];
+              const safeY = Math.max(0.0, pt.y);
+              woodData.positions.push(pt.x, pt.y, pt.z);
+              woodData.normals.push(fNorm.x, fNorm.y, fNorm.z);
+              woodData.colors.push(col.r, col.g, col.b);
+              woodData.uvs.push(s / sides, pt.y * 2.2);
+              // Wood limbs have high structural rigidity (minimal wind sway, rooted at base)
+              woodData.swayMeta.push(Math.pow(safeY, 1.8) * 0.14, phaseSeed);
+            }
+          }
+        }
+
+        // Sharp pyramidal terminal cap if twig tip is very narrow
+        if (r1 < 0.015) {
+          const tip = p1.clone().addScaledVector(dir, r1 * 1.8);
+          for (let s = 0; s < sides; s++) {
+            const next = (s + 1) % sides;
+            const vA = ring1[s];
+            const vB = ring1[next];
+            e1.subVectors(vB, vA);
+            e2.subVectors(tip, vA);
+            fNorm.crossVectors(e1, e2);
+            if (fNorm.lengthSq() > 1e-12) fNorm.normalize();
+            else fNorm.set(0, 1, 0);
+            const pts = [vA, vB, tip];
+            for (let k = 0; k < 3; k++) {
+              const pt = pts[k];
+              const safeY = Math.max(0.0, pt.y);
+              woodData.positions.push(pt.x, pt.y, pt.z);
+              woodData.normals.push(fNorm.x, fNorm.y, fNorm.z);
+              woodData.colors.push(cTop.r, cTop.g, cTop.b);
+              woodData.uvs.push(0.5, 1.0);
+              woodData.swayMeta.push(Math.pow(safeY, 1.8) * 0.14, phaseSeed);
+            }
+          }
+        }
+      }
+
+      /**
+       * Appends a multi-faceted serrated leaf blade (6 triangles in High LOD,
+       * 2 folded triangles in Low LOD) with a sharp V-folded midrib crease.
+       */
+      _appendFacetedLeafBlade(leafData, basePos, yaw, pitch, roll, length, width, cBase, cMid, cTip, phaseSeed, isHighLOD, radialOpennessFactor = 1.0) {
+        const quat = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, roll, 'YXZ'));
+        const halfW = width * 0.5;
+        const creaseZ = width * 0.17;
+
+        let localPts;
+        let localCols;
+        let localUvs;
+        let tris;
+
+        if (isHighLOD) {
+          // 7-vertex serrated diamond-lanceolate leaf (6 crisp flat triangles with toothed edges)
+          const v0 = new THREE.Vector3(0, 0, 0);                                       // Petiole base
+          const v1 = new THREE.Vector3(-halfW * 0.88, length * 0.32, -creaseZ * 0.35); // Lower-left serration tooth
+          const v2 = new THREE.Vector3(0, length * 0.36, creaseZ);                     // Lower midrib ridge
+          const v3 = new THREE.Vector3(halfW * 0.88, length * 0.32, -creaseZ * 0.35);  // Lower-right serration tooth
+          const v4 = new THREE.Vector3(-halfW * 0.64, length * 0.68, -creaseZ * 0.5);  // Upper-left serration tooth
+          const v5 = new THREE.Vector3(0, length * 0.70, creaseZ * 0.75);              // Upper midrib ridge
+          const v6 = new THREE.Vector3(halfW * 0.64, length * 0.68, -creaseZ * 0.5);   // Upper-right serration tooth
+          const v7 = new THREE.Vector3(0, length, -length * 0.14);                     // Acuminate sharp apex
+
+          localPts = [v0, v1, v2, v3, v4, v5, v6, v7].map((v) => v.applyQuaternion(quat).add(basePos));
+          localCols = [cBase, cMid, cMid, cMid, cMid.clone().lerp(cTip, 0.5), cMid.clone().lerp(cTip, 0.65), cMid.clone().lerp(cTip, 0.5), cTip];
+          localUvs = [
+            [0.5, 0.0],
+            [0.05, 0.33],
+            [0.5, 0.35],
+            [0.95, 0.33],
+            [0.18, 0.68],
+            [0.5, 0.70],
+            [0.82, 0.68],
+            [0.5, 1.0]
+          ];
+          tris = [
+            [0, 1, 2],
+            [0, 2, 3],
+            [1, 4, 2],
+            [2, 4, 5],
+            [2, 5, 6],
+            [2, 6, 3],
+            [4, 7, 5],
+            [5, 7, 6]
+          ];
+        } else {
+          // Low-Poly Game LOD: 4-vertex folded diamond (2 crisp flat triangles)
+          const v0 = new THREE.Vector3(0, 0, 0);
+          const v1 = new THREE.Vector3(-halfW, length * 0.48, -creaseZ * 0.4);
+          const v2 = new THREE.Vector3(halfW, length * 0.48, -creaseZ * 0.4);
+          const v3 = new THREE.Vector3(0, length, -length * 0.14);
+
+          localPts = [v0, v1, v2, v3].map((v) => v.applyQuaternion(quat).add(basePos));
+          localCols = [cBase, cMid, cMid, cTip];
+          localUvs = [
+            [0.5, 0.0],
+            [0.0, 0.5],
+            [1.0, 0.5],
+            [0.5, 1.0]
+          ];
+          tris = [
+            [0, 1, 2],
+            [1, 3, 2]
+          ];
+        }
+
+        const e1 = new THREE.Vector3();
+        const e2 = new THREE.Vector3();
+        const fNorm = new THREE.Vector3();
+
+        for (let t = 0; t < tris.length; t++) {
+          const [ia, ib, ic] = tris[t];
+          const pA = localPts[ia];
+          const pB = localPts[ib];
+          const pC = localPts[ic];
+
+          e1.subVectors(pB, pA);
+          e2.subVectors(pC, pA);
+          fNorm.crossVectors(e1, e2);
+          if (fNorm.lengthSq() > 1e-12) fNorm.normalize();
+          else fNorm.set(0, 1, 0);
+            const triVerts = [ia, ib, ic];
+          for (let k = 0; k < 3; k++) {
+            const vi = triVerts[k];
+            const pt = localPts[vi];
+            const col = localCols[vi];
+            const uv = localUvs[vi];
+            const safeY = Math.max(0.0, pt.y);
+
+            leafData.positions.push(pt.x, pt.y, pt.z);
+            leafData.normals.push(fNorm.x, fNorm.y, fNorm.z);
+            leafData.colors.push(col.r, col.g, col.b);
+            leafData.uvs.push(uv[0], uv[1]);
+            // Subtle, crisp leaf-tip flutter without rubbery whole-bush wobble
+            leafData.swayMeta.push(Math.max(0.02, Math.pow(safeY, 1.65) * 0.34), phaseSeed);
+            // Tag outer/upper leaves with higher openness threshold so user can peel canopy back to inspect inside
+            leafData.canopyShell.push(radialOpennessFactor);
+          }
+        }
+      }
+
+      /**
+       * Appends a sharp faceted polyhedral berry, frost crystal, or snow wedge (zero spheres!).
+       */
+      _appendAngularAccent(leafData, pos, size, cDark, cBright, phaseSeed, openness = 0.5) {
+        const h = size * 0.75;
+        const top = pos.clone().add(new THREE.Vector3(0, h, 0));
+        const bot = pos.clone().add(new THREE.Vector3(0, -h * 0.6, 0));
+        const ring = [
+          pos.clone().add(new THREE.Vector3(size, 0, 0)),
+          pos.clone().add(new THREE.Vector3(0, 0, size)),
+          pos.clone().add(new THREE.Vector3(-size, 0, 0)),
+          pos.clone().add(new THREE.Vector3(0, 0, -size))
+        ];
+
+        const e1 = new THREE.Vector3();
+        const e2 = new THREE.Vector3();
+        const fNorm = new THREE.Vector3();
+
+        for (let s = 0; s < 4; s++) {
+          const next = (s + 1) % 4;
+          const facets = [
+            [ring[s], ring[next], top, cDark, cDark, cBright],
+            [ring[next], ring[s], bot, cDark, cDark, cDark]
+          ];
+          for (let f = 0; f < 2; f++) {
+            const [vA, vB, vC, cA, cB, cC] = facets[f];
+            e1.subVectors(vB, vA);
+            e2.subVectors(vC, vA);
+            fNorm.crossVectors(e1, e2);
+            if (fNorm.lengthSq() > 1e-12) fNorm.normalize();
+            else fNorm.set(0, 1, 0);
+            const pts = [vA, vB, vC];
+            const cols = [cA, cB, cC];
+            for (let k = 0; k < 3; k++) {
+              const safeY = Math.max(0.0, pts[k].y);
+              leafData.positions.push(pts[k].x, pts[k].y, pts[k].z);
+              leafData.normals.push(fNorm.x, fNorm.y, fNorm.z);
+              leafData.colors.push(cols[k].r, cols[k].g, cols[k].b);
+              leafData.uvs.push(0.5, 0.5);
+              leafData.swayMeta.push(Math.max(0.02, Math.pow(safeY, 1.65) * 0.34), phaseSeed);
+              leafData.canopyShell.push(openness);
+            }
+          }
+        }
+      }
+
+      /**
+       * Recursive angular branch-and-twig generator that builds visible internal wood
+       * architecture and attaches leaves/berries/frost directly to twig nodes.
+       */
+      _growBranchTree(woodData, leafData, cfg) {
+        const {
+          origin,
+          dir,
+          length,
+          radius,
+          depth,
+          maxDepth,
+          woodSides,
+          cWoodBase,
+          cWoodTip,
+          cLeafBase,
+          cLeafMid,
+          cLeafTip,
+          leafLen,
+          leafWid,
+          leavesPerTwig,
+          spreadAngle,
+          droop,
+          seed,
+          isHighLOD,
+          accentType
+        } = cfg;
+
+        const endPos = origin
+          .clone()
+          .addScaledVector(dir, length)
+          .add(new THREE.Vector3(0, -droop * length * (depth + 1) * 0.25, 0));
+
+        const rNext = radius * 0.56;
+        const c0 = cWoodBase.clone().lerp(cWoodTip, depth / (maxDepth + 1));
+        const c1 = cWoodBase.clone().lerp(cWoodTip, (depth + 1) / (maxDepth + 1));
+
+        this._appendAngularBranchPrism(woodData, origin, endPos, radius, rNext, woodSides, seed * 0.7 + depth, c0, c1, seed);
+
+        // Attach leaves along mid & terminal twigs so interior branches remain clearly visible
+        if (depth >= maxDepth - 1) {
+          const count = isHighLOD ? leavesPerTwig : Math.max(2, Math.floor(leavesPerTwig * 0.55));
+          for (let i = 0; i < count; i++) {
+            const t = 0.25 + (i / Math.max(1, count - 1)) * 0.75;
+            const nodePos = new THREE.Vector3().lerpVectors(origin, endPos, t);
+            const radialDist = Math.hypot(nodePos.x, nodePos.z);
+            const opennessTag = THREE.MathUtils.clamp(radialDist / 0.85, 0.05, 1.0);
+
+            const sideSign = i % 2 === 0 ? 1 : -1;
+            const leafYaw = Math.atan2(dir.x, dir.z) + sideSign * (0.75 + (i % 3) * 0.25);
+            const leafPitch = 0.58 + (1.0 - t) * 0.35 + Math.sin(seed + i) * 0.14;
+            const scale = (0.78 + t * 0.35) * (isHighLOD ? 1.0 : 1.18);
+
+            this._appendFacetedLeafBlade(
+              leafData,
+              nodePos,
+              leafYaw,
+              leafPitch,
+              sideSign * 0.22,
+              leafLen * scale,
+              leafWid * scale,
+              cLeafBase,
+              cLeafMid,
+              cLeafTip,
+              seed + i * 0.37,
+              isHighLOD,
+              opennessTag
+            );
+
+            // Optional seasonal accents (berries, frost crystals, snow caps)
+            if (accentType === 'blackberry' && depth === maxDepth && i === count - 1 && isHighLOD) {
+              this._appendAngularAccent(
+                leafData,
+                nodePos.clone().add(new THREE.Vector3(0, -0.02, 0)),
+                0.032,
+                new THREE.Color('#1e1b4b'),
+                new THREE.Color('#581c87'),
+                seed,
+                opennessTag
+              );
+            } else if (accentType === 'holly_berry' && depth === maxDepth && i % 2 === 0) {
+              this._appendAngularAccent(
+                leafData,
+                nodePos.clone().add(new THREE.Vector3(0, 0.015, 0)),
+                0.028,
+                new THREE.Color('#7f1d1d'),
+                new THREE.Color('#ef4444'),
+                seed,
+                opennessTag
+              );
+            } else if (accentType === 'winter_frost' && depth === maxDepth && i % 2 === 0) {
+              // Red winterberry + angular white snow/ice facet on upper twigs
+              this._appendAngularAccent(
+                leafData,
+                nodePos.clone().add(new THREE.Vector3(0, 0.01, 0)),
+                0.026,
+                new THREE.Color('#991b1b'),
+                new THREE.Color('#f87171'),
+                seed,
+                opennessTag
+              );
+              if (isHighLOD) {
+                this._appendAngularAccent(
+                  leafData,
+                  nodePos.clone().add(new THREE.Vector3(0.02, 0.035, 0)),
+                  0.042,
+                  new THREE.Color('#bae6fd'),
+                  new THREE.Color('#f8fafc'),
+                  seed + 1.1,
+                  opennessTag
+                );
+              }
+            }
+          }
+        }
+
+        if (depth >= maxDepth) return;
+
+        // Fork into 2 or 3 sharp angular child branches
+        const childCount = depth === 0 ? (isHighLOD ? 3 : 2) : 2;
+        for (let c = 0; c < childCount; c++) {
+          const azim = ((c / childCount) * Math.PI * 2.0) + seed * 1.9 + depth * 1.1;
+          const upRef = Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+          const perp1 = new THREE.Vector3().crossVectors(upRef, dir).normalize();
+          const perp2 = new THREE.Vector3().crossVectors(dir, perp1).normalize();
+
+          const childDir = dir
+            .clone()
+            .multiplyScalar(Math.cos(spreadAngle))
+            .addScaledVector(perp1, Math.sin(spreadAngle) * Math.cos(azim))
+            .addScaledVector(perp2, Math.sin(spreadAngle) * Math.sin(azim))
+            .normalize();
+          childDir.y = Math.max(0.18, childDir.y);
+          childDir.normalize();
+
+          this._growBranchTree(woodData, leafData, Object.assign({}, cfg, {
+            origin: endPos,
+            dir: childDir,
+            length: length * (0.72 + (c % 2) * 0.08),
+            radius: rNext,
+            depth: depth + 1,
+            seed: seed + (c + 1) * 3.7
+          }));
+        }
+      }
+
+      /**
+       * Builds the complete botanical geometry for one of the 7 species in High or Low LOD.
+       */
+      _generateSpeciesData(lodLevel) {
+        const isHighLOD = lodLevel === 'high';
+        const woodData = { positions: [], normals: [], colors: [], uvs: [], swayMeta: [] };
+        const leafData = { positions: [], normals: [], colors: [], uvs: [], swayMeta: [], canopyShell: [] };
+
+        if (this.species === 'forest_hazel') {
+          // 1. WOODLAND HAZEL (Forest): Multi-stemmed forked hardwood core + lush serrated hazel leaves
+          const stems = isHighLOD ? 5 : 3;
+          for (let s = 0; s < stems; s++) {
+            const ang = (s / stems) * Math.PI * 2.0 + 0.3;
+            const lean = 0.28 + (s % 2) * 0.14;
+            const dir = new THREE.Vector3(Math.sin(lean) * Math.cos(ang), Math.cos(lean), Math.sin(lean) * Math.sin(ang)).normalize();
+            this._growBranchTree(woodData, leafData, {
+              origin: new THREE.Vector3(Math.cos(ang) * 0.06, 0, Math.sin(ang) * 0.06),
+              dir,
+              length: 0.44 + (s % 2) * 0.08,
+              radius: 0.044,
+              depth: 0,
+              maxDepth: isHighLOD ? 3 : 2,
+              woodSides: 4,
+              cWoodBase: new THREE.Color('#3b2818'),
+              cWoodTip: new THREE.Color('#6b4c30'),
+              cLeafBase: new THREE.Color('#163814'),
+              cLeafMid: new THREE.Color('#347826'),
+              cLeafTip: new THREE.Color('#84cc3b'),
+              leafLen: 0.25,
+              leafWid: 0.16,
+              leavesPerTwig: 6,
+              spreadAngle: 0.56,
+              droop: 0.08,
+              seed: 1.5 + s * 2.3,
+              isHighLOD,
+              accentType: null
+            });
+          }
+        } else if (this.species === 'forest_blackberry') {
+          // 2. SERRATED BLACKBERRY BRAMBLE (Forest): Long arching thorny angular canes + jagged leaves & berries
+          const canes = isHighLOD ? 7 : 4;
+          for (let c = 0; c < canes; c++) {
+            const ang = (c / canes) * Math.PI * 2.0 + 0.15;
+            const tilt = 0.42 + (c % 3) * 0.12;
+            const dir = new THREE.Vector3(Math.sin(tilt) * Math.cos(ang), Math.cos(tilt), Math.sin(tilt) * Math.sin(ang)).normalize();
+            this._growBranchTree(woodData, leafData, {
+              origin: new THREE.Vector3(Math.cos(ang) * 0.05, 0, Math.sin(ang) * 0.05),
+              dir,
+              length: 0.48,
+              radius: 0.032,
+              depth: 0,
+              maxDepth: isHighLOD ? 3 : 2,
+              woodSides: 3, // Sharp triangular bramble cane cross-section
+              cWoodBase: new THREE.Color('#3f1d24'),
+              cWoodTip: new THREE.Color('#5c3a28'),
+              cLeafBase: new THREE.Color('#143316'),
+              cLeafMid: new THREE.Color('#275e24'),
+              cLeafTip: new THREE.Color('#62a832'),
+              leafLen: 0.22,
+              leafWid: 0.15,
+              leavesPerTwig: 6,
+              spreadAngle: 0.62,
+              droop: 0.34, // Characteristic bramble arch
+              seed: 4.1 + c * 1.9,
+              isHighLOD,
+              accentType: 'blackberry'
+            });
+          }
+        } else if (this.species === 'forest_fern') {
+          // 3. ANCIENT BOG FERN (Forest): Central woody rhizome crown + arched angular rachis fronds with paired pinnae
+          const frondCount = isHighLOD ? 14 : 8;
+          const cStemBase = new THREE.Color('#2a3b18');
+          const cStemTip = new THREE.Color('#5a7d2a');
+          const cPinnaBase = new THREE.Color('#184216');
+          const cPinnaMid = new THREE.Color('#367d27');
+          const cPinnaTip = new THREE.Color('#8ed444');
+
+          for (let f = 0; f < frondCount; f++) {
+            const tier = f < frondCount * 0.45 ? 0 : 1; // Inner upright fronds + outer arching fronds
+            const yaw = (f / frondCount) * Math.PI * 2.0 + tier * 0.45;
+            const frondLen = tier === 0 ? 0.92 : 1.08;
+            const archStart = tier === 0 ? 0.26 : 0.56;
+            const segs = isHighLOD ? 6 : 3;
+
+            let prevPt = new THREE.Vector3(Math.cos(yaw) * 0.04, 0, Math.sin(yaw) * 0.04);
+            for (let s = 1; s <= segs; s++) {
+              const t = s / segs;
+              const pitch = archStart + t * t * 0.95;
+              const stepLen = frondLen / segs;
+              const nextPt = prevPt.clone().add(
+                new THREE.Vector3(Math.sin(pitch) * Math.cos(yaw) * stepLen, Math.cos(pitch) * stepLen, Math.sin(pitch) * Math.sin(yaw) * stepLen)
+              );
+
+              // Sharp 3-sided angular rachis stem
+              this._appendAngularBranchPrism(
+                woodData,
+                prevPt,
+                nextPt,
+                0.022 * (1.0 - t * 0.75),
+                0.022 * (1.0 - Math.min(0.95, (t + 1 / segs) * 0.75)),
+                3,
+                f + s * 0.4,
+                cStemBase,
+                cStemTip,
+                f * 0.8
+              );
+
+              // Paired pinna leaflets branching left & right along rachis
+              const env = Math.sin(t * Math.PI * 0.92);
+              const pinnaLen = 0.22 * (0.35 + env * 0.85) * (isHighLOD ? 1.0 : 1.25);
+              const pinnaWid = 0.075 * (isHighLOD ? 1.0 : 1.3);
+              const openness = THREE.MathUtils.clamp(t * 0.85 + tier * 0.2, 0.05, 1.0);
+
+              for (let side = -1; side <= 1; side += 2) {
+                this._appendFacetedLeafBlade(
+                  leafData,
+                  nextPt,
+                  yaw + side * 1.32,
+                  1.15 + t * 0.35,
+                  side * 0.18,
+                  pinnaLen,
+                  pinnaWid,
+                  cPinnaBase,
+                  cPinnaMid,
+                  cPinnaTip,
+                  f * 0.8 + s * 0.2,
+                  isHighLOD,
+                  openness
+                );
+              }
+              prevPt = nextPt;
+            }
+          }
+        } else if (this.species === 'forest_holly') {
+          // 4. FOREST HOLLY (Forest): Upright angular pyramidal trunk & limbs + glossy dark-green spiny leaves + red berries
+          const mainBranches = isHighLOD ? 6 : 4;
+          // Central angular trunk
+          this._appendAngularBranchPrism(
+            woodData,
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(0.02, 0.88, -0.02),
+            0.055,
+            0.016,
+            4,
+            0.2,
+            new THREE.Color('#2f2419'),
+            new THREE.Color('#574634'),
+            1.0
+          );
+
+          for (let b = 0; b < mainBranches; b++) {
+            const hFrac = 0.18 + (b / mainBranches) * 0.68;
+            const ang = b * 2.39996;
+            const tilt = THREE.MathUtils.lerp(0.88, 0.38, hFrac);
+            const dir = new THREE.Vector3(Math.sin(tilt) * Math.cos(ang), Math.cos(tilt), Math.sin(tilt) * Math.sin(ang)).normalize();
+            this._growBranchTree(woodData, leafData, {
+              origin: new THREE.Vector3(0, hFrac * 0.85, 0),
+              dir,
+              length: THREE.MathUtils.lerp(0.46, 0.24, hFrac),
+              radius: 0.032,
+              depth: 0,
+              maxDepth: isHighLOD ? 2 : 1,
+              woodSides: 4,
+              cWoodBase: new THREE.Color('#33281d'),
+              cWoodTip: new THREE.Color('#5c4b39'),
+              cLeafBase: new THREE.Color('#0c2912'),
+              cLeafMid: new THREE.Color('#194d21'),
+              cLeafTip: new THREE.Color('#38853c'),
+              leafLen: 0.21,
+              leafWid: 0.13,
+              leavesPerTwig: 7,
+              spreadAngle: 0.52,
+              droop: 0.05,
+              seed: 7.2 + b * 1.7,
+              isHighLOD,
+              accentType: 'holly_berry'
+            });
+          }
+        } else if (this.species === 'forest_birch') {
+          // 5. SILVER BIRCH SCRUB (Forest): Pale white-barked angular trunks with dark bark scars + sunlit golden-green diamond leaves
+          const trunks = isHighLOD ? 4 : 3;
+          for (let t = 0; t < trunks; t++) {
+            const ang = (t / trunks) * Math.PI * 2.0 + 0.5;
+            const tilt = 0.22 + (t % 2) * 0.14;
+            const dir = new THREE.Vector3(Math.sin(tilt) * Math.cos(ang), Math.cos(tilt), Math.sin(tilt) * Math.sin(ang)).normalize();
+            this._growBranchTree(woodData, leafData, {
+              origin: new THREE.Vector3(Math.cos(ang) * 0.08, 0, Math.sin(ang) * 0.08),
+              dir,
+              length: 0.54 + (t % 2) * 0.08,
+              radius: 0.042,
+              depth: 0,
+              maxDepth: isHighLOD ? 3 : 2,
+              woodSides: 4,
+              cWoodBase: new THREE.Color('#cbd5e1'), // Silver-white birch bark
+              cWoodTip: new THREE.Color('#475569'),  // Dark papery birch twigs
+              cLeafBase: new THREE.Color('#2c5e1a'),
+              cLeafMid: new THREE.Color('#65a30d'),
+              cLeafTip: new THREE.Color('#bef264'),  // Luminous chartreuse-gold birch tips
+              leafLen: 0.20,
+              leafWid: 0.14,
+              leavesPerTwig: 6,
+              spreadAngle: 0.50,
+              droop: 0.16,
+              seed: 11.4 + t * 3.1,
+              isHighLOD,
+              accentType: null
+            });
+          }
+        } else if (this.species === 'winter_frostberry') {
+          // 6. WINTER FROSTBERRY (Winter Environment):
+          //    Exposed dark gnarled angular wood skeleton running throughout, frost-rimmed
+          //    blue-sage leaves, crimson winterberries, and angular snow/ice facets.
+          const stems = isHighLOD ? 6 : 4;
+          for (let s = 0; s < stems; s++) {
+            const ang = (s / stems) * Math.PI * 2.0 + 0.2;
+            const tilt = 0.34 + (s % 3) * 0.12;
+            const dir = new THREE.Vector3(Math.sin(tilt) * Math.cos(ang), Math.cos(tilt), Math.sin(tilt) * Math.sin(ang)).normalize();
+            this._growBranchTree(woodData, leafData, {
+              origin: new THREE.Vector3(Math.cos(ang) * 0.06, 0, Math.sin(ang) * 0.06),
+              dir,
+              length: 0.46 + (s % 2) * 0.07,
+              radius: 0.044,
+              depth: 0,
+              maxDepth: isHighLOD ? 3 : 2,
+              woodSides: 4,
+              cWoodBase: new THREE.Color('#1e242b'), // Dark frost-bitten ironwood bark
+              cWoodTip: new THREE.Color('#64748b'),  // Rime-frosted grey twig tips
+              cLeafBase: new THREE.Color('#1e3a3a'),
+              cLeafMid: new THREE.Color('#476b6b'),
+              cLeafTip: new THREE.Color('#e0f2fe'),  // Ice-white frost-rim leaf tips
+              leafLen: 0.18,
+              leafWid: 0.11,
+              leavesPerTwig: 4, // Deliberately sparser foliage so gnarled winter wood skeleton shows through
+              spreadAngle: 0.58,
+              droop: 0.14,
+              seed: 15.8 + s * 2.7,
+              isHighLOD,
+              accentType: 'winter_frost'
+            });
+          }
+        } else if (this.species === 'desert_agave_sage') {
+          // 7. DESERT AGAVE & SAGE SCRUB (Desert Environment):
+          //    Sun-bleached gnarled desert wood core + radial rosette of sharp triangular
+          //    succulent agave blades + dusty silver-sage woody scrub branches.
+          const bladeCount = isHighLOD ? 20 : 11;
+          const cBladeBase = new THREE.Color('#2f4f3e');
+          const cBladeMid = new THREE.Color('#5c826d');
+          const cBladeTip = new THREE.Color('#d97706'); // Sun-scorched ochre spine tip
+
+          // Central gnarled desert rootstock & sage branches
+          const sageBranches = isHighLOD ? 5 : 3;
+          for (let b = 0; b < sageBranches; b++) {
+            const ang = (b / sageBranches) * Math.PI * 2.0 + 0.4;
+            const tilt = 0.36 + (b % 2) * 0.16;
+            const dir = new THREE.Vector3(Math.sin(tilt) * Math.cos(ang), Math.cos(tilt), Math.sin(tilt) * Math.sin(ang)).normalize();
+            this._growBranchTree(woodData, leafData, {
+              origin: new THREE.Vector3(0, 0.04, 0),
+              dir,
+              length: 0.40,
+              radius: 0.046,
+              depth: 0,
+              maxDepth: isHighLOD ? 2 : 1,
+              woodSides: 3,
+              cWoodBase: new THREE.Color('#57493a'), // Sun-bleached desert driftwood
+              cWoodTip: new THREE.Color('#a89984'),
+              cLeafBase: new THREE.Color('#4d5d4e'),
+              cLeafMid: new THREE.Color('#7c8c78'),
+              cLeafTip: new THREE.Color('#cbd5c0'),  // Dusty silver desert sage leaves
+              leafLen: 0.16,
+              leafWid: 0.085,
+              leavesPerTwig: 5,
+              spreadAngle: 0.54,
+              droop: 0.06,
+              seed: 21.3 + b * 2.1,
+              isHighLOD,
+              accentType: null
+            });
+          }
+
+          // Rigid faceted succulent agave spears radiating outward from base
+          for (let i = 0; i < bladeCount; i++) {
+            const ring = i < bladeCount * 0.45 ? 0 : 1;
+            const yaw = i * 2.39996 + ring * 0.5;
+            const pitch = ring === 0 ? 0.38 : 0.88;
+            const len = (ring === 0 ? 0.68 : 0.78) * (isHighLOD ? 1.0 : 1.12);
+            const wid = 0.14;
+            const openness = ring === 0 ? 0.35 : 0.95;
+
+            this._appendFacetedLeafBlade(
+              leafData,
+              new THREE.Vector3(Math.cos(yaw) * 0.06, 0.02, Math.sin(yaw) * 0.06),
+              yaw,
+              pitch,
+              0,
+              len,
+              wid,
+              cBladeBase,
+              cBladeMid,
+              cBladeTip,
+              i * 0.45,
+              isHighLOD,
+              openness
+            );
+          }
+        }
+
+        return { woodData, leafData };
+      }
+
+      _buildMeshesForLOD(lodLevel) {
+        this.lod = lodLevel;
+        while (this.group.children.length > 0) {
+          const child = this.group.children.pop();
+          if (child !== this.shedGroup && child.geometry) child.geometry.dispose();
+        }
+        if (this.shedGroup) this.group.add(this.shedGroup);
+
+        const { woodData, leafData } = this.lodData[lodLevel];
+
+        // 1. Angular Branch & Trunk Wood Mesh
+        const woodGeo = new THREE.BufferGeometry();
+        this.woodBasePos = new Float32Array(woodData.positions);
+        this.woodSwayMeta = new Float32Array(woodData.swayMeta);
+        woodGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(woodData.positions), 3));
+        woodGeo.setAttribute('normal', new THREE.Float32BufferAttribute(woodData.normals, 3));
+        woodGeo.setAttribute('color', new THREE.Float32BufferAttribute(woodData.colors, 3));
+        woodGeo.setAttribute('uv', new THREE.Float32BufferAttribute(woodData.uvs, 2));
+
+        this.woodMesh = new THREE.Mesh(woodGeo, this.woodMaterial);
+        this.woodMesh.castShadow = true;
+        this.woodMesh.receiveShadow = true;
+        this.woodMesh.frustumCulled = false;
+        this.group.add(this.woodMesh);
+
+        // 2. Faceted Serrated Foliage Mesh
+        const leafGeo = new THREE.BufferGeometry();
+        this.leafBasePos = new Float32Array(leafData.positions);
+        this.leafSwayMeta = new Float32Array(leafData.swayMeta);
+        this.leafCanopyShell = new Float32Array(leafData.canopyShell);
+        leafGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(leafData.positions), 3));
+        leafGeo.setAttribute('normal', new THREE.Float32BufferAttribute(leafData.normals, 3));
+        leafGeo.setAttribute('color', new THREE.Float32BufferAttribute(leafData.colors, 3));
+        leafGeo.setAttribute('uv', new THREE.Float32BufferAttribute(leafData.uvs, 2));
+
+        this.leafMesh = new THREE.Mesh(leafGeo, this.foliageMaterial);
+        this.leafMesh.castShadow = true;
+        this.leafMesh.receiveShadow = true;
+        this.leafMesh.frustumCulled = false;
+        this.group.add(this.leafMesh);
+
+        // 3. Facet Wireframe Overlay
+        const wireMat = new THREE.MeshBasicMaterial({ color: 0x34d399, wireframe: true, transparent: true, opacity: 0.34 });
+        this.woodWire = new THREE.Mesh(woodGeo, wireMat);
+        this.leafWire = new THREE.Mesh(leafGeo, wireMat);
+        this.woodWire.visible = false;
+        this.leafWire.visible = false;
+        this.group.add(this.woodWire);
+        this.group.add(this.leafWire);
+      }
+
+      setLOD(lodLevel) {
+        if (this.lod !== lodLevel) {
+          this._buildMeshesForLOD(lodLevel);
+        }
+      }
+
+      setViewMode(mode) {
+        // 'full' | 'xray' | 'wireframe'
+        this.leafMesh.visible = mode !== 'xray';
+        this.woodWire.visible = mode === 'wireframe';
+        this.leafWire.visible = mode === 'wireframe';
+      }
+
+      setCanopyOpenness(openness) {
+        // Collapses outer-shell leaves toward their twig roots so you can inspect internal branch structure
+        this.canopyOpenness = openness;
+      }
+
+      getTriangleCount() {
+        const wTris = this.woodMesh.geometry.attributes.position.count / 3;
+        const lTris = this.leafMesh.visible ? this.leafMesh.geometry.attributes.position.count / 3 : 0;
+        return Math.round(wTris + lTris);
+      }
+
+      /**
+       * Realistic Human Touch Physics:
+       * - Localized contact zone (radius ~0.42m): only the branches/leaves near your hand
+       *   part outward and deflect away; the opposite side of the bush stays anchored.
+       * - Rigid rotational pivot around root (x, 0, z): preserves exact branch & leaf
+       *   lengths (zero cartoonish rubber stretching).
+       * - Overdamped woody spring return with slight dry rustle & occasional shed leaf.
+       */
+      applyTouch(worldPoint, pushDir) {
+        const localPt = this.group.worldToLocal(worldPoint.clone());
+        // Outward radial parting vector + subtle swipe direction
+        const radial = new THREE.Vector3(localPt.x, 0, localPt.z);
+        if (radial.lengthSq() < 0.001) radial.set(0.3, 0, 0.3);
+        radial.normalize();
+
+        const dir = new THREE.Vector3();
+        if (pushDir && pushDir.lengthSq() > 0.00001) {
+          dir.set(pushDir.x, 0, pushDir.z).normalize().multiplyScalar(0.55).addScaledVector(radial, 0.45).normalize();
+        } else {
+          dir.copy(radial);
+        }
+
+        // Coalesce with an existing nearby contact impulse so dragging smoothly parts branches
+        let merged = false;
+        for (let i = 0; i < this.contactImpulses.length; i++) {
+          const c = this.contactImpulses[i];
+          if (c.pos.distanceTo(localPt) < 0.28) {
+            c.pos.lerp(localPt, 0.45);
+            c.dir.lerp(dir, 0.45).normalize();
+            // Cap maximum deflection angle (~22 deg / 0.38 rad) so branches never over-bend
+            c.targetAngle = Math.min(0.38, c.targetAngle + 0.14);
+            merged = true;
+            break;
+          }
+        }
+
+        if (!merged) {
+          if (this.contactImpulses.length >= 6) this.contactImpulses.shift();
+          this.contactImpulses.push({
+            pos: localPt.clone(),
+            dir: dir,
+            angle: 0.02,
+            vel: 1.6,
+            targetAngle: 0.26
+          });
+
+          // Occasional realistic dry leaf / snow flake / desert dust shed on initial contact
+          if (Math.random() < 0.35 && this.shedParticles.length < 18) {
+            const colorMap = {
+              forest_hazel: 0x65a30d,
+              forest_blackberry: 0x3f6212,
+              forest_fern: 0x84cc16,
+              forest_holly: 0x166534,
+              forest_birch: 0xbef264,
+              winter_frostberry: 0xf8fafc,
+              desert_agave_sage: 0xd6c7b2
+            };
+            const pGeo = new THREE.BufferGeometry();
+            pGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.02, 0, -0.018, 0, 0, 0.018, 0, 0, 0, -0.02, 0.006], 3));
+            pGeo.setIndex([0, 1, 2, 1, 3, 2]);
+            pGeo.computeVertexNormals();
+            const pMat = new THREE.MeshStandardMaterial({
+              color: colorMap[this.species] || 0x65a30d,
+              roughness: 0.75,
+              side: THREE.DoubleSide,
+              flatShading: true
+            });
+            const m = new THREE.Mesh(pGeo, pMat);
+            m.position.copy(localPt);
+            this.shedGroup.add(m);
+            this.shedParticles.push({
+              mesh: m,
+              vel: new THREE.Vector3(dir.x * 0.28 + (Math.random() - 0.5) * 0.18, -0.22 - Math.random() * 0.18, dir.z * 0.28 + (Math.random() - 0.5) * 0.18),
+              rot: new THREE.Vector3((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5),
+              life: 1.4
+            });
+          }
+        }
+      }
+
+      /**
+       * Rotates vertex (bx, by, bz) rigidly around its ground anchor (bx, 0, bz)
+       * along horizontal push direction (dx, dz) by `angle` radians.
+       * Because it uses exact cos(angle)/sin(angle) arc rotation around y=0,
+       * branch and leaf distances from the ground NEVER stretch!
+       */
+      _applyRigidWoodyBend(bx, by, bz, dx, dz, angle) {
+        if (by <= 0.001 || Math.abs(angle) < 0.0001) return [bx, by, bz];
+        const sinA = Math.sin(angle);
+        const cosA = Math.cos(angle);
+        // Arc pivot around root: horizontal displacement = by * sin(theta), vertical drop = by * (1 - cos(theta))
+        const horizDisp = by * sinA;
+        const vertDrop = by * (1.0 - cosA);
+        return [
+          bx + dx * horizDisp,
+          by - vertDrop,
+          bz + dz * horizDisp
+        ];
+      }
+
+      update(dt, elapsed, windStrength, canopyOpenness = 0.28) {
+        // Stiff woody spring-damper recovery (desert agave & holly are extra rigid)
+        const speciesStiffness =
+          this.species === 'desert_agave_sage' ? 68.0 :
+          this.species === 'forest_holly' ? 54.0 : 44.0;
+        const speciesDamping =
+          this.species === 'desert_agave_sage' ? 14.5 :
+          this.species === 'forest_holly' ? 12.0 : 10.5;
+
+        for (let i = this.contactImpulses.length - 1; i >= 0; i--) {
+          const c = this.contactImpulses[i];
+          // Target angle decays quickly once hand moves past
+          c.targetAngle *= Math.pow(0.06, dt);
+          const accel = speciesStiffness * (c.targetAngle - c.angle) - speciesDamping * c.vel;
+          c.vel += accel * dt;
+          c.angle += c.vel * dt;
+
+          if (c.targetAngle < 0.002 && Math.abs(c.angle) < 0.002 && Math.abs(c.vel) < 0.01) {
+            this.contactImpulses.splice(i, 1);
+          }
+        }
+
+        const stiffnessScale = this.species === 'desert_agave_sage' ? 0.22 : 0.72;
+        const contactCount = this.contactImpulses.length;
+        const contactRadius = 0.46;
+
+        // 1. Wood skeleton: stiff rooted sway + localized rigid arc deflection around contact points
+        const wAttr = this.woodMesh.geometry.attributes.position;
+        const wArr = wAttr.array;
+        const wBase = this.woodBasePos;
+        const wMeta = this.woodSwayMeta;
+        const wCount = wBase.length / 3;
+
+        for (let i = 0; i < wCount; i++) {
+          const flex = wMeta[i * 2] * stiffnessScale;
+          const phase = wMeta[i * 2 + 1];
+          const bx = wBase[i * 3];
+          const by = wBase[i * 3 + 1];
+          const bz = wBase[i * 3 + 2];
+
+          // Subtle natural breeze rotation (bounded to a few degrees, never stretchy)
+          const breezeAngle = Math.sin(elapsed * 1.65 + phase + bx * 1.4) * 0.038 * windStrength * flex;
+          let [px, py, pz] = this._applyRigidWoodyBend(bx, by, bz, 0.85, 0.52, breezeAngle);
+
+          // Apply localized human-touch parting impulses
+          for (let k = 0; k < contactCount; k++) {
+            const c = this.contactImpulses[k];
+            const dist = Math.hypot(bx - c.pos.x, by - c.pos.y, bz - c.pos.z);
+            if (dist < contactRadius) {
+              const falloff = Math.cos((dist / contactRadius) * Math.PI * 0.5);
+              const localAngle = c.angle * falloff * falloff * (this.species === 'desert_agave_sage' ? 0.35 : 0.85);
+              [px, py, pz] = this._applyRigidWoodyBend(px, py, pz, c.dir.x, c.dir.z, localAngle);
+            }
+          }
+
+          wArr[i * 3] = px;
+          wArr[i * 3 + 1] = py;
+          wArr[i * 3 + 2] = pz;
+        }
+        wAttr.needsUpdate = true;
+
+        // 2. Foliage blades: follows parent branch arc + crisp leaf-tip flutter + localized hand parting
+        const lAttr = this.leafMesh.geometry.attributes.position;
+        const lArr = lAttr.array;
+        const lBase = this.leafBasePos;
+        const lMeta = this.leafSwayMeta;
+        const lShell = this.leafCanopyShell;
+        const lCount = lBase.length / 3;
+
+        for (let i = 0; i < lCount; i++) {
+          const flex = lMeta[i * 2] * stiffnessScale;
+          const phase = lMeta[i * 2 + 1];
+          const shell = lShell[i];
+
+          const shrink = shell > (1.0 - canopyOpenness) ? Math.max(0.08, 1.0 - (canopyOpenness - (1.0 - shell)) * 2.6) : 1.0;
+
+          const bx = lBase[i * 3] * shrink;
+          const by = lBase[i * 3 + 1];
+          const bz = lBase[i * 3 + 2] * shrink;
+
+          // Subtle breeze + high-frequency leaf-edge micro-rustle (no rubbery translation)
+          const breezeAngle = Math.sin(elapsed * 1.85 + phase + bx * 1.6) * 0.055 * windStrength * flex;
+          const microRustle = Math.sin(elapsed * 8.2 + phase * 3.1 + by * 6.0) * 0.006 * windStrength * flex;
+          let [px, py, pz] = this._applyRigidWoodyBend(bx, by, bz, 0.85, 0.52, breezeAngle + microRustle);
+
+          // Localized parting around human touch (only leaves within contactRadius move)
+          for (let k = 0; k < contactCount; k++) {
+            const c = this.contactImpulses[k];
+            const dist = Math.hypot(bx - c.pos.x, by - c.pos.y, bz - c.pos.z);
+            if (dist < contactRadius) {
+              const falloff = Math.cos((dist / contactRadius) * Math.PI * 0.5);
+              const localAngle = c.angle * falloff * falloff * (this.species === 'desert_agave_sage' ? 0.42 : 1.0);
+              [px, py, pz] = this._applyRigidWoodyBend(px, py, pz, c.dir.x, c.dir.z, localAngle);
+            }
+          }
+
+          lArr[i * 3] = px;
+          lArr[i * 3 + 1] = py;
+          lArr[i * 3 + 2] = pz;
+        }
+        lAttr.needsUpdate = true;
+
+        // 3. Shed leaves / snow / dust particles
+        for (let i = this.shedParticles.length - 1; i >= 0; i--) {
+          const p = this.shedParticles[i];
+          p.life -= dt;
+          p.mesh.position.x += (p.vel.x + Math.sin(elapsed * 4.5 + i) * 0.14 * windStrength) * dt;
+          p.mesh.position.y += p.vel.y * dt;
+          p.mesh.position.z += (p.vel.z + Math.cos(elapsed * 3.8 + i) * 0.14 * windStrength) * dt;
+          p.mesh.rotation.x += p.rot.x * dt;
+          p.mesh.rotation.y += p.rot.y * dt;
+          if (p.life <= 0 || p.mesh.position.y <= 0.0) {
+            this.shedGroup.remove(p.mesh);
+            p.mesh.geometry.dispose();
+            p.mesh.material.dispose();
+            this.shedParticles.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 3. WEBGPU (DIRECTX 12) VIEWPORT & INTERACTIVE STUDIO CONTROLLER
+     * ============================================================================
+     */
+    async function initStudio() {
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = null;
+
+      const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 2.35, 6.2);
+
+      let renderer;
+      let backendLabel = 'WebGPU (DX12)';
+      try {
+        renderer = new WebGPURenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        await renderer.init();
+        if (renderer.backend && renderer.backend.isWebGLBackend) {
+          backendLabel = 'WebGPU Fallback (WebGL2)';
+        }
+      } catch (err) {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        backendLabel = 'WebGL2 Fallback';
+      }
+
+      document.getElementById('gpu-badge').textContent = backendLabel.toUpperCase();
+      document.getElementById('stat-backend').textContent = `Backend: ${backendLabel}`;
+
+      renderer.setClearColor(0x000000, 0);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      container.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.target.set(0, 0.48, 0);
+      controls.maxPolarAngle = Math.PI * 0.85;
+      controls.minDistance = 1.1;
+      controls.maxDistance = 14.0;
+
+      // Studio 3-Point Lighting to carve out every sharp wood prism and serrated leaf facet
+      const hemiLight = new THREE.HemisphereLight('#e0f2fe', '#1e293b', 0.9);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight('#fff7ed', 2.5);
+      keyLight.position.set(5.5, 8.5, 5.0);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(2048, 2048);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight('#7dd3fc', 0.95);
+      rimLight.position.set(-5.0, 4.0, -4.5);
+      scene.add(rimLight);
+
+      // Instantiate all 7 Bush Species (5 Forest, 1 Winter, 1 Desert)
+      const sharedMaps = BotanicalTextures.createFoliageAndBarkMaps();
+      const speciesOrder = [
+        'forest_hazel',
+        'forest_blackberry',
+        'forest_fern',
+        'forest_holly',
+        'forest_birch',
+        'winter_frostberry',
+        'desert_agave_sage'
+      ];
+
+      const bushes = {};
+      speciesOrder.forEach((sp) => {
+        const b = new BotanicalBushSystem(sp, sharedMaps);
+        bushes[sp] = b;
+        scene.add(b.group);
+      });
+
+      const state = {
+        selectedSpecies: 'all',
+        lod: 'high',
+        viewMode: 'full',
+        windStrength: 1.0,
+        canopyOpenness: 0.28
+      };
+
+      const targetCamPos = new THREE.Vector3(0, 2.35, 6.2);
+      const targetLookAt = new THREE.Vector3(0, 0.48, 0);
+      let camLerpTimer = 0;
+
+      function updateTelemetry() {
+        let totalTris = 0;
+        speciesOrder.forEach((sp) => {
+          if (bushes[sp].group.visible) {
+            totalTris += bushes[sp].getTriangleCount();
+          }
+        });
+        const lodTag = state.lod === 'high' ? 'High-Poly Hero' : 'Low-Poly Game';
+        document.getElementById('stat-facets').textContent = `${lodTag}: ${totalTris.toLocaleString()} Tris`;
+      }
+
+      function setSelectedSpecies(sp) {
+        state.selectedSpecies = sp;
+        document.querySelectorAll('.species-btn').forEach((btn) => {
+          const active = btn.dataset.species === sp;
+          btn.classList.toggle('bg-emerald-500', active);
+          btn.classList.toggle('text-slate-950', active);
+          btn.classList.toggle('shadow-md', active);
+        });
+
+        if (sp === 'all') {
+          // Arrange 5 Forest bushes across back arc, Winter & Desert bushes in front showcase
+          const positions = {
+            forest_hazel: [-2.7, 0, -0.75],
+            forest_blackberry: [-1.35, 0, -0.95],
+            forest_fern: [0.0, 0, -1.05],
+            forest_holly: [1.35, 0, -0.95],
+            forest_birch: [2.7, 0, -0.75],
+            winter_frostberry: [-1.15, 0, 0.78],
+            desert_agave_sage: [1.15, 0, 0.78]
+          };
+          speciesOrder.forEach((k) => {
+            bushes[k].group.visible = true;
+            bushes[k].group.position.set(...positions[k]);
+          });
+          targetCamPos.set(0, 2.55, 6.4);
+          targetLookAt.set(0, 0.45, 0);
+        } else {
+          speciesOrder.forEach((k) => {
+            bushes[k].group.visible = k === sp;
+            bushes[k].group.position.set(0, 0, 0);
+          });
+          targetCamPos.set(0, 1.15, 2.55);
+          targetLookAt.set(0, 0.45, 0);
+        }
+
+        camLerpTimer = 0.8;
+        updateTelemetry();
+      }
+
+      function setLOD(lodLevel) {
+        state.lod = lodLevel;
+        document.querySelectorAll('.lod-btn').forEach((btn) => {
+          const active = btn.dataset.lod === lodLevel;
+          btn.classList.toggle('bg-emerald-500', active);
+          btn.classList.toggle('text-slate-950', active);
+          btn.classList.toggle('text-slate-300', !active);
+        });
+
+        speciesOrder.forEach((sp) => {
+          bushes[sp].setLOD(lodLevel);
+          bushes[sp].setViewMode(state.viewMode);
+        });
+        updateTelemetry();
+      }
+
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          const active = btn.dataset.mode === mode;
+          btn.classList.toggle('bg-white/15', active);
+          btn.classList.toggle('text-white', active);
+        });
+        speciesOrder.forEach((sp) => bushes[sp].setViewMode(mode));
+        updateTelemetry();
+      }
+
+      // Pointer Touch Interaction (Bushes bend away on hover/drag)
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      let prevWorld = null;
+
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+
+        const targets = [];
+        speciesOrder.forEach((sp) => {
+          if (bushes[sp].group.visible) {
+            targets.push(bushes[sp].leafMesh, bushes[sp].woodMesh);
+          }
+        });
+
+        const hits = raycaster.intersectObjects(targets, false);
+        if (hits.length > 0) {
+          const hitObj = hits[0].object;
+          const spKey = speciesOrder.find((k) => bushes[k].leafMesh === hitObj || bushes[k].woodMesh === hitObj);
+          if (spKey) {
+            const pushDir = prevWorld
+              ? new THREE.Vector3().subVectors(hits[0].point, prevWorld)
+              : new THREE.Vector3().subVectors(hits[0].point, bushes[spKey].group.position);
+            bushes[spKey].applyTouch(hits[0].point, pushDir);
+            prevWorld = hits[0].point.clone();
+          }
+        } else {
+          prevWorld = null;
+        }
+      });
+
+      // UI Bindings
+      document.querySelectorAll('.species-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setSelectedSpecies(btn.dataset.species));
+      });
+
+      document.querySelectorAll('.lod-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setLOD(btn.dataset.lod));
+      });
+
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setViewMode(btn.dataset.mode));
+      });
+
+      document.getElementById('ctrl-canopyOpen').addEventListener('input', (e) => {
+        state.canopyOpenness = parseFloat(e.target.value);
+        document.getElementById('val-canopyOpen').textContent = state.canopyOpenness.toFixed(2);
+      });
+
+      document.getElementById('ctrl-windStrength').addEventListener('input', (e) => {
+        state.windStrength = parseFloat(e.target.value);
+        document.getElementById('val-windStrength').textContent = `${state.windStrength.toFixed(2)}x`;
+      });
+
+      document.getElementById('toggle-alpha-btn').addEventListener('click', () => {
+        document.body.classList.toggle('checker-preview');
+      });
+
+      document.getElementById('toggle-panel-btn').addEventListener('click', () => {
+        document.getElementById('control-panel').classList.toggle('hidden');
+      });
+
+      document.getElementById('copy-class-btn').addEventListener('click', () => {
+        const exportCode = `// ============================================================================
+// WEBGPU / DIRECTX 12 BOTANICAL BUSH SYSTEM (5 FOREST + 1 WINTER + 1 DESERT)
+// 100% Sharp Angular Wood Prisms & Serrated Leaves (Zero Cylinders/Spheres)
+// Supports High-Poly Hero LOD & Low-Poly Game LOD: bush.setLOD('high' | 'low')
+// ============================================================================
+
+${BotanicalTextures.toString()}
+
+${BotanicalBushSystem.toString()}
+`;
+        const textarea = document.createElement('textarea');
+        textarea.value = exportCode;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          const toast = document.getElementById('toast');
+          toast.textContent = 'Copied BotanicalBushSystem ES6 class (with High & Low LOD) to clipboard!';
+          toast.classList.remove('opacity-0', 'translate-y-2');
+          toast.classList.add('opacity-100', 'translate-y-0');
+          clearTimeout(toast._t);
+          toast._t = setTimeout(() => {
+            toast.classList.remove('opacity-100', 'translate-y-0');
+            toast.classList.add('opacity-0', 'translate-y-2');
+          }, 2600);
+        } catch (err) {}
+        document.body.removeChild(textarea);
+      });
+
+      controls.addEventListener('start', () => { camLerpTimer = 0; });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      setSelectedSpecies('all');
+      let lastTime = performance.now();
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        const now = performance.now();
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const elapsed = now / 1000;
+
+        if (camLerpTimer > 0) {
+          camLerpTimer -= dt;
+          const alpha = 1.0 - Math.exp(-6.5 * dt);
+          camera.position.lerp(targetCamPos, alpha);
+          controls.target.lerp(targetLookAt, alpha);
+        }
+
+        controls.update();
+
+        speciesOrder.forEach((sp) => {
+          if (bushes[sp].group.visible) {
+            bushes[sp].update(dt, elapsed, state.windStrength, state.canopyOpenness);
+          }
+        });
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    }
+
+    initStudio();
+  </script>
+</body>
+</html>

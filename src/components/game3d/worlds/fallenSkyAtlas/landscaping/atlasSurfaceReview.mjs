@@ -19,12 +19,18 @@ export function sandWeight(x,z,y){
 }
 export function sandTintFactor(x,z){x*=.055;z*=.055;const a=x*.78+z*.48;return clamp((.18+Math.sin(a*1.15)*.16+Math.cos(a*2.1-.5)*.065+Math.sin(z*1.65-x*.55)*.055+Math.sin(x*7.3+z*11.1)*.014-.02)/.36);}
 function distance(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1));return Math.hypot(x-a.x-t*dx,z-a.z-t*dz);}
-export function atlasLandscapeProtection(world){
+// Layout correction (2026-12-05): what was built at a site (world.layoutProtectedAreas: a circle round
+// each house) stays clear for every pass. `released:true` treats a map site whose stand-ins were removed
+// (world.releasedMapSites) as open land again: the light planting passes ask for it (low-poly trees,
+// bushes, flowers, grass), the botanical trees do not, so the map's heaviest trees stay as many as they
+// were. `roads:false` leaves the 12 m road margin out, for the planting along the road itself.
+export function atlasLandscapeProtection(world,{roads=true,released=false}={}){
  const bins=new Map(),unit=80, key=(x,z)=>Math.floor(x/unit)+","+Math.floor(z/unit);
  function add(x0,z0,x1,z1,test){for(let iz=Math.floor(z0/unit);iz<=Math.floor(z1/unit);iz++)for(let ix=Math.floor(x0/unit);ix<=Math.floor(x1/unit);ix++){const k=ix+","+iz;if(!bins.has(k))bins.set(k,[]);bins.get(k).push(test);}}
  // Use actual road width and map metadata; protect interpolation vertices as well.
- for(const {a,b,halfWidth} of readAtlasRoadSections(world.compactedRoadSegments)){const pad=halfWidth+12;add(Math.min(a.x,b.x)-pad,Math.min(a.z,b.z)-pad,Math.max(a.x,b.x)+pad,Math.max(a.z,b.z)+pad,(x,z)=>distance(x,z,a,b)<pad);}
- for(const m of world.MAPS_DATA){if(m.code==="MAP01"||m.code==="MAP45")continue;const w=m.w/2+12,d=m.d/2+12;add(m.x-w,m.z-d,m.x+w,m.z+d,(x,z)=>Math.abs(x-m.x)<w&&Math.abs(z-m.z)<d);}
+ if(roads)for(const {a,b,halfWidth} of readAtlasRoadSections(world.compactedRoadSegments)){const pad=halfWidth+12;add(Math.min(a.x,b.x)-pad,Math.min(a.z,b.z)-pad,Math.max(a.x,b.x)+pad,Math.max(a.z,b.z)+pad,(x,z)=>distance(x,z,a,b)<pad);}
+ for(const m of world.MAPS_DATA){if(m.code==="MAP01"||m.code==="MAP45"||(released&&world.releasedMapSites?.has(m.code)))continue;const w=m.w/2+12,d=m.d/2+12;add(m.x-w,m.z-d,m.x+w,m.z+d,(x,z)=>Math.abs(x-m.x)<w&&Math.abs(z-m.z)<d);}
+ for(const c of world.layoutProtectedAreas||[])add(c.x-c.radius,c.z-c.radius,c.x+c.radius,c.z+c.radius,(x,z)=>Math.hypot(x-c.x,z-c.z)<c.radius);
  return (x,z)=>(bins.get(key(x,z))||[]).some(test=>test(x,z));
 }
 function sandTextures(THREE){

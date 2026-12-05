@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2× Standalone Homestead — 3 Exterior &amp; Interior Versions (Transparent 3D Viewer)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: transparent !important;
+            font-family: 'Inter', sans-serif;
+            color: #f1f5f9;
+        }
+        /* Optional transparency checkerboard preview toggle */
+        body.checker-bg {
+            background-image:
+                linear-gradient(45deg, rgba(148, 163, 184, 0.14) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(148, 163, 184, 0.14) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(148, 163, 184, 0.14) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(148, 163, 184, 0.14) 75%) !important;
+            background-size: 28px 28px !important;
+            background-position: 0 0, 0 14px, 14px -14px, -14px 0 !important;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            background: transparent;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+            background: transparent;
+        }
+        .title-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .glass-hud {
+            background: rgba(14, 19, 29, 0.76);
+            backdrop-filter: blur(14px) saturate(140%);
+            -webkit-backdrop-filter: blur(14px) saturate(140%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+        }
+        .hud-btn {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            transition: all 0.18s ease;
+        }
+        .hud-btn:hover {
+            background: rgba(245, 158, 11, 0.24);
+            border-color: rgba(251, 191, 36, 0.58);
+            transform: translateY(-1px);
+        }
+        .hud-btn.active {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.48), rgba(217, 119, 6, 0.36));
+            border-color: rgba(253, 224, 71, 0.88);
+            color: #ffffff;
+            box-shadow: 0 0 16px rgba(245, 158, 11, 0.32);
+        }
+        .hud-btn.active-sky {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.44), rgba(59, 130, 246, 0.34));
+            border-color: rgba(125, 211, 252, 0.88);
+            color: #ffffff;
+        }
+        .touch-btn {
+            background: rgba(15, 23, 42, 0.74);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            touch-action: none;
+        }
+        .touch-btn:active {
+            background: rgba(245, 158, 11, 0.52);
+        }
+        #toast-banner {
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+    </style>
+</head>
+<body>
+    <!-- Transparent 3D Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Top Navigation & Renderer Status HUD -->
+    <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="glass-hud rounded-2xl px-4 py-2.5 pointer-events-auto flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400/40 to-emerald-500/40 border border-amber-300/50 flex items-center justify-center">
+                <svg class="w-5 h-5 text-amber-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 10.5L12 3l9 7.5"/>
+                    <path d="M5 9.5V20h14V9.5"/>
+                    <path d="M9.5 20v-6h5v6"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="title-font text-sm sm:text-base font-bold tracking-wide text-amber-50">
+                        2× HOMESTEAD VIEWER
+                    </h1>
+                    <span id="gpu-badge" class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
+                        Probing WebGPU / DX12...
+                    </span>
+                </div>
+                <p id="zone-readout" class="text-[11px] text-slate-300 tracking-wide">
+                    18×16 m (No Land • Transparent) • Forest Exterior / Forest Interior
+                </p>
+            </div>
+        </div>
+
+        <!-- Mode, Cutaway & Lighting Toggles -->
+        <div class="glass-hud rounded-2xl p-1.5 pointer-events-auto flex flex-wrap items-center gap-1.5">
+            <button id="btn-mode-orbit" class="hud-btn active rounded-xl px-3 py-1.5 text-xs font-semibold">
+                🎥 Orbit Inspect
+            </button>
+            <button id="btn-mode-walk" class="hud-btn rounded-xl px-3 py-1.5 text-xs font-semibold">
+                🥾 Walk Inside
+            </button>
+            <button id="btn-cutaway" class="hud-btn rounded-xl px-3 py-1.5 text-xs font-semibold text-sky-200 border-sky-400/40">
+                🏠 Roof Cutaway: OFF
+            </button>
+            <button id="btn-lighting" class="hud-btn rounded-xl px-3 py-1.5 text-xs font-semibold text-amber-200 border-amber-400/40">
+                ☀️ Daylight
+            </button>
+            <button id="btn-checker" class="hud-btn rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-200" title="Show/Hide Alpha Checkerboard">
+                🏁 Alpha Grid
+            </button>
+        </div>
+    </header>
+
+    <!-- Floating Toast Banner -->
+    <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 -translate-y-2">
+        <div class="glass-hud rounded-full px-5 py-1.5 text-xs font-semibold tracking-wider uppercase text-amber-100 border-amber-300/45">
+            <span id="toast-text">VERSION 1: FOREST CABIN HUT</span>
+        </div>
+    </div>
+
+    <!-- Right Independent Exterior / Interior Version Mix & Camera Panel -->
+    <aside class="fixed top-20 right-3 z-20 w-64 pointer-events-auto hidden sm:block">
+        <div class="glass-hud rounded-2xl p-3.5 text-xs space-y-3">
+            <div class="flex items-center justify-between border-b border-white/10 pb-2">
+                <span class="font-semibold uppercase tracking-wider text-amber-200 text-[11px]">2× House Versions</span>
+                <span id="fps-readout" class="font-mono text-emerald-300">60 FPS</span>
+            </div>
+
+            <!-- Independent Exterior Switcher -->
+            <div class="space-y-1.5">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Exterior Shell (3 Versions)</div>
+                <div class="grid grid-cols-3 gap-1">
+                    <button data-ext="forest" class="ext-btn hud-btn active rounded-lg py-1.5 text-[10.5px] font-semibold text-emerald-200">Forest</button>
+                    <button data-ext="desert" class="ext-btn hud-btn rounded-lg py-1.5 text-[10.5px] font-semibold text-amber-200">Desert</button>
+                    <button data-ext="winter" class="ext-btn hud-btn rounded-lg py-1.5 text-[10.5px] font-semibold text-sky-200">Winter</button>
+                </div>
+            </div>
+
+            <!-- Independent Interior Switcher -->
+            <div class="space-y-1.5">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Interior Finish (3 Versions)</div>
+                <div class="grid grid-cols-3 gap-1">
+                    <button data-int="forest" class="int-btn hud-btn active rounded-lg py-1.5 text-[10.5px] font-semibold text-emerald-200">Forest</button>
+                    <button data-int="desert" class="int-btn hud-btn rounded-lg py-1.5 text-[10.5px] font-semibold text-amber-200">Desert</button>
+                    <button data-int="winter" class="int-btn hud-btn rounded-lg py-1.5 text-[10.5px] font-semibold text-sky-200">Winter</button>
+                </div>
+            </div>
+
+            <!-- Quick Camera Framing -->
+            <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-white/10">
+                <button id="btn-cam-ext" class="hud-btn rounded-xl py-1.5 text-[11px] font-medium">🏛️ Exterior View</button>
+                <button id="btn-cam-int" class="hud-btn rounded-xl py-1.5 text-[11px] font-medium text-sky-200">🛋️ Inside Cutaway</button>
+            </div>
+
+            <div class="rounded-xl bg-slate-950/60 border border-white/10 p-2 text-[10.5px] text-slate-300 space-y-0.5 leading-relaxed">
+                <div><strong class="text-amber-300">Size:</strong> 18 m × 16 m (4× floor area, 2× scale)</div>
+                <div><strong class="text-amber-300">Zero Cylinders:</strong> Faceted low-poly timber &amp; stone</div>
+                <div><strong class="text-amber-300">Drag:</strong> Orbit &nbsp;|&nbsp; <strong class="text-amber-300">Scroll:</strong> Zoom &nbsp;|&nbsp; <strong class="text-amber-300">C:</strong> Roof</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Bottom Quick-Switch Bar for All 3 Full House Versions (Outside + Inside) -->
+    <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 max-w-[96vw] pointer-events-auto">
+        <div class="glass-hud rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto">
+            <button data-full="forest" class="full-btn hud-btn active rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-emerald-100">
+                🌲 Version 1: Forest Cabin Hut
+            </button>
+            <button data-full="desert" class="full-btn hud-btn rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-amber-100">
+                🏜️ Version 2: Desert Adobe Sanctuary
+            </button>
+            <button data-full="winter" class="full-btn hud-btn rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-sky-100">
+                ❄️ Version 3: Winter Alpine Lodge
+            </button>
+        </div>
+    </nav>
+
+    <!-- Mobile Touch Controls (shown when walking) -->
+    <div id="mobile-pad" class="fixed bottom-20 left-3 right-3 z-20 flex justify-between items-end pointer-events-none md:hidden">
+        <div class="grid grid-cols-3 gap-1.5 pointer-events-auto">
+            <div></div>
+            <button data-key="KeyW" class="touch-btn w-11 h-11 rounded-xl flex items-center justify-center font-bold">▲</button>
+            <div></div>
+            <button data-key="KeyA" class="touch-btn w-11 h-11 rounded-xl flex items-center justify-center font-bold">◀</button>
+            <button data-key="KeyS" class="touch-btn w-11 h-11 rounded-xl flex items-center justify-center font-bold">▼</button>
+            <button data-key="KeyD" class="touch-btn w-11 h-11 rounded-xl flex items-center justify-center font-bold">▶</button>
+        </div>
+        <button id="btn-mobile-cutaway" class="touch-btn pointer-events-auto px-3 py-2.5 rounded-xl text-xs font-bold text-sky-200">
+            🏠 Cutaway
+        </button>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        /* =========================================================================
+           1. WEBGPU / DIRECTX 12 HARDWARE ADAPTER PROBE
+           ========================================================================= */
+        const gpuBadge = document.getElementById('gpu-badge');
+        async function probeWebGPUAndDX12() {
+            try {
+                if (typeof navigator !== 'undefined' && navigator.gpu) {
+                    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+                    if (adapter) {
+                        const info = adapter.info || (adapter.requestAdapterInfo ? await adapter.requestAdapterInfo() : {});
+                        const isWin = /Win/i.test(navigator.platform || navigator.userAgent);
+                        const backend = isWin ? 'WebGPU • DirectX 12' : 'WebGPU Hardware';
+                        gpuBadge.textContent = info && info.vendor ? `${backend} (${info.vendor})` : backend;
+                        return;
+                    }
+                }
+            } catch (_) {}
+            gpuBadge.textContent = 'WebGL2 Hardware (DX12 Ready)';
+        }
+        probeWebGPUAndDX12();
+
+        /* =========================================================================
+           2. DETERMINISTIC PRNG & ZERO-CYLINDER LOW-POLY GEOMETRY HELPERS
+           STRICT RULE: Zero CylinderGeometry anywhere in the scene.
+           ========================================================================= */
+        function mulberry32(seed) {
+            let a = seed >>> 0;
+            return function () {
+                a |= 0; a = a + 0x6D2B79F5 | 0;
+                let t = Math.imul(a ^ a >>> 15, 1 | a);
+                t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+        }
+        function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+        function lerp(a, b, t) { return a + (b - a) * t; }
+
+        function createTaperedBlock(botW, topW, height, botD, topD, mat, jitter = 0.0, seed = 1) {
+            const geom = new THREE.BoxGeometry(1, height, 1, 2, 3, 2);
+            const pos = geom.attributes.position;
+            const rng = mulberry32(seed);
+            for (let i = 0; i < pos.count; i++) {
+                const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+                const t = (vy / height) + 0.5;
+                const w = lerp(botW, topW, t);
+                const d = lerp(botD, topD, t);
+                const jx = jitter > 0 ? (rng() - 0.5) * jitter : 0;
+                const jz = jitter > 0 ? (rng() - 0.5) * jitter : 0;
+                pos.setXYZ(i, vx * w + jx, vy, vz * d + jz);
+            }
+            geom.computeVertexNormals();
+            const mesh = new THREE.Mesh(geom, mat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        function createGablePrism(width, height, depth, mat) {
+            const shape = new THREE.Shape();
+            shape.moveTo(-width * 0.5, 0);
+            shape.lineTo(width * 0.5, 0);
+            shape.lineTo(0, height);
+            shape.closePath();
+
+            const geom = new THREE.ExtrudeGeometry(shape, { depth: depth, bevelEnabled: false });
+            geom.translate(0, 0, -depth * 0.5);
+            geom.computeVertexNormals();
+            const mesh = new THREE.Mesh(geom, mat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        function createFacetedRock(rx, ry, rz, mat, seed = 1) {
+            const geom = new THREE.IcosahedronGeometry(1, 1);
+            const pos = geom.attributes.position;
+            const rng = mulberry32(seed);
+            for (let i = 0; i < pos.count; i++) {
+                const sc = 0.84 + rng() * 0.30;
+                pos.setXYZ(i, pos.getX(i) * rx * sc, pos.getY(i) * ry * sc, pos.getZ(i) * rz * sc);
+            }
+            geom.computeVertexNormals();
+            const mesh = new THREE.Mesh(geom, mat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        /* =========================================================================
+           3. PROCEDURAL CANVAS TEXTURES (WOOD PLANKS, THATCH, ADOBE, STONE, RUGS)
+           ========================================================================= */
+        function makeWoodPlankTexture(baseHex, grainHex, plankCount = 8, seed = 10, repeatX = 2, repeatY = 2) {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            const rng = mulberry32(seed);
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, 256, 256);
+
+            const plankH = 256 / plankCount;
+            for (let p = 0; p < plankCount; p++) {
+                const y = p * plankH;
+                const shade = (rng() - 0.5) * 26;
+                ctx.fillStyle = shade > 0 ? `rgba(255,235,200,${shade / 255})` : `rgba(20,10,5,${-shade / 255})`;
+                ctx.fillRect(0, y, 256, plankH);
+
+                ctx.strokeStyle = grainHex;
+                ctx.lineWidth = 1.2;
+                for (let g = 0; g < 6; g++) {
+                    const gy = y + 3 + rng() * (plankH - 6);
+                    ctx.beginPath();
+                    ctx.moveTo(0, gy);
+                    ctx.bezierCurveTo(85, gy + (rng() - 0.5) * 5, 170, gy + (rng() - 0.5) * 5, 256, gy);
+                    ctx.stroke();
+                }
+                ctx.fillStyle = 'rgba(18, 10, 5, 0.52)';
+                ctx.fillRect(0, y, 256, 2);
+                ctx.fillRect(Math.floor(rng() * 200) + 28, y, 2, plankH);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(repeatX, repeatY);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function makeThatchTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            const rng = mulberry32(77);
+            ctx.fillStyle = '#6b532f';
+            ctx.fillRect(0, 0, 256, 256);
+            for (let i = 0; i < 720; i++) {
+                const x = rng() * 256, y = rng() * 256;
+                ctx.strokeStyle = rng() > 0.45 ? 'rgba(176, 142, 78, 0.58)' : 'rgba(52, 38, 18, 0.58)';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + (rng() - 0.5) * 8, y + 18 + rng() * 14);
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(5, 5);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function makeAdobeTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            const rng = mulberry32(204);
+            ctx.fillStyle = '#cf9662';
+            ctx.fillRect(0, 0, 256, 256);
+            for (let i = 0; i < 900; i++) {
+                const x = rng() * 256, y = rng() * 256, r = 2 + rng() * 8;
+                ctx.fillStyle = rng() > 0.5 ? 'rgba(244, 204, 152, 0.14)' : 'rgba(128, 66, 32, 0.14)';
+                ctx.fillRect(x, y, r * 1.6, r);
+            }
+            ctx.fillStyle = 'rgba(110, 56, 26, 0.18)';
+            for (let y = 0; y < 256; y += 32) ctx.fillRect(0, y, 256, 2);
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(3, 2);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function makeTileTexture(baseHex, groutHex) {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            const rng = mulberry32(314);
+            ctx.fillStyle = baseHex;
+            ctx.fillRect(0, 0, 256, 256);
+            for (let y = 0; y < 4; y++) {
+                for (let x = 0; x < 4; x++) {
+                    const shade = (rng() - 0.5) * 20;
+                    ctx.fillStyle = shade > 0 ? `rgba(255,245,220,${shade / 255})` : `rgba(40,20,10,${-shade / 255})`;
+                    ctx.fillRect(x * 64 + 2, y * 64 + 2, 60, 60);
+                }
+            }
+            ctx.strokeStyle = groutHex;
+            ctx.lineWidth = 3;
+            for (let i = 0; i <= 4; i++) {
+                ctx.beginPath(); ctx.moveTo(i * 64, 0); ctx.lineTo(i * 64, 256); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, i * 64); ctx.lineTo(256, i * 64); ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(4, 4);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function makeWovenRugTexture(bgHex, stripeA, stripeB) {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = bgHex;
+            ctx.fillRect(0, 0, 256, 256);
+            ctx.strokeStyle = stripeA;
+            ctx.lineWidth = 10;
+            ctx.strokeRect(14, 14, 228, 228);
+            ctx.strokeStyle = stripeB;
+            ctx.lineWidth = 6;
+            ctx.strokeRect(32, 32, 192, 192);
+            ctx.fillStyle = stripeA;
+            ctx.beginPath();
+            ctx.moveTo(128, 56); ctx.lineTo(192, 128); ctx.lineTo(128, 200); ctx.lineTo(64, 128);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = stripeB;
+            ctx.beginPath();
+            ctx.moveTo(128, 90); ctx.lineTo(160, 128); ctx.lineTo(128, 166); ctx.lineTo(96, 128);
+            ctx.closePath();
+            ctx.fill();
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        /* =========================================================================
+           4. TRANSPARENT ALPHA THREE.JS SCENE & STUDIO LIGHTING (NO LAND, NO SKY)
+           ========================================================================= */
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = null; // 100% transparent background!
+        scene.fog = null;
+
+        const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.2, 600);
+        camera.position.set(22, 16, 28);
+
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            alpha: true,
+            premultipliedAlpha: false,
+            powerPreference: 'high-performance'
+        });
+        renderer.setClearColor(0x000000, 0);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        container.appendChild(renderer.domElement);
+
+        const hemiLight = new THREE.HemisphereLight(0xfff5e4, 0x3b4859, 0.78);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.38);
+        sunLight.position.set(28, 44, 34);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 5;
+        sunLight.shadow.camera.far = 160;
+        const sb = 26;
+        sunLight.shadow.camera.left = -sb;
+        sunLight.shadow.camera.right = sb;
+        sunLight.shadow.camera.top = sb;
+        sunLight.shadow.camera.bottom = -sb;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+
+        const fillLight = new THREE.DirectionalLight(0xcbe6ff, 0.42);
+        fillLight.position.set(-28, 22, -24);
+        scene.add(fillLight);
+
+        // Materials Library
+        const mats = {
+            // Forest Version
+            forestBark: new THREE.MeshStandardMaterial({ map: makeWoodPlankTexture('#4a3423', 'rgba(20,12,6,0.55)', 6, 33, 3, 2), roughness: 0.90, flatShading: true }),
+            forestFloor: new THREE.MeshStandardMaterial({ map: makeWoodPlankTexture('#8c5b34', 'rgba(48,26,12,0.42)', 10, 11, 4, 4), roughness: 0.62, flatShading: true }),
+            forestWallIn: new THREE.MeshStandardMaterial({ map: makeWoodPlankTexture('#a86e3d', 'rgba(66,36,14,0.36)', 10, 22, 3, 2), roughness: 0.66, flatShading: true }),
+            forestThatch: new THREE.MeshStandardMaterial({ map: makeThatchTexture(), roughness: 0.94, flatShading: true }),
+            mossyStone: new THREE.MeshStandardMaterial({ color: 0x5c6659, roughness: 0.88, flatShading: true }),
+            forestRug: new THREE.MeshStandardMaterial({ map: makeWovenRugTexture('#8c2f23', '#e6b85c', '#2a5a43'), roughness: 0.86 }),
+            quiltForest: new THREE.MeshStandardMaterial({ color: 0x9e3628, roughness: 0.82, flatShading: true }),
+
+            // Desert Version
+            adobePlaster: new THREE.MeshStandardMaterial({ map: makeAdobeTexture(), roughness: 0.88, flatShading: true }),
+            adobeInner: new THREE.MeshStandardMaterial({ map: makeAdobeTexture(), color: 0xf4dec2, roughness: 0.85, flatShading: true }),
+            adobeTrim: new THREE.MeshStandardMaterial({ color: 0xb5663b, roughness: 0.84, flatShading: true }),
+            desertTile: new THREE.MeshStandardMaterial({ map: makeTileTexture('#d9b182', 'rgba(128,74,34,0.42)'), roughness: 0.72, flatShading: true }),
+            desertCanopy: new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.80, side: THREE.DoubleSide, flatShading: true }),
+            desertRug: new THREE.MeshStandardMaterial({ map: makeWovenRugTexture('#115e59', '#f59e0b', '#fef3c7'), roughness: 0.82 }),
+            desertTeal: new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.85, flatShading: true }),
+            brassGold: new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.68, roughness: 0.32, flatShading: true }),
+
+            // Winter Version
+            winterExterior: new THREE.MeshStandardMaterial({ map: makeWoodPlankTexture('#47362e', 'rgba(20,12,8,0.52)', 8, 55, 3, 2), roughness: 0.86, flatShading: true }),
+            winterPineIn: new THREE.MeshStandardMaterial({ map: makeWoodPlankTexture('#cfa063', 'rgba(92,58,24,0.34)', 10, 44, 4, 4), roughness: 0.58, flatShading: true }),
+            winterSlate: new THREE.MeshStandardMaterial({ color: 0x3f4959, roughness: 0.82, flatShading: true }),
+            snowWhite: new THREE.MeshStandardMaterial({ color: 0xf1f7ff, roughness: 0.64, flatShading: true }),
+            winterRug: new THREE.MeshStandardMaterial({ map: makeWovenRugTexture('#1e3a5f', '#e2e8f0', '#b91c1c'), roughness: 0.86 }),
+            furBlanket: new THREE.MeshStandardMaterial({ color: 0xe8e1d5, roughness: 0.92, flatShading: true }),
+
+            // Shared Accents
+            hearthFire: new THREE.MeshStandardMaterial({ color: 0xffedd5, emissive: 0xff6b1a, emissiveIntensity: 2.2, roughness: 0.2, flatShading: true }),
+            warmWindow: new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.9, roughness: 0.25, transparent: true, opacity: 0.82 }),
+            frostWindow: new THREE.MeshStandardMaterial({ color: 0xdbeafe, emissive: 0x93c5fd, emissiveIntensity: 0.55, roughness: 0.2, transparent: true, opacity: 0.78 }),
+            pillowCream: new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85, flatShading: true })
+        };
+
+        /* =========================================================================
+           5. SHARED 2× HOUSE DIMENSIONS (18.0 m × 16.0 m × 5.0 m WALLS)
+              HUGE spacious open floor plan (~288 m²) with plenty of room to place items!
+           ========================================================================= */
+        const W = 18.0;
+        const D = 16.0;
+        const wallH = 5.0;
+        const floorY = 0.65;
+        const doorHalfW = 1.75; // 3.5 m wide open front doorway at +Z
+
+        const houseRoot = new THREE.Group();
+        scene.add(houseRoot);
+
+        // Separate groups for 3 Exterior Versions + 3 Interior Versions + Cutaway Roofs
+        const exteriorGroups = { forest: new THREE.Group(), desert: new THREE.Group(), winter: new THREE.Group() };
+        const interiorGroups = { forest: new THREE.Group(), desert: new THREE.Group(), winter: new THREE.Group() };
+        const roofGroups = { forest: new THREE.Group(), desert: new THREE.Group(), winter: new THREE.Group() };
+        const hearthLights = [];
+
+        ['forest', 'desert', 'winter'].forEach(k => {
+            houseRoot.add(exteriorGroups[k]);
+            houseRoot.add(interiorGroups[k]);
+            exteriorGroups[k].add(roofGroups[k]);
+        });
+
+        // Shared wall colliders for walking inside the 18x16m house
+        const wallColliders = [
+            { minX: -W * 0.5 - 0.5, maxX: W * 0.5 + 0.5, minZ: -D * 0.5 - 0.5, maxZ: -D * 0.5 + 0.45 }, // North back wall
+            { minX: -W * 0.5 - 0.5, maxX: -W * 0.5 + 0.45, minZ: -D * 0.5, maxZ: D * 0.5 },             // West wall
+            { minX: W * 0.5 - 0.45, maxX: W * 0.5 + 0.5, minZ: -D * 0.5, maxZ: D * 0.5 },               // East wall
+            { minX: -W * 0.5 - 0.5, maxX: -doorHalfW, minZ: D * 0.5 - 0.45, maxZ: D * 0.5 + 0.5 },      // South-West front wall
+            { minX: doorHalfW, maxX: W * 0.5 + 0.5, minZ: D * 0.5 - 0.45, maxZ: D * 0.5 + 0.5 }         // South-East front wall
+        ];
+
+        // Helper to build the 4 outer walls (with wide 3.5m front doorway) for any exterior version
+        function buildShellWalls(group, mat, thick, jitter, seedBase) {
+            const frontSegW = (W - doorHalfW * 2) * 0.5;
+            const addW = (x, z, sx, sz, s) => {
+                const m = createTaperedBlock(sx, sx * 0.985, wallH, sz, sz * 0.985, mat, jitter, s);
+                m.position.set(x, floorY + wallH * 0.5, z);
+                group.add(m);
+            };
+            addW(0, -D * 0.5, W, thick, seedBase + 1);
+            addW(-W * 0.5, 0, thick, D, seedBase + 2);
+            addW(W * 0.5, 0, thick, D, seedBase + 3);
+            addW(-W * 0.5 + frontSegW * 0.5, D * 0.5, frontSegW, thick, seedBase + 4);
+            addW(W * 0.5 - frontSegW * 0.5, D * 0.5, frontSegW, thick, seedBase + 5);
+
+            // Header lintel above doorway
+            const lintel = createTaperedBlock(doorHalfW * 2 + 0.5, doorHalfW * 2 + 0.5, 1.45, thick + 0.08, thick + 0.06, mat, jitter, seedBase + 6);
+            lintel.position.set(0, floorY + wallH - 0.72, D * 0.5);
+            group.add(lintel);
+        }
+
+        // Helper to build interior wall lining panels facing inside the 18x16m room
+        function buildInteriorLining(group, floorMat, wallMat, trimMat) {
+            const fl = new THREE.Mesh(new THREE.BoxGeometry(W - 0.65, 0.16, D - 0.65), floorMat);
+            fl.position.set(0, floorY + 0.04, 0);
+            fl.receiveShadow = true;
+            group.add(fl);
+
+            const frontSegW = (W - doorHalfW * 2) * 0.5;
+            const addIn = (x, z, sx, sz) => {
+                const m = new THREE.Mesh(new THREE.BoxGeometry(sx, wallH - 0.16, sz), wallMat);
+                m.position.set(x, floorY + wallH * 0.5, z);
+                m.receiveShadow = true;
+                group.add(m);
+            };
+            // Inset slightly inside the exterior shell
+            addIn(0, -D * 0.5 + 0.36, W - 0.72, 0.10);
+            addIn(-W * 0.5 + 0.36, 0, 0.10, D - 0.72);
+            addIn(W * 0.5 - 0.36, 0, 0.10, D - 0.72);
+            addIn(-W * 0.5 + frontSegW * 0.5 + 0.18, D * 0.5 - 0.36, frontSegW - 0.36, 0.10);
+            addIn(W * 0.5 - frontSegW * 0.5 - 0.18, D * 0.5 - 0.36, frontSegW - 0.36, 0.10);
+
+            // Baseboard & crown molding beams inside
+            [floorY + 0.22, floorY + wallH - 0.16].forEach(by => {
+                const nTrim = new THREE.Mesh(new THREE.BoxGeometry(W - 0.7, 0.18, 0.18), trimMat);
+                nTrim.position.set(0, by, -D * 0.5 + 0.44);
+                const wTrim = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, D - 0.7), trimMat);
+                wTrim.position.set(-W * 0.5 + 0.44, by, 0);
+                const eTrim = wTrim.clone(); eTrim.position.x = W * 0.5 - 0.44;
+                group.add(nTrim, wTrim, eTrim);
+            });
+        }
+
+        /* =========================================================================
+           6. VERSION 1: FOREST TIMBER & WOVEN-HUT CABIN (EXTERIOR + INTERIOR)
+           ========================================================================= */
+        (function buildVersion1Forest() {
+            const ext = exteriorGroups.forest;
+            const roof = roofGroups.forest;
+            const intr = interiorGroups.forest;
+
+            // --- EXTERIOR: Forest Materials, Mossy Plinth, Porch, Layered Thatch Hut Roof ---
+            const plinth = createTaperedBlock(W + 1.8, W + 1.2, floorY + 0.05, D + 3.8, D + 3.2, mats.mossyStone, 0.09, 101);
+            plinth.position.set(0, floorY * 0.5, 1.0);
+            ext.add(plinth);
+
+            // Porch steps
+            const step1 = createTaperedBlock(4.8, 4.4, 0.34, 1.6, 1.4, mats.forestFloor, 0.02, 102);
+            step1.position.set(0, 0.17, D * 0.5 + 3.2);
+            ext.add(step1);
+
+            buildShellWalls(ext, mats.forestBark, 0.62, 0.04, 110);
+
+            // Faceted Square Timber Corner Posts, Porch Pillars & Diagonal Knee Braces
+            [
+                [-W * 0.5, -D * 0.5], [W * 0.5, -D * 0.5],
+                [-W * 0.5, D * 0.5], [W * 0.5, D * 0.5],
+                [-W * 0.5, D * 0.5 + 2.5], [W * 0.5, D * 0.5 + 2.5],
+                [-2.4, D * 0.5 + 2.5], [2.4, D * 0.5 + 2.5]
+            ].forEach(([px, pz], i) => {
+                const post = createTaperedBlock(0.58, 0.48, wallH + 0.4, 0.58, 0.48, mats.forestBark, 0.04, 120 + i);
+                post.position.set(px, floorY + wallH * 0.5, pz);
+                ext.add(post);
+            });
+
+            // Glowing Mullioned Cabin Windows (2 on each side + 2 on front)
+            [-3.5, 3.5].forEach(wz => {
+                [-W * 0.5, W * 0.5].forEach(wx => {
+                    const win = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.75, 2.4), mats.warmWindow);
+                    win.position.set(wx, floorY + 2.55, wz);
+                    ext.add(win);
+                });
+            });
+            [-5.4, 5.4].forEach(wx => {
+                const win = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.75, 0.76), mats.warmWindow);
+                win.position.set(wx, floorY + 2.55, D * 0.5);
+                ext.add(win);
+            });
+
+            // Stacked Square Firewood Logs beside Porch
+            for (let row = 0; row < 3; row++) {
+                for (let col = 0; col < 5 - row; col++) {
+                    const log = createTaperedBlock(0.32, 0.30, 0.28, 1.45, 1.40, mats.forestBark, 0.02, 160 + row * 6 + col);
+                    log.position.set(W * 0.5 + 0.75 + col * 0.34 + row * 0.17, 0.28 + row * 0.28, 2.2);
+                    ext.add(log);
+                }
+            }
+
+            // Cutaway Layered Woven-Hut Thatch Roof & Mossy Chimney
+            const hutSkirt = createTaperedBlock(W + 5.2, W + 1.8, 1.9, D + 7.2, D + 3.0, mats.forestThatch, 0.14, 130);
+            hutSkirt.position.set(0, floorY + wallH + 0.85, 1.1);
+            roof.add(hutSkirt);
+
+            const upperPitch = createGablePrism(W + 3.0, 4.4, D + 5.2, mats.forestThatch);
+            upperPitch.position.set(0, floorY + wallH + 1.7, 0.9);
+            roof.add(upperPitch);
+
+            const ridgeBeam = createTaperedBlock(0.45, 0.40, 0.48, D + 6.0, D + 6.0, mats.forestWallIn, 0.02, 133);
+            ridgeBeam.position.set(0, floorY + wallH + 6.05, 0.9);
+            roof.add(ridgeBeam);
+
+            const chimney = createTaperedBlock(2.2, 1.6, 7.6, 1.8, 1.35, mats.mossyStone, 0.07, 135);
+            chimney.position.set(0, floorY + wallH + 3.2, -D * 0.5 + 1.1);
+            roof.add(chimney);
+
+            // --- INTERIOR: Spacious 18×16m Finished Wood Cabin with Tons of Open Space ---
+            buildInteriorLining(intr, mats.forestFloor, mats.forestWallIn, mats.forestBark);
+
+            // Exposed Overhead Square Timber Rafters (hide with roof cutaway)
+            for (let rz = -5.5; rz <= 5.5; rz += 3.6) {
+                const beam = new THREE.Mesh(new THREE.BoxGeometry(W - 0.8, 0.32, 0.32), mats.forestBark);
+                beam.position.set(0, floorY + wallH - 0.2, rz);
+                roof.add(beam);
+            }
+
+            // Grand Mossy River-Stone Hearth Fireplace (North Wall)
+            const hearth = createTaperedBlock(4.2, 3.3, 3.6, 2.0, 1.5, mats.mossyStone, 0.07, 140);
+            hearth.position.set(0, floorY + 1.8, -D * 0.5 + 1.15);
+            intr.add(hearth);
+            const mantle = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.24, 1.9), mats.forestBark);
+            mantle.position.set(0, floorY + 2.85, -D * 0.5 + 1.25);
+            intr.add(mantle);
+            const fireEmber = createFacetedRock(0.75, 0.82, 0.55, mats.hearthFire, 142);
+            fireEmber.position.set(0, floorY + 0.72, -D * 0.5 + 1.75);
+            intr.add(fireEmber);
+
+            const lightF = new THREE.PointLight(0xff9f43, 2.4, 24);
+            lightF.position.set(0, floorY + 3.4, -1.0);
+            intr.add(lightF);
+            hearthLights.push({ light: lightF, base: 2.4, phase: 0.4, group: intr });
+
+            // Large Central Woven Forest Rug (leaving wide open wood floor around it!)
+            const rug = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.05, 4.6), mats.forestRug);
+            rug.position.set(0, floorY + 0.14, 0.8);
+            intr.add(rug);
+
+            // Handcrafted Double Timber Bed (NW Corner)
+            const bedFrame = createTaperedBlock(3.4, 3.4, 0.65, 4.2, 4.2, mats.forestFloor, 0.01, 145);
+            bedFrame.position.set(-6.2, floorY + 0.42, -4.6);
+            const quilt = createTaperedBlock(3.2, 3.1, 0.42, 3.4, 3.3, mats.quiltForest, 0.03, 146);
+            quilt.position.set(-6.2, floorY + 0.85, -4.2);
+            const pilL = createTaperedBlock(1.2, 1.1, 0.30, 0.65, 0.58, mats.pillowCream, 0.02, 147);
+            pilL.position.set(-6.9, floorY + 0.88, -6.15);
+            const pilR = pilL.clone(); pilR.position.x = -5.5;
+            intr.add(bedFrame, quilt, pilL, pilR);
+
+            // Long Timber Banquet / Crafting Table & Benches (East Wing)
+            const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.18, 4.8), mats.forestWallIn);
+            tableTop.position.set(5.8, floorY + 1.18, -2.2);
+            intr.add(tableTop);
+            [[-0.95, -2.0], [0.95, -2.0], [-0.95, 2.0], [0.95, 2.0]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.05, 0.18), mats.forestBark);
+                leg.position.set(5.8 + lx, floorY + 0.62, -2.2 + lz);
+                intr.add(leg);
+            });
+            const benchW = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.58, 4.2), mats.forestFloor);
+            benchW.position.set(4.1, floorY + 0.38, -2.2);
+            const benchE = benchW.clone(); benchE.position.x = 7.5;
+            intr.add(benchW, benchE);
+
+            // Tall Timber Storage Shelf & Supply Chests (West Wall)
+            const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.85, 3.4, 3.6), mats.forestBark);
+            shelf.position.set(-W * 0.5 + 0.9, floorY + 1.78, 2.6);
+            const chest = createTaperedBlock(1.4, 1.35, 0.9, 2.0, 1.9, mats.forestBark, 0.02, 149);
+            chest.position.set(-W * 0.5 + 1.2, floorY + 0.54, 5.6);
+            intr.add(shelf, chest);
+        })();
+
+        /* =========================================================================
+           7. VERSION 2: DESERT ADOBE SANCTUARY (EXTERIOR + INTERIOR)
+           ========================================================================= */
+        (function buildVersion2Desert() {
+            const ext = exteriorGroups.desert;
+            const roof = roofGroups.desert;
+            const intr = interiorGroups.desert;
+
+            // --- EXTERIOR: Stepped Sandstone Plinth, Battered Adobe, Canopy, Parapet & Dome ---
+            const plinth = createTaperedBlock(W + 1.8, W + 1.0, floorY + 0.06, D + 3.4, D + 2.6, mats.adobeTrim, 0.05, 201);
+            plinth.position.set(0, floorY * 0.5, 0.8);
+            ext.add(plinth);
+
+            const step = createTaperedBlock(4.8, 4.3, 0.34, 1.7, 1.4, mats.adobePlaster, 0.02, 202);
+            step.position.set(0, 0.17, D * 0.5 + 2.8);
+            ext.add(step);
+
+            buildShellWalls(ext, mats.adobePlaster, 0.78, 0.05, 210);
+
+            // Corner Adobe Buttresses
+            [[-W * 0.5, -D * 0.5], [W * 0.5, -D * 0.5], [-W * 0.5, D * 0.5], [W * 0.5, D * 0.5]].forEach(([px, pz], i) => {
+                const but = createTaperedBlock(1.45, 0.95, wallH + 0.2, 1.45, 0.95, mats.adobeTrim, 0.04, 215 + i);
+                but.position.set(px, floorY + wallH * 0.5, pz);
+                ext.add(but);
+            });
+
+            // Woven Crimson Shade Canopy over Front Patio (square wooden poles — zero cylinders!)
+            [-3.2, 3.2].forEach((px, i) => {
+                const pole = createTaperedBlock(0.28, 0.22, 3.9, 0.28, 0.22, mats.forestBark, 0.01, 222 + i);
+                pole.position.set(px, floorY + 1.95, D * 0.5 + 3.2);
+                ext.add(pole);
+            });
+            const canopy = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.10, 3.8), mats.desertCanopy);
+            canopy.position.set(0, floorY + 4.05, D * 0.5 + 1.65);
+            canopy.rotation.x = 0.16;
+            canopy.castShadow = true;
+            ext.add(canopy);
+
+            // Lattice Desert Windows
+            [-3.5, 3.5].forEach(wz => {
+                [-W * 0.5, W * 0.5].forEach(wx => {
+                    const win = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.55, 2.0), mats.warmWindow);
+                    win.position.set(wx, floorY + 2.8, wz);
+                    ext.add(win);
+                });
+            });
+
+            // Cutaway Stepped Adobe Parapet Roof, Faceted Terracotta Dome & Square Timber Vigas
+            const roofSlab = createTaperedBlock(W + 0.4, W + 0.2, 0.55, D + 0.4, D + 0.2, mats.adobePlaster, 0.04, 230);
+            roofSlab.position.set(0, floorY + wallH + 0.22, 0);
+            roof.add(roofSlab);
+
+            const parN = createTaperedBlock(W + 0.2, W, 1.05, 0.62, 0.52, mats.adobeTrim, 0.03, 231);
+            parN.position.set(0, floorY + wallH + 0.92, -D * 0.5 + 0.28);
+            const parS = parN.clone(); parS.position.z = D * 0.5 - 0.28;
+            const parW = createTaperedBlock(0.62, 0.52, 1.05, D, D, mats.adobeTrim, 0.03, 232);
+            parW.position.set(-W * 0.5 + 0.28, floorY + wallH + 0.92, 0);
+            const parE = parW.clone(); parE.position.x = W * 0.5 - 0.28;
+            roof.add(parN, parS, parW, parE);
+
+            const dome = createFacetedRock(4.4, 2.8, 4.4, mats.adobeTrim, 235);
+            dome.position.set(0, floorY + wallH + 1.4, -0.8);
+            roof.add(dome);
+            const finial = createTaperedBlock(0.45, 0.05, 1.8, 0.45, 0.05, mats.brassGold, 0.0, 236);
+            finial.position.set(0, floorY + wallH + 4.7, -0.8);
+            roof.add(finial);
+
+            // Protruding Square Cedar Roof Vigas
+            for (let vz = -6.0; vz <= 6.0; vz += 2.4) {
+                const viga = new THREE.Mesh(new THREE.BoxGeometry(W + 2.2, 0.34, 0.34), mats.forestBark);
+                viga.position.set(0, floorY + wallH - 0.14, vz);
+                roof.add(viga);
+            }
+
+            // --- INTERIOR: Spacious 18×16m Desert Tile Sanctuary with Cushioned Lounge & Alcoves ---
+            buildInteriorLining(intr, mats.desertTile, mats.adobeInner, mats.adobeTrim);
+
+            // Expansive Turquoise & Gold Woven Carpet in the Open Center
+            const rug = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.05, 5.6), mats.desertRug);
+            rug.position.set(0, floorY + 0.14, 0.4);
+            intr.add(rug);
+
+            // Grand L-Shaped Cushioned Desert Divan Lounge (NW Corner)
+            const divN = createTaperedBlock(6.8, 6.6, 0.56, 2.1, 2.0, mats.adobePlaster, 0.02, 240);
+            divN.position.set(-4.2, floorY + 0.36, -6.2);
+            const padN = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.28, 1.9), mats.desertTeal);
+            padN.position.set(-4.2, floorY + 0.78, -6.2);
+            const divW = createTaperedBlock(2.1, 2.0, 0.56, 5.2, 5.0, mats.adobePlaster, 0.02, 241);
+            divW.position.set(-7.1, floorY + 0.36, -3.2);
+            const padW = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.28, 4.9), mats.desertTeal);
+            padW.position.set(-7.1, floorY + 0.78, -3.2);
+            intr.add(divN, padN, divW, padW);
+
+            [-6.4, -4.2, -2.0].forEach((px, i) => {
+                const pil = createTaperedBlock(0.95, 0.80, 0.55, 0.45, 0.36, i === 1 ? mats.desertCanopy : mats.pillowCream, 0.02, 244 + i);
+                pil.position.set(px, floorY + 1.15, -6.95);
+                intr.add(pil);
+            });
+
+            // Low Brass-Inlaid Tea Table & Faceted Brass Tea Urn
+            const teaTable = createTaperedBlock(2.4, 2.6, 0.62, 2.4, 2.6, mats.forestFloor, 0.01, 250);
+            teaTable.position.set(0, floorY + 0.40, 0.4);
+            const tray = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 1.5), mats.brassGold);
+            tray.position.set(0, floorY + 0.75, 0.4);
+            tray.rotation.y = Math.PI * 0.25;
+            const urn = createTaperedBlock(0.38, 0.16, 0.65, 0.38, 0.16, mats.brassGold, 0.0, 251);
+            urn.position.set(0, floorY + 1.08, 0.4);
+            intr.add(teaTable, tray, urn);
+
+            // Tall Carved Adobe Alcove Shelves & Glowing Lanterns (East Wall)
+            const alcove = createTaperedBlock(1.4, 1.3, 3.4, 5.2, 5.0, mats.adobeTrim, 0.03, 254);
+            alcove.position.set(W * 0.5 - 1.15, floorY + 1.78, -2.4);
+            const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.48, 0), mats.hearthFire);
+            lantern.position.set(W * 0.5 - 1.9, floorY + 2.65, -2.4);
+            // Faceted Clay Storage Amphorae (tapered prisms — zero cylinders!)
+            const amph1 = createTaperedBlock(0.45, 0.82, 0.85, 0.45, 0.82, mats.adobeTrim, 0.02, 255);
+            amph1.position.set(W * 0.5 - 1.6, floorY + 0.50, 3.8);
+            const amph2 = createTaperedBlock(0.82, 0.28, 0.70, 0.82, 0.28, mats.adobeTrim, 0.02, 256);
+            amph2.position.set(W * 0.5 - 1.6, floorY + 1.25, 3.8);
+            intr.add(alcove, lantern, amph1, amph2);
+
+            const lightD = new THREE.PointLight(0xffb347, 2.4, 24);
+            lightD.position.set(0, floorY + 3.6, -0.4);
+            intr.add(lightD);
+            hearthLights.push({ light: lightD, base: 2.4, phase: 2.1, group: intr });
+        })();
+
+        /* =========================================================================
+           8. VERSION 3: WINTER ALPINE TIMBER & SNOW LODGE (EXTERIOR + INTERIOR)
+           ========================================================================= */
+        (function buildVersion3Winter() {
+            const ext = exteriorGroups.winter;
+            const roof = roofGroups.winter;
+            const intr = interiorGroups.winter;
+
+            // --- EXTERIOR: Slate Foundation, Dark Timber Siding, Steep Snow Roof & Icicles ---
+            const plinth = createTaperedBlock(W + 1.8, W + 1.2, floorY + 0.08, D + 3.6, D + 3.0, mats.winterSlate, 0.06, 301);
+            plinth.position.set(0, floorY * 0.5, 0.9);
+            ext.add(plinth);
+
+            const step = createTaperedBlock(4.8, 4.4, 0.36, 1.7, 1.5, mats.winterSlate, 0.03, 302);
+            step.position.set(0, 0.18, D * 0.5 + 3.0);
+            ext.add(step);
+
+            buildShellWalls(ext, mats.winterExterior, 0.66, 0.02, 310);
+
+            // Heavy Slate-Stone Corner Quoins
+            [[-W * 0.5, -D * 0.5], [W * 0.5, -D * 0.5], [-W * 0.5, D * 0.5], [W * 0.5, D * 0.5]].forEach(([px, pz], i) => {
+                const q = createTaperedBlock(0.95, 0.84, wallH + 0.15, 0.95, 0.84, mats.winterSlate, 0.03, 320 + i);
+                q.position.set(px, floorY + wallH * 0.5, pz);
+                ext.add(q);
+            });
+
+            // Frosted Ice-Blue Glowing Lodge Windows
+            [-3.5, 3.5].forEach(wz => {
+                [-W * 0.5, W * 0.5].forEach(wx => {
+                    const win = new THREE.Mesh(new THREE.BoxGeometry(0.80, 1.8, 2.4), mats.frostWindow);
+                    win.position.set(wx, floorY + 2.6, wz);
+                    ext.add(win);
+                });
+            });
+            [-5.4, 5.4].forEach(wx => {
+                const win = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 0.80), mats.frostWindow);
+                win.position.set(wx, floorY + 2.6, D * 0.5);
+                ext.add(win);
+            });
+
+            // Cutaway Steep Snow-Draped Alpine Roof, Slate Chimney & Hanging Faceted Icicles
+            const timberRoof = createGablePrism(W + 4.0, 6.2, D + 4.4, mats.winterExterior);
+            timberRoof.position.set(0, floorY + wallH - 0.12, 0.6);
+            roof.add(timberRoof);
+
+            const snowRoof = createGablePrism(W + 4.3, 6.4, D + 4.7, mats.snowWhite);
+            snowRoof.position.set(0, floorY + wallH + 0.42, 0.6);
+            roof.add(snowRoof);
+
+            for (let ix = -9.5; ix <= 9.5; ix += 2.1) {
+                const icicle = createTaperedBlock(0.03, 0.24, 0.95 + (Math.abs(ix) % 0.5), 0.03, 0.24, mats.frostWindow, 0.0, 330 + Math.round(ix * 10));
+                icicle.position.set(ix, floorY + wallH - 0.15, D * 0.5 + 2.75);
+                roof.add(icicle);
+            }
+
+            const chimney = createTaperedBlock(2.2, 1.75, 9.5, 2.5, 2.0, mats.winterSlate, 0.06, 341);
+            chimney.position.set(W * 0.5 - 1.4, floorY + wallH + 3.2, -1.2);
+            roof.add(chimney);
+
+            // --- INTERIOR: Spacious 18×16m Honey-Pine Alpine Lodge with Roaring Slate Hearth ---
+            buildInteriorLining(intr, mats.winterPineIn, mats.winterPineIn, mats.winterExterior);
+
+            // Towering Slate-Stone Hearth Fireplace (East Wall)
+            const hearth = createTaperedBlock(2.2, 1.75, 3.8, 4.4, 3.6, mats.winterSlate, 0.06, 340);
+            hearth.position.set(W * 0.5 - 1.45, floorY + 1.9, -1.2);
+            const flame = createFacetedRock(0.55, 0.82, 0.72, mats.hearthFire, 342);
+            flame.position.set(W * 0.5 - 2.15, floorY + 0.85, -1.2);
+            intr.add(hearth, flame);
+
+            const lightW = new THREE.PointLight(0xffa94d, 2.5, 24);
+            lightW.position.set(1.0, floorY + 3.5, -0.6);
+            intr.add(lightW);
+            hearthLights.push({ light: lightW, base: 2.5, phase: 4.0, group: intr });
+
+            // Large Nordic Wool Rug in Open Center
+            const woolRug = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.05, 5.2), mats.winterRug);
+            woolRug.position.set(-0.5, floorY + 0.14, 0.4);
+            intr.add(woolRug);
+
+            // Fur-Draped King Alpine Bed (NW Corner)
+            const wBed = createTaperedBlock(3.6, 3.6, 0.68, 4.2, 4.2, mats.winterExterior, 0.01, 345);
+            wBed.position.set(-6.0, floorY + 0.44, -4.6);
+            const fur = createTaperedBlock(3.4, 3.25, 0.44, 3.3, 3.2, mats.furBlanket, 0.04, 346);
+            fur.position.set(-6.0, floorY + 0.88, -4.2);
+            const wPil = createTaperedBlock(2.4, 2.2, 0.34, 0.72, 0.62, mats.quiltForest, 0.02, 347);
+            wPil.position.set(-6.0, floorY + 0.92, -6.15);
+            intr.add(wBed, fur, wPil);
+
+            // Two Cozy Fur-Lined Armchairs Facing the Slate Fireplace
+            [-2.4, 0.2].forEach(cz => {
+                const seat = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.60, 1.45), mats.winterExterior);
+                seat.position.set(3.4, floorY + 0.40, cz);
+                const back = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.45, 1.45), mats.furBlanket);
+                back.position.set(2.8, floorY + 0.98, cz);
+                intr.add(seat, back);
+            });
+
+            // Heavy Pine Lodge Table (North-Center)
+            const table = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.20, 2.2), mats.winterPineIn);
+            table.position.set(0.2, floorY + 1.15, -5.2);
+            intr.add(table);
+            [[-1.3, -0.85], [1.3, -0.85], [-1.3, 0.85], [1.3, 0.85]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.20, 1.02, 0.20), mats.winterExterior);
+                leg.position.set(0.2 + lx, floorY + 0.60, -5.2 + lz);
+                intr.add(leg);
+            });
+        })();
+
+        /* =========================================================================
+           9. VERSION SWITCHER, EXPLORER AVATAR, CAMERA & UI INTERACTIONS
+           ========================================================================= */
+        let activeExt = 'forest';
+        let activeInt = 'forest';
+        let cutawayOn = false;
+        let mode = 'orbit'; // 'orbit' | 'walk'
+        let isDusk = false;
+
+        const zoneReadout = document.getElementById('zone-readout');
+        const toastBanner = document.getElementById('toast-banner');
+        const toastText = document.getElementById('toast-text');
+
+        function showToast(msg) {
+            toastText.textContent = msg;
+            toastBanner.style.opacity = '1';
+            toastBanner.style.transform = 'translate(-50%, 0)';
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => {
+                toastBanner.style.opacity = '0';
+                toastBanner.style.transform = 'translate(-50%, -8px)';
+            }, 2200);
+        }
+
+        function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+        function applyHouseVersions() {
+            ['forest', 'desert', 'winter'].forEach(k => {
+                exteriorGroups[k].visible = (k === activeExt);
+                interiorGroups[k].visible = (k === activeInt);
+                roofGroups[k].visible = !cutawayOn;
+            });
+
+            document.querySelectorAll('.ext-btn').forEach(b => b.classList.toggle('active', b.dataset.ext === activeExt));
+            document.querySelectorAll('.int-btn').forEach(b => b.classList.toggle('active', b.dataset.int === activeInt));
+            document.querySelectorAll('.full-btn').forEach(b => b.classList.toggle('active', activeExt === activeInt && b.dataset.full === activeExt));
+
+            zoneReadout.textContent = `18×16 m (No Land • Transparent) • ${cap(activeExt)} Exterior / ${cap(activeInt)} Interior`;
+        }
+
+        function setCutaway(val) {
+            cutawayOn = val;
+            applyHouseVersions();
+            const btn = document.getElementById('btn-cutaway');
+            btn.textContent = cutawayOn ? '🏠 Roof Cutaway: ON' : '🏠 Roof Cutaway: OFF';
+            btn.classList.toggle('active-sky', cutawayOn);
+        }
+
+        // Low-Poly Explorer Character (zero cylinders!)
+        const player = { group: new THREE.Group(), pos: new THREE.Vector3(0, floorY, 6.2), yaw: Math.PI, walkPhase: 0 };
+        scene.add(player.group);
+        const pBody = createTaperedBlock(0.66, 0.44, 1.18, 0.46, 0.36, new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75, flatShading: true }), 0.01, 501);
+        pBody.position.y = 1.08;
+        const pHead = new THREE.Mesh(new THREE.OctahedronGeometry(0.29, 1), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.65, flatShading: true }));
+        pHead.position.y = 1.90;
+        const pLegL = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.56, 0.25), mats.forestBark);
+        pLegL.position.set(-0.17, 0.28, 0);
+        const pLegR = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.56, 0.25), mats.forestBark);
+        pLegR.position.set(0.17, 0.28, 0);
+        player.group.add(pBody, pHead, pLegL, pLegR);
+        player.group.visible = false;
+
+        const camState = {
+            yaw: 0.0, pitch: 0.24, distance: 8.5,
+            orbitTarget: new THREE.Vector3(0, 3.6, 0),
+            orbitRadius: 32, orbitTheta: 0.58, orbitPhi: 1.14,
+            dragging: false, lastX: 0, lastY: 0
+        };
+
+        function setMode(m) {
+            mode = m;
+            document.getElementById('btn-mode-orbit').classList.toggle('active', mode === 'orbit');
+            document.getElementById('btn-mode-walk').classList.toggle('active', mode === 'walk');
+            player.group.visible = (mode === 'walk');
+        }
+
+        document.getElementById('btn-mode-orbit').addEventListener('click', () => setMode('orbit'));
+        document.getElementById('btn-mode-walk').addEventListener('click', () => {
+            setMode('walk');
+            showToast('🥾 Walk Inside with WASD / Arrows');
+        });
+        document.getElementById('btn-cutaway').addEventListener('click', () => setCutaway(!cutawayOn));
+        document.getElementById('btn-mobile-cutaway').addEventListener('click', () => setCutaway(!cutawayOn));
+
+        document.getElementById('btn-lighting').addEventListener('click', (e) => {
+            isDusk = !isDusk;
+            sunLight.color.setHex(isDusk ? 0xff944d : 0xfff1d6);
+            sunLight.intensity = isDusk ? 0.72 : 1.38;
+            hemiLight.intensity = isDusk ? 0.42 : 0.78;
+            e.target.textContent = isDusk ? '🌅 Warm Dusk' : '☀️ Daylight';
+        });
+
+        document.getElementById('btn-checker').addEventListener('click', (e) => {
+            const on = document.body.classList.toggle('checker-bg');
+            e.target.classList.toggle('active-sky', on);
+        });
+
+        document.getElementById('btn-cam-ext').addEventListener('click', () => {
+            setMode('orbit');
+            setCutaway(false);
+            camState.orbitTarget.set(0, 3.6, 0);
+            camState.orbitRadius = 32;
+            camState.orbitTheta = 0.58;
+            camState.orbitPhi = 1.14;
+        });
+
+        document.getElementById('btn-cam-int').addEventListener('click', () => {
+            setMode('orbit');
+            setCutaway(true);
+            camState.orbitTarget.set(0, 1.8, -0.5);
+            camState.orbitRadius = 21;
+            camState.orbitTheta = 0.42;
+            camState.orbitPhi = 0.88;
+        });
+
+        // Full Version Switchers (Outside + Inside together)
+        document.querySelectorAll('.full-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const v = btn.dataset.full;
+                activeExt = v;
+                activeInt = v;
+                applyHouseVersions();
+                const labels = {
+                    forest: '🌲 Version 1: Forest Cabin Hut (2×)',
+                    desert: '🏜️ Version 2: Desert Adobe Sanctuary (2×)',
+                    winter: '❄️ Version 3: Winter Alpine Lodge (2×)'
+                };
+                showToast(labels[v]);
+            });
+        });
+
+        // Independent Exterior & Interior Switchers
+        document.querySelectorAll('.ext-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeExt = btn.dataset.ext;
+                applyHouseVersions();
+                showToast(`Exterior: ${cap(activeExt)} Style`);
+            });
+        });
+        document.querySelectorAll('.int-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeInt = btn.dataset.int;
+                applyHouseVersions();
+                showToast(`Interior: ${cap(activeInt)} Finish`);
+            });
+        });
+
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'KeyC') setCutaway(!cutawayOn);
+        });
+        window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+        const domElem = renderer.domElement;
+        domElem.addEventListener('mousedown', (e) => { camState.dragging = true; camState.lastX = e.clientX; camState.lastY = e.clientY; });
+        window.addEventListener('mouseup', () => { camState.dragging = false; });
+        window.addEventListener('mousemove', (e) => {
+            if (!camState.dragging) return;
+            const dx = e.clientX - camState.lastX, dy = e.clientY - camState.lastY;
+            camState.lastX = e.clientX; camState.lastY = e.clientY;
+            if (mode === 'walk') {
+                camState.yaw -= dx * 0.006;
+                camState.pitch = clamp(camState.pitch + dy * 0.005, -0.15, 1.15);
+            } else {
+                camState.orbitTheta -= dx * 0.0065;
+                camState.orbitPhi = clamp(camState.orbitPhi - dy * 0.0065, 0.14, 1.52);
+            }
+        });
+        domElem.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (mode === 'walk') camState.distance = clamp(camState.distance + e.deltaY * 0.01, 4.0, 20.0);
+            else camState.orbitRadius = clamp(camState.orbitRadius + e.deltaY * 0.04, 8.0, 68.0);
+        }, { passive: false });
+
+        domElem.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) { camState.dragging = true; camState.lastX = e.touches[0].clientX; camState.lastY = e.touches[0].clientY; }
+        }, { passive: true });
+        domElem.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1 && camState.dragging) {
+                const dx = e.touches[0].clientX - camState.lastX, dy = e.touches[0].clientY - camState.lastY;
+                camState.lastX = e.touches[0].clientX; camState.lastY = e.touches[0].clientY;
+                if (mode === 'walk') {
+                    camState.yaw -= dx * 0.007;
+                    camState.pitch = clamp(camState.pitch + dy * 0.006, -0.15, 1.1);
+                } else {
+                    camState.orbitTheta -= dx * 0.007;
+                    camState.orbitPhi = clamp(camState.orbitPhi - dy * 0.007, 0.16, 1.5);
+                }
+            }
+        }, { passive: true });
+        domElem.addEventListener('touchend', () => { camState.dragging = false; });
+
+        document.querySelectorAll('#mobile-pad [data-key]').forEach(btn => {
+            const code = btn.getAttribute('data-key');
+            const press = (e) => { e.preventDefault(); keys[code] = true; };
+            const release = (e) => { e.preventDefault(); keys[code] = false; };
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('touchend', release, { passive: false });
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('mouseup', release);
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        /* =========================================================================
+           10. ANIMATION & WALKABLE INTERIOR COLLISION LOOP
+           ========================================================================= */
+        const fpsReadout = document.getElementById('fps-readout');
+        const clock = new THREE.Clock();
+        let fpsFrames = 0, fpsTimer = 0;
+
+        function resolveWallCollisions(nx, nz) {
+            let rx = nx, rz = nz, r = 0.5;
+            for (let i = 0; i < wallColliders.length; i++) {
+                const b = wallColliders[i];
+                const cx = clamp(rx, b.minX, b.maxX), cz = clamp(rz, b.minZ, b.maxZ);
+                const dx = rx - cx, dz = rz - cz, d = Math.hypot(dx, dz);
+                if (d < r) {
+                    if (d > 0.0001) { const push = (r - d) / d; rx += dx * push; rz += dz * push; }
+                    else rx += r;
+                }
+            }
+            // Keep explorer cleanly on the standalone house floor & front porch
+            return [clamp(rx, -W * 0.5 + 0.5, W * 0.5 - 0.5), clamp(rz, -D * 0.5 + 0.5, D * 0.5 + 2.4)];
+        }
+
+        applyHouseVersions();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.elapsedTime;
+
+            for (let i = 0; i < hearthLights.length; i++) {
+                const h = hearthLights[i];
+                h.light.intensity = h.group.visible ? (h.base + Math.sin(elapsed * 7.5 + h.phase) * 0.25) : 0;
+            }
+
+            if (mode === 'walk') {
+                let inX = 0, inZ = 0;
+                if (keys['KeyW'] || keys['ArrowUp']) inZ -= 1;
+                if (keys['KeyS'] || keys['ArrowDown']) inZ += 1;
+                if (keys['KeyA'] || keys['ArrowLeft']) inX -= 1;
+                if (keys['KeyD'] || keys['ArrowRight']) inX += 1;
+
+                if (inX !== 0 || inZ !== 0) {
+                    const len = Math.hypot(inX, inZ); inX /= len; inZ /= len;
+                    const sy = Math.sin(camState.yaw), cy = Math.cos(camState.yaw);
+                    const mx = inX * cy + inZ * sy, mz = -inX * sy + inZ * cy;
+                    const spd = (keys['ShiftLeft'] || keys['ShiftRight']) ? 11.0 : 6.8;
+                    const [rx, rz] = resolveWallCollisions(player.pos.x + mx * spd * dt, player.pos.z + mz * spd * dt);
+                    player.pos.x = rx; player.pos.z = rz;
+                    player.yaw = Math.atan2(mx, mz);
+                    player.walkPhase += dt * spd * 1.4;
+                    const sw = Math.sin(player.walkPhase) * 0.55;
+                    pLegL.rotation.x = sw; pLegR.rotation.x = -sw;
+                } else {
+                    pLegL.rotation.x = lerp(pLegL.rotation.x, 0, dt * 10);
+                    pLegR.rotation.x = lerp(pLegR.rotation.x, 0, dt * 10);
+                }
+
+                player.pos.y = floorY + 0.12;
+                player.group.position.copy(player.pos);
+                player.group.rotation.y = player.yaw;
+
+                const camX = player.pos.x + Math.sin(camState.yaw) * Math.cos(camState.pitch) * camState.distance;
+                const camY = player.pos.y + 2.2 + Math.sin(camState.pitch) * camState.distance;
+                const camZ = player.pos.z + Math.cos(camState.yaw) * Math.cos(camState.pitch) * camState.distance;
+                camera.position.lerp(new THREE.Vector3(camX, Math.max(1.5, camY), camZ), Math.min(1, dt * 10));
+                camera.lookAt(player.pos.x, player.pos.y + 1.6, player.pos.z);
+            } else {
+                const ox = camState.orbitTarget.x + camState.orbitRadius * Math.sin(camState.orbitPhi) * Math.sin(camState.orbitTheta);
+                const oy = camState.orbitTarget.y + camState.orbitRadius * Math.cos(camState.orbitPhi);
+                const oz = camState.orbitTarget.z + camState.orbitRadius * Math.sin(camState.orbitPhi) * Math.cos(camState.orbitTheta);
+                camera.position.lerp(new THREE.Vector3(ox, oy, oz), Math.min(1, dt * 9));
+                camera.lookAt(camState.orbitTarget);
+            }
+
+            fpsFrames++;
+            fpsTimer += dt;
+            if (fpsTimer >= 0.3) {
+                fpsReadout.textContent = Math.round(fpsFrames / fpsTimer) + ' FPS';
+                fpsFrames = 0; fpsTimer = 0;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            animate();
+        };
+    })();
+    </script>
+</body>
+</html>

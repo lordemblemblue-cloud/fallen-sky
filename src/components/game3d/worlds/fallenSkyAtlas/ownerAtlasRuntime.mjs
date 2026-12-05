@@ -36,6 +36,9 @@ import { auditAtlasEnvironment } from "./landscaping/atlasEnvironmentAudit.mjs";
 import { installBiomeTerrain, installBiomeSurface, installTerrainFacets, seatTownsOnTerrain, trimGrassToBiomes } from "./landscaping/atlasBiomeLandscape.mjs";
 import { installAtlasLowPolyForest } from "./landscaping/atlasLowPolyForest.mjs";
 import { installAtlasStudioProps } from "./landscaping/atlasStudioProps.mjs";
+import { correctAtlasSites, releaseAtlasSites } from "./layout/atlasSiteCorrection.mjs";
+import { replacePageScatter } from "./layout/atlasLegacyScatter.mjs";
+import { installRoadEdges } from "./layout/atlasRoadVerges.mjs";
 /* global console */ // the build warnings below (.mjs files get no browser or Node globals from eslint.config.js)
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
@@ -247,10 +250,24 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   if (world.biomeTerrain?.towns?.length) territoryTowns.seated = seatTownsOnTerrain(territoryTowns.townGrounds);
   world.root.updateMatrixWorld(true);
   const waterCrossings = installOwnerWaterCrossings(THREE, world);
+  // The page's stand-in structures go before the roads are built (layout correction, 2026-12-05): the
+  // bridge placeholders among them have just become real bridges, and the lane modules must not become roads.
+  try { releaseAtlasSites(world); } catch (error) { console.warn("[Fallen Sky atlas] map sites were not cleared", error); }
   const roadForge = installRoadForgeTerrain(THREE, world, { document: options.document, waterCrossings });
   world.roadForge = roadForge;
   // Include original bridge approaches plus all reconstructed local lanes.
   world.roadClearance = makeRoadClearanceGuard([...readAtlasRoadSections(world.compactedRoadSegments), ...roadForge.clearanceSections]);
+  // Layout correction (owner, 2026-12-05): the page's stand-in structures at its map sites go, the
+  // owner's homesteads stand where it had houses, the merchant's cart stands on the bridge deck.
+  // After the bridges and roads (they read the page's pieces) and before anything is planted.
+  let layout;
+  try {
+    layout = correctAtlasSites(THREE, world, { document: options.document, waterCrossings });
+  } catch (error) {
+    console.warn("[Fallen Sky] Layout correction failed; the map keeps the page's stand-ins.", error);
+    layout = { skipped: "site-correction-failed", floors: [], colliders: [], update() {}, dispose() {} };
+  }
+  world.layoutCorrection = layout;
   const lunarClearing = world.MAPS_DATA.find((map) => map.code === "MAP03");
   if (!lunarClearing) throw new Error("Fallen Sky atlas is missing MAP03 lunar clearing");
   const moonSite = Object.freeze({
@@ -345,6 +362,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   // Rocks, bushes and wildflowers from the owner's environment-assets studio (2026-12-04).
   try {
     world.studioProps = installAtlasStudioProps(THREE, world, {
+      document: options.document,
       fields: world.surfacePainter?.fieldsAt, sanctum: moonSite, towns: world.biomeTerrain?.towns || [],
       trees: [...(world.lowPolyForest?.trees || []), ...(world.botanicalReview?.treePoints || [])],
     });
@@ -355,6 +373,13 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   // Last landscaping step: the ground redrawn as low-poly facets. Every pass that reads the terrain
   // grid has run; from here the grid lives on world.terrainGrid and the height sampler keeps reading it.
   world.terrainFacets = installTerrainFacets(THREE, world);
+  // Irregular road edges, in the colours of the facets just drawn (layout correction, 2026-12-05).
+  try {
+    world.roadEdges = installRoadEdges(THREE, world, { towns: world.biomeTerrain?.towns || [], sanctum: moonSite });
+  } catch (error) {
+    console.warn("[Fallen Sky] Road edges failed; the roads keep their ruled edges.", error);
+    world.roadEdges = { skipped: "road-edges-failed" };
+  }
 
   classify(world.landmarksGroup, "atlas");
   for (const floor of waterCrossings.floors) {
@@ -381,6 +406,19 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   for (const solid of moonSanctum.colliders) {
     solid.userData.role = "collider";
     solid.userData.ownerInstanceId = "atlas:moon-sanctum";
+    box.setFromObject(solid);
+    insert({ floor: null, solid }, box);
+    solidCount++;
+  }
+  // The homesteads' floors and walls and the merchant's cart (layout correction).
+  for (const floor of layout.floors) {
+    floor.userData.role = "walkable-surface";
+    box.setFromObject(floor);
+    insert({ floor, solid: null }, box);
+    lowCount++;
+  }
+  for (const solid of layout.colliders) {
+    solid.userData.role = "collider";
     box.setFromObject(solid);
     insert({ floor: null, solid }, box);
     solidCount++;
@@ -450,19 +488,41 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     }
   }
   world.clearedRoadScatter = clearedRoadScatter;
+  // What is left of the page's ball bushes and stick bamboo is redrawn (layout correction).
+  try {
+    world.pageScatter = replacePageScatter(THREE, world, { bushField: world.studioProps?.bushField, fields: world.surfacePainter?.fieldsAt });
+  } catch (error) {
+    console.warn("[Fallen Sky] Page scatter replacement failed; the page's bushes and bamboo stay.", error);
+    world.pageScatter = { skipped: "page-scatter-failed" };
+  }
   const rockFloors = instanced.filter((m) => m.userData.role === "walkable-surface");
 
   let focusKey = null, walkables = [], blockers = [];
   let nearMoonSanctum = false;
-  function updateFocus(position) {
+  // What is drawn near the viewer and in which version (trees, props, bushes, house interiors, the
+  // sanctum). The game calls updateFocus only when the player enters another 64 m cell, which left
+  // these a cell behind; world.updateNearField is also called with the player's position every frame
+  // (vortex/windGlider.mjs) and acts when the player has moved a couple of metres.
+  let nearAt = null;
+  function updateNearField(position, force = false) {
+    if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.z)) return false;
+    if (!force && nearAt && Math.hypot(position.x - nearAt.x, position.z - nearAt.z) < 2 && Math.abs((position.y ?? 0) - nearAt.y) < 4) return false;
+    nearAt = { x: position.x, y: position.y ?? 0, z: position.z };
     world.botanicalReview.update?.(position);
     world.lowPolyForest?.update?.(position);
     world.studioProps?.update?.(position);
     world.gardenLighting.update?.(position);
-    const cx = Math.floor(position.x / OWNER_ATLAS_CELL_METERS), cz = Math.floor(position.z / OWNER_ATLAS_CELL_METERS);
-    const key = cellKey(cx, cz);
+    world.layoutCorrection?.update?.(position);
+    world.pageScatter?.update?.(position);
     nearMoonSanctum = Math.hypot(position.x - moonSanctum.site.x, position.z - moonSanctum.site.z) < 180;
     moonSanctum.root.visible = nearMoonSanctum;
+    return true;
+  }
+  world.updateNearField = updateNearField;
+  function updateFocus(position) {
+    updateNearField(position, true);
+    const cx = Math.floor(position.x / OWNER_ATLAS_CELL_METERS), cz = Math.floor(position.z / OWNER_ATLAS_CELL_METERS);
+    const key = cellKey(cx, cz);
     if (key === focusKey) return false;
     focusKey = key;
     const floors = new Set(), solids = new Set();
@@ -499,6 +559,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     get disposed() { return disposed; },
     get solidCount() { return solidCount; },
     get lowFloorCount() { return lowCount; },
+    layoutCorrection: layout,
+    updateNearField,
     roadGaps,
     territoryTowns,
     waterCrossings,
@@ -516,6 +578,9 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       world.landscapeSurface.dispose?.();
       world.lowPolyForest?.dispose?.();
       world.studioProps?.dispose?.();
+      world.pageScatter?.dispose?.();
+      world.roadEdges?.dispose?.();
+      world.layoutCorrection?.dispose?.();
       world.terrainFacets?.dispose?.(); // the grid the facets were built from (the facet mesh goes with world.root below)
       parent.remove(world.root);
       const textures = new Set();

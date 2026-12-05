@@ -2,8 +2,10 @@
 // Environment Assets Studio" (and the same three systems in the rolling-mound terrain viewer):
 //   - CarvedRockSystem: the crag, monolith and mossy boulders (icosahedron carved by cleave planes,
 //     Voronoi cavities and strata, coloured per facet with dent shading and moss on upward faces);
-//   - FoliagePropSystem "bush": two shrubs of serrated, V-folded leaves with berry clusters;
 //   - FoliagePropSystem "wildflowers": golden marigolds, violet bellflowers and meadow sage spikes.
+// Bushes (owner, 2026-12-05: "you replace all of them with the one I gave you"): the seven species of
+// the owner's botanical bush studio, by the ground they stand on (layout/atlasBushes.mjs). This file
+// decides where they stand; the studio's own "bush" prop that stood here before is gone.
 // The geometry below is the studio's own (same seeds, proportions, palettes and facet shading). Not
 // ported: the studio's wind and touch sway (a WebGL shader hook the game's WebGPU renderer ignores;
 // the plants stand still), its stone sparks and drifting petals, and its texture maps (the facets
@@ -21,6 +23,8 @@
 // (rocks by 8 % of their size), so nothing floats.
 import { cellHash, gfbm } from "./atlasTerrainForms.mjs";
 import { atlasLandscapeProtection } from "./atlasSurfaceReview.mjs";
+import { createBushKit, installBushField, bushSpeciesAt } from "../layout/atlasBushes.mjs";
+import { planRoadVerges } from "../layout/atlasRoadVerges.mjs";
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -88,7 +92,7 @@ export function buildCarvedRockGeometry(THREE, kind = "crag") {
   return geometry;
 }
 
-// ---- bushes and wildflowers (studio: FoliagePropSystem) -------------------------------------------
+// ---- wildflowers (studio: FoliagePropSystem) -------------------------------------------------------
 function leafBuilder(THREE) {
   const quat = new THREE.Quaternion(), euler = new THREE.Euler(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), fn = new THREE.Vector3();
   const TRIS = [[0, 1, 2], [0, 2, 3], [1, 4, 2], [2, 4, 3]];
@@ -112,25 +116,6 @@ function toGeometry(THREE, data) {
   g.setAttribute("color", new THREE.Float32BufferAttribute(data.colors, 3));
   g.computeBoundingBox(); g.computeBoundingSphere();
   return g;
-}
-
-/** The studio's forest bush pair. lod "far": every third leaf, larger, no berries. */
-export function buildBushGeometry(THREE, lod = "near") {
-  const far = lod === "far", data = { positions: [], normals: [], colors: [] }, leaf = leafBuilder(THREE);
-  const shrubs = [{ center: new THREE.Vector3(-0.42, 0, 0.15), radius: 0.72, height: 0.88, seed: 1.2 }, { center: new THREE.Vector3(0.48, 0, -0.14), radius: 0.62, height: 0.76, seed: 4.7 }];
-  const cInner = new THREE.Color("#132d12"), cMid = new THREE.Color("#2f6e24"), cTip = new THREE.Color("#78bd3e"), cBerry = new THREE.Color("#dc2626");
-  for (const shrub of shrubs) {
-    const leafCount = 95;
-    for (let i = 0; i < leafCount; i++) {
-      if (far && i % 3 !== 1) continue;
-      const layerT = i / leafCount, theta = i * 2.39996 + shrub.seed, r = shrub.radius * (0.25 + 0.75 * Math.sin(layerT * Math.PI * 0.85)), y = 0.06 + layerT * shrub.height;
-      const base = new THREE.Vector3(shrub.center.x + Math.cos(theta) * r * 0.55, y * 0.82, shrub.center.z + Math.sin(theta) * r * 0.55);
-      const pitch = 1.25 + (0.28 - 1.25) * layerT + Math.sin(i * 3.1) * 0.18, len = (0.28 + (1.0 - layerT * 0.35) * 0.16) * (far ? 1.75 : 1);
-      leaf(data, base, theta, pitch, Math.sin(i) * 0.25, len, len * 0.58, cInner.clone().lerp(cMid, layerT * 0.75), cMid.clone().lerp(cTip, 0.35 + layerT * 0.65));
-      if (!far && i % 14 === 0 && layerT > 0.35) leaf(data, base.clone().add(new THREE.Vector3(Math.cos(theta) * 0.18, 0.08, Math.sin(theta) * 0.18)), theta, 0.8, 0, 0.075, 0.075, cBerry, cBerry);
-    }
-  }
-  return toGeometry(THREE, data);
 }
 
 /** The studio's wildflower cluster (26 flowers: marigold, bellflower, sage). lod "far": every third flower, blossoms only. */
@@ -201,17 +186,18 @@ export const PROP_LAYOUT = Object.freeze({
   vortexClearing: 45,
   rockSolidScale: 1.25,   // rocks this size or larger stop the player (smaller ones are stepped through)
   // draw distances (m): full pieces within `near`, the lighter version out to `far`
-  rock: { near: 420 }, bush: { near: 46, far: 150 }, flowers: { near: 38, far: 96 }, grass: { near: 62 },
+  rock: { near: 420 }, pebble: { near: 70 }, flowers: { near: 38, far: 96 }, grass: { near: 62 }, // bushes: BUSH_FIELD in layout/atlasBushes.mjs
   grassCell: 4.6,         // candidate spacing for grass tufts (m)
 });
 
 /**
  * Decide where the rocks, bushes and flower clusters go. `fields(x, z)` gives the landscape's own
- * biome fields at a point (atlasBiomeLandscape's painter). Returns { rocks, bushes, flowers }, each a
- * list of { x, y, z, s, rot } (rocks also `kind`).
+ * biome fields at a point (atlasBiomeLandscape's painter). Returns { rocks, pebbles, bushes, flowers,
+ * grass }, each a list of { x, y, z, s, rot } (rocks and pebbles also `kind`, bushes `species`).
+ * `verges`: also plant the strip along the roads (layout/atlasRoadVerges.mjs).
  */
-export function planStudioProps(world, { fields, sanctum = null, trees = [], towns = [], layout = PROP_LAYOUT } = {}) {
-  const blocked = atlasLandscapeProtection(world);
+export function planStudioProps(world, { fields, sanctum = null, trees = [], towns = [], layout = PROP_LAYOUT, verges = true } = {}) {
+  const blocked = atlasLandscapeProtection(world, { released: true });
   const vortices = (world.activeVortices || []).map((v) => ({ x: v.group?.position?.x ?? v.x, z: v.group?.position?.z ?? v.z }));
   const treeBins = new Map(), bin = 10, key = (x, z) => Math.floor(x / bin) + "," + Math.floor(z / bin);
   for (const t of trees) { const k = key(t.x, t.z); if (!treeBins.has(k)) treeBins.set(k, []); treeBins.get(k).push(t); }
@@ -254,6 +240,10 @@ export function planStudioProps(world, { fields, sanctum = null, trees = [], tow
     let rock = 0.03 + 0.5 * smooth(clump, 0.66, 0.84) * (0.35 + 0.65 * Math.max(high, f.steppe * 0.7, f.desert * 0.55, f.forest * 0.5, snowy * 0.6)) + 0.2 * high;
     rock *= 1 - smooth(f.dune, 1.5, 5);            // boulders stay off the dunes themselves
     let bush = grassy * (0.1 + 0.7 * smooth(patch, 0.5, 0.66) * (0.35 + 0.65 * Math.max(f.forest, f.oasis)) + 0.6 * f.oasis * smooth(clump, 0.42, 0.66)) * (1 - f.steppe * 0.7);
+    // The bush studio's winter and desert species: frostberry in clumps on the snow below the high
+    // peaks, agave and sage in the sand and the dry scrub, off the dunes themselves.
+    bush += snowy * (1 - smooth(y0, 105, 135)) * (0.05 + 0.3 * smooth(clump, 0.5, 0.7));
+    bush += Math.max(f.desert, f.steppe * 0.9) * (1 - snowy) * (1 - smooth(f.dune, 1.5, 5)) * (0.04 + 0.26 * smooth(clump, 0.52, 0.74));
     let flower = grassy * (1 - f.forest * 0.6) * (1 - f.steppe * 0.85) * (0.12 + 0.9 * smooth(1 - patch, 0.44, 0.62) * smooth(clump, 0.42, 0.66) + 0.5 * f.oasis * smooth(clump, 0.4, 0.6));
     if (edge.w > 0) {
       if (edge.theme === "forest") { bush += 0.5 * edge.w; flower += 0.9 * edge.w; }
@@ -269,10 +259,10 @@ export function planStudioProps(world, { fields, sanctum = null, trees = [], tow
       const g = ground(x, z, s * 0.9); if (g.slope > 0.95) continue;
       rocks.push({ x, z, y: g.low - 0.08 * s, s, rot: cellHash(i, 7, 9001) * Math.PI * 2, kind });
     } else if (r < rock + bush) {
-      const s = 0.85 + cellHash(i, 5, 9001) * 0.75;
+      const s = 0.8 + cellHash(i, 5, 9001) * 0.5; // the bush studio's plants are about 2 m across at scale 1
       if (!open(x, z, s * 1.2) || nearTree(x, z, 1.6)) continue;
       const g = ground(x, z, s); if (g.slope > 0.45) continue;
-      bushes.push({ x, z, y: g.low - 0.03, s, rot: cellHash(i, 7, 9001) * Math.PI * 2 });
+      bushes.push({ x, z, y: g.low - 0.03, s, rot: cellHash(i, 7, 9001) * Math.PI * 2, species: bushSpeciesAt(x, z, f, cellHash(i, 8, 9001)) });
     } else {
       const s = 0.9 + cellHash(i, 5, 9001) * 0.6;
       if (!open(x, z, s * 1.2) || nearTree(x, z, 1.2)) continue;
@@ -294,7 +284,14 @@ export function planStudioProps(world, { fields, sanctum = null, trees = [], tow
     const base = ground(x, z, 0.6); if (base.slope > 0.4) continue;
     grass.push({ x, z, y: base.low - 0.02, s: 1.0 + cellHash(g, 5, 9107) * 0.8, rot: cellHash(g, 7, 9107) * Math.PI * 2 });
   }
-  return { rocks, bushes, flowers, grass };
+  // The strip along the roads, which the passes above leave bare (layout correction, 2026-12-05).
+  const pebbles = [];
+  if (verges) {
+    const verge = planRoadVerges(world, { fields, towns, sanctum });
+    for (const b of verge.bushes) if (!nearTree(b.x, b.z, 1.6)) bushes.push(b);
+    flowers.push(...verge.flowers); grass.push(...verge.grass); pebbles.push(...verge.pebbles);
+  }
+  return { rocks, pebbles, bushes, flowers, grass };
 }
 
 // ---- install --------------------------------------------------------------------------------------
@@ -312,13 +309,13 @@ function batch(THREE, geometry, material, points, parent, name) {
  * Plant the studio props. Adds a hidden collider batch for the larger rocks to world.scatterGroup (the
  * runtime indexes it with the tree trunks) and returns { counts, update(position), dispose() }.
  */
-export function installAtlasStudioProps(THREE, world, { fields, sanctum = null, trees = [], towns = [], layout = PROP_LAYOUT } = {}) {
+export function installAtlasStudioProps(THREE, world, { fields, sanctum = null, trees = [], towns = [], layout = PROP_LAYOUT, document = globalThis.document, verges = true } = {}) {
   if (typeof fields !== "function") return { skipped: "biome-fields-missing" };
-  const plan = planStudioProps(world, { fields, sanctum, trees, towns, layout });
+  const plan = planStudioProps(world, { fields, sanctum, trees, towns, layout, verges });
   const root = new THREE.Group(); root.name = "atlas-studio-props";
   const stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.03, flatShading: true }); stone.name = "studio-carved-rock";
   const leafy = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, metalness: 0.02, flatShading: true, side: THREE.DoubleSide }); leafy.name = "studio-foliage";
-  const geometries = { bushNear: buildBushGeometry(THREE, "near"), bushFar: buildBushGeometry(THREE, "far"), flowersNear: buildWildflowerGeometry(THREE, "near"), flowersFar: buildWildflowerGeometry(THREE, "far"), grass: buildGrassTuftGeometry(THREE) };
+  const geometries = { flowersNear: buildWildflowerGeometry(THREE, "near"), flowersFar: buildWildflowerGeometry(THREE, "far"), grass: buildGrassTuftGeometry(THREE) };
   for (const kind of ROCK_KINDS) geometries[kind] = buildCarvedRockGeometry(THREE, kind);
   const cell = 120, groups = [];
   const byCell = (points, tag) => { const m = new Map(); for (const p of points) { const k = Math.floor(p.x / cell) + "," + Math.floor(p.z / cell) + (tag ? "," + p[tag] : ""); if (!m.has(k)) m.set(k, []); m.get(k).push(p); } return [...m.values()]; };
@@ -327,18 +324,26 @@ export function installAtlasStudioProps(THREE, world, { fields, sanctum = null, 
     const mesh = batch(THREE, geometries[points[0].kind], stone, points, root, "studio-rock-" + points[0].kind); mesh.visible = false;
     groups.push({ ...centre(points), near: mesh, far: null, range: layout.rock });
   }
-  for (const [points, near, far, range, name] of [[plan.bushes, "bushNear", "bushFar", layout.bush, "studio-bush"], [plan.flowers, "flowersNear", "flowersFar", layout.flowers, "studio-wildflowers"]]) {
-    for (const part of byCell(points)) {
-      const a = batch(THREE, geometries[near], leafy, part, root, name), b = batch(THREE, geometries[far], leafy, part, root, name + "-far"); a.visible = false; b.visible = false;
-      groups.push({ ...centre(part), near: a, far: b, range });
-    }
+  for (const part of byCell(plan.flowers)) {
+    const a = batch(THREE, geometries.flowersNear, leafy, part, root, "studio-wildflowers"), b = batch(THREE, geometries.flowersFar, leafy, part, root, "studio-wildflowers-far"); a.visible = false; b.visible = false;
+    groups.push({ ...centre(part), near: a, far: b, range: layout.flowers });
   }
+  // Bushes: the bush studio's species, each bush in the species of its ground (layout/atlasBushes.mjs).
+  const bushKit = createBushKit(THREE, { document }), bushField = installBushField(THREE, world, bushKit, { parent: root });
+  bushField.add(plan.bushes);
   // Grass in smaller cells, so only the patches round the player are drawn.
   const grassCell = 60, grassGroups = new Map();
   for (const p of plan.grass) { const k = Math.floor(p.x / grassCell) + "," + Math.floor(p.z / grassCell); if (!grassGroups.has(k)) grassGroups.set(k, []); grassGroups.get(k).push(p); }
   for (const part of grassGroups.values()) {
     const mesh = batch(THREE, geometries.grass, leafy, part, root, "studio-grass-tufts"); mesh.visible = false;
     groups.push({ ...centre(part), near: mesh, far: null, range: layout.grass, half: grassCell * 0.5, ground: true });
+  }
+  // Roadside pebbles: the rocks' own shapes, a hand to a forearm across, drawn only near the viewer.
+  const pebbleGroups = new Map();
+  for (const p of plan.pebbles) { const k = Math.floor(p.x / grassCell) + "," + Math.floor(p.z / grassCell) + "," + p.kind; if (!pebbleGroups.has(k)) pebbleGroups.set(k, []); pebbleGroups.get(k).push(p); }
+  for (const part of pebbleGroups.values()) {
+    const mesh = batch(THREE, geometries[part[0].kind], stone, part, root, "studio-pebbles-" + part[0].kind); mesh.visible = false;
+    groups.push({ ...centre(part), near: mesh, far: null, range: layout.pebble, half: grassCell * 0.5, ground: true });
   }
   // Colliders for the larger rocks: the runtime turns 4-9 m CylinderGeometry scatter into "atlas-tree-trunk" blockers.
   const solid = plan.rocks.filter((r) => r.s >= layout.rockSolidScale);
@@ -350,11 +355,12 @@ export function installAtlasStudioProps(THREE, world, { fields, sanctum = null, 
   world.root.add(root); root.updateMatrixWorld(true);
   const within = (d, was, limit) => d < (was ? limit + 14 : limit);
   return {
-    plan, root, proxy, groupCount: groups.length,
-    counts: { rocks: plan.rocks.length, solidRocks: solid.length, bushes: plan.bushes.length, flowers: plan.flowers.length, grass: plan.grass.length },
-    triangles: Object.fromEntries(Object.entries(geometries).map(([k, g]) => [k, g.attributes.position.count / 3])),
+    plan, root, proxy, groupCount: groups.length, bushField, bushKit,
+    get counts() { return { rocks: plan.rocks.length, solidRocks: solid.length, pebbles: plan.pebbles.length, bushes: bushField.count, flowers: plan.flowers.length, grass: plan.grass.length }; },
+    triangles: { ...Object.fromEntries(Object.entries(geometries).map(([k, g]) => [k, g.attributes.position.count / 3])), bushes: bushKit.triangles },
     update(position) {
       if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.z)) return;
+      bushField.update(position);
       const lift = Number.isFinite(position.y) ? Math.max(0, position.y - world.getTerrainHeight(position.x, position.z)) : 0;
       for (const g of groups) {
         const d = Math.hypot(position.x - g.x, position.z - g.z) - (g.half ?? cell * 0.5);
@@ -370,6 +376,7 @@ export function installAtlasStudioProps(THREE, world, { fields, sanctum = null, 
     dispose() {
       world.root.remove(root); world.scatterGroup.remove(proxy);
       for (const g of Object.values(geometries)) g.dispose();
+      bushField.dispose(); bushKit.dispose();
       root.traverse((o) => o.dispose?.());
       stone.dispose(); leafy.dispose(); proxyGeo.dispose(); proxy.material.dispose(); proxy.dispose?.();
     },
