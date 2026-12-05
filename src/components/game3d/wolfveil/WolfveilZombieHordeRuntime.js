@@ -27,13 +27,18 @@ const clipPromise=(loader,url,label)=>new Promise(resolve=>{
   });
 });
 
+// The same horde elsewhere (owner 2026-12-05: the atlas's ogre camps, monsters/atlasOgreCamps.mjs): `planned` (spawn
+// records), `height` (m), `namePrefix`, `maxActive`, `minGroundY` (never in water) and `isSuppressed()` (a dragon fight
+// or the cave has the map: nobody is brought in, and those out are released). Wolfveil passes none of them.
 export function createWolfveilZombieHordeRuntime({
   scene,loader,enemies,sampleGroundY,onCountChange=()=>{},
+  planned:plannedSpawns=null,height=1.7,namePrefix='Zombie',maxActive=WOLFVEIL_ZOMBIE_MAX_ACTIVE,
+  minGroundY=-Infinity,isSuppressed=()=>false,
 }={}){
   if(!scene?.add||!loader?.load||!Array.isArray(enemies)||
       typeof sampleGroundY!=='function')throw Error('Missing live Game 3D zombie runtime dependencies');
 
-  const planned=planWolfveilZombieCamps();
+  const planned=plannedSpawns||planWolfveilZombieCamps();
   const active=new Map(),cooldowns=new Map();
   let disposed=false,ready=false,source=null,elapsed=0;
   const clips={};
@@ -82,7 +87,7 @@ export function createWolfveilZombieHordeRuntime({
     const dim=sourceBounds.getSize(new THREE.Vector3());
     const maxDim=Math.max(dim.x,dim.y,dim.z);
     if(!Number.isFinite(maxDim)||maxDim<=0)return null;
-    const scale=1.7/maxDim;
+    const scale=height/maxDim;
     model.scale.setScalar(scale);
     model.position.set(spawn.x,y,spawn.viewerZ);
     model.name='Wolfveil_Zombie_'+spawn.campId+'_'+spawn.index;
@@ -112,8 +117,8 @@ export function createWolfveilZombieHordeRuntime({
 
     const mixer=new THREE.AnimationMixer(model);
     const entry={
-      id:spawn.id,name:'Zombie · '+spawn.campLabel,
-      bossName:'Zombie · '+spawn.campLabel,
+      id:spawn.id,name:namePrefix+' · '+spawn.campLabel,
+      bossName:namePrefix+' · '+spawn.campLabel,
       group:model,mixer,alive:true,dying:false,
       walkAction:null,runAction:null,idleAction:null,
       attackClip:clips.attack,dyingClip:clips.dying,deathClip:clips.death,
@@ -208,9 +213,10 @@ export function createWolfveilZombieHordeRuntime({
     }
 
     let released=0;
+    const suppressed=!!isSuppressed();
     for(const entry of [...active.values()]){
       const distance=Math.hypot(entry.group.position.x-px,entry.group.position.z-pz);
-      if(distance>RELEASE_RADIUS){
+      if(distance>RELEASE_RADIUS||(suppressed&&!entry.dying)){
         if(entry.dying&&entry.respawnAt)cooldowns.set(entry.id,entry.respawnAt);
         releaseEntity(entry);
         released++;
@@ -218,7 +224,7 @@ export function createWolfveilZombieHordeRuntime({
     }
 
     let created=0;
-    const near=planned.filter(p=>{
+    const near=suppressed?[]:planned.filter(p=>{
       if(active.has(p.id)||!p.isSafeSource)return false;
       const cooldown=cooldowns.get(p.id)||0;
       if(cooldown>now)return false;
@@ -227,11 +233,11 @@ export function createWolfveilZombieHordeRuntime({
     }).sort((a,b)=>
       Math.hypot(a.x-px,a.viewerZ-pz)-Math.hypot(b.x-px,b.viewerZ-pz));
     for(const spawn of near){
-      if(active.size>=WOLFVEIL_ZOMBIE_MAX_ACTIVE||created>=SPAWNS_PER_UPDATE)break;
+      if(active.size>=maxActive||created>=SPAWNS_PER_UPDATE)break;
       // Same real terrain BVH sample used by player feet. Reject cliffs and
       // liquid/open spaces rather than placing a floating/invisible enemy.
       const y=safeZombieGround(sampleGroundY,spawn);
-      if(y===null)continue;
+      if(y===null||y<minGroundY)continue;
       if(createEntity(spawn,y))created++;
     }
     if(created||released)refreshStatus();

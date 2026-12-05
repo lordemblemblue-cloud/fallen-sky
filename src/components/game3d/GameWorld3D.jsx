@@ -17,6 +17,7 @@ import BossHeadHPTank from './hud/BossHeadHPTank';
 import ThreadsStoryOverlay from './hud/ThreadsStoryOverlay';
 import { createThreadsStoryRuntime } from './story/threads/threadsStoryRuntime.mjs';
 import { createOwnerMonsterRuntime } from './monsters/ownerMonsterRuntime.mjs';
+import { planAtlasOgreCamps, ATLAS_OGRE_CAMPS } from './monsters/atlasOgreCamps.mjs';
 import { createFishSchools, atlasWaterAt } from './fish/fishSchools.mjs';
 import { createMossburnCave } from './worlds/caves/mossburnCave.mjs';
 import { createMixerThrottle } from './performance/mixerThrottle.mjs';
@@ -2156,9 +2157,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         .filter(spawn=>wolfveilAreaAtWorld({x:spawn.home[0],z:spawn.home[2]})===worldArea):ENEMY_SPAWNS;
     // The 150 planned zombie camp spawns are proximity-streamed at most
     // 30 rigged enemies at once. The single GameWorld3D AI/XP loop owns them.
+    // On the atlas the same horde is the owner's crazed ogres (monsters/atlasOgreCamps.mjs, owner 2026-12-05): camps of
+    // five to seven over the map, drawn ogre-sized, away while a dragon fight or the cave has the map.
     const zombieCamps=region==='wolfveil'
       ?createWolfveilZombieHordeRuntime({
           scene,loader,enemies,sampleGroundY,onCountChange:setEnemyCount,
+        })
+      :ownerAtlasMap&&!dedicatedMode?createWolfveilZombieHordeRuntime({
+          scene,loader,enemies,sampleGroundY,onCountChange:setEnemyCount,
+          planned:planAtlasOgreCamps().spawns,height:ATLAS_OGRE_CAMPS.height,namePrefix:'Crazed Ogre',
+          maxActive:14,minGroundY:.6,
+          isSuppressed:()=>!!threadsStory?.getIsolatedArena?.()||!!mossburnCave?.isInside(),
         }):null;
     if(typeof window!=='undefined')window.__gw3dZombieCamps=zombieCamps;
     // The owner's monsters on the atlas (2026-12-05): groups of up to five, brought in near the player; the game's own
