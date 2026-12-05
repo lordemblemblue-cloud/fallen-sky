@@ -2667,7 +2667,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // (WebGPURenderer compiles asynchronously: its promise must not reject unhandled.)
       try { renderer.compile(fbx, camera, scene)?.catch?.(() => {}); } catch { /* a lost context: they compile on first draw */ }
       haloVisualRuntime = createAXEHaloVisualRuntime({ model: fbx, initialState: getHaloState() });
-      if(!entryMode)seraphicCapeRuntime = createAXESeraphicCapeRuntime({model:fbx});
+      seraphicCapeRuntime = createAXESeraphicCapeRuntime({model:fbx});
       fusionVisualRuntime = createAXEMountFusionVisualRuntime({ model: fbx, initialState: getAXEMountFusionState() });
       ascensionVisualRuntime = createAXEAscensionVisualRuntime({ model: fbx, initialState: getAXEAscensionProfile() });
       ascendedGearVisualRuntime = createAXEAscendedGearVisualRuntime({ model: fbx });
