@@ -17,6 +17,7 @@ function surface(world,x,z){
  if(y<1.1||(Math.max(...heights)-Math.min(...heights))/(size/n)>.68)return null;
  // The whole-map biome landscaping (atlasBiomeLandscape.mjs) decides snow and sand when installed.
  const land=world.landscapeBiome?.(x,z,y);
+ if(land==="water")return null; // the oasis lagoon stands above the atlas water plane
  const biome=land?(land==="desert"?"desert":land==="snow"?"snow":y>26?"highland":"grass"):
   sandWeight(x,z,y)>0?"desert":y>52||(x< -360&&z>580&&y>36)?"snow":y>26?"highland":"grass";
  return {y,biome};

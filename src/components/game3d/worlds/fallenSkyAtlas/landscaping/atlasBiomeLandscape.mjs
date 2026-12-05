@@ -1,79 +1,105 @@
-// Whole-map biome landscaping for the owner's atlas (owner, 2026-12-04: "do landscaping for the full
-// sky map ... a snow land, a land for the desert, a land for like a forest, a mountain area ... the
-// gated town is supposed to be placed on the ground, and the terrain is supposed to be placed around it,
-// so that way it sits evenly on the ground").
+// Whole-map landscaping for the owner's atlas, second pass (owner, 2026-12-04: "pick up from the github
+// and redo the landscaping for fallen sky map ... you can use these to help you re landscape the current
+// map", with eight studio files). It replaces the first biome pass of the same day (PR #696) and keeps
+// its contract: no map, landmark, quest, road, bridge, vortex or story site moves, and the ground you
+// see is the ground you walk on.
 //
-// Two passes on the existing atlas terrain mesh; no map, landmark, quest, road or story site moves.
-//   installBiomeTerrain  (heights, before roads/bridges/towns are indexed):
-//     - mountain massifs and a mountain rim where the atlas has open wilderness, feathered away from
-//       every map footprint, road, river, lake, waterfall, vortex and the lunar sanctum;
-//     - flat plateaus under the three gated towns, so each town sits evenly on the ground;
-//     - the page's studio wire overlay (the triangle grid drawn over the land) is hidden.
-//   installBiomeSurface  (colours, after the Stage 03/04 surface pass, before grass and trees):
-//     - one biome palette for the whole map: meadow, woodland floor, dry steppe, desert sand, snow,
-//       alpine rock on steep slopes and peaks, shore sand and lake beds;
-//     - the review's dirt mask reduced to small natural patches (it covered half of every meadow);
-//     - the review's sand mask without the rectangular holes it left at map footprints;
-//     - natural lake and river water.
-// The biome borders follow the same rules the storms use (atlasStormLogic.mjs): desert east of
-// x 340 and south of z -120; snow west of x -360 and north of z 580, and above about 52 m.
-import { fbm, sandTintFactor } from "./atlasSurfaceReview.mjs";
-import { smoothReliefDelta } from "./atlasReliefReview.mjs";
+// What the owner asked for, and where it is done here:
+//   2026-12-04  a snow land, a desert land, a forest land, a mountain area; the gated towns evenly on
+//               the ground with the terrain around them
+//   2026-12-03  (issue #680) a continuous, cinematic, Egypt-inspired desert with high curved crescent
+//               ridges; the green band between the two sandy regions as a tropical oasis with water;
+//               the connecting town road untouched
+// Three passes on the existing atlas terrain grid:
+//   installBiomeTerrain  heights, before roads, bridges and towns are indexed: ridged mountains with
+//                        carved valleys, the crescent dune field, snow drifts, the oasis basin, flat
+//                        plateaus under the three gated towns
+//   installBiomeSurface  biome colours on the grid, the water, the oasis lagoon
+//   installTerrainFacets the ground redrawn as low-poly facets, the way the owner's rolling-mound,
+//                        sand/snow and environment-asset studios draw theirs (last, once every pass
+//                        that reads the grid has run)
+// Land forms: atlasTerrainForms.mjs. Facet mesh and grit maps: atlasTerrainFacets.mjs.
+// The desert and snow borders follow the ones the storms use (atlasStormLogic.mjs: sand east of x 340
+// and south of z -120; snow west of x -360 and north of z 580), wandering either side of those lines.
+import { fbm } from "./atlasSurfaceReview.mjs";
 import { readAtlasRoadSections } from "./landscapeGeometry.mjs";
+import {
+  DUNE_WIND, blurGrid, carveAndSettle, cellHash, createDuneField, gfbm, gnoise, lagoonBasin, layoutDunes, mountainRelief, snowDrift,
+} from "./atlasTerrainForms.mjs";
+import { buildFacetGeometry, createGroundGritMaps } from "./atlasTerrainFacets.mjs";
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 
+// The oasis lagoon (issue #680: "an irregular shallow turquoise lagoon"). The ground there stands 6 m or
+// more above the atlas water plane, so the lagoon has its own water level in a graded hollow with a dry
+// rim. It lies in the most open ground of the band (measured: 58 m or more clear of every map footprint
+// and road), between the dunes to the south and the bamboo coast (MAP39) to the north, east of the road
+// to the desert town.
+export const OASIS_POOLS = Object.freeze([
+  Object.freeze({ name: "oasis lagoon", x: 742, z: -72, rx: 35, rz: 26, rot: 0.25, depth: 2.7, bank: 46, level: 6.6 }),
+]);
+
 // ---------------------------------------------------------------------------------------------------
-// Biomes (pure, deterministic). Borders are warped by low-frequency noise so they read as natural
-// edges instead of straight lines.
+// Biomes (pure, deterministic). The page's biomes are rectangles (and the storms keep its straight
+// rules); here each border wanders either side of that line, in bays a few hundred metres long with
+// smaller notches, so no biome ends on a ruled edge: by up to 55 m on the four borders the test measures.
 // ---------------------------------------------------------------------------------------------------
 export function biomeWeights(x, z) {
-  const wx = x + (fbm(x * 0.0045, z * 0.0045, 3, 501) - 0.5) * 90;
-  const wz = z + (fbm(x * 0.0045 + 7, z * 0.0045 - 3, 3, 777) - 0.5) * 90;
-  const desert = smooth(wx, 320, 375) * smooth(-wz, 100, 155);
-  const steppe = (1 - desert) * smooth(wx, 235, 300) * smooth(wz, 115, 180);
+  const wx = x + gnoise(x * 0.0041 + 1.7, z * 0.0041 - 3.1, 501) * 78 + gnoise(x * 0.0125 + 3, z * 0.0125, 503) * 22 + (fbm(x * 0.019 + 3, z * 0.019, 2, 503) - 0.5) * 16;
+  const wz = z + gnoise(x * 0.0041 - 5.3, z * 0.0041 + 7.9, 777) * 78 + gnoise(x * 0.0125 - 5, z * 0.0125 + 2, 779) * 22 + (fbm(x * 0.019 - 5, z * 0.019 + 2, 2, 779) - 0.5) * 16;
+  // The lagoon keeps its green banks wherever the desert's edge wanders.
+  let lagoon = 0;
+  for (const pool of OASIS_POOLS) lagoon = Math.max(lagoon, 1 - smooth(Math.hypot(x - pool.x, z - pool.z) - Math.max(pool.rx, pool.rz) - pool.bank, 10, 80));
+  const desert = smooth(wx, 320, 375) * smooth(-wz, 100, 155) * (1 - lagoon);
+  // The green band between the page's two sandy regions (issue #680), east of the siege city.
+  const oasis = (1 - desert) * Math.max(lagoon, smooth(wx, 455, 530) * smooth(wz, -160, -112) * (1 - smooth(wz, 105, 160)));
+  // The page's second, northern sandy region: dry scrubland up to the north-east range.
+  const steppe = (1 - desert) * (1 - oasis) * smooth(wx, 235, 300) * smooth(wz, 115, 180);
   const snow = smooth(-wx, 300, 400) * smooth(wz, 530, 620);
   const westWood = smooth(-wx, 130, 230) * (1 - smooth(wz, 430, 530));
   const southWood = smooth(-wz, 165, 260) * (1 - smooth(wx, 240, 340));
   const forest = Math.max(westWood, southWood) * (1 - snow) * (1 - desert);
   const ocean = smooth(x, 770, 820);
-  return { desert, steppe, snow, forest, ocean };
+  return { desert, oasis, steppe, snow, forest, ocean };
+}
+
+/**
+ * Snow line: low in the north-west snowlands, about 66 m elsewhere (the page itself paints snow above
+ * 52 m and the storms blow snow there), never in the desert. Noisy, so caps have ragged edges.
+ */
+export function snowLine(x, z) {
+  const w = biomeWeights(x, z);
+  return lerp(66, 24, w.snow) + (fbm(x * 0.012, z * 0.012, 2, 911) - 0.5) * 18 + w.desert * 300;
+}
+
+function poolSpace(x, z, pool) {
+  const c = Math.cos(pool.rot || 0), s = Math.sin(pool.rot || 0), dx = x - pool.x, dz = z - pool.z;
+  return Math.hypot((dx * c + dz * s) / pool.rx, (-dx * s + dz * c) / pool.rz);
+}
+/** The water level standing over a point: a lagoon's own level inside its hollow, else the atlas water plane. */
+export function waterLevelAt(x, z, atlasWaterY = -0.35) {
+  for (const pool of OASIS_POOLS) if (poolSpace(x, z, pool) < 1.3) return pool.level;
+  return atlasWaterY;
 }
 
 /** The dominant biome name at a point (for placement rules). */
 export function biomeAt(x, z, y = 0) {
+  if (y < 0.2 || y < waterLevelAt(x, z, -Infinity) + 0.1) return "water";
   const w = biomeWeights(x, z);
-  if (y < 0.2) return "water";
-  if (w.desert > 0.5 && y < 20) return "desert";
+  if (w.desert > 0.5 && y < 62) return "desert";
   if (w.snow > 0.5 || y > snowLine(x, z)) return "snow";
   if (y > 34) return "alpine";
+  if (w.oasis > 0.5) return "oasis";
   if (w.steppe > 0.5) return "steppe";
   if (w.forest > 0.5) return "forest";
   return "meadow";
 }
 
-/**
- * Snow line: low in the north-west snowlands, high elsewhere so the new rim and massif peaks carry
- * snow caps over forested and rocky flanks instead of turning white from the foot up. Noisy.
- */
-export function snowLine(x, z) {
-  const w = biomeWeights(x, z);
-  return lerp(108, 30, w.snow) + (fbm(x * 0.012, z * 0.012, 2, 911) - 0.5) * 16;
-}
-
 // ---------------------------------------------------------------------------------------------------
 // Mountains
 // ---------------------------------------------------------------------------------------------------
-function ridged(x, z, octaves, seed) {
-  let v = 0, amp = 0.5, freq = 1, norm = 0;
-  for (let i = 0; i < octaves; i++) {
-    const n = 1 - Math.abs(fbm(x * freq, z * freq, 1, seed + i * 31) * 2 - 1);
-    v += n * n * amp; norm += amp; freq *= 2.07; amp *= 0.5;
-  }
-  return v / norm;
-}
 function ellipse(x, z, cx, cz, rx, rz, rot = 0) {
   const c = Math.cos(rot), s = Math.sin(rot), dx = x - cx, dz = z - cz;
   const u = (dx * c + dz * s) / rx, v = (-dx * s + dz * c) / rz;
@@ -81,27 +107,29 @@ function ellipse(x, z, cx, cz, rx, rz, rot = 0) {
 }
 // Open wilderness the atlas leaves between its maps: the world's north, west and south rims, and
 // massifs in the north-east, the northern highlands, the north-west snowlands, the western woodland
-// hills and the south-west forest. Amplitude in metres above the existing ground before protection.
+// hills and the south-west forest. Height in metres above the existing ground, before protection.
 export const MOUNTAIN_MASSIFS = Object.freeze([
-  Object.freeze({ name: "north-east range", x: 610, z: 700, rx: 260, rz: 230, rot: 0.35, height: 125 }),
-  Object.freeze({ name: "northern highlands", x: 330, z: 790, rx: 190, rz: 150, rot: -0.2, height: 105 }),
-  Object.freeze({ name: "snowland peaks", x: -720, z: 590, rx: 240, rz: 280, rot: 0.25, height: 130 }),
-  Object.freeze({ name: "frost spine", x: -380, z: 880, rx: 230, rz: 110, rot: 0.1, height: 95 }),
-  Object.freeze({ name: "western woodland hills", x: -690, z: 230, rx: 150, rz: 220, rot: 0, height: 70 }),
-  Object.freeze({ name: "south-west forest hills", x: -700, z: -700, rx: 260, rz: 240, rot: 0.6, height: 60 }),
-  Object.freeze({ name: "north-central crag", x: -120, z: 610, rx: 95, rz: 70, rot: 0.4, height: 60 }),
+  Object.freeze({ name: "north-east range", x: 610, z: 700, rx: 260, rz: 230, rot: 0.35, height: 135 }),
+  Object.freeze({ name: "northern highlands", x: 330, z: 790, rx: 190, rz: 150, rot: -0.2, height: 110 }),
+  Object.freeze({ name: "snowland peaks", x: -720, z: 590, rx: 240, rz: 280, rot: 0.25, height: 135 }),
+  Object.freeze({ name: "frost spine", x: -380, z: 880, rx: 230, rz: 110, rot: 0.1, height: 100 }),
+  Object.freeze({ name: "western woodland hills", x: -690, z: 230, rx: 150, rz: 220, rot: 0, height: 78 }),
+  Object.freeze({ name: "south-west forest hills", x: -700, z: -700, rx: 260, rz: 240, rot: 0.6, height: 70 }),
+  Object.freeze({ name: "north-central crag", x: -120, z: 610, rx: 95, rz: 70, rot: 0.4, height: 62 }),
 ]);
-export function mountainShape(x, z) {
+function mountainEnvelope(x, z) {
   const rimN = smooth(z, 770, 965), rimW = smooth(-x, 650, 950), rimS = smooth(-z, 830, 975) * 0.55;
-  let mask = Math.max(rimN, rimW, rimS), amp = 105 * Math.max(rimN, rimW) + 60 * rimS;
+  let mask = Math.max(rimN, rimW, rimS), amp = 110 * Math.max(rimN, rimW) + 64 * rimS;
   for (const m of MOUNTAIN_MASSIFS) {
     const e = ellipse(x, z, m.x, m.z, m.rx, m.rz, m.rot);
     if (e > 0) { mask = Math.max(mask, e); amp = Math.max(amp, m.height * e); }
   }
-  if (mask <= 0) return 0;
-  const ridge = ridged(x * 0.0052 + 11, z * 0.0052 - 4, 4, 1234);
-  const broad = fbm(x * 0.0021 + 3, z * 0.0021, 3, 4321);
-  return mask * (amp * (0.28 + 0.72 * ridge) * (0.7 + 0.6 * broad));
+  return { mask, amp };
+}
+/** Mountain lift at a point before protection and before the valleys are carved (metres). */
+export function mountainShape(x, z) {
+  const { mask, amp } = mountainEnvelope(x, z);
+  return mask <= 0 ? 0 : Math.pow(mask, 0.6) * amp * (0.07 + 0.93 * mountainRelief(x, z));
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -123,8 +151,8 @@ function segDistance(x, z, a, b) {
   return Math.hypot(x - a.x - t * dx, z - a.z - t * dz);
 }
 
-/** 0 where nothing may be raised (maps, roads, water, vortices, the sanctum), 1 in open wilderness. */
-export function buildMountainProtection(world) {
+// One protection builder for both feathers. Returns (x, z) -> 0 where nothing may change, 1 in open land.
+function buildProtection(world, o) {
   const bins = new Map(), unit = 100, key = (x, z) => Math.floor(x / unit) + "," + Math.floor(z / unit);
   const add = (x0, z0, x1, z1, f) => {
     for (let iz = Math.floor(z0 / unit); iz <= Math.floor(z1 / unit); iz++)
@@ -134,31 +162,42 @@ export function buildMountainProtection(world) {
   };
   for (const m of world.MAPS_DATA) {
     if (m.code === "MAP01" || m.code === "MAP45") continue;
-    const hw = m.w / 2, hd = m.d / 2, near = 30, far = 120;
-    add(m.x - hw - far, m.z - hd - far, m.x + hw + far, m.z + hd + far, (x, z) => smooth(rectDistance(x, z, m.x, m.z, hw, hd), near, far));
+    const hw = m.w / 2, hd = m.d / 2;
+    add(m.x - hw - o.mapFar, m.z - hd - o.mapFar, m.x + hw + o.mapFar, m.z + hd + o.mapFar, (x, z) => smooth(rectDistance(x, z, m.x, m.z, hw, hd), o.mapNear, o.mapFar));
   }
   for (const { a, b, halfWidth } of readAtlasRoadSections(world.compactedRoadSegments)) {
-    const far = halfWidth + 130;
+    const far = halfWidth + o.roadFar;
     add(Math.min(a.x, b.x) - far, Math.min(a.z, b.z) - far, Math.max(a.x, b.x) + far, Math.max(a.z, b.z) + far,
-      (x, z) => smooth(segDistance(x, z, a, b), halfWidth + 22, far));
+      (x, z) => smooth(segDistance(x, z, a, b), halfWidth + o.roadNear, far));
   }
   const vortices = (world.activeVortices || []).map((v) => ({ x: v.group?.position?.x ?? v.x, z: v.group?.position?.z ?? v.z }));
   const sanctum = world.MAPS_DATA.find((m) => m.code === "MAP03");
   return (x, z) => {
     let w = 1;
-    if (z < 500) w = Math.min(w, smooth(Math.abs(x - world.getRiverCenterX(z)), 55, 160));
-    w = Math.min(w, smooth(Math.hypot((x - 330) / 75, (z + 310) / 58), 1.7, 2.8));
-    w = Math.min(w, smooth(Math.hypot(x + 215, z + 245), 105, 180));
-    w = Math.min(w, smooth(Math.hypot(x - 256, z - 943), 45, 120)); // snow updraft site
-    if (sanctum) w = Math.min(w, smooth(Math.hypot(x - sanctum.x, z - sanctum.z), 150, 250));
-    for (const v of vortices) w = Math.min(w, smooth(Math.hypot(x - v.x, z - v.z), 60, 150));
-    w = Math.min(w, 1 - smooth(x, 700, 790)); // keep the eastern coast and ocean shelf as they are
+    if (z < 500) w = Math.min(w, smooth(Math.abs(x - world.getRiverCenterX(z)), o.river[0], o.river[1]));
+    w = Math.min(w, smooth(Math.hypot((x - 330) / 75, (z + 310) / 58), o.lake[0], o.lake[1]));
+    w = Math.min(w, smooth(Math.hypot(x + 215, z + 245), o.falls[0], o.falls[1]));
+    w = Math.min(w, smooth(Math.hypot(x - 256, z - 943), o.updraft[0], o.updraft[1])); // snow updraft site
+    if (sanctum) w = Math.min(w, smooth(Math.hypot(x - sanctum.x, z - sanctum.z), o.sanctum[0], o.sanctum[1]));
+    for (const v of vortices) w = Math.min(w, smooth(Math.hypot(x - v.x, z - v.z), o.vortex[0], o.vortex[1]));
+    if (o.coast) w = Math.min(w, 1 - smooth(x, o.coast[0], o.coast[1]));
+    if (o.edge) w = Math.min(w, smooth(Math.min(1000 - Math.abs(x), 1000 - Math.abs(z)), o.edge[0], o.edge[1]));
+    if (!w) return 0;
     for (const f of bins.get(key(x, z)) || []) { w = Math.min(w, f(x, z)); if (!w) return 0; }
     return w;
   };
 }
+/** Mountains: 0 within 30 m of a map footprint or 22 m of a road, 1 beyond 120-130 m; water, vortices, the sanctum and the coast kept. */
+export function buildMountainProtection(world) {
+  return buildProtection(world, { mapNear: 30, mapFar: 120, roadNear: 22, roadFar: 130, river: [55, 160], lake: [1.7, 2.8], falls: [105, 180], updraft: [45, 120], sanctum: [150, 250], vortex: [60, 150], coast: [700, 790] });
+}
+/** Low land forms (dunes, drifts, the oasis hollow): 0 within 10 m of a map footprint or 9 m of a road edge, 1 beyond 46 m. */
+export function buildLandformProtection(world) {
+  return buildProtection(world, { mapNear: 10, mapFar: 46, roadNear: 9, roadFar: 42, river: [36, 78], lake: [1.45, 2.1], falls: [92, 145], updraft: [40, 95], sanctum: [95, 150], vortex: [42, 92], edge: [6, 50] });
+}
 
 function gridOf(world) {
+  if (world.terrainGrid) return world.terrainGrid;
   const geo = world.terrainMesh.geometry, p = geo.attributes.position, side = Math.round(Math.sqrt(p.count));
   if (side * side !== p.count) throw new Error("Unexpected atlas terrain grid");
   return { geo, p, side, n: side - 1, size: world.WORLD_SIZE };
@@ -169,65 +208,139 @@ export function installBiomeTerrain(THREE, world) {
   if (world.inkWireMesh) world.inkWireMesh.visible = false;
   let grid;
   try { grid = gridOf(world); } catch { return { skipped: "unexpected-terrain-grid" }; }
-  const { geo, p, side } = grid;
-  let protect;
-  try { protect = buildMountainProtection(world); } catch { return { skipped: "road-guard-unavailable" }; }
+  const { geo, p, side, size } = grid, count = p.count, cell = size / (side - 1);
+  let protectMountain, protectLand;
+  try { protectMountain = buildMountainProtection(world); protectLand = buildLandformProtection(world); }
+  catch { return { skipped: "road-guard-unavailable" }; }
+  const waterY = Number.isFinite(world.waterMesh?.position?.y) ? world.waterMesh.position.y : -0.35;
 
-  // 1. Mountains: protected, then smoothed so feathered edges stay soft.
-  const raw = new Float32Array(p.count), weights = new Float32Array(p.count);
+  const base = new Float32Array(count), height = new Float32Array(count), land = new Float32Array(count), duneAt = new Float32Array(count);
+  for (let i = 0; i < count; i++) { base[i] = p.getY(i); height[i] = base[i]; land[i] = protectLand(p.getX(i), p.getZ(i)); }
+
+  // The sky islands (windGlider.mjs) float beside their vortex at the vortex top, the sand island to the
+  // west and the others to the east, up to ~420 m across with their underside up to ~80 m below the
+  // landing. Mountains stay 40 m under that; dune crests stay under 42 m (36 m below Sirocco Solis).
+  const islandBoxes = (world.activeVortices || []).filter((v) => v.id !== "ocean" && v.group && Number.isFinite(v.height)).map((v) => {
+    const dir = v.id === "sand" ? -1 : 1, x0 = v.group.position.x - dir * 60, x1 = v.group.position.x + dir * 540, top = v.group.position.y + v.height;
+    return { minX: Math.min(x0, x1), maxX: Math.max(x0, x1), minZ: v.group.position.z - 260, maxZ: v.group.position.z + 260, mountainCap: top - 120, duneCap: top - 98 };
+  });
+  const insideBox = (a, x, z) => x >= a.minX && x <= a.maxX && z >= a.minZ && z <= a.maxZ;
   const aerialCaps = world.MAPS_DATA.filter((m) => m.yOverride !== undefined)
     .map((m) => ({ x: m.x, z: m.z, r: Math.max(m.w, m.d) / 2 + 90, cap: m.yOverride - 25 }));
-  // The sky islands (windGlider.mjs) float beside their vortex at the vortex top, the sand island to
-  // the west and the others to the east, up to ~420 m across with their underside up to ~80 m below
-  // the landing. Keep new mountains 40 m under that.
-  const islandCaps = (world.activeVortices || []).filter((v) => v.id !== "ocean" && v.group && Number.isFinite(v.height)).map((v) => {
-    const dir = v.id === "sand" ? -1 : 1, x0 = v.group.position.x - dir * 60, x1 = v.group.position.x + dir * 540;
-    return { minX: Math.min(x0, x1), maxX: Math.max(x0, x1), minZ: v.group.position.z - 260, maxZ: v.group.position.z + 260, cap: v.group.position.y + v.height - 120 };
-  });
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), base = p.getY(i);
-    const w = protect(x, z) * smooth(base, 0.6, 3);
-    weights[i] = w;
+
+  // 1. Desert: the page's single sine wave is levelled to a broad sand floor, and a field of crescent
+  //    dunes stands on it (issue #680). Dunes are laid out whole: none is cut by a road or a map.
+  //    The page's sand is a raised block with straight edges (a 3-10 m bank along x ~358 and z ~-137,
+  //    where it meets the lake, the river and the low green band). Following the levelled floor on
+  //    both sides of that bank turns it into a slope about 130 m wide, and dunes fade out toward low or
+  //    wet ground instead of ending in a wall at the water. Water itself is never raised.
+  const floor = blurGrid(base, side, 8);
+  const lowGround = new Float32Array(count);
+  for (let i = 0; i < count; i++) lowGround[i] = 1 - smooth(base[i], 0.4, 1.8); // water, the wash line and the flats a step above them
+  const nearLow = blurGrid(lowGround, side, 6), widerLow = blurGrid(lowGround, side, 12); // within ~50 m and ~100 m
+  const vertexAt = (x, z) => Math.round(clamp((z + size / 2) / cell, 0, side - 1)) * side + Math.round(clamp((x + size / 2) / cell, 0, side - 1));
+  // Where a dune's crest may stand: open desert, clear of roads and maps, back from the coast and from low ground.
+  const openSand = (x, z) => biomeWeights(x, z).desert * protectLand(x, z) * (1 - smooth(x, 765, 812)) * (1 - smooth(widerLow[vertexAt(x, z)], 0.05, 0.32));
+  const desertBounds = { minX: 290, maxX: 812, minZ: -985, maxZ: -60, accept: openSand }; // the wandering border decides, inside this box
+  // Great crescents, then smaller ones in the gaps between them (they merge into ridges where they meet).
+  const dunes = [
+    ...layoutDunes({ ...desertBounds, seed: 4242, rowGap: 128, colGap: 118 }),
+    ...layoutDunes({ ...desertBounds, seed: 977, rowGap: 92, colGap: 84, sizes: { halfWidth: [26, 48], aspect: [0.19, 0.25], minHeight: 4.5, maxHeight: 10 } }),
+  ];
+  const duneField = createDuneField(dunes);
+  let duneVertices = 0;
+  for (let i = 0; i < count; i++) {
+    if (!land[i]) continue;
+    const x = p.getX(i), z = p.getZ(i), w = biomeWeights(x, z);
+    if (w.desert > 0.01) {
+      // Vertices under water or on the wash line (below 0.15 m) keep their height.
+      const k = w.desert * land[i] * smooth(base[i], 0.15, 0.5) * (1 - smooth(x, 775, 825));
+      if (k > 0) {
+        const s = duneField.sample(x, z), dry = 1 - smooth(nearLow[i], 0.04, 0.42);
+        // The levelled floor, never below the land's own shore height, with the dunes and the sand sea
+        // on it where the ground is dry; a trough of the sand sea never dips land under the water.
+        const shore = Math.min(base[i], 0.8);
+        let target = Math.max(Math.max(floor[i], shore) + s.height * dry, shore);
+        for (const a of islandBoxes) if (insideBox(a, x, z)) target = Math.min(target, Math.max(base[i], a.duneCap));
+        height[i] = lerp(base[i], target, k); duneAt[i] = s.dune * k * dry;
+        if (duneAt[i] > 1) duneVertices++;
+      }
+    }
+    // 2. Snowlands: wind-drifted banks. Northern scrubland: low sand swells.
+    if (w.snow > 0.01) height[i] += snowDrift(x, z) * w.snow * land[i] * smooth(base[i], 3, 9);
+    if (w.steppe > 0.01) height[i] += (gfbm(x * 0.0095 + 4, z * 0.0095 - 1, 3, 733) - 0.5) * 5.5 * w.steppe * land[i] * smooth(base[i], 1, 3);
+  }
+
+  // 3. Mountains: ridged relief inside the massif envelopes, then valleys carved by drainage and
+  //    over-steep steps settled, all inside the mountain protection.
+  const mountain = new Float32Array(count);
+  let mountainCells = 0;
+  for (let i = 0; i < count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    const w = protectMountain(x, z) * smooth(base[i], 0.6, 3);
     if (!w) continue;
     let add = mountainShape(x, z) * w;
-    // Never lift the ground into a floating aerial map (MAP20, MAP42).
-    for (const a of aerialCaps) if (Math.hypot(x - a.x, z - a.z) < a.r) add = Math.min(add, Math.max(0, a.cap - base));
-    for (const a of islandCaps) if (x >= a.minX && x <= a.maxX && z >= a.minZ && z <= a.maxZ) add = Math.min(add, Math.max(0, a.cap - base));
-    raw[i] = add;
+    if (!(add > 0)) continue;
+    // Never lift the ground into a floating aerial map (MAP20, MAP42) or toward a sky island.
+    for (const a of aerialCaps) if (Math.hypot(x - a.x, z - a.z) < a.r) add = Math.min(add, Math.max(0, a.cap - height[i]));
+    for (const a of islandBoxes) if (insideBox(a, x, z)) add = Math.min(add, Math.max(0, a.mountainCap - height[i]));
+    if (!(add > 0)) continue;
+    height[i] += add; mountain[i] = w * smooth(add, 0.5, 6); mountainCells++;
   }
-  const delta = smoothReliefDelta(raw, weights, side, 2);
+  const carved = mountainCells ? carveAndSettle(height, mountain, side, cell, { floor: 0.9 }) : { carved: 0, maxCut: 0 };
 
-  // 2. Town plateaus (after the mountains, so the feather blends into the final ground).
+  // 4. The oasis lagoon hollow.
+  const pools = [];
+  for (const pool of OASIS_POOLS) {
+    const reach = (1.7 + pool.bank / Math.min(pool.rx, pool.rz)) * Math.max(pool.rx, pool.rz) * 1.3 + 12; // past the rim, with its wobble
+    let wet = 0, weakest = 1;
+    for (let i = 0; i < count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      if (Math.abs(x - pool.x) > reach || Math.abs(z - pool.z) > reach) continue;
+      const b = lagoonBasin(x, z, pool, pool.level);
+      if (!b.blend && !b.rimBlend) continue;
+      if (poolSpace(x, z, pool) < 1) weakest = Math.min(weakest, land[i]);
+      if (b.blend) height[i] = lerp(height[i], Math.min(b.level, Math.max(height[i], pool.level + 0.2)), b.blend * land[i]);
+      // Banks no higher than the water are lifted to a dry rim, so the hollow holds its water all round.
+      if (b.rimBlend && height[i] < b.rim) height[i] = lerp(height[i], b.rim, b.rimBlend * land[i]);
+      if (height[i] < pool.level - 0.3) wet++;
+    }
+    pools.push({ ...pool, wetVertices: wet, weakestProtection: weakest });
+  }
+
+  // 5. Town plateaus (last, so each feather blends into the final ground).
   const towns = [];
   for (const t of TOWN_PLATEAUS) {
     const m = world.MAPS_DATA.find((d) => d.code === t.code);
     if (!m || !Number.isFinite(m.computedY)) continue;
     towns.push({ ...t, x: m.x, z: m.z, target: m.computedY + t.lift - TOWN_SINK });
   }
-  let mountainVertices = 0, townVertices = 0, maxRaise = 0;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), base = p.getY(i);
-    let h = base + delta[i];
-    if (delta[i] > 0.05) { mountainVertices++; maxRaise = Math.max(maxRaise, delta[i]); }
+  const delta = new Float32Array(count);
+  let mountainVertices = 0, townVertices = 0, maxRaise = 0, changed = 0;
+  for (let i = 0; i < count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    let h = height[i];
     for (const t of towns) {
       const d = rectDistance(x, z, t.x, t.z, t.halfX, t.halfZ);
       if (d >= t.feather) continue;
-      if (base < 0.4 && d > 0) continue; // never fill the river or a lake beside a town
-      const k = smooth(d, 0, t.feather);
-      h = t.target + (h - t.target) * k;
+      if (base[i] < 0.4 && d > 0) continue; // never fill the river or a lake beside a town
+      h = t.target + (h - t.target) * smooth(d, 0, t.feather);
       townVertices++;
     }
-    delta[i] = h - base;
+    delta[i] = h - base[i];
+    if (Math.abs(delta[i]) < 1e-5) { delta[i] = 0; continue; }
+    changed++;
+    if (mountain[i] > 0 && delta[i] > 0.05) { mountainVertices++; maxRaise = Math.max(maxRaise, delta[i]); }
   }
-  for (let i = 0; i < p.count; i++) if (delta[i]) p.setY(i, p.getY(i) + delta[i]);
+  for (let i = 0; i < count; i++) if (delta[i]) p.setY(i, base[i] + delta[i]);
   p.needsUpdate = true;
   geo.computeVertexNormals(); geo.computeBoundingBox(); geo.computeBoundingSphere();
 
-  // 3. Keep the owner's scatter (rocks, trunks, bamboo, flowers, grass) on the reshaped ground.
-  // world.getTerrainHeight already reads this mesh (installAtlasReliefReview), so it follows.
+  // 6. Keep the owner's scatter (rocks, trunks, bamboo, flowers, grass) on the reshaped ground.
+  // world.getTerrainHeight already reads this grid (installAtlasReliefReview), so it follows.
   const matrix = new THREE.Matrix4(); let regrounded = 0;
   const deltaAt = (x, z) => {
-    const { n, size } = grid, gx = clamp((x + size / 2) * n / size, 0, n), gz = clamp((z + size / 2) * n / size, 0, n);
+    const n = side - 1, gx = clamp((x + size / 2) * n / size, 0, n), gz = clamp((z + size / 2) * n / size, 0, n);
     const ix = Math.min(n - 1, Math.floor(gx)), iz = Math.min(n - 1, Math.floor(gz)), u = gx - ix, v = gz - iz, a = iz * side + ix, b = a + side;
     return u + v <= 1 ? delta[a] * (1 - u - v) + delta[b] * v + delta[a + 1] * u : delta[b + 1] * (u + v - 1) + delta[a + 1] * (1 - v) + delta[b] * (1 - u);
   };
@@ -246,7 +359,12 @@ export function installBiomeTerrain(THREE, world) {
   // Wind vortices and clouds stand on the ground they were built on; the vortices are protected, so
   // nothing else moves. Landmarks are protected by their footprints.
   world.landscapeBiome = biomeAt;
-  return { mountainVertices, townVertices, maxRaise, regrounded, towns, deltaAt };
+  world.biomeFields = { dune: duneAt, mountain, waterY }; // per grid vertex: dune height (m), how far a mountain was raised there (0-1)
+  return {
+    changed, mountainVertices, townVertices, maxRaise, regrounded, towns, deltaAt,
+    dunes: dunes.map((d) => ({ x: Math.round(d.x), z: Math.round(d.z), halfWidth: Math.round(d.halfWidth), height: +d.height.toFixed(1) })),
+    duneVertices, valleys: carved, pools,
+  };
 }
 
 /**
@@ -266,117 +384,286 @@ export function seatTownsOnTerrain(townGrounds) {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// Surface colours
+// Surface colours. Every tone is from one of the owner's studios (sRGB hex), named where it is used.
 // ---------------------------------------------------------------------------------------------------
-const PALETTE = {
-  meadowA: "#557f2c", meadowB: "#6a9435", meadowC: "#46722a", meadowDry: "#8c9445", flowerTint: "#7fa23e",
-  forestA: "#3b5d2d", forestB: "#4a6b31", forestMoss: "#314f26", forestLitter: "#5e5636",
-  steppeA: "#a39656", steppeB: "#b6a263", steppeC: "#86834a", ochre: "#9b7752",
-  sandTrough: "#a66c2e", sandMid: "#dba154", sandCrest: "#f5d08a",
-  snow: "#eef3f8", snowShade: "#cfdbe6", snowBlue: "#dfe8f2",
-  rock: "#7d7a74", rockLight: "#9a958b", rockDark: "#5b5953", scree: "#8a8277",
-  alpine: "#6c8746",
-  shore: "#c7b48a", wetShore: "#8f805f", lakeBed: "#3f5b52", deepBed: "#2a403f",
-  townForest: "#4d7a34", townWinter: "#e6eef6", townDesert: "#d6ad74",
-};
+export const LANDSCAPE_PALETTE = Object.freeze({
+  // Rolling-mound terrain viewer (RollingMoundTerrain.palette)
+  grassDeep: "#2d5a22", grassMid: "#4a852d", grassLush: "#74b43c", dirtLight: "#d2ae7e", dirtMid: "#b68b56", dirtDark: "#866037",
+  // Sand/snow studio (SandSurfaceSystem, SnowSurfaceSystem)
+  sandTrough: "#a66c2e", sandMid: "#dba154", sandCrest: "#f5d08a", sandDamp: "#8c5520",
+  snowShadow: "#9cb8d9", snowMid: "#dce9f7", snowCrest: "#ffffff", snowIce: "#7fa4cf",
+  // Environment-assets studio (CarvedRockSystem palettes: crag and mossy)
+  rockDeep: "#3f444d", rockMid: "#646b75", rockRidge: "#9ca3af", rockMoss: "#4d6b34", rockWarm: "#6e685f", rockWarmLight: "#a39b8e",
+  // Water lagoon viewer (rebuildTerrainGeometry: deep sand, wet sand, dry sand, rock, moss)
+  bedDeep: "#0c3547", shoreWet: "#b89f74", shoreDry: "#e2c999", lagoonRock: "#475569", lagoonMoss: "#2d5a3c",
+  // Tones derived from the above for biomes the studios do not show on their own
+  forestFloor: "#2a4f22", forestMoss: "#3d6a2b", forestLitter: "#5e5636", meadowDry: "#8c9445",
+  oasisLush: "#5cab3a", oasisDeep: "#2f7d2e", steppeA: "#b6a263", steppeB: "#9c9153", steppeSand: "#cdb07c",
+  alpineTurf: "#5f7d40", sandstone: "#b08a5e", sandstoneDark: "#8a6846", bedShallow: "#e4d9b4", bedMid: "#5fb3a8", foam: "#f3f1e4",
+  townForest: "#5a8a38", townWinter: "#e6eef6", townDesert: "#d6ad74",
+});
+const SURFACE = Object.freeze({ meadow: 0, forest: 1, steppe: 2, desert: 3, oasis: 4, snow: 5, rock: 6, water: 7, shore: 8, town: 9 });
+const SURFACE_NAMES = Object.keys(SURFACE);
 
+function createSurfacePainter(THREE, world, towns) {
+  const { p, side, size } = gridOf(world), count = p.count;
+  const C = {}; for (const [k, v] of Object.entries(LANDSCAPE_PALETTE)) C[k] = new THREE.Color(v);
+  const col = new THREE.Color(), tmp = new THREE.Color();
+  const waterY = Number.isFinite(world.waterMesh?.position?.y) ? world.waterMesh.position.y : -0.35;
+  const dune = world.biomeFields?.dune || new Float32Array(count), raised = world.biomeFields?.mountain;
+  const townAreas = towns.map((t) => ({ ...t, color: C[t.theme === "winter" ? "townWinter" : t.theme === "desert" ? "townDesert" : "townForest"] }));
+
+  // Per-vertex fields, computed once: biome weights, three noise scales, dirt spots, snow line, water level, town.
+  const F = {};
+  for (const k of ["desert", "oasis", "steppe", "snow", "forest", "n1", "n2", "n3", "dirt", "line", "water", "town", "mount"]) F[k] = new Float32Array(count);
+  const townColor = new Int8Array(count).fill(-1);
+  for (let i = 0; i < count; i++) {
+    const x = p.getX(i), z = p.getZ(i), w = biomeWeights(x, z);
+    F.desert[i] = w.desert; F.oasis[i] = w.oasis; F.steppe[i] = w.steppe; F.snow[i] = w.snow; F.forest[i] = w.forest;
+    F.n1[i] = fbm(x * 0.018, z * 0.018, 3, 61); F.n2[i] = fbm(x * 0.055 + 9, z * 0.055 - 4, 2, 73); F.n3[i] = fbm(x * 0.006, z * 0.006, 2, 97);
+    // The rolling-mound studio's tan dirt spots, kept as small natural patches (a few facets each).
+    F.dirt[i] = smooth(fbm(x * 0.045 + 5, z * 0.045 - 7, 3, 4041) * 0.75 + fbm(x * 0.012, z * 0.012, 2, 4043) * 0.25, 0.675, 0.72);
+    F.line[i] = lerp(66, 24, w.snow) + (fbm(x * 0.012, z * 0.012, 2, 911) - 0.5) * 18 + w.desert * 300;
+    F.water[i] = waterLevelAt(x, z, waterY);
+    F.mount[i] = raised ? raised[i] : smooth(mountainShape(x, z), 1, 6); // where a mountain was raised (inside a massif or a rim, clear of protected ground)
+    for (let t = 0; t < townAreas.length; t++) {
+      const d = rectDistance(x, z, townAreas[t].x, townAreas[t].z, townAreas[t].halfX, townAreas[t].halfZ);
+      if (d < 22) { F.town[i] = 1 - smooth(d, 0, 22); townColor[i] = t; }
+    }
+  }
+  const mix = (target, color, t) => { if (t > 0) target.lerp(color, clamp(t)); };
+  const s = {}; // the sample being shaded
+
+  /** Colour for one sample (a vertex or the mean of a facet). Leaves the colour in `col`; returns the surface kind. */
+  function shade() {
+    const up = clamp(s.up, 0.02, 1), rise = Math.sqrt(Math.max(0, 1 - up * up)) / up; // rise over run
+    const y = s.y, n1 = s.n1, n2 = s.n2, n3 = s.n3;
+    let kind = SURFACE.meadow;
+    // Meadow (rolling-mound greens): deep to mid by broad drift, lush on the flats that face the sky.
+    col.copy(C.grassDeep).lerp(C.grassMid, 0.22 + 0.58 * smooth(n1, 0.3, 0.7));
+    mix(col, C.grassLush, clamp((up - 0.955) * 22) * (0.08 + 0.42 * smooth(n2, 0.35, 0.8)));
+    mix(col, C.meadowDry, smooth(n3, 0.5, 0.8) * 0.36);
+    // Woodland floor: darker, mossy, with leaf litter.
+    tmp.copy(C.forestFloor).lerp(C.forestMoss, smooth(n1, 0.3, 0.65)); tmp.lerp(C.forestLitter, smooth(n2, 0.7, 0.95) * 0.4);
+    mix(col, tmp, s.forest * 0.85); if (s.forest > 0.5) kind = SURFACE.forest;
+    // Northern scrubland: golden grass over pale sand.
+    tmp.copy(C.steppeB).lerp(C.steppeA, smooth(n1, 0.3, 0.6)).lerp(C.steppeSand, smooth(n2, 0.45, 0.85) * 0.7);
+    mix(col, tmp, s.steppe); if (s.steppe > 0.5) kind = SURFACE.steppe;
+    // Oasis: the lushest green on the map.
+    tmp.copy(C.oasisDeep).lerp(C.oasisLush, 0.2 + 0.6 * smooth(n1, 0.3, 0.7)); mix(tmp, C.grassLush, clamp((up - 0.955) * 22) * 0.35 * smooth(n2, 0.4, 0.8));
+    mix(col, tmp, s.oasis); if (s.oasis > 0.5) kind = SURFACE.oasis;
+    // Tan dirt spots on grassy, gentle ground.
+    const grassy = (1 - s.desert) * (1 - s.snow) * (1 - s.steppe * 0.8) * (1 - smooth(y, 30, 40)) * (1 - smooth(rise, 0.22, 0.4)) * smooth(y - s.water, 1.2, 2);
+    const dirt = s.dirt * grassy * (1 - s.town);
+    if (dirt > 0) { tmp.copy(C.dirtLight).lerp(C.dirtMid, clamp(dirt * 1.15)); if (dirt > 0.65) tmp.lerp(C.dirtDark, (dirt - 0.65) * 1.4); mix(col, tmp, dirt * 0.8); }
+    s.dirtMask = dirt;
+    // Desert (sand studio): damp ochre troughs, golden flats, sunlit crests; slip faces fall into shade.
+    const desertW = s.desert * (1 - smooth(y, 56, 66));
+    if (desertW > 0) {
+      const along = s.nx * DUNE_WIND.x + s.nz * DUNE_WIND.z;
+      // (slip faces belong to dunes: a plain sand bank that happens to face downwind keeps the flat tone)
+      const tone = clamp(0.5 + 0.32 * smooth(s.dune, 2, 20) + 0.18 * clamp(-along * 4) - 0.46 * clamp(along * 3.2) * smooth(rise, 0.22, 0.5) * smooth(s.dune, 0.3, 1.5) + (n2 - 0.5) * 0.16);
+      if (tone < 0.5) tmp.copy(C.sandTrough).lerp(C.sandMid, tone * 2); else tmp.copy(C.sandMid).lerp(C.sandCrest, (tone - 0.5) * 2);
+      mix(col, tmp, desertW); if (desertW > 0.5) kind = SURFACE.desert;
+    }
+    s.sandMask = desertW * smooth(y - s.water, 0.5, 1.5);
+    // Highland: alpine turf above ~30 m, bare rock on steep faces and high ground (carved-rock tones,
+    // sandstone in the dry east), lighter strata bands so cliffs read as layered stone.
+    mix(col, C.alpineTurf, smooth(y, 28, 42) * (1 - desertW) * (1 - s.oasis) * 0.65);
+    // No rock on the dunes. Away from the mountains, low ground also keeps its own colour on banks under
+    // about 9 m: the page's biome blocks and map plateaus end in such straight steps (protected ground
+    // that keeps them), and painted as rock they read as ruled dark bands. Real cliffs there (the river
+    // gorge, the falls) are steeper and stay bare rock.
+    const bank = (1 - s.mount) * (1 - smooth(y, 14, 26));
+    const rockW = Math.max(smooth(rise, 0.6 + 0.5 * bank, 0.92 + 0.6 * bank), smooth(y, 96, 120) * 0.35) * (1 - smooth(s.dune, 1, 5));
+    if (rockW > 0) {
+      const dry = Math.max(desertW, s.steppe * 0.7), strata = smooth(Math.sin(y * 0.52 + n2 * 5), 0.1, 0.6);
+      tmp.copy(C.rockDeep).lerp(C.rockMid, 0.35 + 0.5 * smooth(n2, 0.25, 0.7)).lerp(C.rockRidge, strata * 0.55);
+      if (dry > 0) tmp.lerp(strata > 0.5 ? C.sandstone : C.sandstoneDark, dry * 0.9);
+      mix(tmp, C.rockMoss, (1 - dry) * smooth(up, 0.6, 0.8) * (1 - smooth(y, 40, 60)) * 0.4);
+      mix(col, tmp, rockW); if (rockW > 0.5) kind = SURFACE.rock;
+    }
+    // Snow (snow studio): blue-violet in the lee and on tilted faces, crisp white on sunlit flats.
+    // Snow clings to steeper faces in the snowlands and well above the snow line; elsewhere steep rock sheds it.
+    const deep = Math.max(s.snow, smooth(y - s.line, 6, 45)), hold = 0.8 + 0.6 * deep;
+    const snowW = Math.max(s.snow * smooth(y, 5, 12), smooth(y, s.line - 5, s.line + 7)) * (1 - smooth(rise, hold, hold + 0.42) * (0.94 - 0.3 * deep)) * (1 - desertW);
+    if (snowW > 0) {
+      const lee = clamp((s.nx * DUNE_WIND.x + s.nz * DUNE_WIND.z) * 2.6);
+      const tone = clamp(1.05 - smooth(rise, 0.1, 0.85) * 0.62 - lee * 0.32 + (n2 - 0.5) * 0.14);
+      if (tone < 0.45) tmp.copy(C.snowShadow).lerp(C.snowMid, tone / 0.45); else tmp.copy(C.snowMid).lerp(C.snowCrest, (tone - 0.45) / 0.55);
+      mix(col, tmp, snowW); if (snowW > 0.5) kind = SURFACE.snow;
+    }
+    // Shores and beds (lagoon viewer): dry sand, wet sand at the water line, then the bed, bright in
+    // the shallows and falling to deep blue-green, so the see-through water shades itself by depth.
+    const over = y - s.water;
+    if (over < 0.7) {
+      mix(col, s.water > 1 ? C.shoreWet : C.shoreDry, (1 - smooth(over, 0.25, 0.7)) * (1 - snowW) * (s.water > 1 ? 0.6 : 0.85));
+      if (over < 0.25) mix(col, C.shoreWet, 1 - smooth(over, 0.04, 0.25));
+      if (over < 0.02) {
+        const depth = -over;
+        col.copy(C.bedShallow).lerp(C.bedMid, smooth(depth, 0.15, 1.3)).lerp(C.bedDeep, smooth(depth, 1.1, 4.2));
+        kind = SURFACE.water;
+      } else if (over < 0.45 && kind !== SURFACE.snow) kind = SURFACE.shore;
+    }
+    // Town plateaus: each town's own ground tone, feathered into its surroundings.
+    if (s.town > 0 && s.townColor >= 0) { mix(col, townAreas[s.townColor].color, s.town); if (s.town >= 0.999) kind = SURFACE.town; }
+    return kind;
+  }
+  function load(i) {
+    s.y = p.getY(i); s.desert = F.desert[i]; s.oasis = F.oasis[i]; s.steppe = F.steppe[i]; s.snow = F.snow[i]; s.forest = F.forest[i];
+    s.n1 = F.n1[i]; s.n2 = F.n2[i]; s.n3 = F.n3[i]; s.dirt = F.dirt[i]; s.line = F.line[i]; s.water = F.water[i]; s.dune = dune[i];
+    s.town = F.town[i]; s.townColor = townColor[i]; s.mount = F.mount[i];
+  }
+  const KEYS = ["desert", "oasis", "steppe", "snow", "forest", "n1", "n2", "n3", "dirt", "line", "dune", "town", "mount"];
+  const at = {};
+  return {
+    waterY, SURFACE_NAMES,
+    /**
+     * The landscape's fields at a world point, for planting: the ground height and water level there,
+     * and the biome weights, snow line and dune height of the nearest grid vertex. The returned
+     * object is reused on the next call.
+     */
+    fieldsAt(x, z) {
+      const n = side - 1, gx = Math.round((x + size / 2) * n / size), gz = Math.round((z + size / 2) * n / size);
+      if (!(gx >= 0 && gz >= 0 && gx <= n && gz <= n)) return null;
+      const i = gz * side + gx;
+      at.y = world.getTerrainHeight(x, z); at.water = waterLevelAt(x, z, waterY); at.desert = F.desert[i]; at.oasis = F.oasis[i]; at.steppe = F.steppe[i];
+      at.snow = F.snow[i]; at.forest = F.forest[i]; at.line = F.line[i]; at.dune = dune[i]; at.town = F.town[i];
+      return at;
+    },
+    /** Colour of a grid vertex with its smooth normal (the grid's own colours, and the counts). */
+    vertex(i, nx, ny, nz, target) { load(i); s.up = ny; s.nx = nx; s.nz = nz; const kind = shade(); target.copy(col); return { kind, sand: s.sandMask, dirt: s.dirtMask }; },
+    /** One facet: flat colour from the mean of its corners and its own normal, a slight tone of its own. */
+    face(ia, ib, ic, normal, out) {
+      const ya = p.getY(ia), yb = p.getY(ib), yc = p.getY(ic), mean = (ya + yb + yc) / 3;
+      s.y = mean; s.up = normal.y; s.nx = normal.x; s.nz = normal.z;
+      for (const k of KEYS) { const a = k === "dune" ? dune : F[k]; s[k] = (a[ia] + a[ib] + a[ic]) / 3; }
+      // Water level and town tone are not averaged across a border: the lowest corner decides the water.
+      s.water = Math.min(F.water[ia], F.water[ib], F.water[ic]);
+      s.townColor = townColor[ia] >= 0 ? townColor[ia] : townColor[ib] >= 0 ? townColor[ib] : townColor[ic];
+      const kind = shade();
+      // A facet that crosses the water line is the wash line: wet sand flecked with foam.
+      const low = Math.min(ya, yb, yc), high = Math.max(ya, yb, yc);
+      if (low < s.water && high > s.water + 0.02 && kind !== SURFACE.snow) col.lerp(C.foam, s.water > 1 ? 0.12 : 0.3);
+      // Each facet gets its own tone (the studios' faceted look); snow and water stay cleaner.
+      const spread = kind === SURFACE.snow ? 0.035 : kind === SURFACE.water ? 0.05 : kind === SURFACE.desert ? 0.075 : 0.13;
+      const tone = 1 + (cellHash(ia, ic, 7741) - 0.5) * spread;
+      const r = col.r * tone, g = col.g * tone, b = col.b * tone;
+      // Within the facet the higher corners catch a little more light.
+      const corner = (yv) => 1 + clamp((yv - mean) * 0.012, -0.035, 0.035);
+      const ka = corner(ya), kb = corner(yb), kc = corner(yc);
+      out[0] = r * ka; out[1] = g * ka; out[2] = b * ka; out[3] = r * kb; out[4] = g * kb; out[5] = b * kb; out[6] = r * kc; out[7] = g * kc; out[8] = b * kc;
+      out[9] = s.sandMask; out[10] = s.dirtMask;
+      return kind;
+    },
+  };
+}
+
+/** Colours pass on the grid, the water and the oasis lagoon. Run after installAtlasSurfaceReview. */
 export function installBiomeSurface(THREE, world, { towns = [] } = {}) {
   let grid;
   try { grid = gridOf(world); } catch { return { skipped: "unexpected-terrain-grid" }; }
   const { geo, p } = grid;
   const c = geo.attributes.color, nrm = geo.attributes.normal;
   if (!c || !nrm) return { skipped: "terrain-colour-unavailable" };
-  const C = {}; for (const [k, v] of Object.entries(PALETTE)) C[k] = new THREE.Color(v);
-  const col = new THREE.Color(), tmp = new THREE.Color();
-  const mix = (target, color, t) => { if (t > 0) target.lerp(color, clamp(t)); };
+  const painter = createSurfacePainter(THREE, world, towns);
+  world.surfacePainter = painter;
   const dirtAttr = geo.attributes.reviewDirtMask, sandAttr = geo.attributes.reviewSandMask;
-  const dirt = dirtAttr?.array, sand = sandAttr?.array;
-  const counts = { meadow: 0, forest: 0, steppe: 0, desert: 0, snow: 0, rock: 0, water: 0, town: 0, dirt: 0 };
-  const waterY = Number.isFinite(world.waterMesh?.position?.y) ? world.waterMesh.position.y : -0.35;
-  const townAreas = towns.map((t) => ({ ...t, color: C[t.theme === "winter" ? "townWinter" : t.theme === "desert" ? "townDesert" : "townForest"] }));
-
+  const counts = { meadow: 0, forest: 0, steppe: 0, desert: 0, oasis: 0, snow: 0, rock: 0, water: 0, shore: 0, town: 0, dirt: 0 };
+  const col = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), up = nrm.getY(i);
-    const slope = 1 - clamp(up); // 0 flat, ~0.3 steep, 1 vertical
-    const w = biomeWeights(x, z);
-    const n1 = fbm(x * 0.018, z * 0.018, 3, 61), n2 = fbm(x * 0.055 + 9, z * 0.055 - 4, 2, 73), n3 = fbm(x * 0.006, z * 0.006, 2, 97);
-
-    // Meadow: three greens drifting at two scales, a dry tone on south-facing knolls.
-    col.copy(C.meadowC).lerp(C.meadowA, smooth(n1, 0.3, 0.6)).lerp(C.meadowB, smooth(n2, 0.45, 0.8) * 0.7);
-    mix(col, C.meadowDry, smooth(n3, 0.55, 0.8) * 0.45);
-    // Woodland floor.
-    tmp.copy(C.forestMoss).lerp(C.forestA, smooth(n1, 0.25, 0.6)).lerp(C.forestB, smooth(n2, 0.5, 0.85) * 0.6);
-    tmp.lerp(C.forestLitter, smooth(n2, 0.72, 0.95) * 0.5);
-    mix(col, tmp, w.forest);
-    // Dry steppe (north-east): golden grass with ochre rock.
-    tmp.copy(C.steppeC).lerp(C.steppeA, smooth(n1, 0.3, 0.6)).lerp(C.steppeB, smooth(n2, 0.5, 0.85) * 0.6);
-    mix(col, tmp, w.steppe);
-    // Desert: the review's own dune tints (trough, mid, crest).
-    const st = sandTintFactor(x, z);
-    if (st < 0.5) tmp.copy(C.sandTrough).lerp(C.sandMid, st * 2); else tmp.copy(C.sandMid).lerp(C.sandCrest, (st - 0.5) * 2);
-    const desertW = w.desert * (1 - smooth(y, 18, 22));
-    mix(col, tmp, desertW);
-    // Highland: alpine grass above 30 m, rock on steep slopes and above the tree line.
-    const alpineW = smooth(y, 28, 40) * (1 - w.desert);
-    mix(col, C.alpine, alpineW * 0.6);
-    const rockW = Math.max(smooth(slope, 0.22, 0.4), smooth(y, 70, 95) * 0.8) * (1 - desertW * 0.6);
-    tmp.copy(C.rockDark).lerp(C.rock, smooth(n2, 0.3, 0.7)).lerp(C.rockLight, smooth(n1, 0.6, 0.9) * 0.6);
-    if (w.steppe > 0.3) tmp.lerp(C.ochre, 0.45 * w.steppe);
-    mix(col, tmp, rockW);
-    // Snow: the snowlands, and peaks above the snow line; steep faces stay rock.
-    const sl = snowLine(x, z);
-    const snowW = Math.max(w.snow * smooth(y, 6, 14), smooth(y, sl - 4, sl + 6)) * (1 - smooth(slope, 0.42, 0.6) * 0.85) * (1 - desertW);
-    tmp.copy(C.snowShade).lerp(C.snow, smooth(up, 0.8, 0.97)).lerp(C.snowBlue, smooth(n2, 0.6, 0.9) * 0.4);
-    mix(col, tmp, snowW);
-    // Shores and lake beds (the water is see-through): a narrow beach just above the water line, wet
-    // sand at it, then the bed darkening with depth.
-    if (y < waterY + 0.9) {
-      const shoreW = (1 - smooth(y, waterY + 0.35, waterY + 0.9)) * (1 - snowW);
-      mix(col, C.shore, shoreW * 0.75);
-      if (y < waterY + 0.12) { col.copy(C.wetShore).lerp(C.lakeBed, smooth(waterY - y, 0, 1.2)).lerp(C.deepBed, smooth(waterY - y, 1.2, 5)); counts.water++; }
-    }
-    // Town plateaus: each town's own ground tone, feathered into its surroundings.
-    for (const t of townAreas) {
-      const d = rectDistance(x, z, t.x, t.z, t.halfX, t.halfZ);
-      if (d < 22) { mix(col, t.color, 1 - smooth(d, 0, 22)); if (d <= 0) counts.town++; }
-    }
+    const r = painter.vertex(i, nrm.getX(i), nrm.getY(i), nrm.getZ(i), col);
     c.setXYZ(i, col.r, col.g, col.b);
-
-    // Dirt: small natural patches in meadows and woodland only (was half of every meadow).
-    if (dirt) {
-      const field = fbm(x * 0.045 + 5, z * 0.045 - 7, 3, 4041) * 0.75 + fbm(x * 0.012, z * 0.012, 2, 4043) * 0.25;
-      const grassy = (1 - w.desert) * (1 - w.snow) * (1 - snowW) * (1 - smooth(y, 30, 40)) * (1 - smooth(slope, 0.2, 0.35)) * smooth(y, 0.8, 1.6);
-      let d = smooth(field, 0.64, 0.7) * grassy * (1 - w.steppe * 0.7);
-      for (const t of townAreas) if (rectDistance(x, z, t.x, t.z, t.halfX, t.halfZ) < 25) d = 0;
-      dirt[i] = d; if (d >= 0.5) counts.dirt++;
-    }
-    // Sand texture (normal/roughness) wherever the colour is desert, holes at footprints removed.
-    if (sand) sand[i] = desertW * smooth(y, 0.2, 1.2);
-
-    if (y < waterY + 0.12) continue;
-    if (snowW > 0.5) counts.snow++; else if (rockW > 0.5) counts.rock++; else if (desertW > 0.5) counts.desert++;
-    else if (w.steppe > 0.5) counts.steppe++; else if (w.forest > 0.5) counts.forest++; else counts.meadow++;
+    if (dirtAttr) dirtAttr.array[i] = r.dirt;
+    if (sandAttr) sandAttr.array[i] = r.sand;
+    counts[SURFACE_NAMES[r.kind]]++; if (r.dirt >= 0.5) counts.dirt++;
   }
   c.needsUpdate = true;
   if (dirtAttr) dirtAttr.needsUpdate = true;
   if (sandAttr) sandAttr.needsUpdate = true;
 
-  // Softer ground micro-relief: the page's ridge normal map read as zig-zag stripes on snow and sand.
-  if (world.terrainMat?.normalScale) world.terrainMat.normalScale.set(0.3, 0.3);
-  // Natural lake and river water instead of the page's bright teal.
+  // Water: the lagoon viewer's clear blue instead of the page's teal, see-through enough for the bed to shade it.
   const water = world.waterMat;
   if (water?.color) {
-    water.color.set("#2b6f86");
-    water.opacity = 0.82; water.transparent = true;
-    if ("roughness" in water) water.roughness = 0.12;
-    if ("metalness" in water) water.metalness = 0.15;
-    if (water.emissive) water.emissive.set("#0b2a36");
+    water.color.set("#2f9bd1");
+    water.opacity = 0.7; water.transparent = true;
+    if ("roughness" in water) water.roughness = 0.1;
+    if ("metalness" in water) water.metalness = 0.12;
+    if (water.emissive) water.emissive.set("#06283a");
     water.needsUpdate = true;
   }
+  counts.lagoons = installOasisLagoons(THREE, world, painter.waterY);
   return counts;
 }
 
-/** Grass blades belong to meadows and woodland: remove the owner's scatter grass from snow, sand and bare rock. */
+/**
+ * The oasis lagoon's water: a low-poly disc after the lagoon viewer's body of water (polar facets,
+ * shallow aqua to turquoise to deep blue by depth, a foam fleck at the wash line). It hangs from the
+ * atlas water plane, so it rises and falls with it and the game's swim index picks it up with it.
+ */
+function installOasisLagoons(THREE, world, atlasWaterY) {
+  if (!world.waterMesh) return 0;
+  const shallow = new THREE.Color("#9ddcf2"), mid = new THREE.Color("#38bdf8"), deep = new THREE.Color("#0284c7"), foam = new THREE.Color("#ffffff"), tone = new THREE.Color();
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.8, flatShading: true });
+  material.name = "atlas-oasis-lagoon-water";
+  let built = 0;
+  for (const pool of OASIS_POOLS) {
+    const rings = 9, sectors = 30, reach = 1.2, c = Math.cos(pool.rot || 0), s = Math.sin(pool.rot || 0);
+    const pos = [], colors = [];
+    const point = (ring, sector) => {
+      const r = Math.pow(ring / rings, 0.9) * reach, a = (sector / sectors) * Math.PI * 2, u = Math.cos(a) * r * pool.rx, v = Math.sin(a) * r * pool.rz;
+      const x = pool.x + u * c - v * s, z = pool.z + u * s + v * c, depth = pool.level - world.getTerrainHeight(x, z);
+      tone.copy(shallow).lerp(mid, smooth(depth, 0.1, 1.1)).lerp(deep, smooth(depth, 1, 2.8));
+      if (depth > 0 && depth < 0.3) tone.lerp(foam, 0.3 * (0.5 + 0.5 * Math.sin(a * 7 + pool.x)));
+      // A few centimetres of fixed chop so the facets catch the light differently.
+      return [x, (cellHash(ring, sector, 311) - 0.5) * 0.07 * Math.min(1, ring), z, tone.r, tone.g, tone.b];
+    };
+    const push = (q) => { pos.push(q[0], q[1], q[2]); colors.push(q[3], q[4], q[5]); };
+    for (let ring = 0; ring < rings; ring++) for (let sector = 0; sector < sectors; sector++) {
+      const a = point(ring, sector), b = point(ring + 1, sector), d = point(ring, sector + 1), e = point(ring + 1, sector + 1);
+      if (ring > 0) { push(a); push(d); push(b); }
+      push(b); push(d); push(e);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    geometry.computeVertexNormals(); geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = "atlas-oasis-lagoon"; mesh.userData.pool = pool.name;
+    mesh.position.y = pool.level - atlasWaterY; // the parent plane sits at the atlas water level
+    mesh.renderOrder = 1;
+    world.waterMesh.add(mesh); built++;
+  }
+  world.waterMesh.updateMatrixWorld(true);
+  return built;
+}
+
+/**
+ * Redraw the ground as facets (see atlasTerrainFacets.mjs). Run last: the grid stays on
+ * world.terrainGrid for the height sampler and for anything that reads terrain data, and
+ * world.terrainMesh keeps its place, name, role and material.
+ */
+export function installTerrainFacets(THREE, world) {
+  const painter = world.surfacePainter;
+  if (!painter) return { skipped: "surface-pass-missing" };
+  let grid;
+  try { grid = gridOf(world); } catch { return { skipped: "unexpected-terrain-grid" }; }
+  const kinds = new Uint32Array(SURFACE_NAMES.length), n = grid.side - 1, facetKind = new Uint8Array(n * n * 2);
+  let facet = 0;
+  const geometry = buildFacetGeometry(THREE, { position: grid.p, side: grid.side }, (ia, ib, ic, normal, out) => { const kind = painter.face(ia, ib, ic, normal, out); kinds[kind]++; facetKind[facet++] = kind; });
+  world.terrainGrid = grid;
+  world.terrainMesh.geometry = geometry;
+  const mat = world.terrainMat, maps = createGroundGritMaps(THREE), previous = [mat.normalMap, mat.roughnessMap];
+  mat.normalMap = maps.normalMap; mat.roughnessMap = maps.roughnessMap;
+  mat.normalScale?.set(0.3, 0.3); mat.roughness = 0.95; mat.metalness = 0.02; mat.flatShading = true; mat.vertexColors = true; mat.needsUpdate = true;
+  for (const t of previous) t?.dispose?.();
+  const facets = {};
+  SURFACE_NAMES.forEach((name, i) => { facets[name] = kinds[i]; });
+  // facetKind: the surface kind of each triangle, in mesh order (an index into kindNames).
+  return { triangles: geometry.userData.facets.triangles, facets, facetKind, kindNames: SURFACE_NAMES, dispose() { grid.geo.dispose(); } };
+}
+
+/** Grass blades belong to meadows, woodland and the oasis: remove the owner's scatter grass from snow, sand, water and bare peaks. */
 export function trimGrassToBiomes(THREE, world) {
   const matrix = new THREE.Matrix4(), color = new THREE.Color();
   let removed = 0;

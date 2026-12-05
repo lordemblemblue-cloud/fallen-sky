@@ -33,8 +33,10 @@ import { installAtlasBotanicalReview } from "./landscaping/atlasBotanicalReview.
 import { installAtlasReliefReview } from "./landscaping/atlasReliefReview.mjs";
 import { installAtlasGardenLighting } from "./landscaping/atlasGardenLighting.mjs";
 import { auditAtlasEnvironment } from "./landscaping/atlasEnvironmentAudit.mjs";
-import { installBiomeTerrain, installBiomeSurface, seatTownsOnTerrain, trimGrassToBiomes } from "./landscaping/atlasBiomeLandscape.mjs";
+import { installBiomeTerrain, installBiomeSurface, installTerrainFacets, seatTownsOnTerrain, trimGrassToBiomes } from "./landscaping/atlasBiomeLandscape.mjs";
 import { installAtlasLowPolyForest } from "./landscaping/atlasLowPolyForest.mjs";
+import { installAtlasStudioProps } from "./landscaping/atlasStudioProps.mjs";
+/* global console */ // the build warnings below (.mjs files get no browser or Node globals from eslint.config.js)
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
 export const OWNER_ATLAS_CELL_METERS = 64;
@@ -340,6 +342,19 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     console.warn("[Fallen Sky] Low-poly forest failed; the map keeps its other trees.", error);
     world.lowPolyForest = { skipped: "forest-build-failed" };
   }
+  // Rocks, bushes and wildflowers from the owner's environment-assets studio (2026-12-04).
+  try {
+    world.studioProps = installAtlasStudioProps(THREE, world, {
+      fields: world.surfacePainter?.fieldsAt, sanctum: moonSite, towns: world.biomeTerrain?.towns || [],
+      trees: [...(world.lowPolyForest?.trees || []), ...(world.botanicalReview?.treePoints || [])],
+    });
+  } catch (error) {
+    console.warn("[Fallen Sky] Studio props failed; the map keeps its other scenery.", error);
+    world.studioProps = { skipped: "props-build-failed" };
+  }
+  // Last landscaping step: the ground redrawn as low-poly facets. Every pass that reads the terrain
+  // grid has run; from here the grid lives on world.terrainGrid and the height sampler keeps reading it.
+  world.terrainFacets = installTerrainFacets(THREE, world);
 
   classify(world.landmarksGroup, "atlas");
   for (const floor of waterCrossings.floors) {
@@ -399,7 +414,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       if (pos.y < -10 || Math.hypot(...instMatrix.elements.slice(0,3)) < .005) continue;
       // The new botanical visual and trunk batches are placed together by their
       // own guard; do not independently trim their collision proxy here.
-      if (mesh.name === "atlas-forest-trunk-proxies") { kept++; continue; } // placed by its own guard
+      if (mesh.name === "atlas-forest-trunk-proxies" || mesh.userData.keepPlacement) { kept++; continue; } // placed by its own guard
       if (mesh.name !== "atlas-botanical-trunk-proxies") {
         scatterWorldMatrix.multiplyMatrices(mesh.matrixWorld, instMatrix);
         box.copy(mesh.geometry.boundingBox).applyMatrix4(scatterWorldMatrix);
@@ -442,6 +457,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   function updateFocus(position) {
     world.botanicalReview.update?.(position);
     world.lowPolyForest?.update?.(position);
+    world.studioProps?.update?.(position);
     world.gardenLighting.update?.(position);
     const cx = Math.floor(position.x / OWNER_ATLAS_CELL_METERS), cz = Math.floor(position.z / OWNER_ATLAS_CELL_METERS);
     const key = cellKey(cx, cz);
@@ -499,6 +515,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       world.terrainMesh.onBeforeRender = () => {};
       world.landscapeSurface.dispose?.();
       world.lowPolyForest?.dispose?.();
+      world.studioProps?.dispose?.();
+      world.terrainFacets?.dispose?.(); // the grid the facets were built from (the facet mesh goes with world.root below)
       parent.remove(world.root);
       const textures = new Set();
       world.root.traverse((o) => {
