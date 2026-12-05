@@ -168,9 +168,9 @@ Project / feature:            Fallen Sky (Game 3D): the quest and story system r
                               FS-S15 / decision FS-S-D9 (older quests: not decided here) and requests
                               MI-FS-S1, MI-FS-S4, MI-FS-S8 (not answered here).
 Branch / head commit / PR:    claude/quest-system-review-20261204 on main a0b6779. Workboard claim
-                              OWNER-20261204-QUEST-STORY-REVIEW. Draft PR #701 (three commits: 85e3bf3
-                              source and tests, 7c0869d the check tool, 1cca0ad docs; this line was
-                              added in a fourth).
+                              OWNER-20261204-QUEST-STORY-REVIEW. Draft PR #701 (85e3bf3 source and
+                              tests, 7c0869d the check tool, 1cca0ad docs, then two small record
+                              commits).
 Completed:                    Section 4. The three intro chapters in the Quest Logbook and HUD tracker
                               (story/threads/threadsQuestLog.mjs); one-time chapter experience
                               (questXpPayout.mjs, GameWorld3D.jsx payQuestExperience); dialogue trigger
@@ -258,10 +258,29 @@ Tests performed:              Cloud session, Linux, Node v22.23.5, 2026-12-05 UT
                               test and tool files, compared with main file by file.
                               esbuild transform of GameWorld3D.jsx, AXEQuestLogbookWorkspace.jsx and
                               ThreadsStoryOverlay.jsx: they parse.
-                              NOT RUN: npm run lint (the project's config needs @eslint/js,
-                              eslint-plugin-react-hooks and globals, which this machine does not have;
-                              rules-of-hooks was checked by reading: the two hooks added to
-                              ThreadsStoryOverlay are above its early return). NOT RUN: vite build.
+                              The repository's own checks on the PR head b32b42e (GitHub Actions, with
+                              the project's packages installed), read from the job logs: 22 workflows,
+                              14 passed. Among the passed: "Game 3D Death Respawn Checks" (the
+                              project's ESLint config on GameWorld3D.jsx, then npm run build) and five
+                              more jobs that end in a Vite production build. 8 failed, each at the
+                              same step and with the same failing tests as on PR #698 (head 79b862b,
+                              the last merged change to GameWorld3D.jsx): the dependency audit
+                              (security), guard-and-build (2 tests), Air Walk (1), bow-aim (2),
+                              bow-centre-contract (2), the Combat Quest 95.1 release gate (1), Halo
+                              flight (1), Suigen town (3), and "WebGPU migration validation", which
+                              runs the top-level unit tests: 3,602 tests, 3,459 pass, 143 fail on
+                              both. Its first attempt here had one more failure,
+                              tests/duelist-story-supplies-server.test.mjs (Duelist Adventure: a
+                              health value of 95.13 where 95 was expected, on a live server tick);
+                              the job was run again and that test passed.
+                              No workflow runs tests/game3d/story/, so the story tests' evidence is
+                              the local runs above.
+                              NOT RUN by the agent: npm run lint over the whole repository (the
+                              project's config needs @eslint/js, eslint-plugin-react-hooks and
+                              globals, which the cloud machine does not have, and no check on this PR
+                              ran it; rules-of-hooks for ThreadsStoryOverlay.jsx was checked by
+                              reading: its two new hooks are above the early return) and vite build
+                              (the CI builds above stand in for it).
 Live / visual checks:         Headless Chromium (SwiftShader), 1440 x 900, the real
                               AXEQuestLogbookWorkspace, JadeQuestTracker and ThreadsStoryOverlay with
                               the real story runtime and quest store, a stand-in player:
