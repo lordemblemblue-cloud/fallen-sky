@@ -2112,11 +2112,11 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261204-falling-sky-skill-system-50-skills-3d-viewer",
       "taskId": "OWNER-20261204-MAGIC-SKILLS",
-      "stage": "Owner request in chat (2026-12-04 20:54 EST): work on the Falling Sky skill system only (magic, physical, passive skills), at least 50 skills inspired by Fable and Skyrim (fire, lightning, vampire, alteration self-heal and others), Skyrim-style efficiency gains with use, and a revamped Universal Skills page: skills and filters on the left; a live 3D viewer of the selected skill, its description and an upgrade action on the right; VFX in the style of the six AetherForge preview files. Plan: new skills/magic/ module (catalog, schools, perks, progression, Three.js VFX library, preview viewer, in-world caster), AXEUniversalSkillHub rewritten in place keeping its props, tests and docs on branch claude/magic-skills-20261204 from main 0b561e43; draft PR, no merge.",
-      "state": "CLAIMED",
-      "baseMainSha": "0b561e43",
-      "branch": "claude/magic-skills-20261204",
-      "prOrIssue": null,
+      "stage": "Owner follow-up 2 (2026-12-05, ranged spells \"aimed at the target\" and \"far enough\"): draft PR #706. Ranged Arcana spells aimed like the bow (lock-on, the centre dot via BowCameraAim, 30° of the camera, 75° of the facing, never behind); misses fly to the aim point at full range (was 8.7 m); 40 m reach (bow parity, 30 spells; Vampiric Drain 20 m); projectiles follow moving targets; the training dummy shows numbers only. Same headless scenes: 6/28 (main) vs 28/28 (branch) ranged spells hit at 38 m. Not merged. Open: live /gameview check (NOT RUN), owner review of the 40 m reach and the 30°/75° assist.",
+      "state": "REVIEW",
+      "baseMainSha": "77e0001",
+      "branch": "claude/magic-ranged-aim-20261205 (earlier branches merged: #702 as 903c0dd, #703 as 77e0001)",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/706 (draft; #702 and #703 merged by the owner 2026-12-05)",
       "exclusivePaths": [
         "src/components/game3d/skills/magic/ (new folder: spell catalog, schools and perks, progression store, Three.js VFX library, preview viewer, in-world spell runtime)",
         "base44/shared/magicArcana.mjs (new: the shared Arcane point budget, school level and save check)",
@@ -2125,7 +2125,12 @@
         "src/components/game3d/axe/services/AXEUniversalSkillModel.mjs",
         "tests/game3d-universal-skill-layout.test.mjs and tests/game3d-magic-*.test.mjs (new)",
         "docs/game3d/magic/ (new)",
-        "docs/project-record/handoffs/20261204-claude-magic-skills.md (new)"
+        "docs/project-record/handoffs/20261204-claude-magic-skills.md (new)",
+        "src/components/game3d/skills/magic/SkillVfxViewer.jsx/.css, magicSkillTreeModel.mjs, magicSpellCaster.mjs, magicWorldRuntime.mjs, magicWardStore.mjs (new, inside the claimed folder)",
+        "tools/game3d-magic/ (new: optional ElevenLabs recorder for spell sounds, not run)",
+        "public/audio/magic/sfx/sfx.json (new, empty list until recordings exist)",
+        "src/components/game3d/skills/magic/magicCastGestures.mjs and magicWorldAudio.mjs (new, inside the claimed folder)",
+        "src/components/game3d/skills/magic/magicAim.mjs (new, inside the claimed folder: pure target priority and aim distance)"
       ],
       "sharedInterfaces": [
         "skills/skillRegistry.jsx: one SKILLS.push line registering the magic catalog, next to the AXE pushes (OWNER-20261201-UNREAL-COMBOS covers only the four first-slot bow/dagger skills in this file)",
@@ -2133,21 +2138,31 @@
         "combat/CombatResourceLedger.mjs: combatActionCost honors an explicit skill.will_cost (spell efficiency); all existing costs unchanged",
         "GameWorld3D.jsx (shared hot file): one import and one per-frame call next to processCompanionAbilityPress; no bow, dagger, dodge, controls or world-wiring lines",
         "axe/services/AXESkillBookModel.mjs: the Universal filter also accepts magic skills",
-        "base44/shared/characterSaveRules.ts: one check for the new magic save key, beside the weapon skill point check"
+        "base44/shared/characterSaveRules.ts: one check for the new magic save key, beside the weapon skill point check",
+        "skills/buffCompat.jsx: absorbShield() drains the Arcana ward after Aegis and the Ascension shield (+6/-6 lines)",
+        "companionAbilityHandler.jsx: handleEnemyKill exported for the Arcana world runtime (one word)",
+        "base44/shared/characterSaveRules.ts: one check for fs_magic_arcana_v1 (+6 lines)",
+        "axe/services/AXESkillBookModel.mjs: the Universal category includes skills with a magic block (one condition)",
+        "tests/game3d-clone-universal-split-skillbook.test.mjs and tests/game3d-clone-skillbook-companion-95-2-isolation.test.mjs: updated to the owner-requested page",
+        "docs/project-record/FALLEN_SKY_RECORD.md: one B1 row",
+        "player/playerMomentGestures.mjs: six new additive spell gestures (spellThrow, spellChannel, spellRaise, spellSelf, spellSlam, spellSlash); skillCast and levelUp unchanged",
+        "GameWorld3D.jsx handlePlayerSkillCastStart: +2 lines; a cast-start event that names a gesture (only Arcana spells do) plays that gesture instead of the beam/burst; every other cast unchanged",
+        "GameWorld3D.jsx (CRLF kept): the processMagicCasts call gains getAimColliders: otsCameraColliders, getGroundY: sampleGroundY, getPracticeTargets: practiceTargets; the damage-float lookup also finds the training dummy (one condition). No bow, dagger, dodge, controls or world-wiring lines",
+        "combat/BowCameraAim.mjs (selectCameraBowTarget, cameraBowImpactPoint) and combat/bowPractice.mjs's dummy are only read, never edited; the dummy stays out of the enemy and reward arrays and an Arcana hit on it changes nothing"
       ],
       "dependencies": [
         "main 0b561e43",
         "owner request 2026-12-04 in chat with six AetherForge preview files (style reference)",
         "AetherForge universal skill intake PR #650 (merged 2026-12-03): its 11 catalog skills join the Universal page"
       ],
-      "lastCheckedUtc": "2026-12-05T02:05:21Z",
+      "lastCheckedUtc": "2026-12-05T11:12:30Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": null,
@@ -2156,16 +2171,25 @@
       "blockers": [
         "npm installs are blocked in this session: npm run lint and the app build use the preinstalled ESLint/esbuild instead, and the in-game /gameview check cannot run here"
       ],
-      "evidence": [],
-      "note": "Checked at 2026-12-05T02:05:21Z: main 0b561e43; no claim or open PR names skills/, AXEUniversalSkillHub, AXESkillCollections or the ledger as exclusive. OWNER-20261201-UNREAL-COMBOS (IN_PROGRESS, PR #632) shares skillRegistry.jsx and skillExecutor.jsx for the four first-slot bow/dagger skills only; this task does not edit those lines. Protected bow and dagger systems are not touched. No merge, publish or main push."
+      "evidence": [
+        "Branch claude/magic-skills-20261204 @ f1e6088f, rebased on main 2c03a48; draft PR #702 (not merged).",
+        "node --test tests/game3d-magic-arcana.test.mjs: 14/14. Universal layout tests 6/6 and 5/5; 95-2 isolation 3/4 (the failing test also fails on base).",
+        "Full suite tests/*.test.mjs + tests/game3d/*.test.mjs: 2498 / 2211 pass / 269 fail / 18 skipped vs base 0b561e4 2483 / 2194 / 271 / 18; no new failing names, 2 old Universal failures fixed.",
+        "ESLint 9 emulating eslint.config.js on all touched files: 0 errors. npm run lint / build: NOT RUN (no node_modules).",
+        "Headless Chrome (SwiftShader) harness: 76/76 effects, 60/60 sound files, the page bundle exercised, a headless world casting check. Live /gameview: NOT RUN.",
+        "Follow-up #703 @ 063c4441 from main 903c0dd: six additive spell gestures (playerMomentGestures.mjs, skillCast/levelUp unchanged), GameWorld3D +2 lines (CRLF kept), world spell sound (magicWorldAudio.mjs).",
+        "game3d-magic-arcana 15/15; full suite 2500 / 2212 / 270 / 18 vs main 2c03a48 2484 / 2194 / 272 / 18: no new failing names.",
+        "Gestures checked on a Mixamo-named test rig; headless world check: each paid cast sends its gesture, 22 cues played with audio. game3d-dodge-flight-moments and live /gameview: NOT RUN."
+      ],
+      "note": "2026-12-05T10:08:55Z: #702 merged by the owner; follow-up #703 (draft) adds the hero cast gestures and in-world spell sound. No bow, dagger, combo or locomotion code touched. No merge, publish or main push by Claude."
     },
     {
       "agentSessionId": "claude-quest-story-review-20261204",
       "agentLabel": "Claude",
       "promptId": "owner-20261204-voice-focus-on-quest-and-story-system",
       "taskId": "OWNER-20261204-QUEST-STORY-REVIEW",
-      "stage": "Draft PR #701 (branch head ae366e2 on main a0b6779). The three intro chapters are in the Quest Logbook and HUD tracker as a projection of the story; each pays experience once (proposed 5, 7, 36); M01 dialogue triggers fixed (the merchant's call, his earshot, the open reply, a save left mid-fall); objectives follow M01 and M02; the M03 fight shows and speaks its three stages and the other story dragons have stage cards; fight lines are captions that keep the HUD; notices wait until they can be seen; hidden quest givers no longer answer E. No spoken line added or reworded; questData.jsx and the 32 older quests unchanged. Waiting for the owner's play-through in /gameview and six decisions (docs/game3d/QUEST_STORY_REVIEW_20261204.md, section 7).",
-      "state": "REVIEW",
+      "stage": "Merged by the owner as d08fe43 (PR #701, 2026-12-05 UTC). The three intro chapters are in the Quest Logbook and HUD tracker as a projection of the story; each pays experience once (5, 7, 36, still a proposal); M01 dialogue triggers fixed; objectives follow M01 and M02; the M03 fight shows and speaks its three stages and the other story dragons have stage cards; fight lines are captions that keep the HUD; notices wait until they can be seen; hidden quest givers no longer answer E. Open: the owner's play-through in /gameview (NOT RUN by the agent) and the six decisions in docs/game3d/QUEST_STORY_REVIEW_20261204.md, section 7.",
+      "state": "HANDED_OFF",
       "baseMainSha": "a0b6779",
       "branch": "claude/quest-system-review-20261204",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/701",
@@ -2191,7 +2215,7 @@
         "Story canon: docs/game3d/threads-of-our-pain/M01.md, M02.md, M03.md, R77, R137 (read-only); every spoken line stays word for word from M01-M03 and keeps its recording",
         "Owner decisions that stay open: FS-S-D9 (legacy archer quests), chapter experience amounts (R137: values pending balance), new spoken boss lines (need the owner's approval and ElevenLabs recording), M04 onward (R111)"
       ],
-      "lastCheckedUtc": "2026-12-05T05:39:41.000Z",
+      "lastCheckedUtc": "2026-12-05T10:06:57Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -2213,7 +2237,69 @@
         "Claim persisted as board commit 73e2094 (fast-forward push, read back with ls-remote) before any file was edited.",
         "PR #701 opened as a draft 2026-12-05 UTC; main a0b6779 and the board re-read before the push (no new claim, no change).",
         "Tests: story suite 38/38; pledge store and registration tests pass; full suite main a0b6779 3,600 / 3,254 pass / 344 fail, branch 3,620 / 3,274 / 344, same failing names; 24 undo-and-run checks each caught; browser check of the real logbook, tracker and overlay 29/29; ESLint 10 recommended rules 0 new errors. NOT RUN: npm run lint, vite build, /gameview.",
-        "The repository's checks on PR #701 (head b32b42e), from the job logs: 14 of 22 workflows pass, including the project's ESLint on GameWorld3D.jsx and six Vite production builds; the 8 that fail do so at the same step with the same failing tests as on PR #698 (head 79b862b). One extra failure in the first attempt of the unit-test workflow (tests/duelist-story-supplies-server.test.mjs, Duelist Adventure) passed when the job was run again."
+        "The repository's checks on PR #701 (head b32b42e), from the job logs: 14 of 22 workflows pass, including the project's ESLint on GameWorld3D.jsx and six Vite production builds; the 8 that fail do so at the same step with the same failing tests as on PR #698 (head 79b862b). One extra failure in the first attempt of the unit-test workflow (tests/duelist-story-supplies-server.test.mjs, Duelist Adventure) passed when the job was run again.",
+        "PR #701 merged into main by the owner as d08fe43; state moved from REVIEW to HANDED_OFF by the same chat's next task (claude-weapon-chain-combos-20261205). Not VERIFIED: no play-through in the game has been reported, and the six decisions are unanswered."
+      ]
+    },
+    {
+      "agentSessionId": "claude-weapon-chain-combos-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-typed-combat-smooth-three-weapon-combo-chain",
+      "taskId": "OWNER-20261205-WEAPON-CHAIN-COMBOS",
+      "stage": "PR #705, opened as a draft and marked ready for review from the owner's account at 2026-12-05 11:09 UTC, not by this session (head 7448ad4: four commits on main 77e0001, a clean merge of main f15c571, one record update; main has since moved to 49849a6 with PR #706, not merged in, no conflict). The sword's basic chains carry the combo's count to and from the bow's and the daggers' (weapons/weaponChainCombo.mjs; between the bow and the daggers the answer is still switchCarry's own). A chain swing that cuts in over another weapon's chain swing blends in over its own wind-up, eased, 0.10 to 0.16 s, instead of the 0.06 s cut; clips, speeds, contact frames, cancel points and travel unchanged. 24 tests on both bodies; a rendered check and a measuring script (tools/fallen-sky-combat/chain-check). Waiting for the owner's check in /gameview on both bodies and five decisions (docs/game3d/WEAPON_CHAIN_COMBOS_20261205.md, section 5: MI-WC-01 to MI-WC-05).",
+      "state": "REVIEW",
+      "baseMainSha": "f15c571",
+      "branch": "claude/weapon-chain-combos-20261205",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/705",
+      "exclusivePaths": [
+        "src/components/game3d/weapons/weaponChainCombo.mjs (new: the three-weapon chain rule and the switched-in blend, built on weaponSwitchCombo.mjs, which is not edited)",
+        "tests/game3d-weapon-chain.test.mjs (new)",
+        "tools/fallen-sky-combat/chain-check/ (new: the rendered check of weapon switches on both bodies, and measure.mjs)",
+        "docs/game3d/WEAPON_CHAIN_COMBOS_20261205.md and docs/game3d/weapon-chain-combos-20261205/ (new)",
+        "docs/project-record/handoffs/20261205-claude-weapon-chain-combos.md (new)",
+        "tests/game3d/story/threadsQuestLog.test.mjs, tests/game3d/story/plainJsxHooks.mjs, tools/fallen-sky-story/quest-log-check/build.mjs: one line each (lint: URL, process and console declared), files of this chat's merged quest review (PR #701)"
+      ],
+      "sharedInterfaces": [
+        "player/LunaDashboardPlayerController.jsx (shared hot file, owner-protected bow and dagger sections), as changed: the import; advanceBlend reads one easing flag; in startWeaponCombo the line that asks the switch rule for a carried count (now chainCarry, which asks switchCarry first) and the blend of a chain swing that cuts in over another weapon's chain swing; playState passes the flag; comboCarryFor. 17 lines added, 12 removed. Same-weapon chains, every clip, speed, contact frame, cancel point, root motion, the queue, the air chains, the combat jump, the bow hops, the spirit shots, Phantom Blade and the dodge lines are not changed",
+        "OVERLAP, declared: OWNER-20261201-UNREAL-COMBOS (claude-local-bow-spirit-f4a62544-20261129, IN_PROGRESS, last checked 2026-12-02, PR #632 not merged) lists the controller's 'weapon combo selection and chaining for bow and dagger (... cross-weapon chain)' as its shared interface. None of its exclusive paths are edited here (weaponSwitchCombo.mjs, tests/game3d-unreal-combos.test.mjs, unrealComboSegments.mjs, unrealComboTiming.json, UNREAL_COMBOS_20261201.md, its hand-off, airJuggle.mjs, packDodgeTiming.mjs, packRunCycles.mjs); its branch and PR are left as they are; the bow/dagger carry gives the same result for every pair, step and time (tested against switchCarry). Notice posted on PR #632",
+        "GameWorld3D.jsx (shared hot file, CRLF): not edited; the basic press already sends the sword's swing without a hit index and asks comboCarryFor for the daggers (a test pins those two lines)",
+        "combat/phantomBlade/ and weapons/weaponComboClips.js, weaponComboBinder.js, weaponClipPack.mjs, public/models/animations/weapons/: read and called only, not edited",
+        "hud/JadeSoulHUD.jsx, axe/weapons/AXEWeaponRoleSlots.js, AXEWeaponQuickSwitchMount.jsx: read only (Q already cycles the three weapon sockets; Shift+1 / Shift+2 are the two quick slots)"
+      ],
+      "dependencies": [
+        "Owner request, typed 2026-12-05 04:48 EST: \"please do the combat make sure the combat is smooth and the combo  we have 3 weapon you can alternate between weapon while doing combo to  chain your different attack like fable/ the new game phantom blade\". Read as: the explicit request for chaining across sword, bow and daggers when the weapon changes mid-combo, and for smooth transitions between them; the two named games are references for the feel only (no names, moves or art taken)",
+        "AGENTS.md, owner-protected bow and dagger animations (2026-12-02): the approved choreography, clips, timings, contact frames, dodge cancellation and effects stay as they are; this request covers only how a chain passes from one weapon to another",
+        "docs/game3d/UNREAL_COMBOS_20261201.md, MI-UC-04 (whether swords should join the switch; the 0.6 s switch window): the first half is answered by this request, the window is kept at 0.6 s",
+        "Three weapon sockets and their keys already exist (JadeSoulHUD: Q, arrow keys, Shift+C; AXEWeaponQuickSwitchMount: Shift+1 / Shift+2); no new input"
+      ],
+      "lastCheckedUtc": "2026-12-05T11:18:03Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Live check of both rigs in /gameview (NOT RUN here: no dev server on the cloud machine, package installs are off); AGENTS.md asks for it before a change to the protected behaviour counts as verified",
+        "Five owner decisions: MI-WC-01 (the sword in the air), MI-WC-02 (which step a weapon plays when it comes back), MI-WC-03 (the weapon forming mid-combo), MI-WC-04 (the 0.6 s window), MI-WC-05 (switch-in moves)"
+      ],
+      "evidence": [
+        "Main 903c0dd (PR #702 merged) and board f115cf2 read 2026-12-05 UTC. Open PRs read: only #632 (claude/unreal-combos-20261201, head e21a17c) touches the player controller's combo lines; #673, #677, #678, #675, #658, #622 touch maps, story, storms and scenery. OWNER-20261204-MAGIC-SKILLS (active again) touches player/playerMomentGestures.mjs and two lines of GameWorld3D's skill cast start, not the controller's combo lines.",
+        "pathAssetInterfaceOverlapClear is false on purpose: the controller's cross-weapon chain line is also OWNER-20261201-UNREAL-COMBOS's shared interface. The owner's request of 2026-12-05 asks for this work by name; that claim's exclusive files are left alone and a notice is posted on PR #632, as the earlier notices there (2026-12-03) did.",
+        "Survey on main 2c03a48, real controller, both fused bodies, tests/game3d-unreal-combos.test.mjs 42/42: sword > bow > daggers at the cancel points plays steps 1, 1, 2 (never 3); hand speed in the first 0.15 s of a swing, same weapon 8.5-12.4 m/s, another weapon 12.6-27.4 m/s; a sword press in the jump's air is refused (the sword has no air chain).",
+        "Claim persisted as board commit 638a952 (fast-forward push, read back from the remote) before any file was edited; notice on PR #632: https://github.com/lordemblemblue-cloud/fallen-sky/pull/632#issuecomment-7436213832",
+        "Main moved three times during the work (PR #702 -> 903c0dd, PR #703 -> 77e0001, PR #704 -> f15c571); none touches this claim's files; the branch was moved onto the first two before the first commit and main f15c571 was merged in cleanly after it. Main and the board were re-read before each push.",
+        "Tests: tests/game3d-weapon-chain.test.mjs 24/24; tests/game3d-unreal-combos.test.mjs 42/42 (not edited); story 38/38; whole suite main 77e0001 5,498 tests / 5,126 pass / 299 fail, branch 5,522 / 5,150 / 299 with the same failing names; 24 changes undone one at a time, each caught. NOT RUN: npm run lint, vite build, /gameview.",
+        "Measured on both fused bodies (measure.mjs, 136 cut-ins between weapons per body): the frame-to-frame change of hand speed, median 17.5 -> 8.3 m/s on Adam and 17.1 -> 8.7 on Eve (7.1 and 7.2 inside one weapon); smaller in 134 and 133, larger in none; contact on the same frame in 151 of 151; same-weapon cut-ins identical. Rendered check (check.py --before, headless Chromium, both bodies): 116 of 116.",
+        "ESLint 10.1.0 recommended rules with the globals the project's config gives each file type: 0 errors in the 10 changed or new script files. Three files of PR #701 used URL, process and console undeclared in .mjs files; fixed in this PR.",
+        "Whole suite on main f15c571: 5,506 tests / 5,134 pass / 299 fail; on the branch with f15c571 merged in (153ccf9): 5,530 / 5,158 / 299, the same failing names. Rendered check and measurements repeated against main 77e0001: 116 of 116, and the measurements byte-identical to the first run.",
+        "The repository's checks on PR #705 (head 7448ad4), from the job logs: 9 workflows ran; 3 pass (the katana workflow with the project's ESLint on the edited controller and the real controller's sword skill tests; two workflows ending in the Vite production build); 6 fail at the same step with the same failing test names and counts as on PR #704's head 3c50a81 (merged): dependency-vulnerability gate, Air Walk 1, Halo flight 1, bow aim 2, bow centre 2, WebGPU validation 143."
       ]
     }
   ],
@@ -15701,6 +15787,69 @@
       "taskId": "OWNER-20261204-ATLAS-RELANDSCAPE",
       "action": "REVIEW",
       "note": "Draft PR #699 opened on the owner's go-ahead; not merged."
+    },
+    {
+      "utc": "2026-12-05T09:49:16Z",
+      "agentSessionId": "claude-magic-skills-20261204",
+      "taskId": "OWNER-20261204-MAGIC-SKILLS",
+      "action": "REVIEW",
+      "note": "Draft PR #702 opened (Arcana skills, the mockup Skill Tree page, effects, recordings-only sound, beta casting); not merged."
+    },
+    {
+      "utc": "2026-12-05T10:02:13Z",
+      "agentSessionId": "claude-magic-skills-20261204",
+      "taskId": "OWNER-20261204-MAGIC-SKILLS",
+      "action": "IN_PROGRESS",
+      "note": "Owner follow-up: hero cast gestures and in-world spell sound on the same branch / PR #702."
+    },
+    {
+      "utc": "2026-12-05T10:06:57Z",
+      "agentSessionId": "claude-quest-story-review-20261204",
+      "taskId": "OWNER-20261204-QUEST-STORY-REVIEW",
+      "action": "HANDED_OFF",
+      "note": "PR #701 merged by the owner as d08fe43. The play-through in /gameview and six decisions stay open."
+    },
+    {
+      "utc": "2026-12-05T10:06:57Z",
+      "agentSessionId": "claude-weapon-chain-combos-20261205",
+      "taskId": "OWNER-20261205-WEAPON-CHAIN-COMBOS",
+      "action": "CLAIMED",
+      "note": "Owner request (typed, 2026-12-05): smooth combat and combos that chain across the three weapons when the weapon changes mid-combo. Branch claude/weapon-chain-combos-20261205 from main 903c0dd. Declared overlap with OWNER-20261201-UNREAL-COMBOS on the controller's cross-weapon chain line; none of that claim's exclusive files are edited."
+    },
+    {
+      "utc": "2026-12-05T10:08:55Z",
+      "agentSessionId": "claude-magic-skills-20261204",
+      "taskId": "OWNER-20261204-MAGIC-SKILLS",
+      "action": "REVIEW",
+      "note": "#702 merged by the owner; draft follow-up #703 opened (cast gestures, world spell sound); not merged."
+    },
+    {
+      "utc": "2026-12-05T11:03:40Z",
+      "agentSessionId": "claude-magic-skills-20261204",
+      "taskId": "OWNER-20261204-MAGIC-SKILLS",
+      "action": "IN_PROGRESS",
+      "note": "Owner follow-up 2: ranged spells aimed at the target and reaching far enough. Branch claude/magic-ranged-aim-20261205 from main 77e0001."
+    },
+    {
+      "utc": "2026-12-05T11:12:30Z",
+      "agentSessionId": "claude-magic-skills-20261204",
+      "taskId": "OWNER-20261204-MAGIC-SKILLS",
+      "action": "REVIEW",
+      "note": "Draft PR #706 opened (ranged aiming, 40 m reach, homing projectiles, training dummy); not merged."
+    },
+    {
+      "utc": "2026-12-05T11:05:05Z",
+      "agentSessionId": "claude-weapon-chain-combos-20261205",
+      "taskId": "OWNER-20261205-WEAPON-CHAIN-COMBOS",
+      "action": "REVIEW",
+      "note": "Draft PR #705 opened (the sword in the cross-weapon combo count, the switched-in blend, tests on both bodies, the chain check tool); not merged. The check in /gameview on both bodies is the owner's."
+    },
+    {
+      "utc": "2026-12-05T11:18:03Z",
+      "agentSessionId": "claude-weapon-chain-combos-20261205",
+      "taskId": "OWNER-20261205-WEAPON-CHAIN-COMBOS",
+      "action": "REVIEW",
+      "note": "PR #705 was marked ready for review from the owner's account at 11:09 UTC (GitHub timeline), four minutes after it was opened as a draft. Not merged. This session changed only its description."
     }
   ],
   "requiredChecks": [
