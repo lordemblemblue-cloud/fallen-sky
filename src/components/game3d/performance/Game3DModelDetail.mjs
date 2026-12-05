@@ -1,37 +1,26 @@
-// Character model detail (docs/GAME3D_LOW_POLY_CHARACTER_20261204.md).
-//
-// The Graphics "Quality preset" also sets how detailed the player's body is:
-//   Low, Medium  -> 'low':  the low-poly Eve (Female_Fused_v2_low.glb), and the Knight costume body when the
-//                           Knight costume is worn (axe/progression/AXECostumeSystem.js, removable in Vanity);
-//   High, Ultra  -> 'high': the character's full body (Female_Fused_v2.glb / Male_Fused_v2.glb), as before.
-// Pure logic plus browser storage: no React, no three.js.
-
+// Only an explicitly selected Medium, High or Ultra preset loads the full world body.
 export const GAME3D_GRAPHICS_SETTINGS_KEY = 'game_graphics_settings';
 export const GAME3D_GRAPHICS_SETTINGS_EVENT = 'graphicsSettingsChanged';
-export const GAME3D_LOW_DETAIL_QUALITIES = Object.freeze(['low', 'medium']);
+export const GAME3D_LOW_DETAIL_QUALITIES = Object.freeze(['low']);
 export const GAME3D_MODEL_DETAILS = Object.freeze(['low', 'high']);
 
-/** 'low' for the Low and Medium presets, 'high' for High and Ultra (and anything unknown keeps today's body). */
+const FULL_DETAIL_QUALITIES = Object.freeze(['medium', 'high', 'ultra']);
+
 export function game3dModelDetail(quality) {
-  return GAME3D_LOW_DETAIL_QUALITIES.includes(quality) ? 'low' : 'high';
+  return FULL_DETAIL_QUALITIES.includes(quality) ? 'high' : 'low';
 }
 
 const defaultHost = () => (typeof window === 'undefined' ? null : window);
 
 /** The model detail of the saved Graphics quality. A missing setting is the game's default preset, Low. */
 export function readGame3DModelDetail(host = defaultHost()) {
-  try {
-    const saved = JSON.parse(host?.localStorage?.getItem(GAME3D_GRAPHICS_SETTINGS_KEY) || 'null');
-    return game3dModelDetail(saved?.quality ?? 'low');
-  } catch {
-    return game3dModelDetail('low');
-  }
+  return game3dModelDetail(readGame3DGraphicsQuality(host));
 }
 
 /** Calls fn when the Graphics quality changes (pause menu, platform profile switch, another tab). */
 export function subscribeGame3DModelDetail(fn, host = defaultHost()) {
   if (!host?.addEventListener) return () => {};
-  const onStorage = (event) => { if (!event || event.key === GAME3D_GRAPHICS_SETTINGS_KEY) fn(); };
+  const onStorage = (event) => { if (event?.key == null || event.key === GAME3D_GRAPHICS_SETTINGS_KEY) fn(); };
   host.addEventListener(GAME3D_GRAPHICS_SETTINGS_EVENT, fn);
   host.addEventListener('storage', onStorage);
   return () => {
@@ -54,7 +43,7 @@ export function readGame3DGraphicsQuality(host = defaultHost()) {
   }
 }
 
-/** The notice shows on every world entry in Low/Medium until the player picks "Don't show again". */
+/** The notice shows on every world entry in Low until the player picks "Don't show again". */
 export function game3dLowGraphicsNoticeDue(quality, muted = false) {
   return !muted && game3dModelDetail(quality) === 'low';
 }
