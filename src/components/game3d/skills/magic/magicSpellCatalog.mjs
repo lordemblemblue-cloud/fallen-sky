@@ -20,6 +20,11 @@ const WILL_COST = Object.freeze({ novice: 8, apprentice: 14, adept: 22, expert: 
 const STAMINA_COST = Object.freeze({ novice: 16, apprentice: 22, adept: 28, expert: 34, master: 42 });
 const SCHOOL_BY_ID = new Map(MAGIC_SCHOOLS.map(s => [s.id, s]));
 
+/** Every ranged spell reaches as far as the bow (BowCameraAim BOW_PVE_RANGE, 40 m): owner 2026-12-05, "make sure each
+ *  skill if it is range can be cast and aimed at the target … doesn't go far enough". Cones, dashes and the drain keep
+ *  their short reach. A balance proposal like the rest of this file. */
+export const MAGIC_RANGED_REACH = 40;
+
 const KIND_TYPE = Object.freeze({ attack: T.ATTACK, support: T.BUFF, summon: T.BUFF, channel: T.ATTACK, passive: T.PASSIVE });
 
 function spell(id, name, icon, def) {
@@ -104,7 +109,7 @@ export const MAGIC_SPELLS = Object.freeze([
   }),
   spell('magic_fire_firebolt', 'Firebolt', '☄️', {
     text: 'Hurls a spinning bolt of flame that bursts on impact and sets the target ablaze.',
-    damagePct: [1.25, 1.85], cooldown: 3.5, range: 30, element: 'fire', dot: { pct: 0.1, ticks: 2, interval: 1 },
+    damagePct: [1.25, 1.85], cooldown: 3.5, range: MAGIC_RANGED_REACH, element: 'fire', dot: { pct: 0.1, ticks: 2, interval: 1 },
     r3: { text: 'The bolt pierces through its first target.', pierce: true },
     r5: { text: 'A second bolt follows a heartbeat later.', extraHits: 1 },
     vfx: { recipe: 'bolt', element: 'fire', size: 0.55 },
@@ -120,7 +125,7 @@ export const MAGIC_SPELLS = Object.freeze([
   spell('magic_fire_fireball', 'Fireball', '🔴', {
     text: 'A blazing sphere that explodes on contact, engulfing everything nearby in flame.',
     flavor: 'Fable\'s favourite answer to a crowd.',
-    damagePct: [1.9, 2.8], cooldown: 9, range: 32, radius: 4.5, target: 'area', element: 'fire',
+    damagePct: [1.9, 2.8], cooldown: 9, range: MAGIC_RANGED_REACH, radius: 4.5, target: 'area', element: 'fire',
     dot: { pct: 0.12, ticks: 3, interval: 1 },
     r3: { text: 'Explosion radius +30%.', radiusPct: 30 },
     r5: { text: 'Splits into three fireballs that strike side by side.', extraHits: 2 },
@@ -128,7 +133,7 @@ export const MAGIC_SPELLS = Object.freeze([
   }),
   spell('magic_fire_fire_rune', 'Fire Rune', '🔶', {
     text: 'Inscribes a burning sigil under the target. A moment later it erupts in a pillar of fire.',
-    damagePct: [2.2, 3.2], cooldown: 12, range: 24, radius: 4.2, target: 'area', element: 'fire',
+    damagePct: [2.2, 3.2], cooldown: 12, range: MAGIC_RANGED_REACH, radius: 4.2, target: 'area', element: 'fire',
     r3: { text: 'The pillar burns for 3 more seconds.', dotPct: 80 },
     r5: { text: 'The rune erupts twice.', extraHits: 1 },
     vfx: { recipe: 'rune', element: 'fire' },
@@ -144,7 +149,7 @@ export const MAGIC_SPELLS = Object.freeze([
   spell('magic_fire_falling_star', 'Falling Star', '🌠', {
     text: 'Tears a burning star out of the sky. It crashes onto the target and flattens everything around it.',
     flavor: 'When the sky fell, some learned to call it down again.',
-    damagePct: [3.6, 5.2], cooldown: 40, range: 34, radius: 7, target: 'area', element: 'fire',
+    damagePct: [3.6, 5.2], cooldown: 40, range: MAGIC_RANGED_REACH, radius: 7, target: 'area', element: 'fire',
     dot: { pct: 0.18, ticks: 4, interval: 1 },
     r3: { text: 'The crater burns for 4 more seconds.', dotPct: 80 },
     r5: { text: 'Two smaller stars follow the first.', extraHits: 2 },
@@ -162,7 +167,7 @@ export const MAGIC_SPELLS = Object.freeze([
   }),
   spell('magic_frost_ice_spike', 'Ice Spike', '🧊', {
     text: 'Launches a needle of ice that impales the target and slows it.',
-    damagePct: [1.55, 2.3], cooldown: 5, range: 32, element: 'frost', control: 'slow',
+    damagePct: [1.55, 2.3], cooldown: 5, range: MAGIC_RANGED_REACH, element: 'frost', control: 'slow',
     r3: { text: 'Pierces through its first target.', pierce: true },
     r5: { text: 'Fires three spikes in a fan.', extraHits: 2 },
     vfx: { recipe: 'bolt', element: 'frost', size: 0.5, shape: 'spike' },
@@ -184,14 +189,14 @@ export const MAGIC_SPELLS = Object.freeze([
   }),
   spell('magic_frost_glacial_lance', 'Glacial Lance', '🗡️', {
     text: 'Summons a towering spear of glacier ice and drives it through every enemy in a line.',
-    damagePct: [2.9, 4.1], cooldown: 18, range: 30, target: 'line', element: 'frost', pierce: true, control: 'slow',
+    damagePct: [2.9, 4.1], cooldown: 18, range: MAGIC_RANGED_REACH, target: 'line', element: 'frost', pierce: true, control: 'slow',
     r3: { text: 'Shards burst from the lance on impact.', radiusPct: 40 },
     r5: { text: 'A second lance follows.', extraHits: 1 },
     vfx: { recipe: 'lance', element: 'frost' },
   }),
   spell('magic_frost_blizzard', 'Blizzard', '🌀', {
     text: 'Calls down a howling storm of ice shards on an area for six seconds, battering every foe inside.',
-    hits: 8, hitDelay: 0.75, damagePct: [0.62, 0.9], cooldown: 40, range: 30, radius: 9, target: 'area',
+    hits: 8, hitDelay: 0.75, damagePct: [0.62, 0.9], cooldown: 40, range: MAGIC_RANGED_REACH, radius: 9, target: 'area',
     element: 'frost', control: 'slow', barrage: true, duration: 6,
     r3: { text: 'The storm is 30% wider.', radiusPct: 30 },
     r5: { text: 'Two more volleys of shards.', extraHits: 2 },
@@ -208,21 +213,21 @@ export const MAGIC_SPELLS = Object.freeze([
   }),
   spell('magic_storm_lightning_bolt', 'Lightning Bolt', '⚡', {
     text: 'An instant bolt of lightning strikes the target before it can move.',
-    damagePct: [1.6, 2.4], cooldown: 5, range: 34, element: 'shock',
+    damagePct: [1.6, 2.4], cooldown: 5, range: MAGIC_RANGED_REACH, element: 'shock',
     r3: { text: 'The bolt splits to a second target.', extraChain: 1 },
     r5: { text: 'A thunderclap stuns briefly and hits 25% harder.', powerPct: 25 },
     vfx: { recipe: 'lightning', element: 'shock' },
   }),
   spell('magic_storm_chain_lightning', 'Chain Lightning', '🌩️', {
     text: 'A bolt that leaps from enemy to enemy, losing a little strength with every jump.',
-    damagePct: [1.75, 2.6], cooldown: 10, range: 30, target: 'chain', chain: 4, element: 'shock',
+    damagePct: [1.75, 2.6], cooldown: 10, range: MAGIC_RANGED_REACH, target: 'chain', chain: 4, element: 'shock',
     r3: { text: 'Jumps to two more enemies.', extraChain: 2 },
     r5: { text: 'No strength is lost between jumps.', powerPct: 20 },
     vfx: { recipe: 'chain', element: 'shock' },
   }),
   spell('magic_storm_ball_lightning', 'Ball Lightning', '🔮', {
     text: 'A slow orb of living lightning drifts forward, zapping every enemy it passes before bursting.',
-    hits: 5, hitDelay: 0.4, damagePct: [0.62, 0.92], cooldown: 12, range: 24, radius: 4, target: 'area',
+    hits: 5, hitDelay: 0.4, damagePct: [0.62, 0.92], cooldown: 12, range: MAGIC_RANGED_REACH, radius: 4, target: 'area',
     element: 'shock', barrage: true,
     r3: { text: 'Zaps two more times.', extraHits: 2 },
     r5: { text: 'Burst radius +40%.', radiusPct: 40 },
@@ -237,7 +242,7 @@ export const MAGIC_SPELLS = Object.freeze([
   }),
   spell('magic_storm_thunderstorm', 'Thunderstorm', '⛈️', {
     text: 'Gathers a black storm above the battlefield and hammers it with lightning strikes.',
-    hits: 6, hitDelay: 0.55, damagePct: [1.05, 1.5], cooldown: 42, range: 32, radius: 10, target: 'area',
+    hits: 6, hitDelay: 0.55, damagePct: [1.05, 1.5], cooldown: 42, range: MAGIC_RANGED_REACH, radius: 10, target: 'area',
     element: 'shock', barrage: true, duration: 4,
     r3: { text: 'Two more strikes.', extraHits: 2 },
     r5: { text: 'Storm radius +35%.', radiusPct: 35 },
@@ -263,7 +268,7 @@ export const MAGIC_SPELLS = Object.freeze([
   }),
   spell('magic_resto_sun_lance', 'Sun Lance', '🌞', {
     text: 'A spear of pure sunlight that sears the target. Shadows and the undead burn twice as hard.',
-    damagePct: [1.5, 2.2], cooldown: 6, range: 34, element: 'holy', target: 'line', pierce: true,
+    damagePct: [1.5, 2.2], cooldown: 6, range: MAGIC_RANGED_REACH, element: 'holy', target: 'line', pierce: true,
     r3: { text: 'Heals you for 15% of the damage dealt.', lifestealPct: 15 },
     r5: { text: 'Hits 25% harder.', powerPct: 25 },
     vfx: { recipe: 'beam', element: 'holy' },
@@ -335,14 +340,14 @@ export const MAGIC_SPELLS = Object.freeze([
   }),
   spell('magic_alt_telekinesis', 'Telekinetic Barrage', '🪐', {
     text: 'Rips three stones from the ground and hurls them at the target one after another.',
-    hits: 3, hitDelay: 0.3, damagePct: [0.85, 1.25], cooldown: 9, range: 26, element: 'earth', barrage: true,
+    hits: 3, hitDelay: 0.3, damagePct: [0.85, 1.25], cooldown: 9, range: MAGIC_RANGED_REACH, element: 'earth', barrage: true,
     r3: { text: 'Hurls five stones.', extraHits: 2 },
     r5: { text: 'Stones shatter in a small blast.', radiusPct: 100, radius: 2.5 },
     vfx: { recipe: 'telekinesis', element: 'earth' },
   }),
   spell('magic_alt_paralyze', 'Paralyze', '⛓️', {
     text: 'Binds the target in chains of force, crushing it and holding it still.',
-    damagePct: [1.8, 2.6], cooldown: 25, range: 26, element: 'arcane', control: 'paralyze', duration: 3,
+    damagePct: [1.8, 2.6], cooldown: 25, range: MAGIC_RANGED_REACH, element: 'arcane', control: 'paralyze', duration: 3,
     r3: { text: 'Paralysis lasts 50% longer.', durationPct: 50 },
     r5: { text: 'Chains also bind enemies close to the target.', radius: 4, radiusPct: 100 },
     vfx: { recipe: 'control', element: 'arcane', style: 'chains' },
@@ -359,7 +364,7 @@ export const MAGIC_SPELLS = Object.freeze([
   // ═══ CONJURATION ═════════════════════════════════════════════════════════
   spell('magic_conj_bound_blade', 'Bound Blade', '🗡️', {
     text: 'Conjures a spectral blade that flies at the target and slashes it three times.',
-    hits: 3, hitDelay: 0.25, damagePct: [0.62, 0.92], cooldown: 6, range: 22, element: 'arcane',
+    hits: 3, hitDelay: 0.25, damagePct: [0.62, 0.92], cooldown: 6, range: MAGIC_RANGED_REACH, element: 'arcane',
     r3: { text: 'Two blades.', extraHits: 3 },
     r5: { text: 'Blades hit 25% harder.', powerPct: 25 },
     vfx: { recipe: 'bound', element: 'arcane', style: 'blade' },
@@ -374,14 +379,14 @@ export const MAGIC_SPELLS = Object.freeze([
   }),
   spell('magic_conj_soul_snare', 'Soul Snare', '👻', {
     text: 'Marks the target\'s soul. If it dies within 20 seconds, its soul restores your Will.',
-    damagePct: [0.9, 1.3], cooldown: 12, range: 28, element: 'soul', duration: 20,
+    damagePct: [0.9, 1.3], cooldown: 12, range: MAGIC_RANGED_REACH, element: 'soul', duration: 20,
     r3: { text: 'The snare hits 40% harder.', powerPct: 40 },
     r5: { text: 'Snares every enemy near the target.', radius: 4, radiusPct: 100 },
     vfx: { recipe: 'soul', element: 'soul' },
   }),
   spell('magic_conj_bound_volley', 'Spectral Volley', '🏹', {
     text: 'A spectral bow appears in your hands for an instant and looses a volley of three ghostly arrows.',
-    hits: 3, hitDelay: 0.16, damagePct: [0.75, 1.1], cooldown: 7, range: 34, element: 'arcane', barrage: true,
+    hits: 3, hitDelay: 0.16, damagePct: [0.75, 1.1], cooldown: 7, range: MAGIC_RANGED_REACH, element: 'arcane', barrage: true,
     r3: { text: 'Five arrows.', extraHits: 2 },
     r5: { text: 'Arrows pierce.', pierce: true },
     vfx: { recipe: 'bound', element: 'arcane', style: 'bow' },
@@ -435,7 +440,7 @@ export const MAGIC_SPELLS = Object.freeze([
   }),
   spell('magic_ill_mirror_host', 'Mirror Host', '🪞', {
     text: 'Three illusory copies of you dash at the target and shatter in a burst of glass.',
-    hits: 3, hitDelay: 0.22, damagePct: [0.8, 1.2], cooldown: 14, range: 20, radius: 3, target: 'area', element: 'illusion',
+    hits: 3, hitDelay: 0.22, damagePct: [0.8, 1.2], cooldown: 14, range: MAGIC_RANGED_REACH, radius: 3, target: 'area', element: 'illusion',
     r3: { text: 'Five copies.', extraHits: 2 },
     r5: { text: 'Shards hit 30% harder.', powerPct: 30 },
     vfx: { recipe: 'mirror', element: 'illusion' },
@@ -449,7 +454,7 @@ export const MAGIC_SPELLS = Object.freeze([
   }),
   spell('magic_ill_mind_twist', 'Mind Twist', '🌀', {
     text: 'Shatters the minds of every enemy around the target: they reel, wounded and confused.',
-    damagePct: [2.4, 3.5], cooldown: 45, range: 26, radius: 8, target: 'area', element: 'illusion', control: 'confuse', duration: 6,
+    damagePct: [2.4, 3.5], cooldown: 45, range: MAGIC_RANGED_REACH, radius: 8, target: 'area', element: 'illusion', control: 'confuse', duration: 6,
     r3: { text: 'Radius +30%.', radiusPct: 30 },
     r5: { text: 'Confusion lasts 50% longer and hits 20% harder.', durationPct: 50, powerPct: 20 },
     vfx: { recipe: 'control', element: 'illusion', style: 'twist' },
@@ -459,14 +464,14 @@ export const MAGIC_SPELLS = Object.freeze([
   spell('magic_blood_vampiric_drain', 'Vampiric Drain', '🩸', {
     text: 'Tears a stream of life from the target, healing you for part of the damage.',
     flavor: 'The first lesson of the night: take what the living waste.',
-    hits: 5, hitDelay: 0.24, damagePct: [0.3, 0.45], cooldown: 4, range: 12, element: 'blood', lifestealPct: 40,
+    hits: 5, hitDelay: 0.24, damagePct: [0.3, 0.45], cooldown: 4, range: 20, element: 'blood', lifestealPct: 40,
     r3: { text: 'Heals for 60% of the damage.', lifestealPct: 20 },
     r5: { text: 'Range +50% and 25% more damage.', radiusPct: 50, powerPct: 25 },
     vfx: { recipe: 'drain', element: 'blood' },
   }),
   spell('magic_blood_blood_lance', 'Blood Lance', '🩸', {
     text: 'Spends a little of your own blood to forge a crimson lance that pierces through enemies and makes them bleed.',
-    damagePct: [1.9, 2.75], cooldown: 6, range: 32, target: 'line', element: 'blood', pierce: true, hpCostPct: 0.04,
+    damagePct: [1.9, 2.75], cooldown: 6, range: MAGIC_RANGED_REACH, target: 'line', element: 'blood', pierce: true, hpCostPct: 0.04,
     costScale: 0.6, dot: { pct: 0.14, ticks: 3, interval: 1 },
     r3: { text: 'Bleeding lasts 2 seconds longer.', dotPct: 60 },
     r5: { text: 'Costs no blood.', noHpCost: true },
@@ -481,7 +486,7 @@ export const MAGIC_SPELLS = Object.freeze([
   }),
   spell('magic_blood_night_swarm', 'Night Swarm', '🦇', {
     text: 'Releases a shrieking swarm of crimson bats that tear at everything in an area, draining life back to you.',
-    hits: 6, hitDelay: 0.5, damagePct: [0.48, 0.7], cooldown: 22, range: 24, radius: 5, target: 'area', element: 'blood',
+    hits: 6, hitDelay: 0.5, damagePct: [0.48, 0.7], cooldown: 22, range: MAGIC_RANGED_REACH, radius: 5, target: 'area', element: 'blood',
     barrage: true, lifestealPct: 20,
     r3: { text: 'Swarm radius +30%.', radiusPct: 30 },
     r5: { text: 'Two more passes.', extraHits: 2 },
@@ -606,7 +611,7 @@ export const MAGIC_SPELLS = Object.freeze([
     text: 'Two crescent waves of black ink and crimson fire cross at the target and burst into a blazing X.',
     flavor: 'Spectral daggers; your equipped weapon never changes.',
     damagePct: [1.5, 2.2], fixed: { perHit: forged('aetherforge_twin_dagger_x_slash').damage.perHit, impactSeconds: 0.56 },
-    cooldown: 9, range: 22, element: 'crimson',
+    cooldown: 9, range: MAGIC_RANGED_REACH, element: 'crimson',
     r3: { text: 'The X scar burns for 3 seconds.', dot: true, dotPct: 100 },
     r5: { text: 'The waves hit 30% harder.', powerPct: 30 },
     vfx: { recipe: 'xslash', element: 'crimson' },
@@ -615,7 +620,7 @@ export const MAGIC_SPELLS = Object.freeze([
     text: 'Five celestial arrows weave along their own curves and seek out your enemies.',
     flavor: 'A spectral bow; your equipped weapon never changes.',
     hits: 5, hitDelay: 0.11, damagePct: [0.5, 0.74], fixed: { perHit: forged('aetherforge_five_seeking_arrows').damage.perHit },
-    cooldown: 10, range: 34, radius: 12, target: 'area', element: 'ink', barrage: true,
+    cooldown: 10, range: MAGIC_RANGED_REACH, radius: 12, target: 'area', element: 'ink', barrage: true,
     r3: { text: 'Seven arrows.', extraHits: 2 },
     r5: { text: 'Arrows hit 25% harder.', powerPct: 25 },
     vfx: { recipe: 'arrows', element: 'ink' },
@@ -623,7 +628,7 @@ export const MAGIC_SPELLS = Object.freeze([
   spell('aetherforge_wolf_ranged_slash', 'Wolf Ranged Slash', '🐺', {
     text: 'Commands your Shadow Wolf to loose a crescent of ink and cyan light at the target. Needs a summoned Shadow Wolf.',
     damagePct: [1.0, 1.45], fixed: { perHit: forged('aetherforge_wolf_ranged_slash').damage.perHit },
-    cooldown: 4, range: 26, element: 'ink', requiresSummon: 'aetherforge_shadow_wolf_summon',
+    cooldown: 4, range: MAGIC_RANGED_REACH, element: 'ink', requiresSummon: 'aetherforge_shadow_wolf_summon',
     r3: { text: 'The crescent pierces.', pierce: true },
     r5: { text: 'Hits 25% harder.', powerPct: 25 },
     vfx: { recipe: 'wolf_slash', element: 'ink' },
@@ -631,7 +636,7 @@ export const MAGIC_SPELLS = Object.freeze([
   spell('aetherforge_magical_swords', 'Magical Swords', '🗡️', {
     text: 'Fourteen arcane portals open in a halo behind you. Their swords lock on and fire in a rapid staggered salvo.',
     hits: 14, hitDelay: 0.095, damagePct: [0.22, 0.32], fixed: { perHit: forged('aetherforge_magical_swords').damage.perHit },
-    cooldown: 18, range: 30, element: 'ink', barrage: true,
+    cooldown: 18, range: MAGIC_RANGED_REACH, element: 'ink', barrage: true,
     r3: { text: 'Four more swords.', extraHits: 4 },
     r5: { text: 'Swords hit 25% harder.', powerPct: 25 },
     vfx: { recipe: 'swords', element: 'ink' },
@@ -640,7 +645,7 @@ export const MAGIC_SPELLS = Object.freeze([
     text: 'Charges a colossal arrow of starlight and looses it. It detonates on the target and scorches everything around.',
     damagePct: [2.4, 3.4], fixed: { perHit: forged('aetherforge_charged_giant_arrow').damage.perHit,
       splashPerTarget: forged('aetherforge_charged_giant_arrow').damage.splashPerTarget },
-    cooldown: 20, range: 36, radius: 9.5, target: 'area', element: 'ink',
+    cooldown: 20, range: MAGIC_RANGED_REACH, radius: 9.5, target: 'area', element: 'ink',
     r3: { text: 'Splash radius +20%.', radiusPct: 20 },
     r5: { text: 'Charges 40% faster and hits 20% harder.', powerPct: 20 },
     vfx: { recipe: 'giant_arrow', element: 'ink' },
@@ -657,7 +662,7 @@ export const MAGIC_SPELLS = Object.freeze([
   spell('aetherforge_wolf_triple_barrage', 'Wolf Triple Barrage', '🐺', {
     text: 'Your Shadow Wolf fires three crescent slashes in a fan. Needs a summoned Shadow Wolf.',
     hits: 3, hitDelay: 0.16, damagePct: [0.9, 1.3], fixed: { perHit: forged('aetherforge_wolf_triple_barrage').damage.perHit },
-    cooldown: 10, range: 26, element: 'ink', requiresSummon: 'aetherforge_shadow_wolf_summon', barrage: true,
+    cooldown: 10, range: MAGIC_RANGED_REACH, element: 'ink', requiresSummon: 'aetherforge_shadow_wolf_summon', barrage: true,
     r3: { text: 'Five slashes.', extraHits: 2 },
     r5: { text: 'Hits 25% harder.', powerPct: 25 },
     vfx: { recipe: 'wolf_slash', element: 'ink', count: 3 },
@@ -665,7 +670,7 @@ export const MAGIC_SPELLS = Object.freeze([
   spell('aetherforge_sumie_reality_vortex', 'Sumi-e Reality Vortex', '🌀', {
     text: 'A three-layered ink-wash tornado drags the target and debris inward. Reality inverts, then a brush-stroked X severs it.',
     damagePct: [3.4, 4.9], fixed: { perHit: forged('aetherforge_sumie_reality_vortex').damage.perHit, impactSeconds: 3.35 },
-    cooldown: 45, range: 28, radius: 6, target: 'area', element: 'ink',
+    cooldown: 45, range: MAGIC_RANGED_REACH, radius: 6, target: 'area', element: 'ink',
     r3: { text: 'The vortex is 30% wider.', radiusPct: 30 },
     r5: { text: 'The X hits 25% harder.', powerPct: 25 },
     vfx: { recipe: 'vortex', element: 'ink' },
@@ -673,7 +678,7 @@ export const MAGIC_SPELLS = Object.freeze([
   spell('aetherforge_spiritual_lightning_dragon', 'Spiritual Lightning Dragon', '🐉', {
     text: 'An eastern spirit dragon pours out of a storm rift, dives along an S-curve and crashes into the target in a lightning shockwave.',
     damagePct: [4.2, 6.0], fixed: { perHit: forged('aetherforge_spiritual_lightning_dragon').damage.perHit, impactSeconds: 2.6 },
-    cooldown: 55, range: 32, radius: 7, target: 'area', element: 'shock',
+    cooldown: 55, range: MAGIC_RANGED_REACH, radius: 7, target: 'area', element: 'shock',
     r3: { text: 'The shockwave is 30% wider.', radiusPct: 30 },
     r5: { text: 'Hits 25% harder.', powerPct: 25 },
     vfx: { recipe: 'dragon', element: 'shock' },
@@ -690,7 +695,7 @@ export const MAGIC_SPELLS = Object.freeze([
   spell('magic_spirit_judgment_cut', 'Omni-Dimensional Judgment Cut', '✖️', {
     text: 'Two dozen razor-thin cuts of ink, cobalt light and crimson lightning slice through one point in space from every angle.',
     flavor: 'From the owner\'s Judgment Cut spatial-rift preview.',
-    hits: 8, hitDelay: 0.08, damagePct: [0.62, 0.9], cooldown: 38, range: 26, radius: 3.5, target: 'area', element: 'ink',
+    hits: 8, hitDelay: 0.08, damagePct: [0.62, 0.9], cooldown: 38, range: MAGIC_RANGED_REACH, radius: 3.5, target: 'area', element: 'ink',
     r3: { text: 'Four more cuts.', extraHits: 4 },
     r5: { text: 'Cuts hit 25% harder.', powerPct: 25 },
     vfx: { recipe: 'judgment', element: 'ink' },

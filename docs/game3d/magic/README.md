@@ -107,6 +107,21 @@ On: the "Cast in world" toggle on the page, or `?magic=1`. Equipped spells then 
 
 - Refusals cost nothing and come first: not learned, beta off, duels (PvP refused), summon command without the
   summon, not enough health for blood costs; then Will/stamina through the world's own ledger.
+- **Aiming** (owner 2026-12-05, "make sure each skill if it is range can be cast and aimed at the target"),
+  `magicAim.mjs` + `magicWorldRuntime.resolveMagicAim`: the primary target is the locked target (lock-on or a clicked
+  enemy), else the enemy under the screen's centre dot (the bow's own trace, `BowCameraAim.selectCameraBowTarget`,
+  walls block it), else the nearest within 30° of where the camera looks, else the nearest within 75° of the hero's
+  facing. A directional spell never turns round to an enemy behind the hero. With nothing to hit, the spell flies
+  where the centre dot meets the world, up to its full range, and lands on the ground there (it used to stop 8.7 m
+  ahead). The spell leaves toward the target or the camera's aim, not wherever the body happens to face.
+- **Reach**: every ranged spell reaches 40 m, the bow's PvE range (`MAGIC_RANGED_REACH`); 30 spells were 20–36 m.
+  Cones, dashes, flurries and slams keep their short reach; Vampiric Drain goes 12 → 20 m.
+- **Projectiles land**: bolts, Fireball, the bound weapons, Telekinesis, the Ember Sentinel's orbs, Charged Giant
+  Arrow, Five Seeking Arrows and Magical Swords follow a moving target; long shots fly faster (a bolt is at most
+  0.85 s in the air, a lance 0.7 s) and the effect stays until the last one lands, so no hit is cut off.
+- **The training dummy** (the immortal one by the Fallen Sky start and on the flat platform) can be aimed at like
+  the bow's practice arrows: lock-on, the centre dot or the camera's 30° (after any real enemy, never by facing). A
+  hit shows its number and changes nothing: no HP, mastery, XP, kill, burn, control or lifesteal.
 - Direct hits land on the effect's own impact events, so damage matches the visuals; an attack whose effect never
   reports a hit falls back to one hit per hit count on the primary target.
 - Burns, heals over time, damage auras, summons (strike the nearest enemy within 14 m) and control are timed by the
@@ -128,7 +143,8 @@ On: the "Cast in world" toggle on the page, or `?magic=1`. Equipped spells then 
 
 Every number here is a proposal: Will costs per tier (8/14/22/32/46; stamina 16–42), damage ranges, rank power,
 school-level curve (90 000 XP to 100), Arcane Point formula, tier school levels, perk levels and effects, the usage
-gate (mastery 5 and 10 for ranks 4 and 5), overcharge (+60 % / +25 %), ward and heal sizes, summon damage and reach.
+gate (mastery 5 and 10 for ranks 4 and 5), overcharge (+60 % / +25 %), ward and heal sizes, summon damage and reach,
+the 40 m ranged reach (bow parity), the 30°/75° aim assist and Vampiric Drain's 20 m.
 
 ## 8. Verification (2026-12-04/05, this session)
 
@@ -154,6 +170,25 @@ gate (mastery 5 and 10 for ranks 4 and 5), overcharge (+60 % / +25 %), ward and 
   272 / 18): branch 2500 / 2212 / 270 / 18, **no new failures**. `tests/game3d-dodge-flight-moments.test.mjs`
   (which poses a real hero body with the existing gestures) cannot run here (no three/esbuild packages): NOT RUN.
   The new poses have not been seen on the real hero bodies.
+- Ranged aiming (2026-12-05): a headless check with a real perspective camera, the bow's trace and the world
+  runtime (`castSkill` → `processMagicCasts` → effects). The same scenes on main `77e0001` and on this branch:
+
+  | Scene | main | this branch |
+  |---|---|---|
+  | Firebolt, nothing targeted: how far it flies | 8.7 m | 40 m |
+  | Enemy 35 m away under the centre dot, a nearer one 52° to the side | hits the side one | hits the aimed one |
+  | Hero faces east, camera aims north at an enemy 28 m away | hits the one it faces | hits the aimed one |
+  | Only an enemy 3 m behind the hero | turns round and hits it | flies ahead, no hit |
+  | Every ranged spell (28) at an enemy 38 m away under the dot | 6 hit | 28 hit |
+  | Wolf slashes at 36 m; Vampiric Drain at 18 m | no hit | hit |
+  | Firebolt at an enemy 32 m away moving 5 m/s sideways | no hit | hit |
+  | Training dummy 5 m ahead | ignored | numbers shown, its health and rewards unchanged |
+
+  `node --test tests/game3d-magic-arcana.test.mjs`: 16/16 (the new test checks every ranged reach, the target order
+  with a dummy, and the aim distance). Full suite against main `77e0001` (2500 / 2212 / 270 / 18): branch 2501 /
+  2213 / 270 / 18, **the same failures, none new**. All 76 effects still render in the viewer, 0 page errors; the
+  earlier world check gives the same results. Lint (emulated config) on every touched file: 0 errors (GameWorld3D's
+  two `no-useless-assignment` errors at line 3820 are on main too).
 - **Live `/gameview` check: NOT RUN.** Nothing here has been seen in the running game.
 
 ![Universal page: the star tree](skill-tree-page.jpg)

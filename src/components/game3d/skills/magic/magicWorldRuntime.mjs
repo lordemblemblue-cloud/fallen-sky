@@ -9,6 +9,8 @@
 //   • kills go through the companion abilities' existing kill path (XP, score, quests, death animation);
 //   • the effect's sound cues play through the recordings-only world mixer (magicWorldAudio.mjs).
 // PvE only: castMagicSkill refuses duels before anything is spent.
+// The immortal training dummy (combat/bowPractice.mjs, ctx.getPracticeTargets) can be aimed at like the bow's practice
+// arrows: a hit shows its number and changes nothing (no HP, mastery, XP, kill, burn, control or lifesteal).
 import * as THREE from 'three';
 import { createSpellEffect, createSpellSpace, spellVfxParams } from './vfx/spellVfx.mjs';
 import { getPlayerHUD, setHP } from '../../playerHUDStore';
@@ -16,8 +18,10 @@ import { updateTargetHP } from '../../abilityStore';
 import { playActionSound } from '../../combatAudioStore';
 import { noteCombatActivity, noteHitLanded } from '../skillMasteryStore';
 import { setMagicWard } from './magicWardStore.mjs';
+import { cameraBowImpactPoint, selectCameraBowTarget } from '../../combat/BowCameraAim.mjs';
 import { handleEnemyKill } from '../../companionAbilityHandler';
 import { playWorldSpellSound } from './magicWorldAudio.mjs';
+import { aimReach, magicAimDistance, pickMagicPrimary, withinAimCone } from './magicAim.mjs';
 
 /** The world's hero is about 1.7 m tall; the effects were authored around a 2.8 m dummy. */
 export const MAGIC_WORLD_VFX_SCALE = 0.62;
@@ -72,10 +76,20 @@ function damageEnemy(ctx, enemy, amount, stats, { lifesteal = true } = {}) {
   return dmg;
 }
 
+// The training dummy only shows the number, like the bow's practice arrows (no HP or reward of any kind).
+function practiceHit(ctx, dummy, amount) {
+  if (!alive(dummy) || !(amount > 0)) return 0;
+  const dmg = Math.max(1, Math.round(amount));
+  ctx.spawnDamageFloat?.(dummy.id, dmg);
+  const t = now();
+  if (t - lastHitSound > 90) { lastHitSound = t; playActionSound('enemy_hit'); }
+  return dmg;
+}
+
 // Control without new enemy AI: a controlled enemy starts no new attack until it wears off; fear and calm also
 // make it drop its target. Movement is not slowed (no such enemy field exists yet).
 function applyControl(enemy, control, seconds) {
-  if (!alive(enemy) || !control || !(seconds > 0)) return;
+  if (!alive(enemy) || enemy.practiceDummy || !control || !(seconds > 0)) return;
   const existing = timed.find(t => t.kind === 'control' && t.enemy === enemy);
   const until = now() + seconds * 1000;
   if (existing) existing.until = Math.max(existing.until, until);
@@ -85,36 +99,112 @@ function applyControl(enemy, control, seconds) {
 
 function addDot(enemy, stats, spellId) {
   const dot = stats.dot;
-  if (!dot || !alive(enemy) || !(dot.perTick > 0)) return;
+  if (!dot || !alive(enemy) || enemy.practiceDummy || !(dot.perTick > 0)) return;
   const interval = Math.max(0.25, Number(dot.interval) || 1);
   const existing = timed.find(t => t.kind === 'dot' && t.enemy === enemy && t.spellId === spellId);
   if (existing) { existing.ticks = dot.ticks; existing.perTick = Math.max(existing.perTick, dot.perTick); return; }
   timed.push({ kind: 'dot', enemy, spellId, perTick: dot.perTick, ticks: dot.ticks || 1, interval, next: now() + interval * 1000, stats });
 }
 
-function gatherTargets(ctx, spell, stats) {
+// ── Aiming (owner 2026-12-05: "make sure each ranged skill can be cast and aimed at the target") ──
+// magicAim.pickMagicPrimary decides who: the locked target; the enemy under the screen's centre dot, traced exactly
+// like the bow (BowCameraAim.selectCameraBowTarget); the nearest within 30° of where the camera looks; the nearest
+// within 75° of the hero's facing (never behind). With none, the spell flies where the centre dot points, to its full
+// range. The training dummy is only ever picked where the player aims, after any real enemy.
+const LINE_WIDTH = 1.6;
+const CONE_HALF_ANGLE_DEG = 0.8 * 180 / Math.PI;
+const euler = new THREE.Euler();
+const heroYaw = (model) => euler.setFromQuaternion(model.quaternion, 'YXZ').y; // as GameWorld3D heroFacingYaw
+function cameraFlatForward(camera) {
+  if (!camera?.isCamera) return null;
+  const v = new THREE.Vector3();
+  camera.getWorldDirection(v);
+  v.y = 0;
+  return v.lengthSq() > 1e-6 ? v.normalize() : null;
+}
+
+function practiceTargetsOf(ctx) {
+  try { return (ctx.getPracticeTargets?.() || []).filter(en => en?.practiceDummy && alive(en)); } catch { return []; }
+}
+
+/** { primary, dir (flat unit vector), aimPoint (world, when nothing is targeted), reach, how } */
+export function resolveMagicAim(ctx, spell, stats, targetId = null) {
   const origin = ctx.model.position;
-  const yaw = ctx.model.rotation.y || 0;
   const m = spell.magic;
   const radius = Number(stats.radius) || 0;
   const range = Number(stats.range) || 20;
   const selfCentred = m.target === 'self' || m.target === 'nova';
-  const reach = selfCentred ? Math.max(radius, 3) + 1 : range + radius + 1;
-  const near = (ctx.enemies || []).filter(alive)
-    .map(e => ({ e, d: Math.max(0, flat(origin, e.group.position) - (Number(e.hitRadius) || 0)) }))
-    .filter(x => x.d <= reach)
-    .sort((a, b) => a.d - b.d);
-  const fx = Math.sin(yaw), fz = Math.cos(yaw);
-  const ahead = x => { const d = Math.max(0.05, flat(origin, x.e.group.position)); return ((x.e.group.position.x - origin.x) * fx + (x.e.group.position.z - origin.z) * fz) / d >= Math.cos(75 * Math.PI / 180); };
-  const primary = near.find(x => x.e.id === ctx.lockedTargetId) || (selfCentred ? near[0] : near.find(ahead));
-  const ordered = primary ? [primary, ...near.filter(x => x !== primary)] : near;
-  return ordered.slice(0, MAX_TARGETS).map(x => x.e);
+  const reach = selfCentred ? Math.max(radius, 3) + 1 : range + 1;
+  const enemies = (ctx.enemies || []).filter(alive);
+  const practice = practiceTargetsOf(ctx);
+  const yaw = heroYaw(ctx.model);
+  const facing = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+  const camFwd = cameraFlatForward(ctx.camera);
+  const lockedId = ctx.lockedTargetId || targetId;
+  const colliders = () => ctx.getAimColliders?.() || [];
+  const { primary, how } = pickMagicPrimary({
+    origin, reach, selfCentred, lockedId, cameraDir: camFwd, facingDir: facing, enemies, practice,
+    reticleTarget: ctx.camera ? () => selectCameraBowTarget({ camera: ctx.camera, origin, enemies: [...enemies, ...practice],
+      maxRange: reach, lockedEnemyId: lockedId, groundMeshes: colliders() })?.target || null : null,
+  });
+  let dir = primary ? new THREE.Vector3(primary.group.position.x - origin.x, 0, primary.group.position.z - origin.z) : (camFwd || facing).clone();
+  if (dir.lengthSq() < 1e-6) dir = facing.clone();
+  dir.normalize();
+  let aimPoint = null;
+  if (!primary && !selfCentred) {
+    // where the centre dot meets the world, kept within the spell's range and set on the ground
+    let p = null;
+    try {
+      if (ctx.camera?.isCamera) p = cameraBowImpactPoint(ctx.camera, colliders(), range + ctx.camera.position.distanceTo(origin));
+    } catch { p = null; }
+    const along = magicAimDistance(origin, dir, p, range);
+    aimPoint = new THREE.Vector3(origin.x + dir.x * along, origin.y, origin.z + dir.z * along);
+    const ground = ctx.getGroundY?.(aimPoint.x, aimPoint.z, origin.y);
+    if (Number.isFinite(ground)) aimPoint.y = ground;
+  }
+  return { primary, dir, aimPoint, reach, how };
+}
+
+/** The effect's targets: the primary first, then whoever the spell's shape can reach. */
+function targetsFor(ctx, spell, stats, aim) {
+  const origin = ctx.model.position;
+  const m = spell.magic;
+  const radius = Number(stats.radius) || 0;
+  const live = [...(ctx.enemies || []).filter(alive), ...practiceTargetsOf(ctx)]; // a dummy in the blast shows its number
+  const byDistance = (from) => (a, b) => flat(from, a.group.position) - flat(from, b.group.position);
+  if (m.target === 'self' || m.target === 'nova') {
+    const near = live.filter(en => aimReach(origin, en) <= aim.reach).sort(byDistance(origin));
+    return (aim.primary ? [aim.primary, ...near.filter(en => en !== aim.primary)] : near).slice(0, MAX_TARGETS);
+  }
+  if (aim.primary) {
+    const around = aim.primary.group.position;
+    const rest = live.filter(en => en !== aim.primary && aimReach(origin, en) <= aim.reach + radius).sort(byDistance(around));
+    return [aim.primary, ...rest].slice(0, MAX_TARGETS);
+  }
+  // nothing targeted: only who stands in the spell's footprint where the player aims
+  if (m.target === 'area' && aim.aimPoint) {
+    return live.filter(en => flat(aim.aimPoint, en.group.position) <= radius + 1 + (Number(en.hitRadius) || 0))
+      .sort(byDistance(aim.aimPoint)).slice(0, MAX_TARGETS);
+  }
+  if (m.target === 'line') {
+    return live.filter(en => {
+      const dx = en.group.position.x - origin.x, dz = en.group.position.z - origin.z;
+      const along = dx * aim.dir.x + dz * aim.dir.z;
+      return along > -0.5 && along <= aim.reach && Math.abs(dx * aim.dir.z - dz * aim.dir.x) <= LINE_WIDTH + (Number(en.hitRadius) || 0);
+    }).sort(byDistance(origin)).slice(0, MAX_TARGETS);
+  }
+  if (m.target === 'cone') {
+    return live.filter(en => aimReach(origin, en) <= aim.reach && withinAimCone(origin, aim.dir, en, CONE_HALF_ANGLE_DEG))
+      .sort(byDistance(origin)).slice(0, MAX_TARGETS);
+  }
+  return []; // single and chain: a miss, flown to the aim point
 }
 
 function startCast(req, ctx) {
   const { spell, stats } = req;
   const m = spell.magic;
-  const targets = m.target === 'self' && m.kind !== 'summon' && !m.control ? [] : gatherTargets(ctx, spell, stats);
+  const aim = resolveMagicAim(ctx, spell, stats, req.targetId);
+  const targets = m.target === 'self' && m.kind !== 'summon' && !m.control ? [] : targetsFor(ctx, spell, stats, aim);
   const duration = Math.max(0, Number(stats.duration) || 0);
 
   // ── self effects (owned here, not by the visuals) ──
@@ -156,28 +246,28 @@ function startCast(req, ctx) {
     impacts += 1;
     const base = info.splash ? stats.splashPerTarget || stats.damagePerHit : stats.damagePerHit;
     const amount = (Number(base) || 0) * (info.release ? clamp(Number(info.multiplier) || 1, 1, 3) : 1);
+    if (enemy.practiceDummy) { practiceHit(ctx, enemy, amount); return; }
     if (damageEnemy(ctx, enemy, amount, stats) > 0) {
       if (stats.dot) addDot(enemy, stats, spell.skill_id);
       if (stats.control) applyControl(enemy, stats.control, duration || (stats.control === 'stagger' ? 1.2 : 2.5));
     }
   };
   const fallbackHits = () => {
-    if (impacts > 0 || !(m.kind === 'attack' || m.kind === 'channel') || !targets[0]) return;
-    if (flat(ctx.model.position, targets[0].group.position) > (Number(stats.range) || 20) + (Number(stats.radius) || 0) + 1) return;
+    if (impacts > 0 || !(m.kind === 'attack' || m.kind === 'channel') || !targets[0] || !alive(targets[0])) return;
+    if (flat(ctx.model.position, targets[0].group.position) > (Number(stats.range) || 20) + (Number(stats.radius) || 0) + 2) return;
     for (let i = 0; i < Math.max(1, stats.hits || 1); i++) onImpact({ target: 0 });
   };
-  const handle = spawnEffect(ctx, spell, stats, targets, onImpact, fallbackHits);
+  const handle = spawnEffect(ctx, spell, stats, targets, onImpact, fallbackHits, aim);
   if (!handle) fallbackHits();
 }
 
-function spawnEffect(ctx, spell, stats, targets, onImpact, onFinished) {
+function spawnEffect(ctx, spell, stats, targets, onImpact, onFinished, aim) {
   try {
-    const yaw = ctx.model.rotation.y || 0;
     const scale = MAGIC_WORLD_VFX_SCALE;
     const space = createSpellSpace({
       THREE, parent: ctx.scene, anchor: ctx.model.position.clone(), scale,
       getCasterWorld: () => ctx.model.position.clone(),
-      forward: new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)),
+      forward: aim.dir.clone(), // the spell leaves toward where the player aims, not where the body happens to face
       targets: targets.map(en => ({ getWorld: () => en.group.position.clone(), height: Number(en.height) || 1.8 })),
     });
     // gameplay ranges are world metres; the effect measures in its own (scaled) space
@@ -189,6 +279,7 @@ function spawnEffect(ctx, spell, stats, targets, onImpact, onFinished) {
     const quiet = () => {};
     const effect = createSpellEffect(spell.magic.vfx.recipe, {
       parent: space.root, camera: ctx.camera, quality: 'low', caster: space.caster, targets: space.targets, params,
+      aimPoint: aim.aimPoint ? () => space.toLocal(aim.aimPoint) : null,
       onImpact, fx: { flash: quiet, shake: quiet, screen: quiet, invert: quiet, casterOpacity: quiet, casterOffset: quiet, zoom: quiet,
         sfx: (name, opts) => playWorldSpellSound(name, opts) }, // the spell's recorded sound cues
     });
