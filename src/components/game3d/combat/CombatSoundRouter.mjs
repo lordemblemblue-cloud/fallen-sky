@@ -5,10 +5,16 @@ export const AUTHORED_SKILL_SOUNDS = new Set([
   'sword_triple_slash', 'ranged_double_shot',
 ]);
 
-export function selectCombatSwingSound({ weaponPath = 'melee', skillId = null, hasSound = () => false } = {}) {
+// Each weapon has its own swing (2026-12-05): the sword, the daggers, the bow's release; other melee weapons use
+// the generic melee swing. `family` is the held weapon's family (sword, dual_blades, bow, sky, ...).
+const SWING_BY_FAMILY = Object.freeze({ sword: 'player_sword_swing', dual_blades: 'player_dagger_swing' });
+const CUT_BY_FAMILY = Object.freeze({ sword: 'player_sword_cut', dual_blades: 'player_dagger_cut', bow: 'player_arrow_hit' });
+
+export function selectCombatSwingSound({ weaponPath = 'melee', family = null, skillId = null, hasSound = () => false } = {}) {
   if (AUTHORED_SKILL_SOUNDS.has(skillId)) return null;
-  const preferred = weaponPath === 'ranged' ? 'player_ranged_release' : 'player_melee_swing';
-  if (hasSound(preferred)) return preferred;
+  const chain = weaponPath === 'ranged' ? ['player_ranged_release']
+    : [SWING_BY_FAMILY[family], 'player_melee_swing'].filter(Boolean);
+  for (const key of chain) if (hasSound(key)) return key;
   return hasSound('player_attack') ? 'player_attack' : null;
 }
 
@@ -28,8 +34,12 @@ export function selectComboFinisherSound({
 }
 
 // Called at the actual resolved contact frame. Misses have no contact sound.
-export function selectCombatImpactSound({ kind = 'normal', hasSound = () => false } = {}) {
+// The held weapon's own cut (a sword, a dagger, an arrow) is the contact sound when it has one; else the generic
+// enemy impacts as before.
+export function selectCombatImpactSound({ kind = 'normal', family = null, hasSound = () => false } = {}) {
   if (kind === 'miss') return null;
+  const cut = CUT_BY_FAMILY[family];
+  if (cut && hasSound(cut)) return cut;
   const preferred = kind === 'lethal' ? 'enemy_lethal_hit'
     : kind === 'critical' ? 'enemy_critical_hit'
     : 'enemy_hit';

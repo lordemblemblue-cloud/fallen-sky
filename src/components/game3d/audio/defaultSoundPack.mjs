@@ -17,12 +17,24 @@ function packDirectory() {
 export const DEFAULT_SOUND_PACK_DIR = packDirectory();
 
 // Key -> files. Keys with several files pick a random variant per play.
+// The weapon sounds (2026-12-05, owner: "I want them to sound like something you would hear from actual cut from
+// daggers ... a bow was actually charging up and shooting, and something from a sword"): built from physical models
+// by tools/game3d/weapon-sounds/synth_weapon_sounds.py, one set per weapon. The owner's earlier swing recordings
+// (swing-sword-0N, swing-whoosh-0N) stay in the folder, unused.
+const SWORD_SWINGS = Object.freeze(['swing-sword-real-01.mp3', 'swing-sword-real-02.mp3', 'swing-sword-real-03.mp3',
+  'swing-sword-real-04.mp3', 'swing-sword-real-05.mp3']);
 export const DEFAULT_SOUND_PACK_FILES = Object.freeze({
-  player_melee_swing: Object.freeze([
-    'swing-sword-01.mp3', 'swing-sword-02.mp3',
-    'swing-whoosh-01.mp3', 'swing-whoosh-02.mp3', 'swing-whoosh-03.mp3',
-    'swing-whoosh-04.mp3', 'swing-whoosh-05.mp3',
-  ]),
+  // any melee weapon without its own set (the fan, bare hands)
+  player_melee_swing: SWORD_SWINGS,
+  player_sword_swing: SWORD_SWINGS,
+  player_dagger_swing: Object.freeze(['swing-dagger-01.mp3', 'swing-dagger-02.mp3', 'swing-dagger-03.mp3',
+    'swing-dagger-04.mp3', 'swing-dagger-05.mp3']),
+  player_sword_cut: Object.freeze(['cut-sword-01.mp3', 'cut-sword-02.mp3', 'cut-sword-03.mp3', 'cut-sword-04.mp3']),
+  player_dagger_cut: Object.freeze(['cut-dagger-01.mp3', 'cut-dagger-02.mp3', 'cut-dagger-03.mp3', 'cut-dagger-04.mp3']),
+  player_bow_draw: Object.freeze(['bow-draw-01.mp3', 'bow-draw-02.mp3', 'bow-draw-03.mp3']),
+  player_ranged_release: Object.freeze(['bow-release-01.mp3', 'bow-release-02.mp3', 'bow-release-03.mp3',
+    'bow-release-04.mp3']),
+  player_arrow_hit: Object.freeze(['arrow-hit-01.mp3', 'arrow-hit-02.mp3', 'arrow-hit-03.mp3']),
   enemy_hit: Object.freeze([
     'impact-blade-01.mp3', 'impact-blade-02.mp3', 'impact-slash-01.mp3', 'impact-slash-02.mp3',
   ]),
