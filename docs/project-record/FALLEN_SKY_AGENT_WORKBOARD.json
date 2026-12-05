@@ -2164,7 +2164,7 @@
       "promptId": "owner-20261204-voice-focus-on-quest-and-story-system",
       "taskId": "OWNER-20261204-QUEST-STORY-REVIEW",
       "stage": "Owner request by voice (2026-12-04 20:42 EST, then 'keep going' 23:27): review and fix the quest and story system: quest text and dialogue timing, interactables, quests in the Quest Logbook, experience from quests, quests placed where they belong on the map, boss fights with three stages and dialogue. Survey done (Threads intro M01-M03 runtime, quest store, logbook, HUD tracker, XP curve, legacy quests, atlas quest data, M01-M03 scripts, R77, R137). Plan: the three intro chapters join the Quest Logbook and HUD tracker as a projection of the story progress; one-time chapter experience through the game's own award path; dialogue trigger fixes from the scripts (only lines already authored and recorded); a named stage beat for each of the boss's three stages; tests, feature doc and hand-back; draft PR, no merge.",
-      "state": "CLAIMED",
+      "state": "IN_PROGRESS",
       "baseMainSha": "7a2005c7",
       "branch": "claude/quest-system-review-20261204",
       "prOrIssue": null,
@@ -2197,7 +2197,7 @@
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": null,
@@ -2206,7 +2206,8 @@
       "blockers": [],
       "evidence": [
         "Main 7a2005c7 and board 64a5b0f read 2026-12-05 UTC. No active claim lists story/threads/, questData.jsx, the Quest Logbook or the HUD tracker. OWNER-20261204-MAGIC-SKILLS touches GameWorld3D.jsx only at one import and one per-frame call beside processCompanionAbilityPress.",
-        "Open PRs checked: #673 (Codex, sanctum fragment, base 42072eec) edits threadsStoryRuntime.mjs lines main has since rewritten; #677 and #678 (Sirocco) edit the STORY_DRAGONS sand dragon line and one line of updateDragonSites, which this task leaves alone; #658 adds six lines to GameWorld3D.jsx for storms."
+        "Open PRs checked: #673 (Codex, sanctum fragment, base 42072eec) edits threadsStoryRuntime.mjs lines main has since rewritten; #677 and #678 (Sirocco) edit the STORY_DRAGONS sand dragon line and one line of updateDragonSites, which this task leaves alone; #658 adds six lines to GameWorld3D.jsx for storms.",
+        "Claim persisted as board commit 73e2094 (fast-forward push, read back with ls-remote) before any file was edited."
       ]
     }
   ],
