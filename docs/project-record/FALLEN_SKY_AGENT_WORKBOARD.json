@@ -2046,6 +2046,175 @@
         "live WebGPU in-game check NOT RUN"
       ],
       "note": "Checked open PRs #677 (MAP37 Sirocco grading, overlaps desert town seating: MAP37 left to that PR), #673 (sanctum fragment wiring, runtime lines only), #658 (storms). No edits to their files beyond the shared runtime install lines. No merge, publish or main push."
+    },
+    {
+      "agentSessionId": "claude-atlas-relandscape-20261204",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261204-redo-landscaping-with-eight-studio-files",
+      "taskId": "OWNER-20261204-ATLAS-RELANDSCAPE",
+      "stage": "Merged by the owner as a0b6779 (PR #699, 2026-12-05 UTC). Second landscaping pass: faceted low-poly ground, ridged mountains with carved valleys, 38 crescent dunes, the oasis lagoon (issue #680), wandering biome borders, forest replanted with palms, studio rocks, bushes, wildflowers and grass. Open: the owner's /gameview check on a WebGPU device (NOT RUN by the agent).",
+      "state": "HANDED_OFF",
+      "baseMainSha": "7a2005c7",
+      "branch": "claude/atlas-relandscape-20261204",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/699",
+      "exclusivePaths": [
+        "src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasTerrainForms.mjs (new)",
+        "src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasTerrainFacets.mjs (new)",
+        "src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasStudioProps.mjs (new)",
+        "src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasBiomeLandscape.mjs (first pass's file, rewritten at the owner's request)",
+        "src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasLowPolyForest.mjs (first pass's file)",
+        "tests/game3d/worlds/fallenSkyAtlas/biomeLandscape.test.mjs",
+        "tools/fallen-sky-atlas/landscape-review/",
+        "docs/game3d/modular-map/LANDSCAPE_REDO_20261204.md and landscape-redo-20261204/ (new files only in that folder)",
+        "docs/game3d/modular-map/LANDSCAPE_BIOMES_20261204.md (a superseded note on the first pass's own doc)",
+        "docs/project-record/handoffs/20261204-claude-atlas-relandscape.md (new)"
+      ],
+      "sharedInterfaces": [
+        "ownerAtlasRuntime.mjs: the studio-props install, the terrain-facets install, a keep flag in the scatter trim, the props calls in updateFocus and dispose, one global comment. Open PRs #677, #678 and #673 also edit this file (reconcile on merge)",
+        "landscaping/atlasBotanicalReview.mjs: one line (no botanical tree in the lagoon)",
+        "storms/atlasStormLogic.mjs: one constant, SAND_CEILING 60 (was 20), so a tall dune is sand; PRs #677 and #678 edit other lines of this file"
+      ],
+      "dependencies": [
+        "main 0b561e43",
+        "owner files (2026-12-04): rolling mound terrain viewer, sand/snow physics studio, environment assets studio, foliage and low-poly trees studio, water vortex lagoon viewer, sand/smoke storm viewer, botanical wood structure viewer, Aethelgard ruins",
+        "issue #680 (owner, 2026-12-03): continuous desert with crescent dunes, oasis with water, clustered woods"
+      ],
+      "lastCheckedUtc": "2026-12-05T05:39:41.000Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "In-game WebGPU /gameview check NOT RUN and npm run lint NOT RUN (no dev server or ESLint in the session; package installs blocked)",
+        "Owner's reference video and moon-piece description still not received"
+      ],
+      "evidence": [
+        "biomeLandscape.test.mjs: 11 tests, 11 pass",
+        "atlas suite after the rebase: 105 tests, 99 pass, 6 fail; main 7a2005c7: 101 tests, 95 pass, 6 fail; the same six with the same messages",
+        "every test file before the rebase: branch 3,210 tests / 2,982 pass / 224 fail; main 0b561e43 3,206 / 2,978 / 224; identical failing names",
+        "walk probe: the same stop on every route as main",
+        "headless WebGL before/after renders (21 views, 24 top-down tiles); WebGPURenderer on its WebGL2 backend drew the ground, water, trees and props correctly",
+        "in-game WebGPU /gameview check NOT RUN; npm run lint NOT RUN",
+        "PR #699 merged into main by the owner as a0b6779; state moved from REVIEW to HANDED_OFF by the same agent session's next task (claude-quest-story-review-20261204). Not VERIFIED: no live check on a WebGPU device has been reported."
+      ],
+      "note": "Owner asked on 2026-12-04 to pick up from GitHub and redo the landscaping, so this pass rewrites the files of OWNER-20261204-ATLAS-BIOME-LANDSCAPE (its PR #696 was merged by the owner at 2026-12-04T22:27:44Z; that claim entry is left as its session wrote it). docs/game3d/modular-map/ is an exclusive path of OWNER-20261202-MODULAR-MAP: only new files are added there, as PR #696 and the storms doc did. Checked at 2026-12-05T01:15Z-01:45Z: main 0b561e43 unchanged; open PRs #678 and #677 (MAP37 Sirocco terrain: both grade the desert-town rectangle and lift the town 0.12 m; if one lands first TOWN_PLATEAUS needs lift 0.12 for MAP37), #675 (ownerAtlasRuntime.test.mjs only), #673 (runtime lines only), #658 (storms, already in main). No merge, publish or main push. Re-checked at 2026-12-05T04:31:23Z before the push: main moved to 7a2005c7 (PR #698, battle music: no atlas files; branch rebased, atlas suite re-run); new claim OWNER-20261204-MAGIC-SKILLS (skills, AXE skill hub, GameWorld3D.jsx lines): no shared path with this task."
+    },
+    {
+      "agentSessionId": "claude-magic-skills-20261204",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261204-falling-sky-skill-system-50-skills-3d-viewer",
+      "taskId": "OWNER-20261204-MAGIC-SKILLS",
+      "stage": "Owner request in chat (2026-12-04 20:54 EST): work on the Falling Sky skill system only (magic, physical, passive skills), at least 50 skills inspired by Fable and Skyrim (fire, lightning, vampire, alteration self-heal and others), Skyrim-style efficiency gains with use, and a revamped Universal Skills page: skills and filters on the left; a live 3D viewer of the selected skill, its description and an upgrade action on the right; VFX in the style of the six AetherForge preview files. Plan: new skills/magic/ module (catalog, schools, perks, progression, Three.js VFX library, preview viewer, in-world caster), AXEUniversalSkillHub rewritten in place keeping its props, tests and docs on branch claude/magic-skills-20261204 from main 0b561e43; draft PR, no merge.",
+      "state": "CLAIMED",
+      "baseMainSha": "0b561e43",
+      "branch": "claude/magic-skills-20261204",
+      "prOrIssue": null,
+      "exclusivePaths": [
+        "src/components/game3d/skills/magic/ (new folder: spell catalog, schools and perks, progression store, Three.js VFX library, preview viewer, in-world spell runtime)",
+        "base44/shared/magicArcana.mjs (new: the shared Arcane point budget, school level and save check)",
+        "src/components/game3d/axe/services/AXEUniversalSkillHub.jsx (rewritten in place; same export and props)",
+        "src/components/game3d/axe/services/AXEUniversalSkillHub.css (new)",
+        "src/components/game3d/axe/services/AXEUniversalSkillModel.mjs",
+        "tests/game3d-universal-skill-layout.test.mjs and tests/game3d-magic-*.test.mjs (new)",
+        "docs/game3d/magic/ (new)",
+        "docs/project-record/handoffs/20261204-claude-magic-skills.md (new)"
+      ],
+      "sharedInterfaces": [
+        "skills/skillRegistry.jsx: one SKILLS.push line registering the magic catalog, next to the AXE pushes (OWNER-20261201-UNREAL-COMBOS covers only the four first-slot bow/dagger skills in this file)",
+        "skills/skillExecutor.jsx: one early branch in castSkill that hands magic skills to the new spell caster; weapon skills, cast types and the four first-slot bow/dagger skills are untouched",
+        "combat/CombatResourceLedger.mjs: combatActionCost honors an explicit skill.will_cost (spell efficiency); all existing costs unchanged",
+        "GameWorld3D.jsx (shared hot file): one import and one per-frame call next to processCompanionAbilityPress; no bow, dagger, dodge, controls or world-wiring lines",
+        "axe/services/AXESkillBookModel.mjs: the Universal filter also accepts magic skills",
+        "base44/shared/characterSaveRules.ts: one check for the new magic save key, beside the weapon skill point check"
+      ],
+      "dependencies": [
+        "main 0b561e43",
+        "owner request 2026-12-04 in chat with six AetherForge preview files (style reference)",
+        "AetherForge universal skill intake PR #650 (merged 2026-12-03): its 11 catalog skills join the Universal page"
+      ],
+      "lastCheckedUtc": "2026-12-05T02:05:21Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "npm installs are blocked in this session: npm run lint and the app build use the preinstalled ESLint/esbuild instead, and the in-game /gameview check cannot run here"
+      ],
+      "evidence": [],
+      "note": "Checked at 2026-12-05T02:05:21Z: main 0b561e43; no claim or open PR names skills/, AXEUniversalSkillHub, AXESkillCollections or the ledger as exclusive. OWNER-20261201-UNREAL-COMBOS (IN_PROGRESS, PR #632) shares skillRegistry.jsx and skillExecutor.jsx for the four first-slot bow/dagger skills only; this task does not edit those lines. Protected bow and dagger systems are not touched. No merge, publish or main push."
+    },
+    {
+      "agentSessionId": "claude-quest-story-review-20261204",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261204-voice-focus-on-quest-and-story-system",
+      "taskId": "OWNER-20261204-QUEST-STORY-REVIEW",
+      "stage": "Draft PR #701 (branch head ae366e2 on main a0b6779). The three intro chapters are in the Quest Logbook and HUD tracker as a projection of the story; each pays experience once (proposed 5, 7, 36); M01 dialogue triggers fixed (the merchant's call, his earshot, the open reply, a save left mid-fall); objectives follow M01 and M02; the M03 fight shows and speaks its three stages and the other story dragons have stage cards; fight lines are captions that keep the HUD; notices wait until they can be seen; hidden quest givers no longer answer E. No spoken line added or reworded; questData.jsx and the 32 older quests unchanged. Waiting for the owner's play-through in /gameview and six decisions (docs/game3d/QUEST_STORY_REVIEW_20261204.md, section 7).",
+      "state": "REVIEW",
+      "baseMainSha": "a0b6779",
+      "branch": "claude/quest-system-review-20261204",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/701",
+      "exclusivePaths": [
+        "src/components/game3d/story/threads/threadsQuestLog.mjs (new)",
+        "src/components/game3d/story/threads/threadsIntroScript.mjs",
+        "src/components/game3d/story/threads/threadsDialogue.mjs",
+        "src/components/game3d/story/threads/threadsStoryRuntime.mjs (NOT the STORY_DRAGONS table or the updateDragonSites loop, which PR #677 and #678 edit)",
+        "src/components/game3d/story/threads/storyDragonEncounter.mjs (one new optional callback, onBarrierThreat)",
+        "src/components/game3d/hud/ThreadsStoryOverlay.jsx",
+        "src/components/game3d/questXpPayout.mjs (new)",
+        "tests/game3d/story/threadsIntro.test.mjs, tests/game3d/story/threadsQuestLog.test.mjs (new), tests/game3d/story/plainJsxHooks.mjs (new)",
+        "tools/fallen-sky-story/quest-log-check/ (new: the browser check of the logbook, tracker and overlay)",
+        "docs/game3d/QUEST_STORY_REVIEW_20261204.md and docs/game3d/quest-story-review-20261204/ (new)",
+        "docs/project-record/handoffs/20261204-claude-quest-story-review.md (new)"
+      ],
+      "sharedInterfaces": [
+        "axe/services/AXEQuestLogbookWorkspace.jsx: the detail panel only (main-story category, a Location row for a quest without a giver, campaignName, no Abandon on cannotAbandon quests, steps listed through listedQuestSteps); the verified-reader path is untouched",
+        "GameWorld3D.jsx (shared hot file, CRLF kept): two imports after the story import; reportQuestEvent added to the useQuestStore import; payQuestExperience beside playerXPRef; installThreadsStoryQuests(QUESTS) and the questLog/awardStoryXp options at the createThreadsStoryRuntime call; questGiversAbsent in the quest giver proximity loop; the quest claim handler's inline sum replaced by one call. No bow, dagger, dodge, controls, world-wiring or magic lines",
+        "questData.jsx and useQuestStore.jsx: read and called only, not edited (the chapters join the QUESTS array at world set-up, as the Three Roads pledges do)"
+      ],
+      "dependencies": [
+        "Story canon: docs/game3d/threads-of-our-pain/M01.md, M02.md, M03.md, R77, R137 (read-only); every spoken line stays word for word from M01-M03 and keeps its recording",
+        "Owner decisions that stay open: FS-S-D9 (legacy archer quests), chapter experience amounts (R137: values pending balance), new spoken boss lines (need the owner's approval and ElevenLabs recording), M04 onward (R111)"
+      ],
+      "lastCheckedUtc": "2026-12-05T05:39:41.000Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Owner play-through in /gameview (NOT RUN here: no dev server on the cloud machine) and the six decisions listed in the owner's page"
+      ],
+      "evidence": [
+        "Main 7a2005c7 and board 64a5b0f read 2026-12-05 UTC. No active claim lists story/threads/, questData.jsx, the Quest Logbook or the HUD tracker. OWNER-20261204-MAGIC-SKILLS touches GameWorld3D.jsx only at one import and one per-frame call beside processCompanionAbilityPress.",
+        "Open PRs checked: #673 (Codex, sanctum fragment, base 42072eec) edits threadsStoryRuntime.mjs lines main has since rewritten; #677 and #678 (Sirocco) edit the STORY_DRAGONS sand dragon line and one line of updateDragonSites, which this task leaves alone; #658 adds six lines to GameWorld3D.jsx for storms.",
+        "Claim persisted as board commit 73e2094 (fast-forward push, read back with ls-remote) before any file was edited.",
+        "PR #701 opened as a draft 2026-12-05 UTC; main a0b6779 and the board re-read before the push (no new claim, no change).",
+        "Tests: story suite 38/38; pledge store and registration tests pass; full suite main a0b6779 3,600 / 3,254 pass / 344 fail, branch 3,620 / 3,274 / 344, same failing names; 24 undo-and-run checks each caught; browser check of the real logbook, tracker and overlay 29/29; ESLint 10 recommended rules 0 new errors. NOT RUN: npm run lint, vite build, /gameview.",
+        "The repository's checks on PR #701 (head b32b42e), from the job logs: 14 of 22 workflows pass, including the project's ESLint on GameWorld3D.jsx and six Vite production builds; the 8 that fail do so at the same step with the same failing tests as on PR #698 (head 79b862b). One extra failure in the first attempt of the unit-test workflow (tests/duelist-story-supplies-server.test.mjs, Duelist Adventure) passed when the job was run again."
+      ]
     }
   ],
   "history": [
@@ -15511,6 +15680,27 @@
       "taskId": "OWNER-20261204-ATLAS-BIOME-LANDSCAPE",
       "action": "REVIEW",
       "note": "Draft PR #696 opened; not merged."
+    },
+    {
+      "utc": "2026-12-05T01:45:01Z",
+      "agentSessionId": "claude-atlas-relandscape-20261204",
+      "taskId": "OWNER-20261204-ATLAS-RELANDSCAPE",
+      "action": "CLAIMED",
+      "note": "Owner request to redo the atlas landscaping (first pass PR #696 merged 2026-12-04T22:27:44Z). Branch claude/atlas-relandscape-20261204 from main 0b561e43; owner approved the push."
+    },
+    {
+      "utc": "2026-12-05T02:05:21Z",
+      "agentSessionId": "claude-magic-skills-20261204",
+      "taskId": "OWNER-20261204-MAGIC-SKILLS",
+      "action": "CLAIMED",
+      "note": "Owner request (chat, 2026-12-04): skill system with 50+ magic, physical and passive skills, Skyrim-style efficiency, Universal Skills page with a 3D skill viewer and upgrades. Branch claude/magic-skills-20261204 from main 0b561e43."
+    },
+    {
+      "utc": "2026-12-05T04:31:23Z",
+      "agentSessionId": "claude-atlas-relandscape-20261204",
+      "taskId": "OWNER-20261204-ATLAS-RELANDSCAPE",
+      "action": "REVIEW",
+      "note": "Draft PR #699 opened on the owner's go-ahead; not merged."
     }
   ],
   "requiredChecks": [
