@@ -14,7 +14,16 @@ window.__log = [];
 const origWarn = console.warn; console.warn = (...a)=>{window.__log.push(a.join(' ')); origWarn(...a);};
 try {
 const { createOwnerAtlasRuntime, ownerAtlasStart } = await import('/src/components/game3d/worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs');
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+// ?renderer=webgpu draws with three's WebGPURenderer, the game's default renderer (node materials; it
+// ignores onBeforeCompile). Headless Chrome has no WebGPU adapter, so its WebGL2 backend is forced.
+const nodeRenderer = q.get('renderer') === 'webgpu';
+let renderer;
+if (nodeRenderer) {
+  const { WebGPURenderer } = await import('three/webgpu');
+  renderer = new WebGPURenderer({ antialias: true, forceWebGL: true });
+  await renderer.init();
+} else renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+window.__renderer = nodeRenderer ? 'WebGPURenderer (WebGL2 backend)' : 'WebGLRenderer';
 renderer.setSize(W, H); renderer.setPixelRatio(1);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
@@ -31,7 +40,7 @@ const ortho = new THREE.OrthographicCamera(-1000, 1000, 1000*H/W, -1000*H/W, 1, 
 window.shot = (spec) => {
   scene.fog = null;
   let cam;
-  if (spec.top) { cam = ortho; const s = spec.half||1000; ortho.left=-s+(spec.cx||0); ortho.right=s+(spec.cx||0); ortho.top=s*H/W - (spec.cz||0); ortho.bottom=-s*H/W-(spec.cz||0);
+  if (spec.top) { cam = ortho; const s = spec.half||1000; ortho.left=-s; ortho.right=s; ortho.top=s*H/W; ortho.bottom=-s*H/W; // centred on (cx, cz) by the camera position below
      ortho.position.set(spec.cx||0, 2000, spec.cz||0); ortho.up.set(0,0,-1); ortho.lookAt(spec.cx||0, 0, spec.cz||0); ortho.updateProjectionMatrix(); }
   else { cam = persp; persp.fov = spec.fov||55; persp.updateProjectionMatrix();
      const [x,y,z] = spec.pos, [lx,ly,lz] = spec.look;
@@ -40,7 +49,7 @@ window.shot = (spec) => {
      if (spec.fog) scene.fog = new THREE.Fog(0x9fc6e8, spec.fog[0], spec.fog[1]);
      runtime.updateFocus({x, z}); }
   renderer.render(scene, cam); renderer.render(scene, cam);
-  return renderer.domElement.toDataURL('image/jpeg', 0.85);
+  return nodeRenderer ? null : renderer.domElement.toDataURL('image/jpeg', 0.85); // null: the caller takes a screenshot
 };
 window.__ready = true;
 } catch (e) { window.__error = String(e && e.stack || e); console.error(e); }
