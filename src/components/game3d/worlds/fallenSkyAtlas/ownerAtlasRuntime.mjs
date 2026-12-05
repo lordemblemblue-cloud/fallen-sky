@@ -34,11 +34,15 @@ import { installAtlasReliefReview } from "./landscaping/atlasReliefReview.mjs";
 import { installAtlasGardenLighting } from "./landscaping/atlasGardenLighting.mjs";
 import { auditAtlasEnvironment } from "./landscaping/atlasEnvironmentAudit.mjs";
 import { installBiomeTerrain, installBiomeSurface, installTerrainFacets, seatTownsOnTerrain, trimGrassToBiomes } from "./landscaping/atlasBiomeLandscape.mjs";
+import { installAtlasWaterDepth } from "./landscaping/atlasWaterDepth.mjs";
 import { installAtlasLowPolyForest } from "./landscaping/atlasLowPolyForest.mjs";
 import { installAtlasStudioProps } from "./landscaping/atlasStudioProps.mjs";
 import { correctAtlasSites, releaseAtlasSites } from "./layout/atlasSiteCorrection.mjs";
 import { replacePageScatter } from "./layout/atlasLegacyScatter.mjs";
 import { installRoadEdges } from "./layout/atlasRoadVerges.mjs";
+import { mergeAtlasSites, createAtlasSiteCulling } from "./performance/atlasDrawBudget.mjs";
+import { installGridRaycast } from "./performance/gridRaycast.mjs";
+import { freezeStaticMatrices } from "./performance/staticMatrixFreeze.mjs";
 /* global console */ // the build warnings below (.mjs files get no browser or Node globals from eslint.config.js)
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
@@ -219,6 +223,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   world.landscapeRelief = installAtlasReliefReview(THREE, world);
   // Whole-map biome landscaping (2026-12-04): mountains in the open wilderness, town plateaus.
   world.biomeTerrain = installBiomeTerrain(THREE, world);
+  // The water 1.5 times as deep below its line (2026-12-05: players dive): before anything is placed on the ground.
+  world.waterDepthResult = installAtlasWaterDepth(THREE, world);
   world.gridOverlayGroup.visible = false;
   world.portalsGroup.visible = false;
   world.collisionGroup.visible = false;
@@ -497,6 +503,29 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   }
   const rockFloors = instanced.filter((m) => m.userData.role === "walkable-surface");
 
+  // Draw budget (performance/atlasDrawBudget.mjs, owner 2026-12-05): the map sites' static meshes merged per material
+  // (never one the game walks on or collides with), and far sites not drawn.
+  const collisionObjects = new Set([...rockFloors, ...territoryTowns.townGrounds, ...roadForge.floors]);
+  for (const cell of cells.values()) { cell.floors.forEach((o) => collisionObjects.add(o)); cell.solids.forEach((o) => collisionObjects.add(o)); }
+  try {
+    world.siteMerge = mergeAtlasSites(THREE, world, { colliders: collisionObjects });
+  } catch (error) {
+    console.warn("[Fallen Sky] Map site merge failed; the sites stay as built.", error);
+    world.siteMerge = { skipped: "merge-failed" };
+  }
+  const siteCulling = createAtlasSiteCulling(THREE, world);
+  world.siteCulling = siteCulling;
+  // Ground probes (performance/gridRaycast.mjs): the terrain and every big walkable mesh test only the triangles under
+  // the ray, not all of them (the terrain alone was ~4 ms a probe, and the game probes the ground many times a frame).
+  world.gridRaycasts = [];
+  for (const mesh of [world.terrainMesh, ...roadForge.floors, ...territoryTowns.townGrounds]) {
+    const g = mesh?.geometry;
+    if (!mesh?.isMesh || mesh.isInstancedMesh || !g?.attributes?.position) continue;
+    if ((g.index ? g.index.count : g.attributes.position.count) / 3 < 2000) continue;
+    const installed = installGridRaycast(THREE, mesh);
+    if (installed) world.gridRaycasts.push(installed);
+  }
+
   let focusKey = null, walkables = [], blockers = [];
   let nearMoonSanctum = false;
   // What is drawn near the viewer and in which version (trees, props, bushes, house interiors, the
@@ -514,6 +543,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     world.gardenLighting.update?.(position);
     world.layoutCorrection?.update?.(position);
     world.pageScatter?.update?.(position);
+    siteCulling.update(position, force);
     nearMoonSanctum = Math.hypot(position.x - moonSanctum.site.x, position.z - moonSanctum.site.z) < 180;
     moonSanctum.root.visible = nearMoonSanctum;
     return true;
@@ -537,6 +567,10 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     return true;
   }
   updateFocus(options.initialFocus || ownerAtlasStart(world));
+  // Static matrices (performance/staticMatrixFreeze.mjs): what never moves is not recomposed every frame; a watchdog
+  // unfreezes anything that is moved later.
+  const matrixFreeze = freezeStaticMatrices(THREE, world);
+  world.matrixFreeze = matrixFreeze;
 
   // The page's per-frame world motion (flora wind time, rotators, seals, clouds, vortices,
   // water shimmer), driven from the terrain's own draw (map worlds get no frame loop here).
@@ -548,6 +582,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     if (dt <= 0) return;
     lastNow = now;
     world.animate(dt, now * 0.001);
+    matrixFreeze.watch();
     world.landscapeSurface.update?.(now * 0.001);
     if (nearMoonSanctum) moonSanctum.update(dt, now * 0.001);
   };

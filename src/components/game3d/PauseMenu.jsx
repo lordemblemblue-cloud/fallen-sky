@@ -44,7 +44,7 @@ import { AXE_SERVICE_GROUPS } from './axe/services/AXEServiceGroups.js';
 import { getAXEService } from './axe/services/AXEServiceRegistry';
 import { getGame3DMenuShortcut } from './axe/services/game3dMenuHotkeys.mjs';
 import {GAME3D_BINDING_DEFINITIONS, GAME3D_DEFAULT_KEYBINDS,
-  readGame3DKeybinds,saveGame3DKeybinds,rebindGame3DAction,game3dBindingLabel}
+  readGame3DKeybinds,saveGame3DKeybinds,rebindGame3DAction,game3dBindingLabel,game3dIsModifierCode}
   from './player/Game3DKeybinds.mjs';
 import { GAME3D_ROLL_DODGE_SETTING_SHOWN, GAME3D_ROLL_KEY_ENABLED } from './player/game3dBlinkDodge.mjs';
 import './PauseMenu.css';
@@ -239,7 +239,8 @@ export default function PauseMenu({
       if(rebinding){
         event.preventDefault();event.stopImmediatePropagation?.();
         if(event.key==='Escape'){setRebinding(null);setBindingMessage('');return;}
-        if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+        // a Ctrl key on its own may be bound (Swim down); Ctrl/Shift held with another key is a shortcut, not a binding
+        if(event.repeat||event.metaKey||event.altKey||((event.ctrlKey||event.shiftKey)&&!game3dIsModifierCode(event.code)))return;
         const result=rebindGame3DAction(keybinds,rebinding,event.code);
         if(!result.ok){
           setBindingMessage(result.reason==='in-use'

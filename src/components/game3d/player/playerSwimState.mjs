@@ -18,6 +18,17 @@ export const SWIM = Object.freeze({
   blendSeconds: 0.4, // into and out of the water
   aboveWater: 0.3, // a hero this far above the surface (a bridge deck, the top of a jump) is not in the water
   noticeSeconds: 1.6, // "can't do that while swimming" at most this often
+  // Diving (owner 2026-12-05: "if the player hits control, this will allow them to dive down"; the Swim down key,
+  // player/Game3DKeybinds.mjs). Held: the body goes down; Jump: back up; neither: it drifts slowly up to the surface.
+  diveSpeed: 2.4, // m/s down while Swim down is held
+  riseSpeed: 3.0, // m/s up while Jump is held
+  buoyancy: 0.45, // m/s up with neither held
+  bedClearance: 0.9, // m kept between the body's origin (the neck) and the bed
+  headUnder: 0.35, // m below the float height: the head is under water (the camera's underwater look)
+  // Sprint swimming (owner: "make sure the sprint feature works while they're swimming"): Shift swims faster and the
+  // strokes play faster (player/fusedLocomotionSync.js lets swimForward's cadence rise to SWIM.sprintCadenceMax).
+  sprintSpeed: 3.4, // m/s with Shift (1.8x)
+  sprintCadenceMax: 2.2,
 });
 
 export const SWIM_STATES = Object.freeze({ idle: 'swimIdle', forward: 'swimForward' });
@@ -42,18 +53,19 @@ export function swimDepth(surfaceY, bedY) {
  * what the ground code set; weight is how far the body is into the swim (0 standing, 1 floating).
  */
 export function createPlayerSwimState({ swim = SWIM } = {}) {
-  let swimming = false, weight = 0, fromY = null, lastY = null, lastFloatY = null;
-  const state = { swimming: false, weight: 0, rootY: null, depth: -Infinity, entered: false, left: false };
+  let swimming = false, weight = 0, fromY = null, lastY = null, lastFloatY = null, submerge = 0;
+  const state = { swimming: false, weight: 0, rootY: null, depth: -Infinity, entered: false, left: false, submerge: 0, underwater: false };
   const report = (patch) => Object.assign(state, patch);
   return {
-    update({ dt = 0, surfaceY = null, bedY = null, currentY = null, allowed = true } = {}) {
+    // dive: -1 Swim down held, +1 Jump held (up), 0 neither (see SWIM.diveSpeed)
+    update({ dt = 0, surfaceY = null, bedY = null, currentY = null, allowed = true, dive = 0 } = {}) {
       const step = Math.max(0, Math.min(0.1, Number(dt) || 0));
       const depth = swimDepth(surfaceY, bedY);
       const wasSwimming = swimming;
       if (!allowed) {
-        swimming = false; weight = 0; fromY = null;
+        swimming = false; weight = 0; fromY = null; submerge = 0;
         lastY = finite(currentY) ? currentY : lastY;
-        return report({ swimming, weight, rootY: null, depth, entered: false, left: wasSwimming });
+        return report({ swimming, weight, rootY: null, depth, entered: false, left: wasSwimming, submerge, underwater: false });
       }
       const floatY = finite(surfaceY) ? surfaceY - swim.waterline : lastFloatY;
       if (finite(surfaceY)) lastFloatY = floatY;
@@ -70,24 +82,34 @@ export function createPlayerSwimState({ swim = SWIM } = {}) {
       }
       const rate = swim.blendSeconds > 0 ? step / swim.blendSeconds : 1;
       weight = swimming ? Math.min(1, weight + rate) : Math.max(0, weight - rate);
+      // how far under the float height: down with Swim down, up with Jump, a slow drift up otherwise; never into the bed
+      if (swimming && weight >= 1) {
+        const rate = dive < 0 ? -swim.diveSpeed : dive > 0 ? swim.riseSpeed : swim.buoyancy;
+        const deepest = finite(floatY) && finite(bedY) ? Math.max(0, floatY - (bedY + swim.bedClearance)) : 0;
+        submerge = Math.max(0, Math.min(deepest, submerge - rate * step));
+      } else if (!swimming) submerge = 0;
       let rootY = null;
       if (swimming) {
-        rootY = weight >= 1 || !finite(fromY) ? floatY : fromY + (floatY - fromY) * smooth(weight);
+        rootY = weight >= 1 || !finite(fromY) ? floatY - submerge : fromY + (floatY - fromY) * smooth(weight);
         if (weight >= 1) fromY = null;
       } else if (weight > 0 && finite(floatY) && finite(bedY)) {
         // standing up in the shallows: from the float height down to the bed as the walk takes over
         rootY = bedY + (floatY - bedY) * smooth(weight);
       }
       lastY = finite(rootY) ? rootY : finite(currentY) ? currentY : lastY;
-      return report({ swimming, weight, rootY, depth, entered: swimming && !wasSwimming, left: wasSwimming && !swimming });
+      return report({ swimming, weight, rootY, depth, entered: swimming && !wasSwimming, left: wasSwimming && !swimming,
+        submerge, underwater: swimming && submerge > swim.headUnder });
     },
+    /** How far under the float height the body is (m): 0 at the surface. */
+    getSubmerge: () => submerge,
+    isUnderwater: () => swimming && submerge > swim.headUnder,
     isSwimming: () => swimming,
     /** 0 standing, 1 floating: how far the body is into the swim. */
     getWeight: () => weight,
     getState: () => ({ ...state }),
     reset() {
-      swimming = false; weight = 0; fromY = null; lastY = null; lastFloatY = null;
-      report({ swimming: false, weight: 0, rootY: null, depth: -Infinity, entered: false, left: false });
+      swimming = false; weight = 0; fromY = null; lastY = null; lastFloatY = null; submerge = 0;
+      report({ swimming: false, weight: 0, rootY: null, depth: -Infinity, entered: false, left: false, submerge: 0, underwater: false });
     },
   };
 }
