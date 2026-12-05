@@ -2104,6 +2104,58 @@
         "headless WebGL before/after renders (21 views, 24 top-down tiles); WebGPURenderer on its WebGL2 backend drew the ground, water, trees and props correctly"
       ],
       "note": "Owner asked on 2026-12-04 to pick up from GitHub and redo the landscaping, so this pass rewrites the files of OWNER-20261204-ATLAS-BIOME-LANDSCAPE (its PR #696 was merged by the owner at 2026-12-04T22:27:44Z; that claim entry is left as its session wrote it). docs/game3d/modular-map/ is an exclusive path of OWNER-20261202-MODULAR-MAP: only new files are added there, as PR #696 and the storms doc did. Checked at 2026-12-05T01:15Z-01:45Z: main 0b561e43 unchanged; open PRs #678 and #677 (MAP37 Sirocco terrain: both grade the desert-town rectangle and lift the town 0.12 m; if one lands first TOWN_PLATEAUS needs lift 0.12 for MAP37), #675 (ownerAtlasRuntime.test.mjs only), #673 (runtime lines only), #658 (storms, already in main). No merge, publish or main push."
+    },
+    {
+      "agentSessionId": "claude-magic-skills-20261204",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261204-falling-sky-skill-system-50-skills-3d-viewer",
+      "taskId": "OWNER-20261204-MAGIC-SKILLS",
+      "stage": "Owner request in chat (2026-12-04 20:54 EST): work on the Falling Sky skill system only (magic, physical, passive skills), at least 50 skills inspired by Fable and Skyrim (fire, lightning, vampire, alteration self-heal and others), Skyrim-style efficiency gains with use, and a revamped Universal Skills page: skills and filters on the left; a live 3D viewer of the selected skill, its description and an upgrade action on the right; VFX in the style of the six AetherForge preview files. Plan: new skills/magic/ module (catalog, schools, perks, progression, Three.js VFX library, preview viewer, in-world caster), AXEUniversalSkillHub rewritten in place keeping its props, tests and docs on branch claude/magic-skills-20261204 from main 0b561e43; draft PR, no merge.",
+      "state": "CLAIMED",
+      "baseMainSha": "0b561e43",
+      "branch": "claude/magic-skills-20261204",
+      "prOrIssue": null,
+      "exclusivePaths": [
+        "src/components/game3d/skills/magic/ (new folder: spell catalog, schools and perks, progression store, Three.js VFX library, preview viewer, in-world spell runtime)",
+        "base44/shared/magicArcana.mjs (new: the shared Arcane point budget, school level and save check)",
+        "src/components/game3d/axe/services/AXEUniversalSkillHub.jsx (rewritten in place; same export and props)",
+        "src/components/game3d/axe/services/AXEUniversalSkillHub.css (new)",
+        "src/components/game3d/axe/services/AXEUniversalSkillModel.mjs",
+        "tests/game3d-universal-skill-layout.test.mjs and tests/game3d-magic-*.test.mjs (new)",
+        "docs/game3d/magic/ (new)",
+        "docs/project-record/handoffs/20261204-claude-magic-skills.md (new)"
+      ],
+      "sharedInterfaces": [
+        "skills/skillRegistry.jsx: one SKILLS.push line registering the magic catalog, next to the AXE pushes (OWNER-20261201-UNREAL-COMBOS covers only the four first-slot bow/dagger skills in this file)",
+        "skills/skillExecutor.jsx: one early branch in castSkill that hands magic skills to the new spell caster; weapon skills, cast types and the four first-slot bow/dagger skills are untouched",
+        "combat/CombatResourceLedger.mjs: combatActionCost honors an explicit skill.will_cost (spell efficiency); all existing costs unchanged",
+        "GameWorld3D.jsx (shared hot file): one import and one per-frame call next to processCompanionAbilityPress; no bow, dagger, dodge, controls or world-wiring lines",
+        "axe/services/AXESkillBookModel.mjs: the Universal filter also accepts magic skills",
+        "base44/shared/characterSaveRules.ts: one check for the new magic save key, beside the weapon skill point check"
+      ],
+      "dependencies": [
+        "main 0b561e43",
+        "owner request 2026-12-04 in chat with six AetherForge preview files (style reference)",
+        "AetherForge universal skill intake PR #650 (merged 2026-12-03): its 11 catalog skills join the Universal page"
+      ],
+      "lastCheckedUtc": "2026-12-05T02:05:21Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "npm installs are blocked in this session: npm run lint and the app build use the preinstalled ESLint/esbuild instead, and the in-game /gameview check cannot run here"
+      ],
+      "evidence": [],
+      "note": "Checked at 2026-12-05T02:05:21Z: main 0b561e43; no claim or open PR names skills/, AXEUniversalSkillHub, AXESkillCollections or the ledger as exclusive. OWNER-20261201-UNREAL-COMBOS (IN_PROGRESS, PR #632) shares skillRegistry.jsx and skillExecutor.jsx for the four first-slot bow/dagger skills only; this task does not edit those lines. Protected bow and dagger systems are not touched. No merge, publish or main push."
     }
   ],
   "history": [
@@ -15576,6 +15628,13 @@
       "taskId": "OWNER-20261204-ATLAS-RELANDSCAPE",
       "action": "CLAIMED",
       "note": "Owner request to redo the atlas landscaping (first pass PR #696 merged 2026-12-04T22:27:44Z). Branch claude/atlas-relandscape-20261204 from main 0b561e43; owner approved the push."
+    },
+    {
+      "utc": "2026-12-05T02:05:21Z",
+      "agentSessionId": "claude-magic-skills-20261204",
+      "taskId": "OWNER-20261204-MAGIC-SKILLS",
+      "action": "CLAIMED",
+      "note": "Owner request (chat, 2026-12-04): skill system with 50+ magic, physical and passive skills, Skyrim-style efficiency, Universal Skills page with a 3D skill viewer and upgrades. Branch claude/magic-skills-20261204 from main 0b561e43."
     }
   ],
   "requiredChecks": [
