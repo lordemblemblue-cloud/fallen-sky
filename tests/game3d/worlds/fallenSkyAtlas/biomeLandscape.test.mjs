@@ -427,14 +427,24 @@ test("sky islands keep clear air above the new mountains and dunes", async () =>
   const runtime = createOwnerAtlasRuntime(THREE, scene, { document });
   const world = runtime.world, glider = createAtlasWindGlider(THREE, world);
   try {
-    for (const v of world.activeVortices.filter((vortex) => vortex.id !== "ocean")) {
+    // Since the layout correction (2026-12-05) the lands are the owner's upgraded pages, 400 to 1,400 m
+    // across: the ground is compared under each part of a land, not under its whole bounding box
+    // (each 20 m part, as skylands.test.mjs does, with SKYLAND_RULES.groundClearance, 25 m).
+    for (const v of world.activeVortices) {
       glider.updateFocus({ x: v.group.position.x, y: v.group.position.y, z: v.group.position.z });
-      const island = world.worldRoot.children.find((c) => c.name === "owner-atlas-sky-destinations")?.children[0];
-      assert.ok(island, `${v.id} island loads`);
-      const box = new THREE.Box3().setFromObject(island);
-      let ground = -Infinity;
-      for (let x = box.min.x; x <= box.max.x; x += 10) for (let z = box.min.z; z <= box.max.z; z += 10) ground = Math.max(ground, world.getTerrainHeight(x, z));
-      assert.ok(box.min.y - ground >= 30, `${v.id} island underside ${box.min.y.toFixed(1)} over ground ${ground.toFixed(1)}`);
+      const land = glider.getSkyland(v.id);
+      assert.ok(land, `${v.id} island loads`);
+      const parts = new Map(), p = new THREE.Vector3();
+      land.group.traverse((o) => {
+        if (!o.isMesh || o.isInstancedMesh || o.userData.skylandMoving || o.name === "cloudborne-clouds") return;
+        const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i += 3) { p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); const k = Math.floor(p.x / 20) + "," + Math.floor(p.z / 20); parts.set(k, Math.min(parts.get(k) ?? Infinity, p.y)); }
+      });
+      for (const [k, lowest] of parts) {
+        const [i, j] = k.split(",").map(Number); let ground = -Infinity;
+        for (let x = i * 20; x <= i * 20 + 20; x += 5) for (let z = j * 20; z <= j * 20 + 20; z += 5) ground = Math.max(ground, world.getTerrainHeight(x, z));
+        assert.ok(lowest - ground >= 25, `${v.id} island underside ${lowest.toFixed(1)} over ground ${ground.toFixed(1)} at ${k}`);
+      }
       glider.updateFocus({ x: 5000, y: 0, z: 5000 });
     }
   } finally {
