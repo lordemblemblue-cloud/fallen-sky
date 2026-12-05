@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { getPlayerHUD } from './playerHUDStore';
+import { emitRegularBattleActivity } from './audio/regularBattleMusic.mjs';
 import { getActiveWeaponPath } from './weaponClassBuffStore';
 import { computeAXESwing, getAXEEnemyStats } from './axe/balance/AXEPowerBudget';
 import { AXE_TEMPORARY_BONUS_CAP, resolveAXEHeroStrike } from './axe/combat/AXEStrikeRuntime';
@@ -386,6 +387,7 @@ export function dispatchRogueAttack(playerDerivedRef, skillStrikeMult = 1.0, pre
   const rogue=ranged?(bowPriority?.kind==='rogue'?bowPriority.target:null):
     target?.kind==='rogue'?findLiveRogue(target.id):null;
   if (rogue) {
+    emitRegularBattleActivity(rogue); // confirmed hostile AI target
     const strike = heroStrike(playerDerivedRef, rogue, skillStrikeMult, 'rogue');
     if(strike.kind==='hit'){
       const arrowDamage=ranged?applyBowImpactDamage(strike.damage,{
