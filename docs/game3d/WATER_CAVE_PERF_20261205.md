@@ -78,9 +78,25 @@ within 45 m, and scatter when the player comes close. They cost about 0.3 ms a f
   - Full tree models (25k triangles a tree) now switch to the far model at 105 m instead of 135 m.
 - Unchanged: shadows already run under the existing adaptive graphics budget (manual updates, sized map).
 
+### Second pass (owner 15:35: "continue with the optimization")
+
+The owner's 15:23 video showed 12 fps: an 83 ms frame, of which 18.8 ms was CPU rendering and 15.5 ms GPU.
+
+- **Static matrices** (`worlds/fallenSkyAtlas/performance/staticMatrixFreeze.mjs`).
+  - three recomposed every object's matrix and world matrix on every frame, about 11,000 objects that never move.
+  - These are now frozen. The map's own movers stay live: rotators, seals, clouds, vortices, the water and the Moon Sanctum.
+  - On the atlas, the scene and the map's holder group are frozen too. A parent that recomposes forces its whole subtree.
+  - A watchdog checks 320 frozen objects a frame and unfreezes for good anything that other code moves.
+  - Matrix update: 1.9 ms → 0.65 ms a frame (in Node; a browser's gain is larger).
+- **Character animation** (`performance/mixerThrottle.mjs`).
+  - Before, every enemy's and quest giver's animation ran every frame, hidden or far away. Outside Wolfveil the quest givers are not even drawn.
+  - Now: hidden characters wait. Characters within 45 m animate every frame, within 100 m every second frame, and beyond that every fourth frame, with the skipped time added so the pace is unchanged.
+  - Bosses and dying enemies always animate every frame.
+- Shadows already redraw only on request.
+
 ## Tests
 
-- New: `tests/game3d-fish-dive-cave.test.mjs` (12 tests), `tests/game3d-performance-20261205.test.mjs` (7 tests).
+- New: `tests/game3d-fish-dive-cave.test.mjs` (12 tests), `tests/game3d-performance-20261205.test.mjs` (10 tests).
 - Updated:
   - `game3d-player-keybinds` (17 bindings).
   - `game3d-swimming`: sprint and dive replace the old one-pace rule. It also now allows the existing wind-flight

@@ -19,6 +19,7 @@ import { createThreadsStoryRuntime } from './story/threads/threadsStoryRuntime.m
 import { createOwnerMonsterRuntime } from './monsters/ownerMonsterRuntime.mjs';
 import { createFishSchools, atlasWaterAt } from './fish/fishSchools.mjs';
 import { createMossburnCave } from './worlds/caves/mossburnCave.mjs';
+import { createMixerThrottle } from './performance/mixerThrottle.mjs';
 import { spawnOwnerMiniBoss } from './monsters/ownerMiniBosses.mjs';
 import { installThreadsStoryQuests } from './story/threads/threadsQuestLog.mjs';
 import { addQuestExperience } from './questXpPayout.mjs';
@@ -1031,6 +1032,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     if(fallenSkyWorldRoot){
       fallenSkyWorldRoot.name='FallenSky2_ReplacementOverworld';
       scene.add(fallenSkyWorldRoot);
+      // Neither the scene nor the map's holder ever moves: a matrix recomposed every frame here would recompute every
+      // world matrix under it (the atlas freezes its own static pieces: performance/staticMatrixFreeze.mjs).
+      scene.matrixAutoUpdate=false;scene.updateMatrix();
+      fallenSkyWorldRoot.matrixAutoUpdate=false;fallenSkyWorldRoot.updateMatrix();
     }
     // The owner's Unified 3D World Atlas is the play world, live and in preview (owner, 2026-12-03:
     // "The one you are doing is going to be the one that replace it"); ?fallenSkyMap=fs2 brings back
@@ -2454,6 +2459,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     if(fs2Dungeon?.water)waterSurface.addMesh(fs2Dungeon.water);
     window.__gw3dWater = waterSurface;
     const playerSwim = createPlayerSwimState();
+    const mixerThrottle = createMixerThrottle();
     const swimNotice = createSwimNotice((text) => showCombatNotice(text));
     // Diving (owner 2026-12-05): the Swim down key (Ctrl by default, Esc > Keybinds) held takes the swimmer down, Jump
     // brings them up. Read by its physical key, Ctrl included. While it is held, Ctrl+W (which closes a browser tab and
@@ -4358,6 +4364,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     };
     const animate = (renderNow=performance.now()) => {
       frameId = requestAnimationFrame(animate);
+      mixerThrottle.tick();
       const delta = clock.getDelta();
       const renderThisFrame=renderPacer.shouldRender(renderNow);
       // Character selection is a camera/UI state of this SAME Wolfveil scene.
@@ -5458,7 +5465,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         let closestQuestDist = NPC_INTERACT_RANGE;
         questNPCs.forEach((qn) => {
           if (qn.group) qn.group.visible = !npcSuppressed && npcsVisible;
-          if (qn.mixer) qn.mixer.update(delta);
+          // (a hidden or far quest giver's animation waits or runs less often: performance/mixerThrottle.mjs)
+          if (qn.mixer) mixerThrottle.update(qn, qn.mixer, delta, qn.group ? Math.hypot(qn.group.position.x - model.position.x, qn.group.position.z - model.position.z) : 0, qn.group?.visible !== false);
           if (questGiversAbsent) return;
           const dx = qn.group.position.x - model.position.x;
           const dz = qn.group.position.z - model.position.z;
@@ -5549,7 +5557,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           // Hide all non-boss entities off the map unless toggled on with '='.
           // (the owner's monsters are always drawn: the '=' toggle is for the old stand-in creatures)
           if (!enemy.isBoss && !enemy.ownerMonster) enemy.group.visible = npcsVisible && !(enemy.dying && enemy.deathFinalized);
-          if (enemy.mixer) enemy.mixer.update(delta);
+          // (bosses and dying enemies every frame; a far or hidden one less often: performance/mixerThrottle.mjs)
+          if (enemy.mixer) mixerThrottle.update(enemy, enemy.mixer, delta,
+            enemy.isBoss || enemy.dying ? 0 : Math.hypot(enemy.group.position.x - model.position.x, enemy.group.position.z - model.position.z),
+            enemy.isBoss || enemy.dying || enemy.group.visible !== false);
 
           // BOSS PATH — delegate to BossBrain (state machine + abilities + threat).
           // Bypasses wander/attack logic entirely; brain emits bossAction events.

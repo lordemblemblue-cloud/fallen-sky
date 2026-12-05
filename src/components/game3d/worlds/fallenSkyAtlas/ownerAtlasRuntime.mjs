@@ -42,6 +42,7 @@ import { replacePageScatter } from "./layout/atlasLegacyScatter.mjs";
 import { installRoadEdges } from "./layout/atlasRoadVerges.mjs";
 import { mergeAtlasSites, createAtlasSiteCulling } from "./performance/atlasDrawBudget.mjs";
 import { installGridRaycast } from "./performance/gridRaycast.mjs";
+import { freezeStaticMatrices } from "./performance/staticMatrixFreeze.mjs";
 /* global console */ // the build warnings below (.mjs files get no browser or Node globals from eslint.config.js)
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
@@ -566,6 +567,10 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     return true;
   }
   updateFocus(options.initialFocus || ownerAtlasStart(world));
+  // Static matrices (performance/staticMatrixFreeze.mjs): what never moves is not recomposed every frame; a watchdog
+  // unfreezes anything that is moved later.
+  const matrixFreeze = freezeStaticMatrices(THREE, world);
+  world.matrixFreeze = matrixFreeze;
 
   // The page's per-frame world motion (flora wind time, rotators, seals, clouds, vortices,
   // water shimmer), driven from the terrain's own draw (map worlds get no frame loop here).
@@ -577,6 +582,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     if (dt <= 0) return;
     lastNow = now;
     world.animate(dt, now * 0.001);
+    matrixFreeze.watch();
     world.landscapeSurface.update?.(now * 0.001);
     if (nearMoonSanctum) moonSanctum.update(dt, now * 0.001);
   };

@@ -1,4 +1,4 @@
-/* global performance */
+/* global performance, URL */
 // Owner, 2026-12-05: "Make sure there's nothing that would cause the world to lag ... optimization" (far detail cut,
 // near detail kept, speed first). The atlas's draw budget and its ground probes.
 import test from 'node:test';
@@ -122,4 +122,57 @@ test('at the start far fewer objects are drawn than before the budget (10,282 th
   let draws = 0;
   scene.traverse((o) => { if ((o.isMesh || o.isPoints) && visibleIn(o)) draws++; });
   assert.ok(draws < 4500, String(draws));
+});
+
+// ------------------------------------------------------------------------------------------------ second pass (15:35)
+
+test('static matrices: the atlas is frozen except what moves, and anything moved later is unfrozen by the watchdog', () => {
+  const freeze = world.matrixFreeze;
+  assert.ok(freeze.stats.frozen > 5000, String(freeze.stats.frozen));
+  assert.equal(world.root.matrixAutoUpdate, false);
+  for (const r of world.animatedRotators) assert.equal(r.mesh.matrixAutoUpdate, true, 'a rotator keeps moving');
+  assert.equal(world.waterMesh.matrixAutoUpdate, true, 'the water keeps its shimmer');
+  const site = world.landmarksGroup.children.find((c) => c.matrixAutoUpdate === false);
+  const x0 = site.position.x;
+  site.position.x += 3;
+  for (let i = 0; i < 200 && !site.matrixAutoUpdate; i++) freeze.watch();
+  assert.equal(site.matrixAutoUpdate, true, 'the watchdog saw it move');
+  scene.updateMatrixWorld();
+  site.updateMatrixWorld(true);
+  const e = new THREE.Vector3().setFromMatrixPosition(site.matrixWorld);
+  site.position.x = x0;
+  site.updateMatrixWorld(true);
+  assert.ok(Math.abs(e.x - new THREE.Vector3().setFromMatrixPosition(site.matrixWorld).x - 3) < 1e-6, 'it is drawn where it was moved');
+});
+
+test('a far or hidden character animates less often but at the same pace; a near one every frame', async () => {
+  const { createMixerThrottle, mixerStride } = await import('../src/components/game3d/performance/mixerThrottle.mjs');
+  assert.equal(mixerStride(10), 1);
+  assert.equal(mixerStride(70), 2);
+  assert.equal(mixerStride(300), 4);
+  const throttle = createMixerThrottle();
+  const mixer = () => { const m = { t: 0, calls: 0, update(dt) { m.t += dt; m.calls++; } }; return m; };
+  const near = mixer(), far = mixer(), hidden = mixer();
+  const a = {}, b = {}, c = {};
+  for (let i = 0; i < 120; i++) {
+    throttle.tick();
+    throttle.update(a, near, 1 / 60, 5);
+    throttle.update(b, far, 1 / 60, 300);
+    throttle.update(c, hidden, 1 / 60, 5, false);
+  }
+  assert.equal(near.calls, 120);
+  assert.ok(far.calls <= 31 && far.calls >= 29, String(far.calls));
+  assert.ok(Math.abs(far.t - 2) < 4 / 60 + 1e-9, 'the far one keeps time');
+  assert.equal(hidden.calls, 0);
+  throttle.tick(); throttle.update(c, hidden, 1 / 60, 5, true);
+  assert.ok(Math.abs(hidden.t - 1) < 1e-9, 'shown again: its waiting time (up to a second) is applied');
+});
+
+test('the game freezes the scene matrices on the atlas and throttles far enemies and quest givers', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/components/game3d/GameWorld3D.jsx', import.meta.url), 'utf8');
+  assert.match(src, /scene\.matrixAutoUpdate=false;scene\.updateMatrix\(\);/);
+  assert.match(src, /if \(qn\.mixer\) mixerThrottle\.update\(qn, qn\.mixer, delta,/);
+  assert.match(src, /if \(enemy\.mixer\) mixerThrottle\.update\(enemy, enemy\.mixer, delta,/);
+  assert.match(src, /mixerThrottle\.tick\(\);/);
 });
