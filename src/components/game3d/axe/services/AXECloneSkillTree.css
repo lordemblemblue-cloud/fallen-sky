@@ -553,3 +553,100 @@
     min-width:39px;
   }
 }
+
+/* Owner-approved 2026-12-05 Skill Book shell.
+ * The left rail owns the title and page tabs; the right workspace starts at
+ * the same height and uses all remaining space on every Skill Book subpage.
+ * Keep the existing internal trees, filters, catalog and equipment controls. */
+.axe-service-workspace--skills .axe-service-progression:has(>.axe-clone-skill-root[data-skillbook-shell="split"]) {
+  width:100%;max-width:none;
+}
+.axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-content {
+  display:grid;grid-template-columns:clamp(190px,17%,276px) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);align-items:stretch;
+  gap:8px;padding:3px 3px 5px;min-height:0;overflow:hidden;
+}
+.axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-navigation {
+  display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;
+  padding:9px 7px;overflow:auto;border:1px solid #b38c586e;border-radius:14px;
+  background:linear-gradient(150deg,rgba(9,30,48,.96),rgba(5,19,32,.94));
+}
+.axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-header {
+  display:flex;flex-direction:column;align-items:stretch;gap:11px;
+  min-height:0;padding:4px 4px 0;border:0;background:none;
+}
+.axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-title {
+  display:flex;align-items:center;gap:8px;min-width:0;
+}
+.axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-title>svg {
+  width:clamp(22px,2vw,32px);height:auto;flex-shrink:0;color:var(--ct-gold);
+}
+.axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-heading h1 {
+  font-size:clamp(21px,2.1vw,36px);white-space:normal;
+}
+.axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-actor {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+  width:100%;margin:0;padding:0;border:0;background:none;
+}
+.axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-actor button {
+  min-width:0;padding:9px 3px;border:1px solid #c69f6559;border-radius:7px;
+  font-size:clamp(10px,.95vw,14px);white-space:nowrap;
+}
+.axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-categories {
+  flex:1 1 auto;gap:0;padding:4px 6px;border:1px solid #b38c586e;border-radius:11px;
+  background:rgba(4,19,31,.36);backdrop-filter:none;
+}
+.axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-categories button {
+  flex-direction:row;min-height:clamp(48px,7.5vh,68px);
+  gap:10px;padding:7px 8px;text-align:left;font-size:clamp(13px,1.22vw,19px);
+}
+.axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-workspace {
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+  min-height:0;min-width:0;gap:8px;overflow:hidden;
+}
+.axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-workspace--details {
+  grid-template-columns:minmax(0,1fr) minmax(230px,32%);
+}
+.axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-workspace>.axe-ct-main {
+  grid-column:1;grid-row:1;min-height:0;min-width:0;padding:4px;
+}
+.axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-workspace>.axe-ct-details {
+  grid-column:2;grid-row:1;max-height:none;min-height:0;
+}
+.axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-equipped {
+  grid-column:1/-1;grid-row:2;margin:0;padding:8px;
+  border:1px solid #b38c588c;border-radius:12px;
+  background:linear-gradient(145deg,rgba(9,30,48,.96),rgba(5,19,32,.94));
+}
+.axe-clone-skill-root[data-progression-panel="skills_character"][data-skillbook-shell="split"] .axe-ct-equipped-slots>button {
+  max-width:none;min-width:44px;
+}
+.axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-equipped-slots {overflow-x:auto;}
+.axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-equipped-heading {flex-wrap:wrap;}
+/* On small screens use a compact navigation row above the content rather
+ * than squeezing the actual skill cards or the owner tabs into a tiny rail. */
+@media(max-width:760px) {
+  .axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-content {
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+    gap:5px;padding:3px;
+  }
+  .axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-navigation {gap:5px;padding:5px;overflow:visible;}
+  .axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-header {
+    flex-direction:row;align-items:center;justify-content:space-between;padding:0;gap:6px;
+  }
+  .axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-actor {width:auto;flex:0 1 48%;}
+  .axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-categories {
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;border:0;gap:3px;
+  }
+  .axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-categories button {
+    justify-content:center;gap:4px;min-height:36px;padding:3px;font-size:11px;
+  }
+  .axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-categories .axe-ct-glyph {width:18px;height:18px;}
+  .axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-workspace {gap:4px;}
+  .axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-workspace--details {
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(230px,1fr) auto auto;overflow-y:auto;
+  }
+  .axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-workspace--details>.axe-ct-details {grid-column:1;grid-row:2;max-height:240px;}
+  .axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-workspace--details>.axe-ct-equipped {grid-row:3;}
+  .axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-equipped {padding:4px;}
+}
