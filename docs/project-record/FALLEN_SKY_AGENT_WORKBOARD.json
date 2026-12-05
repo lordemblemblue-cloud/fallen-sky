@@ -2657,6 +2657,53 @@
         "three/esbuild suites NOT RUN (no installs in session); their source assertions on touched code checked by hand",
         "moved kill block compared line by line with main: identical apart from xpGain/parameters"
       ]
+    },
+    {
+      "agentSessionId": "claude-duelist-av-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-1825-duelist-no-8bit-sounds-webgpu-skill-effects",
+      "taskId": "OWNER-20261205-DUELIST-AUDIO-VFX",
+      "state": "IN_PROGRESS",
+      "stage": "Claimed. Duelist Adventure: every synthesized sound removed, all sounds re-recorded with ElevenLabs by a GitHub Action (repo secret), WebGPU only (no WebGL fallback), the class abilities' effects animated on the GPU (TSL).",
+      "baseMainSha": "aff2ae3",
+      "branch": "claude/duelist-av-20261205",
+      "prOrIssue": "draft PR to follow",
+      "exclusivePaths": [
+        "src/components/duelist/client/audio.mjs",
+        "src/components/duelist/client/maps/conduitAudioBank.mjs",
+        "src/components/duelist/client/abilityFx.mjs",
+        "src/components/duelist/client/abilityFxNodes.mjs (new)",
+        "tools/duelist/record-ability-sounds.mjs",
+        ".github/workflows/duelist-record-sounds.yml (new)",
+        "public/audio/duelist/sfx/",
+        "tests/duelist-audio-vfx-20261205.test.mjs (new)",
+        "docs/duelist/AUDIO_VFX_20261205.md (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/duelist/client/DuelistGame.jsx: renderer creation (WebGPU only, a message without it)",
+        "src/lib/webgpuSceneRenderer.js / rendererBackendChoice.mjs: an opt-in WebGPU-only option, other games unchanged",
+        "src/components/duelist/client/director.mjs: sound names only"
+      ],
+      "dependencies": [
+        "Owner answers 2026-12-05 18:25-18:55 EST: GitHub Action with ELEVENLABS_API_KEY secret; redo all sounds; WebGPU only"
+      ],
+      "lastCheckedUtc": "2026-12-05T23:56:54Z",
+      "checkMarkers": {
+        "latestMainRead": "aff2ae3",
+        "otherClaimsAndReservationsChecked": "DA-07-Faded-Ones-Intake and OWNER-20261202-FADED-ONES-FINISH (campaign/fadedOnes, voices): not touched",
+        "openPRsBranchesHandoffsChecked": "no open PR touches src/components/duelist, public/audio/duelist or the renderer choice",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner answers in chat",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Recordings need the owner to add ELEVENLABS_API_KEY as a repository secret and run the workflow"
+      ],
+      "evidence": []
     }
   ],
   "history": [
@@ -16381,6 +16428,13 @@
       "taskId": "OWNER-20261205-EXECUTIONS",
       "action": "UPDATE",
       "note": "Draft PR #728: executions (F, 20% HP, +50% XP; bow and daggers from their packs, sword borrows the daggers'). REVIEW; in-game check not run."
+    },
+    {
+      "utc": "2026-12-05T23:56:54Z",
+      "agentSessionId": "claude-duelist-av-20261205",
+      "taskId": "OWNER-20261205-DUELIST-AUDIO-VFX",
+      "action": "CLAIM",
+      "note": "Duelist audio + WebGPU effects (owner 2026-12-05): claim, no next reservation."
     }
   ],
   "requiredChecks": [
