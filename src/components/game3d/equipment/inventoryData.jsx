@@ -65,7 +65,7 @@ export const INVENTORY = {
     gear({ id: 'tr_coin', name: 'Lucky Coin', type: 'Trinket', slot: 'trinket', mastery: 1, tier: 1, atk: '—', durability: '—', level: 1, equipped: true, locked: false, baseStats: { luck: 1 } }),
   ],
   cape: [
-    gear({ id: 'cape_seraphic_beta', name: 'Seraphic Cape — Beta Gift', type: 'Cape', slot: 'cape', rarity: 'legendary', mastery: 1, tier: 1, level: 1, atk: '—', durability: '100/100', introducedVersion: 6, source: 'beta_tester_gift', bindState: 'bound', tradeable: false, equipped: false, locked: false, setId: 'AXE_Set_Armor_silver_seraph', baseStats: { staminaRegenPct: 75, movementSpeedPct: 15, damagePct: 25, critChance: 20 }, iconUrl: '/game3d/test-gear/seraphic-beta-cape.svg', appearance: { assetId: 'axe_cape_seraphic_beta' } }),
+    gear({ id: 'cape_seraphic_beta', name: 'Seraphic Cape — Beta Gift', type: 'Cape', slot: 'cape', rarity: 'legendary', mastery: 1, tier: 1, level: 1, atk: '—', durability: '100/100', introducedVersion: 6, source: 'beta_tester_gift', bindState: 'bound', tradeable: false, equipped: false, locked: false, setId: 'AXE_Set_Armor_silver_seraph', baseStats: { defense: 1, maxHP: 8, staminaRegenPct: 75, movementSpeedPct: 15, damagePct: 25, critChance: 20 }, iconUrl: '/game3d/test-gear/seraphic-beta-cape.svg', appearance: { assetId: 'axe_cape_seraphic_beta' } }),
     gear({ id: 'cape_trainee', name: 'Trainee Cape', type: 'Cape', slot: 'cape', mastery: 1, tier: 1, atk: '—', durability: '—', level: 1, equipped: false, locked: false, baseStats: { defense: 1, critDefense: 0.5 }, appearance: { assetId: 'axe_cape_trainee' } }),
   ],
   wings: [
