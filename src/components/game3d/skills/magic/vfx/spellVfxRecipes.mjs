@@ -64,8 +64,10 @@ export class SpellEffect {
   forward() { return this.ctx.caster.forward; }
   targetCount() { return this.ctx.targets?.length || 0; }
   feetOf(i) { const t = this.ctx.targets?.[i]; return t ? t.feet() : this.fallbackPoint(); }
-  chestOf(i) { const t = this.ctx.targets?.[i]; return t ? t.feet().add(new THREE.Vector3(0, (t.height || 2.2) * 0.58, 0)) : this.fallbackPoint().setY(1.3); }
+  chestOf(i) { const t = this.ctx.targets?.[i]; return t ? t.feet().add(new THREE.Vector3(0, (t.height || 2.2) * 0.58, 0)) : this.fallbackPoint().add(new THREE.Vector3(0, 1.3, 0)); }
   fallbackPoint() {
+    const aimed = this.ctx.aimPoint?.(); // the world: where the centre dot points, within the spell's range
+    if (aimed) return aimed;
     return this.casterFeet().addScaledVector(this.forward(), Math.max(6, Math.min(14, this.p.range || 10)));
   }
   /** Indices of targets within r (horizontal) of a point. */
@@ -159,7 +161,8 @@ export class SpellEffect {
       else if (part instanceof Ribbon) part.update(cam);
       else part.update?.(dt, cam);
     }
-    return this.t < this.duration || (particlesAlive && this.t < this.duration + 1.5);
+    const hitsPending = this.events.some(ev => !ev.done) && this.t < this.duration + 6;
+    return this.t < this.duration || hitsPending || (particlesAlive && this.t < this.duration + 1.5);
   }
   dispose() {
     for (const part of this.parts) { try { part.dispose?.(); } catch { /* already gone */ } }
@@ -169,20 +172,26 @@ export class SpellEffect {
 }
 
 // A projectile flying from a to b over `time` with optional arc; calls onArrive once.
-function flyer(effect, { from, to, time, arc = 0.6, mesh, trail, sparks, onArrive, spin = 0 }) {
+// follow(): the live destination (a moving target), so the projectile lands on it; maxTime: long shots fly faster.
+// The effect is kept alive until the projectile lands, however far it goes.
+function flyer(effect, { from, to, follow = null, time, maxTime = Infinity, arc = 0.6, mesh, trail, sparks, onArrive, spin = 0 }) {
   const born = effect.t;
+  const flight = Math.max(0.12, Math.min(maxTime, time));
+  effect.duration = Math.max(effect.duration, born + flight + 0.6);
   let arrived = false;
   const pos = new THREE.Vector3();
   const look = new THREE.Vector3();
+  let dest = to;
   return {
     update: () => {
-      const k = clamp01((effect.t - born) / time);
-      pos.lerpVectors(from, to, k);
+      if (follow && !arrived) { try { dest = follow() || dest; } catch { /* the target is gone: keep the last point */ } }
+      const k = clamp01((effect.t - born) / flight);
+      pos.lerpVectors(from, dest, k);
       pos.y += Math.sin(Math.PI * k) * arc;
       if (mesh) {
         mesh.visible = !arrived;
         mesh.position.copy(pos);
-        look.lerpVectors(from, to, Math.min(1, k + 0.02)); look.y += Math.sin(Math.PI * Math.min(1, k + 0.02)) * arc;
+        look.lerpVectors(from, dest, Math.min(1, k + 0.02)); look.y += Math.sin(Math.PI * Math.min(1, k + 0.02)) * arc;
         if (look.distanceToSquared(pos) > 1e-6) mesh.lookAt(look);
         if (spin) mesh.rotateZ(spin * 0.016);
       }
@@ -234,13 +243,14 @@ export function boltRecipe(ctx) {
       const from = e.hand();
       const lateral = new THREE.Vector3().crossVectors(e.aimDir(), UP).multiplyScalar(fan ? (h - (hits - 1) / 2) * 1.6 : 0);
       const primary = e.targetCount() ? 0 : null;
-      const to = (primary == null ? e.fallbackPoint().setY(1.3) : e.chestOf(primary)).add(lateral);
+      const to = (primary == null ? e.fallbackPoint().add(new THREE.Vector3(0, 1.3, 0)) : e.chestOf(primary)).add(lateral);
       const time = Math.max(0.18, from.distanceTo(to) / 30);
       e.sfx('whoosh', { pitch: 1 + h * 0.1 });
       const mesh = e.add(boltMesh(e, size, e.p.shape));
       const trail = e.ribbon({ points: 18, width: size * 0.7, hex: pal.mid, opacity: 0.9 });
       e.parts.push(flyer(e, {
-        from, to, time, arc: 0.4, mesh, trail,
+        from, to, time, maxTime: 0.85, arc: 0.4, mesh, trail,
+        follow: primary == null ? null : () => e.chestOf(primary).add(lateral),
         sparks: (pos) => {
           embers.emit({ x: pos.x, y: pos.y, z: pos.z, vx: (e.rnd() - 0.5) * 1.5, vy: e.rnd() * 1.4, vz: (e.rnd() - 0.5) * 1.5,
             life: 0.45, size: size * 0.9, sizeEnd: 0.05, color: e.rnd() > 0.5 ? pal.mid : pal.edge, gravity: ctx.params.element === 'fire' ? -1.5 : 2 });
@@ -306,7 +316,8 @@ export function orbRecipe(ctx) {
         }
       }, dispose() {} });
       e.parts.push(flyer(e, {
-        from, to, time, arc: drift ? 0.2 : 0.9, mesh: g, trail,
+        from, to, time, maxTime: drift ? 2.6 : 0.95, arc: drift ? 0.2 : 0.9, mesh: g, trail,
+        follow: drift || !e.targetCount() ? null : () => e.feetOf(0).add(spread).add(new THREE.Vector3(0, 1.1, 0)),
         sparks: (pos) => {
           for (let k = 0; k < (e.low ? 1 : 2); k++) embers.emit({ x: pos.x + (e.rnd() - 0.5) * size, y: pos.y + (e.rnd() - 0.5) * size, z: pos.z + (e.rnd() - 0.5) * size,
             vx: (e.rnd() - 0.5) * 2, vy: e.rnd() * 2, vz: (e.rnd() - 0.5) * 2, life: 0.6, size: size * 0.7, sizeEnd: 0.05, color: e.rnd() > 0.4 ? pal.mid : pal.edge, gravity: -1 });
@@ -317,11 +328,12 @@ export function orbRecipe(ctx) {
           for (let k = 0; k < e.n(30); k++) smoke.emit({ x: pos.x + (e.rnd() - 0.5) * radius * 0.6, y: pos.y - 0.5 + e.rnd(), z: pos.z + (e.rnd() - 0.5) * radius * 0.6,
             vx: (e.rnd() - 0.5) * 2, vy: 1 + e.rnd() * 1.5, vz: (e.rnd() - 0.5) * 2, life: 1.6, size: 1.2, sizeEnd: 3.4, color: pal.smoke, drag: 0.8 });
           e.sphereFlash(pos, { radius: radius * 0.75, life: 0.55 });
-          e.ring(center, { radius, life: 0.7 });
-          e.ring(center, { radius: radius * 0.7, life: 0.5, hex: pal.core, width: 0.3 });
+          const hit = drift || !e.targetCount() ? center : e.feetOf(0).add(spread); // where the target is now
+          e.ring(hit, { radius, life: 0.7 });
+          e.ring(hit, { radius: radius * 0.7, life: 0.5, hex: pal.core, width: 0.3 });
           e.flash(2.4, pos); e.shake(0.6);
           e.sfx('explosion', { element: ctx.params.element });
-          for (const i of e.within(center, radius)) e.impact(i, e.chestOf(i));
+          for (const i of e.within(hit, radius)) e.impact(i, e.chestOf(i));
         },
       }));
     });
@@ -433,10 +445,10 @@ export function lightningRecipe(ctx) {
     }
     let from = e.hand();
     order.forEach((i, k) => e.at(0.08 + k * 0.1, () => {
-      const to = e.targetCount() ? e.chestOf(i) : e.fallbackPoint().setY(1.3);
+      const to = e.targetCount() ? e.chestOf(i) : e.fallbackPoint().add(new THREE.Vector3(0, 1.3, 0));
       for (let f = 0; f < 2; f++) { const b = new LightningBolt(e.root, { hex: pal.mid, width: f ? 0.12 : 0.32, segments: 14 }); b.aim(from, to, 1.1); bolts.push({ b, life: 0.3, from: from.clone(), to: to.clone() }); }
       e.burst(sparks, to, { count: 40, speed: 8, size: 0.3 });
-      e.ring(to.clone().setY(e.targetCount() ? e.feetOf(i).y : 0), { radius: 2.2, life: 0.35 });
+      e.ring(to.clone().setY(e.targetCount() ? e.feetOf(i).y : e.fallbackPoint().y), { radius: 2.2, life: 0.35 });
       e.sphereFlash(to, { radius: 1.4, life: 0.3 });
       e.flash(2.2, to); e.shake(0.35); e.sfx(k ? 'zap' : 'thunder');
       if (e.targetCount()) e.impact(i, to);
@@ -706,7 +718,7 @@ export function lanceRecipe(ctx) {
     lance.add(body, shell, glowSprite(pal.mid, 4, 0.7));
     lance.visible = false;
     const born = 0.1 + l * 0.5;
-    let fired = false, start, end;
+    let fired = false, start, end, speed = 40;
     e.parts.push({ update: () => {
       const t = e.t - born;
       if (t < 0) return;
@@ -723,13 +735,15 @@ export function lanceRecipe(ctx) {
       if (!fired) {
         fired = true;
         end = (victims.length ? e.chestOf(victims[victims.length - 1]) : start.clone().addScaledVector(dir, range)).addScaledVector(dir, 3);
+        speed = Math.max(40, start.distanceTo(end) / 0.7); // a far target is reached within 0.7 s
+        e.duration = Math.max(e.duration, e.t + start.distanceTo(end) / speed + 0.6);
         e.sfx('whoosh', { pitch: 0.6 }); e.shake(0.4);
         victims.forEach((i) => {
           const d = e.feetOf(i).distanceTo(e.casterFeet());
-          e.at(e.t + d / 40, () => { e.impact(i, e.chestOf(i)); e.burst(shardsField, e.chestOf(i), { count: 40, speed: 9, size: 0.35, gravity: 9 }); e.flash(1.6, e.chestOf(i)); e.sfx('ice'); });
+          e.at(e.t + d / speed, () => { e.impact(i, e.chestOf(i)); e.burst(shardsField, e.chestOf(i), { count: 40, speed: 9, size: 0.35, gravity: 9 }); e.flash(1.6, e.chestOf(i)); e.sfx('ice'); });
         });
       }
-      const k = clamp01((t - 0.55) / Math.max(0.2, start.distanceTo(end) / 40));
+      const k = clamp01((t - 0.55) / Math.max(0.2, start.distanceTo(end) / speed));
       lance.position.lerpVectors(start, end, k);
       lance.visible = k < 1;
       if (k >= 1 && lance.userData.burst !== true) { lance.userData.burst = true; e.burst(shardsField, end, { count: 60, speed: 10, size: 0.4, gravity: 9 }); }
@@ -969,12 +983,15 @@ export function telekinesisRecipe(ctx) {
       } else if (!r.thrown) {
         r.thrown = true;
         r.from = r.m.position.clone();
-        r.to = e.targetCount() ? e.chestOf(0) : e.fallbackPoint().setY(1.3);
+        r.to = e.targetCount() ? e.chestOf(0) : e.fallbackPoint().add(new THREE.Vector3(0, 1.3, 0));
         r.t0 = t;
+        r.flight = Math.max(0.2, Math.min(0.7, r.from.distanceTo(r.to) / 24));
+        e.duration = Math.max(e.duration, t + r.flight + 0.6);
         r.trail = e.ribbon({ points: 14, width: 0.35, hex: pal.mid, opacity: 0.8 });
         e.sfx('whoosh', { pitch: 0.8 + k * 0.1 });
       } else if (r.m.visible) {
-        const kk = clamp01((t - r.t0) / Math.max(0.2, r.from.distanceTo(r.to) / 24));
+        if (e.targetCount()) r.to = e.chestOf(0); // the stone lands where the target is now
+        const kk = clamp01((t - r.t0) / r.flight);
         r.m.position.lerpVectors(r.from, r.to, kk); r.m.position.y += Math.sin(Math.PI * kk) * 1.2;
         r.trail.push(r.m.position);
         r.m.rotation.x += dt * 12;
@@ -1102,12 +1119,13 @@ export function boundRecipe(ctx) {
       e.at(0.55 + h * 0.16, () => {
         const from = e.hand().addScaledVector(e.aimDir(), 0.8);
         const target = e.targetCount() ? h % e.targetCount() === 0 || !e.p.radius ? 0 : h % e.targetCount() : null;
-        const to = target == null ? e.fallbackPoint().setY(1.3) : e.chestOf(target).add(new THREE.Vector3((e.rnd() - 0.5) * 0.6, (e.rnd() - 0.5) * 0.6, 0));
+        const to = target == null ? e.fallbackPoint().add(new THREE.Vector3(0, 1.3, 0)) : e.chestOf(target).add(new THREE.Vector3((e.rnd() - 0.5) * 0.6, (e.rnd() - 0.5) * 0.6, 0));
         const arrow = e.add(buildArrow(pal, 0.75));
         const trail = e.ribbon({ points: 16, width: 0.18, hex: pal.mid });
         e.sfx('bow');
-        e.parts.push(flyer(e, { from, to, time: Math.max(0.2, from.distanceTo(to) / 34), arc: 0.6, mesh: arrow, trail,
-          onArrive: (p) => { arrow.visible = false; e.burst(sparks, p, { count: 22, speed: 6, size: 0.3 }); e.ring(p.clone().setY((target == null ? 0 : e.feetOf(target).y) + 0.1), { radius: 1.2, life: 0.3 }); e.sfx('impact', { element: 'arcane' }); if (target != null) e.impact(target, p); } }));
+        e.parts.push(flyer(e, { from, to, time: Math.max(0.2, from.distanceTo(to) / 34), maxTime: 0.8, arc: 0.6, mesh: arrow, trail,
+          follow: target == null ? null : () => e.chestOf(target),
+          onArrive: (p) => { arrow.visible = false; e.burst(sparks, p, { count: 22, speed: 6, size: 0.3 }); e.ring(p.clone().setY((target == null ? e.fallbackPoint().y : e.feetOf(target).y) + 0.1), { radius: 1.2, life: 0.3 }); e.sfx('impact', { element: 'arcane' }); if (target != null) e.impact(target, p); } }));
       });
     }
     e.tick = (dt, t) => {
@@ -1124,7 +1142,7 @@ export function boundRecipe(ctx) {
     const target = e.targetCount() ? 0 : null;
     for (let h = 0; h < hits; h++) {
       e.at(0.7 + h * 0.25, () => {
-        const c = target == null ? e.fallbackPoint().setY(1.4) : e.chestOf(target);
+        const c = target == null ? e.fallbackPoint().add(new THREE.Vector3(0, 1.4, 0)) : e.chestOf(target);
         const s = e.add(crescentSlash(pal, { radius: 1.4, width: 0.4 }));
         s.position.copy(c); s.lookAt(ctx.camera?.position || c.clone().add(new THREE.Vector3(0, 0, 10)));
         s.rotateZ(h * 2.1 + e.rnd());
@@ -1135,7 +1153,7 @@ export function boundRecipe(ctx) {
       });
     }
     e.tick = (dt, t) => {
-      const c = target == null ? e.fallbackPoint().setY(1.4) : e.chestOf(target);
+      const c = target == null ? e.fallbackPoint().add(new THREE.Vector3(0, 1.4, 0)) : e.chestOf(target);
       let pos;
       if (t < 0.45) { pos = e.casterFeet().add(new THREE.Vector3(0, 2.2 + Math.sin(t * 10) * 0.1, 0)).addScaledVector(new THREE.Vector3().crossVectors(e.aimDir(), UP), 1.1); blade.scale.setScalar(0.1 + easeOut(t / 0.45) * 0.6); }
       else if (t < 0.7) { const start = e.casterFeet().add(new THREE.Vector3(0, 2.2, 0)).addScaledVector(new THREE.Vector3().crossVectors(e.aimDir(), UP), 1.1); pos = new THREE.Vector3().lerpVectors(start, c, easeInOut((t - 0.45) / 0.25)); }
@@ -1222,7 +1240,8 @@ export function summonRecipe(ctx) {
     } else if (kind === 'sentinel') {
       const orb = e.add(new THREE.Group()); orb.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), glowMaterial(pal.core, 1)), glowSprite(pal.mid, 1.6, 0.9));
       const trail = e.ribbon({ points: 14, width: 0.3, hex: pal.mid });
-      e.parts.push(flyer(e, { from, to, time: Math.max(0.2, from.distanceTo(to) / 24), arc: 0.8, mesh: orb, trail,
+      e.parts.push(flyer(e, { from, to, time: Math.max(0.2, from.distanceTo(to) / 24), maxTime: 0.9, arc: 0.8, mesh: orb, trail,
+        follow: i == null ? null : () => e.chestOf(i),
         onArrive: (p) => { orb.visible = false; e.burst(sparks, p, { count: 30, speed: 6, size: 0.4 }); e.sphereFlash(p, { radius: 1.2 }); e.sfx('impact', { element: 'fire' }); if (i != null) e.impact(i, p); for (const j of (ctx.params.radius ? e.within(p, ctx.params.radius) : []).filter(j => j !== i)) e.impact(j, e.chestOf(j)); } }));
       e.sfx('whoosh');
     } else if (kind === 'golem') {
@@ -1295,14 +1314,14 @@ export function soulRecipe(ctx) {
   e.sfx('soul');
   e.at(0.35, () => { if (target != null) e.impact(target, e.chestOf(target)); e.flash(1.4, target == null ? null : e.chestOf(target)); });
   e.tick = (dt, t) => {
-    const end = target == null ? e.fallbackPoint().setY(1.4) : e.chestOf(target);
+    const end = target == null ? e.fallbackPoint().add(new THREE.Vector3(0, 1.4, 0)) : e.chestOf(target);
     const start = e.hand();
     const k = clamp01(t / 0.35);
     const pts = [];
     for (let i = 0; i < 24; i++) { const u = (i / 23) * k; const p = new THREE.Vector3().lerpVectors(start, end, u); p.y += Math.sin(u * Math.PI) * 0.8 + Math.sin(u * 20 - t * 12) * 0.08; pts.push(p); }
     tether.setPoints(pts);
     tether.brightness = bell(t / 1.6, 0.1, 0.4);
-    mark.position.copy(target == null ? e.fallbackPoint() : e.feetOf(target)).setY((target == null ? 0 : e.feetOf(target).y) + 0.08);
+    mark.position.copy(target == null ? e.fallbackPoint() : e.feetOf(target)).setY((target == null ? e.fallbackPoint().y : e.feetOf(target).y) + 0.08);
     mark.material.opacity = 0.85 * bell(t / e.duration, 0.15, 0.3); mark.rotation.z += dt * 2;
     // the soul is drawn out and flies to the caster
     const w = clamp01((t - 1.4) / 0.9);
@@ -1561,7 +1580,7 @@ export function flurryRecipe(ctx) {
       ghost.position.copy(center).setY(center.y - 1.3).add(new THREE.Vector3(Math.cos(h * 2.3) * 1.2, 0, Math.sin(h * 2.3) * 1.2));
       ghost.lookAt(center.x, ghost.position.y, center.z);
       after.push({ g: ghost, born: e.t });
-    } else { target = e.targetCount() ? 0 : null; center = target == null ? e.fallbackPoint().setY(1.3) : e.chestOf(target); }
+    } else { target = e.targetCount() ? 0 : null; center = target == null ? e.fallbackPoint().add(new THREE.Vector3(0, 1.3, 0)) : e.chestOf(target); }
     const s = e.add(crescentSlash(pal, { radius: style === 'whirl' ? (e.p.radius || 4) * 0.7 : 1.3, width: style === 'whirl' ? 0.5 : 0.35, arc: style === 'whirl' ? Math.PI * 1.3 : Math.PI * 0.8, ink: style !== 'whirl' }));
     s.position.copy(center);
     if (style === 'whirl') { s.rotation.x = -Math.PI / 2; s.rotation.z = h * 1.9; }

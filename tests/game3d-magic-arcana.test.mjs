@@ -10,7 +10,8 @@ import {
   arcanePointBudget, blankMagicArcana, checkMagicSpellAdvance, advanceMagicSpell, checkMagicPerkPurchase,
   buyMagicPerk, checkMagicArcana, magicSpellRank, arcanePointsSpent, magicArcanaState,
 } from '../base44/shared/magicArcana.mjs';
-import { MAGIC_SPELLS, getMagicSpell } from '../src/components/game3d/skills/magic/magicSpellCatalog.mjs';
+import { MAGIC_SPELLS, MAGIC_RANGED_REACH, getMagicSpell } from '../src/components/game3d/skills/magic/magicSpellCatalog.mjs';
+import { pickMagicPrimary, magicAimDistance, MAGIC_AIM } from '../src/components/game3d/skills/magic/magicAim.mjs';
 import { computeSpellStats, describeSpellStats, OVERCHARGE } from '../src/components/game3d/skills/magic/magicSpellMath.mjs';
 import { combatActionCost } from '../src/components/game3d/combat/CombatResourceLedger.mjs';
 import { setMagicWard, absorbMagicWard, getMagicWard, clearMagicWard } from '../src/components/game3d/skills/magic/magicWardStore.mjs';
@@ -264,4 +265,75 @@ test('every spell has a hero cast gesture on the additive moment-gesture layer, 
   const worldAudio = read('src/components/game3d/skills/magic/magicWorldAudio.mjs');
   assert.match(worldAudio, /import \{ createSpellAudio \} from '\.\/vfx\/spellAudio\.mjs';/);
   assert.doesNotMatch(worldAudio, /createOscillator|OscillatorNode/);
+});
+
+test('ranged spells reach as far as the bow and go where the player aims (owner 2026-12-05)', () => {
+  // reach: every ranged attack (not a dash, flurry, slam or drain) reaches the bow's 40 m
+  assert.equal(MAGIC_RANGED_REACH, 40);
+  assert.match(read('src/components/game3d/combat/BowCameraAim.mjs'), /export const BOW_PVE_RANGE = 40;/);
+  const SHORT_BY_DESIGN = new Set(['dash', 'flurry', 'slam', 'drain']);
+  const ranged = MAGIC_SPELLS.filter((s) => s.magic.kind === 'attack' && ['single', 'area', 'line', 'chain'].includes(s.magic.target) &&
+    !SHORT_BY_DESIGN.has(s.magic.vfx.recipe));
+  assert.ok(ranged.length >= 25, `${ranged.length} ranged attacks`);
+  for (const spell of ranged) {
+    assert.ok(spell.magic.range >= MAGIC_RANGED_REACH, `${spell.skill_id}: ${spell.magic.range} m`);
+    const stats = computeSpellStats(spell, { rank: 1, masteryLevel: 1, schoolLevel: 1, hero: HERO });
+    assert.ok(stats.range >= MAGIC_RANGED_REACH, `${spell.skill_id}: live range ${stats.range}`);
+  }
+  assert.equal(getMagicSpell('magic_blood_vampiric_drain').magic.range, 20);
+
+  // who: locked, then the centre dot, then 30° of the camera, then 75° of the facing; never behind, never out of reach
+  const at = (id, x, z, extra = {}) => ({ id, group: { position: { x, y: 0, z } }, ...extra });
+  const origin = { x: 0, y: 0, z: 0 };
+  const north = { x: 0, z: 1 }, west = { x: -1, z: 0 }, east = { x: 1, z: 0 };
+  const base = { origin, reach: 41, cameraDir: north, facingDir: north };
+  const far = at('far', 0, 35), side = at('side', 9, 7);
+  const pick = (args) => pickMagicPrimary({ ...base, ...args });
+  assert.deepEqual(pick({ enemies: [far, side], lockedId: 'side', reticleTarget: () => far }), { primary: side, how: 'locked' });
+  assert.deepEqual(pick({ enemies: [far, side], reticleTarget: () => far }), { primary: far, how: 'reticle' });
+  let traced = 0;
+  pick({ enemies: [far], lockedId: 'far', reticleTarget: () => { traced += 1; return far; } });
+  assert.equal(traced, 0, 'the camera trace only runs when no lock decides');
+  const aimed = at('aimed', 0, 28), faced = at('faced', 12, 0);
+  assert.deepEqual(pick({ enemies: [aimed, faced], facingDir: east }), { primary: aimed, how: 'assist' }, 'the camera beats the body');
+  const left = at('left', -12, 3);
+  assert.deepEqual(pick({ enemies: [left], facingDir: west }), { primary: left, how: 'facing' });
+  assert.equal(pick({ enemies: [left] }).primary, null, `${MAGIC_AIM.facingDeg}° of the facing, not more`);
+  const behind = at('behind', 0.5, -3);
+  assert.equal(pick({ enemies: [behind] }).primary, null, 'a directional spell never turns round');
+  assert.equal(pick({ enemies: [behind], selfCentred: true, reach: 8 }).primary, behind, 'a self-centred spell takes any direction');
+  assert.equal(pick({ enemies: [at('beyond', 0, 45)] }).primary, null);
+  assert.equal(pick({ enemies: [at('big', 0, 45, { hitRadius: 5 })] }).how, 'assist', 'reach counts to the edge of a big enemy');
+  assert.equal(pick({ enemies: [far], reticleTarget: () => at('stranger', 0, 10) }).how, 'assist', 'the dot only picks a known target');
+  // the training dummy: only where the player aims, after any real enemy, never by facing
+  const dummy = at('dummy', 1.5, 9, { practiceDummy: true }), real = at('real', -3.5, 18);
+  assert.deepEqual(pick({ practice: [dummy] }), { primary: dummy, how: 'assist' });
+  assert.deepEqual(pick({ enemies: [real], practice: [dummy] }), { primary: real, how: 'assist' });
+  assert.deepEqual(pick({ enemies: [real], practice: [dummy], reticleTarget: () => dummy }), { primary: dummy, how: 'reticle' });
+  assert.equal(pick({ practice: [dummy], cameraDir: null }).primary, null);
+  // where, with nothing to hit: where the dot meets the world, between 2 m and the spell's range
+  assert.equal(magicAimDistance(origin, north, { x: 0.4, z: 15 }, 40), 15);
+  assert.equal(magicAimDistance(origin, north, { x: 0, z: 80 }, 40), 40);
+  assert.equal(magicAimDistance(origin, north, { x: 0, z: -6 }, 40), 2);
+  assert.equal(magicAimDistance(origin, north, null, 40), 40);
+
+  // the world path uses it: the bow's centre-dot trace, the aim point, the aim direction, the dummy shows numbers only
+  const runtime = read('src/components/game3d/skills/magic/magicWorldRuntime.mjs');
+  for (const needle of ['pickMagicPrimary({', 'selectCameraBowTarget({', 'cameraBowImpactPoint(', 'forward: aim.dir.clone()',
+    'aimPoint: aim.aimPoint ? () => space.toLocal(aim.aimPoint) : null', 'if (enemy.practiceDummy) { practiceHit(ctx, enemy, amount); return; }']) {
+    assert.ok(runtime.includes(needle), needle);
+  }
+  const practiceHit = runtime.slice(runtime.indexOf('function practiceHit'), runtime.indexOf('function applyControl'));
+  assert.doesNotMatch(practiceHit, /\.hp\s*=|handleEnemyKill|noteHitLanded|healPlayer|updateTargetHP/, 'a dummy hit changes nothing');
+  // the effects fly there: misses land on the aim point, projectiles follow a moving target, no hit is cut off
+  const recipes = read('src/components/game3d/skills/magic/vfx/spellVfxRecipes.mjs');
+  assert.match(recipes, /fallbackPoint\(\) \{\n\s+const aimed = this\.ctx\.aimPoint\?\.\(\);/);
+  assert.match(recipes, /function flyer\(effect, \{ from, to, follow = null, time, maxTime = Infinity,/);
+  assert.match(recipes, /const hitsPending = this\.events\.some\(ev => !ev\.done\)/);
+  assert.doesNotMatch(recipes + read('src/components/game3d/skills/magic/vfx/spellVfxForged.mjs'), /fallbackPoint\(\)\.setY\(/,
+    'the aim point keeps its own ground height');
+  const world = read('src/components/game3d/GameWorld3D.jsx');
+  assert.match(world, /getAimColliders: otsCameraColliders, getGroundY: sampleGroundY, getPracticeTargets: practiceTargets \}\);/);
+  assert.match(world, /enemies\.find\(\(e\) => e\.id === f\.enemyId\) \|\| practiceTargets\(\)\.find\(\(e\) => e\.id === f\.enemyId\)/);
+  assert.equal((world.match(/\r\n/g) || []).length, world.split('\n').length - 1, 'GameWorld3D keeps its CRLF line endings');
 });

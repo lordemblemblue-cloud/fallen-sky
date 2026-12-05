@@ -6364,7 +6364,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       tickCompanionCooldowns(delta); tickBuffs(); tickFusion();
       applyFusionEffects(model, companionGroupRef.current, isMountedRef.current);
       if (companionAbilityPressed.current) { const abId = companionAbilityPressed.current; companionAbilityPressed.current = null; processCompanionAbilityPress({ abilityId: abId, scene, model, companionGroup: companionGroupRef.current, enemies, cachedDeathClip, companionDefId: companionDefRef.current?.id, playerXPRef, playerLevelRef, setScore, setPlayerXP, setPlayerLevel, spawnXPFloat, spawnDamageFloat, xpForLevel, awardXP, activeEffectsRef: activeEffects }); }
-      processMagicCasts({ delta, scene, camera, model, enemies, cachedDeathClip, companionDefId: companionDefRef.current?.id, playerXPRef, playerLevelRef, setScore, setPlayerXP, setPlayerLevel, spawnDamageFloat, spawnXPFloat, xpForLevel, awardXP, activeEffectsRef: activeEffects, lockedTargetId: lockOnTargetRef.current?.id || null });
+      processMagicCasts({ delta, scene, camera, model, enemies, cachedDeathClip, companionDefId: companionDefRef.current?.id, playerXPRef, playerLevelRef, setScore, setPlayerXP, setPlayerLevel, spawnDamageFloat, spawnXPFloat, xpForLevel, awardXP, activeEffectsRef: activeEffects, lockedTargetId: lockOnTargetRef.current?.id || null, getAimColliders: otsCameraColliders, getGroundY: sampleGroundY, getPracticeTargets: practiceTargets });
 
       // ─── Companion auto-combat AI ───
       // Auto-attacks the player's target with off-cooldown abilities, and
@@ -6762,7 +6762,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             wy = model.position.y + 2.6;
             wz = model.position.z;
           } else {
-            const en = enemies.find((e) => e.id === f.enemyId);
+            const en = enemies.find((e) => e.id === f.enemyId) || practiceTargets().find((e) => e.id === f.enemyId);
             if (!en || !en.group) return;
             wx = en.group.position.x;
             wy = en.group.position.y + 2.4;

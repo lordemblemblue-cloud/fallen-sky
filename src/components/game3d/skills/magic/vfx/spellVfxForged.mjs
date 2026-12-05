@@ -101,7 +101,7 @@ export function xslashRecipe(ctx) {
   const e = new SpellEffect(ctx, 2.4);
   const pal = e.pal;
   const target = e.targetCount() ? 0 : null;
-  const tp = target == null ? e.fallbackPoint().setY(1.8) : e.chestOf(target).setY(e.feetOf(target).y + 1.8);
+  const tp = target == null ? e.fallbackPoint().add(new THREE.Vector3(0, 1.8, 0)) : e.chestOf(target).setY(e.feetOf(target).y + 1.8);
   const sp = e.casterFeet().add(new THREE.Vector3(0, 1.8, 0)).addScaledVector(e.aimDir(), 1);
   const make = (deg) => { const s = e.add(crescentSlash(pal, { radius: 2.4, width: 0.9, arc: Math.PI * 0.62 })); s.position.copy(sp); s.lookAt(tp); s.rotateZ(THREE.MathUtils.degToRad(deg)); return s; };
   const s1 = make(42), s2 = make(-42);
@@ -165,6 +165,7 @@ export function arrowsRecipe(ctx) {
     e.parts.push({ update: () => {
       const lt = e.t - delay;
       if (lt < 0 || hit) return;
+      if (tIdx != null) path.v3.copy(e.feetOf(tIdx)).add(new THREE.Vector3(0, 1.5 + (i % 2) * 0.4, 0)); // a moving target
       const u = Math.min(1, lt / 0.85);
       const p = path.getPoint(u);
       arrow.position.copy(p); arrow.lookAt(path.getPoint(Math.min(1, u + 0.03)));
@@ -172,12 +173,12 @@ export function arrowsRecipe(ctx) {
       if (u >= 1) {
         hit = true; arrow.visible = false;
         const ring = e.add(new THREE.Mesh(new THREE.RingGeometry(0.2, 0.8, 16), glowMaterial(0x7dd3fc, 1)));
-        ring.position.copy(end); ring.lookAt(ctx.camera?.position || end.clone().add(new THREE.Vector3(0, 0, 10)));
+        ring.position.copy(path.v3); ring.lookAt(ctx.camera?.position || path.v3.clone().add(new THREE.Vector3(0, 0, 10)));
         const born = e.t;
         e.parts.push({ update: () => { const k = clamp01((e.t - born) / 0.55); ring.scale.setScalar(1 + k * 3); ring.material.opacity = 1 - k; ring.visible = k < 1; }, dispose() {} });
-        e.burst(sparks, end, { count: 20, speed: 6, size: 0.3 });
+        e.burst(sparks, path.v3, { count: 20, speed: 6, size: 0.3 });
         e.sfx('chime', { short: true });
-        if (tIdx != null) e.impact(tIdx, end);
+        if (tIdx != null) e.impact(tIdx, path.v3.clone());
       }
     }, dispose() {} });
   }
@@ -199,10 +200,12 @@ export function giantArrowRecipe(ctx) {
   e.sfx('charge', { seconds: 1.4 });
   let flight = null;
   e.at(1.4, () => {
+    if (target != null) tp.copy(e.feetOf(target)); // the target may have moved during the charge
     const from = e.casterFeet().add(new THREE.Vector3(0, 2, 0)).addScaledVector(e.aimDir(), 1);
     const to = tp.clone().setY(tp.y + 1.5);
     e.sfx('bow'); e.shake(0.4);
-    flight = flyer(e, { from, to, time: Math.max(0.25, from.distanceTo(to) / 45), arc: 0.4, mesh: arrow, trail,
+    flight = flyer(e, { from, to, time: Math.max(0.25, from.distanceTo(to) / 45), maxTime: 0.8, arc: 0.4, mesh: arrow, trail,
+      follow: target == null ? null : () => { tp.copy(e.feetOf(target)); return tp.clone().setY(tp.y + 1.5); },
       onArrive: (p) => {
         arrow.visible = false;
         const dome = e.add(energyDome(pal.mid, { hemisphere: false, opacity: 0.5 }));
@@ -243,7 +246,7 @@ export function swordsRecipe(ctx) {
   const fwd = e.aimDir();
   const side = new THREE.Vector3().crossVectors(fwd, UP);
   const target = e.targetCount() ? 0 : null;
-  const tp = target == null ? e.fallbackPoint().setY(1.5) : e.feetOf(target).add(new THREE.Vector3(0, 1.5, 0));
+  const tp = target == null ? e.fallbackPoint().add(new THREE.Vector3(0, 1.5, 0)) : e.feetOf(target).add(new THREE.Vector3(0, 1.5, 0));
   const sparks = e.particles({ capacity: 200, texture: sparkTexture() });
   const swords = [];
   e.at(0.85, () => e.sfx('lockon'));
@@ -275,6 +278,7 @@ export function swordsRecipe(ctx) {
         s.sight.brightness = t >= 0.85 ? Math.min(0.42, (t - 0.85) * 1.2) : 0;
       }
       if (t >= s.fireTime && !s.hit) {
+        if (target != null) tp.copy(e.feetOf(target)).add(new THREE.Vector3(0, 1.5, 0)); // a moving target
         if (!s.fired) { s.fired = true; s.sight.brightness = 0; e.sfx('launch'); }
         const u = Math.min(1, (t - s.fireTime) / 0.26);
         s.sword.position.lerpVectors(s.portalPos, tp, u);
@@ -312,13 +316,15 @@ function crescentWave(e, from, to, tilt, onHit) {
   g.add(new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.08, 4, 18, Math.PI * 0.82), glowMaterial(0xffffff, 0.95)));
   g.position.copy(from); g.lookAt(to); g.rotateZ(tilt);
   const born = e.t;
+  const flight = Math.max(0.25, Math.min(0.9, from.distanceTo(to) / 26));
+  e.duration = Math.max(e.duration, born + flight + 0.5);
   let hit = false;
   e.parts.push({ update: () => {
-    const k = clamp01((e.t - born) / Math.max(0.25, from.distanceTo(to) / 26));
+    const k = clamp01((e.t - born) / flight);
     g.position.lerpVectors(from, to, k);
     g.rotateZ(0.02);
     if (k >= 1 && !hit) { hit = true; onHit?.(to); }
-    setGroupOpacity(g, hit ? Math.max(0, 1 - (e.t - born - from.distanceTo(to) / 26) * 5) : 1);
+    setGroupOpacity(g, hit ? Math.max(0, 1 - (e.t - born - flight) * 5) : 1);
   }, dispose() {} });
 }
 export function wolfRecipe(ctx) {
@@ -366,7 +372,7 @@ export function wolfSlashRecipe(ctx) {
   const sparks = e.particles({ capacity: 160, texture: sparkTexture() });
   const tilts = count === 1 ? [0.25] : Array.from({ length: count }, (_, i) => (i - (count - 1) / 2) * 0.55);
   tilts.forEach((tilt, i) => e.at(0.5 + i * 0.16, () => {
-    const to = e.targetCount() ? e.chestOf(0) : e.fallbackPoint().setY(1.55);
+    const to = e.targetCount() ? e.chestOf(0) : e.fallbackPoint().add(new THREE.Vector3(0, 1.55, 0));
     crescentWave(e, rig.root.position.clone().add(new THREE.Vector3(0, 1.55, 0)), to, tilt, (p) => { e.burst(sparks, p, { count: 18, speed: 6, size: 0.3 }); e.sfx('crystal'); if (e.targetCount()) e.impact(0, p); });
     e.sfx('slash', { pitch: 0.9 + i * 0.1 });
     rig.lunge = e.t;
@@ -676,7 +682,7 @@ export function judgmentRecipe(ctx) {
   const e = new SpellEffect(ctx, 0.25 + count * 0.032 + 1.4);
   const pal = { ...e.pal, mid: 0x3b82f6, edge: 0x1d4ed8, core: 0xffffff, dark: 0x02030a };
   const target = e.targetCount() ? 0 : null;
-  const focus = target == null ? e.fallbackPoint().setY(1.5) : e.chestOf(target);
+  const focus = target == null ? e.fallbackPoint().add(new THREE.Vector3(0, 1.5, 0)) : e.chestOf(target);
   const group = e.add(new THREE.Group());
   group.position.copy(focus);
   const golden = (1 + Math.sqrt(5)) / 2;
