@@ -434,6 +434,57 @@ ${body}
 `;
 }
 
+// ------------------------------------------------------------------------------------------------------------
+// The owner's Biome Trees Studio (2026-12-05: "replace all the trees on the map with these"): three dead desert
+// trees, three forest trees and three winter trees, each in three levels of detail (LOD0 <= 1,000 triangles, LOD1
+// ~300, LOD2 ~160), their bark and leaf textures and their wind-sway materials.
+// ------------------------------------------------------------------------------------------------------------
+export const TREES = {
+  source: SOURCE('biome_trees_studio.html.txt'),
+  module: join(root, 'src', 'components', 'game3d', 'worlds', 'fallenSkyAtlas', 'trees', 'owner', 'ownerBiomeTrees.mjs'),
+  page: 'biome_trees_studio_1k_low_poly_3d_showcase.html',
+  sections: [
+    { start: '        function mulberry32(seed) {', end: '        function lerp(a, b, t) {', endInclusive: true },
+    { start: '4. PROCEDURAL 512x512 PBR BARK & FOLIAGE DETAIL TEXTURES', banner: true, end: '5. SHARED GLSL WIND-SWAY', endBanner: true },
+    { start: '5. SHARED GLSL WIND-SWAY', banner: true, end: '6. LOW-POLY SCULPTED GEOMETRY BUILDERS', endBanner: true },
+    { start: '        function makeAddHelper(grp) {', end: '7A. 3 DEAD / SUN-BLEACHED DESERT TREES', endBanner: true },
+    { start: '7A. 3 DEAD / SUN-BLEACHED DESERT TREES', banner: true, end: '        function createLODTreeWrapper(' },
+  ],
+  subs: [
+    { from: "document.createElement('canvas')", to: 'createCanvas()', count: 3 },
+    // three r128's texture.encoding is three r171's colorSpace (the bark keeps the page's colours)
+    { from: 'map.encoding = THREE.sRGBEncoding;', to: 'map.colorSpace = THREE.SRGBColorSpace;', count: 1 },
+  ],
+};
+
+export function buildTreesModule(html) {
+  const lines = linesOf(html);
+  const parts = TREES.sections.map((s) => section(lines, s, 'trees'));
+  const body = substitute(parts.map((p) => p.text).join('\n\n'), TREES.subs, 'trees');
+  const ranges = parts.map((p) => `${p.first}-${p.last}`).join(', ');
+  return `${header('tools/owner-monsters/import-owner-monsters.mjs', TREES.page, ranges,
+    'The nine biome trees: createOwnerBiomeTrees(THREE, { createCanvas }) -> { build(biome, version, lod), windUniforms, lodFadeUniforms, materials }.')}
+export function createOwnerBiomeTrees(THREE, { createCanvas = () => globalThis.document.createElement('canvas') } = {}) {
+${body}
+
+        const LOD0 = {
+          desert: [buildDesertDeadV1, buildDesertDeadV2, buildDesertDeadV3],
+          forest: [buildForestV1, buildForestV2, buildForestV3],
+          winter: [buildWinterV1, buildWinterV2, buildWinterV3],
+        };
+        const LODN = { desert: buildDesertLOD, forest: buildForestLOD, winter: buildWinterLOD };
+        return {
+          windUniforms, lodFadeUniforms, materials: allWireMaterials,
+          /** A new tree group: biome desert | forest | winter, version 0-2, lod 0-2 (the page's own builders). */
+          build(biome, version, lod = 0) {
+            if (!LOD0[biome] || !(version >= 0 && version <= 2)) throw new Error('owner trees: unknown tree ' + biome + ' ' + version);
+            return lod === 0 ? LOD0[biome][version]() : LODN[biome](version, lod);
+          },
+        };
+}
+`;
+}
+
 const JOBS = [
   { spec: BESTIARY, build: buildBestiaryModule },
   { spec: LEGION, build: buildLegionModule },
@@ -441,6 +492,7 @@ const JOBS = [
   { spec: WYRM, build: buildWyrmModule },
   { spec: FISH, build: buildFishModule },
   { spec: CAVE, build: buildCaveModule },
+  { spec: TREES, build: buildTreesModule },
 ];
 
 export function generateAll() {
