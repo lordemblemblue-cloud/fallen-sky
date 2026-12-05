@@ -220,15 +220,16 @@ for (const rigId of Object.keys(RIGS)) {
   });
 }
 
-test('right button: only the bow aims; a sword holds its stance, daggers stab, the rest guards', () => {
+test('right button: only the bow aims; daggers stab, the rest guards; held, all but the bow block (owner 2026-12-05)', () => {
   assert.equal(resolveRightClickAction({ family: 'bow' }), RIGHT_CLICK.AIM);
   assert.equal(resolveRightClickAction({ family: 'sword', ranged: true }), RIGHT_CLICK.AIM);
-  assert.equal(resolveRightClickAction({ family: 'sword' }), RIGHT_CLICK.STANCE);
+  assert.equal(resolveRightClickAction({ family: 'sword' }), RIGHT_CLICK.GUARD, 'the stance is on its own key now');
+  assert.equal(resolveRightClickAction({ family: 'bow', bowBlockOnRight: true }), RIGHT_CLICK.BLOCK, 'the bow block bound to the right button');
   assert.equal(resolveRightClickAction({ family: 'dual_blades' }), RIGHT_CLICK.ATTACK);
   assert.equal(resolveRightClickAction({ family: null }), RIGHT_CLICK.GUARD);
   assert.equal(resolveRightClickAction({ family: 'sword', mounted: true }), RIGHT_CLICK.GUARD);
   assert.equal(resolveRightClickAction({ family: 'bow', mounted: true }), RIGHT_CLICK.AIM);
-  // the stance switches on after the hold; a shorter press is a tap (the guard)
+  // the stance (its own key) switches on after the hold; a shorter press does nothing
   const stance = createSwordStance();
   stance.press(1000);
   assert.equal(stance.update(1000 + SWORD_STANCE.holdMs - 1), false);
@@ -256,12 +257,13 @@ test('right button: only the bow aims; a sword holds its stance, daggers stab, t
   assert.equal(weaponIdleState('sword', { twoHand: true }), 'idleSwordTwoHand');
 });
 
-test('GameWorld3D: the bow alone begins the aim hold; the stance slows walking; strikes wait for the contact cue', () => {
+test('GameWorld3D: the bow alone begins the aim hold; the stance and the block slow walking; strikes wait for the contact cue', () => {
   const world = readFileSync('src/components/game3d/GameWorld3D.jsx', 'utf8');
   assert.equal(world.split('otsAim.current.beginHold(').length - 1, 1, 'one aim hold');
   assert.match(world, /if \(rightClickAction === RIGHT_CLICK\.AIM\) otsAim\.current\.beginHold\(rightPressAt\);/);
   assert.match(world, /\(swordStanceActive \? SWORD_STANCE\.moveSpeedMultiplier : 1\)/);
-  assert.match(world, /!stance\.wasActive && action !== RIGHT_CLICK\.ATTACK\) \{/);
+  assert.match(world, /!stance\.wasActive && !block\.wasBlock && action !== RIGHT_CLICK\.ATTACK && action !== RIGHT_CLICK\.BLOCK\) \{/);
+  assert.match(world, /\(blockingNow \? HELD_BLOCK\.moveSpeedMultiplier : 1\)/);
   assert.match(world, /twoHand: swordStanceActive/);
   assert.match(world, /if \(cue\.type === 'hit' && BASIC_MELEE_COMBOS\.has\(cue\.kind\)\) \{/);
   // a basic bow shot waits for its release frame the same way (2026-11-28, combat/ArcheryChargeRules.mjs)

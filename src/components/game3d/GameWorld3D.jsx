@@ -76,7 +76,8 @@ import { createEquippedBowGLBPresentation } from './player/equippedBowGLBPresent
 import { createPlayerWeaponRuntime } from './weapons/playerWeaponRuntime.js';
 import { createPlayerWeaponSummon, resolveSpaceAction } from './weapons/playerWeaponSummon.js';
 import { RIGHT_CLICK, resolveRightClickAction, createSwordStance, weaponStyleMultiplier, basicMeleeComboKind,
-  isLongBlade, SWORD_STANCE, BASIC_MELEE_COMBOS } from './player/weaponRightClick.mjs';
+  isLongBlade, SWORD_STANCE, BASIC_MELEE_COMBOS, blocksWhenHeld } from './player/weaponRightClick.mjs';
+import { createHeldBlock, blockedHit, HELD_BLOCK } from './player/heldBlock.mjs';
 import { createWeaponEnchantVfx } from './enchantVfx/weaponEnchantVfx.js';
 import { createEnchantPercentCache } from './enchantVfx/enchantVisualState.js';
 import { inferAXEMasteryWeaponId } from './axe/weapons/AXEWeaponIdentity';
@@ -2042,6 +2043,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       applyPlayerDamage: (incoming) => {
         const player = getPlayerHUD();
         if (!player || player.hp <= 0) return;
+        incoming = takeBlockedHit(incoming, { boss: true }); // a held block stops half a boss's blow (player/heldBlock.mjs)
         const damage = Math.max(0, incoming - absorbShield(incoming));
         if (damage > 0) setHP(Math.max(0, player.hp - damage));
       },
@@ -2082,9 +2084,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // the story's characters at 1024 textures (performance/textureCap.mjs: a quarter of the memory, a faster first frame)
       loadGltf: (url) => worldGltfLoader.loadAsync(url).then((gltf) => { capObjectTextures(gltf.scene); return gltf; }),
       bossEntities, setBosses, enemyStatsFor: getAXEEnemyStats,
-      applyPlayerDamage: (incoming) => {
+      applyPlayerDamage: (incoming, info = {}) => {
         const player = getPlayerHUD();
         if (!player || player.hp <= 0 || dodgeVanish.active) return; // a blink dodge passes through
+        // a held block, facing the dragon, stops half its blow (player/heldBlock.mjs)
+        const dragon = bossEntities.find((b) => b?.id === info?.bossId);
+        incoming = takeBlockedHit(incoming, { boss: true, source: dragon?.group?.position || null });
         const damage = Math.max(0, incoming - absorbShield(incoming));
         if (damage > 0) setHP(Math.max(0, player.hp - damage));
       },
@@ -2471,7 +2476,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // cannot be blocked) asks before leaving.
     let swimDownHeld=false;
     const swimDownCode=()=>readGame3DKeybinds().swimDown;
-    const releaseSwimDown=()=>{swimDownHeld=false;};
+    // (a held block or stance key let go while the window was away is let go here too)
+    const releaseSwimDown=()=>{swimDownHeld=false;bowBlockKeyHeld=false;heldBlock.cancel();swordStance.cancel();};
     const guardCtrlW=(e)=>{if(swimDownHeld&&playerSwim.isSwimming()){e.preventDefault();e.returnValue='';}};
     window.addEventListener('blur',releaseSwimDown);
     window.addEventListener('beforeunload',guardCtrlW);
@@ -2539,9 +2545,20 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // facing while it moves (the blink dodge goes by the same rule), and the legs' direction from that facing.
     let weaponInHandNow=false,playerHoldsFacing=false;
     const strafeDirection=createStrafeDirection();
-    // The right mouse button by weapon (player/weaponRightClick.mjs): the bow aims, a sword takes the
-    // two-hand stance while held, daggers stab, anything else guards on a tap.
+    // The right mouse button by weapon (player/weaponRightClick.mjs): the bow aims, daggers stab, anything else guards
+    // on a tap; held, it blocks (player/heldBlock.mjs, owner 2026-12-05). The bow blocks on its own key (Y by default,
+    // or the right button) and the sword's two-hand stance is held on its own key (H by default).
     const swordStance=createSwordStance();
+    const heldBlock=createHeldBlock();
+    let blockingNow=false,bowBlockKeyHeld=false;
+    // what a blocking hero takes from a hit (player/heldBlock.mjs): from the front, most of it is stopped for stamina
+    const takeBlockedHit=(damage,{source=null,boss=false}={})=>{
+      const actor=modelRef.current;
+      const result=blockedHit({damage,blocking:blockingNow,hero:actor?.position,source,
+        facingYaw:actor?heroFacingYaw(actor):NaN,boss,spendStamina:()=>spendCombatResource(HELD_BLOCK.staminaAction)});
+      if(result.broke)showCombatNotice('Guard broken: not enough stamina');
+      return result.damage;
+    };
     let rightClickAction=null,rightPressAt=0,swordStanceActive=false;
     let rightButtonHeld=false; // the hover's input (player/jumpHover.mjs): held in the air, the fall slows
     let nextMeleeVariant='light'; // 'normal' after a dagger right click
@@ -3386,6 +3403,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if(e.isComposing || e.target?.matches?.(TEXT_FIELD_SELECTOR)) return;
       const k = game3dInputKey(e); if (k === 'v' && !e.repeat && otsAim.current.aiming) otsAim.current.toggleShoulder(); // shoulder swap
       if (e.code === swimDownCode()) { swimDownHeld = true; if (playerSwim.isSwimming()) e.preventDefault(); }
+      // the sword's two-hand stance and the bow's block, held on their own keys (player/Game3DKeybinds.mjs), by the key
+      // itself so Shift (running) does not hide them
+      { const binds = readGame3DKeybinds();
+        if (e.code === binds.swordStance && !e.repeat) swordStance.press(performance.now());
+        if (e.code === binds.bowBlock) bowBlockKeyHeld = true; }
       // Ctrl held to dive: Ctrl+S/D/A (save, bookmark, select all) stay with the swim. Ctrl+W cannot be held back by a page
       // (the leave-page prompt above guards it).
       if (swimDownHeld && e.ctrlKey && playerSwim.isSwimming() && /^(Key[WASD]|Space|ShiftLeft|ShiftRight)$/.test(e.code)) e.preventDefault();
@@ -3695,6 +3717,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const onKeyUp = (e) => {
       if (e.key === 'Alt') { keyboardFocus.onKey(e); altCursorHeld.current = false; return; }
       if (e.code === swimDownCode()) swimDownHeld = false;
+      { const binds = readGame3DKeybinds();
+        if (e.code === binds.swordStance) swordStance.release(performance.now());
+        if (e.code === binds.bowBlock) bowBlockKeyHeld = false; }
       const k = game3dInputKey(e);
       keys.current[k] = false;
       dodgeTaps.keyUp(k, performance.now());
@@ -3843,9 +3868,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         rightClickAction = resolveRightClickAction({
           family: inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon()),
           ranged: getActiveWeaponPath()==='ranged', mounted: !!isMountedRef.current,
+          bowBlockOnRight: readGame3DKeybinds().bowBlock === 'MouseRight',
         });
+        if (blocksWhenHeld(rightClickAction, !!isMountedRef.current)) heldBlock.pressRight(rightPressAt); // held: a block
         if (rightClickAction === RIGHT_CLICK.AIM) otsAim.current.beginHold(rightPressAt); // only the bow zooms
-        else if (rightClickAction === RIGHT_CLICK.STANCE) swordStance.press(rightPressAt); // held: both hands on the hilt
         else if (rightClickAction === RIGHT_CLICK.ATTACK) { // daggers: the normal attack
           nextMeleeVariant = 'normal'; rangedClickAttackPressed.current = false; attackPressed.current = true;
         }
@@ -3864,7 +3890,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (entryModeRef.current || entryCamera.isActive()) {cancelBowCharge();return;}
       if (window.__axeUiModalOpen || window.__axeServiceModeOpen || window.__axeWorldMapOpen || window.__axePauseMenuOpen || window.__axeDialogueOpen) {
         cancelBowCharge();drag.current.active=false;rightDragMoved.current=false;
-        otsAim.current.endHold(performance.now());swordStance.cancel();rightClickAction=null;rightButtonHeld=false;return;
+        otsAim.current.endHold(performance.now());swordStance.cancel();heldBlock.cancel();rightClickAction=null;rightButtonHeld=false;return;
       }
       if(e.button===0)releaseMeleeHold(); // a held swing strikes
       if(e.button===0&&heldBow.active){
@@ -3884,13 +3910,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const startedOnWorldCanvas = drag.current.active; const releasedAt = performance.now();
         const action = rightClickAction; rightClickAction = null;
         const aimHeldMs = otsAim.current.endHold(releasedAt);
-        const stance = swordStance.release(releasedAt);
+        const stance = { wasActive: false }; // (the sword's stance is held on its own key now, not this button)
+        const block = heldBlock.releaseRight(releasedAt);
         const heldMs = action === RIGHT_CLICK.AIM ? aimHeldMs : releasedAt - rightPressAt;
         drag.current.active = false;
         // Only a quick right-click that never dragged still guards; holding aims (bow) or takes the two-hand
         // stance (sword). Daggers attack with the right button, so it never guards with them.
         if (startedOnWorldCanvas && !rightDragMoved.current && heldMs < OTS_AIM.tapGuardMs &&
-            !stance.wasActive && action !== RIGHT_CLICK.ATTACK) {
+            !stance.wasActive && !block.wasBlock && action !== RIGHT_CLICK.ATTACK && action !== RIGHT_CLICK.BLOCK) {
           const guardSpend = spendCombatResource('guard');
           if (guardSpend.ok) {
             playerStateMachine.setIntent({ blockHeld: true });
@@ -4485,6 +4512,18 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const equippedForAnimation = getActiveEquippedAXEWeapon();
       const equippedFamily = inferAXEMasteryWeaponId(equippedForAnimation);
       swordStanceActive = swordStance.update(performance.now()) && equippedFamily === 'sword' && !isMountedRef.current;
+      // Holding to block (player/heldBlock.mjs): the right button held (melee), or the bow's own block key.
+      heldBlock.setKey(getActiveWeaponPath() === 'ranged' && bowBlockKeyHeld);
+      {
+        const wantBlock = heldBlock.update(performance.now()) && !isMountedRef.current && getPlayerHUD().hp > 0 &&
+          !playerSwim.isSwimming() && !swordStanceActive;
+        if (wantBlock !== blockingNow) {
+          blockingNow = wantBlock;
+          playerStateMachine.setIntent({ blockHeld: wantBlock });
+          playerAnim?.setBlocking(wantBlock);
+          if (wantBlock) weaponSummon?.ensureOut(); // a block with nothing out summons the weapon
+        }
+      }
       // A change of the active weapon is a draw: it is summoned into the hand (weapons/playerWeaponSummon.js).
       // Riding keeps a weapon pack weapon (or the daggers) drawn in the hand: the rider pose holds it, one
       // hand on the reins. Other weapons (an item's own GLB) hand over to the mount's weapon presenter.
@@ -4895,6 +4934,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           speedMult * getWeaponMoveSpeedMult() *
           ((!mounted&&!swimmingNow&&!airTravel) ? Math.max(.05,1+(Number(getPlayerHUD().derived?.movementSpeedPct)||0)/100) : 1) *
           (swordStanceActive ? SWORD_STANCE.moveSpeedMultiplier : 1) *
+          (blockingNow ? HELD_BLOCK.moveSpeedMultiplier : 1) *
           (skillApproaching ? 2.2 : 1);
         const canMove = isMoving && airMode!=='dash' && !blinkDodge.isActive() && !bowSpirit.hopping() &&
           !window.__axeTileInspectionEditing && !dedicatedMode && !movementOverridden &&
@@ -5763,6 +5803,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                   playActionSound('enemy_hit');
                 }
                 let dmg = strike.kind === 'hit' ? strike.damage : 0;
+                if (dmg > 0) dmg = takeBlockedHit(dmg, { source: enemy.group.position, boss: !!enemy.isBoss });
                 if (dmg > 0) {
                   const absorbed = absorbShield(dmg);
                   dmg = Math.max(0, dmg - absorbed);

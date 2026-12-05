@@ -1,23 +1,27 @@
 // What the right mouse button does with each weapon (owner request 2026-11-18; numbers from the owner-approved
 // audit, docs/game3d/BLACKSMITH_COMBAT_V2_AUDIT_20261118.md, decisions 11 and 12):
-// - Bow: hold to aim (the over-the-shoulder zoom). Only the bow zooms.
-// - Sword: hold to put the off hand on the hilt: a two-hand stance whose attacks and sword skills hit harder,
-//   walking a little slower and with no guard while it is held. A quick tap still guards.
-// - Daggers: the right button is the normal attack (a stab); the left button chains the even faster light
-//   slashes. Daggers have no right-click guard.
-// - Empty hands and other weapons: a quick tap guards.
+// - Bow: hold to aim (the over-the-shoulder zoom). Only the bow zooms. When the player binds the bow's block to the
+//   right button (player/Game3DKeybinds.mjs bowBlock), the right button blocks instead (BLOCK).
+// - Sword: a quick tap guards; held, it blocks (owner 2026-12-05, player/heldBlock.mjs). The two-hand stance (the off
+//   hand on the hilt: attacks and sword skills hit harder, walking a little slower) is held on its own key now
+//   (swordStance, H by default).
+// - Daggers: the right button is the normal attack (a stab); held, it blocks. The left button chains the even faster
+//   light slashes.
+// - Empty hands and other weapons: a quick tap guards; held, it blocks.
 // - Riding: the bow still aims; anything else taps to guard.
 // Damage multipliers apply to PvE strikes; duels take their damage from the server's own table.
 
-export const RIGHT_CLICK = Object.freeze({ AIM: 'aim', STANCE: 'stance', ATTACK: 'attack', GUARD: 'guard' });
+export const RIGHT_CLICK = Object.freeze({ AIM: 'aim', STANCE: 'stance', ATTACK: 'attack', GUARD: 'guard', BLOCK: 'block' });
 
-export function resolveRightClickAction({ family = null, ranged = false, mounted = false } = {}) {
-  if (ranged || family === 'bow') return RIGHT_CLICK.AIM;
+export function resolveRightClickAction({ family = null, ranged = false, mounted = false, bowBlockOnRight = false } = {}) {
+  if (ranged || family === 'bow') return bowBlockOnRight && !mounted ? RIGHT_CLICK.BLOCK : RIGHT_CLICK.AIM;
   if (mounted) return RIGHT_CLICK.GUARD;
   if (family === 'dual_blades') return RIGHT_CLICK.ATTACK;
-  if (family === 'sword') return RIGHT_CLICK.STANCE;
-  return RIGHT_CLICK.GUARD;
+  return RIGHT_CLICK.GUARD; // the sword too: its stance is its own key now
 }
+/** The right-button actions a hold turns into a block (player/heldBlock.mjs). */
+export const blocksWhenHeld = (action, mounted = false) => !mounted &&
+  (action === RIGHT_CLICK.GUARD || action === RIGHT_CLICK.ATTACK || action === RIGHT_CLICK.BLOCK);
 
 // The two-hand sword stance: held this long it is on (a shorter press is the guard tap).
 export const SWORD_STANCE = Object.freeze({ holdMs: 220, damageMultiplier: 1.2, moveSpeedMultiplier: 0.75 });
