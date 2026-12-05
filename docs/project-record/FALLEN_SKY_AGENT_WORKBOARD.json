@@ -2307,18 +2307,18 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-map-layout-correction-13-screenshots-7-studio-files",
       "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
-      "stage": "In progress. Owner request of 2026-12-05 07:03 EST (re-sent 12:00 EST) with 13 screenshots and 7 studio files: correct the layout of the Fallen Sky atlas map. Built on the branch and under test: the atlas page's stand-in structures hidden at 38 map sites (412 pieces; the megalith ruins of MAP24 and the page's trees kept); 15 of the owner's homesteads where the page had houses, each on its own foundation; every bush replaced by the owner's seven bush studio species by ground; the bamboo sticks of MAP39 replaced by clumps (a stand-in, flagged); the merchant of chapter M01 and a cart on the bridge deck; broken road edges, planting along the roads, open road ends fade out. Still to do: the sky lands (Kazehana Celestia 5-district, Sirocco Solis 4-district, Aethelgard 3x, the Cloudborne island with its vortex), the owner's page with pictures and requests, the hand-back record.",
-      "state": "IN_PROGRESS",
+      "stage": "Review. Ground-level correction (e77dfb5) and sky lands (a7ee446) on the branch: stand-ins hidden at 38 sites, 15 homesteads, bush species, bamboo and cart stand-ins, road edges; Aethelgard 3x, Kazehana Celestia, Sirocco Solis and the new Cloudborne island at the four vortices. Six requests MI-LC-01 to 06 with the owner. Not Verified: the game was not run in a browser; npm run lint not run (installs off).",
+      "state": "REVIEW",
       "baseMainSha": "2b65e9a",
       "branch": "claude/atlas-layout-correction-20261205",
-      "prOrIssue": "draft PR #710 (https://github.com/lordemblemblue-cloud/fallen-sky/pull/710), head e77dfb5",
+      "prOrIssue": "draft PR #710, head a7ee446",
       "exclusivePaths": [
-        "src/components/game3d/worlds/fallenSkyAtlas/layout/ (new folder: the site correction, the homesteads, the bush studio species, the road edges and verges, the two stand-ins)",
-        "src/components/game3d/worlds/fallenSkyAtlas/skylands/ (new folder: the upgraded sky lands, the Cloudborne island, where each one hangs)",
-        "tools/fallen-sky-atlas/layout-correction/ (new: the import tool for the owner's pages and the review renders)",
-        "tests/game3d/worlds/fallenSkyAtlas/layoutCorrection.test.mjs and skylands.test.mjs (new)",
-        "docs/game3d/modular-map/LAYOUT_CORRECTION_20261205.md and docs/game3d/modular-map/layout-correction-20261205/ (new files only in that folder)",
-        "docs/project-record/handoffs/20261205-claude-atlas-layout-correction.md (new)"
+        "src/components/game3d/worlds/fallenSkyAtlas/layout/",
+        "src/components/game3d/worlds/fallenSkyAtlas/skylands/",
+        "tools/fallen-sky-atlas/layout-correction/",
+        "tests/game3d/worlds/fallenSkyAtlas/layoutCorrection.test.mjs and skylands.test.mjs",
+        "docs/game3d/modular-map/LAYOUT_CORRECTION_20261205.md and docs/game3d/modular-map/layout-correction-20261205/",
+        "docs/project-record/handoffs/20261205-claude-atlas-layout-correction.md"
       ],
       "sharedInterfaces": [
         "worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs (shared): the calls into the layout modules (site release before the roads are built, site correction after them, road edges after the terrain facets, page scatter replacement, near-field update) and their dispose lines. OVERLAP, declared: open PRs #673 (codex/moon-sanctum-fragment-wire), #677 (fix/map37-owner-visual-676) and #678 (sirocco-live-review) each change a few lines of this file and are not on the board; none of their lines are the ones changed here, and whichever lands second may have to merge by hand",
@@ -2340,7 +2340,7 @@
         "docs/game3d/QUEST_STORY_REVIEW_20261204.md, section 1 and 6: three chapters are playable (M01 at MAP02, M02 and M03 at MAP03); the atlas plans quests on 41 of its 45 maps",
         "Main 65dbcd6 (PR #705 and the workboard merge #707 are in)"
       ],
-      "lastCheckedUtc": "2026-12-05T17:55:00Z",
+      "lastCheckedUtc": "2026-12-05T18:50:00Z",
       "checkMarkers": {
         "latestMainRead": "2b65e9a at 2026-12-05T17:45Z (PRs #708 and #709, avatar and Low graphics entry: no file of this task)",
         "otherClaimsAndReservationsChecked": "all 47 claims read at 4a37028: the one new claim, OWNER-20261205-LOW-POLY-ENTRY (Codex, IN_PROGRESS), holds character and avatar files only; ATLAS-BIOME-LANDSCAPE (REVIEW, PR #696 merged) lists atlasLowPolyForest.mjs and biomeLandscape.test.mjs, see sharedInterfaces",
@@ -2354,7 +2354,11 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "134 atlas, storm, glider and story tests: 131 pass, the 3 failures are the 3 that fail on main 2b65e9a",
+        "import-owner-pages.mjs --check: six modules in step",
+        "headless renders in docs/game3d/modular-map/layout-correction-20261205/pictures/"
+      ]
     },
     {
       "stage": "Draft PR #708. Owner approved merge after focused checks. Repairing player model selection and recovery.",
@@ -16050,6 +16054,13 @@
       "taskId": "OWNER-20261204-MAGIC-SKILLS",
       "action": "HANDED_OFF",
       "note": "PR #706 was merged by the owner as 49849a6 at 11:09:11Z (after #702 and #703). The live check and the reach/assist review stay with the owner."
+    },
+    {
+      "utc": "2026-12-05T18:50:00Z",
+      "agentSessionId": "claude-atlas-layout-correction-20261205",
+      "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
+      "action": "REVIEW",
+      "note": "Sky lands added (a7ee446); vortex/windGlider.mjs rewritten as declared; hand-back record in the PR body. Draft PR #710 for the owner."
     }
   ],
   "requiredChecks": [
