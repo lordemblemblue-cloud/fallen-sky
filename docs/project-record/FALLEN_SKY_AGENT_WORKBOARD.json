@@ -2052,11 +2052,11 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261204-redo-landscaping-with-eight-studio-files",
       "taskId": "OWNER-20261204-ATLAS-RELANDSCAPE",
-      "stage": "Work done locally on main 0b561e43 and shown to the owner as before/after pictures; owner said to push (voice, 2026-12-04 20:42 EST). About to push branch claude/atlas-relandscape-20261204 and open a draft PR. Second landscaping pass: faceted low-poly ground, ridged mountains with carved valleys, 38 crescent dunes, the oasis lagoon (issue #680), wandering biome borders, forest replanted with palms, studio rocks, bushes, wildflowers and grass.",
-      "state": "CLAIMED",
-      "baseMainSha": "0b561e43",
+      "stage": "Draft PR #699 (branch head b2611336, rebased onto main 7a2005c7; built and measured on 0b561e43). Second landscaping pass: faceted low-poly ground, ridged mountains with carved valleys, 38 crescent dunes, the oasis lagoon (issue #680), wandering biome borders, forest replanted with palms, studio rocks, bushes, wildflowers and grass. Waiting for the owner's /gameview check on a WebGPU device and the merge decision.",
+      "state": "REVIEW",
+      "baseMainSha": "7a2005c7",
       "branch": "claude/atlas-relandscape-20261204",
-      "prOrIssue": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/699",
       "exclusivePaths": [
         "src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasTerrainForms.mjs (new)",
         "src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasTerrainFacets.mjs (new)",
@@ -2079,7 +2079,7 @@
         "owner files (2026-12-04): rolling mound terrain viewer, sand/snow physics studio, environment assets studio, foliage and low-poly trees studio, water vortex lagoon viewer, sand/smoke storm viewer, botanical wood structure viewer, Aethelgard ruins",
         "issue #680 (owner, 2026-12-03): continuous desert with crescent dunes, oasis with water, clustered woods"
       ],
-      "lastCheckedUtc": "2026-12-05T01:45:01Z",
+      "lastCheckedUtc": "2026-12-05T04:31:23Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -2098,12 +2098,13 @@
       ],
       "evidence": [
         "biomeLandscape.test.mjs: 11 tests, 11 pass",
-        "atlas suite: 105 tests, 99 pass, 6 fail; the same six as main 0b561e43 with the same messages",
-        "every test file: branch 3,210 tests / 2,982 pass / 224 fail; main 3,206 / 2,978 / 224; identical failing names",
+        "atlas suite after the rebase: 105 tests, 99 pass, 6 fail; main 7a2005c7: 101 tests, 95 pass, 6 fail; the same six with the same messages",
+        "every test file before the rebase: branch 3,210 tests / 2,982 pass / 224 fail; main 0b561e43 3,206 / 2,978 / 224; identical failing names",
         "walk probe: the same stop on every route as main",
-        "headless WebGL before/after renders (21 views, 24 top-down tiles); WebGPURenderer on its WebGL2 backend drew the ground, water, trees and props correctly"
+        "headless WebGL before/after renders (21 views, 24 top-down tiles); WebGPURenderer on its WebGL2 backend drew the ground, water, trees and props correctly",
+        "in-game WebGPU /gameview check NOT RUN; npm run lint NOT RUN"
       ],
-      "note": "Owner asked on 2026-12-04 to pick up from GitHub and redo the landscaping, so this pass rewrites the files of OWNER-20261204-ATLAS-BIOME-LANDSCAPE (its PR #696 was merged by the owner at 2026-12-04T22:27:44Z; that claim entry is left as its session wrote it). docs/game3d/modular-map/ is an exclusive path of OWNER-20261202-MODULAR-MAP: only new files are added there, as PR #696 and the storms doc did. Checked at 2026-12-05T01:15Z-01:45Z: main 0b561e43 unchanged; open PRs #678 and #677 (MAP37 Sirocco terrain: both grade the desert-town rectangle and lift the town 0.12 m; if one lands first TOWN_PLATEAUS needs lift 0.12 for MAP37), #675 (ownerAtlasRuntime.test.mjs only), #673 (runtime lines only), #658 (storms, already in main). No merge, publish or main push."
+      "note": "Owner asked on 2026-12-04 to pick up from GitHub and redo the landscaping, so this pass rewrites the files of OWNER-20261204-ATLAS-BIOME-LANDSCAPE (its PR #696 was merged by the owner at 2026-12-04T22:27:44Z; that claim entry is left as its session wrote it). docs/game3d/modular-map/ is an exclusive path of OWNER-20261202-MODULAR-MAP: only new files are added there, as PR #696 and the storms doc did. Checked at 2026-12-05T01:15Z-01:45Z: main 0b561e43 unchanged; open PRs #678 and #677 (MAP37 Sirocco terrain: both grade the desert-town rectangle and lift the town 0.12 m; if one lands first TOWN_PLATEAUS needs lift 0.12 for MAP37), #675 (ownerAtlasRuntime.test.mjs only), #673 (runtime lines only), #658 (storms, already in main). No merge, publish or main push. Re-checked at 2026-12-05T04:31:23Z before the push: main moved to 7a2005c7 (PR #698, battle music: no atlas files; branch rebased, atlas suite re-run); new claim OWNER-20261204-MAGIC-SKILLS (skills, AXE skill hub, GameWorld3D.jsx lines): no shared path with this task."
     },
     {
       "agentSessionId": "claude-magic-skills-20261204",
@@ -15635,6 +15636,13 @@
       "taskId": "OWNER-20261204-MAGIC-SKILLS",
       "action": "CLAIMED",
       "note": "Owner request (chat, 2026-12-04): skill system with 50+ magic, physical and passive skills, Skyrim-style efficiency, Universal Skills page with a 3D skill viewer and upgrades. Branch claude/magic-skills-20261204 from main 0b561e43."
+    },
+    {
+      "utc": "2026-12-05T04:31:23Z",
+      "agentSessionId": "claude-atlas-relandscape-20261204",
+      "taskId": "OWNER-20261204-ATLAS-RELANDSCAPE",
+      "action": "REVIEW",
+      "note": "Draft PR #699 opened on the owner's go-ahead; not merged."
     }
   ],
   "requiredChecks": [
