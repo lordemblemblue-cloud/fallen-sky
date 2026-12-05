@@ -16,6 +16,8 @@ import { shouldReleaseWorldTarget } from './combat/lockedTargetLifecycle.mjs';
 import BossHeadHPTank from './hud/BossHeadHPTank';
 import ThreadsStoryOverlay from './hud/ThreadsStoryOverlay';
 import { createThreadsStoryRuntime } from './story/threads/threadsStoryRuntime.mjs';
+import { installThreadsStoryQuests } from './story/threads/threadsQuestLog.mjs';
+import { addQuestExperience } from './questXpPayout.mjs';
 import { bindDragonPowerCharacter } from './story/threads/dragonPowerStore.mjs';
 import QuestFloatingLabel from './QuestFloatingLabel';
 import QuestDialogueBox from './QuestDialogueBox';
@@ -26,7 +28,7 @@ import { DEFAULT_PLAYER_STATS, computeDerivedStats, calculateHit } from './stats
 import { getAXEEnemyStats } from './axe/balance/AXEPowerBudget';
 import { QUEST_NPCS, QUESTS } from './questData';
 import { getAXENPCQuestHandoff } from './axe/quests/AXENPCQuestHandoff';
-import { acceptQuest, completeQuest, reportEnemyKill, subscribeQuests, getQuestState } from './useQuestStore';
+import { acceptQuest, completeQuest, reportEnemyKill, reportQuestEvent, subscribeQuests, getQuestState } from './useQuestStore';
 import { playActionSound, getActionSound, startLoopSound, stopLoopSound } from './combatAudioStore';
 import { createLayeredWorldSoundscape } from './audio/LayeredWorldSoundscape.mjs';
 import { createGameEventSoundBridge, setOutdoorNatureBed } from './audio/GameEventSoundBridge.mjs';
@@ -494,6 +496,36 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
   };
   const playerLevelRef = useRef(1);
   const playerXPRef = useRef(0);
+  // Quest experience, paid one way for NPC quests and the story's chapters: add the reward, climb the
+  // curve, let the progression store add any rested bonus, then follow what the store ended up with.
+  // The sum starts from the progression store (the character's saved level and XP), not from this
+  // component's copies: the store follows the selected character, and awardXP writes what it is given.
+  const payQuestExperience = ({ xp = 0, points = 0, showFloat = false } = {}) => {
+    const rewardXP = Math.max(0, Number(xp) || 0);
+    const rewardPoints = Math.max(0, Number(points) || 0);
+    const saved = getPlayerHUD();
+    const levelBeforeReward = Number(saved?.level) >= 1 ? saved.level : playerLevelRef.current;
+    const xpBeforeReward = Number(saved?.xp) >= 0 ? saved.xp : playerXPRef.current;
+    const { newLevel, newXP, levelsGained } = addQuestExperience({
+      level: levelBeforeReward, xp: xpBeforeReward, gained: rewardXP, xpForLevel,
+    });
+    awardXP({
+      newLevel, newXP, xpForNext: xpForLevel(newLevel), levelsGained,
+      bonusPoints: rewardPoints, xpGained: rewardXP, xpSource: 'quest',
+    });
+    const hudProgression = getPlayerHUD();
+    playerXPRef.current = hudProgression.xp;
+    playerLevelRef.current = hudProgression.level;
+    setPlayerXP(hudProgression.xp);
+    setPlayerLevel(hudProgression.level);
+    if (showFloat && rewardXP > 0) spawnXPFloat(rewardXP);
+    playActionSound('quest_complete');
+    if (hudProgression.level > levelBeforeReward) {
+      playActionSound('level_up');
+      window.dispatchEvent(new CustomEvent('playerLevelUp', { detail: { level: hudProgression.level, from: levelBeforeReward, source: 'quest' } }));
+    }
+    return { level: hudProgression.level, levelsGained: hudProgression.level - levelBeforeReward };
+  };
   // Player stats: base + gear → derived combat values
   const playerBaseStatsRef = useRef({ ...DEFAULT_PLAYER_STATS });
   const playerEquipmentRef = useRef([]);
@@ -1951,6 +1983,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       },
     }) : null;
     // The Threads of Our Pain intro (M01-M03) and the story dragons: the owner's atlas map only.
+    // Its chapters are quest-list entries in every world, so the Quest Logbook shows them wherever the
+    // player is; only the story runtime below (the atlas map) accepts, advances and completes them.
+    installThreadsStoryQuests(QUESTS);
     bindDragonPowerCharacter(() => getActiveCharacter()?.id);
     const threadsStory = ownerAtlasMap ? createThreadsStoryRuntime({
       THREE, scene, world: fallenSkyRuntime.world,
@@ -1985,6 +2020,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       createCanvas: () => document.createElement('canvas'),
       playAudio: (url) => { const a = new Audio(url); a.volume = 0.9; a.play().catch(() => {}); return a; },
       fetchJson: (url) => fetch(url).then((r) => (r.ok ? r.json() : null)),
+      // The chapters in the Quest Logbook and HUD tracker (a projection of the story, threadsQuestLog.mjs)
+      // and their one-time experience, through the same payout as every other quest.
+      questLog: {
+        getState: getQuestState,
+        accept: (quest) => acceptQuest(quest.id, quest),
+        report: (quest, event) => reportQuestEvent([quest], event),
+        complete: (quest) => completeQuest(quest.id, quest),
+      },
+      awardStoryXp: ({ xp }) => { payQuestExperience({ xp, showFloat: true }); return true; },
     }) : null;
     if (threadsStory) window.__threadsStory = threadsStory; // QA and the play-through
     // A SECOND instance of the same real GLB dragon watches the new lake
@@ -5309,19 +5353,22 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // ─── Quest NPC proximity ───
         // Underground in a natural zone (flag) the valley's quest NPCs are neither drawn nor talkable.
         const npcSuppressed = bossEncounter.isNPCSuppressed() || Boolean(naturalZones?.isInside());
+        // A quest giver that is not drawn is not there to be talked to either. Outside Wolfveil the quest
+        // givers are hidden (npcsVisibleRef), and they used to answer E all the same.
+        const questGiversAbsent = npcSuppressed || !npcsVisible;
         let closestQuestNPC = null;
         let closestQuestDist = NPC_INTERACT_RANGE;
         questNPCs.forEach((qn) => {
           if (qn.group) qn.group.visible = !npcSuppressed && npcsVisible;
           if (qn.mixer) qn.mixer.update(delta);
-          if (npcSuppressed) return;
+          if (questGiversAbsent) return;
           const dx = qn.group.position.x - model.position.x;
           const dz = qn.group.position.z - model.position.z;
           const d = Math.sqrt(dx * dx + dz * dz);
           if (d < closestQuestDist) { closestQuestDist = d; closestQuestNPC = qn; }
           if (qn.ringMesh) qn.ringMesh.material.opacity = 0.4 + Math.sin(clock.elapsedTime * 2) * 0.2;
         });
-        if (npcSuppressed) {
+        if (questGiversAbsent) {
           if (nearbyQuestNPCRef.current) { nearbyQuestNPCRef.current = null; setNearbyQuestNPC(null); }
         } else if (closestQuestNPC?.id !== nearbyQuestNPCRef.current?.id) {
           nearbyQuestNPCRef.current = closestQuestNPC;
@@ -5332,7 +5379,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (livingQuestEntity?.group) {
           livingQuestEntity.group.visible = !npcSuppressed && npcsVisible;
           if (livingQuestEntity.mixer) livingQuestEntity.mixer.update(delta);
-          if (npcSuppressed) {
+          if (questGiversAbsent) {
             if (livingQuestNearRef.current) { livingQuestNearRef.current = false; setNearbyLivingQuest(false); }
           } else {
             const dxL = livingQuestEntity.group.position.x - model.position.x;
@@ -7347,42 +7394,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             }
             // Milestone unlocks, contribution, reputation and future reward hooks
             grantQuestReward(q);
-            // Pay the reward: XP + stat points
-            const rewardXP = Math.max(0, Number(q.reward?.xp) || 0);
-            const rewardPoints = Math.max(0, Number(q.reward?.points) || 0);
-            const levelBeforeReward = playerLevelRef.current;
-            let newXP = playerXPRef.current + rewardXP;
-            let newLevel = playerLevelRef.current;
-            let needed = xpForLevel(newLevel);
-            let levelsGained = 0;
-            while (newXP >= needed) {
-              newXP -= needed;
-              newLevel += 1;
-              levelsGained += 1;
-              needed = xpForLevel(newLevel);
-            }
-            // The progression store can add rested bonus XP, which may cross
-            // additional level thresholds beyond the base quest reward.
-            // Sync refs/UI from that final result, not the pre-bonus estimate.
-            awardXP({
-              newLevel,
-              newXP,
-              xpForNext: xpForLevel(newLevel),
-              levelsGained,
-              bonusPoints: rewardPoints,
-              xpGained: rewardXP,
-              xpSource: 'quest',
-            });
-            const hudProgression = getPlayerHUD();
-            playerXPRef.current = hudProgression.xp;
-            playerLevelRef.current = hudProgression.level;
-            setPlayerXP(hudProgression.xp);
-            setPlayerLevel(hudProgression.level);
-            playActionSound('quest_complete');
-            if (hudProgression.level > levelBeforeReward) {
-              playActionSound('level_up');
-              window.dispatchEvent(new CustomEvent('playerLevelUp', { detail: { level: hudProgression.level, from: levelBeforeReward, source: 'quest' } }));
-            }
+            // Pay the reward: XP + stat points (the progression store can add rested bonus XP,
+            // which may cross more level thresholds; payQuestExperience follows its final result).
+            payQuestExperience({ xp: q.reward?.xp, points: q.reward?.points });
             setActiveQuestDialogue(null);
           }}
         />

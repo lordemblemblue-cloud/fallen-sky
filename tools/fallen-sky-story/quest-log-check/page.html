@@ -1,0 +1,12 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Quest log check</title>
+<link rel="stylesheet" href="entry.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #10141c; color: #eee; font-family: system-ui, sans-serif; }
+  #stage { position: relative; width: 100vw; height: 100vh; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 30%, #2b3a4d 0%, #141a24 70%); }
+  #logbook, #hud, #overlay { position: absolute; inset: 0; }
+  #hud, #overlay { pointer-events: none; }
+</style></head>
+<body><div id="stage" class="game3d-view"><div id="logbook"></div><div id="hud"></div><div id="overlay"></div></div>
+<script src="entry.js"></script></body></html>

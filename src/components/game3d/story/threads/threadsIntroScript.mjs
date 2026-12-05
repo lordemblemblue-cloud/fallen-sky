@@ -92,12 +92,56 @@ export const THREADS_LINE_BY_ID = Object.freeze(Object.fromEntries(THREADS_INTRO
 
 /** Written words that are shown, not spoken: objectives, the journal and the accessible caption. */
 export const THREADS_INTRO_TEXT = Object.freeze({
+  m01Road: 'Follow the road home.', // R137 Q01: "Travel home"; M01 scene 1, the protagonist "already walking home"
+  m01Onward: 'Keep to the road.', // M01 scene 2, the merchant's own warning ("Keep to the road, lad.")
   m01Journal: 'Find where the light fell, when ready.', // M01 scene 3
   m01Note: 'The animals avoid the ridge.', // M01: "A small journal note records that the animals avoid the ridge"
   m02Objective: 'Find the source of the light.', // M01 scene 5
+  m02Edge: 'Look closer at the edge of the light.', // M02 scene 2 "The edge of protection": one clue is enough
+  m02Moves: 'Tell her if anything moves.', // M02 scene 2, her own words ("Tell me if anything moves.")
+  m02Stand: 'Stand behind her, or at the outer lookout.', // M02 scene 4: "either near her or at the outer lookout"
   m02ShadowCaption: "The wolf's shadow moved first.", // M02 scene 3, accessible observation
   m03Objective: 'Keep the creature away from the woman.', // M03 scene 2
+  m03Aftermath: 'Stay close.', // M03 scene 3, her own words; the chapter ends when the aftermath has been heard
   m03Journal: 'The creature spoke; the woman kept the fragment suspended.', // M03 state, as written
+});
+
+/**
+ * The fight's three stages (owner, 2026-12-04: "make sure the boss can get like a three stage fight", with
+ * dialogue). Each stage opens with a written card: its name, then a hint. Cards are shown, never spoken, so
+ * they need no recording.
+ * M03's stage names are the script's three scene headings ("What stands up", "Keep it away from her", "The
+ * last sound"); `phase` is the script's name for the fight phase the stage plays ("Phase A, learning", "Phase
+ * B, protection", "Phase C, final opening"). A hint says what the stage asks of the player, as the fight is
+ * built (storyDragonEncounter.mjs: the claw, bite and tail combo; the blast at the fragment that ordinary
+ * damage interrupts; the ram, with shorter rests).
+ * `beat` is the spoken beat a stage opens with, `beatDelay` seconds in; `beatNeeds` is a beat that must have
+ * been heard first; `beatWaits` lets the lines before it finish. Stage 1's spoken beat is scene 2's exchange
+ * (m03_speaks), which the runtime plays a few seconds into the fight whatever the stage.
+ */
+export const THREADS_BOSS_STAGES = Object.freeze({
+  m03_fractured_beast: Object.freeze([
+    Object.freeze({ stage: 1, phase: 'learning', name: 'What stands up', hint: 'Dodge its claws and tail. Strike when it pulls back.' }),
+    Object.freeze({ stage: 2, phase: 'protection', name: 'Keep it away from her', hint: 'It turns on the light. Hit it while it charges.', beat: 'm03_phase_b' }),
+    Object.freeze({ stage: 3, phase: 'final opening', name: 'The last sound', hint: 'It charges and rests less. Step aside, then finish it.', beat: 'm03_final', beatDelay: 2.5, beatNeeds: 'm03_speaks', beatWaits: true }),
+  ]),
+  // The other story dragons have no script: their cards name what the owner's move set adds at each stage
+  // (storyDragonEncounter.mjs) and they speak no lines.
+  default: Object.freeze([
+    Object.freeze({ stage: 1, name: 'Claw and tail', hint: 'Dodge the combo, then strike.' }),
+    Object.freeze({ stage: 2, name: 'Sky and dash', hint: 'It takes to the air. Leave the marked ground.' }),
+    Object.freeze({ stage: 3, name: 'The charge', hint: 'It rams and rests less. Step aside, then strike.' }),
+  ]),
+});
+
+/** Short written notices of the fight (shown, never spoken). M03: the barrier has its own integrity, 3 segments. */
+export const THREADS_FIGHT_TEXT = Object.freeze({
+  barrierThreat: 'It is turning on the light. Hit it now to stop the blast.', // M03 phase B: "interrupt with ordinary damage"
+  interrupted: 'You broke its blast.', // M03 phase B: a successful interrupt
+  barrierHit: (left) => `The barrier took the blast: ${left} of 3 left.`, // M03 phase B: "one integrity segment is lost"
+  barrierBroken: 'The barrier failed: the fight starts again.',
+  leftArena: 'You left the fight: it starts again.',
+  playerDown: 'The fight starts again.',
 });
 
 /**
@@ -116,10 +160,15 @@ export const THREADS_INTRO_BEATS = Object.freeze({
     ],
     walkAwayChoice: 'walk_on',
   },
+  // M01 scene 2: "If the player never approaches, proximity voice ... communicate the warning": he calls after him.
+  m01_merchant_call: { lines: ['m01_keep_road_lad'] },
   m01_sky: {
     lines: ['m01_something_fell', 'm01_then_keep_road', 'm01_see_where', 'm01_saw_enough'],
     choices: [{ id: 'fear', label: "I don't like that sound.", lines: ['m01_dont_like_sound', 'm01_dont_go_chasing'] }],
   },
+  // Out of the merchant's earshot there is nobody to answer: the hero's own line only (the merchant's side of
+  // the exchange is "calling from the roadside", M01 scene 3).
+  m01_sky_alone: { lines: ['m01_something_fell'] },
   m01_return: { lines: ['m01_still_there'] },
   m01_glow: { lines: ['m01_not_lightning'] },
   m02_meet: {
@@ -155,8 +204,12 @@ export const THREADS_INTRO_BEATS = Object.freeze({
       { id: 'retreat', label: 'Retreat', action: true, lines: ['m03_see_from_there'] },
     ],
   },
-  m03_speaks: { lines: ['m03_cannot_keep', 'm03_who_talking', 'm03_watch_hands'] },
-  m03_phase_b: { lines: ['m03_turn_first'] },
+  // `combat` beats are spoken during the fight: they show as a caption and leave the fight's HUD on screen.
+  m03_speaks: { combat: true, lines: ['m03_cannot_keep', 'm03_who_talking', 'm03_watch_hands'] },
+  m03_phase_b: { combat: true, lines: ['m03_turn_first'] },
+  // Stage 3 has no line of its own in M03. The creature says its one line again (no new words, same
+  // recording), so each of the three stages is spoken, as the owner asked on 2026-12-04.
+  m03_final: { combat: true, lines: ['m03_cannot_keep'] },
   m03_after: {
     lines: ['m03_is_it_over', 'm03_this_one_is', 'm03_speaking_through', 'm03_i_heard', 'm03_what_mean', 'm03_stay_close'],
     choices: [
@@ -172,3 +225,6 @@ export const THREADS_INTRO_QUESTS = Object.freeze([
   { id: 'M02', title: 'The Broken Seal', site: 'MAP03' },
   { id: 'M03', title: 'The Fractured Beast', site: 'MAP03' },
 ]);
+
+/** The atlas names of the chapters' sites (ownerAtlasWorld.mjs MAPS_DATA), shown as the chapter's place. */
+export const THREADS_SITE_NAMES = Object.freeze({ MAP02: 'Opening Forest Road', MAP03: 'Lunar Clearing' });

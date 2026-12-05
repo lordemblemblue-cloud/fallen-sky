@@ -12,6 +12,7 @@ import { getAXECampaign, getAXEQuestObjectives } from '../quests/AXEQuestFramewo
 import { createAXEQuestbookReadModel169 } from '../quests/AXEQuestbookReadModel169';
 import AXEQuestbookSocialLeads173 from './AXEQuestbookSocialLeads173';
 import AXEConstellationsWorkspace from './AXEConstellationsWorkspace';
+import { listedQuestSteps } from '../../story/threads/threadsQuestLog.mjs';
 import { subscribeCharacterChange,getActiveId,getStorageUser } from '../../characterStorage';
 import {axeQuestActionEnabled174,commitVerifiedQuestIntent174}
   from '../quests/AXEQuestIntent174';
@@ -60,6 +61,8 @@ const limit = (number, low, high) => Math.max(low, Math.min(high, number));
 const requiredCount = objective => Math.max(1, Number(objective.count) || 1);
 
 function classify(quest) {
+  // The Threads of Our Pain chapters (story/threads/threadsQuestLog.mjs).
+  if (quest.mainStory) return 'story';
   if (quest.eventId || quest.category === 'event') return 'event';
   if (quest.repeatable) return 'repeatable';
   // Respect the Echo story / optional-branch classification even when the
@@ -104,6 +107,7 @@ function objectiveRows(quest, state) {
       optional: !!objective.optional || index >= required.length };
   });
 }
+
 
 function questProgress(quest, state) {
   if (state.completedIds.includes(quest.id)) return 100;
@@ -278,7 +282,8 @@ export default function AXEQuestLogbookWorkspace({ onClose, verifiedQuestbookRea
     ? chosen : sorted.some(quest => quest.id === state.lastAcceptedId)
       ? state.lastAcceptedId : sorted[0]?.id;
   const quest = byId.get(selection);
-  const objectives = quest ? objectiveRows(quest, state).filter(row => !verified || !row.optional) : [];
+  const objectives = quest
+    ? listedQuestSteps(objectiveRows(quest, state)).filter(row => !verified || !row.optional) : [];
   const progress = quest ? questProgress(quest, state) : 0;
   const isActive = !!quest && state.acceptedIds.includes(quest.id);
   const tracked = isActive && state.lastAcceptedId === quest.id;
@@ -322,7 +327,7 @@ export default function AXEQuestLogbookWorkspace({ onClose, verifiedQuestbookRea
   };
   const abandon = () => {
     if (wantsVerified) { setAbandonPending(null); return; }
-    if (!quest || abandonPending !== quest.id) return;
+    if (!quest || quest.cannotAbandon || abandonPending !== quest.id) return;
     const result = abandonQuest(quest.id);
     setNotice(result.ok ? 'Quest abandoned. You can accept it again from its giver.'
       : 'This quest could not be abandoned.');
@@ -436,10 +441,13 @@ export default function AXEQuestLogbookWorkspace({ onClose, verifiedQuestbookRea
           </header>
           <div className="axe-quest-detail-scroll">
             <div className="axe-quest-meta-row">
-              <div><Users size={20} aria-hidden="true"/>
-                <span>Quest Giver:</span><strong>{npc?.name || sentence(quest.npcId || 'Unknown')}</strong></div>
+              {!quest.npcId && quest.location
+                ? <div><MapPin size={20} aria-hidden="true"/>
+                  <span>Location:</span><strong>{quest.location}</strong></div>
+                : <div><Users size={20} aria-hidden="true"/>
+                  <span>Quest Giver:</span><strong>{npc?.name || sentence(quest.npcId || 'Unknown')}</strong></div>}
               <div><BookOpen size={20} aria-hidden="true" />
-                <span>Campaign:</span><strong>{campaign?.name || CATEGORY_NAMES[classify(quest)]}</strong>
+                <span>Campaign:</span><strong>{campaign?.name || quest.campaignName || CATEGORY_NAMES[classify(quest)]}</strong>
                 {(quest.requires || quest.campaignId) && <small>{quest.requires ? 'Chapter Quest' : 'Quest Chapter'} · Level {quest.recommendedLevel || quest.unlockLevel || 1}</small>}
               </div>
             </div>
@@ -490,7 +498,7 @@ export default function AXEQuestLogbookWorkspace({ onClose, verifiedQuestbookRea
               <button type="button" className="axe-quest-track" onClick={track}
                 disabled={wantsVerified || !isActive || tracked}><Target size={22}/>
                 {wantsVerified ? 'Server Read-only' : tracked ? 'Currently Tracked' : isActive ? 'Track Quest' : 'Quest Completed'}</button>
-              {!wantsVerified && isActive && <button type="button" className="axe-quest-abandon"
+              {!wantsVerified && isActive && !quest.cannotAbandon && <button type="button" className="axe-quest-abandon"
                 onClick={() => setAbandonPending(quest.id)}><X size={18}/> Abandon</button>}
             </>}
           </footer>
