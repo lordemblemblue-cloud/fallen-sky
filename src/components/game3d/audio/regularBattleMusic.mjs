@@ -27,11 +27,15 @@ export function createRegularBattleMusic({
   clock = globalThis,
   now = () => Date.now(),
   volume = 1,
+  resetMs = BATTLE_RESET_MS,
+  fadeInMs = BATTLE_FADE_IN_MS,
+  fadeOutMs = BATTLE_FADE_OUT_MS,
   onStart = () => {},
   onStop = () => {},
 } = {}) {
   let index = 0, audio = null, active = false, lastExit = null;
-  let timer = null, generation = 0, listeners = null;
+  let timer = null, generation = 0, listeners = null, blocked = false;
+  let targetVolume = Math.max(0, Math.min(1, volume));
   const clearFade = () => {
     if (timer !== null) clock.clearInterval(timer);
     timer = null;
@@ -61,14 +65,16 @@ export function createRegularBattleMusic({
     a.removeAttribute?.('src');
     a.load?.();
   };
-  const fail = a => {
+  const fail = (a, error) => {
     if (audio !== a) return;
+    blocked = error?.name === 'NotAllowedError';
     release();
     // No retry storm, no exploration left muted because a file is missing.
     if (active) onStop();
   };
   const start = () => {
     if (!active || !tracks.length) return;
+    blocked = false;
     if (!audio) {
       const a = makeAudio(tracks[index]);
       audio = a;
@@ -92,19 +98,19 @@ export function createRegularBattleMusic({
     // A paused media element retains the actual position (including its fade).
     // A new media element begins at zero; never seek before metadata loads.
     let play;
-    try { play = a.play(); } catch { fail(a); return; }
+    try { play = a.play(); } catch (error) { fail(a, error); return; }
     Promise.resolve(play).then(() => {
       if (audio !== a) return;
       if (!active) { a.pause(); return; }
       if (ticket !== generation) return;
       onStart();
-      fade(a, volume, BATTLE_FADE_IN_MS);
-    }, () => { if (active && ticket === generation) fail(a); });
+      fade(a, targetVolume, fadeInMs);
+    }, error => { if (active && ticket === generation) fail(a, error); });
   };
   return {
     enter() {
       if (active) return;
-      if (lastExit !== null && now() - lastExit >= BATTLE_RESET_MS) release();
+      if (lastExit !== null && now() - lastExit >= resetMs) release();
       active = true;
       start();
     },
@@ -116,11 +122,19 @@ export function createRegularBattleMusic({
       if (audio) {
         const a = audio;
         if (immediate) { clearFade(); a.volume = 0; a.pause(); }
-        else if (wasActive) fade(a, 0, BATTLE_FADE_OUT_MS, () => {
+        else if (wasActive) fade(a, 0, fadeOutMs, () => {
           if (!active && audio === a) a.pause();
         });
       }
       if (wasActive && !suppressWorld) onStop();
+    },
+    setVolume(value) {
+      if (!Number.isFinite(value)) return;
+      targetVolume = Math.max(0, Math.min(1, value));
+      if (active && audio && !audio.paused) fade(audio, targetVolume, 200);
+    },
+    unlock() {
+      if (active && blocked && !audio) start();
     },
     dispose() {
       active = false;
@@ -128,6 +142,7 @@ export function createRegularBattleMusic({
       release();
       index = 0;
       lastExit = null;
+      blocked = false;
     },
   };
 }
