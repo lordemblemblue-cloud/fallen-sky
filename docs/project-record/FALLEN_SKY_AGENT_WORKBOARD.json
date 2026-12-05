@@ -2463,6 +2463,50 @@
       "nextDependencies": [],
       "blockers": [],
       "evidence": "Branch checks so far: node --test of the new raid and sand pit tests and the two updated vortex tests pass; headless Chromium renders of all four scenes and the atlas pit; walk and reach checks entry to exit in each dungeon."
+    },
+    {
+      "agentSessionId": "claude-equipment-system-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-equipment-system-gear-sets-rarity-enchant-combine-ascend-pictures",
+      "taskId": "OWNER-20261205-EQUIPMENT-SYSTEM",
+      "state": "CLAIMED",
+      "stage": "Claimed. Owner request of 2026-12-05 13:39 EST: equippable gear with stats, set bonuses, rarities, enchant everything, combine and ascend working, a real picture for every piece, and every picture in a downloadable file. Owner's answers: turn the level 1-155 gear ladder ON; every rarity can ascend; 3D-rendered icons for every item.",
+      "baseMainSha": "8505663",
+      "branch": "claude/equipment-system-20261205",
+      "prOrIssue": "draft PR to follow",
+      "exclusivePaths": [
+        "src/components/game3d/axe/equipment/pictures/ (new: the item picture builder and the picture index)",
+        "public/game3d/gear-icons/ (new: one PNG per item and gear-ladder look)",
+        "tools/equipment-pictures/ (new: the render page and script)",
+        "tests/game3d-equipment-pictures.test.mjs, tests/game3d-equipment-system-20261205.test.mjs (new)",
+        "docs/game3d/EQUIPMENT_SYSTEM_20261205.md (new), docs/project-record/handoffs/20261205-claude-equipment-system.md (new)"
+      ],
+      "sharedInterfaces": [
+        "base44/shared/axeGearTiers.ts: AXE_GEAR_TIER_CONFIG.enabled to true (owner, 2026-12-05)",
+        "base44/shared/axeItemAdvancement.ts: AXE_EQUIPMENT_ASCENSION_CONFIG eligibleRarities and maxBonusByRarity for every rarity (shared with the server function itemUpgrade: needs the owner's deploy)",
+        "src/components/game3d/axe/loot/AXEGearTierLoot.mjs: AXE_GEAR_LOOK_ASSETS filled with the pictures",
+        "src/components/game3d/axe/equipment/AXEArmorPackCatalog.js, AXEEquipmentInventoryStore.js, equipment/inventoryData.jsx: iconUrl for items without a picture",
+        "src/components/game3d/axe/services/AXEServiceWorkspaceModel.js: the ascension refusal text",
+        "tests that assert the old ascension rarities (game3d-blacksmith-v2.test.mjs, tests/fixtures/r146/advancement.test.mjs) and the gear tier default (game3d-gear-tiers.test.mjs)"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 13:39 EST and the owner's three answers the same afternoon"
+      ],
+      "lastCheckedUtc": "2026-12-05T18:55:00Z",
+      "checkMarkers": {
+        "latestMainRead": "8505663",
+        "otherClaimsAndReservationsChecked": "active claims read: none holds axe/equipment, axe/loot, base44/shared/axeGearTiers.ts or axeItemAdvancement.ts; OWNER-20261205-DUNGEONS-RAIDS (another Claude session) is not touched",
+        "openPRsBranchesHandoffsChecked": "open PRs: none touch the equipment files",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner answers 2026-12-05",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": []
     }
   ],
   "history": [
@@ -16061,6 +16105,13 @@
       "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
       "action": "REVIEW",
       "note": "Sky lands added (a7ee446); vortex/windGlider.mjs rewritten as declared; hand-back record in the PR body. Draft PR #710 for the owner."
+    },
+    {
+      "utc": "2026-12-05T18:55:00Z",
+      "agentSessionId": "claude-equipment-system-20261205",
+      "taskId": "OWNER-20261205-EQUIPMENT-SYSTEM",
+      "action": "CLAIMED",
+      "note": "Equipment system: gear ladder on, every rarity ascends, a 3D-rendered picture for every item and look."
     }
   ],
   "requiredChecks": [
