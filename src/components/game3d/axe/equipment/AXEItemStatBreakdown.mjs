@@ -30,6 +30,7 @@ export const AXE_ITEM_STAT_CONFIG = Object.freeze({
 export const AXE_RATE_STATS = Object.freeze(new Set([
   'critChance', 'criticalChance', 'critDamage', 'criticalDamage', 'critDefense', 'criticalDefense',
   'attackPct', 'damagePct', 'defensePct', 'hpPct', 'maxHPPct', 'chiPct', 'maxChiPct',
+  'staminaRegenPct', 'movementSpeedPct',
 ]));
 export const isAXERateStat = (key) => AXE_RATE_STATS.has(key);
 // chance stats can never pass these (percentage points)
