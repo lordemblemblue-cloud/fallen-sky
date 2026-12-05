@@ -47,14 +47,14 @@ test('every species builds and plays idle, moving, attacking and its death fall;
   assert.equal(other.fadeMaterials[0].opacity, 1);
 });
 
-test('the groups: up to five, by biome, spread over the map, never in a town or the Moon Sanctum, the same on every client', () => {
+test('the groups: five to seven (owner 17:15), by biome, spread over the whole map, never in a town or the Moon Sanctum, the same on every client', () => {
   const plan = planOwnerMonsterGroups();
   assert.deepEqual(plan, planOwnerMonsterGroups(), 'deterministic');
-  assert.ok(plan.length >= 12 && plan.length <= 18, `${plan.length} groups`);
+  assert.ok(plan.length >= 24 && plan.length <= 34, `${plan.length} groups`);
   const all = plan.flatMap((g) => g.members);
-  assert.ok(all.length <= 18 * 5);
+  assert.ok(all.length <= 34 * 7);
   for (const g of plan) {
-    assert.ok(g.members.length >= 2 && g.members.length <= 5, g.id);
+    assert.ok(g.members.length >= 5 && g.members.length <= 7, g.id);
     assert.ok(g.level >= 1 && g.level <= 40, g.id);
     assert.equal(g.members.filter((m) => m.tier !== 'normal').length, 1, `${g.id}: one leader`);
     assert.equal(monsterBiomeAt(g.center.x, g.center.z), g.biome);
@@ -67,6 +67,8 @@ test('the groups: up to five, by biome, spread over the map, never in a town or 
     }
     for (const h of plan) if (h !== g) assert.ok(Math.hypot(g.center.x - h.center.x, g.center.z - h.center.z) >= 150, 'spread out');
   }
+  // the whole map, not one corner: groups in each quarter
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) assert.ok(plan.some((g) => g.center.x * sx > 200 && g.center.z * sz > 200), `a group in the ${sx},${sz} quarter`);
   const species = new Set(all.map((m) => m.species));
   for (const s of ['wolf', 'skeleton', 'briar', 'scorpion', 'mummy', 'basilisk', 'yeti', 'captain', 'vanguard', 'halberdier', 'marksman']) {
     assert.ok(species.has(s), `${s} is met somewhere`);
@@ -165,4 +167,39 @@ test('the game world mounts the monsters on the owner\'s atlas, draws them alway
   assert.match(src, /ownerMonsters\?\.dispose\(\);/);
   assert.match(src, /if \(!enemy\.isBoss && !enemy\.ownerMonster\) enemy\.group\.visible = npcsVisible/);
   assert.match(src, /const enemySpawnDefinitions=flatPlatform\|\|fs2DungeonRegion\|\|ownerAtlasMap\?\[\]/);
+});
+
+// ------------------------------------------------------------------------------------------------ the crazed ogres
+// Owner 2026-12-05: "We also have some ogres that are crazy there ... the first map ... had models, like a mob that was
+// already there, and it had animations as well. You can reuse those." The first map's horde, as ogre camps of 5-7.
+
+test('ogre camps: five to seven, over the green country, apart from each other and from every monster group', async () => {
+  const { planAtlasOgreCamps, ATLAS_OGRE_CAMPS } = await import('../src/components/game3d/monsters/atlasOgreCamps.mjs');
+  const groups = planOwnerMonsterGroups();
+  const { camps, spawns } = planAtlasOgreCamps({ groups });
+  assert.deepEqual(planAtlasOgreCamps({ groups }), { camps, spawns }, 'the same on every client');
+  assert.ok(camps.length >= 6, `${camps.length} camps`);
+  assert.equal(spawns.length, camps.reduce((n, c) => n + c.size, 0));
+  for (const c of camps) {
+    assert.ok(c.size >= 5 && c.size <= 7, c.id);
+    assert.ok(ATLAS_OGRE_CAMPS.biomes.includes(monsterBiomeAt(c.x, c.z)), c.id);
+    for (const g of groups) assert.ok(Math.hypot(c.x - g.center.x, c.z - g.center.z) >= ATLAS_OGRE_CAMPS.awayFromGroups, `${c.id} apart from ${g.id}`);
+    for (const d of camps) if (d !== c) assert.ok(Math.hypot(c.x - d.x, c.z - d.z) >= ATLAS_OGRE_CAMPS.spacing, `${c.id} apart from ${d.id}`);
+    for (const z of ATLAS_ISOLATED_ZONES) {
+      const inside = z.kind === 'sanctum' ? Math.hypot(c.x - z.x, c.z - z.z) < z.radius
+        : Math.abs(c.x - z.x) < z.halfX && Math.abs(c.z - z.z) < z.halfZ;
+      assert.ok(!inside, `${c.id} not in ${z.id}`);
+    }
+  }
+  for (const s of spawns) assert.equal(s.isSafeSource, true);
+});
+
+test('the game brings the first map\'s horde in as ogres on the atlas, paused in a dragon fight or the cave', async () => {
+  const { readFileSync } = await import('node:fs');
+  const world = readFileSync(new URL('../src/components/game3d/GameWorld3D.jsx', import.meta.url), 'utf8');
+  assert.match(world, /planned:planAtlasOgreCamps\(\)\.spawns,height:ATLAS_OGRE_CAMPS\.height,namePrefix:'Crazed Ogre',/);
+  assert.match(world, /isSuppressed:\(\)=>!!threadsStory\?\.getIsolatedArena\?\.\(\)\|\|!!mossburnCave\?\.isInside\(\),/);
+  const horde = readFileSync(new URL('../src/components/game3d/wolfveil/WolfveilZombieHordeRuntime.js', import.meta.url), 'utf8');
+  assert.match(horde, /const planned=plannedSpawns\|\|planWolfveilZombieCamps\(\);/, 'Wolfveil keeps its own camps');
+  assert.match(horde, /const scale=height\/maxDim;/);
 });
