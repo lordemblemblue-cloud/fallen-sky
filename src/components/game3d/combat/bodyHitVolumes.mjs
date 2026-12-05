@@ -89,3 +89,31 @@ export function volumesAlong(a, b, r, part, count = 3, out = []) {
   }
   return out;
 }
+
+// a click that meets nothing still locks a large body (a story dragon, a mini-boss) whose nearest part is within this
+// angle of the reticle and this far away (owner 2026-12-05: "it's almost close to impossible to lock onto it")
+export const LOCK_ON_SOFT = Object.freeze({ degrees: 14, far: 90 });
+
+/** The large body nearest the reticle's line, within LOCK_ON_SOFT, or null. `ray`: { origin, direction } (unit). */
+export function softLockBody(ray, targets, cfg = LOCK_ON_SOFT) {
+  if (!ray?.origin || !ray?.direction) return null;
+  const o = ray.origin, d = ray.direction;
+  let best = null;
+  for (const en of targets || []) {
+    if (!en?.alive || en.dying || en.defeated || en.group?.visible === false) continue;
+    const volumes = targetBodyVolumes(en);
+    if (!volumes) continue;
+    for (const v of volumes) {
+      const dx = v.x - o.x, dy = v.y - o.y, dz = v.z - o.z;
+      const dist = Math.hypot(dx, dy, dz);
+      if (!(dist > 1e-6) || dist - v.r > cfg.far) continue;
+      const along = (dx * d.x + dy * d.y + dz * d.z) / dist;
+      if (along <= 0) continue; // behind the camera
+      // the angle off the reticle to the part's edge (its own size counts)
+      const off = Math.acos(Math.min(1, along)) - Math.asin(Math.min(1, v.r / dist));
+      const deg = Math.max(0, off) * 180 / Math.PI;
+      if (deg <= cfg.degrees && (!best || deg < best.deg || (deg === best.deg && dist < best.dist))) best = { en, deg, dist };
+    }
+  }
+  return best;
+}

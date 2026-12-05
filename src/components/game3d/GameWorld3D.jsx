@@ -4812,7 +4812,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             pendingAbilityApproach=null;
           }else{
             const approach=planSelectedAbility({
-              origin:model.position,target:{position:opponent.group.position,alive:opponent.alive,
+              origin:model.position,target:{position:opponent.group.position,volumes:opponent.getBodyVolumes?.(),alive:opponent.alive,
                 dying:opponent.dying,defeated:opponent.defeated,visible:opponent.group.visible},
               meleeReach:ENEMY_ATTACK_RANGE-.15,
             });
@@ -4827,7 +4827,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             }else{
               const dx=opponent.group.position.x-model.position.x;
               const dz=opponent.group.position.z-model.position.z;
-              move.set(dx/approach.distance,0,dz/approach.distance);
+              const toward=Math.hypot(dx,dz)||1;move.set(dx/toward,0,dz/toward); // (a body's reach is to its surface, not its centre)
               skillApproaching=true;
             }
           }
@@ -6527,7 +6527,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             const path=getActiveWeaponPath();
             const plan=planSelectedAbility({
               origin:model.position,
-              target:{position:selected.group.position,alive:selected.alive,
+              target:{position:selected.group.position,volumes:selected.getBodyVolumes?.(),alive:selected.alive,
                 dying:selected.dying,defeated:selected.defeated,
                 visible:selected.group.visible},
               weaponPath:path,meleeReach:ENEMY_ATTACK_RANGE-.15,mounted:isMountedRef.current,

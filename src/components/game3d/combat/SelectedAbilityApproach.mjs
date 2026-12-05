@@ -1,3 +1,4 @@
+import { nearestBodyVolume } from './bodyHitVolumes.mjs';
 // Player-selected ability pursuit only. No kill-triggered movement or snapping.
 // Movement still uses GameWorld3D's terrain/collision and (when relevant) its
 // separately authoritative multiplayer input pipeline.
@@ -16,7 +17,11 @@ export function planSelectedAbility({origin,target,weaponPath='melee',meleeReach
   pvp=false,mounted=false}={}){
   if(!target?.position||target.alive===false||target.dying||target.defeated||
       target.visible===false)return {kind:'invalid'};
-  const distance=planarAbilityDistance(origin,target.position);
+  // A large body (the story dragons, mini-bosses: combat/bodyHitVolumes.mjs) is in reach when its NEAREST part is,
+  // measured to that part's surface (owner 2026-12-05: measuring to one centre point left the hero walking into the
+  // dragon until the approach timed out, unable to attack).
+  const body=Array.isArray(target.volumes)&&target.volumes.length?nearestBodyVolume(origin,target.volumes):null;
+  const distance=body?body.distance:planarAbilityDistance(origin,target.position);
   if(!Number.isFinite(distance))return {kind:'invalid'};
   // Authenticated PvP ranges are owned by the duel worker. Never extend them
   // with a local position dash or client-supplied hit distance.
