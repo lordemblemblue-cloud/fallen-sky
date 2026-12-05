@@ -168,6 +168,7 @@ import { createAXEMountFusionVisualRuntime } from './axe/progression/AXEMountFus
 import { createAXEAscensionVisualRuntime } from './axe/progression/AXEAscensionVisualRuntime';
 import { createAXEArmorEquipSync } from './axe/equipment/AXEArmorEquipSync';
 import { createAXEAscendedGearVisualRuntime } from './axe/equipment/AXEAscendedGearVisualRuntime';
+import { createAXESeraphicCapeRuntime } from './axe/equipment/AXESeraphicCapeRuntime';
 import { bankAXEAscensionDamage, getAXEAscensionProfile } from './axe/progression/AXEAscensionStore';
 import { createAXEHaloVisualRuntime } from './axe/progression/AXEHaloVisualRuntime'; import { addGold } from './shop/shopStore'; import { dispatchRogueAttack } from './rogueAttackBridge';
 
@@ -2258,6 +2259,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let weaponPlayerMoving = false;
     let lastMountedWeaponObject = null;
     let haloVisualRuntime = null;
+    let seraphicCapeRuntime = null;
     let fusionVisualRuntime = null; // Mount Soul Fusion aura
     let ascensionVisualRuntime = null; // Taurus Chosen Ascension: levitation, Angel Cloak, Destroyer shockwave, Defensive shield
     let armorEquipSync = null; // equipped armor-pack items -> the armor bridge ('game3d:armor-equip')
@@ -2665,6 +2667,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // (WebGPURenderer compiles asynchronously: its promise must not reject unhandled.)
       try { renderer.compile(fbx, camera, scene)?.catch?.(() => {}); } catch { /* a lost context: they compile on first draw */ }
       haloVisualRuntime = createAXEHaloVisualRuntime({ model: fbx, initialState: getHaloState() });
+      seraphicCapeRuntime = createAXESeraphicCapeRuntime({model:fbx});
       fusionVisualRuntime = createAXEMountFusionVisualRuntime({ model: fbx, initialState: getAXEMountFusionState() });
       ascensionVisualRuntime = createAXEAscensionVisualRuntime({ model: fbx, initialState: getAXEAscensionProfile() });
       ascendedGearVisualRuntime = createAXEAscendedGearVisualRuntime({ model: fbx });
@@ -2985,6 +2988,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       weaponCombos = null;
       weaponRuntime?.dispose(); weaponRuntime = null;
       lastMountedWeaponObject = null;
+      seraphicCapeRuntime?.dispose?.(); seraphicCapeRuntime = null;
       haloVisualRuntime?.dispose?.(); haloVisualRuntime = null;
       fusionVisualRuntime?.dispose?.(); fusionVisualRuntime = null;
       ascensionVisualRuntime?.dispose?.(); ascensionVisualRuntime = null;
@@ -4793,6 +4797,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           :isRunning ? RUN_SPEED * getRunMultiplier() : WALK_SPEED;
         const speed = glidingNow ? (playerGlide.isWindLifting()?ATLAS_WIND.steerSpeed:playerGlide.travelSpeed()) : (baseMoveSpeed * (isCrouching ? 0.58 : 1)) *
           speedMult * getWeaponMoveSpeedMult() *
+          ((!mounted&&!swimmingNow&&!airTravel) ? Math.max(.05,1+(Number(getPlayerHUD().derived?.movementSpeedPct)||0)/100) : 1) *
           (swordStanceActive ? SWORD_STANCE.moveSpeedMultiplier : 1) *
           (skillApproaching ? 2.2 : 1);
         const canMove = isMoving && airMode!=='dash' && !blinkDodge.isActive() && !bowSpirit.hopping() &&
@@ -6828,6 +6833,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       duelDefenseFeedback.update(delta, camera); // confirmed PvP defense only
       weaponTrails.update(delta); // after the normal character pose
       sumiInk.update(delta); // the strokes follow the posed blades
+      seraphicCapeRuntime?.update(delta);
       avatarDrawCalls?.update(); // after everything that poses the avatar this frame
       // Light bone gestures run after the base animation pose, with no input lock.
       echoGestureRuntime.update();
@@ -7034,6 +7040,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (swapPlayerAvatarRef.current === swapPlayerAvatar) swapPlayerAvatarRef.current = null;
       creatureSource?.dispose?.();
       wolfveilEnemySource?.dispose();
+      seraphicCapeRuntime?.dispose?.(); seraphicCapeRuntime = null;
       haloVisualRuntime?.dispose?.();
       haloVisualRuntime = null;
       fusionVisualRuntime?.dispose?.();

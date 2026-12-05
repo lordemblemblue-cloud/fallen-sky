@@ -23,7 +23,7 @@ import { applyAXEGearTierRecord, migrateAXEGearTierItem } from '../../../../../b
 import { isGearTiersEnabled } from '../loot/AXEGearTierFlag.mjs';
 
 const storage = characterScopedStorage('axe_equipment_inventory_v2');
-const CURRENT_STARTER_CATALOG_VERSION = 5; // V5: return the legacy default training bow to inventory (no new grants).
+const CURRENT_STARTER_CATALOG_VERSION = 6; // V6: grant the bound beta cape once, without auto-equipping.
 
 // An item with no picture of its own gets one, in the starting inventory and in one saved before the
 // pictures existed: a ladder piece its look's picture; a sword, dagger pair or bow the weapon pack's

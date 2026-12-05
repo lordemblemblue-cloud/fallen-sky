@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createCombatResourceLedger,advanceCombatResourceLedger,syncCombatResourceCaps,trySpendCombatResource} from '../src/components/game3d/combat/CombatResourceLedger.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const root='src/components/game3d/';
+test('beta cape is a once-only, bound, unequipped legendary Silver Seraph item',()=>{
+ const inventory=read(root+'equipment/inventoryData.jsx');
+ const item=inventory.split('\n').find(l=>l.includes("id: 'cape_seraphic_beta'"));
+ for(const term of ["introducedVersion: 6","equipped: false","tradeable: false","setId: 'AXE_Set_Armor_silver_seraph'","staminaRegenPct: 75","movementSpeedPct: 15","damagePct: 25","critChance: 20","defense: 1","maxHP: 8","seraphic-beta-cape.svg"])assert.ok(item?.includes(term),term);
+ const store=read(root+'axe/equipment/AXEEquipmentInventoryStore.js');
+ assert.match(store,/CURRENT_STARTER_CATALOG_VERSION = 6/);
+ assert.match(store,/previousCatalogVersion < Number\(starter.introducedVersion/);
+ assert.match(read('public/game3d/test-gear/seraphic-beta-cape.svg'),/<svg /);
+});
+test('75% stamina regeneration is applied once and does not refill stamina on equip or removal',()=>{
+ let ledger=trySpendCombatResource(createCombatResourceLedger({derived:{chi:30}}),'dodge').state;
+ ledger={...ledger,staminaDelay:0};
+ const base=advanceCombatResourceLedger(ledger,.1);
+ const equipped=syncCombatResourceCaps(ledger,{derived:{chi:30,staminaRegenPct:75}});
+ assert.equal(equipped.stamina,ledger.stamina);
+ assert.ok(Math.abs(advanceCombatResourceLedger(equipped,.1).stamina-ledger.stamina-3.15)<1e-8);
+ assert.ok(Math.abs(base.stamina-ledger.stamina-1.8)<1e-8);
+ const removed=syncCombatResourceCaps(equipped,{derived:{chi:30}});
+ assert.equal(removed.stamina,ledger.stamina);
+ assert.equal(removed.staminaRegenPct,0);
+});
+test('cape visual is attached only while equipped, with cleanup and the original pose untouched',()=>{
+ const visual=read(root+'axe/equipment/AXESeraphicCapeRuntime.js');
+ assert.match(visual,/getEquippedAXEItems\(\).some/);
+ assert.match(visual,/buildSpiritualCape/);
+ assert.match(visual,/chest.getWorldPosition/);
+ assert.match(visual,/chest.getWorldQuaternion/);
+ assert.match(visual,/g.position.z-=.055\/sz/);
+ assert.match(visual,/visual\.dispose\(\);visual=null/);
+ assert.doesNotMatch(visual,/onBeforeCompile|new THREE.WebGLRenderer|requestAnimationFrame/);
+ const world=read(root+'GameWorld3D.jsx');
+ assert.match(world,/seraphicCapeRuntime\?\.update\(delta\)/);
+ assert.match(world,/seraphicCapeRuntime\?\.dispose\?\.\(\)/);
+ assert.match(world,/derived\?\.movementSpeedPct/);
+ const notice=read(root+'FallenSkyBetaNotice.jsx');
+ assert.match(notice,/Beta tester gift/);
+});
