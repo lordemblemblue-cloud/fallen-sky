@@ -2157,6 +2157,57 @@
       ],
       "evidence": [],
       "note": "Checked at 2026-12-05T02:05:21Z: main 0b561e43; no claim or open PR names skills/, AXEUniversalSkillHub, AXESkillCollections or the ledger as exclusive. OWNER-20261201-UNREAL-COMBOS (IN_PROGRESS, PR #632) shares skillRegistry.jsx and skillExecutor.jsx for the four first-slot bow/dagger skills only; this task does not edit those lines. Protected bow and dagger systems are not touched. No merge, publish or main push."
+    },
+    {
+      "agentSessionId": "claude-quest-story-review-20261204",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261204-voice-focus-on-quest-and-story-system",
+      "taskId": "OWNER-20261204-QUEST-STORY-REVIEW",
+      "stage": "Owner request by voice (2026-12-04 20:42 EST, then 'keep going' 23:27): review and fix the quest and story system: quest text and dialogue timing, interactables, quests in the Quest Logbook, experience from quests, quests placed where they belong on the map, boss fights with three stages and dialogue. Survey done (Threads intro M01-M03 runtime, quest store, logbook, HUD tracker, XP curve, legacy quests, atlas quest data, M01-M03 scripts, R77, R137). Plan: the three intro chapters join the Quest Logbook and HUD tracker as a projection of the story progress; one-time chapter experience through the game's own award path; dialogue trigger fixes from the scripts (only lines already authored and recorded); a named stage beat for each of the boss's three stages; tests, feature doc and hand-back; draft PR, no merge.",
+      "state": "CLAIMED",
+      "baseMainSha": "7a2005c7",
+      "branch": "claude/quest-system-review-20261204",
+      "prOrIssue": null,
+      "exclusivePaths": [
+        "src/components/game3d/story/threads/threadsQuestLog.mjs (new: the chapters as quest log entries, the chapter experience table, the log projection)",
+        "src/components/game3d/story/threads/threadsIntroScript.mjs",
+        "src/components/game3d/story/threads/threadsDialogue.mjs",
+        "src/components/game3d/story/threads/threadsStoryRuntime.mjs (quest flow, log projection, chapter experience, boss stage beats; NOT the STORY_DRAGONS table or the updateDragonSites loop, which PR #677 and #678 edit)",
+        "src/components/game3d/story/threads/storyDragonEncounter.mjs (new optional callbacks only; no move, damage or stage threshold changes)",
+        "src/components/game3d/hud/ThreadsStoryOverlay.jsx",
+        "src/components/game3d/questXpPayout.mjs (new: the quest experience arithmetic the claim handler already does, as one tested function)",
+        "tests/game3d/story/threadsIntro.test.mjs, tests/game3d/story/threadsQuestLog.test.mjs (new), tests/game3d/quest-xp-payout.test.mjs (new)",
+        "docs/game3d/QUEST_STORY_REVIEW_20261204.md (new)",
+        "docs/project-record/handoffs/20261204-claude-quest-story-review.md (new)"
+      ],
+      "sharedInterfaces": [
+        "questData.jsx: one import and one QUESTS.push line registering the three Threads chapters, next to the AXE_QUESTS push; no legacy quest, NPC or reward is changed (FS-S-D9 stays the owner's decision)",
+        "axe/services/AXEQuestLogbookWorkspace.jsx: the detail panel only (main-story category, a location row when a quest has no giver, no Abandon on story chapters, objective rows that stay hidden until their step is reached); the verified-reader path is untouched",
+        "GameWorld3D.jsx (shared hot file): the createThreadsStoryRuntime call gets a quest-log adapter and an experience payout, and the quest claim handler calls the same payout function; no bow, dagger, dodge, controls, world-wiring or magic lines",
+        "useQuestStore.jsx: read and called only (acceptQuest, reportQuestEvent, completeQuest); not edited"
+      ],
+      "dependencies": [
+        "Story canon: docs/game3d/threads-of-our-pain/M01.md, M02.md, M03.md, R77, R137 (read-only); every spoken line stays word for word from M01-M03 and keeps its recording",
+        "Owner decisions that stay open: FS-S-D9 (legacy archer quests), chapter experience amounts (R137: values pending balance), new spoken boss lines (need the owner's approval and ElevenLabs recording), M04 onward (R111)"
+      ],
+      "lastCheckedUtc": "2026-12-05T04:50:14.000Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Main 7a2005c7 and board 64a5b0f read 2026-12-05 UTC. No active claim lists story/threads/, questData.jsx, the Quest Logbook or the HUD tracker. OWNER-20261204-MAGIC-SKILLS touches GameWorld3D.jsx only at one import and one per-frame call beside processCompanionAbilityPress.",
+        "Open PRs checked: #673 (Codex, sanctum fragment, base 42072eec) edits threadsStoryRuntime.mjs lines main has since rewritten; #677 and #678 (Sirocco) edit the STORY_DRAGONS sand dragon line and one line of updateDragonSites, which this task leaves alone; #658 adds six lines to GameWorld3D.jsx for storms."
+      ]
     }
   ],
   "history": [
