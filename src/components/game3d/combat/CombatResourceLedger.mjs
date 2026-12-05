@@ -26,7 +26,8 @@ export function getCombatResourceCaps(hud = {}) {
   // Game 3D's canonical derived stat is chi (not maxChi).
   const maxWill = Math.max(1, Math.round(finitePositive(stats.chi, 30)));
   const manaRegen = Math.max(0, Number(stats.manaRegen) || 0);
-  return { maxWill, maxStamina: COMBAT_RESOURCE_RULES.maxStamina, manaRegen };
+  const staminaRegenPct = Math.max(-95, Number.isFinite(Number(stats.staminaRegenPct)) ? Number(stats.staminaRegenPct) : 0);
+  return { maxWill, maxStamina: COMBAT_RESOURCE_RULES.maxStamina, manaRegen, staminaRegenPct };
 }
 
 export function createCombatResourceLedger(hud = {}) {
@@ -38,7 +39,7 @@ export function createCombatResourceLedger(hud = {}) {
 export function syncCombatResourceCaps(current, hud = {}) {
   const caps = getCombatResourceCaps(hud);
   if (current.maxWill === caps.maxWill && current.maxStamina === caps.maxStamina &&
-      current.manaRegen === caps.manaRegen) return current;
+      current.manaRegen === caps.manaRegen && (current.staminaRegenPct || 0) === caps.staminaRegenPct) return current;
   // Preserve current percentage through equipment / stat changes, not free refills.
   return { ...current, ...caps,
     will: clamp(current.will / Math.max(1, current.maxWill) * caps.maxWill, caps.maxWill),
@@ -107,7 +108,7 @@ export function advanceCombatResourceLedger(current, delta, { alive = true } = {
   // Regeneration only runs for the part of this tick after the delay expires.
   const staminaRegenTime = Math.max(0, capped - current.staminaDelay);
   const willRegenTime = Math.max(0, capped - current.willDelay);
-  const stamina = clamp(current.stamina + staminaRegenTime * COMBAT_RESOURCE_RULES.staminaRegenPerSecond, current.maxStamina);
+  const stamina = clamp(current.stamina + staminaRegenTime * COMBAT_RESOURCE_RULES.staminaRegenPerSecond * Math.max(0.05, 1 + (Number(current.staminaRegenPct) || 0) / 100), current.maxStamina);
   const will = clamp(current.will + willRegenTime * (
     current.manaRegen + current.maxWill * COMBAT_RESOURCE_RULES.willRegenCapacityPctPerSecond
   ), current.maxWill);
