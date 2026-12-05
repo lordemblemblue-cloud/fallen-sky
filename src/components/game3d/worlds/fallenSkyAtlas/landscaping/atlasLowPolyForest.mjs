@@ -341,7 +341,7 @@ export function forestDensity(x, z, y, slope, f = siteFields(x, z, y)) {
 }
 
 function makeSiteGuard(world, { sanctum, layout }) {
-  const blocked = atlasLandscapeProtection(world);
+  const blocked = atlasLandscapeProtection(world, { released: true });
   const vortices = (world.activeVortices || []).map((v) => ({ x: v.group?.position?.x ?? v.x, z: v.group?.position?.z ?? v.z }));
   return (x, z, radius) =>
     Math.abs(x) < 975 && Math.abs(z) < 975 && !blocked(x, z) && !world.roadClearance?.(x, z, radius) &&

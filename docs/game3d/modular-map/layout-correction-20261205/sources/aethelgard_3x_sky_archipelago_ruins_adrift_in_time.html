@@ -1,0 +1,2589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Aethelgard — 3× Sky Archipelago &amp; Ruins Adrift in Time</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 24%, #18253d 0%, #0b1220 58%, #060911 100%);
+            font-family: 'Inter', sans-serif;
+            color: #f4f1ea;
+            transition: background 0.3s ease;
+        }
+        html.alpha-void, body.alpha-void {
+            background: transparent !important;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            background: transparent;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        .font-cinzel {
+            font-family: 'Cinzel', serif;
+        }
+        .glass-panel {
+            background: linear-gradient(135deg, rgba(16, 24, 38, 0.68), rgba(11, 17, 29, 0.52));
+            backdrop-filter: blur(14px) saturate(140%);
+            -webkit-backdrop-filter: blur(14px) saturate(140%);
+            border: 1px solid rgba(255, 244, 214, 0.18);
+            box-shadow: 0 10px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+        .glass-pill {
+            background: rgba(20, 30, 46, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 238, 195, 0.16);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .glass-pill:hover {
+            background: rgba(218, 178, 102, 0.26);
+            border-color: rgba(245, 208, 125, 0.58);
+            transform: translateY(-1px);
+        }
+        .glass-pill.active {
+            background: linear-gradient(135deg, rgba(217, 169, 78, 0.42), rgba(92, 200, 214, 0.3));
+            border-color: rgba(248, 215, 138, 0.85);
+            box-shadow: 0 0 16px rgba(235, 190, 98, 0.3);
+            color: #fff9eb;
+        }
+        input[type="range"].chrono-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.14);
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"].chrono-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff7d6 15%, #e8b654 70%, #8b5e1a 100%);
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 0 12px rgba(245, 197, 99, 0.85);
+            cursor: pointer;
+        }
+        .key-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 20px;
+            padding: 0 5px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            background: rgba(255, 248, 231, 0.13);
+            border: 1px solid rgba(255, 248, 231, 0.26);
+            color: #fce8b2;
+        }
+        #zone-banner {
+            transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #loading-screen {
+            transition: opacity 0.75s ease, visibility 0.75s ease;
+        }
+        #touch-controls {
+            touch-action: none;
+        }
+        #minimap-canvas {
+            width: 162px;
+            height: 162px;
+            border-radius: 12px;
+            background: rgba(8, 13, 24, 0.88);
+            border: 1px solid rgba(248, 215, 138, 0.24);
+        }
+        @media (max-width: 768px) {
+            #minimap-card { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D WebGL Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Initial Sculpting Loading Screen -->
+    <div id="loading-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/60 backdrop-blur-md">
+        <div class="relative w-20 h-20 mb-6 flex items-center justify-center">
+            <div class="absolute inset-0 rounded-full border-2 border-amber-300/30 animate-ping"></div>
+            <div class="absolute inset-1 rounded-full border-t-2 border-b-2 border-cyan-300/80 animate-spin"></div>
+            <div class="w-4 h-4 rotate-45 bg-amber-300 shadow-[0_0_20px_#fcd34d]"></div>
+        </div>
+        <h1 class="font-cinzel text-2xl sm:text-3xl tracking-[0.22em] text-amber-100 uppercase mb-2 text-center px-4">
+            Aethelgard 3×
+        </h1>
+        <p id="loading-status" class="text-xs sm:text-sm tracking-widest text-cyan-200/80 uppercase">
+            Sculpting 7 Sky Sectors, 9 Time Streams &amp; Ancient Ruins...
+        </p>
+    </div>
+
+    <!-- Top-Center Atmospheric Zone / Relic Discovery Banner -->
+    <div id="zone-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 -translate-y-2 text-center px-6 py-2.5 rounded-full glass-panel">
+        <div class="text-[10px] uppercase tracking-[0.3em] text-cyan-300/90" id="zone-subtitle">Entering Sky Sector</div>
+        <div class="font-cinzel text-base sm:text-xl tracking-[0.16em] text-amber-100 font-semibold" id="zone-title">The Shattered Agora</div>
+    </div>
+
+    <!-- Top-Left Title, Mode Toggle & 7-Sector Quick Jump Bookmarks -->
+    <div id="hud-left" class="hud-element fixed top-3 left-3 sm:top-4 sm:left-4 z-30 flex flex-col gap-2 max-w-[calc(100vw-24px)] sm:max-w-lg pointer-events-auto transition-opacity duration-300">
+        <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_10px_#fcd34d]"></span>
+                    <h1 class="font-cinzel text-sm sm:text-base font-bold tracking-[0.14em] text-amber-50">
+                        AETHELGARD <span class="text-cyan-300 text-xs font-mono">3×</span>
+                    </h1>
+                    <span id="relic-counter-pill" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200">
+                        ✦ Relics: 0 / 7
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-300/85 leading-tight mt-0.5" id="current-location-readout">
+                    7-Sector Sky Archipelago • <span class="text-amber-200">The Shattered Agora</span>
+                </p>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button id="btn-mode-explorer" class="glass-pill rounded-xl px-2.5 py-1.5 text-xs font-medium flex items-center gap-1.5" title="Playable 3rd-Person Sky Explorer (V)">
+                    <span>Explorer</span>
+                </button>
+                <button id="btn-mode-viewer" class="glass-pill active rounded-xl px-2.5 py-1.5 text-xs font-medium flex items-center gap-1.5" title="Free 3D Orbit & Fly Viewer (V)">
+                    <span>3D Viewer</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Quick Teleport / Camera Bookmark Pills for All 7 Sky Sectors -->
+        <div class="flex flex-wrap gap-1.5">
+            <button data-jump="agora" class="jump-btn glass-pill active rounded-full px-2.5 py-1 text-[11px] text-amber-100/90">1. Shattered Agora</button>
+            <button data-jump="sundial" class="jump-btn glass-pill rounded-full px-2.5 py-1 text-[11px] text-amber-100/90">2. Sundial Sanctum</button>
+            <button data-jump="terrace" class="jump-btn glass-pill rounded-full px-2.5 py-1 text-[11px] text-emerald-100/90">3. Whispering Terrace</button>
+            <button data-jump="aqueduct" class="jump-btn glass-pill rounded-full px-2.5 py-1 text-[11px] text-cyan-200/95">4. Time Aqueduct</button>
+            <button data-jump="necropolis" class="jump-btn glass-pill rounded-full px-2.5 py-1 text-[11px] text-violet-200/95">5. Bell Necropolis</button>
+            <button data-jump="zenith" class="jump-btn glass-pill rounded-full px-2.5 py-1 text-[11px] text-sky-200/95">6. Zenith Sky-Arch</button>
+            <button data-jump="boss" class="jump-btn glass-pill rounded-full px-2.5 py-1 text-[11px] text-amber-200 font-medium border-amber-300/40">7. Sovereign's Crucible</button>
+            <button data-jump="overview" class="jump-btn glass-pill rounded-full px-2.5 py-1 text-[11px] text-slate-200/90">Sky Overview</button>
+        </div>
+    </div>
+
+    <!-- Top-Right Controls & World Settings Panel -->
+    <div class="fixed top-3 right-3 sm:top-4 sm:right-4 z-30 flex flex-col items-end gap-2 pointer-events-auto">
+        <div class="flex items-center gap-1.5">
+            <button id="btn-alpha-void" class="hud-element glass-pill rounded-xl px-2.5 py-1.5 text-xs text-slate-200 transition-opacity duration-300" title="Toggle Transparent Alpha Background">
+                Alpha: Off
+            </button>
+            <button id="btn-toggle-hud" class="glass-pill rounded-xl px-2.5 py-1.5 text-xs text-cyan-100 flex items-center gap-1" title="Toggle HUD Overlays (H)">
+                <span id="toggle-hud-label">Hide UI (H)</span>
+            </button>
+            <button id="btn-pointer-lock" class="hud-element glass-pill rounded-xl px-3 py-1.5 text-xs text-amber-100 hidden xl:inline-flex items-center gap-1.5 transition-opacity duration-300" title="Lock mouse for effortless camera look">
+                <span id="pointer-lock-label">Mouse Look</span>
+            </button>
+            <button id="btn-toggle-help" class="hud-element glass-pill rounded-xl px-2.5 py-1.5 text-xs text-slate-200 flex items-center gap-1 transition-opacity duration-300">
+                <span>Controls &amp; Sun</span>
+                <svg id="help-chevron" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+        </div>
+
+        <div id="help-drawer" class="hud-element glass-panel rounded-2xl p-3.5 w-72 text-xs space-y-3 transition-all duration-200 origin-top-right">
+            <div class="space-y-1.5">
+                <div class="text-[10px] uppercase tracking-[0.2em] text-amber-300/90 font-semibold">Traversal &amp; Time Walking</div>
+                <div class="flex justify-between items-center text-slate-200/90">
+                    <span>Move / Fly</span>
+                    <span><kbd class="key-badge">W</kbd> <kbd class="key-badge">A</kbd> <kbd class="key-badge">S</kbd> <kbd class="key-badge">D</kbd></span>
+                </div>
+                <div class="flex justify-between items-center text-slate-200/90">
+                    <span>Jump / Hold Sky-Float</span>
+                    <span><kbd class="key-badge">SPACE</kbd></span>
+                </div>
+                <div class="flex justify-between items-center text-slate-200/90">
+                    <span>Sprint / Fast Fly</span>
+                    <span><kbd class="key-badge">SHIFT</kbd></span>
+                </div>
+                <div class="flex justify-between items-center text-cyan-200/95">
+                    <span>Rewind / Anchor / Surge</span>
+                    <span><kbd class="key-badge">Q</kbd> <kbd class="key-badge">R</kbd> <kbd class="key-badge">E</kbd></span>
+                </div>
+                <div class="flex justify-between items-center text-slate-200/90">
+                    <span>Explorer / 3D Viewer</span>
+                    <span><kbd class="key-badge">V</kbd></span>
+                </div>
+                <div class="flex justify-between items-center text-slate-200/90">
+                    <span>Hide / Show HUD</span>
+                    <span><kbd class="key-badge">H</kbd></span>
+                </div>
+            </div>
+
+            <div class="pt-2 border-t border-white/10 space-y-2">
+                <div class="flex justify-between items-center text-[11px]">
+                    <span class="text-amber-200/90">Solar Altitude (Golden Hour)</span>
+                    <span id="sun-angle-label" class="text-slate-300 font-mono text-[10px]">26°</span>
+                </div>
+                <input id="slider-sun" type="range" min="6" max="68" value="26" class="chrono-slider w-full" />
+
+                <div class="flex justify-between items-center text-[11px] pt-1">
+                    <span class="text-emerald-200/90">Sky Wind Intensity</span>
+                    <span id="wind-label" class="text-slate-300 font-mono text-[10px]">1.0x</span>
+                </div>
+                <input id="slider-wind" type="range" min="20" max="240" value="100" class="chrono-slider w-full" />
+            </div>
+
+            <p class="text-[11px] text-slate-300/80 leading-relaxed pt-1 border-t border-white/10">
+                Explore <span class="text-amber-200">7 floating sky sectors</span> linked by <span class="text-cyan-300">9 Streams of Floating Time</span>. Attune all 7 golden <span class="text-amber-200">Chrono-Relics</span> hidden in the ruins, or hold <span class="text-cyan-200">Space</span> in mid-air to sky-float!
+            </p>
+        </div>
+    </div>
+
+    <!-- Bottom-Left Live 3x Sky-Archipelago Atlas Minimap -->
+    <div id="minimap-card" class="hud-element fixed bottom-24 left-3 sm:left-4 z-20 glass-panel rounded-2xl p-2 pointer-events-auto flex flex-col gap-1 transition-opacity duration-300">
+        <div class="flex items-center justify-between px-1 text-[9px] font-mono uppercase tracking-wider text-amber-200/85">
+            <span>3× Sky Atlas</span>
+            <span id="minimap-coords" class="text-cyan-200">0, 14</span>
+        </div>
+        <canvas id="minimap-canvas" width="162" height="162"></canvas>
+    </div>
+
+    <!-- Mobile On-Screen Touch Controls -->
+    <div id="touch-controls" class="hud-element fixed bottom-28 left-4 right-4 z-30 flex justify-between items-end pointer-events-none md:hidden transition-opacity duration-300">
+        <div id="joystick-zone" class="w-28 h-28 rounded-full glass-panel relative flex items-center justify-center pointer-events-auto">
+            <div id="joystick-knob" class="w-11 h-11 rounded-full bg-amber-200/35 border border-amber-200/75 shadow-lg transition-transform duration-75"></div>
+        </div>
+        <div class="flex flex-col gap-2 pointer-events-auto">
+            <button id="btn-touch-float" class="glass-panel active:scale-95 rounded-2xl px-4 py-3 text-xs font-semibold text-cyan-200 border-cyan-300/40">
+                Hold: Sky-Float
+            </button>
+        </div>
+    </div>
+
+    <!-- Bottom-Center Temporal Conduit & Sky-Float Energy Bar -->
+    <div id="hud-bottom" class="hud-element fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100vw-24px)] max-w-xl pointer-events-auto transition-opacity duration-300">
+        <div class="glass-panel rounded-2xl px-4 py-2.5 flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] uppercase tracking-[0.2em] text-amber-200/80 mr-1 hidden sm:inline">Time Current:</span>
+                    <button id="btn-time-rewind" class="glass-pill rounded-lg px-2.5 py-1 text-xs flex items-center gap-1" title="Rewind Time Flow (Q)">
+                        <span class="text-amber-300">«</span> Rewind <kbd class="key-badge hidden sm:inline-flex ml-0.5">Q</kbd>
+                    </button>
+                    <button id="btn-time-freeze" class="glass-pill rounded-lg px-2.5 py-1 text-xs flex items-center gap-1" title="Anchor / Freeze Time (R)">
+                        <span class="text-cyan-300">❖</span> Anchor <kbd class="key-badge hidden sm:inline-flex ml-0.5">R</kbd>
+                    </button>
+                    <button id="btn-time-normal" class="glass-pill active rounded-lg px-2.5 py-1 text-xs flex items-center gap-1" title="Natural Forward Flow">
+                        <span>›</span> Flowing
+                    </button>
+                    <button id="btn-time-surge" class="glass-pill rounded-lg px-2.5 py-1 text-xs flex items-center gap-1" title="Accelerate Time Flow (E)">
+                        <span class="text-cyan-200">»</span> Surge <kbd class="key-badge hidden sm:inline-flex ml-0.5">E</kbd>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2 ml-auto">
+                    <span id="surface-state-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200">
+                        Ancient Stone
+                    </span>
+                    <div class="w-24 sm:w-28 h-2 rounded-full bg-slate-900/80 border border-white/15 overflow-hidden" title="Temporal Levitation Energy">
+                        <div id="float-energy-bar" class="h-full w-full bg-gradient-to-r from-amber-300 via-cyan-300 to-sky-400 transition-all duration-75"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <span class="text-[10px] uppercase tracking-widest text-cyan-200/75 whitespace-nowrap">Epoch Scrub</span>
+                <input id="slider-epoch" type="range" min="-300" max="300" value="0" class="chrono-slider w-full" title="Scrub backwards or forwards along floating time itself" />
+                <span id="time-rate-readout" class="text-[11px] font-mono text-amber-200 w-14 text-right">+1.0x</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // ============================================================================
+    // AETHELGARD 3x: RUINS ADRIFT IN TIME
+    // 7 Floating Sky Sectors (~620m Archipelago), 9 Sweeping Time Streams,
+    // 48,000+ Wind-Swept Grass Blades, ~110 Gnarled Sky-Trees, 7 Chrono-Relics,
+    // Sunken Time Aqueduct Waterfall, Bell-Tower Necropolis & Zenith Sky-Arch
+    // ============================================================================
+
+    (function () {
+        'use strict';
+
+        // ------------------------------------------------------------------------
+        // 1. DETERMINISTIC MATH, SEEDED PRNG & 3D MULTI-OCTAVE NOISE ENGINE
+        // ------------------------------------------------------------------------
+        function clamp(v, min, max) {
+            return v < min ? min : (v > max ? max : v);
+        }
+        function lerp(a, b, t) {
+            return a + (b - a) * t;
+        }
+        function smoothstep(edge0, edge1, x) {
+            const t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+            return t * t * (3.0 - 2.0 * t);
+        }
+
+        class SeededRandom {
+            constructor(seed = 1337) {
+                this.s = seed % 2147483647;
+                if (this.s <= 0) this.s += 2147483646;
+            }
+            next() {
+                this.s = (this.s * 16807) % 2147483647;
+                return (this.s - 1) / 2147483646;
+            }
+            range(min, max) {
+                return min + (max - min) * this.next();
+            }
+            int(min, max) {
+                return Math.floor(this.range(min, max + 1));
+            }
+        }
+
+        const rng = new SeededRandom(42079);
+
+        function hash3(ix, iy, iz) {
+            let n = ix * 374761393 + iy * 668265263 + iz * 1274126177;
+            n = (n ^ (n >> 13)) * 1274126177;
+            return ((n ^ (n >> 16)) >>> 0) / 4294967295.0;
+        }
+
+        function noise3D(x, y, z) {
+            const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+            const fx = x - ix, fy = y - iy, fz = z - iz;
+            const ux = fx * fx * (3.0 - 2.0 * fx);
+            const uy = fy * fy * (3.0 - 2.0 * fy);
+            const uz = fz * fz * (3.0 - 2.0 * fz);
+
+            const n000 = hash3(ix, iy, iz);
+            const n100 = hash3(ix + 1, iy, iz);
+            const n010 = hash3(ix, iy + 1, iz);
+            const n110 = hash3(ix + 1, iy + 1, iz);
+            const n001 = hash3(ix, iy, iz + 1);
+            const n101 = hash3(ix + 1, iy, iz + 1);
+            const n011 = hash3(ix, iy + 1, iz + 1);
+            const n111 = hash3(ix + 1, iy + 1, iz + 1);
+
+            const nx00 = lerp(n000, n100, ux);
+            const nx10 = lerp(n010, n110, ux);
+            const nx01 = lerp(n001, n101, ux);
+            const nx11 = lerp(n011, n111, ux);
+
+            const nxy0 = lerp(nx00, nx10, uy);
+            const nxy1 = lerp(nx01, nx11, uy);
+
+            return lerp(nxy0, nxy1, uz) * 2.0 - 1.0;
+        }
+
+        function fbm3(x, y, z, octaves = 3) {
+            let sum = 0.0, amp = 0.5, freq = 1.0, norm = 0.0;
+            for (let i = 0; i < octaves; i++) {
+                sum += noise3D(x * freq, y * freq, z * freq) * amp;
+                norm += amp;
+                freq *= 2.03;
+                amp *= 0.5;
+            }
+            return sum / norm;
+        }
+
+        function ridgedNoise3(x, y, z, octaves = 3) {
+            let sum = 0.0, amp = 0.5, freq = 1.0, norm = 0.0;
+            for (let i = 0; i < octaves; i++) {
+                const n = 1.0 - Math.abs(noise3D(x * freq, y * freq, z * freq));
+                sum += (n * n) * amp;
+                norm += amp;
+                freq *= 2.11;
+                amp *= 0.5;
+            }
+            return sum / norm;
+        }
+
+        // ------------------------------------------------------------------------
+        // 2. 3x-SCALE 7-SECTOR FLOATING SKY ARCHIPELAGO & ZERO-FLAT HEIGHTFIELD
+        // ------------------------------------------------------------------------
+        const ISLANDS = [
+            {
+                id: 'agora',
+                type: 'agora',
+                name: 'The Shattered Agora',
+                subtitle: 'Ancient Civilization Hub',
+                cx: 0, cz: 0,
+                rx: 76, rz: 70,
+                baseY: 4.0, depth: 54,
+                seed: 11.3
+            },
+            {
+                id: 'sundial',
+                type: 'sundial',
+                name: 'The Sundial Sanctum',
+                subtitle: 'Western Chrono-Observatory',
+                cx: -190, cz: -55,
+                rx: 62, rz: 58,
+                baseY: 24.0, depth: 50,
+                seed: 47.9
+            },
+            {
+                id: 'terrace',
+                type: 'terrace',
+                name: 'The Whispering Terrace',
+                subtitle: 'Overgrown Colonnade Gardens',
+                cx: 196, cz: -38,
+                rx: 68, rz: 64,
+                baseY: 18.0, depth: 52,
+                seed: 83.4
+            },
+            {
+                id: 'aqueduct',
+                type: 'aqueduct',
+                name: 'Sunken Time Aqueduct',
+                subtitle: 'Cascading Chrono-Waterfall',
+                cx: 150, cz: 152,
+                rx: 64, rz: 60,
+                baseY: 12.0, depth: 50,
+                seed: 109.7
+            },
+            {
+                id: 'necropolis',
+                type: 'necropolis',
+                name: 'Bell-Tower Necropolis',
+                subtitle: 'Shattered Crypts & Resonant Spire',
+                cx: -158, cz: 146,
+                rx: 66, rz: 62,
+                baseY: 15.0, depth: 52,
+                seed: 121.5
+            },
+            {
+                id: 'zenith',
+                type: 'zenith',
+                name: 'Zenith Astral Spire',
+                subtitle: 'High-Altitude Natural Sky-Arch',
+                cx: 205, cz: -230,
+                rx: 56, rz: 54,
+                baseY: 54.0, depth: 64,
+                seed: 163.8
+            },
+            {
+                id: 'boss',
+                type: 'boss',
+                name: "Sovereign's Crucible",
+                subtitle: 'Grand Astral Boss Arena',
+                cx: 0, cz: -290,
+                rx: 94, rz: 90,
+                baseY: 46.0, depth: 76,
+                seed: 137.2
+            }
+        ];
+
+        function getIslandRadialFactor(isl, wx, wz) {
+            const dx = (wx - isl.cx) / isl.rx;
+            const dz = (wz - isl.cz) / isl.rz;
+            const angle = Math.atan2(dz, dx);
+            const rawR = Math.hypot(dx, dz);
+            const warp = fbm3(
+                Math.cos(angle) * 1.8 + isl.seed,
+                Math.sin(angle) * 1.8 - isl.seed,
+                rawR * 1.4,
+                3
+            ) * 0.21;
+            return rawR / (1.0 + warp);
+        }
+
+        function sampleIslandSurfaceHeight(isl, wx, wz) {
+            const rNorm = getIslandRadialFactor(isl, wx, wz);
+            if (rNorm > 1.0) return null;
+
+            const broadSwell = fbm3(wx * 0.022 + isl.seed, 0.5, wz * 0.022 - isl.seed, 3) * 4.4;
+            const rockyDetail = ridgedNoise3(wx * 0.075 - isl.seed, 1.3, wz * 0.075 + isl.seed, 2) * 1.35;
+            const microUndulation = noise3D(wx * 0.22, isl.seed, wz * 0.22) * 0.28;
+
+            let h = isl.baseY + broadSwell + rockyDetail + microUndulation;
+
+            if (isl.type === 'agora') {
+                const distC = Math.hypot(wx - isl.cx, wz - isl.cz);
+                h += Math.cos(clamp(distC / 58.0, 0, 1) * Math.PI * 0.5) * 3.2;
+            } else if (isl.type === 'sundial') {
+                h += (1.0 - smoothstep(0.0, 0.88, rNorm)) * 5.2;
+            } else if (isl.type === 'terrace') {
+                h += Math.sin((wx - isl.cx) * 0.058) * Math.cos((wz - isl.cz) * 0.058) * 3.4 + 1.4;
+            } else if (isl.type === 'aqueduct') {
+                // Carved sunken basin on the south-east side feeding the Time Waterfall
+                const basinD = Math.hypot(wx - (isl.cx + 12), wz - (isl.cz + 18));
+                if (basinD < 26) h -= (1.0 - basinD / 26) * 3.8;
+                h += smoothstep(0.0, 48.0, isl.cz - wz) * 2.4;
+            } else if (isl.type === 'necropolis') {
+                // Stepped funerary ridge rising toward the western Bell-Spire
+                const spireD = Math.hypot(wx - (isl.cx - 14), wz - (isl.cz + 8));
+                if (spireD < 32) h += (1.0 - spireD / 32) * 4.8;
+            } else if (isl.type === 'zenith') {
+                // Dramatic twin rocky cliffs framing the Natural Sky-Arch pass
+                const passD = Math.abs((wx - isl.cx) * 0.72 + (wz - isl.cz) * 0.69);
+                h += smoothstep(10.0, 38.0, passD) * 5.5 - 1.2;
+            } else if (isl.type === 'boss') {
+                const distC = Math.hypot(wx - isl.cx, wz - isl.cz);
+                const arenaBowl = smoothstep(22.0, 76.0, distC) * 4.2 - 1.1;
+                const runicSwell = Math.sin(distC * 0.22) * 0.34;
+                h = isl.baseY + broadSwell * 0.45 + (rockyDetail - 0.5) * 0.55 + microUndulation * 0.8 + arenaBowl + runicSwell;
+            }
+
+            if (rNorm > 0.83) {
+                const rimDrop = Math.pow((rNorm - 0.83) / 0.17, 1.75) * 7.2;
+                h -= rimDrop;
+            }
+            return h;
+        }
+
+        function getTerrainNormal(isl, wx, wz) {
+            const eps = 0.65;
+            const hc = sampleIslandSurfaceHeight(isl, wx, wz) ?? isl.baseY;
+            const hx = sampleIslandSurfaceHeight(isl, wx + eps, wz) ?? (hc - 0.8);
+            const hz = sampleIslandSurfaceHeight(isl, wx, wz + eps) ?? (hc - 0.8);
+            return new THREE.Vector3(hc - hx, eps, hc - hz).normalize();
+        }
+
+        const stoneColliders = [];
+        function addStoneCollider(x, z, r, topY, slopeX = 0, slopeZ = 0) {
+            stoneColliders.push({ x, z, r, topY, slopeX, slopeZ });
+        }
+
+        function getSolidWorldHeight(wx, wz) {
+            let bestY = -Infinity;
+            let hitIsland = null;
+
+            for (let i = 0; i < ISLANDS.length; i++) {
+                const isl = ISLANDS[i];
+                if (Math.abs(wx - isl.cx) > isl.rx * 1.45 || Math.abs(wz - isl.cz) > isl.rz * 1.45) continue;
+                const h = sampleIslandSurfaceHeight(isl, wx, wz);
+                if (h !== null && h > bestY) {
+                    bestY = h;
+                    hitIsland = isl;
+                }
+            }
+
+            for (let i = 0; i < stoneColliders.length; i++) {
+                const sc = stoneColliders[i];
+                const dx = wx - sc.x;
+                const dz = wz - sc.z;
+                const d2 = dx * dx + dz * dz;
+                if (d2 < sc.r * sc.r) {
+                    const distFrac = Math.sqrt(d2) / sc.r;
+                    const dome = Math.cos(distFrac * Math.PI * 0.5) * 0.20;
+                    const sy = sc.topY + dx * sc.slopeX + dz * sc.slopeZ + dome;
+                    if (sy > bestY && sy - bestY < 3.8) {
+                        bestY = sy;
+                    }
+                }
+            }
+            return { y: bestY, island: hitIsland };
+        }
+
+        // ------------------------------------------------------------------------
+        // 3. THREE.JS SCENE, ALPHA RENDERER & GOLDEN-HOUR LIGHTING (3x RANGE)
+        // ------------------------------------------------------------------------
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.4, 2800);
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            alpha: true,
+            premultipliedAlpha: false,
+            powerPreference: 'high-performance'
+        });
+        renderer.setClearColor(0x000000, 0);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        container.appendChild(renderer.domElement);
+
+        const skyUniforms = {
+            uSunDir: { value: new THREE.Vector3(0.55, 0.44, -0.71).normalize() },
+            uTime: { value: 0 }
+        };
+
+        const hemiLight = new THREE.HemisphereLight(0xa3d5ff, 0x5c4b3b, 0.82);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xffe4b5, 1.42);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 20;
+        sunLight.shadow.camera.far = 1150;
+        const shadowD = 370;
+        sunLight.shadow.camera.left = -shadowD;
+        sunLight.shadow.camera.right = shadowD;
+        sunLight.shadow.camera.top = shadowD;
+        sunLight.shadow.camera.bottom = -shadowD;
+        sunLight.shadow.bias = -0.0006;
+        scene.add(sunLight);
+        scene.add(sunLight.target);
+
+        const rimLight = new THREE.DirectionalLight(0x63d2ff, 0.38);
+        rimLight.position.set(-220, 110, 220);
+        scene.add(rimLight);
+
+        function updateSunElevation(deg) {
+            const rad = THREE.MathUtils.degToRad(deg);
+            const azimuth = THREE.MathUtils.degToRad(-38);
+            const dir = new THREE.Vector3(
+                Math.cos(rad) * Math.sin(azimuth),
+                Math.sin(rad),
+                Math.cos(rad) * Math.cos(azimuth)
+            ).normalize();
+
+            skyUniforms.uSunDir.value.copy(dir);
+            sunLight.position.copy(dir).multiplyScalar(480).add(new THREE.Vector3(0, 22, -65));
+            sunLight.target.position.set(0, 16, -65);
+            sunLight.target.updateMatrixWorld();
+
+            const warmth = 1.0 - clamp((deg - 6) / 62, 0, 1);
+            sunLight.color.setHSL(0.095 - warmth * 0.035, 0.75, 0.78 - warmth * 0.12);
+        }
+        updateSunElevation(26);
+
+        // ------------------------------------------------------------------------
+        // 4. PROCEDURAL FLOATING ISLAND GENERATOR (CRAGGY TOPS & STALACTITE BOTTOMS)
+        // ------------------------------------------------------------------------
+        const islandGroup = new THREE.Group();
+        scene.add(islandGroup);
+
+        const terrainMaterial = new THREE.MeshStandardMaterial({
+            vertexColors: true, roughness: 0.88, metalness: 0.05, flatShading: true
+        });
+        const stoneMaterial = new THREE.MeshStandardMaterial({
+            vertexColors: true, roughness: 0.84, metalness: 0.08, flatShading: true
+        });
+
+        const driftingDebris = [];
+
+        function buildFloatingIslandMesh(isl) {
+            const radialRings = isl.type === 'boss' ? 38 : 30;
+            const angularSegs = isl.type === 'boss' ? 76 : 60;
+            const underRings = 16;
+
+            const positions = [];
+            const colors = [];
+            const indices = [];
+
+            const cGrassSoil = new THREE.Color(0x496132);
+            const cLushMoss = new THREE.Color(0x3a5829);
+            const cDryOchre = new THREE.Color(0x7c6f52);
+            const cWarmStone = new THREE.Color(0x76736c);
+            const cDarkCrag = new THREE.Color(0x3d3c42);
+            const cAbyssRock = new THREE.Color(0x272830);
+            const cBossRunic = new THREE.Color(0x63605b);
+            const cNecroSlate = new THREE.Color(0x4d4b58);
+            const cZenithPale = new THREE.Color(0x8a877f);
+            const tmpCol = new THREE.Color();
+
+            function getEdgeRadiusAtAngle(theta) {
+                let lo = 0.3, hi = 1.65;
+                for (let k = 0; k < 12; k++) {
+                    const mid = (lo + hi) * 0.5;
+                    const tx = isl.cx + Math.cos(theta) * isl.rx * mid;
+                    const tz = isl.cz + Math.sin(theta) * isl.rz * mid;
+                    if (getIslandRadialFactor(isl, tx, tz) < 1.0) lo = mid;
+                    else hi = mid;
+                }
+                return (lo + hi) * 0.5;
+            }
+
+            const edgeRadii = new Float32Array(angularSegs);
+            for (let a = 0; a < angularSegs; a++) {
+                edgeRadii[a] = getEdgeRadiusAtAngle((a / angularSegs) * Math.PI * 2);
+            }
+
+            const centerH = sampleIslandSurfaceHeight(isl, isl.cx, isl.cz);
+            positions.push(isl.cx, centerH, isl.cz);
+            tmpCol.copy(isl.type === 'boss' ? cBossRunic : (isl.type === 'necropolis' ? cNecroSlate : cGrassSoil));
+            colors.push(tmpCol.r, tmpCol.g, tmpCol.b);
+
+            for (let r = 1; r <= radialRings; r++) {
+                const frac = r / radialRings;
+                for (let a = 0; a < angularSegs; a++) {
+                    const theta = (a / angularSegs) * Math.PI * 2;
+                    const jitterTheta = theta + noise3D(r * 0.4, a * 0.4, isl.seed) * 0.032;
+                    const maxR = edgeRadii[a] * 0.995;
+                    const radScale = frac * maxR;
+
+                    const wx = isl.cx + Math.cos(jitterTheta) * isl.rx * radScale;
+                    const wz = isl.cz + Math.sin(jitterTheta) * isl.rz * radScale;
+                    const wy = sampleIslandSurfaceHeight(isl, wx, wz) ?? (isl.baseY - 6.0);
+                    positions.push(wx, wy, wz);
+
+                    const nrm = getTerrainNormal(isl, wx, wz);
+                    const slope = 1.0 - clamp(nrm.y, 0, 1);
+                    const microTone = fbm3(wx * 0.12, wy * 0.12, wz * 0.12, 2) * 0.5 + 0.5;
+
+                    if (isl.type === 'boss') {
+                        const distC = Math.hypot(wx - isl.cx, wz - isl.cz);
+                        const ringBand = Math.abs(Math.sin(distC * 0.22));
+                        tmpCol.copy(cBossRunic).lerp(cDryOchre, microTone * 0.55);
+                        if (ringBand < 0.16 && distC < 72) tmpCol.lerp(new THREE.Color(0x88998c), 0.45);
+                        if (frac > 0.76 || slope > 0.24) tmpCol.lerp(cDarkCrag, clamp(slope * 1.8 + (frac - 0.75) * 1.4, 0, 0.85));
+                    } else if (isl.type === 'necropolis') {
+                        tmpCol.copy(cNecroSlate).lerp(cGrassSoil, microTone * 0.45);
+                        if (slope > 0.18 || frac > 0.85) tmpCol.lerp(cDarkCrag, clamp(slope * 2.4 + Math.max(0, frac - 0.84) * 4.0, 0, 0.88));
+                    } else if (isl.type === 'zenith') {
+                        tmpCol.copy(cZenithPale).lerp(cDryOchre, microTone * 0.45);
+                        if (slope < 0.14) tmpCol.lerp(cGrassSoil, 0.45);
+                        if (slope > 0.20 || frac > 0.85) tmpCol.lerp(cDarkCrag, clamp(slope * 2.2, 0, 0.82));
+                    } else {
+                        tmpCol.copy(cGrassSoil).lerp(cLushMoss, microTone * 0.65);
+                        if (isl.type === 'agora' && frac < 0.48) tmpCol.lerp(cDryOchre, (1.0 - frac * 2.0) * 0.52);
+                        if (isl.type === 'aqueduct' && Math.hypot(wx - (isl.cx + 12), wz - (isl.cz + 18)) < 24) {
+                            tmpCol.lerp(new THREE.Color(0x2a6d7a), 0.58);
+                        }
+                        if (slope > 0.17 || frac > 0.86) {
+                            tmpCol.lerp(cWarmStone, clamp((slope - 0.14) * 3.2 + Math.max(0, frac - 0.85) * 4.5, 0, 1));
+                        }
+                    }
+                    colors.push(tmpCol.r, tmpCol.g, tmpCol.b);
+                }
+            }
+
+            for (let u = 1; u <= underRings; u++) {
+                const uFrac = u / underRings;
+                for (let a = 0; a < angularSegs; a++) {
+                    const theta = (a / angularSegs) * Math.PI * 2;
+                    const maxR = edgeRadii[a] * 0.995;
+                    const rib = ridgedNoise3(Math.cos(theta) * 2.4 + isl.seed, uFrac * 3.5, Math.sin(theta) * 2.4, 3);
+                    const taper = Math.pow(1.0 - uFrac, 0.72) * (0.86 + rib * 0.28);
+
+                    const wx = isl.cx + Math.cos(theta) * isl.rx * maxR * taper + noise3D(u, a * 0.3, isl.seed) * 1.8;
+                    const wz = isl.cz + Math.sin(theta) * isl.rz * maxR * taper + noise3D(a * 0.3, u, isl.seed) * 1.8;
+                    const rimX = isl.cx + Math.cos(theta) * isl.rx * maxR;
+                    const rimZ = isl.cz + Math.sin(theta) * isl.rz * maxR;
+                    const rimY = sampleIslandSurfaceHeight(isl, rimX, rimZ) ?? (isl.baseY - 6.0);
+
+                    const stalactiteSpikes = Math.pow(rib, 2.0) * 13.5 * Math.sin(uFrac * Math.PI);
+                    const wy = rimY - Math.pow(uFrac, 1.15) * isl.depth - stalactiteSpikes;
+                    positions.push(wx, wy, wz);
+
+                    tmpCol.copy(cWarmStone).lerp(cDarkCrag, clamp(uFrac * 1.25, 0, 1)).lerp(cAbyssRock, clamp((uFrac - 0.45) * 1.5, 0, 1));
+                    colors.push(tmpCol.r, tmpCol.g, tmpCol.b);
+                }
+            }
+
+            const bottomVertexIndex = positions.length / 3;
+            positions.push(isl.cx + noise3D(isl.seed, 1, 2) * 3.5, isl.baseY - isl.depth - 12.0, isl.cz + noise3D(2, 1, isl.seed) * 3.5);
+            colors.push(cAbyssRock.r, cAbyssRock.g, cAbyssRock.b);
+
+            for (let a = 0; a < angularSegs; a++) indices.push(0, 1 + ((a + 1) % angularSegs), 1 + a);
+            const totalRings = radialRings + underRings;
+            for (let r = 1; r < totalRings; r++) {
+                const ringStart = 1 + (r - 1) * angularSegs;
+                const nextRingStart = 1 + r * angularSegs;
+                for (let a = 0; a < angularSegs; a++) {
+                    const nextA = (a + 1) % angularSegs;
+                    const i0 = ringStart + a, i1 = ringStart + nextA;
+                    const i2 = nextRingStart + a, i3 = nextRingStart + nextA;
+                    indices.push(i0, i1, i2, i1, i3, i2);
+                }
+            }
+            const lastRingStart = 1 + (totalRings - 1) * angularSegs;
+            for (let a = 0; a < angularSegs; a++) indices.push(lastRingStart + a, lastRingStart + ((a + 1) % angularSegs), bottomVertexIndex);
+
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            geom.setIndex(indices);
+            geom.computeVertexNormals();
+
+            const mesh = new THREE.Mesh(geom, terrainMaterial);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            islandGroup.add(mesh);
+
+            buildIslandUnderRootsAndShards(isl);
+        }
+
+        function buildIslandUnderRootsAndShards(isl) {
+            const rootMat = new THREE.MeshStandardMaterial({ color: 0x4b3b2c, roughness: 0.92, flatShading: true });
+            for (let i = 0; i < 12; i++) {
+                const ang = rng.range(0, Math.PI * 2);
+                const rad = rng.range(0.45, 0.85);
+                const rx = isl.cx + Math.cos(ang) * isl.rx * rad;
+                const rz = isl.cz + Math.sin(ang) * isl.rz * rad;
+                const startY = isl.baseY - isl.depth * rng.range(0.35, 0.72);
+                const len = rng.range(12, 28);
+                const pts = [];
+                for (let s = 0; s <= 5; s++) {
+                    const f = s / 5;
+                    pts.push(new THREE.Vector3(rx + Math.sin(f * 5.0 + i) * 2.4, startY - f * len, rz + Math.cos(f * 4.3 - i) * 2.4));
+                }
+                const curve = new THREE.CatmullRomCurve3(pts);
+                const tubeGeo = new THREE.TubeGeometry(curve, 8, rng.range(0.38, 0.82), 5, false);
+                const pos = tubeGeo.attributes.position;
+                for (let v = 0; v < pos.count; v++) {
+                    const vy = pos.getY(v);
+                    const t = clamp((startY - vy) / len, 0, 1);
+                    const p = curve.getPoint(t);
+                    const shrink = 1.0 - t * 0.85;
+                    pos.setXYZ(v, p.x + (pos.getX(v) - p.x) * shrink, vy, p.z + (pos.getZ(v) - p.z) * shrink);
+                }
+                tubeGeo.computeVertexNormals();
+                islandGroup.add(new THREE.Mesh(tubeGeo, rootMat));
+            }
+
+            const shardCount = isl.type === 'boss' ? 20 : 10;
+            for (let i = 0; i < shardCount; i++) {
+                const ang = rng.range(0, Math.PI * 2);
+                const dist = Math.max(isl.rx, isl.rz) * rng.range(1.06, 1.32);
+                const yOff = isl.baseY + rng.range(-isl.depth * 0.25, 16);
+                const stone = createCyclopeanStoneMesh(rng.range(1.6, 4.2), rng.range(1.2, 3.8), rng.range(1.6, 3.8), i * 13.7 + isl.seed, 0.22);
+                stone.castShadow = true;
+                scene.add(stone);
+                driftingDebris.push({
+                    mesh: stone, cx: isl.cx, cz: isl.cz, baseAngle: ang, dist, baseY: yOff,
+                    orbitSpeed: rng.range(0.02, 0.06) * (rng.next() > 0.5 ? 1 : -1),
+                    bobFreq: rng.range(0.45, 1.2),
+                    rotVel: new THREE.Vector3(rng.range(-0.22, 0.22), rng.range(-0.26, 0.26), rng.range(-0.18, 0.18))
+                });
+            }
+        }
+
+        // ------------------------------------------------------------------------
+        // 5. CYCLOPEAN STONE ARCHITECTURE & 7 COLLECTIBLE CHRONO-RELICS
+        // ------------------------------------------------------------------------
+        function createCyclopeanStoneGeometry(sx, sy, sz, seedOffset = 0, mossAmount = 0.45, detail = 1) {
+            const geo = new THREE.IcosahedronGeometry(1.0, detail).toNonIndexed();
+            const pos = geo.attributes.position;
+            const colors = new Float32Array(pos.count * 3);
+
+            const sRng = new SeededRandom(Math.floor((seedOffset + 17.31) * 1000));
+            const planes = [];
+            for (let p = 0; p < 5; p++) {
+                planes.push({
+                    n: new THREE.Vector3(sRng.range(-1, 1), sRng.range(-0.85, 0.85), sRng.range(-1, 1)).normalize(),
+                    d: sRng.range(0.66, 0.88)
+                });
+            }
+
+            const cStoneBase = new THREE.Color().setHSL(0.10 + sRng.range(-0.02, 0.02), 0.08 + sRng.range(0, 0.06), 0.44 + sRng.range(-0.06, 0.07));
+            const cStoneHighlight = cStoneBase.clone().offsetHSL(0.01, 0.03, 0.13);
+            const cStoneShadow = cStoneBase.clone().offsetHSL(0.02, 0.02, -0.17);
+            const cMoss = new THREE.Color(0x4a6630);
+            const cLichen = new THREE.Color(0x8e9468);
+            const v = new THREE.Vector3();
+            const col = new THREE.Color();
+
+            for (let i = 0; i < pos.count; i++) {
+                v.fromBufferAttribute(pos, i);
+                for (let p = 0; p < planes.length; p++) {
+                    const dot = v.dot(planes[p].n);
+                    if (dot > planes[p].d) v.addScaledVector(planes[p].n, -(dot - planes[p].d) * 0.72);
+                }
+                const n1 = fbm3(v.x * 1.9 + seedOffset, v.y * 1.9 - seedOffset, v.z * 1.9, 3);
+                const n2 = ridgedNoise3(v.x * 3.7 - seedOffset, v.y * 3.7, v.z * 3.7 + seedOffset, 2);
+                const displace = 1.0 + n1 * 0.28 + (n2 - 0.5) * 0.14;
+
+                v.x = v.x * sx * displace + Math.sin(v.y * 0.9 + seedOffset) * sx * 0.06;
+                v.y *= sy * displace;
+                v.z = v.z * sz * displace + Math.cos(v.y * 0.8 - seedOffset) * sz * 0.06;
+                pos.setXYZ(i, v.x, v.y, v.z);
+
+                const upness = clamp(v.y / Math.max(0.001, sy), -1, 1);
+                col.copy(cStoneBase);
+                if (upness < -0.15) col.lerp(cStoneShadow, clamp((-upness - 0.15) * 1.1, 0, 0.85));
+                else col.lerp(cStoneHighlight, clamp(upness * 0.55, 0, 0.5));
+
+                const mossNoise = fbm3(v.x * 1.2 + seedOffset, v.y * 1.2, v.z * 1.2, 2) * 0.5 + 0.5;
+                if (upness > 0.28 && mossAmount > 0.01 && mossNoise > (1.0 - mossAmount)) {
+                    col.lerp(mossNoise > 0.72 ? cMoss : cLichen, clamp((upness - 0.25) * 1.35, 0, 0.82));
+                }
+                colors[i * 3] = col.r; colors[i * 3 + 1] = col.g; colors[i * 3 + 2] = col.b;
+            }
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        function createCyclopeanStoneMesh(sx, sy, sz, seedOffset = 0, mossAmount = 0.45, detail = 1) {
+            const mesh = new THREE.Mesh(createCyclopeanStoneGeometry(sx, sy, sz, seedOffset, mossAmount, detail), stoneMaterial);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        const treeExclusions = [];
+        const architectureGroup = new THREE.Group();
+        scene.add(architectureGroup);
+        const rotatingCelestials = [];
+        const chronoRelics = [];
+        const aqueductCascades = [];
+
+        function placeFlagstoneCluster(isl, cx, cz, count, spread, moss = 0.35) {
+            for (let i = 0; i < count; i++) {
+                const ang = rng.range(0, Math.PI * 2);
+                const d = Math.sqrt(rng.next()) * spread;
+                const sx = cx + Math.cos(ang) * d;
+                const sz = cz + Math.sin(ang) * d;
+                const h = sampleIslandSurfaceHeight(isl, sx, sz);
+                if (h === null) continue;
+
+                const nrm = getTerrainNormal(isl, sx, sz);
+                const radX = rng.range(1.3, 3.2), radZ = rng.range(1.3, 3.0), thick = rng.range(0.32, 0.62);
+                const stone = createCyclopeanStoneMesh(radX, thick, radZ, sx * 1.7 + sz * 3.1 + i, moss, 1);
+                stone.position.set(sx, h + thick * 0.32, sz);
+                stone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), nrm);
+                stone.rotateY(rng.range(0, Math.PI * 2));
+                architectureGroup.add(stone);
+                addStoneCollider(sx, sz, Math.max(radX, radZ) * 0.85, h + thick * 0.55, -nrm.x * 0.35, -nrm.z * 0.35);
+            }
+        }
+
+        function placeMegalithicArch(isl, x, z, yaw, scale = 1.0, broken = false) {
+            const h = sampleIslandSurfaceHeight(isl, x, z);
+            if (h === null) return;
+            treeExclusions.push({ x, z, r: 6.8 * scale });
+
+            const group = new THREE.Group();
+            group.position.set(x, h, z);
+            group.rotation.y = yaw;
+            const span = 3.2 * scale, pillarH = 4.8 * scale;
+
+            const leftBase = createCyclopeanStoneMesh(1.25 * scale, pillarH * 0.55, 1.15 * scale, x + 11.2, 0.45, 1);
+            leftBase.position.set(-span, pillarH * 0.42, 0);
+            group.add(leftBase);
+
+            const leftTop = createCyclopeanStoneMesh(1.1 * scale, pillarH * 0.48, 1.05 * scale, x + 23.4, 0.55, 1);
+            leftTop.position.set(-span + 0.08 * scale, pillarH * 1.15, 0.05 * scale);
+            group.add(leftTop);
+
+            const rightBase = createCyclopeanStoneMesh(1.28 * scale, pillarH * 0.58, 1.16 * scale, z + 37.9, 0.45, 1);
+            rightBase.position.set(span, pillarH * 0.44, 0);
+            group.add(rightBase);
+
+            if (!broken) {
+                const rightTop = createCyclopeanStoneMesh(1.08 * scale, pillarH * 0.46, 1.02 * scale, z + 51.1, 0.55, 1);
+                rightTop.position.set(span - 0.06 * scale, pillarH * 1.15, -0.04 * scale);
+                group.add(rightTop);
+                const lintel = createCyclopeanStoneMesh(span * 1.38, 1.05 * scale, 1.35 * scale, x * z + 71.5, 0.68, 2);
+                lintel.position.set(0, pillarH * 1.66, 0);
+                group.add(lintel);
+            } else {
+                const fallen = createCyclopeanStoneMesh(span * 1.1, 0.95 * scale, 1.2 * scale, x + 99.1, 0.72, 1);
+                fallen.position.set(span * 0.55, 0.85 * scale, 1.8 * scale);
+                fallen.rotation.set(0.24, 0.42, -0.38);
+                group.add(fallen);
+            }
+            architectureGroup.add(group);
+        }
+
+        function placeRuinedStoneDwelling(isl, cx, cz, radius = 6.8, doorwayAngle = 0) {
+            const baseH = sampleIslandSurfaceHeight(isl, cx, cz);
+            if (baseH === null) return;
+            treeExclusions.push({ x: cx, z: cz, r: radius + 4.5 });
+            placeFlagstoneCluster(isl, cx, cz, 14, radius * 0.82, 0.4);
+
+            const wallStones = 16;
+            for (let i = 0; i < wallStones; i++) {
+                const ang = (i / wallStones) * Math.PI * 2 + rng.range(-0.06, 0.06);
+                const dDoor = Math.atan2(Math.sin(ang - doorwayAngle), Math.cos(ang - doorwayAngle));
+                if (Math.abs(dDoor) < 0.52) continue;
+
+                const wx = cx + Math.cos(ang) * radius, wz = cz + Math.sin(ang) * radius;
+                const wh = sampleIslandSurfaceHeight(isl, wx, wz);
+                if (wh === null) continue;
+
+                const collapseWave = Math.sin(ang * 2.3 + cx) * 0.5 + 0.5;
+                const layers = collapseWave > 0.35 ? (collapseWave > 0.72 ? 3 : 2) : 1;
+                let curY = wh;
+                for (let l = 0; l < layers; l++) {
+                    const bw = rng.range(1.3, 1.9) * (1.0 - l * 0.1), bh = rng.range(0.85, 1.25), bd = rng.range(1.0, 1.45);
+                    const boulder = createCyclopeanStoneMesh(bw, bh, bd, wx * 3.1 + wz * 1.7 + l * 19, 0.52, 1);
+                    curY += bh * 0.62;
+                    boulder.position.set(wx, curY, wz);
+                    boulder.rotation.set(rng.range(-0.08, 0.08), -ang + Math.PI * 0.5, rng.range(-0.08, 0.08));
+                    architectureGroup.add(boulder);
+                    curY += bh * 0.48;
+                }
+                addStoneCollider(wx, wz, 1.5, curY + 0.15);
+            }
+        }
+
+        function spawnChronoRelicShrine(isl, wx, wz, relicName, idx) {
+            const h = sampleIslandSurfaceHeight(isl, wx, wz) ?? isl.baseY;
+            const dais = createCyclopeanStoneMesh(2.2, 0.75, 2.2, 3100 + idx * 17, 0.35, 1);
+            dais.position.set(wx, h + 0.35, wz);
+            architectureGroup.add(dais);
+            addStoneCollider(wx, wz, 2.0, h + 0.72);
+
+            const relicMat = new THREE.MeshStandardMaterial({
+                color: 0xffe49c,
+                emissive: 0x38e2ff,
+                emissiveIntensity: 1.15,
+                roughness: 0.18,
+                metalness: 0.35,
+                flatShading: true
+            });
+            const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), relicMat);
+            crystal.scale.set(0.72, 1.55, 0.72);
+            crystal.position.set(wx, h + 2.65, wz);
+            scene.add(crystal);
+
+            const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(1.45, 0.07, 5, 16),
+                new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.85 })
+            );
+            ring.position.set(wx, h + 2.65, wz);
+            scene.add(ring);
+
+            chronoRelics.push({
+                id: 'RELIC_' + idx,
+                name: relicName,
+                x: wx, y: h + 2.65, z: wz,
+                mesh: crystal, ring,
+                collected: false,
+                baseY: h + 2.65
+            });
+        }
+
+        function populateWorldArchitecture() {
+            ISLANDS.forEach(buildFloatingIslandMesh);
+
+            // --- 1. THE SHATTERED AGORA (Central Hub [0, 0]) ---
+            const agora = ISLANDS[0];
+            placeFlagstoneCluster(agora, 0, 0, 46, 28.0, 0.35);
+            placeMegalithicArch(agora, 0, -44, 0.05, 1.65, false);
+            placeMegalithicArch(agora, -48, -14, 1.25, 1.35, false);
+            placeMegalithicArch(agora, 50, -10, -1.25, 1.35, true);
+            placeMegalithicArch(agora, 36, 36, -0.78, 1.25, false);
+            placeMegalithicArch(agora, -38, 34, 0.78, 1.25, true);
+
+            placeRuinedStoneDwelling(agora, -30, 26, 7.6, 0.7);
+            placeRuinedStoneDwelling(agora, 32, 22, 7.2, -2.2);
+            placeRuinedStoneDwelling(agora, 4, 46, 6.8, 3.1);
+            placeRuinedStoneDwelling(agora, -26, -30, 6.4, -0.6);
+            placeRuinedStoneDwelling(agora, 28, -28, 6.4, 2.4);
+
+            // Central Chrono-Shrine Pedestal
+            treeExclusions.push({ x: 0, z: 0, r: 12.0 });
+            const agoraCenterY = sampleIslandSurfaceHeight(agora, 0, 0);
+            for (let s = 0; s < 3; s++) {
+                const rScale = 5.4 - s * 1.25;
+                const tier = createCyclopeanStoneMesh(rScale, 0.85, rScale * 0.94, 401 + s * 29, 0.45, 2);
+                tier.position.set(0, agoraCenterY + 0.45 + s * 0.88, 0);
+                architectureGroup.add(tier);
+                addStoneCollider(0, 0, rScale * 0.9, agoraCenterY + 0.88 + s * 0.88);
+            }
+            const shrineCrystal = new THREE.Mesh(
+                new THREE.OctahedronGeometry(1.65, 1),
+                new THREE.MeshStandardMaterial({ color: 0x7ef4ff, emissive: 0x2ba8c4, emissiveIntensity: 0.95, roughness: 0.2, flatShading: true })
+            );
+            shrineCrystal.scale.set(0.85, 1.65, 0.85);
+            shrineCrystal.position.set(0, agoraCenterY + 6.4, 0);
+            scene.add(shrineCrystal);
+            rotatingCelestials.push({ mesh: shrineCrystal, axis: 'y', speed: 0.7, bobBaseY: agoraCenterY + 6.4 });
+            spawnChronoRelicShrine(agora, 4, 46, 'Relic of the First Agora', 1);
+
+            // --- 2. THE SUNDIAL SANCTUM (West Observatory [-190, -55]) ---
+            const sundial = ISLANDS[1];
+            const sunTopY = sampleIslandSurfaceHeight(sundial, sundial.cx, sundial.cz);
+            treeExclusions.push({ x: sundial.cx, z: sundial.cz, r: 24.0 });
+            placeFlagstoneCluster(sundial, sundial.cx, sundial.cz, 38, 24.0, 0.48);
+
+            const gnomon = createCyclopeanStoneMesh(2.4, 11.5, 3.8, 811.4, 0.4, 2);
+            gnomon.position.set(sundial.cx, sunTopY + 5.8, sundial.cz - 1.5);
+            gnomon.rotation.x = -0.46;
+            architectureGroup.add(gnomon);
+
+            for (let i = 0; i < 12; i++) {
+                const a = (i / 12) * Math.PI * 2 + 0.2;
+                const mx = sundial.cx + Math.cos(a) * 26.0, mz = sundial.cz + Math.sin(a) * 26.0;
+                const mh = sampleIslandSurfaceHeight(sundial, mx, mz);
+                if (mh === null) continue;
+                const tall = rng.range(3.8, 7.6);
+                const mono = createCyclopeanStoneMesh(1.5, tall, 1.3, 900 + i * 17, 0.55, 1);
+                mono.position.set(mx, mh + tall * 0.55, mz);
+                mono.rotation.set(rng.range(-0.14, 0.14), -a, rng.range(-0.14, 0.14));
+                architectureGroup.add(mono);
+                addStoneCollider(mx, mz, 1.8, mh + tall * 0.95);
+            }
+
+            const astroGroup = new THREE.Group();
+            astroGroup.position.set(sundial.cx, sunTopY + 18.0, sundial.cz);
+            scene.add(astroGroup);
+            const ringMat = new THREE.MeshStandardMaterial({ color: 0xd9b873, emissive: 0x5c3f12, emissiveIntensity: 0.48, roughness: 0.52, metalness: 0.45, flatShading: true });
+            for (let r = 0; r < 3; r++) {
+                const rMesh = new THREE.Mesh(new THREE.TorusGeometry(9.2 - r * 2.4, 0.38, 6, 24), ringMat);
+                rMesh.rotation.set(r * 0.85 + 0.3, r * 0.6, 0.3);
+                astroGroup.add(rMesh);
+                rotatingCelestials.push({ mesh: rMesh, axis: r % 2 === 0 ? 'y' : 'x', speed: r % 2 === 0 ? 0.38 : -0.54 });
+            }
+            spawnChronoRelicShrine(sundial, sundial.cx - 18, sundial.cz - 22, 'Relic of the Solstice Gnomon', 2);
+
+            // --- 3. THE WHISPERING TERRACE (East Colonnade Gardens [+196, -38]) ---
+            const terrace = ISLANDS[2];
+            placeFlagstoneCluster(terrace, terrace.cx - 6, terrace.cz + 4, 34, 24.0, 0.62);
+            for (let c = 0; c < 7; c++) {
+                const ang = -1.1 + c * 0.38;
+                const ax = terrace.cx + Math.cos(ang) * 32.0, az = terrace.cz + Math.sin(ang) * 32.0;
+                placeMegalithicArch(terrace, ax, az, -ang + Math.PI * 0.5, 1.25, c % 2 === 1);
+            }
+            placeRuinedStoneDwelling(terrace, terrace.cx + 18, terrace.cz - 22, 7.2, 2.3);
+            placeRuinedStoneDwelling(terrace, terrace.cx - 18, terrace.cz + 24, 6.8, -0.9);
+            spawnChronoRelicShrine(terrace, terrace.cx + 18, terrace.cz - 22, 'Relic of the Whispering Grove', 3);
+
+            // --- 4. NEW: SUNKEN TIME AQUEDUCT & CHRONO-WATERFALL ([+150, +152]) ---
+            const aq = ISLANDS[3];
+            placeFlagstoneCluster(aq, aq.cx - 12, aq.cz - 10, 28, 20.0, 0.45);
+            treeExclusions.push({ x: aq.cx + 12, z: aq.cz + 18, r: 26.0 });
+
+            // Multi-Arch Cyclopean Stone Aqueduct spanning North-West to South-East cliff rim
+            const aqStart = new THREE.Vector3(aq.cx - 32, aq.baseY + 9.5, aq.cz - 28);
+            const aqEnd = new THREE.Vector3(aq.cx + 26, aq.baseY + 5.2, aq.cz + 38);
+            for (let p = 0; p <= 6; p++) {
+                const t = p / 6;
+                const pt = new THREE.Vector3().lerpVectors(aqStart, aqEnd, t);
+                const groundY = sampleIslandSurfaceHeight(aq, pt.x, pt.z) ?? aq.baseY;
+                const pierH = Math.max(4.0, pt.y - groundY);
+                const pier = createCyclopeanStoneMesh(2.4, pierH * 0.65, 2.4, 2400 + p * 19, 0.42, 1);
+                pier.position.set(pt.x, groundY + pierH * 0.5, pt.z);
+                architectureGroup.add(pier);
+                addStoneCollider(pt.x, pt.z, 2.2, pt.y);
+
+                if (p < 6) {
+                    const nextPt = new THREE.Vector3().lerpVectors(aqStart, aqEnd, (p + 1) / 6);
+                    const mid = pt.clone().lerp(nextPt, 0.5);
+                    const spanBeam = createCyclopeanStoneMesh(2.8, 1.35, pt.distanceTo(nextPt) * 0.58, 2500 + p * 11, 0.5, 1);
+                    spanBeam.position.copy(mid);
+                    spanBeam.lookAt(nextPt);
+                    architectureGroup.add(spanBeam);
+                }
+            }
+
+            // Shimmering Translucent Chrono-Water Pool & Cliffside Time Waterfall plunging into the sky abyss!
+            const poolY = aq.baseY + 1.4;
+            const chronoPool = new THREE.Mesh(
+                new THREE.CylinderGeometry(20.0, 17.0, 0.8, 20),
+                new THREE.MeshBasicMaterial({ color: 0x4ae8ff, transparent: true, opacity: 0.52 })
+            );
+            chronoPool.position.set(aq.cx + 12, poolY, aq.cz + 18);
+            scene.add(chronoPool);
+
+            const fallMat = new THREE.MeshBasicMaterial({ color: 0x7ef6ff, transparent: true, opacity: 0.58, side: THREE.DoubleSide });
+            const fallSheet = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 48.0, 4, 12), fallMat);
+            fallSheet.position.set(aq.cx + 28, poolY - 22.0, aq.cz + 42);
+            fallSheet.rotation.y = 0.65;
+            scene.add(fallSheet);
+            aqueductCascades.push({ mesh: fallSheet, baseY: fallSheet.position.y });
+
+            placeRuinedStoneDwelling(aq, aq.cx - 24, aq.cz + 16, 7.0, -0.5);
+            spawnChronoRelicShrine(aq, aq.cx - 24, aq.cz + 16, 'Relic of the Flowing Cistern', 4);
+
+            // --- 5. NEW: BELL-TOWER NECROPOLIS & SHATTERED CRYPTS ([-158, +146]) ---
+            const nec = ISLANDS[4];
+            placeFlagstoneCluster(nec, nec.cx, nec.cz, 34, 24.0, 0.32);
+            const bellX = nec.cx - 14, bellZ = nec.cz + 8;
+            const bellBaseY = sampleIslandSurfaceHeight(nec, bellX, bellZ) ?? nec.baseY;
+            treeExclusions.push({ x: bellX, z: bellZ, r: 16.0 });
+
+            // Towering 4-Pillar Fractured Cyclopean Bell-Spire with Resonant Suspended Chrono-Bell
+            [[-5.2, -5.2], [5.2, -5.2], [-5.2, 5.2], [5.2, 5.2]].forEach(([ox, oz], pi) => {
+                const towerLeg = createCyclopeanStoneMesh(2.2, 13.5, 2.2, 2700 + pi * 13, 0.35, 1);
+                towerLeg.position.set(bellX + ox, bellBaseY + 10.5, bellZ + oz);
+                architectureGroup.add(towerLeg);
+                addStoneCollider(bellX + ox, bellZ + oz, 2.1, bellBaseY + 18.0);
+            });
+            const bellCrown = createCyclopeanStoneMesh(7.6, 2.6, 7.6, 2750, 0.4, 2);
+            bellCrown.position.set(bellX, bellBaseY + 23.2, bellZ);
+            architectureGroup.add(bellCrown);
+
+            const bellMesh = new THREE.Mesh(
+                new THREE.ConeGeometry(2.6, 4.4, 9),
+                new THREE.MeshStandardMaterial({ color: 0xe2b85c, emissive: 0x5c3e10, emissiveIntensity: 0.45, roughness: 0.38, metalness: 0.6, flatShading: true })
+            );
+            bellMesh.position.set(bellX, bellBaseY + 14.5, bellZ);
+            scene.add(bellMesh);
+            rotatingCelestials.push({ mesh: bellMesh, axis: 'y', speed: 0.45, bobBaseY: bellBaseY + 14.5 });
+
+            // 4 Open-Air Cyclopean Crypt Chambers & Dolmen Ring
+            placeRuinedStoneDwelling(nec, nec.cx + 22, nec.cz - 18, 6.8, 2.4);
+            placeRuinedStoneDwelling(nec, nec.cx + 20, nec.cz + 24, 6.6, -2.5);
+            placeMegalithicArch(nec, nec.cx + 12, nec.cz - 34, 0.32, 1.35, false);
+            spawnChronoRelicShrine(nec, bellX, bellZ, 'Relic of the Resonant Bell', 5);
+
+            // --- 6. NEW: ZENITH ASTRAL SPIRE & NATURAL SKY-ARCH ([+205, -230]) ---
+            const zen = ISLANDS[5];
+            const zenY = sampleIslandSurfaceHeight(zen, zen.cx, zen.cz) ?? zen.baseY;
+            treeExclusions.push({ x: zen.cx, z: zen.cz, r: 22.0 });
+            placeFlagstoneCluster(zen, zen.cx, zen.cz, 28, 20.0, 0.25);
+
+            // Colossal Sculpted Natural Cyclopean Sky-Arch spanning the summit!
+            const archSpanR = 24.0, archH = 28.0;
+            const archGroup = new THREE.Group();
+            archGroup.position.set(zen.cx, zenY - 2.0, zen.cz);
+            archGroup.rotation.y = -0.68;
+            architectureGroup.add(archGroup);
+            for (let i = 0; i <= 14; i++) {
+                const a = (i / 14) * Math.PI;
+                const thick = lerp(5.4, 2.8, Math.sin(a));
+                const seg = createCyclopeanStoneMesh(thick, 3.6, thick * 1.1, 2900 + i * 7, 0.28, 1);
+                seg.position.set(Math.cos(a) * archSpanR, Math.sin(a) * archH, 0);
+                seg.rotation.z = a - Math.PI * 0.5;
+                archGroup.add(seg);
+            }
+
+            // Spinning Vertical Astral Portal Halo framed beneath the Zenith Sky-Arch
+            const zenHalo = new THREE.Mesh(
+                new THREE.TorusGeometry(9.5, 0.38, 6, 28),
+                new THREE.MeshBasicMaterial({ color: 0x7ef6ff, transparent: true, opacity: 0.78 })
+            );
+            zenHalo.position.set(zen.cx, zenY + 12.0, zen.cz);
+            zenHalo.rotation.y = -0.68;
+            scene.add(zenHalo);
+            rotatingCelestials.push({ mesh: zenHalo, axis: 'y', speed: 0.52 });
+            spawnChronoRelicShrine(zen, zen.cx, zen.cz, 'Relic of the Zenith Arch', 6);
+
+            // --- 7. SOVEREIGN'S CRUCIBLE (Grand North Boss Arena [0, -290]) ---
+            const boss = ISLANDS[6];
+            treeExclusions.push({ x: boss.cx, z: boss.cz, r: 74.0 });
+
+            for (let ring = 0; ring < 2; ring++) {
+                const rad = ring === 0 ? 28.0 : 54.0;
+                const count = ring === 0 ? 18 : 28;
+                for (let i = 0; i < count; i++) {
+                    if (rng.next() < 0.16) continue;
+                    const a = (i / count) * Math.PI * 2;
+                    const sx = boss.cx + Math.cos(a) * rad, sz = boss.cz + Math.sin(a) * rad;
+                    const sh = sampleIslandSurfaceHeight(boss, sx, sz);
+                    if (sh === null) continue;
+                    const nrm = getTerrainNormal(boss, sx, sz);
+                    const slab = createCyclopeanStoneMesh(rng.range(2.6, 4.2), rng.range(0.45, 0.78), rng.range(1.9, 3.0), 1200 + ring * 100 + i * 7.3, 0.22, 1);
+                    slab.position.set(sx, sh + 0.24, sz);
+                    slab.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), nrm);
+                    slab.rotateY(-a);
+                    architectureGroup.add(slab);
+                    addStoneCollider(sx, sz, 2.8, sh + 0.45, -nrm.x * 0.3, -nrm.z * 0.3);
+                }
+            }
+
+            placeMegalithicArch(boss, boss.cx, boss.cz + 76.0, 0.0, 2.25, false);
+
+            for (let i = 0; i < 16; i++) {
+                const a = (i / 16) * Math.PI * 2;
+                if (Math.abs(Math.atan2(Math.sin(a - Math.PI * 0.5), Math.cos(a - Math.PI * 0.5))) < 0.32) continue;
+                const px = boss.cx + Math.cos(a) * 78.0, pz = boss.cz + Math.sin(a) * 74.0;
+                const ph = sampleIslandSurfaceHeight(boss, px, pz);
+                if (ph === null) continue;
+                const hScale = rng.range(11.0, 18.5);
+                const monolith = createCyclopeanStoneMesh(rng.range(2.8, 4.4), hScale, rng.range(2.6, 4.0), 1600 + i * 31.7, 0.3, 2);
+                monolith.position.set(px, ph + hScale * 0.52, pz);
+                const tilt = rng.range(0.06, 0.16);
+                monolith.rotation.set(Math.sin(a) * tilt, -a, -Math.cos(a) * tilt);
+                architectureGroup.add(monolith);
+                addStoneCollider(px, pz, 3.6, ph + hScale * 0.9);
+            }
+
+            const bossHaloGroup = new THREE.Group();
+            bossHaloGroup.position.set(boss.cx, boss.baseY + 52, boss.cz);
+            scene.add(bossHaloGroup);
+            for (let i = 0; i < 32; i++) {
+                if (i % 7 === 0) continue;
+                const a = (i / 32) * Math.PI * 2, r = 46.0;
+                const seg = createCyclopeanStoneMesh(4.2, rng.range(1.4, 2.8), 2.4, 2200 + i * 11, 0.05, 1);
+                seg.position.set(Math.cos(a) * r, Math.sin(a * 3.0) * 1.4, Math.sin(a) * r);
+                seg.rotation.y = -a + Math.PI * 0.5;
+                bossHaloGroup.add(seg);
+            }
+            const innerChronoRing = new THREE.Mesh(
+                new THREE.TorusGeometry(37.0, 0.52, 6, 48),
+                new THREE.MeshBasicMaterial({ color: 0x80f5ff, transparent: true, opacity: 0.65 })
+            );
+            innerChronoRing.rotation.x = Math.PI * 0.5 + 0.14;
+            bossHaloGroup.add(innerChronoRing);
+            bossHaloGroup.rotation.x = 0.16;
+            rotatingCelestials.push({ mesh: bossHaloGroup, axis: 'y', speed: 0.15 });
+            spawnChronoRelicShrine(boss, boss.cx, boss.cz, "Relic of the Sovereign's Crucible", 7);
+
+            // Natural weathered boulders scattered across all 7 islands
+            ISLANDS.forEach((isl, idx) => {
+                const total = isl.type === 'boss' ? 24 : 38;
+                for (let b = 0; b < total; b++) {
+                    const ang = rng.range(0, Math.PI * 2);
+                    const rad = rng.range(isl.type === 'boss' ? 0.78 : 0.16, 0.92);
+                    const bx = isl.cx + Math.cos(ang) * isl.rx * rad;
+                    const bz = isl.cz + Math.sin(ang) * isl.rz * rad;
+                    const bh = sampleIslandSurfaceHeight(isl, bx, bz);
+                    if (bh === null) continue;
+                    const rx = rng.range(1.0, 3.4), ry = rng.range(0.75, 2.4), rz = rng.range(1.0, 3.2);
+                    const rock = createCyclopeanStoneMesh(rx, ry, rz, idx * 300 + b * 13.3, 0.56, 1);
+                    rock.position.set(bx, bh + ry * 0.38, bz);
+                    rock.rotation.set(rng.range(-0.3, 0.3), rng.range(0, 6.28), rng.range(-0.3, 0.3));
+                    architectureGroup.add(rock);
+                    addStoneCollider(bx, bz, Math.max(rx, rz) * 0.78, bh + ry * 0.75);
+                }
+            });
+        }
+
+        populateWorldArchitecture();
+
+        // ------------------------------------------------------------------------
+        // 6. HIGH-DENSITY BOTANICAL GRASS SYSTEM (48,000 CURVED TAPERED BLADES)
+        // ------------------------------------------------------------------------
+        const grassUniforms = {
+            uTime: { value: 0 },
+            uWindStrength: { value: 1.0 },
+            uPlayerPos: { value: new THREE.Vector3(0, 6, 16) },
+            uSunDir: skyUniforms.uSunDir
+        };
+
+        function buildRealisticGrassSystem() {
+            const bladeGeo = new THREE.BufferGeometry();
+            const w0 = 0.11, w1 = 0.08, w2 = 0.042;
+            const verts = new Float32Array([
+                -w0, 0.0, 0.0,   w0, 0.0, 0.0,
+                -w1, 0.38, 0.06, w1, 0.38, 0.06,
+                -w2, 0.78, 0.18, w2, 0.78, 0.18,
+                 0.0, 1.15, 0.35
+            ]);
+            const bladeUVy = new Float32Array([0.0, 0.0, 0.34, 0.34, 0.70, 0.70, 1.0]);
+            bladeGeo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+            bladeGeo.setAttribute('aBladeHeight', new THREE.BufferAttribute(bladeUVy, 1));
+            bladeGeo.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6]);
+            bladeGeo.computeVertexNormals();
+
+            const maxBlades = 48000;
+            const matrices = [];
+            const colorShades = [];
+            const dummy = new THREE.Object3D();
+            const upVec = new THREE.Vector3(0, 1, 0);
+            const qAlign = new THREE.Quaternion();
+            const qYaw = new THREE.Quaternion();
+
+            let placed = 0, attempts = 0;
+            while (placed < maxBlades && attempts < maxBlades * 3.5) {
+                attempts++;
+                const isl = ISLANDS[rng.int(0, ISLANDS.length - 1)];
+                const ang = rng.range(0, Math.PI * 2);
+                const radFrac = isl.type === 'boss' ? rng.range(0.70, 0.94) : Math.sqrt(rng.next()) * 0.93;
+                const gx = isl.cx + Math.cos(ang) * isl.rx * radFrac;
+                const gz = isl.cz + Math.sin(ang) * isl.rz * radFrac;
+                if (getIslandRadialFactor(isl, gx, gz) > 0.92) continue;
+
+                const gy = sampleIslandSurfaceHeight(isl, gx, gz);
+                if (gy === null) continue;
+                const nrm = getTerrainNormal(isl, gx, gz);
+                if (nrm.y < 0.74) continue;
+
+                const meadowDensity = fbm3(gx * 0.08 + 7.1, 0, gz * 0.08 - 3.4, 2) * 0.5 + 0.5;
+                if (isl.type === 'agora' && Math.hypot(gx, gz) < 12.0 && meadowDensity < 0.58) continue;
+                if (rng.next() > meadowDensity * 1.25) continue;
+
+                dummy.position.set(gx, gy - 0.04, gz);
+                qAlign.setFromUnitVectors(upVec, nrm);
+                qYaw.setFromAxisAngle(upVec, rng.range(0, Math.PI * 2));
+                dummy.quaternion.multiplyQuaternions(qAlign, qYaw);
+
+                const bladeH = rng.range(0.55, 1.45) * (0.65 + meadowDensity * 0.65);
+                const bladeW = rng.range(0.85, 1.5);
+                dummy.scale.set(bladeW, bladeH, bladeW);
+                dummy.updateMatrix();
+
+                matrices.push(dummy.matrix.clone());
+                colorShades.push(clamp(meadowDensity + rng.range(-0.22, 0.22), 0, 1));
+                placed++;
+            }
+
+            const grassMat = new THREE.ShaderMaterial({
+                side: THREE.DoubleSide,
+                lights: false,
+                uniforms: {
+                    uTime: grassUniforms.uTime,
+                    uWindStrength: grassUniforms.uWindStrength,
+                    uPlayerPos: grassUniforms.uPlayerPos,
+                    uSunDir: grassUniforms.uSunDir
+                },
+                vertexShader: `
+                    attribute float aBladeHeight;
+                    attribute float aShade;
+                    uniform float uTime;
+                    uniform float uWindStrength;
+                    uniform vec3 uPlayerPos;
+                    varying float vH;
+                    varying float vShade;
+                    varying float vWindGlow;
+                    void main() {
+                        vH = aBladeHeight;
+                        vShade = aShade;
+                        vec4 worldBase = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+                        float wavePhase = worldBase.x * 0.09 + worldBase.z * 0.08 - uTime * (1.85 * uWindStrength);
+                        float gust = sin(wavePhase) * 0.65 + cos(wavePhase * 2.1 + worldBase.z * 0.16) * 0.35;
+                        float bend = pow(aBladeHeight, 1.65) * uWindStrength;
+
+                        vec4 wp = instanceMatrix * vec4(position, 1.0);
+                        wp.x += (gust * 0.38 + 0.16 * uWindStrength) * bend;
+                        wp.z += (cos(wavePhase * 0.85) * 0.24) * bend;
+                        wp.y -= abs(gust) * 0.09 * bend;
+
+                        vec3 toBlade = wp.xyz - uPlayerPos;
+                        float distXZ = length(toBlade.xz);
+                        if (distXZ < 2.1 && abs(toBlade.y) < 2.5) {
+                            float push = (1.0 - distXZ / 2.1) * pow(aBladeHeight, 1.2) * 0.95;
+                            wp.xz += normalize(toBlade.xz + vec2(0.0001)) * push;
+                            wp.y -= push * 0.45;
+                        }
+                        vWindGlow = gust * 0.5 + 0.5;
+                        gl_Position = projectionMatrix * viewMatrix * wp;
+                    }
+                `,
+                fragmentShader: `
+                    varying float vH;
+                    varying float vShade;
+                    varying float vWindGlow;
+                    void main() {
+                        vec3 rootCol = vec3(0.11, 0.17, 0.09);
+                        vec3 midCol = mix(vec3(0.24, 0.42, 0.18), vec3(0.38, 0.47, 0.20), vShade);
+                        vec3 tipGold = vec3(0.74, 0.71, 0.36);
+                        vec3 col = mix(rootCol, midCol, smoothstep(0.0, 0.52, vH));
+                        col = mix(col, tipGold, smoothstep(0.48, 1.0, vH) * (0.55 + vShade * 0.45));
+                        col += vec3(0.14, 0.16, 0.05) * pow(vH, 2.0) * vWindGlow;
+                        gl_FragColor = vec4(col, 1.0);
+                    }
+                `
+            });
+
+            bladeGeo.setAttribute('aShade', new THREE.InstancedBufferAttribute(new Float32Array(colorShades), 1));
+            const instancedGrass = new THREE.InstancedMesh(bladeGeo, grassMat, placed);
+            for (let i = 0; i < placed; i++) instancedGrass.setMatrixAt(i, matrices[i]);
+            instancedGrass.instanceMatrix.needsUpdate = true;
+            instancedGrass.frustumCulled = false;
+            scene.add(instancedGrass);
+        }
+
+        buildRealisticGrassSystem();
+
+        // ------------------------------------------------------------------------
+        // 7. GNARLED ANCIENT SKY-TREES ACROSS ALL 7 SKY SECTORS
+        // ------------------------------------------------------------------------
+        const barkMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0.02, flatShading: true });
+        const canopyMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.04, flatShading: true });
+
+        canopyMaterial.onBeforeCompile = (shader) => {
+            shader.uniforms.uTime = grassUniforms.uTime;
+            shader.uniforms.uWindStrength = grassUniforms.uWindStrength;
+            shader.vertexShader = `uniform float uTime;\nuniform float uWindStrength;\n` + shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                `
+                #include <begin_vertex>
+                vec4 wp = modelMatrix * vec4(transformed, 1.0);
+                float sway = sin(uTime * 1.55 + wp.x * 0.18 + wp.z * 0.16) * 0.19 * uWindStrength;
+                float rustle = cos(uTime * 3.1 + wp.y * 0.8 + wp.x * 0.5) * 0.06 * uWindStrength;
+                transformed.x += sway + rustle;
+                transformed.z += sway * 0.65 - rustle;
+                `
+            );
+        };
+
+        function mergeBufferGeometriesSimple(geos) {
+            let totalVerts = 0;
+            for (const g of geos) totalVerts += g.attributes.position.count;
+            const posArr = new Float32Array(totalVerts * 3);
+            const normArr = new Float32Array(totalVerts * 3);
+            const colArr = new Float32Array(totalVerts * 3);
+            let offset = 0;
+            for (const g of geos) {
+                posArr.set(g.attributes.position.array, offset * 3);
+                normArr.set(g.attributes.normal.array, offset * 3);
+                if (g.attributes.color) colArr.set(g.attributes.color.array, offset * 3);
+                offset += g.attributes.position.count;
+            }
+            const merged = new THREE.BufferGeometry();
+            merged.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+            merged.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+            merged.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+            return merged;
+        }
+
+        function createGnarledSkyTree(x, y, z, scale = 1.0, seed = 1.0) {
+            const tRng = new SeededRandom(Math.floor(seed * 9973));
+            const woodGeos = [], leafGeos = [];
+            const cBarkDark = new THREE.Color(0x3a2d23), cBarkMid = new THREE.Color(0x594637), cBarkMoss = new THREE.Color(0x465931);
+            const cLeafDeep = new THREE.Color(0x234224), cLeafMid = new THREE.Color(0x3d6b2c), cLeafSun = new THREE.Color(0x788f37), cLeafAutumn = new THREE.Color(0x9e7d34);
+            const autumnTint = tRng.next() > 0.68 ? tRng.range(0.25, 0.7) : 0.0;
+
+            function buildLimb(startPt, dir, length, rStart, rEnd, depth) {
+                const mid1 = startPt.clone().addScaledVector(dir, length * 0.36);
+                mid1.x += tRng.range(-0.35, 0.35) * length * 0.45;
+                mid1.z += tRng.range(-0.35, 0.35) * length * 0.45;
+                const mid2 = startPt.clone().addScaledVector(dir, length * 0.72);
+                mid2.x += tRng.range(-0.4, 0.4) * length * 0.5 + 0.2 * scale;
+                mid2.z += tRng.range(-0.4, 0.4) * length * 0.5;
+                const endPt = startPt.clone().addScaledVector(dir, length);
+                endPt.x += tRng.range(-0.3, 0.45) * length * 0.42;
+                endPt.z += tRng.range(-0.35, 0.35) * length * 0.42;
+
+                const curve = new THREE.CatmullRomCurve3([startPt, mid1, mid2, endPt]);
+                const geo = new THREE.TubeGeometry(curve, depth === 0 ? 6 : 4, 1.0, depth === 0 ? 6 : 5, false).toNonIndexed();
+                const pos = geo.attributes.position;
+                const cols = new Float32Array(pos.count * 3);
+                const tmpV = new THREE.Vector3(), col = new THREE.Color();
+
+                for (let i = 0; i < pos.count; i++) {
+                    tmpV.fromBufferAttribute(pos, i);
+                    const t = clamp(tmpV.distanceTo(startPt) / Math.max(0.01, length), 0, 1);
+                    const centerOnCurve = curve.getPoint(t);
+                    const rad = lerp(rStart, rEnd, t);
+                    const barkFurrow = 1.0 + noise3D(tmpV.x * 2.5 + seed, tmpV.y * 2.5, tmpV.z * 2.5) * 0.22;
+                    tmpV.sub(centerOnCurve).multiplyScalar(rad * barkFurrow).add(centerOnCurve);
+                    pos.setXYZ(i, tmpV.x, tmpV.y, tmpV.z);
+                    col.copy(cBarkDark).lerp(cBarkMid, clamp(t * 0.8 + (barkFurrow - 0.85) * 2.0, 0, 1));
+                    if (depth === 0 && t < 0.45) col.lerp(cBarkMoss, (0.45 - t) * 0.9);
+                    cols[i * 3] = col.r; cols[i * 3 + 1] = col.g; cols[i * 3 + 2] = col.b;
+                }
+                geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+                geo.computeVertexNormals();
+                woodGeos.push(geo);
+
+                if (depth < 2) {
+                    const branches = depth === 0 ? 3 : 2;
+                    for (let b = 0; b < branches; b++) {
+                        const bAngle = (b / branches) * Math.PI * 2 + tRng.range(-0.45, 0.45);
+                        const spread = depth === 0 ? tRng.range(0.5, 0.82) : tRng.range(0.55, 0.92);
+                        const nextDir = new THREE.Vector3(Math.cos(bAngle) * spread + 0.12, tRng.range(0.55, 0.92), Math.sin(bAngle) * spread).normalize();
+                        buildLimb(curve.getPoint(tRng.range(0.68, 0.98)), nextDir, length * tRng.range(0.6, 0.76), rEnd * 1.05, rEnd * 0.42, depth + 1);
+                    }
+                } else {
+                    const padCount = tRng.int(2, 3);
+                    for (let p = 0; p < padCount; p++) {
+                        const leafGeo = new THREE.IcosahedronGeometry(1.0, 1).toNonIndexed();
+                        const lp = leafGeo.attributes.position;
+                        const lCols = new Float32Array(lp.count * 3);
+                        const rx = tRng.range(1.25, 2.2) * scale, ry = tRng.range(0.45, 0.85) * scale, rz = tRng.range(1.25, 2.1) * scale;
+                        const ox = endPt.x + tRng.range(-0.7, 0.7) * scale, oy = endPt.y + p * 0.4 * scale, oz = endPt.z + tRng.range(-0.7, 0.7) * scale;
+
+                        for (let k = 0; k < lp.count; k++) {
+                            const vx = lp.getX(k), vy = lp.getY(k), vz = lp.getZ(k);
+                            const puff = 1.0 + fbm3(vx * 2.1 + p + seed, vy * 2.1, vz * 2.1, 2) * 0.34;
+                            lp.setXYZ(k, ox + vx * rx * puff, oy + vy * ry * puff, oz + vz * rz * puff);
+                            const sunTop = clamp(vy * 0.5 + 0.5, 0, 1);
+                            const lc = cLeafDeep.clone().lerp(cLeafMid, smoothstep(0.15, 0.65, sunTop)).lerp(cLeafSun, smoothstep(0.55, 1.0, sunTop) * 0.75).lerp(cLeafAutumn, autumnTint * sunTop);
+                            lCols[k * 3] = lc.r; lCols[k * 3 + 1] = lc.g; lCols[k * 3 + 2] = lc.b;
+                        }
+                        leafGeo.setAttribute('color', new THREE.BufferAttribute(lCols, 3));
+                        leafGeo.computeVertexNormals();
+                        leafGeos.push(leafGeo);
+                    }
+                }
+            }
+
+            buildLimb(new THREE.Vector3(0, -0.3, 0), new THREE.Vector3(tRng.range(-0.14, 0.2), 1.0, tRng.range(-0.14, 0.14)).normalize(), 4.2 * scale, 0.6 * scale, 0.3 * scale, 0);
+            const group = new THREE.Group();
+            group.position.set(x, y, z);
+            const woodMesh = new THREE.Mesh(mergeBufferGeometriesSimple(woodGeos), barkMaterial);
+            woodMesh.castShadow = true;
+            group.add(woodMesh);
+            if (leafGeos.length > 0) {
+                const leafMesh = new THREE.Mesh(mergeBufferGeometriesSimple(leafGeos), canopyMaterial);
+                leafMesh.castShadow = true;
+                group.add(leafMesh);
+            }
+            scene.add(group);
+            addStoneCollider(x, z, 1.0 * scale, y + 2.0 * scale);
+        }
+
+        function populateAncientSkyTrees() {
+            const counts = [22, 14, 28, 16, 12, 10, 10];
+            ISLANDS.forEach((isl, idx) => {
+                let placed = 0, tries = 0;
+                const target = counts[idx];
+                while (placed < target && tries < target * 16) {
+                    tries++;
+                    const ang = rng.range(0, Math.PI * 2);
+                    const rf = rng.range(isl.type === 'boss' ? 0.80 : 0.22, 0.89);
+                    const tx = isl.cx + Math.cos(ang) * isl.rx * rf;
+                    const tz = isl.cz + Math.sin(ang) * isl.rz * rf;
+                    if (getIslandRadialFactor(isl, tx, tz) > 0.89) continue;
+
+                    let blocked = false;
+                    for (let e = 0; e < treeExclusions.length; e++) {
+                        if (Math.hypot(tx - treeExclusions[e].x, tz - treeExclusions[e].z) < treeExclusions[e].r) { blocked = true; break; }
+                    }
+                    if (blocked) continue;
+                    const ty = sampleIslandSurfaceHeight(isl, tx, tz);
+                    if (ty === null) continue;
+                    const scale = rng.range(0.95, 1.65);
+                    createGnarledSkyTree(tx, ty, tz, scale, idx * 100 + placed * 7.13 + 3.1);
+                    treeExclusions.push({ x: tx, z: tz, r: 5.5 * scale });
+                    placed++;
+                }
+            });
+        }
+
+        populateAncientSkyTrees();
+
+        // ------------------------------------------------------------------------
+        // 8. 9 SWEEPING STREAMS OF FLOATING TIME (360° LOOP + CENTRAL SPOKES)
+        // ------------------------------------------------------------------------
+        const timeStreams = [];
+        const timeStreamShaderUniforms = {
+            uTime: { value: 0 },
+            uFlowPhase: { value: 0 },
+            uFlowRate: { value: 1.0 },
+            uPlayerPos: grassUniforms.uPlayerPos
+        };
+
+        function createTimeStream(id, name, controlPoints, halfWidth = 4.2) {
+            const curve = new THREE.CatmullRomCurve3(controlPoints, false, 'catmullrom', 0.45);
+            const samples = 110;
+            const lookup = [];
+            const upRef = new THREE.Vector3(0, 1, 0);
+
+            for (let i = 0; i <= samples; i++) {
+                const u = i / samples;
+                const pt = curve.getPointAt(u);
+                const tan = curve.getTangentAt(u).normalize();
+                const side = new THREE.Vector3().crossVectors(tan, upRef).normalize();
+                const normal = new THREE.Vector3().crossVectors(side, tan).normalize();
+                lookup.push({ u, pt, tan, side, normal });
+            }
+
+            const segU = 110, segW = 8;
+            const positions = [], uvs = [], indices = [];
+            for (let i = 0; i <= segU; i++) {
+                const u = i / segU;
+                const pt = curve.getPointAt(u);
+                const tan = curve.getTangentAt(u).normalize();
+                const side = new THREE.Vector3().crossVectors(tan, upRef).normalize();
+                const nrm = new THREE.Vector3().crossVectors(side, tan).normalize();
+
+                for (let j = 0; j <= segW; j++) {
+                    const vFrac = (j / segW) * 2.0 - 1.0;
+                    const cradleY = Math.cos(vFrac * Math.PI * 0.5) * 0.28 + Math.sin(u * 28.0 + vFrac * 2.5) * 0.16;
+                    const wp = pt.clone().addScaledVector(side, vFrac * halfWidth).addScaledVector(nrm, cradleY);
+                    positions.push(wp.x, wp.y, wp.z);
+                    uvs.push(u, j / segW);
+                }
+            }
+            for (let i = 0; i < segU; i++) {
+                for (let j = 0; j < segW; j++) {
+                    const a = i * (segW + 1) + j, b = a + 1, c = (i + 1) * (segW + 1) + j, d = c + 1;
+                    indices.push(a, c, b, b, c, d);
+                }
+            }
+
+            const ribbonGeo = new THREE.BufferGeometry();
+            ribbonGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            ribbonGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+            ribbonGeo.setIndex(indices);
+            ribbonGeo.computeVertexNormals();
+
+            const ribbonMat = new THREE.ShaderMaterial({
+                transparent: true, depthWrite: false, side: THREE.DoubleSide,
+                uniforms: timeStreamShaderUniforms,
+                vertexShader: `
+                    uniform float uTime;
+                    uniform float uFlowPhase;
+                    uniform vec3 uPlayerPos;
+                    varying vec2 vUv;
+                    varying float vPlayerProx;
+                    void main() {
+                        vUv = uv;
+                        vec4 wp = modelMatrix * vec4(position, 1.0);
+                        wp.y += sin(uv.x * 38.0 - uFlowPhase * 3.2 + uv.y * 4.0) * 0.28 + cos(uv.x * 19.0 + uTime * 1.4 - uv.y * 3.0) * 0.14;
+                        float dPlayer = distance(wp.xyz, uPlayerPos);
+                        vPlayerProx = 1.0 - smoothstep(0.6, 8.5, dPlayer);
+                        wp.y += vPlayerProx * 0.22 * sin(dPlayer * 3.0 - uTime * 4.0);
+                        gl_Position = projectionMatrix * viewMatrix * wp;
+                    }
+                `,
+                fragmentShader: `
+                    uniform float uFlowPhase;
+                    varying vec2 vUv;
+                    varying float vPlayerProx;
+                    void main() {
+                        float edgeFade = pow(max(0.0, sin(vUv.y * 3.14159265)), 0.75);
+                        float endFade = smoothstep(0.0, 0.05, vUv.x) * (1.0 - smoothstep(0.95, 1.0, vUv.x));
+                        float thread1 = sin((vUv.y * 16.0) + sin(vUv.x * 20.0 - uFlowPhase * 2.6) * 1.6) * 0.5 + 0.5;
+                        float thread2 = sin((vUv.y * 9.0) - cos(vUv.x * 30.0 - uFlowPhase * 4.2) * 1.4) * 0.5 + 0.5;
+                        float pulse = sin(vUv.x * 46.0 - uFlowPhase * 5.5) * 0.5 + 0.5;
+                        vec3 col = mix(vec3(0.32, 0.90, 1.0), vec3(1.0, 0.79, 0.36), pow(thread1, 2.0) * 0.75 + pulse * 0.25);
+                        float runeTick = step(0.92, sin(vUv.x * 160.0 - uFlowPhase * 6.0)) * step(0.42, 1.0 - abs(vUv.y - 0.5) * 2.8);
+                        col += vec3(1.0, 0.96, 0.8) * runeTick * 0.65;
+                        col = mix(col, vec3(1.0, 0.95, 0.78), vPlayerProx * 0.75);
+                        float alpha = (0.22 + pow(thread1 * thread2, 1.4) * 0.42 + runeTick * 0.3 + vPlayerProx * 0.38) * edgeFade * endFade;
+                        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+                    }
+                `
+            });
+            scene.add(new THREE.Mesh(ribbonGeo, ribbonMat));
+
+            const streamShards = [];
+            for (let s = 0; s < 22; s++) {
+                const shard = createCyclopeanStoneMesh(rng.range(0.5, 1.3), rng.range(0.22, 0.45), rng.range(0.5, 1.15), s * 17.3 + halfWidth * 9, 0.08, 1);
+                scene.add(shard);
+                streamShards.push({
+                    mesh: shard, baseU: (s + rng.next()) / 22,
+                    latOffset: rng.range(-halfWidth * 1.35, halfWidth * 1.35),
+                    vertOffset: rng.range(-1.2, 2.2),
+                    speedMult: rng.range(0.02, 0.045),
+                    rotSpeed: rng.range(-0.8, 0.8)
+                });
+            }
+
+            // Chrono-Ring Gates along the stream
+            for (let g = 1; g <= 2; g++) {
+                const gpt = curve.getPointAt(g / 3);
+                const gtan = curve.getTangentAt(g / 3);
+                const gateMesh = new THREE.Mesh(
+                    new THREE.TorusGeometry(halfWidth * 1.3, 0.28, 6, 18),
+                    new THREE.MeshStandardMaterial({ color: 0xd8b265, emissive: 0x3b6e7d, emissiveIntensity: 0.48, roughness: 0.55, flatShading: true })
+                );
+                gateMesh.position.copy(gpt);
+                gateMesh.lookAt(gpt.clone().add(gtan));
+                scene.add(gateMesh);
+            }
+
+            const streamObj = { id, name, curve, lookup, halfWidth, length: curve.getLength(), streamShards };
+            timeStreams.push(streamObj);
+            return streamObj;
+        }
+
+        function buildAllTimeStreams() {
+            const pOn = (islIdx, x, z, lift = 0.5) => {
+                const y = sampleIslandSurfaceHeight(ISLANDS[islIdx], x, z) ?? ISLANDS[islIdx].baseY;
+                return new THREE.Vector3(x, y + lift, z);
+            };
+
+            // 1. Central Agora -> North Sovereign's Crucible (Grand Chrono-Ascension)
+            createTimeStream('ascension', 'The Grand Chrono-Ascension', [
+                pOn(0, 0, -56), new THREE.Vector3(24, 18, -110), new THREE.Vector3(-20, 32, -162), pOn(6, 0, -210)
+            ], 4.8);
+
+            // 2. Central Agora -> West Sundial Sanctum
+            createTimeStream('west_stream', 'Stream of Falling Hours', [
+                pOn(0, -60, -16), new THREE.Vector3(-100, 14, -36), new THREE.Vector3(-124, 21, -24), pOn(1, -138, -44)
+            ], 4.2);
+
+            // 3. Central Agora -> East Whispering Terrace
+            createTimeStream('east_stream', 'The Whispering Continuum', [
+                pOn(0, 62, -12), new THREE.Vector3(102, 11, 2), new THREE.Vector3(122, 16, -24), pOn(2, 138, -32)
+            ], 4.2);
+
+            // 4. Central Agora -> South-East Sunken Time Aqueduct
+            createTimeStream('se_stream', 'Aqueduct Conduit Stream', [
+                pOn(0, 44, 46), new THREE.Vector3(78, 9, 86), new THREE.Vector3(98, 12, 102), pOn(3, 108, 118)
+            ], 4.0);
+
+            // 5. Central Agora -> South-West Bell-Tower Necropolis
+            createTimeStream('sw_stream', 'Toll of Ages Stream', [
+                pOn(0, -46, 44), new THREE.Vector3(-82, 11, 82), new THREE.Vector3(-102, 14, 98), pOn(4, -114, 114)
+            ], 4.0);
+
+            // 6. Outer West Loop: Bell-Tower Necropolis -> Sundial Sanctum
+            createTimeStream('nec_to_sun', 'Western Pilgrim Arc', [
+                pOn(4, -172, 92), new THREE.Vector3(-198, 21, 44), new THREE.Vector3(-186, 23, 8), pOn(1, -186, -6)
+            ], 3.9);
+
+            // 7. Outer NW Loop: Sundial Sanctum -> Sovereign's Crucible West Flank
+            createTimeStream('high_arc', 'Astral Horizon Arc', [
+                pOn(1, -178, -104), new THREE.Vector3(-164, 34, -176), new THREE.Vector3(-124, 43, -244), pOn(6, -80, -274)
+            ], 4.2);
+
+            // 8. Outer East Loop: Sunken Aqueduct -> Whispering Terrace -> Zenith Astral Spire
+            createTimeStream('aq_to_terrace', 'Emerald Cascade Stream', [
+                pOn(3, 174, 102), new THREE.Vector3(208, 16, 56), new THREE.Vector3(198, 18, 26), pOn(2, 198, 14)
+            ], 3.9);
+
+            createTimeStream('terrace_to_zenith', 'Zenith Ascent Stream', [
+                pOn(2, 206, -92), new THREE.Vector3(236, 36, -142), new THREE.Vector3(222, 48, -174), pOn(5, 208, -184)
+            ], 4.2);
+
+            // 9. High NE Summit Arc: Zenith Astral Spire -> Sovereign's Crucible East Flank
+            createTimeStream('zenith_to_boss', 'Crown of Eternity Arc', [
+                pOn(5, 158, -246), new THREE.Vector3(122, 54, -276), new THREE.Vector3(96, 51, -284), pOn(6, 82, -282)
+            ], 4.2);
+        }
+
+        buildAllTimeStreams();
+
+        function sampleTimeStreamSurface(px, py, pz, flowPhase) {
+            let best = null, bestHorizDist = Infinity;
+            for (let s = 0; s < timeStreams.length; s++) {
+                const st = timeStreams[s], lk = st.lookup;
+                let minIdx = 0, minD2 = Infinity;
+                for (let i = 0; i < lk.length; i++) {
+                    const dx = px - lk[i].pt.x, dy = (py - lk[i].pt.y) * 0.45, dz = pz - lk[i].pt.z;
+                    const d2 = dx * dx + dy * dy + dz * dz;
+                    if (d2 < minD2) { minD2 = d2; minIdx = i; }
+                }
+                const uStart = Math.max(0, (minIdx - 1.2) / (lk.length - 1));
+                const uEnd = Math.min(1, (minIdx + 1.2) / (lk.length - 1));
+                let bestU = lk[minIdx].u, bestSubD2 = Infinity;
+                for (let k = 0; k <= 8; k++) {
+                    const u = lerp(uStart, uEnd, k / 8);
+                    const p = st.curve.getPointAt(u);
+                    const d2 = (px - p.x) ** 2 + (pz - p.z) ** 2;
+                    if (d2 < bestSubD2) { bestSubD2 = d2; bestU = u; }
+                }
+                const pt = st.curve.getPointAt(bestU);
+                const tan = st.curve.getTangentAt(bestU).normalize();
+                const side = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
+                const latDist = (px - pt.x) * side.x + (pz - pt.z) * side.z;
+                const horizDist = Math.hypot(px - pt.x, pz - pt.z);
+
+                if (Math.abs(latDist) <= st.halfWidth * 1.18 && horizDist <= st.halfWidth * 1.25) {
+                    const vFrac = clamp(latDist / st.halfWidth, -1, 1);
+                    const waveY = Math.cos(vFrac * Math.PI * 0.5) * 0.28 + Math.sin(bestU * 38.0 - flowPhase * 3.2 + (vFrac * 0.5 + 0.5) * 4.0) * 0.28;
+                    const surfaceY = pt.y + waveY;
+                    if (Math.abs(py - surfaceY) < 6.5 && horizDist < bestHorizDist) {
+                        bestHorizDist = horizDist;
+                        best = { stream: st, u: bestU, y: surfaceY, tangent: tan, side, latDist };
+                    }
+                }
+            }
+            return best;
+        }
+
+        // Dynamic Solidifying Chrono-Slabs beneath footsteps
+        const footstepSlabs = [];
+        for (let i = 0; i < 16; i++) {
+            const mesh = new THREE.Mesh(
+                createCyclopeanStoneGeometry(1.05, 0.18, 1.05, 5000 + i * 19.3, 0.0, 1),
+                new THREE.MeshStandardMaterial({
+                    color: 0xffe8a3, emissive: 0x3ad8ef, emissiveIntensity: 0.85,
+                    transparent: true, opacity: 0.0, roughness: 0.25, metalness: 0.35, flatShading: true
+                })
+            );
+            mesh.visible = false;
+            scene.add(mesh);
+            footstepSlabs.push({ mesh, life: 0, maxLife: 1.35 });
+        }
+
+        let nextFootstepIdx = 0;
+        const lastSlabPos = new THREE.Vector3(9999, 9999, 9999);
+        function spawnChronoFootstepSlab(x, y, z, yaw) {
+            if (lastSlabPos.distanceToSquared(new THREE.Vector3(x, y, z)) < 1.6) return;
+            lastSlabPos.set(x, y, z);
+            const item = footstepSlabs[nextFootstepIdx];
+            nextFootstepIdx = (nextFootstepIdx + 1) % footstepSlabs.length;
+            item.life = item.maxLife;
+            item.mesh.visible = true;
+            item.mesh.position.set(x, y - 0.12, z);
+            item.mesh.rotation.set(rng.range(-0.07, 0.07), yaw, rng.range(-0.07, 0.07));
+            item.mesh.scale.setScalar(0.35);
+        }
+
+        // ------------------------------------------------------------------------
+        // 9. FLOATING GOLDEN-CYAN TEMPORAL MOTES (SCALED FOR 3x ARCHIPELAGO)
+        // ------------------------------------------------------------------------
+        const moteCount = 950;
+        const moteGeo = new THREE.BufferGeometry();
+        const motePositions = new Float32Array(moteCount * 3);
+        const motePhases = new Float32Array(moteCount);
+        for (let i = 0; i < moteCount; i++) {
+            motePositions[i * 3] = rng.range(-320, 320);
+            motePositions[i * 3 + 1] = rng.range(-12, 108);
+            motePositions[i * 3 + 2] = rng.range(-390, 240);
+            motePhases[i] = rng.range(0, Math.PI * 2);
+        }
+        moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
+        moteGeo.setAttribute('aPhase', new THREE.BufferAttribute(motePhases, 1));
+
+        scene.add(new THREE.Points(moteGeo, new THREE.ShaderMaterial({
+            transparent: true, depthWrite: false,
+            uniforms: { uTime: timeStreamShaderUniforms.uTime, uFlowPhase: timeStreamShaderUniforms.uFlowPhase },
+            vertexShader: `
+                attribute float aPhase;
+                uniform float uTime;
+                uniform float uFlowPhase;
+                varying float vAlpha;
+                void main() {
+                    vec3 p = position;
+                    p.y += sin(uFlowPhase * 0.8 + aPhase) * 3.2;
+                    p.x += cos(uTime * 0.35 + aPhase * 1.7) * 2.2;
+                    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+                    gl_PointSize = clamp(320.0 / -mv.z, 1.6, 7.0);
+                    vAlpha = 0.45 + 0.45 * sin(uTime * 2.1 + aPhase * 3.0);
+                    gl_Position = projectionMatrix * mv;
+                }
+            `,
+            fragmentShader: `
+                varying float vAlpha;
+                void main() {
+                    float d = length(gl_PointCoord - vec2(0.5));
+                    if (d > 0.5) discard;
+                    float glow = pow(1.0 - d * 2.0, 2.0);
+                    vec3 col = mix(vec3(0.4, 0.92, 1.0), vec3(1.0, 0.86, 0.45), glow);
+                    gl_FragColor = vec4(col, glow * vAlpha);
+                }
+            `
+        })));
+
+        // ------------------------------------------------------------------------
+        // 10. LOW-POLY HOODED TIME-TRAVELER CHARACTER
+        // ------------------------------------------------------------------------
+        const player = {
+            pos: new THREE.Vector3(0, 8, 18),
+            vel: new THREE.Vector3(0, 0, 0),
+            yaw: Math.PI,
+            grounded: false,
+            skyFloating: false,
+            floatEnergy: 1.0,
+            onTimeStream: null,
+            walkCycle: 0
+        };
+
+        const travelerGroup = new THREE.Group();
+        travelerGroup.visible = false;
+        scene.add(travelerGroup);
+
+        const cloakSegments = [];
+        let travelerHaloRing = null, leftLegMesh = null, rightLegMesh = null;
+
+        (function buildTravelerCharacter() {
+            const robeMat = new THREE.MeshStandardMaterial({ color: 0x28415c, roughness: 0.78, flatShading: true });
+            const trimGoldMat = new THREE.MeshStandardMaterial({ color: 0xe6b95c, emissive: 0x4a330c, emissiveIntensity: 0.35, roughness: 0.45, flatShading: true });
+            const hoodScarfMat = new THREE.MeshStandardMaterial({ color: 0xb84a39, roughness: 0.8, flatShading: true });
+            const bootMat = new THREE.MeshStandardMaterial({ color: 0x2a2421, roughness: 0.9, flatShading: true });
+
+            const torso = new THREE.Mesh(new THREE.ConeGeometry(0.46, 1.2, 7), robeMat);
+            torso.position.y = 1.0; torso.castShadow = true;
+            travelerGroup.add(torso);
+
+            const mantle = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.44, 7), trimGoldMat);
+            mantle.position.y = 1.42; mantle.castShadow = true;
+            travelerGroup.add(mantle);
+
+            const hood = new THREE.Mesh(new THREE.DodecahedronGeometry(0.29, 0), hoodScarfMat);
+            hood.position.set(0, 1.76, -0.02); hood.scale.set(0.95, 1.12, 1.08);
+            travelerGroup.add(hood);
+
+            const legGeo = new THREE.IcosahedronGeometry(0.14, 0);
+            legGeo.scale(0.85, 2.3, 0.9);
+            leftLegMesh = new THREE.Mesh(legGeo, bootMat);
+            leftLegMesh.position.set(-0.16, 0.34, 0);
+            rightLegMesh = new THREE.Mesh(legGeo, bootMat);
+            rightLegMesh.position.set(0.16, 0.34, 0);
+            travelerGroup.add(leftLegMesh, rightLegMesh);
+
+            for (let s = 0; s < 4; s++) {
+                const segGeo = new THREE.IcosahedronGeometry(0.16 - s * 0.025, 0);
+                segGeo.scale(1.3, 0.35, 1.8);
+                const seg = new THREE.Mesh(segGeo, s === 3 ? trimGoldMat : hoodScarfMat);
+                seg.position.set(0, 1.5 - s * 0.12, 0.25 + s * 0.26);
+                travelerGroup.add(seg);
+                cloakSegments.push(seg);
+            }
+
+            travelerHaloRing = new THREE.Mesh(
+                new THREE.TorusGeometry(0.48, 0.034, 5, 16),
+                new THREE.MeshBasicMaterial({ color: 0x7ef6ff, transparent: true, opacity: 0.7 })
+            );
+            travelerHaloRing.position.set(0, 1.35, 0.28);
+            travelerGroup.add(travelerHaloRing);
+        })();
+
+        const startGround = getSolidWorldHeight(0, 18);
+        player.pos.set(0, (startGround.y > -999 ? startGround.y : 4.0) + 0.2, 18);
+
+        // ------------------------------------------------------------------------
+        // 11. DUAL CAMERA MODES, 7-SECTOR BOOKMARKS, LIVE MINIMAP & CONTROLS
+        // ------------------------------------------------------------------------
+        let viewMode = 'viewer';
+        const camOrbit = {
+            yaw: 0.52,
+            pitch: 0.36,
+            distance: 11.0,
+            viewerTarget: new THREE.Vector3(0, 18, -60),
+            viewerPos: new THREE.Vector3(165, 128, 155),
+            isDragging: false,
+            isPanning: false,
+            lastX: 0,
+            lastY: 0
+        };
+
+        const keys = {};
+        const touchJoy = { active: false, dx: 0, dy: 0, floatHeld: false };
+        const chronoState = { rate: 1.0, targetRate: 1.0, flowPhase: 0.0, scrubOffset: 0.0 };
+
+        function setTimeFlowPreset(mode) {
+            document.querySelectorAll('#btn-time-rewind, #btn-time-freeze, #btn-time-normal, #btn-time-surge').forEach(b => b.classList.remove('active'));
+            if (mode === 'rewind') { chronoState.targetRate = -1.8; document.getElementById('btn-time-rewind').classList.add('active'); }
+            else if (mode === 'freeze') { chronoState.targetRate = 0.0; document.getElementById('btn-time-freeze').classList.add('active'); }
+            else if (mode === 'surge') { chronoState.targetRate = 2.6; document.getElementById('btn-time-surge').classList.add('active'); }
+            else { chronoState.targetRate = 1.0; document.getElementById('btn-time-normal').classList.add('active'); }
+        }
+
+        const btnExplorer = document.getElementById('btn-mode-explorer');
+        const btnViewer = document.getElementById('btn-mode-viewer');
+        function setViewMode(mode) {
+            viewMode = mode;
+            travelerGroup.visible = (mode === 'explorer');
+            btnExplorer.classList.toggle('active', mode === 'explorer');
+            btnViewer.classList.toggle('active', mode === 'viewer');
+            if (mode === 'explorer') {
+                camOrbit.yaw = 0; camOrbit.pitch = 0.28;
+            } else {
+                camOrbit.viewerPos.copy(camera.position);
+                const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+                camOrbit.viewerTarget.copy(camera.position).addScaledVector(forward, 40);
+                camOrbit.yaw = Math.atan2(-forward.x, -forward.z);
+                camOrbit.pitch = -Math.asin(clamp(forward.y, -0.95, 0.95));
+            }
+        }
+
+        let alphaVoidOn = false;
+        document.getElementById('btn-alpha-void').addEventListener('click', (e) => {
+            alphaVoidOn = !alphaVoidOn;
+            document.documentElement.classList.toggle('alpha-void', alphaVoidOn);
+            document.body.classList.toggle('alpha-void', alphaVoidOn);
+            e.target.textContent = alphaVoidOn ? 'Alpha: On' : 'Alpha: Off';
+            e.target.classList.toggle('active', alphaVoidOn);
+        });
+
+        let hudVisible = true;
+        const toggleHudLabel = document.getElementById('toggle-hud-label');
+        function setHudVisible(vis) {
+            hudVisible = vis;
+            document.querySelectorAll('.hud-element').forEach((el) => {
+                el.classList.toggle('opacity-0', !vis);
+                el.classList.toggle('pointer-events-none', !vis);
+            });
+            toggleHudLabel.textContent = vis ? 'Hide UI (H)' : 'Show UI (H)';
+        }
+        document.getElementById('btn-toggle-hud').addEventListener('click', () => setHudVisible(!hudVisible));
+        btnExplorer.addEventListener('click', () => setViewMode('explorer'));
+        btnViewer.addEventListener('click', () => setViewMode('viewer'));
+
+        document.getElementById('btn-time-rewind').addEventListener('click', () => setTimeFlowPreset('rewind'));
+        document.getElementById('btn-time-freeze').addEventListener('click', () => setTimeFlowPreset('freeze'));
+        document.getElementById('btn-time-normal').addEventListener('click', () => setTimeFlowPreset('normal'));
+        document.getElementById('btn-time-surge').addEventListener('click', () => setTimeFlowPreset('surge'));
+
+        let lastEpochVal = 0;
+        document.getElementById('slider-epoch').addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            const delta = (val - lastEpochVal) * 0.06;
+            lastEpochVal = val;
+            chronoState.scrubOffset += delta;
+            if (player.onTimeStream && viewMode === 'explorer') {
+                const st = player.onTimeStream.stream;
+                const nextU = clamp(player.onTimeStream.u + delta * 0.045, 0.02, 0.98);
+                const nextPt = st.curve.getPointAt(nextU);
+                const nextTan = st.curve.getTangentAt(nextU).normalize();
+                const nextSide = new THREE.Vector3().crossVectors(nextTan, new THREE.Vector3(0, 1, 0)).normalize();
+                player.pos.set(nextPt.x + nextSide.x * player.onTimeStream.latDist, nextPt.y + 0.4, nextPt.z + nextSide.z * player.onTimeStream.latDist);
+            }
+        });
+
+        document.getElementById('slider-sun').addEventListener('input', (e) => {
+            const deg = parseFloat(e.target.value);
+            document.getElementById('sun-angle-label').textContent = `${Math.round(deg)}°`;
+            updateSunElevation(deg);
+        });
+        document.getElementById('slider-wind').addEventListener('input', (e) => {
+            const w = parseFloat(e.target.value) / 100.0;
+            document.getElementById('wind-label').textContent = `${w.toFixed(1)}x`;
+            grassUniforms.uWindStrength.value = w;
+        });
+
+        const helpDrawer = document.getElementById('help-drawer');
+        const helpChevron = document.getElementById('help-chevron');
+        let helpOpen = window.innerWidth >= 1024;
+        function syncHelpDrawer() {
+            helpDrawer.classList.toggle('hidden', !helpOpen);
+            helpChevron.style.transform = helpOpen ? 'rotate(0deg)' : 'rotate(-90deg)';
+        }
+        syncHelpDrawer();
+        document.getElementById('btn-toggle-help').addEventListener('click', () => { helpOpen = !helpOpen; syncHelpDrawer(); });
+
+        let activeZoneId = '', bannerTimeout = null;
+        function triggerZoneBanner(title, subtitle) {
+            const banner = document.getElementById('zone-banner');
+            document.getElementById('zone-title').textContent = title;
+            document.getElementById('zone-subtitle').textContent = subtitle;
+            document.getElementById('current-location-readout').innerHTML = `7-Sector Sky Archipelago • <span class="text-amber-200">${title}</span>`;
+            banner.classList.remove('opacity-0', '-translate-y-2');
+            banner.classList.add('opacity-100', 'translate-y-0');
+            if (bannerTimeout) clearTimeout(bannerTimeout);
+            bannerTimeout = setTimeout(() => {
+                banner.classList.remove('opacity-100', 'translate-y-0');
+                banner.classList.add('opacity-0', '-translate-y-2');
+            }, 3400);
+        }
+
+        const BOOKMARKS = {
+            agora:      { pos: new THREE.Vector3(0, 8, 20),      yaw: Math.PI,      camPos: new THREE.Vector3(38, 36, 62),    camTarget: new THREE.Vector3(0, 8, 0),       title: 'The Shattered Agora',       sub: 'Ancient Civilization Hub' },
+            sundial:    { pos: new THREE.Vector3(-175, 29, -40), yaw: 2.4,          camPos: new THREE.Vector3(-130, 56, 12),  camTarget: new THREE.Vector3(-190, 28, -55), title: 'The Sundial Sanctum',       sub: 'Western Chrono-Observatory' },
+            terrace:    { pos: new THREE.Vector3(172, 22, -26),  yaw: -2.0,         camPos: new THREE.Vector3(255, 52, 24),   camTarget: new THREE.Vector3(196, 20, -38),  title: 'The Whispering Terrace',    sub: 'Overgrown Colonnade Gardens' },
+            aqueduct:   { pos: new THREE.Vector3(132, 16, 134),  yaw: -0.6,         camPos: new THREE.Vector3(212, 46, 212),  camTarget: new THREE.Vector3(150, 14, 152),  title: 'Sunken Time Aqueduct',      sub: 'Cascading Chrono-Waterfall' },
+            necropolis: { pos: new THREE.Vector3(-140, 19, 132), yaw: 0.7,          camPos: new THREE.Vector3(-218, 52, 205), camTarget: new THREE.Vector3(-158, 22, 146), title: 'Bell-Tower Necropolis',     sub: 'Shattered Crypts & Spire' },
+            zenith:     { pos: new THREE.Vector3(192, 58, -214), yaw: 2.3,          camPos: new THREE.Vector3(268, 92, -168), camTarget: new THREE.Vector3(205, 62, -230), title: 'Zenith Astral Spire',       sub: 'High-Altitude Natural Sky-Arch' },
+            boss:       { pos: new THREE.Vector3(0, 50, -225),   yaw: Math.PI,      camPos: new THREE.Vector3(0, 96, -165),   camTarget: new THREE.Vector3(0, 48, -290),   title: "Sovereign's Crucible",      sub: 'Grand Astral Boss Arena' },
+            overview:   { onlyViewer: true,                      camPos: new THREE.Vector3(310, 260, 210), camTarget: new THREE.Vector3(0, 22, -65), title: 'Aethelgard 3× Archipelago', sub: '7-Sector Sky Overview' }
+        };
+
+        document.querySelectorAll('.jump-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.jump-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const bm = BOOKMARKS[btn.getAttribute('data-jump')];
+                if (!bm) return;
+                if (bm.onlyViewer || viewMode === 'viewer') {
+                    setViewMode('viewer');
+                    camOrbit.viewerPos.copy(bm.camPos);
+                    camOrbit.viewerTarget.copy(bm.camTarget);
+                    const lookVec = new THREE.Vector3().subVectors(bm.camTarget, bm.camPos).normalize();
+                    camOrbit.yaw = Math.atan2(-lookVec.x, -lookVec.z);
+                    camOrbit.pitch = -Math.asin(clamp(lookVec.y, -0.95, 0.95));
+                } else {
+                    const g = getSolidWorldHeight(bm.pos.x, bm.pos.z);
+                    player.pos.set(bm.pos.x, g.y > -500 ? Math.max(g.y + 0.3, bm.pos.y) : bm.pos.y, bm.pos.z);
+                    player.vel.set(0, 0, 0);
+                    player.yaw = bm.yaw;
+                    camOrbit.yaw = 0;
+                    camOrbit.pitch = 0.28;
+                }
+                triggerZoneBanner(bm.title, bm.sub);
+            });
+        });
+
+        // Live 3x Sky-Archipelago Atlas Minimap
+        const mmCanvas = document.getElementById('minimap-canvas');
+        const mmCtx = mmCanvas ? mmCanvas.getContext('2d') : null;
+        const mmCoords = document.getElementById('minimap-coords');
+
+        function drawMinimap() {
+            if (!mmCtx) return;
+            const w = mmCanvas.width, h = mmCanvas.height;
+            mmCtx.clearRect(0, 0, w, h);
+            const span = 760;
+            const toX = (wx) => ((wx + span * 0.5) / span) * w;
+            const toZ = (wz) => ((wz + 440) / span) * h;
+
+            // Draw 9 Time Streams
+            mmCtx.strokeStyle = 'rgba(104, 232, 255, 0.65)';
+            mmCtx.lineWidth = 2.0;
+            timeStreams.forEach(st => {
+                mmCtx.beginPath();
+                for (let i = 0; i < st.lookup.length; i += 4) {
+                    const p = st.lookup[i].pt;
+                    if (i === 0) mmCtx.moveTo(toX(p.x), toZ(p.z));
+                    else mmCtx.lineTo(toX(p.x), toZ(p.z));
+                }
+                mmCtx.stroke();
+            });
+
+            // Draw 7 Sky Sectors
+            const sectorCols = { agora: '#b48a4e', sundial: '#c29248', terrace: '#4d7c46', aqueduct: '#2d7a8a', necropolis: '#6d5d8a', zenith: '#5c85a6', boss: '#8c6d46' };
+            ISLANDS.forEach(isl => {
+                mmCtx.fillStyle = sectorCols[isl.id];
+                mmCtx.beginPath();
+                mmCtx.ellipse(toX(isl.cx), toZ(isl.cz), (isl.rx / span) * w, (isl.rz / span) * h, 0, 0, Math.PI * 2);
+                mmCtx.fill();
+            });
+
+            // Draw 7 Chrono-Relics (gold = uncollected, cyan = attuned)
+            chronoRelics.forEach(r => {
+                mmCtx.fillStyle = r.collected ? '#38bdf8' : '#fde047';
+                mmCtx.beginPath();
+                mmCtx.arc(toX(r.x), toZ(r.z), 2.8, 0, Math.PI * 2);
+                mmCtx.fill();
+            });
+
+            // Active Explorer or 3D Viewer Camera Position
+            const refPos = viewMode === 'explorer' ? player.pos : camOrbit.viewerPos;
+            const px = toX(refPos.x), pz = toZ(refPos.z);
+            mmCtx.fillStyle = '#ffffff';
+            mmCtx.beginPath();
+            mmCtx.arc(px, pz, 3.6, 0, Math.PI * 2);
+            mmCtx.fill();
+            if (mmCoords) mmCoords.textContent = `${Math.round(refPos.x)}, ${Math.round(refPos.z)}`;
+        }
+
+        // Mouse, Pointer Lock & Touch Input
+        const canvasEl = renderer.domElement;
+        const pointerLockLabel = document.getElementById('pointer-lock-label');
+        document.getElementById('btn-pointer-lock').addEventListener('click', () => {
+            if (document.pointerLockElement === canvasEl) document.exitPointerLock();
+            else if (canvasEl.requestPointerLock) try { canvasEl.requestPointerLock(); } catch (_) {}
+        });
+        document.addEventListener('pointerlockchange', () => {
+            pointerLockLabel.textContent = document.pointerLockElement === canvasEl ? 'Locked (ESC)' : 'Mouse Look';
+        });
+
+        canvasEl.addEventListener('mousedown', (e) => {
+            if (e.button === 0) camOrbit.isDragging = true;
+            if (e.button === 2) camOrbit.isPanning = true;
+            camOrbit.lastX = e.clientX; camOrbit.lastY = e.clientY;
+        });
+        window.addEventListener('mouseup', () => { camOrbit.isDragging = false; camOrbit.isPanning = false; });
+        canvasEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        window.addEventListener('mousemove', (e) => {
+            let dx = 0, dy = 0;
+            if (document.pointerLockElement === canvasEl) { dx = e.movementX || 0; dy = e.movementY || 0; }
+            else if (camOrbit.isDragging || camOrbit.isPanning) { dx = e.clientX - camOrbit.lastX; dy = e.clientY - camOrbit.lastY; camOrbit.lastX = e.clientX; camOrbit.lastY = e.clientY; }
+            else return;
+
+            if (camOrbit.isPanning && viewMode === 'viewer') {
+                const panSpeed = 0.22;
+                const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+                const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+                camOrbit.viewerPos.addScaledVector(right, -dx * panSpeed).addScaledVector(up, dy * panSpeed);
+                camOrbit.viewerTarget.addScaledVector(right, -dx * panSpeed).addScaledVector(up, dy * panSpeed);
+            } else {
+                camOrbit.yaw -= dx * 0.0042;
+                camOrbit.pitch = clamp(camOrbit.pitch + dy * 0.0042, -1.15, 1.28);
+            }
+        });
+
+        canvasEl.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (viewMode === 'explorer') camOrbit.distance = clamp(camOrbit.distance + e.deltaY * 0.012, 4.5, 34.0);
+            else {
+                const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+                camOrbit.viewerPos.addScaledVector(forward, -e.deltaY * 0.16);
+            }
+        }, { passive: false });
+
+        let touchLookId = null, lastTouchX = 0, lastTouchY = 0;
+        canvasEl.addEventListener('touchstart', (e) => {
+            if (touchLookId === null && e.changedTouches.length > 0) {
+                touchLookId = e.changedTouches[0].identifier;
+                lastTouchX = e.changedTouches[0].clientX; lastTouchY = e.changedTouches[0].clientY;
+            }
+        }, { passive: true });
+        canvasEl.addEventListener('touchmove', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                if (t.identifier === touchLookId) {
+                    camOrbit.yaw -= (t.clientX - lastTouchX) * 0.0055;
+                    camOrbit.pitch = clamp(camOrbit.pitch + (t.clientY - lastTouchY) * 0.0055, -1.0, 1.2);
+                    lastTouchX = t.clientX; lastTouchY = t.clientY;
+                }
+            }
+        }, { passive: true });
+        window.addEventListener('touchend', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === touchLookId) touchLookId = null;
+        });
+
+        const joyZone = document.getElementById('joystick-zone'), joyKnob = document.getElementById('joystick-knob');
+        let joyTouchId = null;
+        joyZone.addEventListener('touchstart', (e) => { e.stopPropagation(); joyTouchId = e.changedTouches[0].identifier; touchJoy.active = true; }, { passive: false });
+        joyZone.addEventListener('touchmove', (e) => {
+            e.preventDefault(); e.stopPropagation();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                if (t.identifier === joyTouchId) {
+                    const rect = joyZone.getBoundingClientRect();
+                    const maxR = rect.width * 0.38;
+                    let dx = t.clientX - (rect.left + rect.width * 0.5), dy = t.clientY - (rect.top + rect.height * 0.5);
+                    const dist = Math.hypot(dx, dy);
+                    if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+                    touchJoy.dx = dx / maxR; touchJoy.dy = dy / maxR;
+                    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+                }
+            }
+        }, { passive: false });
+        const resetJoystick = () => { joyTouchId = null; touchJoy.active = false; touchJoy.dx = 0; touchJoy.dy = 0; joyKnob.style.transform = 'translate(0px, 0px)'; };
+        joyZone.addEventListener('touchend', resetJoystick);
+        joyZone.addEventListener('touchcancel', resetJoystick);
+
+        document.getElementById('btn-touch-float').addEventListener('touchstart', (e) => { e.preventDefault(); touchJoy.floatHeld = true; if (player.grounded) player.vel.y = 10.5; }, { passive: false });
+        document.getElementById('btn-touch-float').addEventListener('touchend', () => { touchJoy.floatHeld = false; });
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space' && viewMode === 'explorer' && player.grounded) { player.vel.y = 10.6; player.grounded = false; }
+            else if (e.code === 'KeyQ') setTimeFlowPreset('rewind');
+            else if (e.code === 'KeyR') setTimeFlowPreset(chronoState.targetRate === 0 ? 'normal' : 'freeze');
+            else if (e.code === 'KeyE') setTimeFlowPreset('surge');
+            else if (e.code === 'KeyV') setViewMode(viewMode === 'explorer' ? 'viewer' : 'explorer');
+            else if (e.code === 'KeyH') setHudVisible(!hudVisible);
+        });
+        window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+        // ------------------------------------------------------------------------
+        // 12. REAL-TIME SIMULATION, RELIC ATTUNEMENT & RENDER LOOP
+        // ------------------------------------------------------------------------
+        const surfaceBadge = document.getElementById('surface-state-badge');
+        const floatEnergyBar = document.getElementById('float-energy-bar');
+        const timeRateReadout = document.getElementById('time-rate-readout');
+        const relicPill = document.getElementById('relic-counter-pill');
+
+        let relicsCollected = 0;
+        let minimapTimer = 0;
+        const clock = new THREE.Clock();
+        let elapsedRealTime = 0;
+
+        function updateSimulation(dt) {
+            elapsedRealTime += dt;
+            chronoState.rate = lerp(chronoState.rate, chronoState.targetRate, Math.min(1, dt * 5.0));
+            chronoState.flowPhase += dt * chronoState.rate;
+            const totalChronoPhase = chronoState.flowPhase + chronoState.scrubOffset;
+
+            timeRateReadout.textContent = `${chronoState.rate >= 0 ? '+' : ''}${chronoState.rate.toFixed(1)}x`;
+            skyUniforms.uTime.value = elapsedRealTime;
+            grassUniforms.uTime.value = elapsedRealTime;
+            timeStreamShaderUniforms.uTime.value = elapsedRealTime;
+            timeStreamShaderUniforms.uFlowPhase.value = totalChronoPhase;
+            timeStreamShaderUniforms.uFlowRate.value = chronoState.rate;
+
+            for (let i = 0; i < rotatingCelestials.length; i++) {
+                const rc = rotatingCelestials[i];
+                const dRot = dt * rc.speed * (chronoState.rate * 0.85 + 0.15);
+                if (rc.axis === 'y') rc.mesh.rotation.y += dRot; else rc.mesh.rotation.x += dRot;
+                if (rc.bobBaseY !== undefined) rc.mesh.position.y = rc.bobBaseY + Math.sin(totalChronoPhase * 1.8) * 0.45;
+            }
+
+            for (let i = 0; i < aqueductCascades.length; i++) {
+                const ac = aqueductCascades[i];
+                ac.mesh.position.y = ac.baseY - ((totalChronoPhase * 3.5) % 2.0);
+            }
+
+            // Animate & Check Attunement for all 7 Chrono-Relics
+            for (let i = 0; i < chronoRelics.length; i++) {
+                const r = chronoRelics[i];
+                r.mesh.rotation.y += dt * (r.collected ? 2.4 : 1.1);
+                r.mesh.position.y = r.baseY + Math.sin(elapsedRealTime * 2.2 + i) * 0.35;
+                r.ring.rotation.x = elapsedRealTime * 0.9 + i;
+                r.ring.rotation.y = elapsedRealTime * 1.2;
+
+                if (!r.collected && viewMode === 'explorer') {
+                    if (Math.hypot(player.pos.x - r.x, player.pos.z - r.z) < 4.5 && Math.abs(player.pos.y - (r.baseY - 2.4)) < 4.5) {
+                        r.collected = true;
+                        relicsCollected++;
+                        r.mesh.material.color.setHex(0x67e8f9);
+                        r.mesh.material.emissive.setHex(0x0ea5e9);
+                        r.ring.material.color.setHex(0x67e8f9);
+                        relicPill.textContent = `✦ Relics: ${relicsCollected} / 7`;
+                        triggerZoneBanner(`✦ ${r.name} Attuned!`, `${relicsCollected} of 7 Chrono-Relics Awakened`);
+                    }
+                }
+            }
+
+            for (let i = 0; i < driftingDebris.length; i++) {
+                const d = driftingDebris[i];
+                const ang = d.baseAngle + totalChronoPhase * d.orbitSpeed;
+                d.mesh.position.set(d.cx + Math.cos(ang) * d.dist, d.baseY + Math.sin(totalChronoPhase * d.bobFreq + d.baseAngle) * 2.2, d.cz + Math.sin(ang) * d.dist);
+                d.mesh.rotation.x += dt * d.rotVel.x * chronoState.rate;
+                d.mesh.rotation.y += dt * d.rotVel.y * chronoState.rate;
+            }
+
+            for (let s = 0; s < timeStreams.length; s++) {
+                const st = timeStreams[s];
+                for (let k = 0; k < st.streamShards.length; k++) {
+                    const sh = st.streamShards[k];
+                    let u = (sh.baseU + totalChronoPhase * sh.speedMult) % 1.0;
+                    if (u < 0) u += 1.0;
+                    const pt = st.curve.getPointAt(u);
+                    const tan = st.curve.getTangentAt(u).normalize();
+                    const side = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
+                    sh.mesh.position.copy(pt).addScaledVector(side, sh.latOffset).add(new THREE.Vector3(0, sh.vertOffset + Math.sin(totalChronoPhase * 2.0 + k) * 0.45, 0));
+                    sh.mesh.rotation.y += dt * sh.rotSpeed * chronoState.rate;
+                }
+            }
+
+            for (let i = 0; i < footstepSlabs.length; i++) {
+                const fs = footstepSlabs[i];
+                if (fs.life > 0) {
+                    fs.life -= dt;
+                    const t = clamp(fs.life / fs.maxLife, 0, 1);
+                    fs.mesh.scale.setScalar(0.35 + smoothstep(0.0, 0.25, 1.0 - t) * 0.95);
+                    fs.mesh.material.opacity = Math.sin(t * Math.PI) * 0.82;
+                    if (fs.life <= 0) fs.mesh.visible = false;
+                }
+            }
+
+            let moveX = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+            let moveZ = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
+            if (touchJoy.active) { moveX += touchJoy.dx; moveZ += touchJoy.dy; }
+            const moveLen = Math.hypot(moveX, moveZ);
+            if (moveLen > 1) { moveX /= moveLen; moveZ /= moveLen; }
+            const sprint = keys['ShiftLeft'] || keys['ShiftRight'] ? 1.75 : 1.0;
+
+            if (viewMode === 'viewer') {
+                const flySpeed = 72.0 * sprint * dt;
+                const qCam = new THREE.Quaternion().setFromEuler(new THREE.Euler(-camOrbit.pitch, camOrbit.yaw, 0, 'YXZ'));
+                const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(qCam);
+                const right = new THREE.Vector3(1, 0, 0).applyQuaternion(qCam);
+                camOrbit.viewerPos.addScaledVector(forward, -moveZ * flySpeed).addScaledVector(right, moveX * flySpeed);
+                if (keys['Space']) camOrbit.viewerPos.y += flySpeed * 0.75;
+                if (keys['KeyC'] || keys['ControlLeft']) camOrbit.viewerPos.y -= flySpeed * 0.75;
+                camera.position.copy(camOrbit.viewerPos);
+                camera.quaternion.copy(qCam);
+            } else {
+                const forwardXZ = new THREE.Vector3(-Math.sin(camOrbit.yaw), 0, -Math.cos(camOrbit.yaw));
+                const rightXZ = new THREE.Vector3(Math.cos(camOrbit.yaw), 0, -Math.sin(camOrbit.yaw));
+                const wishDir = new THREE.Vector3().addScaledVector(rightXZ, moveX).addScaledVector(forwardXZ, -moveZ);
+
+                const walkSpeed = 16.5 * sprint;
+                if (wishDir.lengthSq() > 0.001) {
+                    wishDir.normalize();
+                    player.vel.x = lerp(player.vel.x, wishDir.x * walkSpeed, Math.min(1, dt * 11.0));
+                    player.vel.z = lerp(player.vel.z, wishDir.z * walkSpeed, Math.min(1, dt * 11.0));
+                    const targetYaw = Math.atan2(wishDir.x, wishDir.z);
+                    let diff = targetYaw - player.yaw;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    player.yaw += diff * Math.min(1, dt * 12.0);
+                } else {
+                    player.vel.x *= Math.pow(0.04, dt);
+                    player.vel.z *= Math.pow(0.04, dt);
+                }
+
+                const wantsSkyFloat = (keys['Space'] || touchJoy.floatHeld) && !player.grounded && player.vel.y <= 1.2;
+                if (wantsSkyFloat && player.floatEnergy > 0.03) {
+                    player.skyFloating = true;
+                    player.floatEnergy = Math.max(0, player.floatEnergy - dt * 0.18);
+                    player.vel.y = lerp(player.vel.y, Math.sin(elapsedRealTime * 4.2) * 0.55 - 0.35, Math.min(1, dt * 10.0));
+                    spawnChronoFootstepSlab(player.pos.x, player.pos.y, player.pos.z, player.yaw);
+                } else {
+                    player.skyFloating = false;
+                    player.vel.y -= 23.0 * dt;
+                }
+
+                player.pos.addScaledVector(player.vel, dt);
+
+                const solidHit = getSolidWorldHeight(player.pos.x, player.pos.z);
+                const streamHit = sampleTimeStreamSurface(player.pos.x, player.pos.y, player.pos.z, totalChronoPhase);
+
+                let bestFloorY = -Infinity, activeSurface = 'sky';
+                player.onTimeStream = null;
+                if (solidHit.y > -500 && player.pos.y >= solidHit.y - 3.2) { bestFloorY = solidHit.y; activeSurface = 'stone'; }
+                if (streamHit && streamHit.y >= bestFloorY - 0.45 && player.pos.y >= streamHit.y - 3.0) {
+                    bestFloorY = streamHit.y; activeSurface = 'timestream'; player.onTimeStream = streamHit;
+                }
+
+                if (bestFloorY > -500 && player.pos.y <= bestFloorY + 0.35 && player.vel.y <= 1.0) {
+                    player.pos.y = bestFloorY;
+                    player.vel.y = 0;
+                    player.grounded = true;
+                    player.floatEnergy = Math.min(1.0, player.floatEnergy + dt * 0.55);
+
+                    if (activeSurface === 'timestream' && player.onTimeStream) {
+                        player.pos.addScaledVector(player.onTimeStream.tangent, 9.5 * chronoState.rate * dt);
+                        player.pos.addScaledVector(player.onTimeStream.side, -player.onTimeStream.latDist * 0.48 * dt);
+                        spawnChronoFootstepSlab(player.pos.x, player.pos.y, player.pos.z, player.yaw);
+                    }
+                } else {
+                    player.grounded = false;
+                }
+
+                if (player.pos.y < -65) {
+                    const rescueY = sampleIslandSurfaceHeight(ISLANDS[0], 0, 18) ?? 4.0;
+                    player.pos.set(0, rescueY + 2.5, 18);
+                    player.vel.set(0, 0, 0);
+                    player.floatEnergy = 1.0;
+                    triggerZoneBanner('Temporal Recall', 'Returned to The Shattered Agora');
+                }
+
+                if (activeSurface === 'timestream' && player.grounded) {
+                    surfaceBadge.textContent = 'Walking on Time';
+                    surfaceBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-cyan-400/20 border border-cyan-300/50 text-cyan-200';
+                    if (activeZoneId !== player.onTimeStream.stream.id) {
+                        activeZoneId = player.onTimeStream.stream.id;
+                        triggerZoneBanner(player.onTimeStream.stream.name, 'Walking Upon Floating Time');
+                    }
+                } else if (player.skyFloating) {
+                    surfaceBadge.textContent = 'Sky-Floating';
+                    surfaceBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-sky-400/20 border border-sky-300/50 text-sky-200';
+                } else if (player.grounded && solidHit.island) {
+                    surfaceBadge.textContent = solidHit.island.type === 'boss' ? 'Crucible Bedrock' : 'Ancient Stone & Turf';
+                    surfaceBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200';
+                    if (activeZoneId !== solidHit.island.id) {
+                        activeZoneId = solidHit.island.id;
+                        triggerZoneBanner(solidHit.island.name, solidHit.island.subtitle);
+                    }
+                } else {
+                    surfaceBadge.textContent = 'Adrift in Sky';
+                    surfaceBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-slate-400/15 border border-slate-300/30 text-slate-200';
+                }
+
+                floatEnergyBar.style.width = `${Math.round(player.floatEnergy * 100)}%`;
+                travelerGroup.position.copy(player.pos);
+                travelerGroup.rotation.y = player.yaw;
+
+                const horizSpeed = Math.hypot(player.vel.x, player.vel.z);
+                if (player.grounded && horizSpeed > 0.4) {
+                    player.walkCycle += dt * horizSpeed * 1.15;
+                    const stride = Math.sin(player.walkCycle) * 0.55;
+                    leftLegMesh.rotation.x = stride;
+                    rightLegMesh.rotation.x = -stride;
+                    travelerGroup.position.y += Math.abs(Math.cos(player.walkCycle)) * 0.06;
+                } else {
+                    leftLegMesh.rotation.x = lerp(leftLegMesh.rotation.x, player.grounded ? 0 : 0.35, dt * 8);
+                    rightLegMesh.rotation.x = lerp(rightLegMesh.rotation.x, player.grounded ? 0 : -0.25, dt * 8);
+                }
+
+                for (let s = 0; s < cloakSegments.length; s++) {
+                    const seg = cloakSegments[s];
+                    seg.position.x = Math.sin(elapsedRealTime * 5.5 - s * 0.9) * (0.05 + horizSpeed * 0.01);
+                    seg.position.z = -0.22 - s * (0.24 + horizSpeed * 0.01);
+                    seg.position.y = 1.48 - s * 0.11 + (player.skyFloating ? 0.06 * s : 0);
+                }
+                travelerHaloRing.rotation.z += dt * (player.onTimeStream || player.skyFloating ? 2.8 : 0.7);
+                grassUniforms.uPlayerPos.value.copy(player.pos);
+
+                const lookTarget = new THREE.Vector3(player.pos.x, player.pos.y + 1.8, player.pos.z);
+                const horizDist = Math.cos(camOrbit.pitch) * camOrbit.distance;
+                const vertDist = Math.sin(camOrbit.pitch) * camOrbit.distance;
+                const desiredCamPos = new THREE.Vector3(lookTarget.x + Math.sin(camOrbit.yaw) * horizDist, lookTarget.y + vertDist, lookTarget.z + Math.cos(camOrbit.yaw) * horizDist);
+                const camGround = getSolidWorldHeight(desiredCamPos.x, desiredCamPos.z);
+                if (camGround.y > -500 && desiredCamPos.y < camGround.y + 1.1) desiredCamPos.y = camGround.y + 1.1;
+                camera.position.lerp(desiredCamPos, Math.min(1, dt * 14.0));
+                camera.lookAt(lookTarget);
+            }
+
+            minimapTimer += dt;
+            if (minimapTimer >= 0.2) {
+                minimapTimer = 0;
+                drawMinimap();
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.AethelgardEnvironment = { scene, camera, renderer, islandGroup, architectureGroup, setViewMode, setHudVisible };
+
+        function animate() {
+            requestAnimationFrame(animate);
+            updateSimulation(Math.min(clock.getDelta(), 0.05));
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            drawMinimap();
+            const loader = document.getElementById('loading-screen');
+            if (loader) {
+                loader.style.opacity = '0';
+                loader.style.visibility = 'hidden';
+                setTimeout(() => { loader.style.display = 'none'; }, 800);
+            }
+            animate();
+        };
+    })();
+    </script>
+</body>
+</html>

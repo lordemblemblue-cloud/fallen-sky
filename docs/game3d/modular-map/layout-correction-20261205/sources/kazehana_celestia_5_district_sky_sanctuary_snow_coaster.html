@@ -1,0 +1,2988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kazehana Celestia: 5-District Sky-Sanctuary &amp; Snow Coaster</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --glass-bg: rgba(10, 17, 30, 0.62);
+            --glass-border: rgba(155, 232, 255, 0.28);
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #060a12;
+            font-family: 'Inter', sans-serif;
+            color: #e6f6ff;
+            transition: background-color 0.35s ease;
+        }
+        body.transparent-void,
+        html.transparent-void {
+            background-color: transparent !important;
+            background-image:
+                linear-gradient(45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(255,255,255,0.03) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.03) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.03) 75%);
+            background-size: 24px 24px;
+            background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        .liquid-glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px) saturate(145%);
+            -webkit-backdrop-filter: blur(16px) saturate(145%);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 12px 42px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(155, 232, 255, 0.24);
+            transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .glass-btn:hover {
+            background: rgba(110, 228, 255, 0.2);
+            border-color: rgba(125, 236, 255, 0.65);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(65, 210, 255, 0.26);
+        }
+        .glass-btn.active {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.46), rgba(108, 123, 255, 0.4));
+            border-color: rgba(150, 242, 255, 0.92);
+            color: #ffffff;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+        }
+        .title-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 5px;
+            background: rgba(148, 218, 255, 0.22);
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #7ef0ff;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(125, 238, 255, 0.85);
+        }
+        .touch-pad-btn {
+            background: rgba(12, 24, 44, 0.66);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(145, 228, 255, 0.36);
+            touch-action: none;
+        }
+        .touch-pad-btn:active {
+            background: rgba(86, 204, 242, 0.5);
+        }
+        #zone-banner {
+            transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+        #minimap-canvas {
+            width: 162px;
+            height: 162px;
+            border-radius: 10px;
+            background: rgba(7, 13, 24, 0.92);
+            border: 1px solid rgba(155, 232, 255, 0.28);
+        }
+        @media (max-width: 768px) {
+            #minimap-card { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 3D WebGL Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Top Header & Mode / Snow Coaster Bar -->
+    <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="liquid-glass rounded-2xl px-4 py-2.5 pointer-events-auto flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400/45 to-indigo-500/45 border border-cyan-300/55 flex items-center justify-center shadow-inner">
+                <svg class="w-5 h-5 text-cyan-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2L16 7H21L17 12L20 18L12 15L4 18L7 12L3 7H8L12 2Z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="title-font text-sm sm:text-base font-bold tracking-wide text-cyan-50 leading-tight">
+                    KAZEHANA CELESTIA <span class="text-cyan-300 text-xs font-mono">2.5×</span>
+                </h1>
+                <p id="hud-district-label" class="text-[11px] text-cyan-200/85 tracking-wider uppercase">
+                    District 3: Nexus Spire &amp; Crossroads
+                </p>
+            </div>
+        </div>
+
+        <div class="liquid-glass rounded-2xl p-1.5 pointer-events-auto flex flex-wrap items-center gap-1.5">
+            <button id="btn-mode-explore" class="glass-btn active rounded-xl px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5">
+                <span>🥾</span> Explore on Foot
+            </button>
+            <button id="btn-mode-orbit" class="glass-btn rounded-xl px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5">
+                <span>🖐️</span> Orbit &amp; Touch Snow
+            </button>
+            <button id="btn-coaster-a" class="glass-btn rounded-xl px-3 py-1.5 text-xs font-semibold text-cyan-200 border-cyan-400/45 flex items-center gap-1.5">
+                <span>🌀</span> Archipelago Loop Coaster
+            </button>
+            <button id="btn-coaster-b" class="glass-btn rounded-xl px-3 py-1.5 text-xs font-semibold text-indigo-200 border-indigo-400/45 flex items-center gap-1.5">
+                <span>🎢</span> Interior Sanctuary Express
+            </button>
+        </div>
+    </header>
+
+    <!-- Floating District Toast Banner -->
+    <div id="zone-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 -translate-y-2">
+        <div class="liquid-glass rounded-full px-5 py-1.5 text-xs font-semibold tracking-widest uppercase text-cyan-100 border-cyan-300/45 shadow-lg">
+            <span id="zone-banner-text">DISTRICT 3: NEXUS SPIRE &amp; CROSSROADS</span>
+        </div>
+    </div>
+
+    <!-- Right Collapsible Snow Physics & Sanctuary Panel -->
+    <aside class="fixed top-20 right-3 z-20 w-64 sm:w-72 pointer-events-auto">
+        <div class="liquid-glass rounded-2xl overflow-hidden">
+            <button id="btn-toggle-panel" class="w-full px-4 py-2.5 flex items-center justify-between text-xs font-semibold tracking-wider uppercase text-cyan-100 border-b border-cyan-200/15 hover:bg-white/5 transition">
+                <span class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                    Tactile Snow &amp; Wind Physics
+                </span>
+                <span id="panel-chevron" class="text-cyan-300 transition-transform duration-200">▾</span>
+            </button>
+
+            <div id="panel-body" class="p-3.5 space-y-3 text-xs">
+                <div class="grid grid-cols-3 gap-1.5 bg-slate-950/55 rounded-xl p-2 border border-cyan-300/15">
+                    <div class="text-center">
+                        <div class="text-[10px] text-cyan-300/60 uppercase">FPS</div>
+                        <div id="stat-fps" class="font-mono font-semibold text-cyan-100 text-sm">60</div>
+                    </div>
+                    <div class="text-center border-x border-cyan-300/10">
+                        <div class="text-[10px] text-cyan-300/60 uppercase">Speed</div>
+                        <div id="stat-speed" class="font-mono font-semibold text-cyan-100 text-sm">0 m/s</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-[10px] text-cyan-300/60 uppercase">Carved</div>
+                        <div id="stat-verts" class="font-mono font-semibold text-cyan-300 text-sm">0</div>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-cyan-100/90">Footprint &amp; Touch Depth</span>
+                            <span id="lbl-depth" class="font-mono text-cyan-300">1.25x</span>
+                        </div>
+                        <input id="slider-depth" type="range" min="0.5" max="2.2" step="0.05" value="1.25">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-cyan-100/90">Slow Pine Wind Sway</span>
+                            <span id="lbl-wind" class="font-mono text-cyan-300">1.00x</span>
+                        </div>
+                        <input id="slider-wind" type="range" min="0" max="2.4" step="0.05" value="1.00">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-0.5">
+                    <button id="btn-reset-snow" class="glass-btn rounded-xl py-2 px-2.5 text-[11px] font-medium text-cyan-100">
+                        ❄️ Fresh Snow
+                    </button>
+                    <button id="btn-toggle-void" class="glass-btn rounded-xl py-2 px-2.5 text-[11px] font-medium text-cyan-100">
+                        🌌 Alpha Void: Off
+                    </button>
+                </div>
+
+                <div id="controls-hint" class="rounded-xl bg-cyan-950/40 border border-cyan-300/20 p-2.5 text-[11px] text-cyan-100/85 leading-relaxed">
+                    <div><strong class="text-cyan-200">WASD + Shift:</strong> Plow Deep Snow Trails</div>
+                    <div><strong class="text-cyan-200">Walk into Gates / E:</strong> Board Coaster Station</div>
+                    <div><strong class="text-cyan-200">Space:</strong> Jump Slam / Exit Coaster</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Bottom-Left Live 5-District Sanctuary Atlas Minimap -->
+    <div id="minimap-card" class="fixed bottom-16 left-3 z-20 liquid-glass rounded-2xl p-2 pointer-events-auto flex flex-col gap-1">
+        <div class="flex items-center justify-between px-1 text-[9px] font-mono uppercase tracking-wider text-cyan-200/80">
+            <span>5-District Atlas</span>
+            <span id="minimap-coords" class="text-cyan-300">0, 26</span>
+        </div>
+        <canvas id="minimap-canvas" width="162" height="162"></canvas>
+    </div>
+
+    <!-- Bottom Fast-Travel Waypoints for All 5 Sanctuary Districts -->
+    <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 max-w-[96vw] pointer-events-auto">
+        <div class="liquid-glass rounded-2xl p-1.5 flex items-center gap-1 sm:gap-1.5 overflow-x-auto">
+            <button data-waypoint="reliquary" class="wp-btn glass-btn rounded-xl px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-medium whitespace-nowrap">
+                🏛️ 1. Sunken Reliquary
+            </button>
+            <button data-waypoint="town" class="wp-btn glass-btn rounded-xl px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-medium whitespace-nowrap">
+                ⛩️ 2. Kazehana Town
+            </button>
+            <button data-waypoint="nexus" class="wp-btn glass-btn active rounded-xl px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-medium whitespace-nowrap">
+                💠 3. Nexus Spire Hub
+            </button>
+            <button data-waypoint="citadel" class="wp-btn glass-btn rounded-xl px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-medium whitespace-nowrap">
+                👑 4. Halo Boss Crucible
+            </button>
+            <button data-waypoint="monastery" class="wp-btn glass-btn rounded-xl px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-medium whitespace-nowrap">
+                ❄️ 5. Boreal Sky-Arch
+            </button>
+            <button data-waypoint="overview" class="wp-btn glass-btn rounded-xl px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-medium whitespace-nowrap">
+                🔮 Overview
+            </button>
+        </div>
+    </nav>
+
+    <!-- Mobile Virtual Touch Pad -->
+    <div id="mobile-controls" class="fixed bottom-20 left-3 right-3 z-20 flex justify-between items-end pointer-events-none md:hidden">
+        <div class="grid grid-cols-3 gap-1.5 pointer-events-auto">
+            <div></div>
+            <button data-key="KeyW" class="touch-pad-btn w-11 h-11 rounded-xl flex items-center justify-center text-cyan-100 font-bold">▲</button>
+            <div></div>
+            <button data-key="KeyA" class="touch-pad-btn w-11 h-11 rounded-xl flex items-center justify-center text-cyan-100 font-bold">◀</button>
+            <button data-key="KeyS" class="touch-pad-btn w-11 h-11 rounded-xl flex items-center justify-center text-cyan-100 font-bold">▼</button>
+            <button data-key="KeyD" class="touch-pad-btn w-11 h-11 rounded-xl flex items-center justify-center text-cyan-100 font-bold">▶</button>
+        </div>
+        <div class="flex flex-col gap-2 pointer-events-auto">
+            <button data-key="ShiftLeft" class="touch-pad-btn px-3.5 py-2 rounded-xl text-xs font-bold text-cyan-200">⚡ Sprint</button>
+            <button data-key="Space" class="touch-pad-btn px-3.5 py-2.5 rounded-xl text-xs font-bold text-cyan-100">⏫ Jump / Slam</button>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        /* =========================================================================
+           1. DETERMINISTIC 3D NOISE, DISTANCE HELPERS & LOW-POLY SCULPTOR
+           ========================================================================= */
+        const PERM = new Uint8Array(512);
+        (function initNoise() {
+            const p = new Uint8Array(256);
+            for (let i = 0; i < 256; i++) p[i] = i;
+            let seed = 918273;
+            for (let i = 255; i > 0; i--) {
+                seed = (seed * 16807) % 2147483647;
+                const j = seed % (i + 1);
+                const tmp = p[i]; p[i] = p[j]; p[j] = tmp;
+            }
+            for (let i = 0; i < 512; i++) PERM[i] = p[i & 255];
+        })();
+
+        function fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+        function lerp(a, b, t) { return a + t * (b - a); }
+        function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+        function smoothstep(e0, e1, x) {
+            const t = clamp((x - e0) / (e1 - e0), 0, 1);
+            return t * t * (3 - 2 * t);
+        }
+
+        function segDist2D(px, pz, ax, az, bx, bz) {
+            const dx = bx - ax, dz = bz - az;
+            const lenSq = dx * dx + dz * dz || 1.0;
+            const t = clamp(((px - ax) * dx + (pz - az) * dz) / lenSq, 0.0, 1.0);
+            return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
+        }
+
+        function grad3(hash, x, y, z) {
+            const h = hash & 15;
+            const u = h < 8 ? x : y;
+            const v = h < 4 ? y : (h === 12 || h === 14 ? x : z);
+            return ((h & 1) === 0 ? u : -u) + ((h & 2) === 0 ? v : -v);
+        }
+
+        function noise3D(x, y, z) {
+            const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+            x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+            const u = fade(x), v = fade(y), w = fade(z);
+            const A = PERM[X] + Y, AA = PERM[A] + Z, AB = PERM[A + 1] + Z;
+            const B = PERM[X + 1] + Y, BA = PERM[B] + Z, BB = PERM[B + 1] + Z;
+            return lerp(
+                lerp(
+                    lerp(grad3(PERM[AA], x, y, z), grad3(PERM[BA], x - 1, y, z), u),
+                    lerp(grad3(PERM[AB], x, y - 1, z), grad3(PERM[BB], x - 1, y - 1, z), u),
+                    v
+                ),
+                lerp(
+                    lerp(grad3(PERM[AA + 1], x, y, z - 1), grad3(PERM[BA + 1], x - 1, y, z - 1), u),
+                    lerp(grad3(PERM[AB + 1], x, y - 1, z - 1), grad3(PERM[BB + 1], x - 1, y - 1, z - 1), u),
+                    v
+                ),
+                w
+            );
+        }
+
+        function fbm3D(x, y, z, octaves = 4) {
+            let sum = 0, amp = 0.5, freq = 1.0;
+            for (let i = 0; i < octaves; i++) {
+                sum += amp * noise3D(x * freq, y * freq, z * freq);
+                freq *= 2.07;
+                amp *= 0.5;
+            }
+            return sum;
+        }
+
+        function ridged3D(x, y, z, octaves = 4) {
+            let sum = 0, amp = 0.5, freq = 1.0, prev = 1.0;
+            for (let i = 0; i < octaves; i++) {
+                let n = 1.0 - Math.abs(noise3D(x * freq, y * freq, z * freq));
+                n *= n;
+                sum += n * amp * prev;
+                prev = n;
+                freq *= 2.12;
+                amp *= 0.5;
+            }
+            return sum;
+        }
+
+        function sculptLowPoly(geom, amp = 0.2, freq = 0.45, seed = 0) {
+            const pos = geom.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+                const qx = Math.round(vx * 500) / 500;
+                const qy = Math.round(vy * 500) / 500;
+                const qz = Math.round(vz * 500) / 500;
+                const dx = fbm3D(qx * freq + seed, qy * freq, qz * freq, 3) * amp;
+                const dy = (ridged3D(qx * freq, qy * freq + seed + 9.2, qz * freq, 3) - 0.35) * amp;
+                const dz = fbm3D(qx * freq, qy * freq, qz * freq + seed + 21.7, 3) * amp;
+                pos.setXYZ(i, vx + dx, vy + dy, vz + dz);
+            }
+            geom.computeVertexNormals();
+            return geom;
+        }
+
+        function createCurvedPagodaRoof(width, depth, height, curveLift = 1.35, mat, seed = 1) {
+            const segs = 10;
+            const geom = new THREE.BoxGeometry(width, 0.55, depth, segs, 2, segs);
+            const pos = geom.attributes.position;
+            const hw = width * 0.5, hd = depth * 0.5;
+
+            for (let i = 0; i < pos.count; i++) {
+                let vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+                const nx = vx / hw, nz = vz / hd;
+                const radial = Math.min(1.35, Math.hypot(nx, nz));
+                const centralPeak = (1.0 - Math.min(1.0, (Math.abs(nx) * 0.72 + Math.abs(nz) * 0.72))) * height;
+                const cornerFlare = Math.pow(radial, 3.1) * curveLift;
+                const sastrugi = fbm3D(vx * 0.36 + seed, vy, vz * 0.36 - seed, 3) * 0.26;
+                vy += vy > 0
+                    ? (centralPeak + cornerFlare + sastrugi + 0.22)
+                    : (centralPeak * 0.72 + cornerFlare * 0.85 + sastrugi * 0.4);
+                pos.setXYZ(i, vx, vy, vz);
+            }
+            geom.computeVertexNormals();
+            const mesh = new THREE.Mesh(geom, mat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        function createBatteredPylon(bottomW, topW, height, depthBottom, depthTop, mat, seed = 1) {
+            const geom = new THREE.BoxGeometry(1, height, 1, 3, 5, 3);
+            const pos = geom.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+                const t = (vy / height) + 0.5;
+                const bevel = 1.0 - 0.08 * Math.sin(t * Math.PI);
+                pos.setXYZ(i, vx * lerp(bottomW, topW, t) * bevel, vy, vz * lerp(depthBottom, depthTop, t) * bevel);
+            }
+            sculptLowPoly(geom, 0.16, 0.5, seed);
+            const mesh = new THREE.Mesh(geom, mat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        /* =========================================================================
+           2. PURE ALPHA RENDERER & SUBSURFACE CRYSTAL LIGHTING RIG (2.5x SCALE)
+           ========================================================================= */
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = null;
+
+        const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 5200);
+        camera.position.set(0, 44, 78);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        renderer.setClearColor(0x000000, 0);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.14;
+        container.appendChild(renderer.domElement);
+
+        const hemiLight = new THREE.HemisphereLight(0xe4f7ff, 0x1d3b6e, 0.88);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfffcf5, 1.44);
+        sunLight.position.set(280, 440, 240);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 30;
+        sunLight.shadow.camera.far = 1600;
+        const sBound = 560;
+        sunLight.shadow.camera.left = -sBound;
+        sunLight.shadow.camera.right = sBound;
+        sunLight.shadow.camera.top = sBound;
+        sunLight.shadow.camera.bottom = -sBound;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+
+        const subsurfaceUpCyan = new THREE.DirectionalLight(0x38e8ff, 0.95);
+        subsurfaceUpCyan.position.set(-80, -320, 60);
+        scene.add(subsurfaceUpCyan);
+
+        const subsurfaceIndigo = new THREE.DirectionalLight(0x6c7bff, 0.65);
+        subsurfaceIndigo.position.set(220, -210, -260);
+        scene.add(subsurfaceIndigo);
+
+        /* =========================================================================
+           3. TRANSLUCENT QUARTZ CRYSTAL, DEFORMABLE SNOW & SANCTUARY MATERIALS
+           ========================================================================= */
+        const materials = {
+            glacialQuartz: new THREE.MeshPhysicalMaterial({
+                color: 0x38e8ff, emissive: 0x0b365c, emissiveIntensity: 0.48,
+                roughness: 0.15, metalness: 0.04, transmission: 0.64,
+                transparent: true, opacity: 0.78, ior: 1.35, reflectivity: 0.92,
+                flatShading: true, side: THREE.DoubleSide
+            }),
+            indigoCrystalCore: new THREE.MeshPhysicalMaterial({
+                color: 0x6c7bff, emissive: 0x1d1b58, emissiveIntensity: 0.65,
+                roughness: 0.16, metalness: 0.06, transmission: 0.56,
+                transparent: true, opacity: 0.76, ior: 1.35, flatShading: true
+            }),
+            cutawayIceGlass: new THREE.MeshPhysicalMaterial({
+                color: 0x8be9fd, emissive: 0x0e486e, emissiveIntensity: 0.38,
+                roughness: 0.12, metalness: 0.05, transmission: 0.6,
+                transparent: true, opacity: 0.68, ior: 1.35, flatShading: true, side: THREE.DoubleSide
+            }),
+            deformableSnow: new THREE.MeshStandardMaterial({
+                vertexColors: true, roughness: 0.58, metalness: 0.06,
+                emissive: 0x0d233a, emissiveIntensity: 0.2, flatShading: true
+            }),
+            sculptedRoofSnow: new THREE.MeshStandardMaterial({
+                color: 0xf5faff, emissive: 0x102a46, emissiveIntensity: 0.22,
+                roughness: 0.55, metalness: 0.05, flatShading: true
+            }),
+            celestialStone: new THREE.MeshStandardMaterial({
+                color: 0x33445e, emissive: 0x0a1526, emissiveIntensity: 0.28,
+                roughness: 0.74, metalness: 0.16, flatShading: true
+            }),
+            paleSanctuaryStone: new THREE.MeshStandardMaterial({
+                color: 0x647b99, emissive: 0x0f1f36, emissiveIntensity: 0.22,
+                roughness: 0.66, metalness: 0.12, flatShading: true
+            }),
+            crimsonFrostTimber: new THREE.MeshStandardMaterial({
+                color: 0x5c2d38, emissive: 0x1a080e, emissiveIntensity: 0.22,
+                roughness: 0.78, metalness: 0.08, flatShading: true
+            }),
+            timberPier: new THREE.MeshStandardMaterial({
+                color: 0x4b3228, emissive: 0x120a07, emissiveIntensity: 0.18,
+                roughness: 0.85, flatShading: true
+            }),
+            amberPaperLantern: new THREE.MeshStandardMaterial({
+                color: 0xffd875, emissive: 0xff9f2e, emissiveIntensity: 2.0,
+                roughness: 0.22, flatShading: true
+            }),
+            cryoLantern: new THREE.MeshStandardMaterial({
+                color: 0x9ef8ff, emissive: 0x22e6ff, emissiveIntensity: 2.2,
+                roughness: 0.16, flatShading: true
+            }),
+            haloRuneGlow: new THREE.MeshStandardMaterial({
+                color: 0xb8a4ff, emissive: 0x7058ff, emissiveIntensity: 2.1,
+                roughness: 0.18, flatShading: true
+            }),
+            prayerSail: new THREE.MeshStandardMaterial({
+                color: 0xe0f7ff, emissive: 0x164e63, emissiveIntensity: 0.28,
+                roughness: 0.65, side: THREE.DoubleSide, flatShading: true
+            })
+        };
+
+        const worldGroup = new THREE.Group();
+        scene.add(worldGroup);
+
+        /* =========================================================================
+           4. 2.5x-SCALE 5-DISTRICT 360° LOOPING SKY-SANCTUARY ARCHIPELAGO
+           ========================================================================= */
+        const snowSurfaces = [];
+        const raycastSnowMeshes = [];
+        const solidColliders = [];
+        const walkableDecks = [];
+        const BRIDGE_LINKS = [];
+        const animatedVanes = [];
+        let displacedVerticesTotal = 0;
+        const displacedVertexSet = new Set();
+        let snowDepthMultiplier = 1.25;
+
+        const DISTRICTS = [
+            {
+                id: 'nexus',
+                name: 'District 3: Nexus Spire & Crossroads Overlook',
+                cx: 0, baseY: 16, cz: 0,
+                rx: 95, rz: 90, depth: 112,
+                segs: 112, seed: 3.1
+            },
+            {
+                id: 'reliquary',
+                name: 'District 1: The Sunken Reliquary Necropolis',
+                cx: -10, baseY: 8, cz: 220,
+                rx: 130, rz: 120, depth: 125,
+                segs: 118, seed: 11.4
+            },
+            {
+                id: 'town',
+                name: 'District 2: Kazehana Stepped Sanctuary Town',
+                cx: 230, baseY: 26, cz: -20,
+                rx: 135, rz: 125, depth: 135,
+                segs: 118, seed: 23.8
+            },
+            {
+                id: 'citadel',
+                name: "District 4: Sovereign's Halo Boss Crucible",
+                cx: -215, baseY: 42, cz: -195,
+                rx: 155, rz: 145, depth: 160,
+                segs: 124, seed: 37.9
+            },
+            {
+                id: 'monastery',
+                name: 'District 5: Boreal Wind-Chime Sky-Arch',
+                cx: 185, baseY: 48, cz: -210,
+                rx: 122, rz: 116, depth: 145,
+                segs: 112, seed: 53.2
+            }
+        ];
+
+        // Structured Internal Lantern Avenues connecting bridges directly to district centerpieces
+        const INTERNAL_AVENUES = [
+            [0, 74, 0, 18], [0, -18, -66, -60], [18, 0, 76, -8],
+            [-6, 122, -10, 220], [-10, 220, 78, 178],
+            [114, -14, 218, -22], [218, -22, 218, -118], [218, -22, 168, 72],
+            [-116, -104, -184, -164], [-184, -164, -264, -242], [-184, -164, -92, -205],
+            [86, -208, 185, -210], [185, -210, 206, -116]
+        ];
+
+        function getAvenueDist(wx, wz) {
+            let minD = 999;
+            for (let i = 0; i < INTERNAL_AVENUES.length; i++) {
+                const a = INTERNAL_AVENUES[i];
+                const d = segDist2D(wx, wz, a[0], a[1], a[2], a[3]);
+                if (d < minD) minD = d;
+            }
+            return minD;
+        }
+
+        function evaluateDistrictBaseSnow(dist, wx, wz) {
+            const dx = (wx - dist.cx) / dist.rx;
+            const dz = (wz - dist.cz) / dist.rz;
+            const r = Math.hypot(dx, dz);
+            const ang = Math.atan2(dz, dx);
+            const rimWarp = 0.13 * fbm3D(Math.cos(ang) * 2.3 + dist.seed, Math.sin(ang) * 2.3, dist.seed, 3);
+            const effR = r + rimWarp;
+            if (effR > 1.03) return null;
+
+            const dunes = fbm3D(wx * 0.016 + dist.seed, 0.6, wz * 0.016 - dist.seed, 4) * 9.5;
+            const sastrugi = Math.sin(wx * 0.24 + wz * 0.16 + fbm3D(wx * 0.06, 0, wz * 0.06, 2) * 2.6) * 0.42;
+            const ridges = (ridged3D(wx * 0.08 + dist.seed, 1.4, wz * 0.08, 3) - 0.44) * 1.9;
+            const rimFalloff = Math.max(0.10, 1.0 - Math.pow(Math.max(0, effR), 3.6));
+
+            let h = dist.baseY + (dunes + sastrugi + ridges) * rimFalloff;
+
+            if (dist.id === 'reliquary') {
+                const exDist = Math.hypot(wx - (-10), wz - 220);
+                if (exDist < 66) {
+                    const bowlT = 1.0 - (exDist / 66);
+                    h -= bowlT * 6.8;
+                    h += Math.sin(exDist * 0.32) * 0.42;
+                }
+            } else if (dist.id === 'town') {
+                const localX = wx - dist.cx;
+                const localZ = wz - dist.cz;
+                const curvedStep = Math.tanh((localX + Math.sin(localZ * 0.025) * 24) * 0.022) * 11.0;
+                const springDist = Math.hypot(wx - 218, wz - (-22));
+                const springDip = springDist < 34 ? -6.2 * Math.cos((springDist / 34) * Math.PI * 0.5) : 0;
+                h += curvedStep * rimFalloff + springDip;
+            } else if (dist.id === 'nexus') {
+                const centerDist = Math.hypot(wx, wz);
+                if (centerDist < 34) h += (1.0 - centerDist / 34) * 5.2;
+            } else if (dist.id === 'citadel') {
+                const arenaDist = Math.hypot(wx - (-184), wz - (-164));
+                if (arenaDist < 64) {
+                    const normA = arenaDist / 64;
+                    const crucibleBowl = -9.2 * (1.0 - normA * normA);
+                    const duneWaves = Math.sin(arenaDist * 0.32 + Math.atan2(wz + 164, wx + 184) * 2.0) * 0.65;
+                    h += crucibleBowl + duneWaves;
+                }
+                const gateDist = Math.hypot(wx - (-268), wz - (-246));
+                if (gateDist < 72) h += (1.0 - gateDist / 72) * 15.5;
+            } else if (dist.id === 'monastery') {
+                const archBowl = Math.hypot(wx - 185, wz - (-210));
+                if (archBowl < 46) h -= (1.0 - archBowl / 46) * 4.5;
+                const bellPeak = Math.hypot(wx - 242, wz - (-248));
+                if (bellPeak < 48) h += (1.0 - bellPeak / 48) * 12.5;
+            }
+
+            const aveDist = getAvenueDist(wx, wz);
+            if (aveDist < 11.5) {
+                const gradeT = smoothstep(4.2, 11.5, aveDist);
+                const roadBase = dist.baseY + (dist.id === 'reliquary' ? -1.8 : 0.6);
+                h = lerp(roadBase + sastrugi * 0.4, h, gradeT);
+            }
+
+            return { height: h, effR };
+        }
+
+        function computeSnowVertexColor(wx, wy, wz, disp, outArr, idx3) {
+            const shade = fbm3D(wx * 0.16, wy * 0.16, wz * 0.16, 2) * 0.06;
+            let r = clamp(0.96 + shade, 0.88, 1.0);
+            let g = clamp(0.98 + shade * 0.6, 0.93, 1.0);
+            let b = 1.0;
+
+            // Subtle packed glacial-blue tint along main sanctuary avenues
+            const aveDist = getAvenueDist(wx, wz);
+            if (aveDist < 5.8) {
+                const rt = 1.0 - smoothstep(2.4, 5.8, aveDist);
+                r = lerp(r, 0.80, rt * 0.45);
+                g = lerp(g, 0.91, rt * 0.45);
+                b = lerp(b, 0.99, rt * 0.45);
+            }
+
+            if (disp < -0.008) {
+                const tComp = clamp(-disp / 0.65, 0, 1);
+                r = lerp(r, 0.42, tComp);
+                g = lerp(g, 0.77, tComp);
+                b = lerp(b, 0.92, tComp);
+            } else if (disp > 0.008) {
+                const tBerm = clamp(disp / 0.32, 0, 1);
+                r = lerp(r, 1.0, tBerm);
+                g = lerp(g, 1.0, tBerm);
+                b = 1.0;
+            }
+            outArr[idx3 + 0] = r;
+            outArr[idx3 + 1] = g;
+            outArr[idx3 + 2] = b;
+        }
+
+        function buildFloatingDistrict(dist) {
+            const group = new THREE.Group();
+            worldGroup.add(group);
+
+            const segs = dist.segs;
+            const spanX = dist.rx * 2.04;
+            const spanZ = dist.rz * 2.04;
+
+            const snowGeom = new THREE.PlaneGeometry(spanX, spanZ, segs, segs);
+            snowGeom.rotateX(-Math.PI / 2);
+
+            const pos = snowGeom.attributes.position;
+            const vCount = pos.count;
+            const colors = new Float32Array(vCount * 3);
+            const baseHeights = new Float32Array(vCount);
+            const displacement = new Float32Array(vCount);
+            const validMask = new Uint8Array(vCount);
+
+            for (let i = 0; i < vCount; i++) {
+                const lx = pos.getX(i), lz = pos.getZ(i);
+                const wx = dist.cx + lx, wz = dist.cz + lz;
+                const sample = evaluateDistrictBaseSnow(dist, wx, wz);
+
+                if (sample && sample.effR <= 0.98) {
+                    validMask[i] = 1;
+                    pos.setXYZ(i, wx, sample.height, wz);
+                    baseHeights[i] = sample.height;
+                    computeSnowVertexColor(wx, sample.height, wz, 0, colors, i * 3);
+                } else {
+                    validMask[i] = 0;
+                    const ang = Math.atan2(lz / dist.rz, lx / dist.rx);
+                    const rimWarp = 0.13 * fbm3D(Math.cos(ang) * 2.3 + dist.seed, Math.sin(ang) * 2.3, dist.seed, 3);
+                    const clampR = 0.968 - rimWarp;
+                    const rxW = dist.cx + Math.cos(ang) * dist.rx * clampR;
+                    const rzW = dist.cz + Math.sin(ang) * dist.rz * clampR;
+                    const dropY = dist.baseY - 2.4 + fbm3D(rxW * 0.12, 0, rzW * 0.12, 2) * 1.4;
+                    pos.setXYZ(i, rxW, dropY, rzW);
+                    baseHeights[i] = dropY;
+                    colors[i * 3 + 0] = 0.56;
+                    colors[i * 3 + 1] = 0.86;
+                    colors[i * 3 + 2] = 0.99;
+                }
+            }
+
+            snowGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            snowGeom.computeVertexNormals();
+
+            const snowMesh = new THREE.Mesh(snowGeom, materials.deformableSnow);
+            snowMesh.receiveShadow = true;
+            snowMesh.castShadow = true;
+            group.add(snowMesh);
+
+            snowSurfaces.push({
+                type: 'grid', id: dist.id, name: dist.name,
+                cx: dist.cx, cz: dist.cz, rx: dist.rx, rz: dist.rz,
+                spanX, spanZ, segs, mesh: snowMesh, geom: snowGeom,
+                baseHeights, displacement, validMask, dirtyNormals: false
+            });
+            raycastSnowMeshes.push(snowMesh);
+
+            // Sealed Translucent Glacial-Quartz Hull Underside (hugs snow rim tightly with ZERO gaps!)
+            const hullGeom = new THREE.ConeGeometry(1.0, 1.0, 48, 16, false);
+            hullGeom.rotateX(Math.PI);
+            const hPos = hullGeom.attributes.position;
+
+            for (let i = 0; i < hPos.count; i++) {
+                const vx = hPos.getX(i), vy = hPos.getY(i), vz = hPos.getZ(i);
+                const tDepth = clamp(0.5 - vy, 0.0, 1.0);
+                const ang = Math.atan2(vz, vx);
+                const rimWarp = 0.985 - 0.13 * fbm3D(Math.cos(ang) * 2.3 + dist.seed, Math.sin(ang) * 2.3, dist.seed, 3);
+                const topLock = smoothstep(0.0, 0.14, tDepth);
+                const spireNoise = ridged3D(vx * 3.4 + dist.seed, tDepth * 4.0, vz * 3.4 - dist.seed, 4) * topLock;
+                const rScale = Math.pow(1.0 - tDepth * 0.90, 0.64) * rimWarp * (1.0 - 0.08 * topLock + spireNoise * 0.28);
+
+                const wx = dist.cx + vx * dist.rx * rScale;
+                const wz = dist.cz + vz * dist.rz * rScale;
+                const stalactite = tDepth > 0.15 ? Math.pow(spireNoise, 2.2) * dist.depth * 0.36 * tDepth : 0;
+                const wy = (dist.baseY - 0.9) - tDepth * dist.depth - stalactite + fbm3D(wx * 0.05, tDepth * 3, wz * 0.05, 2) * 2.2 * topLock;
+                hPos.setXYZ(i, wx, wy, wz);
+            }
+            hullGeom.computeVertexNormals();
+            group.add(new THREE.Mesh(hullGeom, materials.glacialQuartz));
+
+            // Inner Subsurface Luminous Crystal Heart + Glow Lights
+            const heartGeom = sculptLowPoly(new THREE.OctahedronGeometry(dist.rx * 0.38, 2), 3.6, 0.12, dist.seed);
+            heartGeom.scale(1.0, (dist.depth * 0.44) / (dist.rx * 0.38), dist.rz / dist.rx);
+            const heartMesh = new THREE.Mesh(heartGeom, materials.indigoCrystalCore);
+            heartMesh.position.set(dist.cx, dist.baseY - dist.depth * 0.36, dist.cz);
+            group.add(heartMesh);
+
+            const coreLightCyan = new THREE.PointLight(0x38e8ff, 1.6, dist.rx * 2.4);
+            coreLightCyan.position.set(dist.cx, dist.baseY - dist.depth * 0.26, dist.cz);
+            group.add(coreLightCyan);
+
+            const stalCount = 14;
+            for (let s = 0; s < stalCount; s++) {
+                const a = (s / stalCount) * Math.PI * 2 + dist.seed;
+                const dFrac = 0.34 + (s % 4) * 0.15;
+                const sx = dist.cx + Math.cos(a) * dist.rx * dFrac;
+                const sz = dist.cz + Math.sin(a) * dist.rz * dFrac;
+                const sLen = 18 + (s % 4) * 11.0;
+                const sRad = 3.2 + (s % 3) * 1.8;
+                const sGeom = sculptLowPoly(new THREE.ConeGeometry(sRad, sLen, 6, 3), 0.55, 0.42, s + dist.seed);
+                sGeom.rotateX(Math.PI);
+                const shard = new THREE.Mesh(sGeom, s % 2 === 0 ? materials.glacialQuartz : materials.indigoCrystalCore);
+                shard.position.set(sx, dist.baseY - dist.depth * (0.30 + dFrac * 0.34), sz);
+                shard.rotation.set(Math.cos(s * 2.1) * 0.14, 0, Math.sin(s * 3.3) * 0.14);
+                group.add(shard);
+            }
+        }
+
+        DISTRICTS.forEach(buildFloatingDistrict);
+
+        function getGridOnlySnowHeight(wx, wz) {
+            let bestY = -Infinity;
+            for (let i = 0; i < snowSurfaces.length; i++) {
+                const surf = snowSurfaces[i];
+                if (surf.type !== 'grid') continue;
+                const dx = (wx - surf.cx) / surf.rx;
+                const dz = (wz - surf.cz) / surf.rz;
+                if (dx * dx + dz * dz > 1.04) continue;
+
+                const u = ((wx - surf.cx) / surf.spanX + 0.5) * surf.segs;
+                const v = ((wz - surf.cz) / surf.spanZ + 0.5) * surf.segs;
+                const ix0 = clamp(Math.floor(u), 0, surf.segs - 1);
+                const iz0 = clamp(Math.floor(v), 0, surf.segs - 1);
+                const fx = clamp(u - ix0, 0, 1);
+                const fz = clamp(v - iz0, 0, 1);
+                const stride = surf.segs + 1;
+                const i00 = iz0 * stride + ix0, i10 = i00 + 1, i01 = i00 + stride, i11 = i01 + 1;
+                if (!surf.validMask[i00] && !surf.validMask[i10] && !surf.validMask[i01] && !surf.validMask[i11]) continue;
+
+                const h00 = surf.baseHeights[i00] + surf.displacement[i00];
+                const h10 = surf.baseHeights[i10] + surf.displacement[i10];
+                const h01 = surf.baseHeights[i01] + surf.displacement[i01];
+                const h11 = surf.baseHeights[i11] + surf.displacement[i11];
+                const h = lerp(lerp(h00, h10, fx), lerp(h01, h11, fx), fz);
+                if (h > bestY) bestY = h;
+            }
+            return bestY;
+        }
+
+        /* =========================================================================
+           5. 6 CLOSED-3D ZERO-GAP ARCHED CRYSTAL-AND-SNOW VIADUCT BRIDGES
+           ========================================================================= */
+        function buildWalkableSnowViaduct(id, name, startVec, endVec, archHeight, width, seed, style = 'arch') {
+            const segsU = 46;
+            const segsV = 10;
+            const vCount = (segsU + 1) * (segsV + 1);
+            const positions = new Float32Array(vCount * 3);
+            const baseHeights = new Float32Array(vCount);
+            const colors = new Float32Array(vCount * 3);
+            const displacement = new Float32Array(vCount);
+            const validMask = new Uint8Array(vCount);
+            const indices = [];
+
+            const bellyPositions = new Float32Array(vCount * 3);
+            const bellyIndices = [];
+
+            const dir = endVec.clone().sub(startVec);
+            const horizDir = new THREE.Vector3(dir.x, 0, dir.z).normalize();
+            const right = new THREE.Vector3(-horizDir.z, 0, horizDir.x);
+
+            if (!id.startsWith('ramp_')) {
+                BRIDGE_LINKS.push({ ax: startVec.x, az: startVec.z, bx: endVec.x, bz: endVec.z });
+            }
+
+            for (let iu = 0; iu <= segsU; iu++) {
+                const u = iu / segsU;
+                const centerPt = new THREE.Vector3().lerpVectors(startVec, endVec, u);
+                const archLift = Math.sin(u * Math.PI) * archHeight;
+                const endApron = Math.max(1.0 - smoothstep(0.0, 0.14, u), smoothstep(0.86, 1.0, u));
+                const localW = width * (1.0 + endApron * 0.24);
+                const stepRipple = Math.sin(u * Math.PI * 18) * 0.10 * (1.0 - endApron);
+
+                for (let iv = 0; iv <= segsV; iv++) {
+                    const idx = iu * (segsV + 1) + iv;
+                    const s = (iv / segsV) * 2 - 1;
+                    const driftBank = Math.pow(Math.abs(s), 2.3) * 0.45 * (1.0 - endApron * 0.75);
+                    const noiseH = fbm3D(centerPt.x * 0.2 + s, u * 6 + seed, centerPt.z * 0.2, 2) * 0.18 * (1.0 - endApron);
+
+                    const wx = centerPt.x + right.x * (s * localW * 0.5);
+                    const wz = centerPt.z + right.z * (s * localW * 0.5);
+                    let wy = centerPt.y + archLift + stepRipple + driftBank + noiseH;
+
+                    if (endApron > 0.01) {
+                        const gy = getGridOnlySnowHeight(wx, wz);
+                        if (gy > -100) wy = lerp(wy, gy + 0.08, endApron * 0.85);
+                    }
+
+                    positions[idx * 3 + 0] = wx;
+                    positions[idx * 3 + 1] = wy;
+                    positions[idx * 3 + 2] = wz;
+                    baseHeights[idx] = wy;
+                    validMask[idx] = 1;
+                    computeSnowVertexColor(wx, wy, wz, 0, colors, idx * 3);
+
+                    const bellyDepth = 1.75 + (1.0 - s * s) * 1.6;
+                    bellyPositions[idx * 3 + 0] = wx;
+                    bellyPositions[idx * 3 + 1] = wy - bellyDepth;
+                    bellyPositions[idx * 3 + 2] = wz;
+                }
+            }
+
+            for (let iu = 0; iu < segsU; iu++) {
+                for (let iv = 0; iv < segsV; iv++) {
+                    const a = iu * (segsV + 1) + iv;
+                    const b = (iu + 1) * (segsV + 1) + iv;
+                    const c = (iu + 1) * (segsV + 1) + (iv + 1);
+                    const d = iu * (segsV + 1) + (iv + 1);
+                    indices.push(a, b, d, b, c, d);
+                    bellyIndices.push(a, d, b, b, d, c);
+                }
+            }
+
+            const bridgeSnowGeom = new THREE.BufferGeometry();
+            bridgeSnowGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            bridgeSnowGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            bridgeSnowGeom.setIndex(indices);
+            bridgeSnowGeom.computeVertexNormals();
+
+            const bridgeSnowMesh = new THREE.Mesh(bridgeSnowGeom, materials.deformableSnow);
+            bridgeSnowMesh.castShadow = true;
+            bridgeSnowMesh.receiveShadow = true;
+            worldGroup.add(bridgeSnowMesh);
+
+            // Closed Translucent Glacial-Stone Underside Belly
+            const bellyGeom = new THREE.BufferGeometry();
+            bellyGeom.setAttribute('position', new THREE.BufferAttribute(bellyPositions, 3));
+            bellyGeom.setIndex(bellyIndices);
+            bellyGeom.computeVertexNormals();
+            worldGroup.add(new THREE.Mesh(bellyGeom, materials.celestialStone));
+
+            snowSurfaces.push({
+                type: 'viaduct', id, name,
+                startVec: startVec.clone(), endVec: endVec.clone(),
+                archHeight, width, segsU, segsV, right,
+                mesh: bridgeSnowMesh, geom: bridgeSnowGeom,
+                baseHeights, displacement, validMask, dirtyNormals: false
+            });
+            raycastSnowMeshes.push(bridgeSnowMesh);
+
+            const pierCount = style === 'sky' ? 10 : 7;
+            for (let k = 1; k < pierCount; k++) {
+                const u = k / pierCount;
+                const pt = new THREE.Vector3().lerpVectors(startVec, endVec, u);
+                pt.y += Math.sin(u * Math.PI) * archHeight;
+
+                const ribDepth = 7.0 + Math.sin(u * Math.PI) * 8.5;
+                const rib = createBatteredPylon(width * 0.92, width * 0.45, ribDepth, 1.8, 0.9, materials.glacialQuartz, seed + k);
+                rib.position.set(pt.x, pt.y - ribDepth * 0.5 - 0.2, pt.z);
+                rib.rotation.y = Math.atan2(horizDir.x, horizDir.z);
+                worldGroup.add(rib);
+
+                if (k % 2 === 1 && !id.startsWith('ramp_')) {
+                    [-1, 1].forEach(side => {
+                        const px = pt.x + right.x * side * (width * 0.53);
+                        const pz = pt.z + right.z * side * (width * 0.53);
+                        const post = createBatteredPylon(0.95, 0.58, 3.2, 0.95, 0.58, materials.paleSanctuaryStone, seed + k * 3 + side);
+                        post.position.set(px, pt.y + 1.4, pz);
+                        worldGroup.add(post);
+
+                        const orb = new THREE.Mesh(
+                            sculptLowPoly(new THREE.OctahedronGeometry(0.46, 0), 0.05, 2.5, k),
+                            style === 'sky' ? materials.haloRuneGlow : (k % 4 === 1 ? materials.amberPaperLantern : materials.cryoLantern)
+                        );
+                        orb.position.set(px, pt.y + 3.35, pz);
+                        worldGroup.add(orb);
+                    });
+                }
+            }
+        }
+
+        function getWalkableSnowHeight(wx, wz) {
+            let bestY = -Infinity;
+            let bestSurface = null;
+
+            for (let i = 0; i < snowSurfaces.length; i++) {
+                const surf = snowSurfaces[i];
+                if (surf.type === 'grid') {
+                    const dx = (wx - surf.cx) / surf.rx;
+                    const dz = (wz - surf.cz) / surf.rz;
+                    if (dx * dx + dz * dz > 1.03) continue;
+
+                    const u = ((wx - surf.cx) / surf.spanX + 0.5) * surf.segs;
+                    const v = ((wz - surf.cz) / surf.spanZ + 0.5) * surf.segs;
+                    const ix0 = clamp(Math.floor(u), 0, surf.segs - 1);
+                    const iz0 = clamp(Math.floor(v), 0, surf.segs - 1);
+                    const fx = clamp(u - ix0, 0, 1);
+                    const fz = clamp(v - iz0, 0, 1);
+                    const stride = surf.segs + 1;
+                    const i00 = iz0 * stride + ix0, i10 = i00 + 1, i01 = i00 + stride, i11 = i01 + 1;
+                    if (!surf.validMask[i00] && !surf.validMask[i10] && !surf.validMask[i01] && !surf.validMask[i11]) continue;
+
+                    const h00 = surf.baseHeights[i00] + surf.displacement[i00];
+                    const h10 = surf.baseHeights[i10] + surf.displacement[i10];
+                    const h01 = surf.baseHeights[i01] + surf.displacement[i01];
+                    const h11 = surf.baseHeights[i11] + surf.displacement[i11];
+                    const h = lerp(lerp(h00, h10, fx), lerp(h01, h11, fx), fz);
+                    if (h > bestY) { bestY = h; bestSurface = surf; }
+                } else if (surf.type === 'viaduct') {
+                    const abx = surf.endVec.x - surf.startVec.x;
+                    const abz = surf.endVec.z - surf.startVec.z;
+                    const lenSq = abx * abx + abz * abz;
+                    const u = ((wx - surf.startVec.x) * abx + (wz - surf.startVec.z) * abz) / lenSq;
+                    if (u < -0.04 || u > 1.04) continue;
+
+                    const projX = surf.startVec.x + abx * u;
+                    const projZ = surf.startVec.z + abz * u;
+                    const latDist = (wx - projX) * surf.right.x + (wz - projZ) * surf.right.z;
+                    if (Math.abs(latDist) > surf.width * 0.62) continue;
+
+                    const fu = clamp(u * surf.segsU, 0, surf.segsU - 0.001);
+                    const fv = clamp(((latDist / (surf.width * 0.5)) + 1) * 0.5 * surf.segsV, 0, surf.segsV - 0.001);
+                    const iu0 = Math.floor(fu), iv0 = Math.floor(fv);
+                    const su = fu - iu0, sv = fv - iv0;
+                    const stride = surf.segsV + 1;
+                    const i00 = iu0 * stride + iv0, i10 = (iu0 + 1) * stride + iv0;
+                    const i01 = i00 + 1, i11 = i10 + 1;
+
+                    const h00 = surf.baseHeights[i00] + surf.displacement[i00];
+                    const h10 = surf.baseHeights[i10] + surf.displacement[i10];
+                    const h01 = surf.baseHeights[i01] + surf.displacement[i01];
+                    const h11 = surf.baseHeights[i11] + surf.displacement[i11];
+                    const h = lerp(lerp(h00, h10, su), lerp(h01, h11, su), sv);
+                    if (h > bestY) { bestY = h; bestSurface = surf; }
+                }
+            }
+
+            for (let d = 0; d < walkableDecks.length; d++) {
+                const dk = walkableDecks[d];
+                if (wx >= dk.minX && wx <= dk.maxX && wz >= dk.minZ && wz <= dk.maxZ) {
+                    if (dk.y > bestY) {
+                        bestY = dk.y;
+                        bestSurface = { type: 'deck', name: dk.name };
+                    }
+                }
+            }
+            return { y: bestY, surface: bestSurface };
+        }
+
+        // Connect all 5 2.5x-Scale Districts in a full 360° Looping Sanctuary Network (ZERO gaps!)
+        (function connectArchipelagoBridges() {
+            const p = (x, z) => new THREE.Vector3(x, getGridOnlySnowHeight(x, z) + 0.05, z);
+            buildWalkableSnowViaduct('br_south', 'Reliquary Pilgrim Viaduct', p(-4, 74), p(-6, 122), 5.0, 11.4, 51, 'arch');
+            buildWalkableSnowViaduct('br_east', 'Kazehana Cloud-Step Bridge', p(76, -8), p(114, -14), 6.2, 11.6, 67, 'arch');
+            buildWalkableSnowViaduct('br_nw', "Sovereign's Ascent Grand Viaduct", p(-64, -58), p(-116, -104), 8.2, 12.2, 83, 'arch');
+            buildWalkableSnowViaduct('br_ne', 'Wind-Chime Monastery Ascent', p(216, -118), p(204, -120), 6.5, 11.2, 97, 'arch');
+            buildWalkableSnowViaduct('br_north', 'Aurora High-Sky Span', p(-92, -205), p(86, -208), 12.0, 11.6, 109, 'sky');
+            buildWalkableSnowViaduct('br_se', 'Crystal Cascade Glide Viaduct', p(168, 72), p(78, 178), 7.5, 11.8, 123, 'arch');
+        })();
+
+        /* =========================================================================
+           6. REAL VOLUME-CONSERVING SNOW PHYSICS & BOUNCING 3D SNOW CLUMPS
+           ========================================================================= */
+        const snowClumps = [];
+        const MAX_CLUMPS = 480;
+        const clumpGroup = new THREE.Group();
+        scene.add(clumpGroup);
+
+        const clumpGeom = sculptLowPoly(new THREE.DodecahedronGeometry(0.22, 0), 0.06, 3.4, 7.7);
+        const clumpMatWhite = new THREE.MeshStandardMaterial({
+            color: 0xf5faff, emissive: 0x163858, emissiveIntensity: 0.25, roughness: 0.55, flatShading: true
+        });
+        const clumpMatIce = new THREE.MeshStandardMaterial({
+            color: 0x6ec4e8, emissive: 0x0e4466, emissiveIntensity: 0.45, roughness: 0.3, flatShading: true
+        });
+
+        for (let i = 0; i < MAX_CLUMPS; i++) {
+            const mesh = new THREE.Mesh(clumpGeom, i % 3 === 0 ? clumpMatIce : clumpMatWhite);
+            mesh.visible = false;
+            clumpGroup.add(mesh);
+            snowClumps.push({
+                mesh, active: false, vx: 0, vy: 0, vz: 0,
+                rx: 0, ry: 0, life: 0, maxLife: 1, scale: 1, gravity: 19, bounced: false
+            });
+        }
+
+        let clumpIdx = 0;
+        function spawnSnowClumps(x, y, z, count = 6, power = 1.0, biasVx = 0, biasVz = 0, gravity = 19) {
+            for (let c = 0; c < count; c++) {
+                const p = snowClumps[clumpIdx];
+                clumpIdx = (clumpIdx + 1) % MAX_CLUMPS;
+                p.active = true;
+                p.bounced = false;
+                p.mesh.visible = true;
+                p.mesh.position.set(x + (Math.random() - 0.5) * 0.75, y + 0.14 + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.75);
+                const ang = Math.random() * Math.PI * 2;
+                const spd = (1.5 + Math.random() * 3.8) * power;
+                p.vx = Math.cos(ang) * spd + biasVx;
+                p.vy = (2.4 + Math.random() * 4.2) * power;
+                p.vz = Math.sin(ang) * spd + biasVz;
+                p.rx = (Math.random() - 0.5) * 11;
+                p.ry = (Math.random() - 0.5) * 11;
+                p.maxLife = 0.65 + Math.random() * 0.65;
+                p.life = p.maxLife;
+                p.scale = (0.55 + Math.random() * 0.9) * Math.min(1.8, power * 0.75 + 0.35);
+                p.gravity = gravity;
+                p.mesh.scale.setScalar(p.scale);
+            }
+        }
+
+        function updateSnowClumps(dt) {
+            for (let i = 0; i < MAX_CLUMPS; i++) {
+                const p = snowClumps[i];
+                if (!p.active) continue;
+                p.life -= dt;
+                if (p.life <= 0) { p.active = false; p.mesh.visible = false; continue; }
+                p.vy -= p.gravity * dt;
+                p.mesh.position.x += p.vx * dt;
+                p.mesh.position.y += p.vy * dt;
+                p.mesh.position.z += p.vz * dt;
+                p.mesh.rotation.x += p.rx * dt;
+                p.mesh.rotation.y += p.ry * dt;
+
+                if (!p.bounced && p.vy < 0 && p.gravity > 10) {
+                    const gh = getWalkableSnowHeight(p.mesh.position.x, p.mesh.position.z);
+                    if (gh.y > -100 && p.mesh.position.y <= gh.y + 0.12) {
+                        p.mesh.position.y = gh.y + 0.12;
+                        p.vy = -p.vy * 0.36;
+                        p.vx *= 0.55;
+                        p.vz *= 0.55;
+                        p.bounced = true;
+                    }
+                }
+                p.mesh.scale.setScalar(p.scale * clamp(p.life / p.maxLife, 0.05, 1.0));
+            }
+        }
+
+        function stampSnowPhysics(wx, wz, innerRadius = 1.8, rawDepth = 0.44, emitCount = 5, emitPower = 0.85) {
+            const depth = rawDepth * snowDepthMultiplier;
+            const outerRadius = innerRadius * 1.52;
+            let hitY = null;
+
+            for (let sIdx = 0; sIdx < snowSurfaces.length; sIdx++) {
+                const surf = snowSurfaces[sIdx];
+                const pos = surf.geom.attributes.position;
+                const col = surf.geom.attributes.color;
+                let changed = false;
+
+                if (surf.type === 'grid') {
+                    if (Math.abs(wx - surf.cx) > surf.rx + 5 || Math.abs(wz - surf.cz) > surf.rz + 5) continue;
+                    const cellX = surf.spanX / surf.segs;
+                    const cellZ = surf.spanZ / surf.segs;
+                    const cu = ((wx - surf.cx) / surf.spanX + 0.5) * surf.segs;
+                    const cv = ((wz - surf.cz) / surf.spanZ + 0.5) * surf.segs;
+                    const rxCells = Math.ceil(outerRadius / cellX) + 1;
+                    const rzCells = Math.ceil(outerRadius / cellZ) + 1;
+
+                    const minX = clamp(Math.floor(cu - rxCells), 0, surf.segs);
+                    const maxX = clamp(Math.ceil(cu + rxCells), 0, surf.segs);
+                    const minZ = clamp(Math.floor(cv - rzCells), 0, surf.segs);
+                    const maxZ = clamp(Math.ceil(cv + rzCells), 0, surf.segs);
+
+                    for (let iz = minZ; iz <= maxZ; iz++) {
+                        for (let ix = minX; ix <= maxX; ix++) {
+                            const idx = iz * (surf.segs + 1) + ix;
+                            if (!surf.validMask[idx]) continue;
+                            const d = Math.hypot(pos.getX(idx) - wx, pos.getZ(idx) - wz);
+                            if (d >= outerRadius) continue;
+                            if (applyVertexBermAndDepression(surf, pos, col, idx, d, innerRadius, outerRadius, depth, sIdx)) {
+                                changed = true;
+                                hitY = pos.getY(idx);
+                            }
+                        }
+                    }
+                } else if (surf.type === 'viaduct') {
+                    const abx = surf.endVec.x - surf.startVec.x;
+                    const abz = surf.endVec.z - surf.startVec.z;
+                    const uApprox = ((wx - surf.startVec.x) * abx + (wz - surf.startVec.z) * abz) / (abx * abx + abz * abz);
+                    if (uApprox < -0.08 || uApprox > 1.08) continue;
+
+                    for (let idx = 0; idx < pos.count; idx++) {
+                        const d = Math.hypot(pos.getX(idx) - wx, pos.getZ(idx) - wz);
+                        if (d >= outerRadius) continue;
+                        if (applyVertexBermAndDepression(surf, pos, col, idx, d, innerRadius, outerRadius, depth, sIdx)) {
+                            changed = true;
+                            hitY = pos.getY(idx);
+                        }
+                    }
+                }
+
+                if (changed) {
+                    pos.needsUpdate = true;
+                    col.needsUpdate = true;
+                    surf.dirtyNormals = true;
+                }
+            }
+
+            if (hitY !== null && emitCount > 0) spawnSnowClumps(wx, hitY, wz, emitCount, emitPower);
+        }
+
+        function applyVertexBermAndDepression(surf, pos, col, idx, dist, innerR, outerR, depth, surfId) {
+            const prev = surf.displacement[idx];
+            let next = prev;
+            if (dist < innerR) {
+                next = Math.max(-1.25, Math.min(prev, -depth * Math.cos((dist / innerR) * Math.PI * 0.5)));
+            } else {
+                const bermLift = depth * 0.34 * Math.sin(((dist - innerR) / (outerR - innerR)) * Math.PI);
+                if (prev > -0.06) next = Math.min(0.42, Math.max(prev, prev * 0.45 + bermLift));
+            }
+            if (Math.abs(next - prev) > 0.006) {
+                surf.displacement[idx] = next;
+                const newY = surf.baseHeights[idx] + next;
+                pos.setY(idx, newY);
+                computeSnowVertexColor(pos.getX(idx), newY, pos.getZ(idx), next, col.array, idx * 3);
+                const key = surfId * 100000 + idx;
+                if (!displacedVertexSet.has(key)) {
+                    displacedVertexSet.add(key);
+                    displacedVerticesTotal = displacedVertexSet.size;
+                }
+                return true;
+            }
+            return false;
+        }
+
+        function flushDirtySnowNormals() {
+            for (let i = 0; i < snowSurfaces.length; i++) {
+                if (snowSurfaces[i].dirtyNormals) {
+                    snowSurfaces[i].geom.computeVertexNormals();
+                    snowSurfaces[i].dirtyNormals = false;
+                }
+            }
+        }
+
+        function resetAllSnowSurfaces() {
+            snowSurfaces.forEach(surf => {
+                const pos = surf.geom.attributes.position;
+                const col = surf.geom.attributes.color;
+                for (let i = 0; i < pos.count; i++) {
+                    if (!surf.validMask[i]) continue;
+                    surf.displacement[i] = 0;
+                    pos.setY(i, surf.baseHeights[i]);
+                    computeSnowVertexColor(pos.getX(i), surf.baseHeights[i], pos.getZ(i), 0, col.array, i * 3);
+                }
+                pos.needsUpdate = true;
+                col.needsUpdate = true;
+                surf.geom.computeVertexNormals();
+            });
+            displacedVertexSet.clear();
+            displacedVerticesTotal = 0;
+        }
+
+        /* =========================================================================
+           7. ARCHITECTURAL DESIGN OF ALL 5 SANCTUARY DISTRICTS (2.5x SCALE)
+           ========================================================================= */
+        function buildStoneLantern(wx, wz, seed = 1) {
+            const gy = getWalkableSnowHeight(wx, wz).y;
+            if (gy < -100) return;
+            const post = createBatteredPylon(0.95, 0.55, 3.6, 0.95, 0.55, materials.paleSanctuaryStone, seed);
+            post.position.set(wx, gy + 1.6, wz);
+            worldGroup.add(post);
+            const orb = new THREE.Mesh(
+                sculptLowPoly(new THREE.OctahedronGeometry(0.45, 0), 0.06, 2.2, seed + 1),
+                seed % 2 === 0 ? materials.amberPaperLantern : materials.cryoLantern
+            );
+            orb.position.set(wx, gy + 3.85, wz);
+            worldGroup.add(orb);
+        }
+
+        // --- DISTRICT 1: THE SUNKEN RELIQUARY NECROPOLIS (-10, 220) ---
+        function buildReliquaryCutawayChamber(cx, cz, width, depth, height, rotY, seed, hasRoofRamp) {
+            const groundY = getWalkableSnowHeight(cx, cz).y;
+            const chamber = new THREE.Group();
+            chamber.position.set(cx, groundY - 0.3, cz);
+            chamber.rotation.y = rotY;
+            worldGroup.add(chamber);
+
+            const hw = width * 0.5, hd = depth * 0.5;
+            const pylonL = createBatteredPylon(3.0, 1.8, height * 1.08, 3.0, 1.8, materials.celestialStone, seed + 1);
+            pylonL.position.set(-hw + 1.8, height * 0.52, hd);
+            chamber.add(pylonL);
+
+            const pylonR = createBatteredPylon(3.0, 1.8, height * 1.08, 3.0, 1.8, materials.celestialStone, seed + 2);
+            pylonR.position.set(hw - 1.8, height * 0.52, hd);
+            chamber.add(pylonR);
+
+            const lintelRoof = createCurvedPagodaRoof(width * 0.92, 3.4, 1.4, 1.15, materials.crimsonFrostTimber, seed + 3);
+            lintelRoof.position.set(0, height * 0.98, hd);
+            chamber.add(lintelRoof);
+
+            const backWall = createBatteredPylon(width, width * 0.92, height * 0.86, 1.6, 1.0, materials.cutawayIceGlass, seed + 4);
+            backWall.position.set(0, height * 0.4, -hd);
+            chamber.add(backWall);
+
+            const sideWallL = createBatteredPylon(1.6, 1.0, height * 0.76, depth * 0.85, depth * 0.8, materials.paleSanctuaryStone, seed + 5);
+            sideWallL.position.set(-hw, height * 0.35, -0.5);
+            chamber.add(sideWallL);
+
+            for (let p = -1; p <= 1; p++) {
+                const col = createBatteredPylon(1.25, 0.85, height * 0.88, 1.25, 0.85, materials.paleSanctuaryStone, seed + 10 + p);
+                col.position.set(hw - 0.5, height * 0.42, p * (depth * 0.32));
+                col.rotation.z = (p === 0 ? 0.11 : -0.06);
+                chamber.add(col);
+            }
+
+            const skylight = createCurvedPagodaRoof(width * 0.72, depth * 0.56, 1.6, 0.95, materials.cutawayIceGlass, seed + 15);
+            skylight.position.set(-width * 0.12, height * 0.88, -depth * 0.16);
+            chamber.add(skylight);
+
+            const shrinePed = createBatteredPylon(1.9, 1.2, 2.3, 1.9, 1.2, materials.celestialStone, seed + 25);
+            shrinePed.position.set(0, 1.0, -hd * 0.25);
+            chamber.add(shrinePed);
+
+            const cryoOrb = new THREE.Mesh(sculptLowPoly(new THREE.OctahedronGeometry(0.95, 1), 0.16, 2.0, seed + 26), materials.cryoLantern);
+            cryoOrb.position.set(0, 2.9, -hd * 0.25);
+            chamber.add(cryoOrb);
+
+            if (hasRoofRamp) {
+                const rampGeom = sculptLowPoly(new THREE.BoxGeometry(4.6, 1.2, depth * 0.95, 4, 2, 8), 0.24, 0.45, seed + 30);
+                const ramp = new THREE.Mesh(rampGeom, materials.sculptedRoofSnow);
+                ramp.position.set(-hw - 2.6, height * 0.38, 0);
+                ramp.rotation.x = -0.46;
+                chamber.add(ramp);
+            }
+
+            const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+            [[-hw + 1.8, hd], [hw - 1.8, hd]].forEach(local => {
+                solidColliders.push({ x: cx + local[0] * cosR + local[1] * sinR, z: cz - local[0] * sinR + local[1] * cosR, r: 1.9 });
+            });
+        }
+
+        (function buildReliquaryDistrict() {
+            buildReliquaryCutawayChamber(-52, 202, 22, 19, 10.5, 0.45, 101, true);
+            buildReliquaryCutawayChamber(36, 206, 22, 19, 10.2, -0.48, 115, false);
+            buildReliquaryCutawayChamber(-42, 266, 24, 18, 11.2, 0.22, 129, false);
+            buildReliquaryCutawayChamber(34, 268, 21, 18, 10.4, -0.26, 143, true);
+
+            // Processional Ice-Pillar Avenue leading south from Reliquary Bridge into central Frozen Bell-Shrine
+            for (let i = 0; i < 6; i++) {
+                const z = lerp(136, 200, i / 5);
+                [-9.5, 9.5].forEach((sx, si) => {
+                    buildStoneLantern(-8 + sx, z, 150 + i * 2 + si);
+                });
+            }
+
+            // Central Frozen Bell-Shrine Pavilion at (-10, 220)
+            const cy = getWalkableSnowHeight(-10, 220).y;
+            const bellBase = createBatteredPylon(8.5, 6.2, 2.2, 8.5, 6.2, materials.celestialStone, 171);
+            bellBase.position.set(-10, cy + 0.9, 220);
+            worldGroup.add(bellBase);
+            const bellCrystal = new THREE.Mesh(sculptLowPoly(new THREE.ConeGeometry(2.8, 5.2, 8, 2), 0.16, 1.4, 172), materials.glacialQuartz);
+            bellCrystal.position.set(-10, cy + 4.8, 220);
+            worldGroup.add(bellCrystal);
+            solidColliders.push({ x: -10, z: 220, r: 4.5 });
+
+            const reliquaryLight = new THREE.PointLight(0x38e8ff, 2.0, 96);
+            reliquaryLight.position.set(-10, cy + 8.5, 220);
+            worldGroup.add(reliquaryLight);
+        })();
+
+        // --- DISTRICT 2: KAZEHANA STEPPED SANCTUARY TOWN (230, -20) ---
+        function buildKazehanaSanctuaryPavilion(cx, cz, scale = 1.0, tiers = 2, rotY = 0, seed = 1) {
+            const groundY = getWalkableSnowHeight(cx, cz).y;
+            const pav = new THREE.Group();
+            pav.position.set(cx, groundY - 0.4, cz);
+            pav.rotation.y = rotY;
+            worldGroup.add(pav);
+
+            const baseW = 7.4 * scale, baseD = 6.8 * scale;
+            const plinth = createBatteredPylon(baseW * 1.18, baseW * 1.04, 5.2, baseD * 1.18, baseD * 1.04, materials.celestialStone, seed);
+            plinth.position.y = -1.4;
+            pav.add(plinth);
+
+            let curY = 1.2;
+            for (let t = 0; t < tiers; t++) {
+                const tScale = 1.0 - t * 0.24;
+                const w = baseW * tScale, d = baseD * tScale;
+                const h = (3.6 - t * 0.45) * scale;
+
+                const core = createBatteredPylon(w * 0.78, w * 0.74, h, d * 0.78, d * 0.74, materials.crimsonFrostTimber, seed + t * 7 + 1);
+                core.position.y = curY + h * 0.5;
+                pav.add(core);
+
+                const shoji = new THREE.Mesh(
+                    sculptLowPoly(new THREE.BoxGeometry(w * 0.81, h * 0.56, d * 0.52, 2, 2, 2), 0.04, 2.0, seed + t),
+                    materials.amberPaperLantern
+                );
+                shoji.position.y = curY + h * 0.52;
+                pav.add(shoji);
+
+                [[-w * 0.46, -d * 0.46], [w * 0.46, -d * 0.46], [-w * 0.46, d * 0.46], [w * 0.46, d * 0.46]].forEach((co, ci) => {
+                    const pCol = createBatteredPylon(0.45, 0.36, h, 0.45, 0.36, materials.paleSanctuaryStone, seed + ci);
+                    pCol.position.set(co[0], curY + h * 0.5, co[1]);
+                    pav.add(pCol);
+                });
+
+                const timberEave = createCurvedPagodaRoof(w * 1.38, d * 1.38, 1.2 * scale, 1.2 * scale, materials.crimsonFrostTimber, seed + t * 11 + 3);
+                timberEave.position.y = curY + h + 0.1;
+                pav.add(timberEave);
+
+                const snowRoof = createCurvedPagodaRoof(w * 1.32, d * 1.32, 1.4 * scale, 1.1 * scale, materials.sculptedRoofSnow, seed + t * 11 + 5);
+                snowRoof.position.y = curY + h + 0.5;
+                pav.add(snowRoof);
+
+                if (t === 0) {
+                    [[-w * 0.62, d * 0.62], [w * 0.62, d * 0.62]].forEach((lPos, li) => {
+                        const lantern = new THREE.Mesh(
+                            sculptLowPoly(new THREE.CylinderGeometry(0.35, 0.28, 0.72, 6, 1), 0.04, 3.0, seed + li),
+                            materials.amberPaperLantern
+                        );
+                        lantern.position.set(lPos[0], curY + h - 0.15, lPos[1]);
+                        pav.add(lantern);
+                    });
+                }
+                curY += h + 1.2 * scale;
+            }
+
+            const finial = new THREE.Mesh(sculptLowPoly(new THREE.ConeGeometry(0.46 * scale, 2.6 * scale, 6, 2), 0.08, 2.0, seed + 40), materials.glacialQuartz);
+            finial.position.y = curY + 1.2 * scale;
+            pav.add(finial);
+            solidColliders.push({ x: cx, z: cz, r: baseW * 0.56 });
+        }
+
+        let hotSpringPool = null;
+        (function buildKazehanaTownDistrict() {
+            const kazehanaPavilions = [
+                [168, -62, 1.22, 2, 0.48], [214, -84, 1.38, 3, -0.15], [272, -62, 1.28, 2, -0.72],
+                [294, -14, 1.48, 3, -1.45], [268, 42, 1.25, 2, -2.25], [206, 48, 1.32, 2, 2.45],
+                [158, 28, 1.15, 1, 1.65], [250, -96, 1.18, 2, -0.4], [182, 62, 1.16, 2, 2.1]
+            ];
+            kazehanaPavilions.forEach((p, i) => buildKazehanaSanctuaryPavilion(p[0], p[1], p[2], p[3], p[4], 200 + i * 17));
+
+            // Sunken Geothermal Hot-Spring Lagoon + Walkable Viewing Pier at (218, -22)
+            const px = 218, pz = -22;
+            const py = getWalkableSnowHeight(px, pz).y;
+            const poolY = py + 2.4;
+            hotSpringPool = new THREE.Mesh(
+                sculptLowPoly(new THREE.CylinderGeometry(28.0, 24.0, 1.2, 24, 2), 0.18, 0.42, 290),
+                materials.glacialQuartz
+            );
+            hotSpringPool.position.set(px, poolY, pz);
+            worldGroup.add(hotSpringPool);
+
+            // Walkable Wooden Viewing Pier jutting into the Geothermal Pool
+            const pier = new THREE.Mesh(new THREE.BoxGeometry(18.0, 0.46, 4.6), materials.timberPier);
+            pier.position.set(px - 22.0, poolY + 1.05, pz);
+            pier.castShadow = true;
+            pier.receiveShadow = true;
+            worldGroup.add(pier);
+            walkableDecks.push({
+                name: 'Kazehana Hot-Spring Pier',
+                minX: px - 31.5, maxX: px - 12.5, minZ: pz - 2.4, maxZ: pz + 2.4, y: poolY + 1.28
+            });
+
+            // Grand Sanctuary Torii Gate Framing the West Bridge Arrival at (136, -16)
+            const gx = 136, gz = -16;
+            const gy = getWalkableSnowHeight(gx, gz).y;
+            const gateGroup = new THREE.Group();
+            gateGroup.position.set(gx, gy - 0.2, gz);
+            gateGroup.rotation.y = Math.PI * 0.48;
+            worldGroup.add(gateGroup);
+            const pL = createBatteredPylon(2.0, 1.3, 14.5, 2.0, 1.3, materials.crimsonFrostTimber, 292);
+            pL.position.set(-6.4, 7.0, 0);
+            const pR = createBatteredPylon(2.0, 1.3, 14.5, 2.0, 1.3, materials.crimsonFrostTimber, 293);
+            pR.position.set(6.4, 7.0, 0);
+            const topBeam = createCurvedPagodaRoof(19.0, 3.6, 1.6, 1.9, materials.sculptedRoofSnow, 294);
+            topBeam.position.set(0, 14.2, 0);
+            gateGroup.add(pL, pR, topBeam);
+            solidColliders.push({ x: gx, z: gz - 6.4, r: 1.5 });
+            solidColliders.push({ x: gx, z: gz + 6.4, r: 1.5 });
+
+            const townAmberLight = new THREE.PointLight(0xffaa44, 2.3, 115);
+            townAmberLight.position.set(px, poolY + 12.0, pz);
+            worldGroup.add(townAmberLight);
+        })();
+
+        // --- DISTRICT 3: NEXUS SPIRE & CROSSROADS OVERLOOK (0, 0) ---
+        let nexusSpiralShards = [];
+        (function buildNexusSpireHub() {
+            const ny = getWalkableSnowHeight(0, 0).y;
+            const nexusGroup = new THREE.Group();
+            nexusGroup.position.set(0, ny - 0.4, 0);
+            worldGroup.add(nexusGroup);
+
+            const basePlinth = createBatteredPylon(12.5, 8.6, 5.8, 12.5, 8.6, materials.celestialStone, 310);
+            basePlinth.position.y = 2.6;
+            nexusGroup.add(basePlinth);
+
+            // Towering 38m Spiral Translucent Crystal Obelisk
+            const obeliskGeom = new THREE.ConeGeometry(4.2, 36, 7, 16);
+            const oPos = obeliskGeom.attributes.position;
+            for (let i = 0; i < oPos.count; i++) {
+                const vx = oPos.getX(i), vy = oPos.getY(i), vz = oPos.getZ(i);
+                const twist = ((vy + 18) / 36) * Math.PI * 1.8;
+                const cosT = Math.cos(twist), sinT = Math.sin(twist);
+                oPos.setXYZ(i, vx * cosT - vz * sinT, vy, vx * sinT + vz * cosT);
+            }
+            sculptLowPoly(obeliskGeom, 0.24, 0.5, 312);
+            const obelisk = new THREE.Mesh(obeliskGeom, materials.glacialQuartz);
+            obelisk.position.y = 22.8;
+            obelisk.castShadow = true;
+            nexusGroup.add(obelisk);
+
+            for (let s = 0; s < 8; s++) {
+                const shard = new THREE.Mesh(
+                    sculptLowPoly(new THREE.OctahedronGeometry(1.35, 0), 0.18, 2.0, 320 + s),
+                    s % 2 === 0 ? materials.cryoLantern : materials.indigoCrystalCore
+                );
+                nexusGroup.add(shard);
+                nexusSpiralShards.push({ mesh: shard, idx: s });
+            }
+            solidColliders.push({ x: 0, z: 0, r: 6.5 });
+
+            // Three Curved-Roof Observation Gazebos framing Nexus Crossroads
+            [[-42, 32], [44, -42], [46, 36]].forEach((gzPos, gi) => {
+                buildKazehanaSanctuaryPavilion(gzPos[0], gzPos[1], 0.92, 1, gi * 1.4, 340 + gi * 9);
+            });
+        })();
+
+        // --- DISTRICT 4: SOVEREIGN'S HALO CITADEL & BOSS CRUCIBLE (-215, -195) ---
+        let sovereignHaloGroup = null;
+        let crucibleRuneGroup = null;
+
+        (function buildSovereignsHaloCitadel() {
+            const gx = -268, gz = -246;
+            const gy = getWalkableSnowHeight(gx, gz).y;
+            const citadel = new THREE.Group();
+            citadel.position.set(gx, gy - 1.0, gz);
+            citadel.rotation.y = Math.PI * 0.24;
+            worldGroup.add(citadel);
+
+            const pylonLeft = createBatteredPylon(9.6, 5.2, 34, 8.6, 4.8, materials.celestialStone, 401);
+            pylonLeft.position.set(-14.0, 16.5, 0);
+            citadel.add(pylonLeft);
+
+            const pylonRight = createBatteredPylon(9.6, 5.2, 34, 8.6, 4.8, materials.celestialStone, 402);
+            pylonRight.position.set(14.0, 16.5, 0);
+            citadel.add(pylonRight);
+
+            for (let tier = 0; tier < 3; tier++) {
+                const spanW = 44 - tier * 7.6;
+                const spanD = 16.5 - tier * 2.4;
+                const tierY = 21.0 + tier * 7.6;
+
+                const eaveUnder = createCurvedPagodaRoof(spanW, spanD, 2.5, 2.8, materials.crimsonFrostTimber, 410 + tier);
+                eaveUnder.position.set(0, tierY, 0);
+                citadel.add(eaveUnder);
+
+                const eaveSnow = createCurvedPagodaRoof(spanW * 0.96, spanD * 0.96, 2.8, 2.5, materials.sculptedRoofSnow, 420 + tier);
+                eaveSnow.position.set(0, tierY + 0.85, 0);
+                citadel.add(eaveSnow);
+
+                if (tier < 2) {
+                    const midHall = createBatteredPylon(spanW * 0.58, spanW * 0.52, 6.8, spanD * 0.58, spanD * 0.52, materials.paleSanctuaryStone, 430 + tier);
+                    midHall.position.set(0, tierY + 4.0, 0);
+                    citadel.add(midHall);
+                }
+            }
+
+            sovereignHaloGroup = new THREE.Group();
+            sovereignHaloGroup.position.set(0, 50.0, 3.0);
+            sovereignHaloGroup.rotation.x = 0.35;
+            citadel.add(sovereignHaloGroup);
+
+            for (let h = 0; h < 16; h++) {
+                if (h === 3 || h === 11) continue;
+                const ha = (h / 16) * Math.PI * 2;
+                const hShard = new THREE.Mesh(
+                    sculptLowPoly(new THREE.BoxGeometry(4.8, 1.8, 2.6, 3, 2, 2), 0.3, 1.0, 440 + h),
+                    h % 3 === 0 ? materials.haloRuneGlow : materials.glacialQuartz
+                );
+                hShard.position.set(Math.cos(ha) * 20.0, Math.sin(h * 2.1) * 0.65, Math.sin(ha) * 20.0);
+                hShard.rotation.y = -ha;
+                sovereignHaloGroup.add(hShard);
+            }
+            solidColliders.push({ x: gx - 10.0, z: gz + 9.5, r: 6.2 });
+            solidColliders.push({ x: gx + 10.0, z: gz - 9.5, r: 6.2 });
+
+            // Sunken Boss Crucible Arena (-184, -164)
+            const ax = -184, az = -164;
+            const ay = getWalkableSnowHeight(ax, az).y;
+
+            const ringCount = 14;
+            for (let m = 0; m < ringCount; m++) {
+                const ang = (m / ringCount) * Math.PI * 2;
+                if (Math.abs(ang - (-2.35)) < 0.38 || Math.abs(ang - 0.78) < 0.38) continue;
+                const mx = ax + Math.cos(ang) * 54.0;
+                const mz = az + Math.sin(ang) * 54.0;
+                const my = getWalkableSnowHeight(mx, mz).y;
+                const mH = 18.0 + (m % 3) * 6.0;
+                const mono = createBatteredPylon(4.2, 1.6, mH, 3.4, 1.4, m % 2 === 0 ? materials.glacialQuartz : materials.celestialStone, 460 + m);
+                mono.position.set(mx, my + mH * 0.44, mz);
+                mono.lookAt(ax, my + mH * 0.75, az);
+                mono.rotateX(Math.PI * 0.43);
+                worldGroup.add(mono);
+                solidColliders.push({ x: mx, z: mz, r: 2.8 });
+            }
+
+            crucibleRuneGroup = new THREE.Group();
+            crucibleRuneGroup.position.set(ax, ay + 0.25, az);
+            worldGroup.add(crucibleRuneGroup);
+            crucibleRuneGroup.add(new THREE.Mesh(
+                sculptLowPoly(new THREE.CylinderGeometry(14.5, 16.0, 0.75, 14, 2), 0.16, 0.65, 485),
+                materials.cutawayIceGlass
+            ));
+            for (let r = 0; r < 8; r++) {
+                const ra = (r / 8) * Math.PI * 2;
+                const rune = new THREE.Mesh(
+                    sculptLowPoly(new THREE.OctahedronGeometry(2.1, 0), 0.18, 1.4, 490 + r),
+                    r % 2 === 0 ? materials.haloRuneGlow : materials.cryoLantern
+                );
+                rune.scale.set(2.0, 0.3, 0.6);
+                rune.position.set(Math.cos(ra) * 9.8, -0.05, Math.sin(ra) * 9.8);
+                rune.rotation.y = -ra;
+                crucibleRuneGroup.add(rune);
+            }
+
+            const crucibleLight = new THREE.PointLight(0x7058ff, 2.8, 110);
+            crucibleLight.position.set(ax, ay + 11.0, az);
+            worldGroup.add(crucibleLight);
+        })();
+
+        // --- DISTRICT 5 (NEW): BOREAL WIND-CHIME MONASTERY & GLACIAL SKY-ARCH (185, -210) ---
+        (function buildBorealMonasteryDistrict() {
+            const cx = 185, cz = -210;
+            const cy = getWalkableSnowHeight(cx, cz).y;
+
+            // Colossal Sculpted Translucent Glacial Sky-Arch spanning the Monastery Court!
+            const archGroup = new THREE.Group();
+            archGroup.position.set(cx, cy - 1.5, cz);
+            archGroup.rotation.y = -0.52;
+            worldGroup.add(archGroup);
+
+            const archSegs = 16;
+            const archSpanR = 32.0;
+            const archHeight = 36.0;
+            for (let i = 0; i <= archSegs; i++) {
+                const a = (i / archSegs) * Math.PI;
+                const px = Math.cos(a) * archSpanR;
+                const py = Math.sin(a) * archHeight;
+                const thick = lerp(10.2, 5.4, Math.sin(a));
+                const seg = createBatteredPylon(thick, thick * 0.92, 8.2, thick * 1.1, thick * 0.94, i % 3 === 0 ? materials.glacialQuartz : materials.paleSanctuaryStone, 540 + i);
+                seg.position.set(px, py, 0);
+                seg.rotation.z = a - Math.PI * 0.5;
+                archGroup.add(seg);
+            }
+            const cosA = Math.cos(-0.52), sinA = Math.sin(-0.52);
+            [-archSpanR, archSpanR].forEach(lx => {
+                solidColliders.push({ x: cx + lx * cosA, z: cz - lx * sinA, r: 6.8 });
+            });
+
+            // Boreal Wind-Chime Bell Tower with Spinning Prayer-Wheel Vanes at (242, -248)
+            const bx = 242, bz = -248;
+            const by = getWalkableSnowHeight(bx, bz).y;
+            const spire = new THREE.Group();
+            spire.position.set(bx, by - 0.5, bz);
+            spire.rotation.y = -2.25;
+            worldGroup.add(spire);
+
+            const towerBase = createBatteredPylon(8.4, 4.8, 22.0, 8.4, 4.8, materials.celestialStone, 560);
+            towerBase.position.y = 11.0;
+            spire.add(towerBase);
+
+            const roof = createCurvedPagodaRoof(10.5, 10.5, 2.2, 1.8, materials.sculptedRoofSnow, 561);
+            roof.position.y = 22.0;
+            spire.add(roof);
+
+            const beacon = new THREE.Mesh(sculptLowPoly(new THREE.OctahedronGeometry(1.7, 0), 0.14, 2.0, 562), materials.cryoLantern);
+            beacon.position.y = 26.2;
+            spire.add(beacon);
+
+            const vaneHub = new THREE.Group();
+            vaneHub.position.set(0, 17.5, 3.6);
+            spire.add(vaneHub);
+            for (let b = 0; b < 4; b++) {
+                const bladeGrp = new THREE.Group();
+                bladeGrp.rotation.z = (b / 4) * Math.PI * 2;
+                const spar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 10.5, 0.34), materials.crimsonFrostTimber);
+                spar.position.y = 5.25;
+                const sail = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 8.2), materials.prayerSail);
+                sail.position.set(1.5, 5.6, 0.08);
+                bladeGrp.add(spar, sail);
+                vaneHub.add(bladeGrp);
+            }
+            animatedVanes.push(vaneHub);
+            solidColliders.push({ x: bx, z: bz, r: 5.2 });
+
+            // Monastery Pagoda Hermitages flanking the Sky-Arch
+            buildKazehanaSanctuaryPavilion(136, -182, 1.05, 2, 0.65, 570);
+            buildKazehanaSanctuaryPavilion(226, -168, 1.02, 2, -0.75, 576);
+        })();
+
+        /* =========================================================================
+           8. SLOW WIND PHYSICS ON SCULPTED FROST-PINES & SNOW-BONSAI GROVES
+           ========================================================================= */
+        const windUniforms = { uTime: { value: 0 }, uWindStrength: { value: 1.0 } };
+
+        function makeWindMaterial(colorHex, emissiveHex, rough) {
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex, emissive: emissiveHex, emissiveIntensity: 0.22,
+                roughness: rough, metalness: 0.04, flatShading: true
+            });
+            mat.onBeforeCompile = (shader) => {
+                shader.uniforms.uTime = windUniforms.uTime;
+                shader.uniforms.uWindStrength = windUniforms.uWindStrength;
+                shader.vertexShader = `uniform float uTime;\nuniform float uWindStrength;\n` + shader.vertexShader;
+                shader.vertexShader = shader.vertexShader.replace(
+                    '#include <begin_vertex>',
+                    `
+                    #include <begin_vertex>
+                    vec4 wOrigin = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+                    float hWeight = pow(max(0.0, transformed.y) / 9.0, 1.6);
+                    float phase = uTime * 0.95 + wOrigin.x * 0.032 + wOrigin.z * 0.028;
+                    float slowSwayX = (sin(phase) * 0.72 + sin(phase * 1.9 + 1.4) * 0.26) * uWindStrength;
+                    float slowSwayZ = (cos(phase * 0.82 + wOrigin.z * 0.03) * 0.42) * uWindStrength;
+                    float branchBob = sin(uTime * 2.1 + transformed.x * 1.5 + wOrigin.x) * 0.08 * hWeight * uWindStrength;
+                    transformed.x += slowSwayX * hWeight * 1.3;
+                    transformed.z += slowSwayZ * hWeight * 1.05;
+                    transformed.y += branchBob - abs(slowSwayX) * hWeight * 0.12;
+                    `
+                );
+            };
+            return mat;
+        }
+
+        const barkWindMat = makeWindMaterial(0x413035, 0x0c070b, 0.88);
+        const foliageWindMat = makeWindMaterial(0x1d5b6e, 0x072330, 0.66);
+        const snowCushionWindMat = makeWindMaterial(0xf2f9ff, 0x112f4c, 0.52);
+
+        const ambientSnowMotes = [];
+
+        function plantSanctuaryTree(wx, wz, scale = 1.0, isBonsai = false, seed = 1) {
+            const gh = getWalkableSnowHeight(wx, wz);
+            if (gh.y < -100) return;
+            for (let i = 0; i < solidColliders.length; i++) {
+                if (Math.hypot(wx - solidColliders[i].x, wz - solidColliders[i].z) < solidColliders[i].r + 4.0) return;
+            }
+            if (Math.hypot(wx - (-184), wz - (-164)) < 58) return;
+            if (Math.hypot(wx - 218, wz - (-22)) < 32) return;
+
+            const tree = new THREE.Group();
+            tree.position.set(wx, gh.y - 0.25, wz);
+            tree.rotation.y = (seed * 2.7) % (Math.PI * 2);
+            tree.scale.setScalar(scale);
+            worldGroup.add(tree);
+
+            if (isBonsai) {
+                const trunkG = new THREE.CylinderGeometry(0.24, 0.58, 4.2, 6, 6);
+                const tPos = trunkG.attributes.position;
+                for (let i = 0; i < tPos.count; i++) {
+                    const vy = tPos.getY(i) + 2.1;
+                    tPos.setXYZ(i, tPos.getX(i) + Math.sin(vy * 0.85) * 0.85, vy, tPos.getZ(i) + Math.cos(vy * 0.6) * 0.35);
+                }
+                sculptLowPoly(trunkG, 0.08, 1.8, seed);
+                const trunk = new THREE.Mesh(trunkG, barkWindMat);
+                trunk.castShadow = true;
+                tree.add(trunk);
+
+                [[0.9, 3.2, 0.2, 2.1], [-0.6, 3.9, -0.4, 1.75], [0.4, 4.7, 0.3, 1.6]].forEach((po, pi) => {
+                    const padG = sculptLowPoly(new THREE.DodecahedronGeometry(po[3], 1), 0.22, 1.2, seed + pi * 5);
+                    padG.scale(1.35, 0.42, 1.15);
+                    padG.translate(po[0], po[1], po[2]);
+                    tree.add(new THREE.Mesh(padG, foliageWindMat));
+
+                    const snowG = sculptLowPoly(new THREE.DodecahedronGeometry(po[3] * 0.95, 1), 0.2, 1.4, seed + pi * 9);
+                    snowG.scale(1.3, 0.36, 1.1);
+                    snowG.translate(po[0], po[1] + 0.34, po[2]);
+                    tree.add(new THREE.Mesh(snowG, snowCushionWindMat));
+                });
+            } else {
+                const trunkG = sculptLowPoly(new THREE.CylinderGeometry(0.22, 0.54, 3.6, 6, 4), 0.08, 1.5, seed);
+                trunkG.translate(0, 1.8, 0);
+                const trunk = new THREE.Mesh(trunkG, barkWindMat);
+                trunk.castShadow = true;
+                tree.add(trunk);
+
+                for (let t = 0; t < 4; t++) {
+                    const r = 2.6 - t * 0.46, h = 2.65 - t * 0.22, y = 2.3 + t * 1.65;
+                    const boughG = sculptLowPoly(new THREE.ConeGeometry(r, h, 7, 3), 0.22, 1.1, seed + t * 4);
+                    boughG.translate(0, y + h * 0.5, 0);
+                    tree.add(new THREE.Mesh(boughG, foliageWindMat));
+
+                    const capG = sculptLowPoly(new THREE.ConeGeometry(r * 0.94, h * 0.65, 7, 2), 0.2, 1.3, seed + t * 7 + 2);
+                    capG.translate(0, y + h * 0.64, 0);
+                    tree.add(new THREE.Mesh(capG, snowCushionWindMat));
+                }
+            }
+        }
+
+        (function populateSanctuaryGroves() {
+            let s = 1;
+            DISTRICTS.forEach(dist => {
+                const total = dist.id === 'nexus' ? 24 : 38;
+                for (let i = 0; i < total; i++) {
+                    const a = (i / total) * Math.PI * 2 + fbm3D(i, dist.seed, 0, 2);
+                    const rad = (0.38 + ((i * 37) % 52) / 100) * 0.90;
+                    const tx = dist.cx + Math.cos(a) * dist.rx * rad;
+                    const tz = dist.cz + Math.sin(a) * dist.rz * rad;
+                    const isBonsai = (dist.id === 'town' || dist.id === 'nexus') ? (i % 2 === 0) : (i % 4 === 0);
+                    plantSanctuaryTree(tx, tz, 1.05 + ((i * 19) % 45) / 100, isBonsai, s++);
+                }
+            });
+
+            const moteGeom = new THREE.OctahedronGeometry(0.20, 0);
+            const moteMat = new THREE.MeshBasicMaterial({ color: 0xdff8ff, transparent: true, opacity: 0.72 });
+            for (let m = 0; m < 230; m++) {
+                const mote = new THREE.Mesh(moteGeom, moteMat);
+                mote.position.set((Math.random() - 0.5) * 620, Math.random() * 110 - 15, (Math.random() - 0.5) * 620);
+                scene.add(mote);
+                ambientSnowMotes.push({ mesh: mote, driftSeed: Math.random() * 100, fallSpeed: 1.1 + Math.random() * 1.6 });
+            }
+        })();
+
+        /* =========================================================================
+           9. VOLUMETRIC 3D SNOW-AND-ICE ROLLER COASTERS: AROUND & THROUGH THE SANCTUARY
+              + 5 WALKABLE BOARDING STATIONS WITH ACCESS RAMPS & ICE-CRYSTAL TUNNELS
+           ========================================================================= */
+        const coasterTracks = [];
+        const coasterCascades = [];
+        const coasterStations = [];
+
+        function append360VerticalLoop(pts, center, forwardDir, radius, rightShift = 9.0, steps = 24) {
+            const fwd = forwardDir.clone().normalize();
+            const up = new THREE.Vector3(0, 1, 0);
+            const right = new THREE.Vector3().crossVectors(fwd, up).normalize();
+            for (let i = 0; i <= steps; i++) {
+                const theta = (i / steps) * Math.PI * 2;
+                pts.push(
+                    center.clone()
+                        .addScaledVector(fwd, Math.sin(theta) * radius)
+                        .addScaledVector(up, (1.0 - Math.cos(theta)) * radius)
+                        .addScaledVector(right, ((i / steps) - 0.5) * rightShift)
+                );
+            }
+        }
+
+        function addCoasterBoardingStation(track, uPos, stationName, sideDir = 1) {
+            const segIdx = clamp(Math.round(uPos * track.segs), 0, track.segs);
+            const f = track.frames[segIdx];
+
+            const gate = new THREE.Group();
+            gate.position.copy(f.p);
+            gate.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.right, f.up, f.tan));
+            worldGroup.add(gate);
+
+            const gL = createBatteredPylon(1.4, 0.85, 6.8, 1.4, 0.85, materials.celestialStone, 601 + segIdx);
+            gL.position.set(-3.6, 3.1, 0);
+            const gR = createBatteredPylon(1.4, 0.85, 6.8, 1.4, 0.85, materials.celestialStone, 602 + segIdx);
+            gR.position.set(3.6, 3.1, 0);
+            const gRoof = createCurvedPagodaRoof(10.0, 2.8, 1.15, 1.25, materials.crimsonFrostTimber, 603 + segIdx);
+            gRoof.position.set(0, 6.6, 0);
+            const launchPadRing = new THREE.Mesh(
+                sculptLowPoly(new THREE.TorusGeometry(2.55, 0.3, 6, 14), 0.06, 2.0, 604 + segIdx),
+                track.id === 'trackA' ? materials.cryoLantern : materials.haloRuneGlow
+            );
+            launchPadRing.rotation.x = Math.PI * 0.5;
+            launchPadRing.position.set(0, 0.42, 0);
+            gate.add(gL, gR, gRoof, launchPadRing);
+
+            const platCenter = f.p.clone().addScaledVector(f.right, sideDir * 5.2);
+            const platY = f.p.y - 0.1;
+            const platDeck = createBatteredPylon(7.4, 6.8, 1.3, 8.8, 8.2, materials.paleSanctuaryStone, 650 + segIdx);
+            platDeck.position.set(platCenter.x, platY - 0.58, platCenter.z);
+            platDeck.rotation.y = Math.atan2(f.tan.x, f.tan.z);
+            worldGroup.add(platDeck);
+
+            walkableDecks.push({
+                name: stationName,
+                minX: platCenter.x - 4.2, maxX: platCenter.x + 4.2,
+                minZ: platCenter.z - 4.5, maxZ: platCenter.z + 4.5,
+                y: platY + 0.08
+            });
+
+            const rampFoot = platCenter.clone().addScaledVector(f.right, sideDir * 16.0);
+            const footY = getGridOnlySnowHeight(rampFoot.x, rampFoot.z);
+            if (footY > -100) {
+                rampFoot.y = footY + 0.05;
+                const rampTop = platCenter.clone().addScaledVector(f.right, sideDir * 3.0);
+                rampTop.y = platY + 0.05;
+                buildWalkableSnowViaduct('ramp_' + track.id + '_' + segIdx, stationName + ' Ramp', rampFoot, rampTop, 0.4, 6.6, 660 + segIdx, 'arch');
+            }
+
+            const beacon = new THREE.Mesh(
+                sculptLowPoly(new THREE.OctahedronGeometry(1.15, 0), 0.1, 2.0, 670 + segIdx),
+                track.id === 'trackA' ? materials.cryoLantern : materials.haloRuneGlow
+            );
+            beacon.position.set(platCenter.x, platY + 8.8, platCenter.z);
+            worldGroup.add(beacon);
+
+            coasterStations.push({ track, uPos, name: stationName, pos: f.p.clone(), platPos: platCenter.clone() });
+        }
+
+        function buildKineticCoasterTrack(id, name, controlPts, loopWindows, tunnelWindows = [], closed = false) {
+            const curve = new THREE.CatmullRomCurve3(controlPts, closed, 'catmullrom', 0.35);
+            const totalLength = curve.getLength();
+            const segs = Math.min(780, Math.floor(totalLength * 0.72));
+            const topCols = 8;
+            const ringVerts = 14;
+
+            const frames = [];
+            let prevUp = new THREE.Vector3(0, 1, 0);
+            const initTan = curve.getTangentAt(0).normalize();
+            let prevRight = new THREE.Vector3().crossVectors(initTan, prevUp).normalize();
+            prevUp.crossVectors(prevRight, initTan).normalize();
+
+            for (let i = 0; i <= segs; i++) {
+                const u = closed ? (i % segs) / segs : i / segs;
+                const p = curve.getPointAt(u);
+                const tan = curve.getTangentAt(u).normalize();
+
+                const right = prevRight.clone().addScaledVector(tan, -prevRight.dot(tan));
+                if (right.lengthSq() < 1e-5) right.crossVectors(tan, prevUp);
+                right.normalize();
+                const up = new THREE.Vector3().crossVectors(right, tan).normalize();
+
+                let inLoop = false;
+                for (let w = 0; w < loopWindows.length; w++) {
+                    if (u >= loopWindows[w][0] && u <= loopWindows[w][1]) { inLoop = true; break; }
+                }
+                let inTunnel = false;
+                for (let w = 0; w < tunnelWindows.length; w++) {
+                    if (u >= tunnelWindows[w][0] && u <= tunnelWindows[w][1]) { inTunnel = true; break; }
+                }
+
+                if (!inLoop && Math.abs(tan.y) < 0.85 && up.y > 0.25) {
+                    const worldRight = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
+                    const uNext = closed ? ((u + 0.012) % 1.0) : Math.min(1, u + 0.012);
+                    const nextTan = curve.getTangentAt(uNext).normalize();
+                    const turnRate = nextTan.clone().sub(tan).dot(worldRight);
+                    const bankAngle = clamp(turnRate * 4.8, -0.48, 0.48);
+                    const bankedRight = worldRight.clone().applyAxisAngle(tan, bankAngle).normalize();
+                    right.lerp(bankedRight, 0.16).normalize();
+                    up.crossVectors(right, tan).normalize();
+                }
+
+                prevRight.copy(right);
+                prevUp.copy(up);
+                frames.push({ u, p, tan, right: right.clone(), up: up.clone(), inLoop, inTunnel });
+            }
+
+            // Closed 3D Volumetric Snow-and-Crystal Half-Pipe Trough (Snow bed + sculpted glacial underside belly!)
+            const vCount = (segs + 1) * ringVerts;
+            const positions = new Float32Array(vCount * 3);
+            const basePositions = new Float32Array(vCount * 3);
+            const colors = new Float32Array(vCount * 3);
+            const troughCarve = new Float32Array(vCount);
+            const indices = [];
+
+            const halfW = 3.25, wallH = 1.75;
+            const bellyProfile = [
+                [1.14, 0.48], [0.70, -1.35], [0.00, -2.05], [-0.70, -1.35], [-1.14, 0.48]
+            ];
+
+            for (let i = 0; i <= segs; i++) {
+                const f = frames[i];
+                const windRipple = Math.sin(i * 0.85) * 0.07;
+
+                for (let j = 0; j <= topCols; j++) {
+                    const idx = i * ringVerts + j;
+                    const s = (j / topCols) * 2 - 1;
+                    const uLift = Math.pow(Math.abs(s), 2.05) * wallH + windRipple * (1.0 - Math.abs(s) * 0.5);
+                    const facet = fbm3D(f.p.x * 0.25 + s * 2, f.p.y * 0.25, f.p.z * 0.25, 2) * 0.14;
+                    const vx = f.p.x + f.right.x * (s * halfW) + f.up.x * (uLift + facet);
+                    const vy = f.p.y + f.right.y * (s * halfW) + f.up.y * (uLift + facet);
+                    const vz = f.p.z + f.right.z * (s * halfW) + f.up.z * (uLift + facet);
+
+                    positions[idx * 3 + 0] = vx; positions[idx * 3 + 1] = vy; positions[idx * 3 + 2] = vz;
+                    basePositions[idx * 3 + 0] = vx; basePositions[idx * 3 + 1] = vy; basePositions[idx * 3 + 2] = vz;
+
+                    const edge = Math.abs(s);
+                    colors[idx * 3 + 0] = lerp(0.96, 0.30, edge);
+                    colors[idx * 3 + 1] = lerp(0.98, 0.88, edge);
+                    colors[idx * 3 + 2] = 1.0;
+                }
+
+                for (let b = 0; b < 5; b++) {
+                    const idx = i * ringVerts + (topCols + 1 + b);
+                    const bs = bellyProfile[b][0], by = bellyProfile[b][1];
+                    const jitter = fbm3D(f.p.x * 0.22 + b, f.p.y * 0.22, f.p.z * 0.22, 2) * 0.24;
+                    const vx = f.p.x + f.right.x * (bs * halfW) + f.up.x * (by + jitter);
+                    const vy = f.p.y + f.right.y * (bs * halfW) + f.up.y * (by + jitter);
+                    const vz = f.p.z + f.right.z * (bs * halfW) + f.up.z * (by + jitter);
+
+                    positions[idx * 3 + 0] = vx; positions[idx * 3 + 1] = vy; positions[idx * 3 + 2] = vz;
+                    basePositions[idx * 3 + 0] = vx; basePositions[idx * 3 + 1] = vy; basePositions[idx * 3 + 2] = vz;
+
+                    colors[idx * 3 + 0] = 0.20; colors[idx * 3 + 1] = 0.68; colors[idx * 3 + 2] = 0.94;
+                }
+            }
+
+            for (let i = 0; i < segs; i++) {
+                const rowA = i * ringVerts, rowB = (i + 1) * ringVerts;
+                for (let j = 0; j < ringVerts; j++) {
+                    const jNext = (j + 1) % ringVerts;
+                    indices.push(rowA + j, rowB + j, rowA + jNext, rowB + j, rowB + jNext, rowA + jNext);
+                }
+            }
+
+            const troughGeom = new THREE.BufferGeometry();
+            troughGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            troughGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            troughGeom.setIndex(indices);
+            troughGeom.computeVertexNormals();
+
+            const troughMesh = new THREE.Mesh(troughGeom, new THREE.MeshPhysicalMaterial({
+                vertexColors: true, emissive: 0x0b3a58, emissiveIntensity: 0.36,
+                roughness: 0.24, metalness: 0.08, transmission: 0.35,
+                transparent: true, opacity: 0.90, flatShading: true
+            }));
+            troughMesh.castShadow = true;
+            troughMesh.receiveShadow = true;
+            worldGroup.add(troughMesh);
+
+            const chevMat = new THREE.MeshBasicMaterial({ color: 0x4ef8ff, side: THREE.DoubleSide });
+            const snowFallMat = new THREE.MeshBasicMaterial({
+                color: 0xd8f5ff, transparent: true, opacity: 0.38, side: THREE.DoubleSide
+            });
+
+            for (let i = 4; i < segs - 4; i += 8) {
+                const f = frames[i];
+                if (f.tan.y > 0.12 || f.inLoop || i % 16 === 0) {
+                    const cg = new THREE.Group();
+                    cg.position.copy(f.p).addScaledVector(f.up, 0.34);
+                    cg.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.right, f.up, f.tan));
+                    const bL = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.34), chevMat);
+                    bL.position.set(-0.48, 0, 0); bL.rotation.y = 0.52;
+                    const bR = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.34), chevMat);
+                    bR.position.set(0.48, 0, 0); bR.rotation.y = -0.52;
+                    cg.add(bL, bR);
+                    worldGroup.add(cg);
+                }
+
+                if (f.inTunnel && i % 8 === 0) {
+                    const tArch = new THREE.Group();
+                    tArch.position.copy(f.p);
+                    tArch.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.right, f.up, f.tan));
+                    const rib = new THREE.Mesh(
+                        sculptLowPoly(new THREE.TorusGeometry(5.6, 1.35, 6, 12, Math.PI), 0.26, 0.5, 800 + i),
+                        materials.glacialQuartz
+                    );
+                    rib.position.y = 1.1;
+                    tArch.add(rib);
+                    worldGroup.add(tArch);
+                }
+
+                if (f.inLoop && i % 16 === 0) {
+                    const ring = new THREE.Mesh(
+                        sculptLowPoly(new THREE.TorusGeometry(4.6, 0.3, 5, 14), 0.06, 1.5, i),
+                        materials.haloRuneGlow
+                    );
+                    ring.position.copy(f.p).addScaledVector(f.up, 1.5);
+                    ring.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.right, f.up, f.tan));
+                    worldGroup.add(ring);
+                }
+
+                if (!f.inLoop && i % 16 === 0) {
+                    const gy = getGridOnlySnowHeight(f.p.x, f.p.z);
+                    if (gy > -100 && f.p.y - gy > 3.2 && f.p.y - gy < 42.0) {
+                        const pH = (f.p.y - gy) - 0.8;
+                        const pillar = createBatteredPylon(2.8, 1.5, pH, 2.8, 1.5, materials.glacialQuartz, 700 + i);
+                        pillar.position.set(f.p.x, gy + pH * 0.5 - 0.4, f.p.z);
+                        worldGroup.add(pillar);
+                    }
+                }
+
+                if (i % 32 === 8 && f.p.y > 6.0) {
+                    const curtainH = 12.0 + (i % 3) * 4.5;
+                    const curtain = new THREE.Mesh(new THREE.PlaneGeometry(1.4, curtainH, 1, 4), snowFallMat);
+                    curtain.position.copy(f.p)
+                        .addScaledVector(f.right, (i % 2 === 0 ? 1 : -1) * (halfW * 0.92))
+                        .add(new THREE.Vector3(0, -curtainH * 0.5, 0));
+                    curtain.rotation.y = Math.atan2(f.tan.x, f.tan.z);
+                    worldGroup.add(curtain);
+                    coasterCascades.push({ mesh: curtain, baseY: curtain.position.y, phase: i * 0.7 });
+                }
+            }
+
+            if (!closed) {
+                const endF = frames[segs];
+                const mound = new THREE.Mesh(
+                    sculptLowPoly(new THREE.CylinderGeometry(4.4, 8.2, 2.6, 10, 2), 0.24, 0.5, 610),
+                    materials.sculptedRoofSnow
+                );
+                mound.position.set(endF.p.x, endF.p.y - 1.2, endF.p.z);
+                worldGroup.add(mound);
+            }
+
+            const track = {
+                id, name, curve, totalLength, segs, cols: topCols, ringVerts, closed,
+                frames, troughGeom, basePositions, troughCarve
+            };
+            coasterTracks.push(track);
+            return track;
+        }
+
+        (function assembleCoasterTracks() {
+            const hAt = (x, z, lift = 1.6) => {
+                const gy = getGridOnlySnowHeight(x, z);
+                return (gy > -100 ? gy : 16.0) + lift;
+            };
+
+            // TRACK A: GRAND ARCHIPELAGO PERIMETER & INTERIOR LOOP COASTER (Closed 360° Circuit!)
+            // Sweeps around the outer cliffs of all 5 districts, rockets through a 360° Halo Loop,
+            // threads straight through the Boreal Glacial Sky-Arch, and dives through the interior!
+            const archY = hAt(185, -210, 14.0);
+            const ptsA = [
+                new THREE.Vector3(36, hAt(36, 42, 1.3), 42),        // Station 1: Nexus Overlook
+                new THREE.Vector3(55, 16, 155),
+                new THREE.Vector3(10, 14, 336),                     // Sweeps around South Reliquary cliffs
+                new THREE.Vector3(150, 22, 235),
+                new THREE.Vector3(346, 32, 32)                      // Sweeps around East Kazehana cliffs
+            ];
+
+            // GIANT 360° VERTICAL GLACIAL HALO LOOP (48m tall!)
+            append360VerticalLoop(
+                ptsA,
+                new THREE.Vector3(345, 32, -88),
+                new THREE.Vector3(-0.22, 0, -0.97),
+                24.0,
+                9.2,
+                24
+            );
+
+            ptsA.push(
+                new THREE.Vector3(285, 60, -245),
+                new THREE.Vector3(185, archY, -210),                // Threads straight through Boreal Glacial Sky-Arch!
+                new THREE.Vector3(48, 62, -268),                    // Soars above Aurora High-Sky Span
+                new THREE.Vector3(-125, 62, -285),
+                new THREE.Vector3(-335, 58, -255),                  // Sweeps around Sovereign's Halo Citadel
+                new THREE.Vector3(-348, 46, -125),
+                new THREE.Vector3(-184, hAt(-184, -164, 5.0), -164),// Dives THROUGH the interior Boss Crucible!
+                new THREE.Vector3(-82, 32, -78),
+                new THREE.Vector3(-28, 22, -26),                    // Carved Ice-Crystal Tunnel past Nexus Obelisk
+                new THREE.Vector3(14, 19, 18)
+            );
+
+            const trackA = buildKineticCoasterTrack(
+                'trackA',
+                'Grand Archipelago Loop Coaster',
+                ptsA,
+                [[0.18, 0.34]],
+                [[0.46, 0.51], [0.85, 0.93]],
+                true
+            );
+
+            // Walkable Boarding Stations along Track A
+            addCoasterBoardingStation(trackA, 0.004, 'Nexus Overlook Station', 1);
+            addCoasterBoardingStation(trackA, 0.132, 'Reliquary Rim Station', -1);
+            addCoasterBoardingStation(trackA, 0.435, 'Boreal Sky-Arch Station', 1);
+
+            // TRACK B: INTERIOR SANCTUARY EXPRESS (Weaves through Citadel -> Kazehana Hot-Spring -> Reliquary!)
+            const ptsB = [
+                new THREE.Vector3(-156, hAt(-156, -112, 1.5), -112), // Station 4: Citadel Crucible Rim
+                new THREE.Vector3(-92, 30, -42),
+                new THREE.Vector3(-24, 22, 16),
+                new THREE.Vector3(82, 26, -12),
+                new THREE.Vector3(172, hAt(172, -20, 4.5), -20),     // Skims right over Kazehana Hot-Spring Plaza!
+                new THREE.Vector3(246, 34, 44),
+                new THREE.Vector3(165, 22, 145),
+                new THREE.Vector3(46, 16, 206),
+                new THREE.Vector3(-10, hAt(-10, 220, 4.5), 220),     // Threads through the Sunken Reliquary center!
+                new THREE.Vector3(-64, hAt(-64, 178, 1.5), 178)      // Arrives cleanly on West Reliquary terrace
+            ];
+
+            const trackB = buildKineticCoasterTrack(
+                'trackB',
+                'Interior Sanctuary Express Coaster',
+                ptsB,
+                [],
+                [[0.34, 0.44], [0.76, 0.86]],
+                false
+            );
+
+            addCoasterBoardingStation(trackB, 0.012, 'Citadel Crucible Station', -1);
+            addCoasterBoardingStation(trackB, 0.455, 'Kazehana Hot-Spring Station', 1);
+        })();
+
+        function carveCoasterSnowWake(track, uPos, speedFactor) {
+            const segIdx = clamp(Math.round(uPos * track.segs), 0, track.segs);
+            const pos = track.troughGeom.attributes.position;
+            const col = track.troughGeom.attributes.color;
+            const f = track.frames[segIdx];
+            const stride = track.ringVerts;
+            let modified = false;
+
+            for (let s = Math.max(0, segIdx - 1); s <= Math.min(track.segs, segIdx + 1); s++) {
+                for (let j = 2; j <= track.cols - 2; j++) {
+                    const vIdx = s * stride + j;
+                    const centerWeight = 1.0 - Math.abs((j / track.cols) * 2 - 1);
+                    const targetCut = Math.min(0.48, centerWeight * 0.42 * speedFactor);
+                    if (targetCut > track.troughCarve[vIdx] + 0.008) {
+                        track.troughCarve[vIdx] = targetCut;
+                        pos.setXYZ(
+                            vIdx,
+                            track.basePositions[vIdx * 3 + 0] - f.up.x * targetCut,
+                            track.basePositions[vIdx * 3 + 1] - f.up.y * targetCut,
+                            track.basePositions[vIdx * 3 + 2] - f.up.z * targetCut
+                        );
+                        col.setXYZ(vIdx, 0.42, 0.82, 0.98);
+                        modified = true;
+                        const key = 900000 + vIdx;
+                        if (!displacedVertexSet.has(key)) {
+                            displacedVertexSet.add(key);
+                            displacedVerticesTotal = displacedVertexSet.size;
+                        }
+                    }
+                }
+            }
+            if (modified) { pos.needsUpdate = true; col.needsUpdate = true; }
+        }
+
+        /* =========================================================================
+           10. SANCTUARY EXPLORER CHARACTER, CRYO-GLIDE BOARD & PHYSICS CAPE
+           ========================================================================= */
+        const player = {
+            group: new THREE.Group(),
+            pos: new THREE.Vector3(0, 24, 26),
+            vel: new THREE.Vector3(0, 0, 0),
+            yaw: Math.PI,
+            grounded: false,
+            stridePhase: 0,
+            stepDistAccum: 0,
+            furrowDistAccum: 0,
+            leftFootNext: true,
+            sliding: false,
+            activeTrack: null,
+            slideU: 0,
+            slideSpeed: 54,
+            lateralOffset: 0,
+            slideCooldown: 0
+        };
+
+        const charVisual = new THREE.Group();
+        player.group.add(charVisual);
+        scene.add(player.group);
+
+        const tunicMat = new THREE.MeshStandardMaterial({ color: 0x1e6091, roughness: 0.5, flatShading: true });
+        const hatMat = new THREE.MeshStandardMaterial({ color: 0xd8f3ff, emissive: 0x164e63, emissiveIntensity: 0.35, flatShading: true });
+        const bootMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75, flatShading: true });
+
+        const bodyCone = new THREE.Mesh(sculptLowPoly(new THREE.ConeGeometry(0.62, 1.5, 7, 2), 0.05, 3.0, 11), tunicMat);
+        bodyCone.position.y = 1.15;
+        bodyCone.castShadow = true;
+        charVisual.add(bodyCone);
+
+        const headSphere = new THREE.Mesh(sculptLowPoly(new THREE.OctahedronGeometry(0.36, 1), 0.03, 4.0, 12), bootMat);
+        headSphere.position.y = 2.05;
+        charVisual.add(headSphere);
+
+        const kasaHat = createCurvedPagodaRoof(1.55, 1.55, 0.48, 0.22, hatMat, 13);
+        kasaHat.position.y = 2.32;
+        charVisual.add(kasaHat);
+
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.52, 0.34), bootMat);
+        legL.position.set(-0.25, 0.28, 0);
+        legL.castShadow = true;
+        charVisual.add(legL);
+
+        const legR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.52, 0.34), bootMat);
+        legR.position.set(0.25, 0.28, 0);
+        legR.castShadow = true;
+        charVisual.add(legR);
+
+        // Luminous Cryo-Glide Snowboard appears under the explorer's boots while riding the coasters
+        const cryoBoard = new THREE.Mesh(
+            sculptLowPoly(new THREE.BoxGeometry(0.92, 0.14, 2.4, 2, 1, 4), 0.03, 2.5, 29),
+            materials.cryoLantern
+        );
+        cryoBoard.position.set(0, 0.06, 0.05);
+        cryoBoard.visible = false;
+        charVisual.add(cryoBoard);
+
+        const capeLinks = [];
+        const capeMat = new THREE.MeshStandardMaterial({
+            color: 0xe11d48, emissive: 0x4c0519, emissiveIntensity: 0.4, side: THREE.DoubleSide, flatShading: true
+        });
+        for (let c = 0; c < 5; c++) {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(0.62 - c * 0.06, 0.07, 0.45), capeMat);
+            scene.add(m);
+            capeLinks.push({ mesh: m, pos: player.pos.clone() });
+        }
+
+        /* =========================================================================
+           11. CAMERA, INPUT, 5-DISTRICT ATLAS MINIMAP & CURSOR SNOW PLOWING
+           ========================================================================= */
+        let currentMode = 'explore';
+        const keys = {};
+
+        const camState = {
+            yaw: 0.0,
+            pitch: 0.36,
+            distance: 18.0,
+            orbitTarget: new THREE.Vector3(0, 22, 0),
+            orbitRadius: 240,
+            orbitTheta: 0.32,
+            orbitPhi: 1.04,
+            dragging: false,
+            mouseButton: 0,
+            lastX: 0,
+            lastY: 0,
+            chaseUp: new THREE.Vector3(0, 1, 0)
+        };
+
+        const raycaster = new THREE.Raycaster();
+        const pointerNDC = new THREE.Vector2();
+        let lastCursorPlowPoint = null;
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space' && player.sliding) disembarkCoaster(true);
+            if (e.code === 'KeyE' && !player.sliding) {
+                for (let s = 0; s < coasterStations.length; s++) {
+                    const st = coasterStations[s];
+                    if (player.pos.distanceTo(st.pos) < 12.0 || player.pos.distanceTo(st.platPos) < 12.0) {
+                        boardCoaster(st.track, st.uPos);
+                        break;
+                    }
+                }
+            }
+        });
+        window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+        const domElem = renderer.domElement;
+        domElem.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        domElem.addEventListener('mousedown', (e) => {
+            camState.dragging = true;
+            camState.mouseButton = e.button;
+            camState.lastX = e.clientX;
+            camState.lastY = e.clientY;
+            lastCursorPlowPoint = null;
+            if (currentMode === 'orbit' || e.button === 2) plowSnowAtCursor(e.clientX, e.clientY, true);
+        });
+
+        window.addEventListener('mouseup', () => { camState.dragging = false; lastCursorPlowPoint = null; });
+
+        window.addEventListener('mousemove', (e) => {
+            const dx = e.clientX - camState.lastX;
+            const dy = e.clientY - camState.lastY;
+            camState.lastX = e.clientX;
+            camState.lastY = e.clientY;
+
+            if (currentMode === 'explore') {
+                if (camState.dragging && camState.mouseButton === 0) {
+                    camState.yaw -= dx * 0.0065;
+                    camState.pitch = clamp(camState.pitch + dy * 0.0055, -0.25, 1.25);
+                } else if (camState.dragging && camState.mouseButton === 2) {
+                    plowSnowAtCursor(e.clientX, e.clientY, true);
+                }
+            } else {
+                if (camState.dragging && (camState.mouseButton === 2 || e.shiftKey)) {
+                    camState.orbitTheta -= dx * 0.0065;
+                    camState.orbitPhi = clamp(camState.orbitPhi - dy * 0.0065, 0.08, Math.PI - 0.08);
+                } else if (camState.dragging && camState.mouseButton === 0) {
+                    const hit = plowSnowAtCursor(e.clientX, e.clientY, true);
+                    if (!hit) {
+                        camState.orbitTheta -= dx * 0.0065;
+                        camState.orbitPhi = clamp(camState.orbitPhi - dy * 0.0065, 0.08, Math.PI - 0.08);
+                    }
+                } else {
+                    plowSnowAtCursor(e.clientX, e.clientY, false);
+                }
+            }
+        });
+
+        domElem.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (currentMode === 'explore') camState.distance = clamp(camState.distance + e.deltaY * 0.018, 7, 48);
+            else camState.orbitRadius = clamp(camState.orbitRadius + e.deltaY * 0.30, 22, 980);
+        }, { passive: false });
+
+        domElem.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                camState.dragging = true;
+                camState.lastX = e.touches[0].clientX;
+                camState.lastY = e.touches[0].clientY;
+                if (currentMode === 'orbit') plowSnowAtCursor(e.touches[0].clientX, e.touches[0].clientY, true);
+            }
+        }, { passive: true });
+
+        domElem.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1 && camState.dragging) {
+                const dx = e.touches[0].clientX - camState.lastX;
+                const dy = e.touches[0].clientY - camState.lastY;
+                camState.lastX = e.touches[0].clientX;
+                camState.lastY = e.touches[0].clientY;
+                if (currentMode === 'explore') {
+                    camState.yaw -= dx * 0.007;
+                    camState.pitch = clamp(camState.pitch + dy * 0.006, -0.2, 1.2);
+                } else {
+                    const hit = plowSnowAtCursor(e.touches[0].clientX, e.touches[0].clientY, true);
+                    if (!hit) {
+                        camState.orbitTheta -= dx * 0.007;
+                        camState.orbitPhi = clamp(camState.orbitPhi - dy * 0.007, 0.1, Math.PI - 0.1);
+                    }
+                }
+            }
+        }, { passive: true });
+
+        domElem.addEventListener('touchend', () => { camState.dragging = false; lastCursorPlowPoint = null; });
+
+        function plowSnowAtCursor(clientX, clientY, deepPress = false) {
+            pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+            pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(pointerNDC, camera);
+            const hits = raycaster.intersectObjects(raycastSnowMeshes, false);
+            if (hits.length === 0) { lastCursorPlowPoint = null; return false; }
+
+            const pt = hits[0].point;
+            const radius = deepPress ? 2.6 : 1.65;
+            const depth = deepPress ? 0.56 : 0.28;
+
+            if (lastCursorPlowPoint && pt.distanceTo(lastCursorPlowPoint) < 16) {
+                const steps = Math.max(1, Math.ceil(pt.distanceTo(lastCursorPlowPoint) / 0.9));
+                for (let s = 1; s <= steps; s++) {
+                    stampSnowPhysics(lerp(lastCursorPlowPoint.x, pt.x, s / steps), lerp(lastCursorPlowPoint.z, pt.z, s / steps), radius, depth, s === steps ? (deepPress ? 5 : 2) : 0, deepPress ? 0.95 : 0.55);
+                }
+            } else {
+                stampSnowPhysics(pt.x, pt.z, radius, depth, deepPress ? 6 : 2, deepPress ? 1.0 : 0.55);
+            }
+            lastCursorPlowPoint = pt.clone();
+            return true;
+        }
+
+        // Live 5-District Sanctuary Atlas Minimap
+        const mmCanvas = document.getElementById('minimap-canvas');
+        const mmCtx = mmCanvas ? mmCanvas.getContext('2d') : null;
+        const mmCoords = document.getElementById('minimap-coords');
+
+        function drawMinimap() {
+            if (!mmCtx) return;
+            const w = mmCanvas.width, h = mmCanvas.height;
+            mmCtx.clearRect(0, 0, w, h);
+            const span = 820;
+            const toX = (wx) => ((wx + span * 0.5) / span) * w;
+            const toZ = (wz) => ((wz + span * 0.5) / span) * h;
+
+            const distColors = { nexus: '#0284c7', reliquary: '#0369a1', town: '#0ea5e9', citadel: '#4f46e5', monastery: '#06b6d4' };
+            DISTRICTS.forEach(d => {
+                mmCtx.fillStyle = distColors[d.id];
+                mmCtx.beginPath();
+                mmCtx.ellipse(toX(d.cx), toZ(d.cz), (d.rx / span) * w, (d.rz / span) * h, 0, 0, Math.PI * 2);
+                mmCtx.fill();
+            });
+
+            mmCtx.strokeStyle = '#e0f2fe';
+            mmCtx.lineWidth = 2.4;
+            mmCtx.beginPath();
+            BRIDGE_LINKS.forEach(b => {
+                mmCtx.moveTo(toX(b.ax), toZ(b.az));
+                mmCtx.lineTo(toX(b.bx), toZ(b.bz));
+            });
+            mmCtx.stroke();
+
+            coasterTracks.forEach((tr, ti) => {
+                mmCtx.strokeStyle = ti === 0 ? 'rgba(56, 232, 255, 0.85)' : 'rgba(165, 180, 252, 0.82)';
+                mmCtx.lineWidth = 1.4;
+                mmCtx.beginPath();
+                for (let i = 0; i <= tr.segs; i += 8) {
+                    const fp = tr.frames[i].p;
+                    if (i === 0) mmCtx.moveTo(toX(fp.x), toZ(fp.z));
+                    else mmCtx.lineTo(toX(fp.x), toZ(fp.z));
+                }
+                if (tr.closed) mmCtx.closePath();
+                mmCtx.stroke();
+            });
+
+            // Hot-spring pool, Boss Crucible & Sky-Arch markers
+            mmCtx.fillStyle = '#38bdf8';
+            mmCtx.beginPath(); mmCtx.arc(toX(218), toZ(-22), 5.5, 0, Math.PI * 2); mmCtx.fill();
+
+            mmCtx.strokeStyle = '#c4b5fd';
+            mmCtx.lineWidth = 1.4;
+            mmCtx.beginPath(); mmCtx.arc(toX(-184), toZ(-164), 9.5, 0, Math.PI * 2); mmCtx.stroke();
+
+            coasterStations.forEach(st => {
+                mmCtx.fillStyle = '#fde047';
+                mmCtx.beginPath(); mmCtx.arc(toX(st.pos.x), toZ(st.pos.z), 2.8, 0, Math.PI * 2); mmCtx.fill();
+            });
+
+            const px = toX(player.pos.x), pz = toZ(player.pos.z);
+            mmCtx.fillStyle = '#ffffff';
+            mmCtx.beginPath(); mmCtx.arc(px, pz, 3.4, 0, Math.PI * 2); mmCtx.fill();
+            mmCtx.strokeStyle = '#7ef0ff';
+            mmCtx.lineWidth = 1.6;
+            mmCtx.beginPath();
+            mmCtx.moveTo(px, pz);
+            mmCtx.lineTo(px + Math.sin(player.yaw) * 8, pz + Math.cos(player.yaw) * 8);
+            mmCtx.stroke();
+
+            if (mmCoords) mmCoords.textContent = `${Math.round(player.pos.x)}, ${Math.round(player.pos.z)}`;
+        }
+
+        /* =========================================================================
+           12. EXPLORER WALKING, SPRINTING, JUMP-SLAM & COASTER RIDE LOOP
+           ========================================================================= */
+        const hudDistrictLabel = document.getElementById('hud-district-label');
+        let activeDistrictTitle = '';
+
+        function announceBanner(title) {
+            const b = document.getElementById('zone-banner');
+            const t = document.getElementById('zone-banner-text');
+            t.textContent = title;
+            b.style.opacity = '1';
+            b.style.transform = 'translate(-50%, 0)';
+            clearTimeout(announceBanner._t);
+            announceBanner._t = setTimeout(() => {
+                b.style.opacity = '0';
+                b.style.transform = 'translate(-50%, -8px)';
+            }, 2800);
+        }
+
+        function boardCoaster(track, uStart = 0.004) {
+            player.sliding = true;
+            player.activeTrack = track;
+            player.slideU = uStart;
+            player.slideSpeed = 58;
+            player.lateralOffset = 0;
+            cryoBoard.visible = true;
+            announceBanner(`🌀 ${track.name}`);
+        }
+
+        function disembarkCoaster(leapUp = true) {
+            if (!player.sliding) return;
+            const tr = player.activeTrack;
+            const idx = clamp(Math.round(player.slideU * tr.segs), 0, tr.segs);
+            const f = tr.frames[idx];
+            player.sliding = false;
+            player.activeTrack = null;
+            player.slideCooldown = 1.4;
+            cryoBoard.visible = false;
+            player.vel.copy(f.tan).multiplyScalar(17.5);
+            if (leapUp) player.vel.y = Math.max(player.vel.y, 14.5);
+            camState.chaseUp.set(0, 1, 0);
+        }
+
+        function updateExplorerAndCoaster(dt) {
+            if (player.slideCooldown > 0) player.slideCooldown -= dt;
+
+            if (player.sliding && player.activeTrack) {
+                const tr = player.activeTrack;
+                const idx = clamp(Math.floor(player.slideU * tr.segs), 0, tr.segs);
+                const nextIdx = tr.closed ? ((idx + 1) % (tr.segs + 1)) : Math.min(tr.segs, idx + 1);
+                const frac = player.slideU * tr.segs - idx;
+                const fA = tr.frames[idx], fB = tr.frames[nextIdx];
+
+                const curP = new THREE.Vector3().lerpVectors(fA.p, fB.p, frac);
+                const curTan = new THREE.Vector3().lerpVectors(fA.tan, fB.tan, frac).normalize();
+                const curRight = new THREE.Vector3().lerpVectors(fA.right, fB.right, frac).normalize();
+                const curUp = new THREE.Vector3().lerpVectors(fA.up, fB.up, frac).normalize();
+
+                const gravitySlope = -curTan.y * 40.0;
+                const booster = (curTan.y > 0.10 || fA.inLoop) ? 58.0 : 18.0;
+                const accelKey = (keys['KeyW'] || keys['ArrowUp']) ? 24.0 : ((keys['KeyS'] || keys['ArrowDown']) ? -18.0 : 0);
+                player.slideSpeed = clamp(player.slideSpeed + (gravitySlope + booster + accelKey) * dt, 48, 96);
+
+                const steer = ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
+                player.lateralOffset = clamp((player.lateralOffset + steer * 4.8 * dt) * Math.pow(0.28, dt), -1.95, 1.95);
+
+                player.slideU += (player.slideSpeed * dt) / tr.totalLength;
+                if (tr.closed) {
+                    if (player.slideU >= 1.0) player.slideU -= 1.0;
+                } else if (player.slideU >= 0.995) {
+                    player.pos.copy(tr.frames[tr.segs].p).add(new THREE.Vector3(0, 1.1, 0));
+                    disembarkCoaster(true);
+                    return;
+                }
+
+                const wallRise = Math.pow(Math.abs(player.lateralOffset / 2.45), 2.0) * 1.05;
+                player.pos.copy(curP)
+                    .addScaledVector(curRight, player.lateralOffset)
+                    .addScaledVector(curUp, 0.28 + wallRise);
+                player.vel.copy(curTan).multiplyScalar(player.slideSpeed);
+
+                player.group.position.copy(player.pos);
+                player.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(curRight, curUp, curTan));
+                charVisual.rotation.set(0.22, 0, -player.lateralOffset * 0.38);
+
+                const spdFactor = player.slideSpeed / 64;
+                carveCoasterSnowWake(tr, player.slideU, spdFactor);
+                if (Math.random() < 0.88) {
+                    const sL = curRight.clone().multiplyScalar(-6.0 * spdFactor).addScaledVector(curUp, 2.5);
+                    const sR = curRight.clone().multiplyScalar(6.0 * spdFactor).addScaledVector(curUp, 2.5);
+                    spawnSnowClumps(player.pos.x, player.pos.y, player.pos.z, 2, spdFactor * 0.85, sL.x, sL.z, 14);
+                    spawnSnowClumps(player.pos.x, player.pos.y, player.pos.z, 2, spdFactor * 0.85, sR.x, sR.z, 14);
+                }
+
+                if (currentMode === 'explore') {
+                    const targetFov = lerp(58, 73, clamp((player.slideSpeed - 48) / 45, 0, 1));
+                    camera.fov = lerp(camera.fov, targetFov, Math.min(1, dt * 5.0));
+                    camera.updateProjectionMatrix();
+
+                    camState.chaseUp.lerp(curUp, Math.min(1, dt * 6.5)).normalize();
+                    const desiredCam = player.pos.clone()
+                        .addScaledVector(curTan, -camState.distance * 0.92)
+                        .addScaledVector(curUp, 5.4);
+                    camera.position.lerp(desiredCam, Math.min(1, dt * 9.5));
+                    camera.up.copy(camState.chaseUp);
+                    camera.lookAt(player.pos.clone().addScaledVector(curTan, 11.0).addScaledVector(curUp, 1.4));
+                }
+                return;
+            }
+
+            if (Math.abs(camera.fov - 58) > 0.05) {
+                camera.fov = lerp(camera.fov, 58, Math.min(1, dt * 5.0));
+                camera.updateProjectionMatrix();
+            }
+
+            camState.chaseUp.lerp(new THREE.Vector3(0, 1, 0), Math.min(1, dt * 6));
+            camera.up.copy(camState.chaseUp);
+
+            let inX = 0, inZ = 0;
+            if (currentMode === 'explore') {
+                if (keys['KeyW'] || keys['ArrowUp']) inZ -= 1;
+                if (keys['KeyS'] || keys['ArrowDown']) inZ += 1;
+                if (keys['KeyA'] || keys['ArrowLeft']) inX -= 1;
+                if (keys['KeyD'] || keys['ArrowRight']) inX += 1;
+            }
+
+            const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']);
+            const targetSpeed = sprinting ? 30.0 : 16.5;
+
+            if (inX !== 0 || inZ !== 0) {
+                const len = Math.hypot(inX, inZ);
+                inX /= len; inZ /= len;
+                const sinY = Math.sin(camState.yaw), cosY = Math.cos(camState.yaw);
+                const moveX = inX * cosY + inZ * sinY;
+                const moveZ = -inX * sinY + inZ * cosY;
+
+                player.vel.x = lerp(player.vel.x, moveX * targetSpeed, Math.min(1, dt * 10.5));
+                player.vel.z = lerp(player.vel.z, moveZ * targetSpeed, Math.min(1, dt * 10.5));
+
+                const desiredYaw = Math.atan2(moveX, moveZ);
+                let diff = desiredYaw - player.yaw;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                player.yaw += diff * Math.min(1, dt * 12.0);
+            } else {
+                const damping = Math.pow(0.0015, dt);
+                player.vel.x *= damping;
+                player.vel.z *= damping;
+            }
+
+            if (currentMode === 'explore' && keys['Space'] && player.grounded) {
+                player.vel.y = 16.2;
+                player.grounded = false;
+                stampSnowPhysics(player.pos.x, player.pos.z, 1.75, 0.36, 5, 0.9);
+            }
+
+            const preFallVelY = player.vel.y;
+            player.vel.y -= 31.0 * dt;
+            player.pos.x += player.vel.x * dt;
+            player.pos.z += player.vel.z * dt;
+            player.pos.y += player.vel.y * dt;
+
+            for (let i = 0; i < solidColliders.length; i++) {
+                const col = solidColliders[i];
+                const dx = player.pos.x - col.x, dz = player.pos.z - col.z;
+                const dist = Math.hypot(dx, dz), minDist = col.r + 0.65;
+                if (dist < minDist && dist > 1e-4) {
+                    const push = (minDist - dist) / dist;
+                    player.pos.x += dx * push;
+                    player.pos.z += dz * push;
+                }
+            }
+
+            const groundSample = getWalkableSnowHeight(player.pos.x, player.pos.z);
+            const horizSpeed = Math.hypot(player.vel.x, player.vel.z);
+
+            if (groundSample.y > -100 && player.pos.y <= groundSample.y + 0.55 && player.vel.y <= 2.8) {
+                if (!player.grounded && preFallVelY < -6.5) {
+                    const impactPower = clamp(Math.abs(preFallVelY) / 16.0, 0.65, 1.95);
+                    stampSnowPhysics(player.pos.x, player.pos.z, 2.0 * impactPower, 0.55 * impactPower, Math.round(9 * impactPower), 1.15 * impactPower);
+                }
+                player.pos.y = groundSample.y;
+                player.vel.y = 0;
+                player.grounded = true;
+
+                if (groundSample.surface && groundSample.surface.name !== activeDistrictTitle) {
+                    activeDistrictTitle = groundSample.surface.name;
+                    hudDistrictLabel.textContent = activeDistrictTitle;
+                    if (groundSample.surface.type === 'grid') announceBanner(activeDistrictTitle);
+                }
+
+                if (horizSpeed > 0.65 && groundSample.surface && groundSample.surface.type !== 'deck') {
+                    const stepDelta = horizSpeed * dt;
+                    player.furrowDistAccum += stepDelta;
+                    player.stepDistAccum += stepDelta;
+                    if (player.furrowDistAccum >= 0.60) {
+                        player.furrowDistAccum = 0;
+                        stampSnowPhysics(player.pos.x, player.pos.z, sprinting ? 1.85 : 1.45, sprinting ? 0.44 : 0.34, sprinting ? 3 : 1, sprinting ? 0.85 : 0.55);
+                    }
+                    if (player.stepDistAccum >= 1.50) {
+                        player.stepDistAccum = 0;
+                        const side = player.leftFootNext ? -0.34 : 0.34;
+                        player.leftFootNext = !player.leftFootNext;
+                        stampSnowPhysics(player.pos.x + Math.cos(player.yaw) * side, player.pos.z - Math.sin(player.yaw) * side, 1.25, sprinting ? 0.54 : 0.44, sprinting ? 5 : 3, sprinting ? 0.95 : 0.65);
+                    }
+                }
+            } else {
+                player.grounded = false;
+            }
+
+            if (player.pos.y < -75) {
+                const safeY = getWalkableSnowHeight(0, 26).y + 2.5;
+                player.pos.set(0, safeY, 26);
+                player.vel.set(0, 0, 0);
+                announceBanner('❄️ Returned to Nexus Spire Overlook');
+            }
+
+            if (player.slideCooldown <= 0) {
+                for (let s = 0; s < coasterStations.length; s++) {
+                    const st = coasterStations[s];
+                    if (player.pos.distanceTo(st.pos) < 4.4) {
+                        boardCoaster(st.track, st.uPos);
+                        return;
+                    }
+                }
+            }
+
+            player.group.position.copy(player.pos);
+            player.group.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), player.yaw);
+
+            if (player.grounded && horizSpeed > 0.5) {
+                player.stridePhase += horizSpeed * dt * 0.92;
+                const swing = Math.sin(player.stridePhase) * 0.65;
+                legL.rotation.x = swing;
+                legR.rotation.x = -swing;
+                charVisual.position.y = Math.abs(Math.cos(player.stridePhase)) * 0.12;
+                charVisual.rotation.set(clamp(horizSpeed * 0.012, 0, 0.28), 0, 0);
+            } else if (!player.grounded) {
+                legL.rotation.x = 0.45;
+                legR.rotation.x = -0.35;
+                charVisual.position.y = 0.08;
+                charVisual.rotation.set(-0.12, 0, 0);
+            } else {
+                legL.rotation.x = lerp(legL.rotation.x, 0, Math.min(1, dt * 10));
+                legR.rotation.x = lerp(legR.rotation.x, 0, Math.min(1, dt * 10));
+                charVisual.position.y = lerp(charVisual.position.y, 0, Math.min(1, dt * 10));
+                charVisual.rotation.set(0, 0, 0);
+            }
+
+            if (currentMode === 'explore') {
+                const camX = player.pos.x + Math.sin(camState.yaw) * Math.cos(camState.pitch) * camState.distance;
+                const camY = player.pos.y + 2.4 + Math.sin(camState.pitch) * camState.distance;
+                const camZ = player.pos.z + Math.cos(camState.yaw) * Math.cos(camState.pitch) * camState.distance;
+                const desiredPos = new THREE.Vector3(camX, camY, camZ);
+                const camGround = getWalkableSnowHeight(camX, camZ);
+                if (camGround.y > -100 && desiredPos.y < camGround.y + 1.35) desiredPos.y = camGround.y + 1.35;
+                camera.position.lerp(desiredPos, Math.min(1, dt * 11.0));
+                camera.lookAt(player.pos.x, player.pos.y + 1.85, player.pos.z);
+            } else {
+                const ox = camState.orbitTarget.x + camState.orbitRadius * Math.sin(camState.orbitPhi) * Math.sin(camState.orbitTheta);
+                const oy = camState.orbitTarget.y + camState.orbitRadius * Math.cos(camState.orbitPhi);
+                const oz = camState.orbitTarget.z + camState.orbitRadius * Math.sin(camState.orbitPhi) * Math.cos(camState.orbitTheta);
+                camera.position.lerp(new THREE.Vector3(ox, oy, oz), Math.min(1, dt * 9.0));
+                camera.up.set(0, 1, 0);
+                camera.lookAt(camState.orbitTarget);
+            }
+        }
+
+        function updateExplorerCape(dt, elapsed) {
+            const backDir = new THREE.Vector3(0, 0, -1).applyQuaternion(player.group.quaternion);
+            let anchor = player.pos.clone().add(new THREE.Vector3(0, 1.65, 0)).addScaledVector(backDir, 0.34);
+            const windStrength = windUniforms.uWindStrength.value;
+            for (let i = 0; i < capeLinks.length; i++) {
+                const link = capeLinks[i];
+                const target = anchor.clone()
+                    .addScaledVector(backDir, 0.34)
+                    .add(new THREE.Vector3(Math.sin(elapsed * 2.2 + i * 0.7) * 0.14 * windStrength, -0.16, Math.cos(elapsed * 1.8 + i * 0.6) * 0.1 * windStrength));
+                link.pos.lerp(target, Math.min(1, dt * (18 - i * 2.2)));
+                link.mesh.position.copy(link.pos);
+                link.mesh.lookAt(anchor);
+                anchor = link.pos.clone();
+            }
+        }
+
+        /* =========================================================================
+           13. LIQUID-GLASS UI CONTROLS & 5-DISTRICT WAYPOINTS
+           ========================================================================= */
+        const btnModeExplore = document.getElementById('btn-mode-explore');
+        const btnModeOrbit = document.getElementById('btn-mode-orbit');
+        const btnCoasterA = document.getElementById('btn-coaster-a');
+        const btnCoasterB = document.getElementById('btn-coaster-b');
+        const controlsHint = document.getElementById('controls-hint');
+
+        function setMode(mode) {
+            currentMode = mode;
+            btnModeExplore.classList.toggle('active', mode === 'explore');
+            btnModeOrbit.classList.toggle('active', mode === 'orbit');
+            if (mode === 'orbit') {
+                if (player.sliding) disembarkCoaster(false);
+                camState.orbitTarget.set(player.pos.x, player.pos.y + 2, player.pos.z);
+                controlsHint.innerHTML = `
+                    <div><strong class="text-cyan-200">Hover / Left-Drag Snow:</strong> Plow Real Snow Trenches</div>
+                    <div><strong class="text-cyan-200">Right-Drag (or Void Drag):</strong> Orbit 3D Camera</div>
+                    <div><strong class="text-cyan-200">Scroll Wheel:</strong> Zoom 5 Floating Districts</div>
+                `;
+            } else {
+                controlsHint.innerHTML = `
+                    <div><strong class="text-cyan-200">WASD + Shift:</strong> Plow Deep Snow Trails</div>
+                    <div><strong class="text-cyan-200">Walk into Gates / E:</strong> Board Coaster Station</div>
+                    <div><strong class="text-cyan-200">Space:</strong> Jump Slam / Exit Coaster</div>
+                `;
+            }
+        }
+
+        btnModeExplore.addEventListener('click', () => setMode('explore'));
+        btnModeOrbit.addEventListener('click', () => setMode('orbit'));
+        btnCoasterA.addEventListener('click', () => { setMode('explore'); boardCoaster(coasterTracks[0], 0.004); });
+        btnCoasterB.addEventListener('click', () => { setMode('explore'); boardCoaster(coasterTracks[1], 0.012); });
+
+        const btnTogglePanel = document.getElementById('btn-toggle-panel');
+        const panelBody = document.getElementById('panel-body');
+        const panelChevron = document.getElementById('panel-chevron');
+        let panelOpen = true;
+        btnTogglePanel.addEventListener('click', () => {
+            panelOpen = !panelOpen;
+            panelBody.style.display = panelOpen ? 'block' : 'none';
+            panelChevron.style.transform = panelOpen ? 'rotate(0deg)' : 'rotate(-90deg)';
+        });
+
+        const sliderDepth = document.getElementById('slider-depth');
+        const lblDepth = document.getElementById('lbl-depth');
+        sliderDepth.addEventListener('input', (e) => {
+            snowDepthMultiplier = parseFloat(e.target.value);
+            lblDepth.textContent = snowDepthMultiplier.toFixed(2) + 'x';
+        });
+
+        const sliderWind = document.getElementById('slider-wind');
+        const lblWind = document.getElementById('lbl-wind');
+        sliderWind.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            windUniforms.uWindStrength.value = val;
+            lblWind.textContent = val.toFixed(2) + 'x';
+        });
+
+        document.getElementById('btn-reset-snow').addEventListener('click', () => {
+            resetAllSnowSurfaces();
+            announceBanner('❄️ Fresh Snowfall Restored Across All 5 Districts');
+        });
+
+        const btnToggleVoid = document.getElementById('btn-toggle-void');
+        let alphaVoidOn = false;
+        btnToggleVoid.addEventListener('click', () => {
+            alphaVoidOn = !alphaVoidOn;
+            document.body.classList.toggle('transparent-void', alphaVoidOn);
+            document.documentElement.classList.toggle('transparent-void', alphaVoidOn);
+            btnToggleVoid.textContent = alphaVoidOn ? '🌌 Alpha Void: On' : '🌌 Alpha Void: Off';
+            btnToggleVoid.classList.toggle('active', alphaVoidOn);
+        });
+
+        const WAYPOINTS = {
+            reliquary: { x: -10, z: 188, yaw: Math.PI, label: 'District 1: The Sunken Reliquary Necropolis' },
+            town: { x: 184, z: -22, yaw: -Math.PI * 0.5, label: 'District 2: Kazehana Stepped Sanctuary Town' },
+            nexus: { x: 0, z: 26, yaw: Math.PI, label: 'District 3: Nexus Spire & Crossroads' },
+            citadel: { x: -184, z: -164, yaw: 0.78, label: "District 4: Sovereign's Halo Boss Crucible" },
+            monastery: { x: 185, z: -210, yaw: 2.35, label: 'District 5: Boreal Wind-Chime Sky-Arch' }
+        };
+
+        const wpButtons = document.querySelectorAll('.wp-btn');
+        wpButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                wpButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const key = btn.getAttribute('data-waypoint');
+                if (key === 'overview') {
+                    setMode('orbit');
+                    camState.orbitTarget.set(10, 26, -18);
+                    camState.orbitRadius = 640;
+                    camState.orbitPhi = 0.96;
+                    announceBanner('🔮 2.5× Archipelago Translucent Sky-View');
+                    return;
+                }
+                const wp = WAYPOINTS[key];
+                if (!wp) return;
+                if (player.sliding) disembarkCoaster(false);
+                setMode('explore');
+                const wy = getWalkableSnowHeight(wp.x, wp.z).y;
+                player.pos.set(wp.x, wy + 1.8, wp.z);
+                player.vel.set(0, 0, 0);
+                player.yaw = wp.yaw;
+                camState.yaw = wp.yaw;
+                stampSnowPhysics(wp.x, wp.z, 2.2, 0.52, 10, 1.05);
+                announceBanner(wp.label);
+            });
+        });
+
+        document.querySelectorAll('#mobile-controls [data-key]').forEach((btn) => {
+            const code = btn.getAttribute('data-key');
+            const press = (e) => {
+                e.preventDefault();
+                keys[code] = true;
+                if (code === 'Space' && player.sliding) disembarkCoaster(true);
+            };
+            const release = (e) => { e.preventDefault(); keys[code] = false; };
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('touchend', release, { passive: false });
+            btn.addEventListener('touchcancel', release, { passive: false });
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('mouseleave', release);
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        /* =========================================================================
+           14. MAIN ANIMATION & REAL-TIME PHYSICS LOOP
+           ========================================================================= */
+        const statFps = document.getElementById('stat-fps');
+        const statSpeed = document.getElementById('stat-speed');
+        const statVerts = document.getElementById('stat-verts');
+
+        const clock = new THREE.Clock();
+        let fpsFrames = 0;
+        let fpsTimer = 0;
+
+        player.pos.y = getWalkableSnowHeight(player.pos.x, player.pos.z).y;
+        stampSnowPhysics(player.pos.x, player.pos.z, 1.8, 0.42, 6, 0.8);
+        drawMinimap();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.elapsedTime;
+
+            windUniforms.uTime.value = elapsed;
+            const windStr = windUniforms.uWindStrength.value;
+
+            for (let v = 0; v < animatedVanes.length; v++) {
+                animatedVanes[v].rotation.z -= (0.8 + windStr * 1.2) * dt;
+            }
+
+            for (let i = 0; i < ambientSnowMotes.length; i++) {
+                const m = ambientSnowMotes[i];
+                m.mesh.position.x += (1.9 * windStr + Math.sin(elapsed * 0.7 + m.driftSeed) * 0.6) * dt;
+                m.mesh.position.z += (1.0 * windStr + Math.cos(elapsed * 0.6 + m.driftSeed) * 0.5) * dt;
+                m.mesh.position.y -= m.fallSpeed * dt;
+                m.mesh.rotation.x += dt * 1.4;
+                m.mesh.rotation.y += dt * 1.1;
+
+                if (m.mesh.position.y < -35) {
+                    m.mesh.position.y = 95;
+                    m.mesh.position.x = player.pos.x + (Math.random() - 0.5) * 420;
+                    m.mesh.position.z = player.pos.z + (Math.random() - 0.5) * 420;
+                }
+            }
+
+            for (let s = 0; s < nexusSpiralShards.length; s++) {
+                const item = nexusSpiralShards[s];
+                const ang = elapsed * 0.52 + (item.idx / nexusSpiralShards.length) * Math.PI * 2;
+                const rad = 8.4 + Math.sin(elapsed * 1.2 + item.idx) * 0.85;
+                item.mesh.position.set(
+                    Math.cos(ang) * rad,
+                    16.0 + item.idx * 2.6 + Math.sin(elapsed * 1.6 + item.idx) * 0.75,
+                    Math.sin(ang) * rad
+                );
+                item.mesh.rotation.y = -ang;
+            }
+
+            if (sovereignHaloGroup) sovereignHaloGroup.rotation.y = elapsed * 0.28;
+            if (crucibleRuneGroup) crucibleRuneGroup.rotation.y = -elapsed * 0.35;
+
+            for (let cf = 0; cf < coasterCascades.length; cf++) {
+                const sf = coasterCascades[cf];
+                sf.mesh.position.y = sf.baseY - ((elapsed * 2.8 + sf.phase) % 1.4);
+            }
+
+            updateExplorerAndCoaster(dt);
+            updateExplorerCape(dt, elapsed);
+            updateSnowClumps(dt);
+            flushDirtySnowNormals();
+
+            fpsFrames++;
+            fpsTimer += dt;
+            if (fpsTimer >= 0.25) {
+                statFps.textContent = Math.round(fpsFrames / fpsTimer);
+                const curSpd = player.sliding ? player.slideSpeed : Math.hypot(player.vel.x, player.vel.z);
+                statSpeed.textContent = curSpd.toFixed(1) + ' m/s';
+                statVerts.textContent = displacedVerticesTotal.toLocaleString();
+                drawMinimap();
+                fpsFrames = 0;
+                fpsTimer = 0;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            animate();
+        };
+    })();
+    </script>
+</body>
+</html>
