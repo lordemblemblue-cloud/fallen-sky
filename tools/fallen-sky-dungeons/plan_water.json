@@ -1,0 +1,1 @@
+{"shots": [], "probe": [[0, 148, 22], [0, 100, 10], [82, -158, 30]], "rays": [[[0, 4, 100], [0, 1, 0], "roof"], [[0, 30, 100], [0, -1, 0], "ground"]], "reach": [{"name": "plunge basin to the sunlit exit", "start": [0, 140, 999], "goal": [82, -158, 4], "cell": 1.5}], "seq": [{"hint": [0, 140, 1]}]}

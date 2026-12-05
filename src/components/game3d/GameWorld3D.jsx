@@ -206,7 +206,9 @@ import { buildGrassEnvironment } from './buildGrassEnvironment';
 import {isPlatformRegion,createTemporaryPlatform,insidePlatform,clampPlatformPosition,PLATFORM_EDGE} from './worlds/temporaryPlatform.mjs';
 import {createFallenSky2Runtime} from './worlds/fallenSky2/atlasRuntime.mjs';
 import {createFS2NativeDungeon} from './worlds/fallenSky2/nativeDungeon.mjs';
-import {FS2_WATER,FS2_OVERWORLD,isFS2Dungeon,stepFS2Vortex,fs2ReturnLanding} from './worlds/fallenSky2/vortexTravel.mjs';
+import {FS2_WATER,FS2_OVERWORLD,stepFS2Vortex,fs2ReturnLanding} from './worlds/fallenSky2/vortexTravel.mjs';
+import {isLocalDungeonRegion,isRaidRegion,RAID_TRAVEL_SOURCES} from './worlds/raids/raidRegions.mjs';
+import {createRaidDungeon} from './worlds/raids/raidDungeons.mjs';
 import {FALLEN_SKY_PLAY_REGION,FALLEN_SKY_PLAY_START,
   FALLEN_SKY_PLAY_CHUNK_METERS,isFallenSkyPlayRegion,isInsideFallenSkyPlayBounds,
   isFallenSkyPlayFootprintBlocked,collectFallenSkyPlayBlockers}
@@ -216,6 +218,7 @@ import {isOwnerAtlasMapEnabled} from './worlds/fallenSkyAtlas/atlasMode.mjs';
 import {createAtlasStormRuntime} from './worlds/fallenSkyAtlas/storms/atlasStormRuntime.mjs';
 import {createOwnerLagoonVortex} from './worlds/fallenSkyAtlas/vortex/ownerLagoonVortex.mjs';
 import {stepAtlasWhirlpool} from './worlds/fallenSkyAtlas/vortex/atlasVortexTravel.mjs';
+import {createOwnerSandPit} from './worlds/fallenSkyAtlas/vortex/ownerSandPit.mjs'; // the desert's way down into the Sand-Fall Cavern
 import {createAtlasWindGlider,ATLAS_WIND} from './worlds/fallenSkyAtlas/vortex/windGlider.mjs';
 import {createWolfveilVillage,createWolfveilCaveDestination} from './wolfveil/WolfveilScene';
 import {WOLFVEIL_CAVES_REGION,createWolfveilDungeonPortals} from './wolfveil/WolfveilDungeonPortals.js';
@@ -413,7 +416,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
   }, []);
   const flatPlatform=isPlatformRegion(region);
   const fallenSkyPlayWorld=isFallenSkyPlayRegion(region);
-  const fs2DungeonRegion=isFS2Dungeon(region);
+  // The vortex dungeons and the menu raids: local-only scenes the dungeon object (fs2Dungeon) runs.
+  const fs2DungeonRegion=isLocalDungeonRegion(region);
+  const raidRegion=isRaidRegion(region);
   const [bowPractice,setBowPractice]=useState(BOW_PRACTICE_DEFAULTS);
   const bowPracticeRef=useRef(BOW_PRACTICE_DEFAULTS);
   const [bowPracticeStats,setBowPracticeStats]=useState({hits:0,misses:0,damage:0});
@@ -1054,13 +1059,23 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // The owner's lagoon whirlpool in the atlas sea under its Eastern Sea Vortex: down to the Whirlpool Grotto.
     const atlasWhirlpool=ownerAtlasMap?createOwnerLagoonVortex({THREE,world:fallenSkyRuntime.world,
       createCanvas:(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h})}):null;
+    // The desert's sand pit by the Golden Dune Vortex: down to the Sand-Fall Cavern; its opening is the way back out.
+    const atlasSandPit=ownerAtlasMap?createOwnerSandPit({THREE,world:fallenSkyRuntime.world}):null;
     const fallenSkyInBounds=(x,z,margin)=>ownerAtlasMap
       ?isInsideOwnerAtlasBounds(x,z,margin):isInsideFallenSkyPlayBounds(x,z,margin);
     // The owner's sandstorm and winter storm in the atlas's desert and snow (worlds/fallenSkyAtlas/storms).
     const atlasStorms=ownerAtlasMap?createAtlasStormRuntime(THREE,scene,fallenSkyRuntime.world):null;
     if(atlasStorms)window.__atlasStorms=atlasStorms;
-    const fs2Dungeon=fs2DungeonRegion?createFS2NativeDungeon(THREE,scene,region):null;
-    let fs2TravelDispatched=false,fs2Drop=null,fs2DiveDepth=0,fs2WindFlight=false,fs2WindSpent=null;
+    const fs2Dungeon=!fs2DungeonRegion?null:raidRegion?createRaidDungeon(THREE,scene,region):createFS2NativeDungeon(THREE,scene,region);
+    // A raid page's own background and fog (scaled with its rooms), in place of the vortex dungeons' dark default.
+    if(fs2Dungeon?.look){
+      scene.background=new THREE.Color(fs2Dungeon.look.background);
+      if(fs2Dungeon.look.fog)scene.fog=new THREE.FogExp2(fs2Dungeon.look.fog.color,fs2Dungeon.look.fog.density);
+    }
+    let fs2TravelDispatched=false,fs2Drop=null,fs2WindFlight=false,fs2WindSpent=null;
+    let fs2UseHint=null,fs2UseHintAt=0; // "Press E" for the dungeon's chests, lever and steles (the raids' doors, relics...)
+    let fs2ZoneShown=null; // the page's zone name, shown when the player walks into a new one
+    let fs2Surfacing=null; // out of the Whirlpool Grotto: under the sea, rising to the surface (fs2ReturnLanding)
     let fallenSkyStreamChunkKey=null;
     // Shape-true blocker index (oriented boxes, step height ignored), rebuilt per streamed chunk.
     let fallenSkyBlockerBounds=null;
@@ -1127,7 +1142,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       fallenSkyStreamChunkKey=nextKey;
       scene.updateMatrixWorld(true);
       groundMeshes.splice(0,groundMeshes.length,...fallenSkyRuntime.getWalkableSurfaces());
-      fallenSkyBlockerBounds=collectFallenSkyPlayBlockers(fallenSkyRuntime);
+      fallenSkyBlockerBounds=collectFallenSkyPlayBlockers(atlasSandPit?{getBlockingColliders:()=>[
+        ...fallenSkyRuntime.getBlockingColliders(),...atlasSandPit.solids]}:fallenSkyRuntime);
       return true;
     };
     if(fallenSkyRuntime)syncFallenSkyStream(fallenSkyStart);
@@ -2762,7 +2778,25 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       armorEquipSync = createAXEArmorEquipSync();
       // Workflow already uses the live ground height; normal Play keeps its market snap.
       if (!swap&&!workflowSpawn&&!returnPosition&&!areaArrival&&!fs2Dungeon) snapToGround(fbx, 0);
-      if(!swap&&fs2Dungeon)fs2Drop={y:fs2Dungeon.entry.y,vy:fs2Dungeon.entry.vy};
+      // Out of a vortex dungeon onto the atlas (fs2ReturnLanding): face the way out of the opening or toward the
+      // beach; out of the Whirlpool Grotto the player starts under the sea and rises to the surface.
+      if(!swap&&fs2Landing&&validFS2Landing){
+        if(Number.isFinite(fs2Landing.yaw))orbit.current.yaw=fs2Landing.yaw;
+        const surface=fs2Landing.surfacing?waterSurface.surfaceAt(candidate.x,candidate.z):null;
+        if(Number.isFinite(surface)&&surface-candidateY>1.6){
+          const startY=Math.max(candidateY+.35,surface-fs2Landing.surfacing.depth);
+          fbx.position.y=startY;
+          fs2Surfacing={from:startY,to:surface-SWIM.waterline,t:0,seconds:fs2Landing.surfacing.seconds||2.2,started:false};
+        }
+      }
+      if(!swap&&fs2Dungeon){
+        fs2Drop={y:fs2Dungeon.entry.y,vy:fs2Dungeon.entry.vy};
+        // Face into the dungeon: a raid gives the orbit yaw; the vortex pages' yaw faces (sin yaw, cos yaw), the orbit's
+        // yaw 0 faces -Z, so the orbit yaw is the page's plus pi.
+        const entryYaw=Number.isFinite(fs2Dungeon.entry.orbitYaw)?fs2Dungeon.entry.orbitYaw
+          :Number.isFinite(fs2Dungeon.entry.yaw)?fs2Dungeon.entry.yaw+Math.PI:null;
+        if(entryYaw!==null)orbit.current.yaw=entryYaw;
+      }
       if (!swap && !entryModeRef.current && resumeCheckpoint && !workflowSpawn && !returnPosition&&!areaArrival)
         tryResumeCheckpoint(resumeCheckpoint);
       if (workflowSpawn) window.dispatchEvent(new CustomEvent('axeWorkflowArrived', {
@@ -3401,7 +3435,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // E operates its genuine front, balcony sliders and attic door; if no
       // mansion door is nearby, the existing NPC/loot interaction is unchanged.
       if(k==='e'&&!e.repeat&&model){
-        if(fs2Dungeon?.interact(model.position)){e.preventDefault();showCombatNotice('Counterweight released.');return;}
+        const dungeonUse=fs2Dungeon?.interact(model.position);
+        if(dungeonUse){e.preventDefault();showCombatNotice(dungeonUse.message||'Done.');return;}
         if(mossburnCave?.interact()){e.preventDefault();return;} // a lever, trap plate or hidden rock in the cave (its own notice)
         // Discover the actual chamber treasure cache with E; no client loot
         // or XP is granted. Server ledger validation is a separate gate.
@@ -3988,7 +4023,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const returningToFS2=fs2DungeonRegion;
       const returningToWolfveil = !flatPlatform && !fallenSkyPlayWorld && !fs2DungeonRegion && region !== 'wolfveil' &&
         request.source !== 'axe-dungeon-checkpoint';
-      const candidates = returningToFS2?[{...fs2ReturnLanding(region),id:'fs2-vortex-return'}]:fallenSkyPlayWorld?[{...fallenSkyStart,id:'fs2-start'}]:flatPlatform?[{id:'temporary-platform-center',x:0,z:0}]:request.source === NEARBY_RESPAWN_ID && region === 'wolfveil'
+      const candidates = returningToFS2?[{...(fs2ReturnLanding(region)||{x:0,z:0}),id:'fs2-vortex-return'}]:fallenSkyPlayWorld?[{...fallenSkyStart,id:'fs2-start'}]:flatPlatform?[{id:'temporary-platform-center',x:0,z:0}]:request.source === NEARBY_RESPAWN_ID && region === 'wolfveil'
         ? [resolveSafeNearbyRespawn(request.deathPosition), getRespawnPoint(), getDefaultSpawnPoint()]
         : request.source === 'axe-dungeon-checkpoint'
           ? [dungeonPoint]
@@ -4044,6 +4079,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       playerInvulTimer.current = PLAYER_INVUL_AFTER_HIT;
       resetCombatResources();
       if(returningToFS2){
+        // Out of a vortex dungeon to its exit on the overworld; out of a raid to where the player left for it (GameView).
         window.dispatchEvent(new CustomEvent('game3dPortalTravel',{detail:{target:FS2_OVERWORLD,source:'death-respawn'}}));
       }else if (returningToWolfveil) {
         window.dispatchEvent(new CustomEvent('game3dPortalTravel', {
@@ -4393,7 +4429,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         fs2World?.update(delta);
         ownerWind?.update(delta);
         atlasWhirlpool?.update(delta,clock.elapsedTime,modelRef.current?.position);
-        fs2Dungeon?.update(delta);
+        atlasSandPit?.update(delta,clock.elapsedTime,modelRef.current?.position);
+        fs2Dungeon?.update(delta,modelRef.current?.position);
         areaPortals?.update(delta,modelRef.current?.position||initialAreaPosition,regionStream?.getArea());
         areaMist?.setMist(areaPortals?.mist??0);areaMist?.update(delta);
         wolfveilVillage?.update(delta,envSystem.getState(),modelRef.current?.position,regionStream?.getArea());importedSpawnTown?.update(delta,modelRef.current?.position);
@@ -4444,7 +4481,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         fs2World?.update(delta);
         ownerWind?.update(delta);
         atlasWhirlpool?.update(delta,clock.elapsedTime,modelRef.current?.position);
-        fs2Dungeon?.update(delta);
+        atlasSandPit?.update(delta,clock.elapsedTime,modelRef.current?.position);
+        fs2Dungeon?.update(delta,modelRef.current?.position);
         areaPortals?.update(delta,modelRef.current?.position||initialAreaPosition,regionStream?.getArea());
         passAreaGate();
         areaMist?.setMist(areaPortals?.mist??0);areaMist?.update(delta);
@@ -4991,6 +5029,16 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           if (air.x !== null) { model.position.x = air.x; model.position.z = air.z; } // a move into a wall, taken back
           window.__localGliding = air.mode === 'glide';
         }
+        // Out of the Whirlpool Grotto into the sea: rising from under the water to the surface, swimming; then the
+        // swim below takes over at the surface and the player swims to the beach.
+        if(fs2Surfacing){
+          const s=fs2Surfacing;
+          if(!s.started){s.started=true;playerAnim?.setSwimming?.(true);}
+          s.t+=Math.min(.1,Math.max(0,delta));
+          const k=Math.min(1,s.t/s.seconds),ease=k*k*(3-2*k);
+          model.position.y=Math.max(Number.isFinite(feetGroundY)?feetGroundY:-Infinity,s.from+(s.to-s.from)*ease);
+          if(k>=1)fs2Surfacing=null;
+        }
         // Deep water (player/playerSwimState.mjs): the glue above put the feet on the bed; water up to the neck
         // floats the hero with the neck at the surface and the controller swims. The ground code is unchanged.
         {
@@ -4999,7 +5047,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             surfaceY: waterSurface.surfaceAt(model.position.x, model.position.z, model.position.y),
             bedY: feetGroundY,
             currentY: model.position.y,
-            allowed: !mounted && !bossFallActive && !dedicatedMode && !fs2WindFlight && getPlayerHUD().hp > 0,
+            allowed: !mounted && !bossFallActive && !dedicatedMode && !fs2WindFlight && !fs2Surfacing && getPlayerHUD().hp > 0,
             dive: swimDownHeld ? -1 : keys.current[' '] ? 1 : 0,
           });
           if (swim.entered || swim.left) playerAnim?.setSwimming?.(swim.swimming);
@@ -5203,7 +5251,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // locomotion/swimming/flight. No teleport while flying or in a signed duel.
         if(!fs2TravelDispatched&&getPlayerHUD().hp>0&&!dedicatedMode&&!window.__activeDuel){
           const actor=model.position;
-          if(fs2World||atlasWhirlpool){
+          if(fs2World||atlasWhirlpool||atlasSandPit){
             const airMode=playerAnim?.getAirWalkState?.()?.mode||'idle';
             const pull={
               groundAt:(x,z)=>fs2World?.getTerrainHeight(x,z),
@@ -5211,7 +5259,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               blocked:mounted||airMode!=='idle'||fs2WindFlight||playerGlide.isAirborne()||['takeoff','airborne'].includes(playerAnim?.getDebugState?.()?.jumpPhase),
             };
             // the atlas: its whirlpool takes the player to the same grotto, by the same travel rules
-            const step=fs2World?stepFS2Vortex(actor,delta,pull):stepAtlasWhirlpool(actor,delta,pull);
+            const step=fs2World?stepFS2Vortex(actor,delta,pull)
+              :(atlasWhirlpool&&stepAtlasWhirlpool(actor,delta,pull))||atlasSandPit?.step(actor,delta,{blocked:pull.blocked})||null;
             if(step?.captured){
               fs2TravelDispatched=true;clickToMove.cancel('vortex');keys.current={};attackPressed.current=false;rangedClickAttackPressed.current=false;
               window.dispatchEvent(new CustomEvent('game3dPortalTravel',{detail:{target:step.target,source:'fallen-sky-2-capture'}}));
@@ -5229,23 +5278,21 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               actor.y=Math.max(stop,fs2Drop.y);
               if(fs2Drop.y<=stop)fs2Drop=null;
             }else{
-              // The source's exit is below the water surface: hold Shift to
-              // dive in the source dive pool, release to rise.
-              if(region===FS2_WATER){
-                const inPool=Math.hypot(actor.x-42,actor.z+60)<17;
-                const surface=waterSurface.surfaceAt(actor.x,actor.z);
-                const dt=Math.min(.1,Math.max(0,delta));
-                if(inPool&&Number.isFinite(surface)){
-                  fs2DiveDepth=Math.max(0,Math.min(6,fs2DiveDepth+(keys.current['shift']?1.8:-2.2)*dt));
-                  if(fs2DiveDepth>0){
-                    const bed=fs2Dungeon.groundAt(actor.x,actor.z,actor.y);
-                    actor.y=Math.max(bed??surface-6,surface-fs2DiveDepth);
-                  }
-                }else fs2DiveDepth=0;
+              // Both dungeons leave by their sunlit exits at the top of their staircases (the new grotto
+              // has no submerged doorway: its exit puts the player in the sea, see fs2ReturnLanding).
+              if(performance.now()>=fs2UseHintAt){
+                fs2UseHintAt=performance.now()+700;
+                const use=fs2Dungeon.nearestUse(actor);
+                const zone=fs2Dungeon.zoneName?.(actor.x,actor.z,actor.y)??null;
+                if(use&&use!==fs2UseHint)showCombatNotice(use==='lever'?'Press E to pull the counterweight lever':
+                  use==='chest'?'Press E to open the chest':use==='lore'?'Press E to read the stele':'Press E — '+use);
+                else if(zone&&zone!==fs2ZoneShown&&fs2ZoneShown!==null)showCombatNotice(zone);
+                fs2UseHint=use;if(zone)fs2ZoneShown=zone;
               }
               if(fs2Dungeon.canExit(actor)){
                 fs2TravelDispatched=true;keys.current={};clickToMove.cancel('dungeon-exit');
-                window.dispatchEvent(new CustomEvent('game3dPortalTravel',{detail:{target:FS2_OVERWORLD,source:'fallen-sky-2-exit'}}));
+                window.dispatchEvent(new CustomEvent('game3dPortalTravel',{detail:{target:FS2_OVERWORLD,
+                  source:raidRegion?RAID_TRAVEL_SOURCES.exit:'fallen-sky-2-exit'}}));
               }
             }
           }
@@ -7270,6 +7317,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       regionStream?.dispose();
       atlasStorms?.dispose();if(window.__atlasStorms===atlasStorms)window.__atlasStorms=null;
       atlasWhirlpool?.dispose();
+      atlasSandPit?.dispose();
       ownerWind?.dispose();
       fallenSkyRuntime?.dispose();
       fs2Dungeon?.dispose();

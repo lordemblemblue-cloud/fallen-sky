@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createFS2NativeDungeon} from '../src/components/game3d/worlds/fallenSky2/nativeDungeon.mjs';
+import {buildWaterGrottoData} from '../src/components/game3d/worlds/fallenSky2/waterGrottoData.mjs';
 import {FS2_PORTALS,FS2_SAND,FS2_WATER,FS2_OVERWORLD,stepFS2Vortex,fs2TravelAllowed,fs2ReturnLanding} from '../src/components/game3d/worlds/fallenSky2/vortexTravel.mjs';
 import {createFallenSky2Runtime} from '../src/components/game3d/worlds/fallenSky2/atlasRuntime.mjs';
 import {createWaterSurfaceIndex} from '../src/components/game3d/axe/world/game3dWaterSurface.mjs';
@@ -32,7 +33,7 @@ for(const id of [FS2_SAND,FS2_WATER]){
   test(id+' native geometry, real entry and exit heights, bounds and disposal',()=>{
     const scene=new THREE.Scene();
     assert.equal(scene.children.length,0);
-    const d=createFS2NativeDungeon(THREE,scene,id);
+    const d=createFS2NativeDungeon(THREE,scene,id,{createCanvas:canvasStub});
     try{
       assert.equal(scene.children.length,1);
       assert.ok(d.root.children.every(o=>!o.geometry||o.geometry.attributes.position.count>0));
@@ -43,10 +44,13 @@ for(const id of [FS2_SAND,FS2_WATER]){
       assert.ok(d.blocked({x:1000,y:0,z:0}));
       d.update(.05);
       if(id===FS2_WATER){
+        // the new grotto's counterweight lever (the page's own spot) moves the boulder once
         assert.ok(d.water.geometry.attributes.position.count>0);
-        assert.ok(d.interact({x:-36.5,y:2,z:10.5}));
+        const {lever}=buildWaterGrottoData().secret,at={x:lever.x,y:d.groundAt(lever.x,lever.z,999),z:lever.z};
+        assert.equal(d.nearestUse(at),'lever');
+        assert.equal(d.interact(at)?.kind,'lever');
         for(let i=0;i<40;i++)d.update(.1);
-        assert.equal(d.interact({x:-36.5,y:2,z:10.5}),false);
+        assert.notEqual(d.interact(at)?.kind,'lever');
       }
     }finally{d.dispose();}
     assert.equal(scene.children.length,0);

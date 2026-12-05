@@ -1,4 +1,5 @@
 // Source sand-pit suction (scaled to the existing 2x atlas patch) and water current.
+import {ATLAS_SAND_EXIT,ATLAS_SEA_RETURN,orbitYawFacing} from '../fallenSkyAtlas/vortex/atlasDungeonExits.mjs';
 export const FS2_OVERWORLD='fallen-sky-world';
 export const FS2_SAND='fallen-sky-2-sand-cavern';
 export const FS2_WATER='fallen-sky-2-water-grotto';
@@ -7,8 +8,24 @@ export const FS2_PORTALS=Object.freeze({
   [FS2_WATER]:Object.freeze({x:915,z:165,radius:8.8,throat:1.05,returnX:899,returnZ:165}),
 });
 export const isFS2Dungeon=region=>region===FS2_SAND||region===FS2_WATER;
-export const fs2ReturnLanding=region=>{const p=FS2_PORTALS[region];return p?{x:p.returnX,z:p.returnZ,y:region===FS2_WATER?-.35:0,yaw:0}:null;};
-export const fs2EntryLanding=region=>region===FS2_SAND?{x:0,z:56,y:19.5,yaw:0}:region===FS2_WATER?{x:0,z:66,y:21.5,yaw:0}:null;
+// Back to the overworld. On the owner's atlas (the play world): out of the Sand-Fall Cavern at the opening by the
+// desert sand pit, facing the desert; out of the Whirlpool Grotto into the sea, away from the whirlpool, under water
+// (`surfacing`: GameWorld3D lets the player rise to the surface and swim to the beach). `atlas: false` is the
+// Fallen Sky 2 candidate map (?fallenSkyMap=fs2) with its own portals. `yaw` is the orbit camera's yaw.
+export const fs2ReturnLanding=(region,{atlas=true}={})=>{
+  if(atlas&&region===FS2_SAND){
+    const e=ATLAS_SAND_EXIT;
+    return {x:e.x,z:e.z,y:0,yaw:orbitYawFacing(e.x,e.z,2*e.x-e.openingX,2*e.z-e.openingZ),exit:'sand-opening'};
+  }
+  if(atlas&&region===FS2_WATER){
+    const s=ATLAS_SEA_RETURN;
+    return {x:s.x,z:s.z,y:-.35,yaw:orbitYawFacing(s.x,s.z,s.faceX,s.faceZ),surfacing:{depth:s.depth,seconds:s.riseSeconds},exit:'sea'};
+  }
+  const p=FS2_PORTALS[region];return p?{x:p.returnX,z:p.returnZ,y:region===FS2_WATER?-.35:0,yaw:0}:null;
+};
+// Into the dungeons: the pages' own drop points (the grotto's maelstrom at (0, 148), the cavern's sinkhole at
+// (0, 56)), facing into the cavern. GameWorld3D drops the player from there (fs2Dungeon.entry).
+export const fs2EntryLanding=region=>region===FS2_SAND?{x:0,z:56,y:19.5,yaw:Math.PI}:region===FS2_WATER?{x:0,z:148,y:22,yaw:Math.PI}:null;
 export function fs2TravelAllowed(from,target,source){
   return (from===FS2_OVERWORLD&&isFS2Dungeon(target)&&source==='fallen-sky-2-capture')||
     (isFS2Dungeon(from)&&target===FS2_OVERWORLD&&['fallen-sky-2-exit','fallen-sky-2-recovery','death-respawn'].includes(source));

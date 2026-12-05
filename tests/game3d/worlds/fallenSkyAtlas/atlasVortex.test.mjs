@@ -132,10 +132,16 @@ test("travel uses main's grotto rules: down only by the capture, back up only by
   assert.equal(fs2TravelAllowed(ATLAS_OVERWORLD, ATLAS_WATER_GROTTO, "portal"), false);
   assert.equal(fs2TravelAllowed(ATLAS_WATER_GROTTO, ATLAS_OVERWORLD, "fallen-sky-2-exit"), true);
   assert.equal(fs2TravelAllowed(ATLAS_WATER_GROTTO, ATLAS_OVERWORLD, "death-respawn"), true);
-  const back = fs2ReturnLanding(ATLAS_WATER_GROTTO); // main's way back, used as it is
-  assert.ok(Math.hypot(back.x - W.x, back.z - W.z) > W.pullRadius, "the way back lands outside the pull");
+  // The owner (2026-12-05): out of the grotto "inside the water, away from the vortex", to swim to the surface and
+  // leave the water: the way back is under the sea, well clear of the pull, a short swim from the beach.
+  const back = fs2ReturnLanding(ATLAS_WATER_GROTTO);
+  assert.ok(Math.hypot(back.x - W.x, back.z - W.z) > W.pullRadius * 2, "the way back lands well outside the pull");
   const ground = world.getTerrainHeight(back.x, back.z);
-  assert.ok(ground > W.waterY && ground < W.waterY + 1.5, `on the shore (${ground.toFixed(2)})`);
+  assert.ok(ground < W.waterY - 3, `under the sea (${ground.toFixed(2)})`);
+  assert.ok(back.surfacing?.depth > 0 && back.surfacing.depth < W.waterY - ground, "the player starts under water, above the bed");
+  let shore = null;
+  for (let s = 0; s <= 60 && shore === null; s++) if (world.getTerrainHeight(back.x - s, back.z) > W.waterY) shore = s;
+  assert.ok(shore !== null && shore <= 30, `a beach within a short swim (${shore} m)`);
 });
 
 test("dispose puts the atlas water back as it was", () => {

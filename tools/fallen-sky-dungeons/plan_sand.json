@@ -1,0 +1,1 @@
+{"shots": [], "probe": [[0, 56, 20], [-34, 14, 5], [37, -53.5, 25]], "rays": [[[0, 3, 0], [0, 1, 0], "roof"], [[0, 30, 0], [0, -1, 0], "ground"]], "reach": [{"name": "sinkhole to the surface exit", "start": [0, 50, 999], "goal": [37, -53.5, 4], "cell": 1}]}
