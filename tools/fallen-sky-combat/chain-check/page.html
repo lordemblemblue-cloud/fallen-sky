@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fallen Sky: weapon chain check</title>
+<style>
+  html, body { margin: 0; background: #14161a; color: #e8e2d2; font: 13px/1.4 system-ui, sans-serif; }
+  #status { padding: 8px 12px; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<div id="status">loading</div>
+<canvas id="view" width="300" height="340"></canvas>
+<script>
+  // index.html?build=after (or before): which bundle to load
+  const build = new URLSearchParams(location.search).get('build') || 'after';
+  const s = document.createElement('script');
+  s.src = '/__check/' + encodeURIComponent(build) + '/harness.js';
+  document.body.appendChild(s);
+</script>
+</body>
+</html>
