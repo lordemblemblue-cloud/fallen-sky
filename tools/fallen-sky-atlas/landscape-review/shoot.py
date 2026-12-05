@@ -20,12 +20,15 @@ with sync_playwright() as p:
                           args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
     pg = b.new_page(viewport={"width": W, "height": H})
     pg.on("pageerror", lambda e: print("pageerror", str(e)[:500]))
-    pg.goto(f"{base}/tools/fallen-sky-atlas/landscape-review/render.html?w={W}&h={H}")
+    mode = os.environ.get("ATLAS_REVIEW_RENDERER", "")  # "webgpu": three's WebGPURenderer on its WebGL2 backend
+    pg.on("console", lambda m: print("console", m.type, m.text[:300]) if m.type in ("error", "warning") and mode else None)
+    pg.goto(f"{base}/tools/fallen-sky-atlas/landscape-review/render.html?w={W}&h={H}" + (f"&renderer={mode}" if mode else ""))
     pg.wait_for_function("window.__ready || window.__error", timeout=600000)
     if pg.evaluate("window.__error"): print("ERROR", pg.evaluate("window.__error")); sys.exit(1)
-    print("atlas build ms", round(pg.evaluate("window.__buildMs")))
+    print("atlas build ms", round(pg.evaluate("window.__buildMs")), "renderer", pg.evaluate("window.__renderer"))
     for s in specs:
         t = time.time(); d = pg.evaluate("(s) => window.shot(s)", s)
-        open(os.path.join(out, s["name"] + ".jpg"), "wb").write(base64.b64decode(d.split(",")[1]))
+        if d is None: pg.screenshot(path=os.path.join(out, s["name"] + ".jpg"), type="jpeg", quality=85, timeout=300000)
+        else: open(os.path.join(out, s["name"] + ".jpg"), "wb").write(base64.b64decode(d.split(",")[1]))
         print("shot", s["name"], round(time.time() - t, 1), "s")
     b.close()

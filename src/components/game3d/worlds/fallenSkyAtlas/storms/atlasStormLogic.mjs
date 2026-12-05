@@ -8,8 +8,11 @@ import { STORM_CLEARING, STORM_PLACEMENT, STORM_SCHEDULES } from "./atlasStormPr
 // with MAP37 Desert Escarpment and MAP40 Desert Observatory); tan ground where x > 260, z > 140 under 24 m;
 // snow above 52 m, or west of x -360 and north of z 580 above 36 m (MAP38 Snow Ridge & Plateau and the north
 // peaks). A storm's biome is the ground that page paints as sand or snow.
+// 2026-12-04 (re-landscaping): the desert now has crescent dunes up to about 45 m, so sand is sand up
+// to SAND_CEILING there (the page's 20 m only kept its grey rock colour off the flat sand).
+export const SAND_CEILING = 60;
 export function isSandGround(x, z, h) {
-  return h >= 0.2 && x > 340 && z < -120 && h < 20;
+  return h >= 0.2 && x > 340 && z < -120 && h < SAND_CEILING;
 }
 export function isSnowGround(x, z, h) {
   if (h < 0.2 || isSandGround(x, z, h)) return false;

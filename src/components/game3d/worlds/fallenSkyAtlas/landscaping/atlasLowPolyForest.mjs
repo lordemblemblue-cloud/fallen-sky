@@ -13,11 +13,17 @@
 // The studio's touch sway and falling leaves are not ported (the game's WebGPU renderer ignores the
 // studio's WebGL shader hook; the trees stand still).
 //
-// Placement: woodland in the western and southern forests, conifer belts on the mountain flanks up to
-// the tree line, frosted pines in the snowlands, groves in the meadows, a few lone trees on the steppe;
-// none on sand, water, roads, map footprints, steep rock or near vortices. Each tree is lowered to the
-// lowest ground under its root spread, so on a slope every root reaches into the ground.
-import { biomeAt, biomeWeights, snowLine } from "./atlasBiomeLandscape.mjs";
+// Added 2026-12-04 (second pass), and NOT from the owner's studio: an oasis palm, built with the
+// studio's own trunk tube and vertex shading, for the tropical oasis of issue #680 (which notes that
+// neither of the owner's kits supplies a palm). Swap in an owner palm when one arrives.
+//
+// Placement (second pass, issue #680: "clustered small woods"): the forests are woods with clear
+// edges and open glades between them, pine stands on high and northern ground, maple groves as
+// accents; conifer belts on the mountain flanks up to the tree line; frosted pines in clumps in the
+// snowlands; copses in the meadows; palms round the oasis lagoon and the desert town; a few lone
+// trees on the scrubland; none on dunes, water, roads, map footprints, steep rock or near vortices.
+// Each tree is lowered to the lowest ground under its root spread, so every root reaches the ground.
+import { OASIS_POOLS, biomeWeights, snowLine, waterLevelAt } from "./atlasBiomeLandscape.mjs";
 import { atlasLandscapeProtection } from "./atlasSurfaceReview.mjs";
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -32,17 +38,19 @@ function mulberry32(seed) {
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-export const FOREST_SPECIES = Object.freeze(["pine", "oak", "maple", "frostPine"]);
+export const FOREST_SPECIES = Object.freeze(["pine", "oak", "maple", "frostPine", "palm"]);
 const PALETTES = {
   pine: { shadow: "#132a1c", mid: "#21472c", highlight: "#437341" },
   frostPine: { shadow: "#24402f", mid: "#557364", highlight: "#eef4f8" },
   oak: { shadow: "#1f3b16", mid: "#3e6e24", highlight: "#76ab38" },
   maple: { shadow: "#5e1612", mid: "#b8321a", highlight: "#f28c28" },
+  palm: { shadow: "#1d4a22", mid: "#3f8a32", highlight: "#8fca4e" }, // not the studio's
 };
 const BARK = {
   pine: { base: "#3d281e", ridge: "#5e3f30", crevice: "#1b110c", moss: "#3f542d" },
   oak: { base: "#463d34", ridge: "#695d50", crevice: "#1f1b16", moss: "#4a6332" },
   maple: { base: "#57504a", ridge: "#7a726a", crevice: "#292522", moss: "#56693e" },
+  palm: { base: "#8a7658", ridge: "#ad966f", crevice: "#4d3e2a", moss: "#7a7748" }, // not the studio's: a paler, sun-bleached trunk
 };
 const barkKind = (species) => (species === "frostPine" ? "pine" : species);
 
@@ -74,7 +82,7 @@ function buildBranchTube(THREE, curve, radiusBottom, radiusTop, radialSegments, 
 }
 
 function buildFoliageCluster(THREE, center, scaleVec, detailLevel, palette, seed, data) {
-  const ico = new THREE.IcosahedronGeometry(1.0, detailLevel), flat = ico.toNonIndexed(), pos = flat.attributes.position;
+  const ico = new THREE.IcosahedronGeometry(1.0, detailLevel), flat = ico.index ? ico.toNonIndexed() : ico, pos = flat.attributes.position; // three's icosahedron is already unshared
   const cShadow = new THREE.Color(palette.shadow), cMid = new THREE.Color(palette.mid), cHi = new THREE.Color(palette.highlight), tmp = new THREE.Color();
   const perturb = (vx, vy, vz) => {
     const h = Math.sin(vx * 12.9898 + vy * 78.233 + vz * 37.719 + seed) * 43758.5453;
@@ -93,7 +101,7 @@ function buildFoliageCluster(THREE, center, scaleVec, detailLevel, palette, seed
       data.colors.push(tmp.r, tmp.g, tmp.b);
     }
   }
-  ico.dispose(); flat.dispose();
+  ico.dispose(); if (flat !== ico) flat.dispose();
 }
 
 /**
@@ -167,6 +175,42 @@ export function buildLowPolyTreeData(THREE, species, lod = "near") {
       tube(Curve([V(0.04, 1.55 + idx * 0.14, 0.03), V(arm.pos.x * 0.55, arm.pos.y - 0.18, arm.pos.z * 0.55), arm.pos.clone().add(V(0, -0.06, 0))]), 0.068, 0.018, 5, 6, 0.25);
       cluster(arm.pos, arm.scale, PALETTES.maple, idx * 53 + 11);
     });
+  } else if (species === "palm") {
+    // Oasis palm (new prototype, not the owner's): the studio's trunk tube, slender and leaning, and a
+    // crown of arching, V-folded fronds shaded shadow-to-highlight the way the studio shades its crowns.
+    tube(Curve([V(0, 0, 0), V(0.1, 1.15, 0.03), V(0.28, 2.4, 0.09), V(0.5, 3.55, 0.17), V(0.6, 4.3, 0.2)]), 0.19, 0.105, far ? 5 : 7, 10, 0.2);
+    const top = V(0.6, 4.32, 0.2), count = far ? 7 : 11, segments = far ? 3 : 5;
+    const cS = new THREE.Color(PALETTES.palm.shadow), cM = new THREE.Color(PALETTES.palm.mid), cH = new THREE.Color(PALETTES.palm.highlight), tint = new THREE.Color();
+    const e1 = V(0, 0, 0), e2 = V(0, 0, 0), fn = V(0, 0, 0);
+    const emit = (a, b, c, ta, tb, tc) => {
+      e1.subVectors(b, a); e2.subVectors(c, a); fn.crossVectors(e1, e2).normalize();
+      [[a, ta], [b, tb], [c, tc]].forEach(([p, t]) => {
+        const light = clamp(0.25 + 0.55 * t + 0.25 * fn.y);
+        if (light < 0.5) tint.copy(cS).lerp(cM, light * 2); else tint.copy(cM).lerp(cH, (light - 0.5) * 2);
+        foliage.positions.push(p.x, p.y, p.z); foliage.normals.push(fn.x, fn.y, fn.z); foliage.uvs.push(t, 0.5); foliage.colors.push(tint.r, tint.g, tint.b);
+      });
+    };
+    for (let k = 0; k < count; k++) {
+      const yaw = (k / count) * Math.PI * 2 + 0.4 + (k % 3) * 0.11, len = 2.0 + ((k * 7) % 5) * 0.14, lift = 0.5 + (k % 2) * 0.32;
+      const dir = V(Math.cos(yaw), 0, Math.sin(yaw)), side = V(-Math.sin(yaw), 0, Math.cos(yaw));
+      const rib = [], left = [], right = [];
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments, w = 0.34 * Math.sin(Math.PI * Math.pow(t, 0.75)) * (1 - 0.25 * t) + 0.02;
+        const mid = top.clone().addScaledVector(dir, len * t).add(V(0, lift * Math.sin(t * Math.PI * 0.6) - 0.62 * len * t * t, 0));
+        rib.push(mid); left.push(mid.clone().addScaledVector(side, -w).add(V(0, -w * 0.45, 0))); right.push(mid.clone().addScaledVector(side, w).add(V(0, -w * 0.45, 0)));
+      }
+      for (let i = 0; i < segments; i++) {
+        const t0 = i / segments, t1 = (i + 1) / segments;
+        // both faces of each half-blade, so a frond is seen from above and from below
+        for (const edge of [left, right]) {
+          const flip = edge === left;
+          const quad = flip ? [rib[i], edge[i], edge[i + 1], rib[i + 1]] : [rib[i], rib[i + 1], edge[i + 1], edge[i]];
+          emit(quad[0], quad[1], quad[2], t0, t0, t1); emit(quad[0], quad[2], quad[3], t0, t1, t1);
+          emit(quad[2], quad[1], quad[0], t1, t0, t0); emit(quad[3], quad[2], quad[0], t1, t1, t0);
+        }
+      }
+    }
+    if (!far) cluster(top.clone().add(V(0, -0.1, 0)), V(0.2, 0.17, 0.2), { shadow: "#3a2f22", mid: "#6b5a43", highlight: "#8c7758" }, 5);
   } else throw new Error(`Unknown tree species ${species}`);
   return { bark, foliage };
 }
@@ -233,8 +277,8 @@ export function createLowPolyTreeTemplates(THREE, document = globalThis.document
       near: [{ geo: toGeometry(THREE, near.bark, false), material: barkMat }, { geo: toGeometry(THREE, near.foliage, true), material: crownMat }],
       far: [{ geo: farGeometry(THREE, far, species), material: farMat }],
       height: species === "oak" ? 3.95 : species === "maple" ? 3.8 : 4.5,
-      trunkRadius: species === "oak" ? 0.31 : species === "maple" ? 0.21 : 0.22,
-      rootSpread: species === "oak" ? 0.62 : species === "maple" ? 0.52 : 0.48,
+      trunkRadius: species === "oak" ? 0.31 : species === "maple" ? 0.21 : species === "palm" ? 0.19 : 0.22,
+      rootSpread: TEMPLATE_SHAPE[species].rootSpread,
     };
   }
   return templates;
@@ -247,37 +291,53 @@ export const FOREST_LAYOUT = Object.freeze({
   sanctumClearing: 180,    // m around the lunar sanctum kept open (the sanctum shows within 180 m)
   vortexClearing: 55,      // m around each wind vortex
   maxSlope: 0.62,          // rise over run under the root spread
-  nearDistance: 120,       // full studio trees within this distance
-  farDistance: 640,        // simplified trees out to this distance (further when flying)
+  nearDistance: 70,        // full studio trees within about this distance of a 160 m cell's trees
+  farDistance: 620,        // simplified trees out to this distance (further when flying)
 });
+const TEMPLATE_SHAPE = {
+  pine: { rootSpread: 0.48 }, frostPine: { rootSpread: 0.48 }, oak: { rootSpread: 0.62 }, maple: { rootSpread: 0.52 }, palm: { rootSpread: 0.3 },
+};
+const SPECIES_SCALE = { pine: 2.4, frostPine: 2.4, oak: 2.0, maple: 2.1, palm: 1.85 };
 
-/** Tree density (0-1) and species for a site, from its biome, height and slope. */
-export function forestDensity(x, z, y, slope) {
-  const b = biomeAt(x, z, y);
-  if (b === "water" || b === "desert" || y < 0.9) return { density: 0 };
+/** The landscape fields the planting reads at a site; from the biome map itself when no painter is given. */
+function siteFields(x, z, y) {
   const w = biomeWeights(x, z);
-  const grove = noise(x * 0.012 + 3, z * 0.012 - 8), clearing = noise(x * 0.035 - 11, z * 0.035 + 5), h = hash(Math.round(x * 3), Math.round(z * 3));
-  if (slope > 0.5) return { density: 0 };
-  // Snowlands: frosted pine woods up to a high tree line (the land itself is snow there).
-  if (w.snow > 0.5) {
-    const snowTreeLine = 150 + (noise(x * 0.01, z * 0.01) - 0.5) * 30;
-    return { density: (0.14 + 0.3 * grove) * smooth(snowTreeLine - y, 0, 20) * (clearing > 0.8 ? 0.2 : 1), species: "frostPine" };
+  return { y, water: waterLevelAt(x, z), desert: w.desert, oasis: w.oasis, steppe: w.steppe, snow: w.snow, forest: w.forest, line: snowLine(x, z), dune: 0 };
+}
+
+/**
+ * Tree density (0-1) and species for a site, from its height, slope and landscape fields `f`
+ * (atlasBiomeLandscape's painter.fieldsAt, or computed from the biome map when omitted).
+ */
+export function forestDensity(x, z, y, slope, f = siteFields(x, z, y)) {
+  if (y < f.water + 0.6 || y < 0.9 || slope > 0.5 || f.desert > 0.5) return { density: 0 };
+  const grove = noise(x * 0.0115 + 3, z * 0.0115 - 8);   // woods about 90 m across
+  const glade = noise(x * 0.034 - 11, z * 0.034 + 5);     // openings about 30 m across
+  const h = hash(Math.round(x * 3), Math.round(z * 3));
+  const open = glade > 0.8 ? 0.1 : 1;
+  // Snowlands: frosted pines in clumps, up to a high tree line (the land itself is snow there).
+  if (f.snow > 0.5) return { density: (0.04 + 0.5 * smooth(grove, 0.42, 0.6)) * smooth(150 - y, 0, 25) * open, species: "frostPine" };
+  const treeLine = f.line - 8;
+  // Above the tree line: a few frosted pines, thinning out in 26 m.
+  if (y > treeLine) return { density: y < treeLine + 26 ? (0.03 + 0.2 * smooth(grove, 0.45, 0.65)) * smooth(treeLine + 26 - y, 0, 14) : 0, species: "frostPine" };
+  // Mountain flanks: conifer belts.
+  if (y > 30) return { density: smooth(treeLine - y, 0, 16) * (0.08 + 0.55 * smooth(grove, 0.4, 0.6)) * open, species: h < 0.88 ? "pine" : "oak" };
+  // Oasis: palms thick round the lagoon, in clumps elsewhere, with a few broadleaf trees.
+  if (f.oasis > 0.5) {
+    let pool = 0;
+    for (const p of OASIS_POOLS) pool = Math.max(pool, 1 - smooth(Math.hypot(x - p.x, z - p.z) - Math.max(p.rx, p.rz), 6, 60));
+    return { density: (0.07 + 0.5 * smooth(grove, 0.45, 0.6) + 0.5 * pool) * open, species: h < 0.8 ? "palm" : "oak" };
   }
-  const treeLine = snowLine(x, z) - 8;
-  if (y > treeLine) return { density: 0 };
-  if (b === "snow") return { density: (0.12 + 0.2 * grove) * smooth(treeLine + 30 - y, 0, 12), species: "frostPine" };
-  if (b === "alpine" || y > 30) {
-    const belt = smooth(treeLine - y, 0, 18) * (0.22 + 0.38 * grove) * (clearing > 0.78 ? 0.2 : 1);
-    return { density: belt, species: h < 0.86 ? "pine" : "oak" };
+  if (f.steppe > 0.5) return { density: grove > 0.7 ? 0.07 : 0.008, species: h < 0.6 ? "oak" : "pine" };
+  if (f.forest > 0.5) {
+    // Woods with a clear edge; inside, three kinds of stand.
+    const wood = smooth(grove, 0.43, 0.54);
+    const mapleGrove = noise(x * 0.016 + 40, z * 0.016) > 0.74, pineStand = noise(x * 0.009 - 20, z * 0.009 + 31) + (y - 12) * 0.012 > 0.56;
+    const species = mapleGrove ? (h < 0.7 ? "maple" : "oak") : pineStand ? (h < 0.8 ? "pine" : "oak") : (h < 0.84 ? "oak" : "pine");
+    return { density: (0.1 + 0.64 * wood) * open, species };
   }
-  if (b === "steppe") return { density: grove > 0.72 ? 0.05 : 0.006, species: h < 0.5 ? "oak" : "maple" };
-  if (b === "forest") {
-    const d = (0.3 + 0.42 * grove) * (clearing > 0.8 ? 0.12 : 1);
-    const species = noise(x * 0.02 + 40, z * 0.02) > 0.68 ? "maple" : h < 0.38 ? "pine" : "oak";
-    return { density: d * smooth(w.forest, 0.35, 0.8) + 0.05, species };
-  }
-  // Meadow: open fields with groves.
-  return { density: grove > 0.66 ? 0.22 * smooth(grove, 0.66, 0.8) : 0.008, species: h < 0.62 ? "oak" : h < 0.8 ? "maple" : "pine" };
+  // Meadow: open fields with copses.
+  return { density: 0.012 + 0.5 * smooth(grove, 0.6, 0.7) * open, species: h < 0.7 ? "oak" : h < 0.86 ? "pine" : "maple" };
 }
 
 function makeSiteGuard(world, { sanctum, layout }) {
@@ -304,7 +364,7 @@ export function rootedBase(heightAt, x, z, spread) {
   return { y: low, slope: (high - low) / (2 * spread) };
 }
 
-export function planForest(world, { layout = FOREST_LAYOUT, sanctum = null, avoid = [] } = {}) {
+export function planForest(world, { layout = FOREST_LAYOUT, sanctum = null, avoid = [], fields = null, towns = [] } = {}) {
   const safe = makeSiteGuard(world, { sanctum, layout });
   const avoidBins = new Map(), bin = 12, key = (x, z) => Math.floor(x / bin) + "," + Math.floor(z / bin);
   for (const p of avoid) { const k = key(p.x, p.z); if (!avoidBins.has(k)) avoidBins.set(k, []); avoidBins.get(k).push(p); }
@@ -313,20 +373,27 @@ export function planForest(world, { layout = FOREST_LAYOUT, sanctum = null, avoi
       for (const p of avoidBins.get((Math.floor(x / bin) + dx) + "," + (Math.floor(z / bin) + dz)) || []) if (Math.hypot(p.x - x, p.z - z) < r) return true;
     return false;
   };
+  // The desert town is the "Sirocco Oasis Citadel": palms in a ring just outside its walls.
+  const oasisTowns = towns.filter((t) => t.theme === "desert");
   const trees = [];
   let i = 0;
   for (let z = -970; z < 970; z += layout.cell) for (let x = -970; x < 970; x += layout.cell) {
     i++;
     const px = x + (hash(i, 7101) - 0.5) * layout.cell * 0.9, pz = z + (hash(i, 7102) - 0.5) * layout.cell * 0.9;
-    const y0 = world.getTerrainHeight(px, pz);
+    const f = fields ? fields(px, pz) : null, y0 = f ? f.y : world.getTerrainHeight(px, pz);
     if (!Number.isFinite(y0) || y0 < 0.9) continue;
     const probe = rootedBase(world.getTerrainHeight, px, pz, 2.2);
     if (!probe) continue;
-    const { density, species } = forestDensity(px, pz, y0, probe.slope);
+    let { density, species } = forestDensity(px, pz, y0, probe.slope, f || undefined);
+    for (const t of oasisTowns) {
+      const d = Math.hypot(Math.max(Math.abs(px - t.x) - t.halfX, 0), Math.max(Math.abs(pz - t.z) - t.halfZ, 0));
+      const ring = smooth(d, 5, 11) * (1 - smooth(d, 24, 46));
+      if (ring > 0 && probe.slope < 0.35) { density = Math.max(density || 0, 0.3 * ring); species = "palm"; }
+    }
     if (!density || hash(i, 7103) > density) continue;
-    const s = (species === "oak" ? 2.0 : species === "maple" ? 2.1 : 2.4) * (0.78 + hash(i, 7104) * 0.55);
-    const t = TEMPLATE_SHAPE[species], spread = t.rootSpread * s;
-    if (!safe(px, pz, spread + 1.5) || near(px, pz, 4.5)) continue;
+    const s = SPECIES_SCALE[species] * (0.78 + hash(i, 7104) * 0.55);
+    const spread = TEMPLATE_SHAPE[species].rootSpread * s;
+    if (!safe(px, pz, spread + 1.5) || near(px, pz, species === "palm" ? 3.2 : 4.5)) continue;
     const base = rootedBase(world.getTerrainHeight, px, pz, spread);
     if (!base || base.slope > layout.maxSlope) continue;
     const tree = { x: px, z: pz, y: base.y - 0.06 * s, s, rot: hash(i, 7105) * Math.PI * 2, species };
@@ -336,9 +403,6 @@ export function planForest(world, { layout = FOREST_LAYOUT, sanctum = null, avoi
   }
   return trees;
 }
-const TEMPLATE_SHAPE = {
-  pine: { rootSpread: 0.48 }, frostPine: { rootSpread: 0.48 }, oak: { rootSpread: 0.62 }, maple: { rootSpread: 0.52 },
-};
 
 // ---- install ----------------------------------------------------------------------------------------
 function instanced(THREE, parts, points, root) {
@@ -360,7 +424,7 @@ const visibleWithin = (distance, wasVisible, enter, exit) => Number.isFinite(dis
  */
 export function installAtlasLowPolyForest(THREE, world, { document = globalThis.document, sanctum = null, layout = FOREST_LAYOUT } = {}) {
   const avoid = (world.botanicalReview?.treePoints || []).map((p) => ({ x: p.x, z: p.z }));
-  const trees = planForest(world, { layout, sanctum, avoid });
+  const trees = planForest(world, { layout, sanctum, avoid, fields: world.surfacePainter?.fieldsAt, towns: world.biomeTerrain?.towns || [] });
   if (!trees.length) return { skipped: "no-forest-sites", trees: [] };
   const templates = createLowPolyTreeTemplates(THREE, document);
   const root = new THREE.Group(); root.name = "atlas-lowpoly-forest";
@@ -392,7 +456,7 @@ export function installAtlasLowPolyForest(THREE, world, { document = globalThis.
       const lift = Number.isFinite(position.y) ? Math.max(0, position.y - world.getTerrainHeight(position.x, position.z)) : 0;
       for (const g of groups) {
         const d = Math.hypot(position.x - g.x, position.z - g.z);
-        const near = lift < 90 && visibleWithin(d, g.near.visible, nearRange + 70, nearRange + 90);
+        const near = lift < 90 && visibleWithin(d, g.near.visible, nearRange + 40, nearRange + 60);
         g.near.visible = near;
         g.far.visible = !near && visibleWithin(d, g.far.visible, farRange + lift * 2, farRange + lift * 2 + 40);
       }
