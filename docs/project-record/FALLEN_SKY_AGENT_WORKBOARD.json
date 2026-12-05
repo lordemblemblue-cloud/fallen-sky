@@ -2246,7 +2246,7 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-typed-combat-smooth-three-weapon-combo-chain",
       "taskId": "OWNER-20261205-WEAPON-CHAIN-COMBOS",
-      "stage": "Draft PR #705 (head 7448ad4: four commits on main 77e0001, a clean merge of main f15c571, one record update; main has since moved to 49849a6 with PR #706, not merged in, no conflict). The sword's basic chains carry the combo's count to and from the bow's and the daggers' (weapons/weaponChainCombo.mjs; between the bow and the daggers the answer is still switchCarry's own). A chain swing that cuts in over another weapon's chain swing blends in over its own wind-up, eased, 0.10 to 0.16 s, instead of the 0.06 s cut; clips, speeds, contact frames, cancel points and travel unchanged. 24 tests on both bodies; a rendered check and a measuring script (tools/fallen-sky-combat/chain-check). Waiting for the owner's check in /gameview on both bodies and five decisions (docs/game3d/WEAPON_CHAIN_COMBOS_20261205.md, section 5: MI-WC-01 to MI-WC-05).",
+      "stage": "PR #705, opened as a draft and marked ready for review from the owner's account at 2026-12-05 11:09 UTC, not by this session (head 7448ad4: four commits on main 77e0001, a clean merge of main f15c571, one record update; main has since moved to 49849a6 with PR #706, not merged in, no conflict). The sword's basic chains carry the combo's count to and from the bow's and the daggers' (weapons/weaponChainCombo.mjs; between the bow and the daggers the answer is still switchCarry's own). A chain swing that cuts in over another weapon's chain swing blends in over its own wind-up, eased, 0.10 to 0.16 s, instead of the 0.06 s cut; clips, speeds, contact frames, cancel points and travel unchanged. 24 tests on both bodies; a rendered check and a measuring script (tools/fallen-sky-combat/chain-check). Waiting for the owner's check in /gameview on both bodies and five decisions (docs/game3d/WEAPON_CHAIN_COMBOS_20261205.md, section 5: MI-WC-01 to MI-WC-05).",
       "state": "REVIEW",
       "baseMainSha": "f15c571",
       "branch": "claude/weapon-chain-combos-20261205",
@@ -2272,7 +2272,7 @@
         "docs/game3d/UNREAL_COMBOS_20261201.md, MI-UC-04 (whether swords should join the switch; the 0.6 s switch window): the first half is answered by this request, the window is kept at 0.6 s",
         "Three weapon sockets and their keys already exist (JadeSoulHUD: Q, arrow keys, Shift+C; AXEWeaponQuickSwitchMount: Shift+1 / Shift+2); no new input"
       ],
-      "lastCheckedUtc": "2026-12-05T11:17:30Z",
+      "lastCheckedUtc": "2026-12-05T11:18:03Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -15843,6 +15843,13 @@
       "taskId": "OWNER-20261205-WEAPON-CHAIN-COMBOS",
       "action": "REVIEW",
       "note": "Draft PR #705 opened (the sword in the cross-weapon combo count, the switched-in blend, tests on both bodies, the chain check tool); not merged. The check in /gameview on both bodies is the owner's."
+    },
+    {
+      "utc": "2026-12-05T11:18:03Z",
+      "agentSessionId": "claude-weapon-chain-combos-20261205",
+      "taskId": "OWNER-20261205-WEAPON-CHAIN-COMBOS",
+      "action": "REVIEW",
+      "note": "PR #705 was marked ready for review from the owner's account at 11:09 UTC (GitHub timeline), four minutes after it was opened as a draft. Not merged. This session changed only its description."
     }
   ],
   "requiredChecks": [
