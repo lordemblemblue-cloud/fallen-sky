@@ -272,6 +272,8 @@ export function createAXESeraphicCapeRuntime({model}={}) {
  model.traverse(n=>{if(n.isBone&&!n.userData?.creatorLayerBone)bones.set(norm(n.name),n);});
  const chest=chestNames.map(n=>bones.get(n)).find(Boolean);
  const position=new THREE.Vector3(), scale=new THREE.Vector3();
+ const rootQ=new THREE.Quaternion(), chestQ=new THREE.Quaternion(), restQ=new THREE.Quaternion();
+ if(chest){model.getWorldQuaternion(rootQ);chest.getWorldQuaternion(chestQ);restQ.copy(rootQ.invert().multiply(chestQ)).invert();}
  const refresh=()=>{
    equipped=getEquippedAXEItems().some(i=>i.slot==='cape'&&i.appearance?.assetId===CAPE_ID);
    if(!equipped&&visual){visual.dispose();visual=null;}
@@ -290,7 +292,11 @@ export function createAXESeraphicCapeRuntime({model}={}) {
      const sx=Math.max(.00001,Math.abs(scale.x)),sy=Math.max(.00001,Math.abs(scale.y)),sz=Math.max(.00001,Math.abs(scale.z));
      const g=visual.group;
      g.scale.set(.22/sx,.25/sy,.22/sz);
-     if(chest){chest.getWorldPosition(position);model.worldToLocal(position);g.position.copy(position);}
+     if(chest){
+       chest.getWorldPosition(position);model.worldToLocal(position);g.position.copy(position);
+       model.getWorldQuaternion(rootQ);chest.getWorldQuaternion(chestQ);
+       g.quaternion.copy(rootQ.invert().multiply(chestQ).multiply(restQ));
+     }
      else g.position.set(0,1.4/sy,0);
      // Shoulder collar starts at the upper chest. The mantle lies behind the torso,
      // close to the back, with the front clasps wrapping forward.
