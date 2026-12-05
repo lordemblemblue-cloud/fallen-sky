@@ -44,6 +44,7 @@ import { mergeAtlasSites, createAtlasSiteCulling } from "./performance/atlasDraw
 import { installGridRaycast } from "./performance/gridRaycast.mjs";
 import { freezeStaticMatrices } from "./performance/staticMatrixFreeze.mjs";
 import { installAtlasLightPool } from "./performance/atlasLightPool.mjs";
+import { installAtlasBiomeTrees } from "./trees/atlasBiomeTrees.mjs";
 /* global console */ // the build warnings below (.mjs files get no browser or Node globals from eslint.config.js)
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
@@ -387,6 +388,14 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     console.warn("[Fallen Sky] Studio props failed; the map keeps its other scenery.", error);
     world.studioProps = { skipped: "props-build-failed" };
   }
+  // Every tree on the map is one of the owner's Biome Trees Studio trees, with its own three levels of detail
+  // (trees/atlasBiomeTrees.mjs, owner 2026-12-05). The old tree models are hidden; their trunk colliders stay.
+  try {
+    world.biomeTrees = installAtlasBiomeTrees(THREE, world, { document: options.document });
+  } catch (error) {
+    console.warn("[Fallen Sky] Biome trees failed; the map keeps its previous trees.", error);
+    world.biomeTrees = { skipped: "biome-trees-failed" };
+  }
   // Last landscaping step: the ground redrawn as low-poly facets. Every pass that reads the terrain
   // grid has run; from here the grid lives on world.terrainGrid and the height sampler keeps reading it.
   world.terrainFacets = installTerrainFacets(THREE, world);
@@ -544,6 +553,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     world.gardenLighting.update?.(position);
     world.layoutCorrection?.update?.(position);
     world.pageScatter?.update?.(position);
+    world.biomeTrees?.update?.(position, force);
     siteCulling.update(position, force);
     nearMoonSanctum = Math.hypot(position.x - moonSanctum.site.x, position.z - moonSanctum.site.z) < 180;
     moonSanctum.root.visible = nearMoonSanctum;
@@ -602,6 +612,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     if (dt <= 0) return;
     lastNow = now;
     world.animate(dt, now * 0.001);
+    world.biomeTrees?.tick?.(now * 0.001);
     matrixFreeze.watch();
     world.landscapeSurface.update?.(now * 0.001);
     if (nearMoonSanctum) moonSanctum.update(dt, now * 0.001);
