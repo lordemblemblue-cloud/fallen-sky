@@ -23,11 +23,11 @@ export function useLowPolyKnightAutoEquip(enteredWorld){
   if(enteredWorld&&detail==='low'&&localCharacter&&hasCreatorBody)ensureAXELowPolyKnightCostume();
  },[enteredWorld,detail,localCharacter?.id,hasCreatorBody]);
 }
-export function useGameAvatar(){
+export function useGameAvatar({entryMode=false}={}){
  const character=useSyncExternalStore(subscribeCharacters,getActiveCharacter),saved=useCompanionIdentity();
  const localCharacter=character&&!character.isDevTest?character:null;
  const appearance=playerAppearance(localCharacter||saved);
- // Graphics Low/Medium draw the low-poly body; High/Ultra the full body (performance/Game3DModelDetail.mjs).
+ // Character screens always use the original body. Only gameplay follows the saved graphics preset.
  // The server render has no settings: it uses the full body and the client follows after hydration.
  const detail=useSyncExternalStore(subscribeGame3DModelDetail,()=>readGame3DModelDetail(),()=>'high');
  const costume=useSyncExternalStore(subscribeAXECostumes,costumeKey,()=>'|shown');
@@ -35,9 +35,9 @@ export function useGameAvatar(){
  // opts into the selected local creator body for actual world rendering.
  // Readiness compares the requested body for every roster slot, including
  // Dev Test. Leaving its model URL undefined made Enter World wait forever.
- const bodyUrl=game3dCharacterModel(localCharacter||appearance,detail);
+ const bodyUrl=game3dCharacterModel(localCharacter||appearance,entryMode?'high':detail);
  // The Knight costume replaces Eve/Adam with the Knight body on their own rig (same bones, clips and weapon
  // sockets). It is the low-poly mode's look: High/Ultra show the character's own body.
- const knightUrl=detail==='low'&&costume===AXE_LOW_POLY_KNIGHT_COSTUME_ID+'|shown'?knightCostumeModelUrl(bodyUrl):null;
+ const knightUrl=!entryMode&&detail==='low'&&costume===AXE_LOW_POLY_KNIGHT_COSTUME_ID+'|shown'?knightCostumeModelUrl(bodyUrl):null;
  return useArmoredAppearance({...appearance,model_url:knightUrl||bodyUrl},character?.id,{costumeBody:Boolean(knightUrl)});
 }
