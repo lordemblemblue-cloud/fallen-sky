@@ -2,6 +2,13 @@
 // Boss encounters and the existing entry/exploration audio retain their owners.
 import { createRegularBattleMusic } from './audio/regularBattleMusic.mjs';
 
+export const EXPLORATION_TRACKS = Object.freeze([
+  '/audio/fallen-sky/exploration/moonlit-valleys-01.mp3',
+  '/audio/fallen-sky/exploration/moonlit-valleys-02.mp3',
+]);
+export const EXPLORATION_GAIN = 0.4;
+export const REGULAR_BATTLE_GAIN = 0.55;
+let worldEnabled = false;
 let inCombat = false;
 let worldAudioRef = null;
 let worldTargetVolume = 0.5;
@@ -28,9 +35,17 @@ function fadeWorld(a, target, duration, done = () => {}) {
     }
   }, 25);
 }
+const exploration = createRegularBattleMusic({
+  tracks: EXPLORATION_TRACKS, volume: 0.5 * EXPLORATION_GAIN,
+  resetMs: Infinity, fadeInMs: 1500, fadeOutMs: 1200,
+});
+function resumeExploration() {
+  if (worldEnabled && !regularAudioActive && !bossAudioActive) exploration.enter();
+}
 function onBattleStart() {
   cancelWorldTimers();
   regularAudioActive = true;
+  exploration.exit();
   const a = worldAudioRef?.current;
   if (!a || (worldPausedForBattle && a.paused)) return;
   worldPausedForBattle = true;
@@ -40,6 +55,7 @@ function onBattleStart() {
 }
 function onBattleStop() {
   regularAudioActive = false;
+  resumeExploration();
   cancelWorldTimers();
   if (bossAudioActive || !worldPausedForBattle) return;
   resumeTimer = setTimeout(() => {
@@ -52,7 +68,23 @@ function onBattleStop() {
     fadeWorld(a, worldTargetVolume, 1200);
   }, 3000);
 }
-const battle = createRegularBattleMusic({ onStart: onBattleStart, onStop: onBattleStop });
+const battle = createRegularBattleMusic({ volume: 0.5 * REGULAR_BATTLE_GAIN, onStart: onBattleStart, onStop: onBattleStop });
+
+// World music belongs to the Play session, not the login theme or pause menu.
+export function setWorldSoundtrackEnabled(enabled) {
+  worldEnabled = !!enabled;
+  if (worldEnabled) resumeExploration();
+  else exploration.dispose();
+}
+export function setSoundtrackVolume(value) {
+  exploration.setVolume(value * EXPLORATION_GAIN);
+  battle.setVolume(value * REGULAR_BATTLE_GAIN);
+}
+export function unlockWorldSoundtrack() {
+  if (!worldEnabled) return;
+  if (!regularAudioActive && !bossAudioActive) exploration.unlock();
+  if (!bossAudioActive) battle.unlock();
+}
 
 export function bindWorldAudio(ref, volume) {
   if (worldAudioRef?.current !== ref?.current) {
@@ -74,11 +106,12 @@ export function exitCombat() { inCombat = false; }
 export function isInCombat() { return inCombat; }
 
 export function enterRegularBattleMusic() {
-  if (!bossAudioActive) battle.enter();
+  if (worldEnabled && !bossAudioActive) battle.enter();
 }
 export function exitRegularBattleMusic() { battle.exit(); }
 export function suspendRegularBattleMusicForBoss() {
   bossAudioActive = true;
+  exploration.exit({ immediate: true });
   regularAudioActive = false;
   cancelWorldTimers();
   battle.exit({ immediate: true, suppressWorld: true });
@@ -90,5 +123,7 @@ export function releaseRegularBattleMusicAfterBoss() {
 export function teardownCombatMusic() {
   cancelWorldTimers();
   inCombat = regularAudioActive = bossAudioActive = worldPausedForBattle = false;
+  worldEnabled = false;
+  exploration.dispose();
   battle.dispose();
 }
