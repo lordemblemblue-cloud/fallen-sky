@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BestiaryForge — WebGPU / DirectX 12 Low-Poly Monster Studio</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Three.js WebGPU ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.webgpu.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #090d14;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #e2e8f0;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    .font-display { font-family: 'Cinzel', serif; }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+    /* Liquid-Glass Dark Slate HUD */
+    .glass-panel {
+      background: rgba(11, 16, 26, 0.74);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 14px 42px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    .glass-btn {
+      background: rgba(26, 38, 56, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-btn:hover {
+      background: rgba(44, 62, 88, 0.78);
+      border-color: rgba(56, 242, 255, 0.48);
+      color: #f8fafc;
+    }
+
+    .glass-btn.active {
+      background: rgba(56, 242, 255, 0.20);
+      border-color: rgba(56, 242, 255, 0.85);
+      color: #38f2ff;
+      box-shadow: 0 0 14px rgba(56, 242, 255, 0.22), inset 0 0 8px rgba(56, 242, 255, 0.12);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #38f2ff;
+      border: 2px solid #09101a;
+      box-shadow: 0 0 10px rgba(56, 242, 255, 0.85);
+      cursor: pointer;
+    }
+
+    .hud-scroll::-webkit-scrollbar { width: 4px; }
+    .hud-scroll::-webkit-scrollbar-track { background: transparent; }
+    .hud-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 4px; }
+
+    .hud-transition {
+      transition: opacity 0.26s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hud-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(8px);
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Top-Left Telemetry & GPU Status Badge -->
+  <div class="fixed top-4 left-4 z-20 flex items-start gap-2.5">
+    <div id="telemetry-badge" class="glass-panel rounded-2xl px-4 py-3 hud-transition min-w-[290px]">
+      <div class="flex items-center gap-2.5">
+        <span id="gpu-dot" class="w-2.5 h-2.5 rounded-full bg-[#38f2ff] shadow-[0_0_12px_#38f2ff] animate-pulse shrink-0"></span>
+        <div>
+          <h1 class="font-display text-sm sm:text-base font-bold tracking-wider text-slate-100 leading-tight">
+            BESTIARY FORGE
+          </h1>
+          <p id="gpu-backend-label" class="font-mono-tech text-[10px] text-[#38f2ff] tracking-wide mt-0.5">
+            Initializing WebGPU / DirectX 12...
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-2 pt-2 border-t border-slate-700/50 flex items-center justify-between text-[11px]">
+        <span id="stat-name" class="text-slate-100 font-semibold truncate">Frostfang Ice Yeti</span>
+        <span id="stat-terr" class="font-mono-tech text-[10px] text-sky-300 ml-2 shrink-0">Winter</span>
+      </div>
+
+      <div class="mt-2 grid grid-cols-3 gap-2 text-[11px]">
+        <div class="bg-slate-900/55 rounded-lg px-2 py-1 border border-slate-700/40">
+          <span class="block text-slate-500 uppercase tracking-wider text-[9px]">Monsters</span>
+          <span id="stat-count" class="font-mono-tech text-slate-100 font-medium">1 / 9</span>
+        </div>
+        <div class="bg-slate-900/55 rounded-lg px-2 py-1 border border-slate-700/40">
+          <span class="block text-slate-500 uppercase tracking-wider text-[9px]">Triangles</span>
+          <span id="stat-tris" class="font-mono-tech text-[#38f2ff] font-medium">0</span>
+        </div>
+        <div class="bg-slate-900/55 rounded-lg px-2 py-1 border border-slate-700/40">
+          <span class="block text-slate-500 uppercase tracking-wider text-[9px]">FPS</span>
+          <span id="stat-fps" class="font-mono-tech text-emerald-300 font-medium">60</span>
+        </div>
+      </div>
+    </div>
+
+    <button
+      id="btn-toggle-hud"
+      title="Hide / Show HUD (Key: H)"
+      class="glass-panel glass-btn rounded-xl p-2.5 text-slate-300 hover:text-[#38f2ff] flex items-center justify-center cursor-pointer"
+    >
+      <svg id="icon-eye-open" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+      <svg id="icon-eye-closed" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Mobile Controls Toggle -->
+  <button
+    id="btn-mobile-drawer"
+    class="fixed top-4 right-4 z-20 md:hidden glass-panel glass-btn rounded-xl px-3 py-2 text-xs font-medium text-slate-200 cursor-pointer hud-transition"
+  >
+    Bestiary
+  </button>
+
+  <!-- Right Bestiary Control Panel -->
+  <aside
+    id="right-panel"
+    class="fixed top-4 right-4 z-20 w-80 max-h-[calc(100vh-6.5rem)] overflow-y-auto hud-scroll glass-panel rounded-2xl p-4 space-y-3.5 hud-transition hidden md:block"
+  >
+    <!-- Display Mode -->
+    <div>
+      <span class="block text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-1.5">Showcase Layout</span>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button data-layout="solo" class="layout-btn glass-btn active rounded-xl px-2 py-1.5 text-[11px] font-medium cursor-pointer">Solo Detail</button>
+        <button data-layout="trio" class="layout-btn glass-btn rounded-xl px-2 py-1.5 text-[11px] font-medium cursor-pointer">Terrain Trio</button>
+        <button data-layout="all" class="layout-btn glass-btn rounded-xl px-2 py-1.5 text-[11px] font-medium cursor-pointer">All 9 Grid</button>
+      </div>
+    </div>
+
+    <div class="h-px bg-slate-700/40"></div>
+
+    <!-- Territory Filter -->
+    <div>
+      <span class="block text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-1.5">Territory (3 Each)</span>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button data-terr="forest" class="terr-btn glass-btn rounded-xl px-2 py-1.5 text-[11px] font-medium text-emerald-300 cursor-pointer">Forest</button>
+        <button data-terr="desert" class="terr-btn glass-btn rounded-xl px-2 py-1.5 text-[11px] font-medium text-amber-300 cursor-pointer">Desert</button>
+        <button data-terr="winter" class="terr-btn glass-btn active rounded-xl px-2 py-1.5 text-[11px] font-medium text-sky-300 cursor-pointer">Winter</button>
+      </div>
+    </div>
+
+    <!-- 9 Monster Selector Cards -->
+    <div>
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Select Monster</span>
+        <span id="terr-subtitle" class="text-[10px] text-sky-300 font-mono-tech">Winter (3)</span>
+      </div>
+      <div id="monster-list" class="space-y-1.5"></div>
+    </div>
+
+    <div class="h-px bg-slate-700/40"></div>
+
+    <!-- Combat & Rendering Controls -->
+    <div class="space-y-2.5">
+      <div>
+        <div class="flex justify-between text-[11px] mb-0.5">
+          <span class="text-slate-300">Animation Speed</span>
+          <span id="val-speed" class="font-mono-tech text-[#38f2ff]">1.00x</span>
+        </div>
+        <input id="slider-speed" type="range" min="0.25" max="2.0" step="0.05" value="1.0" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="btn-dummy" class="glass-btn active rounded-xl px-2 py-1.5 text-[11px] font-medium cursor-pointer">Strike Target: On</button>
+        <button id="btn-armor" class="glass-btn active rounded-xl px-2 py-1.5 text-[11px] font-medium cursor-pointer">Wolf Armor: On</button>
+        <button id="btn-wire" class="glass-btn rounded-xl px-2 py-1.5 text-[11px] font-medium cursor-pointer">Wireframe: Off</button>
+        <button id="btn-orbit" class="glass-btn rounded-xl px-2 py-1.5 text-[11px] font-medium cursor-pointer">Auto-Orbit: Off</button>
+      </div>
+    </div>
+
+    <div class="h-px bg-slate-700/40"></div>
+
+    <!-- Camera Presets -->
+    <div>
+      <span class="block text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-1.5">Camera Inspection</span>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button data-cam="hero" class="cam-btn glass-btn active rounded-xl px-2 py-1.5 text-[11px] font-medium cursor-pointer">3/4 Hero</button>
+        <button data-cam="face" class="cam-btn glass-btn rounded-xl px-2 py-1.5 text-[11px] font-medium cursor-pointer">Face / Fur</button>
+        <button data-cam="side" class="cam-btn glass-btn rounded-xl px-2 py-1.5 text-[11px] font-medium cursor-pointer">Side Profile</button>
+      </div>
+    </div>
+
+    <p class="text-[10px] text-slate-400 text-center leading-relaxed">
+      Press <span class="text-[#38f2ff] font-mono-tech">Space</span> for instant Bite/Slash • <span class="text-slate-200 font-mono-tech">H</span> hides HUD
+    </p>
+  </aside>
+
+  <!-- Bottom Animation Control Bar -->
+  <div
+    id="bottom-bar"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-20 glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 max-w-[95vw] overflow-x-auto hud-transition"
+  >
+    <button data-anim="idle" class="anim-btn glass-btn rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap cursor-pointer">
+      Idle
+    </button>
+    <button data-anim="walk" class="anim-btn glass-btn rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap cursor-pointer">
+      Prowl / Walk
+    </button>
+    <button data-anim="attack" class="anim-btn glass-btn active rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap text-[#38f2ff] border-[#38f2ff]/40 cursor-pointer">
+      Bite / Slash Attack
+    </button>
+    <button data-anim="roar" class="anim-btn glass-btn rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap text-amber-300 cursor-pointer">
+      Roar / Taunt
+    </button>
+  </div>
+
+  <!-- Main Three.js WebGPU / DirectX 12 Application -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. MONSTER ROSTER (9 TOTAL — 3 PER TERRITORY) & GLOBAL STATE
+    // =========================================================================
+    const MONSTER_ROSTER = [
+      // FOREST (3)
+      { id: 'wolf',     name: 'Armored Dire Wolf',     terr: 'forest', role: 'Bite & Slash Predator',  slashColor: 0x38f2ff },
+      { id: 'skeleton', name: 'Ancient Bone Skeleton', terr: 'forest', role: 'Undead Swordsman',       slashColor: 0xa3e635 },
+      { id: 'briar',    name: 'Briarwood Stalker',     terr: 'forest', role: 'Thorny Forest Beast',    slashColor: 0x34d399 },
+      // DESERT (3)
+      { id: 'scorpion', name: 'Dune-Stalker Scorpion', terr: 'desert', role: 'Armored Arachnid',       slashColor: 0xf59e0b },
+      { id: 'mummy',    name: 'Tomb Guardian Mummy',   terr: 'desert', role: 'Khopesh Sentinel',       slashColor: 0xfbbf24 },
+      { id: 'basilisk', name: 'Sirocco Sand Basilisk', terr: 'desert', role: 'Crested Dune Drake',     slashColor: 0xf97316 },
+      // WINTER (3)
+      { id: 'yeti',     name: 'Frostfang Ice Yeti',    terr: 'winter', role: 'Glacial Fur Brute',      slashColor: 0x7dd3fc },
+      { id: 'wendigo',  name: 'Glacier Antler Stalker',terr: 'winter', role: 'Frost-Horned Predator',  slashColor: 0x38bdf8 },
+      { id: 'golem',    name: 'Crystalline Ice Golem', terr: 'winter', role: 'Cryo-Armored Sentinel',  slashColor: 0x67e8f9 }
+    ];
+
+    const TERR_THEME = {
+      forest: { label: 'Forest', tagClass: 'text-emerald-300', bg: 0x0b1411, plinth: 0x1d2b22, ring: 0x34d399, sun: 0xfff2d6, rim: 0x34d399 },
+      desert: { label: 'Desert', tagClass: 'text-amber-300',   bg: 0x17110c, plinth: 0x38281a, ring: 0xf59e0b, sun: 0xffe4b8, rim: 0xf59e0b },
+      winter: { label: 'Winter', tagClass: 'text-sky-300',     bg: 0x0a1220, plinth: 0x1e2c3f, ring: 0x38f2ff, sun: 0xeef7ff, rim: 0x38f2ff }
+    };
+
+    const state = {
+      layout: 'solo',         // 'solo' | 'trio' | 'all'
+      territory: 'winter',    // Start on Winter to showcase upgraded snow monsters
+      activeId: 'yeti',
+      animMode: 'attack',
+      animSpeed: 1.0,
+      animClock: 0,
+      showDummy: true,
+      showWolfArmor: true,
+      wireframe: false,
+      autoOrbit: false,
+      hudVisible: true,
+      camTargetPos: null,
+      camTargetLook: null
+    };
+
+    const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    // =========================================================================
+    // 2. WEBGPU (DIRECTX 12) RENDERER WITH AUTOMATIC WEBGL2 FALLBACK
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const gpuLabel = document.getElementById('gpu-backend-label');
+    const gpuDot = document.getElementById('gpu-dot');
+    let renderer;
+
+    async function initRenderer() {
+      let backendText = 'WebGPU / DirectX 12';
+      if (navigator.gpu) {
+        try {
+          const adapter = await navigator.gpu.requestAdapter();
+          if (adapter) {
+            const info = adapter.info || (adapter.requestAdapterInfo ? await adapter.requestAdapterInfo() : null);
+            if (info && info.backend) {
+              backendText = `WebGPU / ${info.backend.toUpperCase()}`;
+            } else if (/Windows/i.test(navigator.userAgent)) {
+              backendText = 'WebGPU / DirectX 12';
+            } else {
+              backendText = 'WebGPU / Active';
+            }
+          }
+        } catch (_) {}
+      }
+
+      try {
+        if (typeof THREE.WebGPURenderer === 'function' && navigator.gpu) {
+          renderer = new THREE.WebGPURenderer({ antialias: true, powerPreference: 'high-performance' });
+          await renderer.init();
+          gpuLabel.textContent = backendText;
+        } else {
+          throw new Error('WebGPU unavailable');
+        }
+      } catch (_) {
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        gpuLabel.textContent = 'WebGL 2 Fallback';
+        gpuDot.classList.remove('bg-[#38f2ff]');
+        gpuDot.classList.add('bg-amber-400');
+      }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.appendChild(renderer.domElement);
+    }
+
+    // =========================================================================
+    // 3. PROCEDURAL HIGH-DETAIL TEXTURES (FUR STRANDS, SCALES, LINEN BANDAGES)
+    // =========================================================================
+    function createFurStrandTextures(baseHex, midHex, tipHex, darkHex) {
+      const size = 512;
+      const diffC = document.createElement('canvas'); diffC.width = size; diffC.height = size;
+      const ctx = diffC.getContext('2d');
+      const bumpC = document.createElement('canvas'); bumpC.width = size; bumpC.height = size;
+      const bctx = bumpC.getContext('2d');
+
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, size, size);
+      bctx.fillStyle = '#555555';
+      bctx.fillRect(0, 0, size, size);
+
+      const colors = [darkHex, baseHex, midHex, tipHex];
+      for (let i = 0; i < 6500; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const len = 10 + Math.random() * 22;
+        const sway = (Math.random() - 0.5) * 4.5;
+        const colIdx = Math.floor(Math.random() * colors.length);
+        ctx.strokeStyle = colors[colIdx];
+        ctx.globalAlpha = 0.45 + Math.random() * 0.45;
+        ctx.lineWidth = 0.8 + Math.random() * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + sway * 0.5, y + len * 0.5, x + sway, y + len);
+        ctx.stroke();
+
+        const bVal = 70 + colIdx * 52;
+        bctx.strokeStyle = `rgb(${bVal},${bVal},${bVal})`;
+        bctx.globalAlpha = 0.6;
+        bctx.lineWidth = 1.1;
+        bctx.beginPath();
+        bctx.moveTo(x, y);
+        bctx.lineTo(x + sway, y + len);
+        bctx.stroke();
+      }
+
+      const map = new THREE.CanvasTexture(diffC);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(2, 2);
+      map.colorSpace = THREE.SRGBColorSpace;
+
+      const bumpMap = new THREE.CanvasTexture(bumpC);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(2, 2);
+      return { map, bumpMap };
+    }
+
+    function createScalesTexture(baseHex, rimHex) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      const r = 16;
+      for (let row = 0; row < 20; row++) {
+        const off = (row % 2) * r;
+        for (let col = -1; col < 10; col++) {
+          ctx.beginPath();
+          ctx.arc(col * r * 2 + off, row * r * 0.9, r, 0, Math.PI);
+          ctx.strokeStyle = rimHex;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createLinenBandageTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#c8b08a';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 18) {
+        ctx.fillStyle = y % 36 === 0 ? 'rgba(92, 68, 40, 0.25)' : 'rgba(245, 232, 200, 0.2)';
+        ctx.fillRect(0, y, 256, 14);
+        ctx.strokeStyle = 'rgba(65, 45, 22, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, y + 14);
+        ctx.lineTo(256, y + 17);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 4. SCENE, CAMERA, LIGHTING, PLINTH & SHARED MATERIALS
+    // =========================================================================
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(TERR_THEME.winter.bg);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.08, 220);
+    camera.position.set(3.8, 2.5, 4.9);
+
+    const hemiLight = new THREE.HemisphereLight(0xeef6ff, 0x1e293b, 1.05);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xeef7ff, 2.4);
+    sunLight.position.set(8, 14, 10);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 45;
+    const sd = 10;
+    sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
+    sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38f2ff, 1.45);
+    rimLight.position.set(-8, 6, -9);
+    scene.add(rimLight);
+
+    // Stage Plinth & Glowing Territory Ring
+    const plinthMat = new THREE.MeshStandardMaterial({ color: TERR_THEME.winter.plinth, roughness: 0.85, flatShading: true });
+    const plinthMesh = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.2, 0.36, 16), plinthMat);
+    plinthMesh.position.y = -0.18;
+    plinthMesh.receiveShadow = true;
+    scene.add(plinthMesh);
+
+    const stageRingMat = new THREE.MeshBasicMaterial({ color: TERR_THEME.winter.ring, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+    const stageRing = new THREE.Mesh(new THREE.RingGeometry(5.2, 5.42, 32), stageRingMat);
+    stageRing.rotation.x = -Math.PI / 2;
+    stageRing.position.y = 0.01;
+    scene.add(stageRing);
+
+    // Shared Monster Materials
+    const wolfFurTex = createFurStrandTextures('#3e4652', '#5b6575', '#8a96a8', '#1f242c');
+    const yetiFurTex = createFurStrandTextures('#cbd9e8', '#e6f0fa', '#ffffff', '#7e97b3');
+    const barkTex = createFurStrandTextures('#3c2b1e', '#4f3a29', '#2b5933', '#231810');
+    const basiliskTex = createScalesTexture('#b8783e', '#6e4219');
+    const linenTex = createLinenBandageTexture();
+
+    const MATS = {
+      wolfFur: new THREE.MeshStandardMaterial({ map: wolfFurTex.map, bumpMap: wolfFurTex.bumpMap, bumpScale: 0.09, roughness: 0.84 }),
+      wolfBelly: new THREE.MeshStandardMaterial({ color: 0xa2acb8, bumpMap: wolfFurTex.bumpMap, bumpScale: 0.06, roughness: 0.88 }),
+      yetiFur: new THREE.MeshStandardMaterial({ map: yetiFurTex.map, bumpMap: yetiFurTex.bumpMap, bumpScale: 0.11, roughness: 0.85 }),
+      frostSkin: new THREE.MeshStandardMaterial({ color: 0x627c99, roughness: 0.62, metalness: 0.08 }),
+      noseBlack: new THREE.MeshStandardMaterial({ color: 0x111418, roughness: 0.32, metalness: 0.15 }),
+      fangWhite: new THREE.MeshStandardMaterial({ color: 0xf8f4e8, roughness: 0.25 }),
+      bone: new THREE.MeshStandardMaterial({ color: 0xded4be, roughness: 0.72 }),
+      darkBone: new THREE.MeshStandardMaterial({ color: 0x9c9178, roughness: 0.8 }),
+      ironArmor: new THREE.MeshStandardMaterial({ color: 0x2c3645, roughness: 0.34, metalness: 0.82, flatShading: true }),
+      goldTrim: new THREE.MeshStandardMaterial({ color: 0xd4a644, roughness: 0.28, metalness: 0.86, flatShading: true }),
+      leather: new THREE.MeshStandardMaterial({ color: 0x452716, roughness: 0.82 }),
+      bark: new THREE.MeshStandardMaterial({ map: barkTex.map, bumpMap: barkTex.bumpMap, bumpScale: 0.1, roughness: 0.9 }),
+      moss: new THREE.MeshStandardMaterial({ color: 0x2c6e3b, roughness: 0.88 }),
+      chitin: new THREE.MeshStandardMaterial({ color: 0x945224, roughness: 0.36, metalness: 0.22 }),
+      chitinDark: new THREE.MeshStandardMaterial({ color: 0x522910, roughness: 0.42, metalness: 0.2 }),
+      linen: new THREE.MeshStandardMaterial({ map: linenTex, roughness: 0.9 }),
+      scales: new THREE.MeshStandardMaterial({ map: basiliskTex, roughness: 0.56 }),
+      iceSolid: new THREE.MeshStandardMaterial({ color: 0x8cc9f0, roughness: 0.24, metalness: 0.14, flatShading: true }),
+      iceCrystal: new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.32, roughness: 0.14, metalness: 0.1, transparent: true, opacity: 0.86, flatShading: true }),
+      eyeAmber: new THREE.MeshBasicMaterial({ color: 0xfbbf24 }),
+      eyeCyan: new THREE.MeshBasicMaterial({ color: 0x38f2ff }),
+      eyeGreen: new THREE.MeshBasicMaterial({ color: 0x4ade80 }),
+      eyeCrimson: new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+    };
+
+    const allMonsterMeshes = [];
+
+    function addPart(parent, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz);
+      m.scale.set(sx, sy, sz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      allMonsterMeshes.push(m);
+      return m;
+    }
+
+    // =========================================================================
+    // 4B. ORGANIC SCULPTING & PROCEDURAL LOFT ENGINE (ZERO BOXES / ZERO CYLINDERS)
+    // =========================================================================
+    function createLoftGeo(points, radiusFn, tubularSegs = 12, radialSegs = 8, scaleXFn = null, scaleYFn = null) {
+      const curve = new THREE.CatmullRomCurve3(points);
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      const tangents = [];
+      const normals = [];
+      const binormals = [];
+
+      for (let i = 0; i <= tubularSegs; i++) {
+        const u = i / tubularSegs;
+        const tan = curve.getTangent(u).normalize();
+        tangents.push(tan);
+        if (i === 0) {
+          const ref = Math.abs(tan.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+          const n = new THREE.Vector3().crossVectors(tan, ref).normalize();
+          const b = new THREE.Vector3().crossVectors(tan, n).normalize();
+          normals.push(n);
+          binormals.push(b);
+        } else {
+          const prevN = normals[i - 1].clone();
+          const axis = new THREE.Vector3().crossVectors(tangents[i - 1], tan);
+          if (axis.lengthSq() > 1e-8) {
+            axis.normalize();
+            const angle = Math.acos(THREE.MathUtils.clamp(tangents[i - 1].dot(tan), -1, 1));
+            prevN.applyAxisAngle(axis, angle);
+          }
+          prevN.normalize();
+          const b = new THREE.Vector3().crossVectors(tan, prevN).normalize();
+          normals.push(prevN);
+          binormals.push(b);
+        }
+      }
+
+      for (let i = 0; i <= tubularSegs; i++) {
+        const u = i / tubularSegs;
+        const pt = curve.getPoint(u);
+        const r = Math.max(0.002, radiusFn(u));
+        const sx = scaleXFn ? scaleXFn(u) : 1.0;
+        const sy = scaleYFn ? scaleYFn(u) : 1.0;
+        const n = normals[i];
+        const b = binormals[i];
+
+        for (let j = 0; j <= radialSegs; j++) {
+          const v = j / radialSegs;
+          const theta = v * Math.PI * 2;
+          const cos = Math.cos(theta) * r * sx;
+          const sin = Math.sin(theta) * r * sy;
+          positions.push(
+            pt.x + n.x * cos + b.x * sin,
+            pt.y + n.y * cos + b.y * sin,
+            pt.z + n.z * cos + b.z * sin
+          );
+          uvs.push(v, u);
+        }
+      }
+
+      const stride = radialSegs + 1;
+      for (let i = 0; i < tubularSegs; i++) {
+        for (let j = 0; j < radialSegs; j++) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createCurvedTaperGeo(len, baseR, bendZ = 0.05, bendX = 0, segs = 6, radSegs = 5) {
+      return createLoftGeo([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(bendX * 0.4, len * 0.5, bendZ * 0.45),
+        new THREE.Vector3(bendX, len, bendZ)
+      ], (u) => baseR * Math.pow(1 - u, 0.85), segs, radSegs);
+    }
+
+    function createBoneLimbGeo(len, shaftR, jointR) {
+      return createLoftGeo([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, -len * 0.5, 0),
+        new THREE.Vector3(0, -len, 0)
+      ], (u) => {
+        const endFlare = Math.exp(-Math.pow(u / 0.16, 2)) + Math.exp(-Math.pow((1 - u) / 0.16, 2));
+        return shaftR + endFlare * (jointR - shaftR);
+      }, 9, 7);
+    }
+
+    function createCurvedBladeGeo(len, width, curveZ) {
+      const g = new THREE.PlaneGeometry(width, len, 2, 7);
+      g.translate(0, len / 2, 0);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i);
+        const t = Math.max(0, Math.min(1, y / len));
+        p.setX(i, p.getX(i) * (1 - t * 0.72));
+        p.setZ(i, Math.pow(t, 1.8) * curveZ);
+      }
+      g.computeVertexNormals();
+      return g;
+    }
+
+    function createFurTuftGeo(w, h, arch) {
+      const g = new THREE.PlaneGeometry(w, h, 2, 4);
+      g.translate(0, h / 2, 0);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i);
+        const t = Math.max(0, Math.min(1, y / h));
+        p.setX(i, p.getX(i) * (1 - Math.pow(t, 1.3)));
+        p.setZ(i, Math.pow(t, 1.6) * arch);
+      }
+      g.computeVertexNormals();
+      return g;
+    }
+
+    const WOLF_TUFT_GEO = createFurTuftGeo(0.095, 0.34, 0.11);
+    const WOLF_CHEEK_TUFT = createFurTuftGeo(0.075, 0.24, 0.08);
+    const CLAW_GEO = createCurvedTaperGeo(0.085, 0.016, 0.038, -0.02, 5, 5);
+    const FANG_GEO = createCurvedTaperGeo(0.095, 0.019, -0.022, 0, 5, 5);
+
+    // =========================================================================
+    // 4C. REALISTIC ANATOMICAL & CHISELED STRUCTURE BUILDERS (HANDS, FEET, SLABS)
+    // =========================================================================
+    function createChiseledSlab(w, h, d, seed = 1, taperTop = 1.0) {
+      const s = new THREE.Shape();
+      const hw = w * 0.5, hh = h * 0.5;
+      const j = (n) => Math.sin(seed * 17.3 + n * 4.7) * 0.12;
+      s.moveTo(-hw * (0.85 + j(1)), -hh);
+      s.lineTo( hw * (0.88 + j(2)), -hh * (0.95 + j(3) * 0.3));
+      s.lineTo( hw * (1.02 + j(4)), -hh * 0.15);
+      s.lineTo( hw * (0.86 + j(5)) * taperTop,  hh * (0.92 + j(6) * 0.2));
+      s.lineTo( hw * 0.15 * taperTop,  hh * (1.04 + j(7) * 0.15));
+      s.lineTo(-hw * (0.82 + j(8)) * taperTop,  hh * (0.94 + j(9) * 0.2));
+      s.lineTo(-hw * (1.04 + j(10)),  hh * 0.10);
+      s.closePath();
+
+      const geo = new THREE.ExtrudeGeometry(s, {
+        depth: d,
+        bevelEnabled: true,
+        bevelThickness: Math.min(w, h, d) * 0.14,
+        bevelSize: Math.min(w, h) * 0.10,
+        bevelSegments: 1
+      });
+      geo.translate(0, 0, -d * 0.5);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function buildDetailedHand(parent, matPalm, matFinger, matClaw, side, scale = 1.0, clawScale = 1.0, isGaunt = false) {
+      const hand = new THREE.Group();
+      hand.scale.setScalar(scale);
+      parent.add(hand);
+
+      const palmThick = isGaunt ? 0.036 : 0.058;
+      const palmW = isGaunt ? 0.15 : 0.20;
+      const palmH = isGaunt ? 0.20 : 0.18;
+
+      const palmGeo = createChiseledSlab(palmW, palmH, palmThick, side * 3.1, 0.72);
+      addPart(hand, palmGeo, matPalm, 0, -palmH * 0.45, 0.01, 0.12, 0, 0);
+
+      const fingerSpecs = [
+        { x: -side * 0.072, len1: 0.115, len2: 0.095, r: isGaunt ? 0.016 : 0.025, curl: 0.42 },
+        { x: -side * 0.024, len1: 0.130, len2: 0.105, r: isGaunt ? 0.017 : 0.026, curl: 0.48 },
+        { x:  side * 0.024, len1: 0.122, len2: 0.098, r: isGaunt ? 0.016 : 0.025, curl: 0.54 },
+        { x:  side * 0.070, len1: 0.100, len2: 0.082, r: isGaunt ? 0.014 : 0.022, curl: 0.62 }
+      ];
+
+      fingerSpecs.forEach((f, idx) => {
+        const knX = f.x;
+        const knY = -palmH * 0.90;
+        const knZ = 0.025;
+        addPart(hand, createChiseledSlab(f.r * 2.1, f.r * 1.9, f.r * 1.8, idx + 2), matPalm, knX, knY + 0.01, knZ);
+
+        const midY = knY - Math.cos(f.curl) * f.len1;
+        const midZ = knZ + Math.sin(f.curl) * f.len1;
+        const tipY = midY - Math.cos(f.curl + 0.68) * f.len2;
+        const tipZ = midZ + Math.sin(f.curl + 0.68) * f.len2;
+
+        const fGeo = createLoftGeo([
+          new THREE.Vector3(knX, knY, knZ),
+          new THREE.Vector3(knX * 1.06, midY, midZ),
+          new THREE.Vector3(knX * 1.03, tipY, tipZ)
+        ], (u) => {
+          const jointBump = Math.exp(-Math.pow((u - 0.52) / 0.12, 2)) * 0.25;
+          return f.r * (1.05 - u * 0.38 + jointBump);
+        }, 8, 6);
+        addPart(hand, fGeo, matFinger, 0, 0, 0);
+
+        if (clawScale > 0) {
+          addPart(hand, createCurvedTaperGeo(0.11 * clawScale, f.r * 0.72, 0.045 * clawScale, -0.02, 6, 5),
+            matClaw, knX * 1.03, tipY, tipZ, Math.PI * 0.72 + f.curl * 0.4, 0, 0);
+        }
+      });
+
+      const thBaseX = -side * (palmW * 0.48);
+      const thBaseY = -palmH * 0.36;
+      const thGeo = createLoftGeo([
+        new THREE.Vector3(thBaseX, thBaseY, 0.02),
+        new THREE.Vector3(thBaseX - side * 0.065, thBaseY - 0.07, 0.075),
+        new THREE.Vector3(thBaseX - side * 0.045, thBaseY - 0.145, 0.14)
+      ], (u) => (isGaunt ? 0.018 : 0.028) * (1.1 - u * 0.35), 7, 6);
+      addPart(hand, thGeo, matFinger, 0, 0, 0);
+      if (clawScale > 0) {
+        addPart(hand, createCurvedTaperGeo(0.095 * clawScale, (isGaunt ? 0.013 : 0.02), 0.035 * clawScale, 0, 5, 5),
+          matClaw, thBaseX - side * 0.045, thBaseY - 0.145, 0.14, Math.PI * 0.65, side * 0.45, 0);
+      }
+      return hand;
+    }
+
+    function buildDetailedFoot(parent, matFoot, matClaw, side, scale = 1.0, clawScale = 1.0) {
+      const foot = new THREE.Group();
+      foot.scale.setScalar(scale);
+      parent.add(foot);
+
+      const soleGeo = createLoftGeo([
+        new THREE.Vector3(0, 0.06, -0.15),
+        new THREE.Vector3(0, 0.08, -0.02),
+        new THREE.Vector3(0, 0.055, 0.14)
+      ], (u) => 0.075 + u * 0.045, 8, 7, (u) => 0.95 + u * 0.32, (u) => 0.62 - u * 0.12);
+      addPart(foot, soleGeo, matFoot, 0, 0, 0);
+
+      [-0.078, -0.026, 0.026, 0.078].forEach((tx, ti) => {
+        const len = (ti === 1 || ti === 2) ? 0.13 : 0.105;
+        const toeGeo = createLoftGeo([
+          new THREE.Vector3(tx * 0.85, 0.048, 0.12),
+          new THREE.Vector3(tx * 1.05, 0.042, 0.12 + len * 0.55),
+          new THREE.Vector3(tx * 1.12, 0.028, 0.12 + len)
+        ], (u) => 0.026 * (1 - u * 0.3), 6, 6);
+        addPart(foot, toeGeo, matFoot, 0, 0, 0);
+        if (clawScale > 0) {
+          addPart(foot, createCurvedTaperGeo(0.085 * clawScale, 0.017, 0.03 * clawScale, -0.02, 5, 5),
+            matClaw, tx * 1.12, 0.028, 0.12 + len, Math.PI * 0.52, tx * 1.6, 0);
+        }
+      });
+      return foot;
+    }
+
+    // =========================================================================
+    // 5. INTERACTIVE STRIKE TARGET DUMMY & CONTACT SLASH VFX SYSTEM
+    // =========================================================================
+    const dummyRoot = new THREE.Group();
+    dummyRoot.position.set(0, 0, 2.25);
+    scene.add(dummyRoot);
+
+    const dummyPivot = new THREE.Group();
+    dummyRoot.add(dummyPivot);
+
+    const dummyWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.85, flatShading: true });
+    const dummyShieldMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.55, flatShading: true });
+    addPart(dummyPivot, createChiseledSlab(0.45, 0.16, 0.45, 1.1), dummyWoodMat, 0, 0.08, 0);
+    addPart(dummyPivot, createLoftGeo([new THREE.Vector3(0, 0.12, 0), new THREE.Vector3(0, 1.65, 0)], () => 0.075, 6, 6), dummyWoodMat, 0, 0, 0);
+    addPart(dummyPivot, createChiseledSlab(0.72, 0.92, 0.24, 2.4, 0.92), dummyShieldMat, 0, 1.22, 0);
+    addPart(dummyPivot, createChiseledSlab(0.32, 0.34, 0.30, 3.7, 0.88), dummyWoodMat, 0, 1.85, 0);
+
+    // Contact Slash VFX Group
+    const slashVfxGroup = new THREE.Group();
+    scene.add(slashVfxGroup);
+
+    const slashMat = new THREE.MeshBasicMaterial({
+      color: 0x38f2ff,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const slashArcs = [];
+    for (let i = 0; i < 3; i++) {
+      const arc = new THREE.Mesh(new THREE.RingGeometry(0.42 + i * 0.18, 0.54 + i * 0.18, 18, 1, -Math.PI * 0.35, Math.PI * 0.7), slashMat);
+      arc.rotation.z = -0.55 + i * 0.16;
+      slashVfxGroup.add(arc);
+      slashArcs.push(arc);
+    }
+
+    // Contact Sparks Pool
+    const SPARK_MAX = 26;
+    const sparkPos = new Float32Array(SPARK_MAX * 3);
+    const sparkVels = [];
+    for (let i = 0; i < SPARK_MAX; i++) {
+      sparkPos[i * 3 + 1] = -99;
+      sparkVels.push(new THREE.Vector3());
+    }
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+    const sparkMat = new THREE.PointsMaterial({
+      color: 0x38f2ff,
+      size: 0.13,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
+    scene.add(sparkPoints);
+
+    let slashTimer = 0;
+    let dummyRecoil = 0;
+    let dummyRecoilVel = 0;
+    let lastAttackCycleIdx = -1;
+
+    function triggerContactSlash(worldPos, colorHex) {
+      slashTimer = 0.42;
+      slashMat.color.setHex(colorHex);
+      sparkMat.color.setHex(colorHex);
+      slashVfxGroup.position.copy(worldPos);
+      slashVfxGroup.rotation.set(0.15, (Math.random() - 0.5) * 0.4, -0.45 + (Math.random() - 0.5) * 0.35);
+
+      const arr = sparkGeo.attributes.position.array;
+      for (let i = 0; i < SPARK_MAX; i++) {
+        arr[i * 3] = worldPos.x + (Math.random() - 0.5) * 0.25;
+        arr[i * 3 + 1] = worldPos.y + (Math.random() - 0.5) * 0.25;
+        arr[i * 3 + 2] = worldPos.z + (Math.random() - 0.5) * 0.15;
+        sparkVels[i].set((Math.random() - 0.5) * 5.2, 1.4 + Math.random() * 3.4, (Math.random() - 0.2) * 3.8);
+      }
+      sparkGeo.attributes.position.needsUpdate = true;
+      dummyRecoilVel = 7.5;
+    }
+
+    // =========================================================================
+    // 6. MONSTER BUILDERS — FOREST TERRITORY (3)
+    // =========================================================================
+    let wolfArmorGroupRef = null;
+
+    function buildDireWolf() {
+      const root = new THREE.Group();
+      const body = new THREE.Group(); body.position.y = 0.94; root.add(body);
+
+      // Deep-Chested, Tucked-Waist Canine Torso
+      addPart(body, createLoftGeo([
+        new THREE.Vector3(0, 0.02, -0.82),
+        new THREE.Vector3(0, -0.02, -0.25),
+        new THREE.Vector3(0, 0.08, 0.38),
+        new THREE.Vector3(0, 0.16, 0.86)
+      ], (u) => {
+        if (u < 0.1) return 0.24;
+        if (u < 0.55) return 0.27 - (u - 0.1) * 0.12;
+        return 0.22 + Math.sin((u - 0.55) / 0.45 * Math.PI) * 0.16;
+      }, 14, 10, () => 0.88, () => 1.05), MATS.wolfFur);
+
+      // Fur Ruff along Neck & Spine
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        addPart(body, WOLF_TUFT_GEO, MATS.wolfFur, Math.sin(a) * 0.30, 0.16 + Math.cos(a) * 0.24, 0.68, -1.1, a, 0);
+      }
+
+      // Sculpted Wolf Head, Snout, Ears & Hinged Fanged Jaw
+      const head = new THREE.Group(); head.position.set(0, 0.32, 0.92); body.add(head);
+      addPart(head, createLoftGeo([
+        new THREE.Vector3(0, 0.06, -0.10),
+        new THREE.Vector3(0, 0.06, 0.12),
+        new THREE.Vector3(0, 0.01, 0.36),
+        new THREE.Vector3(0, -0.01, 0.54)
+      ], (u) => 0.22 * (1 - u * 0.66), 10, 8, (u) => 0.95 - u * 0.2, () => 0.85), MATS.wolfFur);
+
+      addPart(head, createChiseledSlab(0.09, 0.07, 0.08, 1.2), MATS.noseBlack, 0, 0.0, 0.55);
+      [-1, 1].forEach((s) => {
+        addPart(head, createCurvedTaperGeo(0.28, 0.075, -0.03, s * 0.04, 6, 5), MATS.wolfFur, s * 0.13, 0.18, 0.02, -0.15, 0, -s * 0.22);
+        addPart(head, createChiseledSlab(0.055, 0.028, 0.03, 1.1), MATS.eyeAmber, s * 0.105, 0.09, 0.24, 0, s * 0.35, 0);
+        addPart(head, WOLF_CHEEK_TUFT, MATS.wolfBelly, s * 0.18, -0.02, 0.05, -0.8, s * 0.9, -s * 0.8);
+        addPart(head, FANG_GEO, MATS.fangWhite, s * 0.055, -0.05, 0.44, Math.PI, 0, 0, 0.85, 0.85, 0.85);
+      });
+
+      const jaw = new THREE.Group(); jaw.position.set(0, -0.06, 0.14); head.add(jaw);
+      addPart(jaw, createLoftGeo([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, -0.04, 0.18),
+        new THREE.Vector3(0, -0.03, 0.36)
+      ], (u) => 0.10 * (1 - u * 0.55), 7, 6, () => 0.9, () => 0.5), MATS.wolfBelly);
+      [-0.048, 0.048].forEach((fx) => addPart(jaw, FANG_GEO, MATS.fangWhite, fx, 0.0, 0.30, 0.18, 0, 0, 0.78, 0.78, 0.78));
+
+      // Bushy 3-Segment Tail
+      const tail = new THREE.Group(); tail.position.set(0, 0.05, -0.82); body.add(tail);
+      addPart(tail, createLoftGeo([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, -0.18, -0.35),
+        new THREE.Vector3(0, -0.26, -0.78)
+      ], (u) => 0.08 + Math.sin(u * Math.PI) * 0.10, 10, 7), MATS.wolfFur);
+
+      // Toggleable Iron Battle Armor
+      const armorGroup = new THREE.Group();
+      body.add(armorGroup);
+      wolfArmorGroupRef = armorGroup;
+      addPart(armorGroup, createChiseledSlab(0.68, 0.34, 0.62, 2.2, 0.85), MATS.ironArmor, 0, 0.24, 0.42);
+      addPart(armorGroup, createChiseledSlab(0.72, 0.12, 0.66, 3.1, 0.90), MATS.goldTrim,  0, 0.36, 0.42);
+      addPart(head, createChiseledSlab(0.32, 0.12, 0.36, 4.1, 0.82), MATS.ironArmor, 0, 0.16, 0.18);
+
+      // 4 Digitigrade Legs with 4-Toed Clawed Paws
+      function mkWolfLeg(x, z) {
+        const leg = new THREE.Group(); leg.position.set(x, -0.06, z); body.add(leg);
+        addPart(leg, createLoftGeo([
+          new THREE.Vector3(0, 0.04, 0),
+          new THREE.Vector3(0, -0.40, z > 0 ? -0.05 : -0.12),
+          new THREE.Vector3(0, -0.82, 0.02)
+        ], (u) => 0.11 * (1 - u * 0.45), 9, 7), MATS.wolfFur);
+        const paw = new THREE.Group(); paw.position.set(0, -0.86, 0.02); leg.add(paw);
+        buildDetailedFoot(paw, MATS.wolfBelly, MATS.noseBlack, Math.sign(x), 0.72, 0.85);
+        return leg;
+      }
+      const fl = mkWolfLeg(-0.28, 0.58), fr = mkWolfLeg(0.28, 0.58);
+      const bl = mkWolfLeg(-0.26, -0.62), br = mkWolfLeg(0.26, -0.62);
+
+      return { root, body, head, jaw, tail, legs: [fl, fr, bl, br], type: 'wolf', slashColor: 0x38f2ff };
+    }
+
+    function buildSkeleton() {
+      const root = new THREE.Group();
+      const pelvis = new THREE.Group(); pelvis.position.y = 0.98; root.add(pelvis);
+      addPart(pelvis, createChiseledSlab(0.38, 0.18, 0.22, 1.5, 1.1), MATS.bone, 0, 0, 0);
+
+      const torso = new THREE.Group(); torso.position.y = 0.12; pelvis.add(torso);
+      addPart(torso, createLoftGeo([new THREE.Vector3(0, 0, -0.04), new THREE.Vector3(0, 0.78, -0.02)], () => 0.045, 8, 6), MATS.bone);
+      for (let r = 0; r < 4; r++) {
+        [-1, 1].forEach((s) => {
+          addPart(torso, createLoftGeo([
+            new THREE.Vector3(0, 0.26 + r * 0.11, -0.04),
+            new THREE.Vector3(s * 0.22, 0.25 + r * 0.11, 0.08),
+            new THREE.Vector3(s * 0.04, 0.23 + r * 0.11, 0.18)
+          ], () => 0.02, 7, 5), MATS.bone);
+        });
+      }
+
+      const head = new THREE.Group(); head.position.set(0, 0.86, 0.02); torso.add(head);
+      addPart(head, createChiseledSlab(0.26, 0.28, 0.28, 2.8, 0.92), MATS.bone, 0, 0.14, 0);
+      [-0.065, 0.065].forEach((ex) => addPart(head, createChiseledSlab(0.055, 0.04, 0.04, 1.1), MATS.eyeGreen, ex, 0.14, 0.14));
+      const jaw = new THREE.Group(); jaw.position.set(0, 0.02, 0.04); head.add(jaw);
+      addPart(jaw, createChiseledSlab(0.18, 0.07, 0.18, 3.2, 0.85), MATS.darkBone, 0, -0.03, 0.06);
+
+      const lArm = new THREE.Group(); lArm.position.set(-0.30, 0.68, 0); torso.add(lArm);
+      addPart(lArm, createBoneLimbGeo(0.68, 0.032, 0.052), MATS.bone);
+      addPart(lArm, createChiseledSlab(0.12, 0.56, 0.56, 4.1), MATS.ironArmor, -0.08, -0.58, 0.06);
+
+      const rArm = new THREE.Group(); rArm.position.set(0.30, 0.68, 0); torso.add(rArm);
+      addPart(rArm, createBoneLimbGeo(0.68, 0.032, 0.052), MATS.bone);
+      addPart(rArm, createCurvedBladeGeo(1.05, 0.12, 0.22), MATS.ironArmor, 0, -0.68, 0.08, Math.PI * 0.5, 0, 0);
+
+      const lLeg = new THREE.Group(); lLeg.position.set(-0.15, -0.06, 0); pelvis.add(lLeg);
+      addPart(lLeg, createBoneLimbGeo(0.88, 0.038, 0.058), MATS.bone);
+      const rLeg = new THREE.Group(); rLeg.position.set(0.15, -0.06, 0); pelvis.add(rLeg);
+      addPart(rLeg, createBoneLimbGeo(0.88, 0.038, 0.058), MATS.bone);
+
+      return { root, pelvis, torso, head, jaw, lArm, rArm, lLeg, rLeg, baseY: 0.98, type: 'biped', slashColor: 0xa3e635 };
+    }
+
+    function buildBriarStalker() {
+      const root = new THREE.Group();
+      const pelvis = new THREE.Group(); pelvis.position.y = 1.06; root.add(pelvis);
+      addPart(pelvis, createChiseledSlab(0.46, 0.24, 0.34, 6.1), MATS.bark);
+
+      const torso = new THREE.Group(); torso.position.y = 0.16; pelvis.add(torso);
+      addPart(torso, createLoftGeo([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, 0.45, 0.06),
+        new THREE.Vector3(0, 0.92, 0.18)
+      ], (u) => 0.26 + Math.sin(u * Math.PI) * 0.14, 10, 8, () => 1.18, () => 0.85), MATS.bark);
+      addPart(torso, new THREE.OctahedronGeometry(0.13, 0), MATS.eyeGreen, 0, 0.52, 0.22);
+
+      const head = new THREE.Group(); head.position.set(0, 0.92, 0.22); torso.add(head);
+      addPart(head, createChiseledSlab(0.32, 0.34, 0.32, 7.2, 0.85), MATS.bark, 0, 0.14, 0);
+      [-0.08, 0.08].forEach((ex) => addPart(head, createChiseledSlab(0.05, 0.03, 0.04, 1.2), MATS.eyeGreen, ex, 0.14, 0.16));
+      [-1, 1].forEach((s) => {
+        addPart(head, createCurvedTaperGeo(0.68, 0.042, -0.14, s * 0.28, 7, 5), MATS.bark, s * 0.12, 0.28, -0.02);
+      });
+
+      const lArm = new THREE.Group(); lArm.position.set(-0.44, 0.72, 0.08); torso.add(lArm);
+      addPart(lArm, createBoneLimbGeo(0.86, 0.08, 0.11), MATS.bark);
+      buildDetailedHand(lArm, MATS.bark, MATS.moss, MATS.darkBone, -1, 1.0, 1.4, true).position.set(0, -0.84, 0.02);
+
+      const rArm = new THREE.Group(); rArm.position.set(0.44, 0.72, 0.08); torso.add(rArm);
+      addPart(rArm, createBoneLimbGeo(0.86, 0.08, 0.11), MATS.bark);
+      buildDetailedHand(rArm, MATS.bark, MATS.moss, MATS.darkBone, 1, 1.0, 1.4, true).position.set(0, -0.84, 0.02);
+
+      const lLeg = new THREE.Group(); lLeg.position.set(-0.22, -0.06, 0); pelvis.add(lLeg);
+      addPart(lLeg, createBoneLimbGeo(0.96, 0.09, 0.12), MATS.bark);
+      const rLeg = new THREE.Group(); rLeg.position.set(0.22, -0.06, 0); pelvis.add(rLeg);
+      addPart(rLeg, createBoneLimbGeo(0.96, 0.09, 0.12), MATS.bark);
+
+      return { root, pelvis, torso, head, lArm, rArm, lLeg, rLeg, baseY: 1.06, type: 'biped', slashColor: 0x34d399 };
+    }
+
+    // =========================================================================
+    // 7. MONSTER BUILDERS — DESERT TERRITORY (3)
+    // =========================================================================
+    function buildSandScorpion() {
+      const root = new THREE.Group();
+      const body = new THREE.Group(); body.position.y = 0.56; root.add(body);
+
+      addPart(body, createLoftGeo([
+        new THREE.Vector3(0, 0, -0.78),
+        new THREE.Vector3(0, 0.08, 0),
+        new THREE.Vector3(0, 0.02, 0.78)
+      ], (u) => 0.18 + Math.sin(u * Math.PI) * 0.28, 12, 9, () => 1.35, () => 0.65), MATS.chitin);
+
+      // Glowing Arching Tail & Venom Stinger
+      const tail = new THREE.Group(); tail.position.set(0, 0.08, -0.72); body.add(tail);
+      addPart(tail, createLoftGeo([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, 0.55, -0.45),
+        new THREE.Vector3(0, 1.25, -0.15),
+        new THREE.Vector3(0, 1.38, 0.42)
+      ], (u) => 0.13 * (1 - u * 0.52), 14, 7), MATS.chitinDark);
+      addPart(tail, createCurvedTaperGeo(0.32, 0.065, 0.14, 0, 6, 5), MATS.eyeAmber, 0, 1.38, 0.42, Math.PI * 0.65, 0, 0);
+
+      // Twin Articulated Pincers
+      function mkPincer(side) {
+        const p = new THREE.Group(); p.position.set(side * 0.44, 0.04, 0.58); body.add(p);
+        addPart(p, createLoftGeo([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(side * 0.34, 0.04, 0.36),
+          new THREE.Vector3(side * 0.16, 0.06, 0.78)
+        ], (u) => 0.10 + Math.sin(u * Math.PI) * 0.06, 10, 7), MATS.chitin);
+        addPart(p, createCurvedTaperGeo(0.34, 0.07, 0.12, -side * 0.08, 6, 5), MATS.chitinDark, side * 0.16, 0.06, 0.78, Math.PI * 0.45, 0, 0);
+        return p;
+      }
+      const lPincer = mkPincer(-1), rPincer = mkPincer(1);
+
+      // 8 Curved Arachnid Legs
+      const legs = [];
+      for (let i = 0; i < 4; i++) {
+        const z = 0.34 - i * 0.28;
+        [-1, 1].forEach((s) => {
+          const lg = new THREE.Group(); lg.position.set(s * 0.38, -0.04, z); body.add(lg);
+          addPart(lg, createLoftGeo([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(s * 0.45, 0.14, 0),
+            new THREE.Vector3(s * 0.72, -0.52, 0)
+          ], (u) => 0.055 * (1 - u * 0.55), 8, 6), MATS.chitinDark);
+          legs.push(lg);
+        });
+      }
+
+      return { root, body, tail, lPincer, rPincer, legs, type: 'scorpion', slashColor: 0xf59e0b };
+    }
+
+    function buildTombMummy() {
+      const root = new THREE.Group();
+      const pelvis = new THREE.Group(); pelvis.position.y = 1.02; root.add(pelvis);
+      addPart(pelvis, createChiseledSlab(0.42, 0.22, 0.26, 2.1), MATS.linen);
+
+      const torso = new THREE.Group(); torso.position.y = 0.14; pelvis.add(torso);
+      addPart(torso, createLoftGeo([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, 0.42, 0.02),
+        new THREE.Vector3(0, 0.80, 0.02)
+      ], (u) => 0.20 + Math.sin(u * Math.PI * 0.85) * 0.10, 10, 8, () => 1.25, () => 0.82), MATS.linen);
+      addPart(torso, createChiseledSlab(0.56, 0.14, 0.36, 4.2, 0.92), MATS.goldTrim, 0, 0.72, 0.02);
+
+      const head = new THREE.Group(); head.position.set(0, 0.86, 0.02); torso.add(head);
+      addPart(head, createChiseledSlab(0.28, 0.30, 0.30, 5.1, 0.88), MATS.ironArmor, 0, 0.15, 0);
+      addPart(head, createLoftGeo([new THREE.Vector3(0, 0.12, 0.10), new THREE.Vector3(0, 0.08, 0.36)], (u) => 0.09 * (1 - u * 0.5), 6, 6), MATS.ironArmor);
+      [-1, 1].forEach((s) => {
+        addPart(head, createCurvedTaperGeo(0.32, 0.055, 0, 0, 5, 4), MATS.goldTrim, s * 0.11, 0.28, 0, 0, 0, -s * 0.12);
+        addPart(head, createChiseledSlab(0.05, 0.028, 0.04, 1.1), MATS.eyeAmber, s * 0.075, 0.16, 0.16);
+      });
+
+      const lArm = new THREE.Group(); lArm.position.set(-0.34, 0.68, 0); torso.add(lArm);
+      addPart(lArm, createBoneLimbGeo(0.72, 0.055, 0.072), MATS.linen);
+      const rArm = new THREE.Group(); rArm.position.set(0.34, 0.68, 0); torso.add(rArm);
+      addPart(rArm, createBoneLimbGeo(0.72, 0.055, 0.072), MATS.linen);
+      addPart(rArm, createCurvedBladeGeo(1.08, 0.14, 0.32), MATS.goldTrim, 0, -0.72, 0.08, Math.PI * 0.48, 0, 0);
+
+      const lLeg = new THREE.Group(); lLeg.position.set(-0.16, -0.06, 0); pelvis.add(lLeg);
+      addPart(lLeg, createBoneLimbGeo(0.92, 0.068, 0.085), MATS.linen);
+      const rLeg = new THREE.Group(); rLeg.position.set(0.16, -0.06, 0); pelvis.add(rLeg);
+      addPart(rLeg, createBoneLimbGeo(0.92, 0.068, 0.085), MATS.linen);
+
+      return { root, pelvis, torso, head, lArm, rArm, lLeg, rLeg, baseY: 1.02, type: 'biped', slashColor: 0xfbbf24 };
+    }
+
+    function buildSandBasilisk() {
+      const root = new THREE.Group();
+      const body = new THREE.Group(); body.position.y = 0.56; root.add(body);
+
+      addPart(body, createLoftGeo([
+        new THREE.Vector3(0, 0.02, -0.95),
+        new THREE.Vector3(0, 0.06, 0),
+        new THREE.Vector3(0, 0.16, 0.92)
+      ], (u) => 0.16 + Math.sin(u * Math.PI) * 0.22, 12, 8, () => 1.15, () => 0.78), MATS.scales);
+
+      const head = new THREE.Group(); head.position.set(0, 0.24, 0.96); body.add(head);
+      addPart(head, createLoftGeo([
+        new THREE.Vector3(0, 0.04, -0.06),
+        new THREE.Vector3(0, 0.02, 0.32),
+        new THREE.Vector3(0, -0.02, 0.62)
+      ], (u) => 0.19 * (1 - u * 0.62), 10, 7, () => 1.1, () => 0.68), MATS.scales);
+      [-1, 1].forEach((s) => {
+        addPart(head, createCurvedTaperGeo(0.38, 0.048, -0.18, s * 0.12, 6, 5), MATS.darkBone, s * 0.12, 0.12, 0.02);
+        addPart(head, createChiseledSlab(0.055, 0.028, 0.03, 1.3), MATS.eyeCrimson, s * 0.11, 0.08, 0.26);
+      });
+
+      const jaw = new THREE.Group(); jaw.position.set(0, -0.04, 0.14); head.add(jaw);
+      addPart(jaw, createLoftGeo([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.03, 0.42)], (u) => 0.12 * (1 - u * 0.55), 7, 6, () => 1.0, () => 0.45), MATS.scales);
+
+      const tail = new THREE.Group(); tail.position.set(0, 0.02, -0.92); body.add(tail);
+      addPart(tail, createLoftGeo([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0.28, -0.06, -0.68),
+        new THREE.Vector3(-0.22, -0.10, -1.45)
+      ], (u) => 0.15 * (1 - u * 0.82), 12, 7), MATS.scales);
+
+      const legs = [];
+      [[-0.36, 0.54], [0.36, 0.54], [-0.34, -0.58], [0.34, -0.58]].forEach(([lx, lz]) => {
+        const lg = new THREE.Group(); lg.position.set(lx, -0.04, lz); body.add(lg);
+        addPart(lg, createLoftGeo([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(Math.sign(lx) * 0.22, -0.16, 0.05),
+          new THREE.Vector3(Math.sign(lx) * 0.24, -0.48, 0.08)
+        ], (u) => 0.085 * (1 - u * 0.42), 8, 6), MATS.scales);
+        legs.push(lg);
+      });
+
+      return { root, body, head, jaw, tail, legs, type: 'basilisk', slashColor: 0xf97316 };
+    }
+
+    // =========================================================================
+    // 8. MONSTER BUILDERS — WINTER TERRITORY (3) — REALISTIC ANATOMICAL STRUCTURES
+    // =========================================================================
+
+    // --- #7 WINTER: FROSTFANG ICE YETI ---
+    function buildFrostYeti() {
+      const root = new THREE.Group();
+      const pelvis = new THREE.Group(); pelvis.position.y = 1.08; root.add(pelvis);
+
+      const pelvisGeo = createLoftGeo([
+        new THREE.Vector3(0, -0.14, -0.04),
+        new THREE.Vector3(0,  0.04,  0.02),
+        new THREE.Vector3(0,  0.22,  0.04)
+      ], (u) => 0.34 - Math.abs(u - 0.45) * 0.10, 8, 10, () => 1.24, () => 0.82);
+      addPart(pelvis, pelvisGeo, MATS.yetiFur, 0, 0, 0);
+
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        addPart(pelvis, createFurTuftGeo(0.11, 0.38, 0.08), MATS.yetiFur,
+          Math.sin(a) * 0.38, 0.02, Math.cos(a) * 0.28, Math.PI * 0.88, a, 0);
+      }
+
+      const torso = new THREE.Group(); torso.position.y = 0.18; pelvis.add(torso);
+
+      const chestGeo = createLoftGeo([
+        new THREE.Vector3(0, 0.0,  0.00),
+        new THREE.Vector3(0, 0.34, 0.05),
+        new THREE.Vector3(0, 0.72, 0.14),
+        new THREE.Vector3(0, 1.02, 0.20)
+      ], (u) => {
+        if (u > 0.94) return 0.18;
+        return 0.30 + Math.sin(u * Math.PI * 0.82) * 0.28;
+      }, 14, 12, (u) => 1.15 + u * 0.22, (u) => 0.78 + Math.sin(u * Math.PI) * 0.16);
+      addPart(torso, chestGeo, MATS.yetiFur, 0, 0, 0);
+
+      [-1, 1].forEach((s) => {
+        addPart(torso, createChiseledSlab(0.32, 0.28, 0.14, s * 2.2, 0.92), MATS.frostSkin, s * 0.19, 0.64, 0.43, -0.14, s * 0.22, 0);
+        addPart(torso, createLoftGeo([
+          new THREE.Vector3(s * 0.14, 0.98, 0.16),
+          new THREE.Vector3(s * 0.44, 0.86, 0.12),
+          new THREE.Vector3(s * 0.68, 0.72, 0.08)
+        ], (u) => 0.18 * (1 - u * 0.35), 8, 8), MATS.yetiFur, 0, 0, 0);
+      });
+      for (let ab = 0; ab < 3; ab++) {
+        addPart(torso, createChiseledSlab(0.36 - ab * 0.04, 0.11, 0.10, ab + 5), MATS.frostSkin, 0, 0.42 - ab * 0.13, 0.39 - ab * 0.03, 0.08, 0, 0);
+      }
+
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        addPart(torso, createFurTuftGeo(0.12, 0.44, 0.14), MATS.yetiFur,
+          Math.sin(a) * 0.46, 0.94, 0.12 + Math.cos(a) * 0.30, -1.15, a, 0);
+      }
+
+      addPart(torso, createChiseledSlab(0.24, 0.62, 0.20, 7.1, 0.22), MATS.iceCrystal, -0.58, 0.98, -0.02, -0.22, 0.3, 0.45);
+      addPart(torso, createChiseledSlab(0.18, 0.46, 0.16, 3.4, 0.20), MATS.iceCrystal, -0.34, 1.06, -0.12, -0.35, 0.1, 0.22);
+      addPart(torso, createChiseledSlab(0.20, 0.52, 0.18, 9.2, 0.18), MATS.iceCrystal,  0.48, 0.94, -0.06, -0.28, -0.2, -0.38);
+      for (let sp = 0; sp < 4; sp++) {
+        addPart(torso, createCurvedTaperGeo(0.32 - sp * 0.04, 0.065, -0.12, 0, 6, 5), MATS.iceCrystal, 0, 0.84 - sp * 0.19, -0.26 - sp * 0.02, -0.55, 0, 0);
+      }
+
+      const head = new THREE.Group(); head.position.set(0, 0.96, 0.34); torso.add(head);
+
+      const craniumGeo = createLoftGeo([
+        new THREE.Vector3(0, 0.26, -0.12),
+        new THREE.Vector3(0, 0.16,  0.04),
+        new THREE.Vector3(0, 0.04,  0.18)
+      ], (u) => 0.22 - u * 0.04, 10, 9, () => 0.95, () => 0.92);
+      addPart(head, craniumGeo, MATS.frostSkin, 0, 0, 0);
+      addPart(head, createChiseledSlab(0.38, 0.09, 0.16, 4.1, 0.95), MATS.frostSkin, 0, 0.17, 0.18, 0.18, 0, 0);
+      [-1, 1].forEach((s) => {
+        addPart(head, createChiseledSlab(0.11, 0.10, 0.14, s * 5.2), MATS.frostSkin, s * 0.16, 0.05, 0.15, 0, s * 0.35, 0);
+        addPart(head, createChiseledSlab(0.065, 0.032, 0.04, 1.1), MATS.eyeCyan, s * 0.095, 0.12, 0.21, 0, s * 0.22, -s * 0.18);
+        addPart(head, createLoftGeo([
+          new THREE.Vector3(s * 0.17, 0.22, 0.02),
+          new THREE.Vector3(s * 0.34, 0.34, -0.06),
+          new THREE.Vector3(s * 0.44, 0.28,  0.08),
+          new THREE.Vector3(s * 0.40, 0.38,  0.24)
+        ], (u) => 0.065 * (1 - u * 0.78) * (1 + Math.sin(u * Math.PI * 10) * 0.12), 12, 7), MATS.iceSolid, 0, 0, 0);
+      });
+      addPart(head, createChiseledSlab(0.14, 0.10, 0.12, 2.3, 0.75), MATS.noseBlack, 0, 0.05, 0.24, 0.25, 0, 0);
+      [-0.085, 0.085].forEach((fx) => addPart(head, FANG_GEO, MATS.fangWhite, fx, -0.02, 0.24, Math.PI, 0, 0, 1.0, 0.9, 1.0));
+
+      [-1, 1].forEach((s) => {
+        addPart(head, createFurTuftGeo(0.10, 0.30, 0.10), MATS.yetiFur, s * 0.22, 0.08, -0.04, -0.6, s * 0.7, -s * 1.1);
+      });
+      addPart(head, createFurTuftGeo(0.14, 0.34, 0.12), MATS.yetiFur, 0, 0.26, -0.08, -1.2, 0, 0);
+
+      const jaw = new THREE.Group(); jaw.position.set(0, -0.02, 0.06); head.add(jaw);
+      addPart(jaw, createChiseledSlab(0.24, 0.10, 0.22, 8.1, 0.85), MATS.frostSkin, 0, -0.07, 0.11, 0.12, 0, 0);
+      [-0.082, 0.082].forEach((fx) => addPart(jaw, FANG_GEO, MATS.fangWhite, fx, -0.01, 0.21, 0.18, 0, 0, 1.15, 1.1, 1.15));
+      [-0.032, 0.032].forEach((fx) => addPart(jaw, FANG_GEO, MATS.fangWhite, fx, -0.01, 0.22, 0.15, 0, 0, 0.65, 0.55, 0.65));
+
+      function mkYetiArm(side) {
+        const shoulder = new THREE.Group();
+        shoulder.position.set(side * 0.68, 0.74, 0.10);
+        torso.add(shoulder);
+
+        addPart(shoulder, createLoftGeo([
+          new THREE.Vector3(0, 0.06, 0),
+          new THREE.Vector3(side * 0.08, -0.22, 0.02),
+          new THREE.Vector3(side * 0.06, -0.46, 0.01)
+        ], (u) => 0.19 - u * 0.04 + Math.sin(u * Math.PI) * 0.04, 10, 9), MATS.yetiFur, 0, 0, 0);
+
+        const elbow = new THREE.Group();
+        elbow.position.set(side * 0.06, -0.46, 0.01);
+        shoulder.add(elbow);
+
+        addPart(elbow, createLoftGeo([
+          new THREE.Vector3(0, 0.02, 0),
+          new THREE.Vector3(side * 0.02, -0.22, 0.05),
+          new THREE.Vector3(0, -0.44, 0.08)
+        ], (u) => 0.175 - u * 0.048, 10, 9), MATS.yetiFur, 0, 0, 0);
+        addPart(elbow, createChiseledSlab(0.14, 0.30, 0.14, side * 4.4, 0.65), MATS.iceCrystal, side * 0.11, -0.22, 0.03, 0.15, 0, -side * 0.18);
+
+        const wrist = new THREE.Group();
+        wrist.position.set(0, -0.44, 0.08);
+        elbow.add(wrist);
+        buildDetailedHand(wrist, MATS.frostSkin, MATS.frostSkin, MATS.iceSolid, side, 1.28, 1.15, false);
+
+        return { shoulder, elbow };
+      }
+      const lA = mkYetiArm(-1), rA = mkYetiArm(1);
+
+      function mkYetiLeg(side) {
+        const hip = new THREE.Group();
+        hip.position.set(side * 0.30, -0.06, 0);
+        pelvis.add(hip);
+
+        addPart(hip, createLoftGeo([
+          new THREE.Vector3(0, 0.04, 0),
+          new THREE.Vector3(side * 0.04, -0.26, 0.04),
+          new THREE.Vector3(side * 0.02, -0.50, 0.03)
+        ], (u) => 0.21 - u * 0.05, 10, 9), MATS.yetiFur, 0, 0, 0);
+
+        const knee = new THREE.Group();
+        knee.position.set(side * 0.02, -0.50, 0.03);
+        hip.add(knee);
+
+        addPart(knee, createLoftGeo([
+          new THREE.Vector3(0, 0.02, 0),
+          new THREE.Vector3(0, -0.24, -0.03),
+          new THREE.Vector3(0, -0.46, 0.0)
+        ], (u) => 0.155 - u * 0.045, 9, 8), MATS.yetiFur, 0, 0, 0);
+
+        const ankle = new THREE.Group();
+        ankle.position.set(0, -0.50, 0.02);
+        knee.add(ankle);
+        buildDetailedFoot(ankle, MATS.frostSkin, MATS.iceSolid, side, 1.35, 1.1);
+
+        return { hip, knee };
+      }
+      const lL = mkYetiLeg(-1), rL = mkYetiLeg(1);
+
+      return {
+        root, pelvis, torso, head, jaw,
+        lArm: lA.shoulder, lElbow: lA.elbow,
+        rArm: rA.shoulder, rElbow: rA.elbow,
+        lLeg: lL.hip, lKnee: lL.knee,
+        rLeg: rL.hip, rKnee: rL.knee,
+        baseY: 1.08, type: 'biped', slashColor: 0x7dd3fc
+      };
+    }
+
+    // --- #8 WINTER: GLACIER ANTLER STALKER (WENDIGO) ---
+    function buildGlacierStalker() {
+      const root = new THREE.Group();
+      const pelvis = new THREE.Group(); pelvis.position.y = 1.24; root.add(pelvis);
+
+      addPart(pelvis, createChiseledSlab(0.36, 0.18, 0.22, 6.2, 1.15), MATS.frostSkin, 0, 0.02, 0);
+      [-0.14, 0, 0.14].forEach((px) => {
+        addPart(pelvis, createLoftGeo([
+          new THREE.Vector3(px, 0.02, -0.11),
+          new THREE.Vector3(px * 1.1, -0.30, -0.18),
+          new THREE.Vector3(px * 1.15, -0.62, -0.14)
+        ], (u) => 0.095 * (1 - u * 0.35), 8, 5, () => 1.0, () => 0.22), MATS.yetiFur, 0, 0, 0);
+      });
+
+      const torso = new THREE.Group(); torso.position.y = 0.12; pelvis.add(torso);
+
+      addPart(torso, createLoftGeo([
+        new THREE.Vector3(0, 0.0,  0.00),
+        new THREE.Vector3(0, 0.32, -0.04),
+        new THREE.Vector3(0, 0.68,  0.08),
+        new THREE.Vector3(0, 0.90,  0.22)
+      ], (u) => 0.13 + Math.sin(u * Math.PI * 0.85) * 0.08 - Math.exp(-Math.pow((u - 0.25) / 0.16, 2)) * 0.04,
+      14, 9, () => 1.18, () => 0.78), MATS.frostSkin, 0, 0, 0);
+
+      for (let v = 0; v < 6; v++) {
+        addPart(torso, createCurvedTaperGeo(0.16, 0.028, -0.07, 0, 5, 4), MATS.bone, 0, 0.18 + v * 0.12, -0.10 + v * 0.02, -0.6, 0, 0);
+      }
+      for (let r = 0; r < 5; r++) {
+        const w = 0.25 - Math.abs(r - 2.5) * 0.024;
+        const ry = 0.24 + r * 0.11;
+        [-1, 1].forEach((s) => {
+          addPart(torso, createLoftGeo([
+            new THREE.Vector3(0, ry, -0.06),
+            new THREE.Vector3(s * w, ry - 0.02, 0.08),
+            new THREE.Vector3(s * 0.06, ry - 0.04, 0.24)
+          ], () => 0.022, 9, 6), r % 2 === 0 ? MATS.bone : MATS.iceCrystal, 0, 0, 0);
+        });
+      }
+      addPart(torso, createChiseledSlab(0.08, 0.34, 0.04, 2.2), MATS.bone, 0, 0.50, 0.23);
+      addPart(torso, new THREE.OctahedronGeometry(0.095, 0), MATS.eyeCyan, 0, 0.50, 0.11);
+
+      [-1, 1].forEach((s) => {
+        addPart(torso, createFurTuftGeo(0.12, 0.42, 0.14), MATS.yetiFur, s * 0.30, 0.80, 0.06, -1.2, s * 0.4, -s * 0.3);
+      });
+
+      const head = new THREE.Group(); head.position.set(0, 0.90, 0.25); torso.add(head);
+
+      addPart(head, createLoftGeo([
+        new THREE.Vector3(0,  0.14, -0.06),
+        new THREE.Vector3(0,  0.07,  0.10),
+        new THREE.Vector3(0, -0.02,  0.28),
+        new THREE.Vector3(0, -0.08,  0.44)
+      ], (u) => 0.145 * (1 - u * 0.66) * (u < 0.08 ? 0.85 : 1), 12, 8, (u) => 0.95 - u * 0.25, () => 0.85), MATS.bone, 0, 0, 0);
+      addPart(head, createChiseledSlab(0.06, 0.05, 0.12, 1.7), MATS.noseBlack, 0, -0.03, 0.37, 0.28, 0, 0);
+      [-1, 1].forEach((s) => {
+        addPart(head, createChiseledSlab(0.06, 0.055, 0.06, 3.1), MATS.noseBlack, s * 0.085, 0.09, 0.13);
+        addPart(head, createChiseledSlab(0.032, 0.022, 0.03, 1.2), MATS.eyeCyan, s * 0.088, 0.09, 0.16);
+      });
+
+      const jaw = new THREE.Group(); jaw.position.set(0, -0.04, 0.08); head.add(jaw);
+      addPart(jaw, createLoftGeo([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, -0.06, 0.16),
+        new THREE.Vector3(0, -0.07, 0.32)
+      ], (u) => 0.085 * (1 - u * 0.55), 8, 7, () => 0.88, () => 0.45), MATS.darkBone, 0, 0, 0);
+      [-0.042, 0.042].forEach((fx) => addPart(jaw, FANG_GEO, MATS.fangWhite, fx, -0.03, 0.27, 0.15, 0, 0, 0.72, 0.75, 0.72));
+
+      [-1, 1].forEach((s) => {
+        addPart(head, createLoftGeo([
+          new THREE.Vector3(s * 0.07, 0.16, -0.04),
+          new THREE.Vector3(s * 0.24, 0.42, -0.14),
+          new THREE.Vector3(s * 0.48, 0.74, -0.06),
+          new THREE.Vector3(s * 0.54, 1.06,  0.10),
+          new THREE.Vector3(s * 0.42, 1.26,  0.22)
+        ], (u) => 0.042 * (1 - u * 0.78), 14, 6), MATS.bone, 0, 0, 0);
+        addPart(head, createCurvedTaperGeo(0.28, 0.024, 0.14, 0.04, 6, 5), MATS.bone,       s * 0.18, 0.34, -0.10, 0.75, s * 0.25, -s * 0.22);
+        addPart(head, createCurvedTaperGeo(0.36, 0.024, 0.10, 0.06, 6, 5), MATS.iceCrystal, s * 0.38, 0.58, -0.10, 0.35, s * 0.20, -s * 0.18);
+        addPart(head, createCurvedTaperGeo(0.34, 0.022, 0.08, 0.04, 6, 5), MATS.iceCrystal, s * 0.52, 0.88,  0.02, 0.18, s * 0.10,  s * 0.26);
+      });
+
+      function mkWendigoArm(side) {
+        const shoulder = new THREE.Group();
+        shoulder.position.set(side * 0.34, 0.76, 0.10);
+        torso.add(shoulder);
+
+        addPart(shoulder, createBoneLimbGeo(0.54, 0.044, 0.068), MATS.frostSkin, 0, 0, 0);
+
+        const elbow = new THREE.Group();
+        elbow.position.set(0, -0.54, 0);
+        shoulder.add(elbow);
+
+        addPart(elbow, createBoneLimbGeo(0.56, 0.036, 0.056), MATS.frostSkin, 0, 0, 0);
+        addPart(elbow, createCurvedTaperGeo(0.22, 0.022, -0.05, 0, 5, 4), MATS.iceCrystal, side * 0.04, -0.24, -0.04, -2.4, 0, 0);
+
+        const wrist = new THREE.Group();
+        wrist.position.set(0, -0.56, 0.02);
+        elbow.add(wrist);
+        buildDetailedHand(wrist, MATS.frostSkin, MATS.bone, MATS.iceCrystal, side, 1.18, 2.35, true);
+
+        return { shoulder, elbow };
+      }
+      const lA = mkWendigoArm(-1), rA = mkWendigoArm(1);
+
+      function mkWendigoLeg(side) {
+        const hip = new THREE.Group();
+        hip.position.set(side * 0.17, -0.04, 0);
+        pelvis.add(hip);
+
+        addPart(hip, createLoftGeo([
+          new THREE.Vector3(0, 0.02, 0),
+          new THREE.Vector3(side * 0.03, -0.28, 0.10),
+          new THREE.Vector3(side * 0.02, -0.54, 0.14)
+        ], (u) => 0.105 * (1 - u * 0.35), 9, 8), MATS.frostSkin, 0, 0, 0);
+
+        const knee = new THREE.Group();
+        knee.position.set(side * 0.02, -0.54, 0.14);
+        hip.add(knee);
+
+        addPart(knee, createLoftGeo([
+          new THREE.Vector3(0, 0.02, 0),
+          new THREE.Vector3(0, -0.32, -0.18),
+          new THREE.Vector3(0, -0.66, -0.08)
+        ], (u) => 0.068 * (1 - u * 0.34), 10, 7), MATS.frostSkin, 0, 0, 0);
+
+        [-0.034, 0.034].forEach((hx) => {
+          addPart(knee, createChiseledSlab(0.056, 0.11, 0.13, hx * 20, 0.65), MATS.noseBlack, hx, -0.68, -0.02, 0.15, 0, 0);
+        });
+        addPart(knee, createCurvedTaperGeo(0.075, 0.015, -0.03, 0, 4, 4), MATS.bone, 0, -0.58, -0.12, -2.5, 0, 0);
+
+        return { hip, knee };
+      }
+      const lL = mkWendigoLeg(-1), rL = mkWendigoLeg(1);
+
+      return {
+        root, pelvis, torso, head, jaw,
+        lArm: lA.shoulder, lElbow: lA.elbow,
+        rArm: rA.shoulder, rElbow: rA.elbow,
+        lLeg: lL.hip, lKnee: lL.knee,
+        rLeg: rL.hip, rKnee: rL.knee,
+        baseY: 1.24, type: 'biped', slashColor: 0x38bdf8
+      };
+    }
+
+    // --- #9 WINTER: CRYSTALLINE ICE GOLEM ---
+    function buildIceGolem() {
+      const root = new THREE.Group();
+      const pelvis = new THREE.Group(); pelvis.position.y = 1.12; root.add(pelvis);
+
+      addPart(pelvis, createChiseledSlab(0.76, 0.34, 0.52, 1.3, 0.92), MATS.ironArmor, 0, 0.02, 0);
+      addPart(pelvis, createChiseledSlab(0.32, 0.38, 0.18, 2.7, 0.65), MATS.iceSolid,  0, -0.08, 0.24);
+      [-1, 1].forEach((s) => {
+        addPart(pelvis, createChiseledSlab(0.24, 0.36, 0.38, s * 3.1, 0.78), MATS.iceSolid, s * 0.38, -0.06, 0, 0, 0, -s * 0.18);
+      });
+
+      const torso = new THREE.Group(); torso.position.y = 0.24; pelvis.add(torso);
+
+      addPart(torso, createChiseledSlab(0.46, 0.88, 0.36, 4.4, 1.15), MATS.ironArmor, 0, 0.48, -0.04);
+      addPart(torso, new THREE.OctahedronGeometry(0.24, 0), MATS.eyeCyan, 0, 0.56, 0.12);
+
+      [-1, 1].forEach((s) => {
+        addPart(torso, createChiseledSlab(0.44, 0.68, 0.26, s * 5.2, 1.12), MATS.iceSolid,   s * 0.32, 0.56, 0.18, 0.06, -s * 0.24, -s * 0.08);
+        addPart(torso, createChiseledSlab(0.30, 0.56, 0.22, s * 6.8, 0.35), MATS.iceCrystal, s * 0.42, 0.96, -0.14, -0.25, s * 0.15, -s * 0.28);
+      });
+      addPart(torso, createChiseledSlab(0.86, 0.78, 0.28, 7.9, 1.10), MATS.iceSolid, 0, 0.58, -0.24);
+      addPart(torso, createChiseledSlab(0.24, 0.64, 0.20, 9.1, 0.25), MATS.iceCrystal, 0, 1.04, -0.22, -0.32, 0, 0);
+
+      const head = new THREE.Group(); head.position.set(0, 1.04, 0.06); torso.add(head);
+      addPart(head, createChiseledSlab(0.38, 0.44, 0.38, 8.4, 0.85), MATS.iceSolid, 0, 0.18, 0);
+      addPart(head, createChiseledSlab(0.42, 0.12, 0.42, 3.3, 0.92), MATS.ironArmor, 0, 0.34, 0.02);
+      addPart(head, createChiseledSlab(0.26, 0.055, 0.08, 1.4), MATS.eyeCyan, 0, 0.20, 0.20);
+      addPart(head, createChiseledSlab(0.09, 0.28, 0.30, 5.5, 0.30), MATS.iceCrystal, 0, 0.46, -0.02, -0.18, 0, 0);
+
+      function mkGolemArm(side) {
+        const shoulder = new THREE.Group();
+        shoulder.position.set(side * 0.76, 0.76, 0.02);
+        torso.add(shoulder);
+
+        addPart(shoulder, createChiseledSlab(0.46, 0.38, 0.48, side * 2.9, 0.85), MATS.iceSolid,   side * 0.06, 0.08, 0, 0, 0, -side * 0.22);
+        addPart(shoulder, createChiseledSlab(0.18, 0.44, 0.18, side * 7.2, 0.22), MATS.iceCrystal, side * 0.18, 0.34, -0.04, -0.15, 0, -side * 0.42);
+        addPart(shoulder, createChiseledSlab(0.28, 0.46, 0.28, side * 4.1, 0.88), MATS.ironArmor, side * 0.04, -0.24, 0);
+
+        const elbow = new THREE.Group();
+        elbow.position.set(side * 0.04, -0.48, 0);
+        shoulder.add(elbow);
+
+        addPart(elbow, createChiseledSlab(0.34, 0.50, 0.34, side * 6.3, 0.78), MATS.iceSolid, 0, -0.24, 0.03);
+        addPart(elbow, createChiseledSlab(0.08, 0.36, 0.36, 1.9), MATS.eyeCyan, side * 0.14, -0.24, 0.03);
+
+        const wrist = new THREE.Group();
+        wrist.position.set(0, -0.50, 0.05);
+        elbow.add(wrist);
+        buildDetailedHand(wrist, MATS.ironArmor, MATS.iceSolid, MATS.iceCrystal, side, 1.48, 0.95, false);
+
+        return { shoulder, elbow };
+      }
+      const lA = mkGolemArm(-1), rA = mkGolemArm(1);
+
+      function mkGolemLeg(side) {
+        const hip = new THREE.Group();
+        hip.position.set(side * 0.32, -0.06, 0);
+        pelvis.add(hip);
+
+        addPart(hip, createChiseledSlab(0.34, 0.52, 0.36, side * 3.8, 0.90), MATS.ironArmor, 0, -0.24, 0);
+
+        const knee = new THREE.Group();
+        knee.position.set(0, -0.50, 0);
+        hip.add(knee);
+
+        addPart(knee, createChiseledSlab(0.28, 0.24, 0.18, side * 8.1, 0.72), MATS.iceCrystal, 0, 0.02, 0.18);
+        addPart(knee, createChiseledSlab(0.36, 0.52, 0.38, side * 5.4, 0.82), MATS.iceSolid, 0, -0.26, 0.02);
+
+        addPart(knee, createChiseledSlab(0.36, 0.15, 0.44, side * 2.5, 0.85), MATS.ironArmor, 0, -0.52, 0.09);
+        [-0.11, 0, 0.11].forEach((tx, ti) => {
+          addPart(knee, createChiseledSlab(0.09, 0.11, 0.16, ti + 4, 0.65), MATS.iceSolid, tx, -0.54, 0.32);
+        });
+
+        return { hip, knee };
+      }
+      const lL = mkGolemLeg(-1), rL = mkGolemLeg(1);
+
+      return {
+        root, pelvis, torso, head,
+        lArm: lA.shoulder, lElbow: lA.elbow,
+        rArm: rA.shoulder, rElbow: rA.elbow,
+        lLeg: lL.hip, lKnee: lL.knee,
+        rLeg: rL.hip, rKnee: rL.knee,
+        baseY: 1.12, type: 'biped', slashColor: 0x67e8f9
+      };
+    }
+
+    // =========================================================================
+    // 9. INSTANTIATE ALL 9 MONSTERS, LAYOUTS, TELEMETRY & UI BINDINGS
+    // =========================================================================
+    const monsters = {
+      wolf:     buildDireWolf(),
+      skeleton: buildSkeleton(),
+      briar:    buildBriarStalker(),
+      scorpion: buildSandScorpion(),
+      mummy:    buildTombMummy(),
+      basilisk: buildSandBasilisk(),
+      yeti:     buildFrostYeti(),
+      wendigo:  buildGlacierStalker(),
+      golem:    buildIceGolem()
+    };
+    Object.values(monsters).forEach((m) => scene.add(m.root));
+
+    function updateTriangleStats() {
+      let tris = 0;
+      let visCount = 0;
+      Object.values(monsters).forEach((m) => {
+        if (!m.root.visible) return;
+        visCount++;
+        m.root.traverse((obj) => {
+          if (obj.isMesh && obj.visible) {
+            const g = obj.geometry;
+            tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+          }
+        });
+      });
+      document.getElementById('stat-count').textContent = `${visCount} / 9`;
+      document.getElementById('stat-tris').textContent = Math.round(tris).toLocaleString();
+    }
+
+    function applyTerritoryTheme(terrKey) {
+      const th = TERR_THEME[terrKey];
+      scene.background.setHex(th.bg);
+      plinthMat.color.setHex(th.plinth);
+      stageRingMat.color.setHex(th.ring);
+      sunLight.color.setHex(th.sun);
+      rimLight.color.setHex(th.rim);
+      const terrStat = document.getElementById('stat-terr');
+      terrStat.textContent = th.label;
+      terrStat.className = `font-mono-tech text-[10px] ${th.tagClass} ml-2 shrink-0`;
+      const sub = document.getElementById('terr-subtitle');
+      sub.textContent = `${th.label} (3)`;
+      sub.className = `text-[10px] ${th.tagClass} font-mono-tech`;
+    }
+
+    function applyLayoutAndVisibility() {
+      const meta = MONSTER_ROSTER.find((r) => r.id === state.activeId) || MONSTER_ROSTER[6];
+      document.getElementById('stat-name').textContent = meta.name;
+      applyTerritoryTheme(state.territory);
+
+      if (state.layout === 'solo') {
+        Object.entries(monsters).forEach(([id, m]) => {
+          m.root.visible = id === state.activeId;
+          m.root.position.set(0, 0, 0);
+        });
+        dummyRoot.visible = state.showDummy;
+        plinthMesh.scale.set(1, 1, 1);
+        stageRing.scale.set(1, 1, 1);
+        state.camTargetPos = new THREE.Vector3(3.8, 2.5, 4.9);
+        state.camTargetLook = new THREE.Vector3(0, 1.25, 0.35);
+      } else if (state.layout === 'trio') {
+        const trio = MONSTER_ROSTER.filter((r) => r.terr === state.territory).map((r) => r.id);
+        Object.entries(monsters).forEach(([id, m]) => {
+          const idx = trio.indexOf(id);
+          m.root.visible = idx !== -1;
+          if (idx !== -1) m.root.position.set((idx - 1) * 3.2, 0, 0);
+        });
+        dummyRoot.visible = false;
+        plinthMesh.scale.set(1.3, 1, 1.0);
+        stageRing.scale.set(1.3, 1.0, 1);
+        state.camTargetPos = new THREE.Vector3(0, 3.6, 8.8);
+        state.camTargetLook = new THREE.Vector3(0, 1.3, 0);
+      } else {
+        MONSTER_ROSTER.forEach((r, idx) => {
+          const m = monsters[r.id];
+          m.root.visible = true;
+          const col = idx % 3;
+          const row = Math.floor(idx / 3);
+          m.root.position.set((col - 1) * 3.6, 0, (row - 1) * 3.6);
+        });
+        dummyRoot.visible = false;
+        plinthMesh.scale.set(1.65, 1, 1.65);
+        stageRing.scale.set(1.65, 1.65, 1);
+        state.camTargetPos = new THREE.Vector3(0, 7.8, 12.5);
+        state.camTargetLook = new THREE.Vector3(0, 1.1, 0);
+      }
+      updateTriangleStats();
+    }
+
+    function renderMonsterList() {
+      const list = document.getElementById('monster-list');
+      list.innerHTML = '';
+      MONSTER_ROSTER.filter((r) => r.terr === state.territory).forEach((r) => {
+        const btn = document.createElement('button');
+        btn.className = `glass-btn w-full rounded-xl px-3 py-2 text-left flex items-center justify-between cursor-pointer ${r.id === state.activeId ? 'active' : ''}`;
+        btn.innerHTML = `<div><div class="text-xs font-medium">${r.name}</div><div class="text-[10px] text-slate-400">${r.role}</div></div>`;
+        btn.addEventListener('click', () => {
+          state.activeId = r.id;
+          state.layout = 'solo';
+          document.querySelectorAll('.layout-btn').forEach((b) => b.classList.toggle('active', b.dataset.layout === 'solo'));
+          renderMonsterList();
+          applyLayoutAndVisibility();
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    // UI Event Listeners
+    document.querySelectorAll('.layout-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.layout-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.layout = btn.dataset.layout;
+        applyLayoutAndVisibility();
+      });
+    });
+
+    document.querySelectorAll('.terr-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.terr-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.territory = btn.dataset.terr;
+        const firstInTerr = MONSTER_ROSTER.find((r) => r.terr === state.territory);
+        if (firstInTerr) state.activeId = firstInTerr.id;
+        renderMonsterList();
+        applyLayoutAndVisibility();
+      });
+    });
+
+    document.querySelectorAll('.anim-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.anim-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.animMode = btn.dataset.anim;
+        state.animClock = 0;
+        lastAttackCycleIdx = -1;
+      });
+    });
+
+    document.getElementById('slider-speed').addEventListener('input', (e) => {
+      state.animSpeed = parseFloat(e.target.value);
+      document.getElementById('val-speed').textContent = `${state.animSpeed.toFixed(2)}x`;
+    });
+
+    document.getElementById('btn-dummy').addEventListener('click', (e) => {
+      state.showDummy = !state.showDummy;
+      e.currentTarget.textContent = `Strike Target: ${state.showDummy ? 'On' : 'Off'}`;
+      e.currentTarget.classList.toggle('active', state.showDummy);
+      if (state.layout === 'solo') dummyRoot.visible = state.showDummy;
+    });
+
+    document.getElementById('btn-armor').addEventListener('click', (e) => {
+      state.showWolfArmor = !state.showWolfArmor;
+      e.currentTarget.textContent = `Wolf Armor: ${state.showWolfArmor ? 'On' : 'Off'}`;
+      e.currentTarget.classList.toggle('active', state.showWolfArmor);
+      if (wolfArmorGroupRef) wolfArmorGroupRef.visible = state.showWolfArmor;
+      updateTriangleStats();
+    });
+
+    document.getElementById('btn-wire').addEventListener('click', (e) => {
+      state.wireframe = !state.wireframe;
+      e.currentTarget.textContent = `Wireframe: ${state.wireframe ? 'On' : 'Off'}`;
+      e.currentTarget.classList.toggle('active', state.wireframe);
+      Object.values(MATS).forEach((m) => { if ('wireframe' in m) m.wireframe = state.wireframe; });
+    });
+
+    let controlsRef = null;
+    document.getElementById('btn-orbit').addEventListener('click', (e) => {
+      state.autoOrbit = !state.autoOrbit;
+      e.currentTarget.textContent = `Auto-Orbit: ${state.autoOrbit ? 'On' : 'Off'}`;
+      e.currentTarget.classList.toggle('active', state.autoOrbit);
+      if (controlsRef) controlsRef.autoRotate = state.autoOrbit;
+    });
+
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cam-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const c = btn.dataset.cam;
+        if (c === 'hero') {
+          state.camTargetPos = new THREE.Vector3(3.8, 2.5, 4.9);
+          state.camTargetLook = new THREE.Vector3(0, 1.25, 0.35);
+        } else if (c === 'face') {
+          state.camTargetPos = new THREE.Vector3(1.1, 2.05, 2.2);
+          state.camTargetLook = new THREE.Vector3(0, 1.75, 0.35);
+        } else if (c === 'side') {
+          state.camTargetPos = new THREE.Vector3(5.2, 1.8, 0.3);
+          state.camTargetLook = new THREE.Vector3(0, 1.25, 0.2);
+        }
+      });
+    });
+
+    function toggleHud() {
+      state.hudVisible = !state.hudVisible;
+      ['telemetry-badge', 'right-panel', 'bottom-bar', 'btn-mobile-drawer'].forEach((id) => {
+        document.getElementById(id).classList.toggle('hud-hidden', !state.hudVisible);
+      });
+      document.getElementById('icon-eye-open').classList.toggle('hidden', !state.hudVisible);
+      document.getElementById('icon-eye-closed').classList.toggle('hidden', state.hudVisible);
+    }
+
+    document.getElementById('btn-toggle-hud').addEventListener('click', toggleHud);
+    document.getElementById('btn-mobile-drawer').addEventListener('click', () => {
+      document.getElementById('right-panel').classList.toggle('hidden');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'h') toggleHud();
+      if (e.code === 'Space') {
+        e.preventDefault();
+        state.animMode = 'attack';
+        state.animClock = 0;
+        lastAttackCycleIdx = -1;
+        document.querySelectorAll('.anim-btn').forEach((b) => b.classList.toggle('active', b.dataset.anim === 'attack'));
+      }
+    });
+
+    // =========================================================================
+    // 10. BOOTSTRAP & ANIMATION LOOP
+    // =========================================================================
+    async function boot() {
+      await initRenderer();
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controlsRef = controls;
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.065;
+      controls.minDistance = 1.6;
+      controls.maxDistance = 28;
+      controls.maxPolarAngle = Math.PI * 0.49;
+      controls.autoRotateSpeed = 1.4;
+      controls.target.set(0, 1.25, 0.35);
+      controls.update();
+
+      controls.addEventListener('start', () => {
+        state.camTargetPos = null;
+        state.camTargetLook = null;
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      document.querySelectorAll('.terr-btn').forEach((b) => b.classList.toggle('active', b.dataset.terr === state.territory));
+      renderMonsterList();
+      applyLayoutAndVisibility();
+
+      const clock = new THREE.Clock();
+      let fpsFrames = 0, fpsTimer = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const rawDt = Math.min(clock.getDelta(), 0.045);
+        const dt = rawDt * state.animSpeed;
+        state.animClock += dt;
+        const t = state.animClock;
+
+        fpsFrames++; fpsTimer += rawDt;
+        if (fpsTimer >= 0.5) {
+          document.getElementById('stat-fps').textContent = Math.round(fpsFrames / fpsTimer);
+          fpsFrames = 0; fpsTimer = 0;
+        }
+
+        const cycleRate = 0.72;
+        const cycleIdx = Math.floor(t * cycleRate);
+        const c = (t * cycleRate) % 1.0;
+
+        Object.entries(monsters).forEach(([id, m], idx) => {
+          if (!m.root.visible) return;
+          const ph = idx * 0.7;
+
+          // --- WOLF ANIMATION ---
+          if (m.type === 'wolf') {
+            m.body.position.set(0, 0.94, 0);
+            m.body.rotation.set(0, 0, 0);
+            m.head.rotation.set(0, 0, 0);
+            m.jaw.rotation.x = 0.06;
+            m.tail.rotation.set(0, Math.sin(t * 3.2) * 0.25, 0);
+            m.legs.forEach((l) => l.rotation.set(0, 0, 0));
+
+            if (state.animMode === 'idle') {
+              m.body.position.y = 0.94 + Math.sin(t * 2.4) * 0.025;
+              m.jaw.rotation.x = 0.08 + Math.max(0, Math.sin(t * 2.4)) * 0.12;
+            } else if (state.animMode === 'walk') {
+              const w = t * 5.8;
+              m.body.position.y = 0.94 + Math.abs(Math.sin(w)) * 0.05;
+              m.legs[0].rotation.x = Math.sin(w) * 0.52;
+              m.legs[3].rotation.x = Math.sin(w) * 0.52;
+              m.legs[1].rotation.x = -Math.sin(w) * 0.52;
+              m.legs[2].rotation.x = -Math.sin(w) * 0.52;
+            } else if (state.animMode === 'roar') {
+              const r = Math.sin(t * 2.5) * 0.5 + 0.5;
+              m.head.rotation.x = -0.58 * r;
+              m.jaw.rotation.x = 0.55 * r;
+            } else if (state.animMode === 'attack') {
+              if (c < 0.32) {
+                const p = easeInOut(c / 0.32);
+                m.body.position.set(0, 0.94 - 0.14 * p, -0.35 * p);
+                m.body.rotation.x = 0.12 * p;
+                m.jaw.rotation.x = 0.68 * p;
+              } else if (c < 0.52) {
+                const p = easeOutCubic((c - 0.32) / 0.20);
+                m.body.position.set(0, lerp(0.80, 1.02, p), lerp(-0.35, 0.95, p));
+                m.jaw.rotation.x = lerp(0.68, 0.08, p);
+                if (state.layout === 'solo' && id === state.activeId && p > 0.55 && lastAttackCycleIdx !== cycleIdx) {
+                  lastAttackCycleIdx = cycleIdx;
+                  triggerContactSlash(new THREE.Vector3(0, 1.24, 1.98), m.slashColor);
+                }
+              } else {
+                const p = easeInOut((c - 0.52) / 0.48);
+                m.body.position.set(0, lerp(1.02, 0.94, p), lerp(0.95, 0, p));
+              }
+            }
+          }
+
+          // --- SCORPION ANIMATION ---
+          else if (m.type === 'scorpion') {
+            m.body.position.set(0, 0.56, 0);
+            m.tail.rotation.x = Math.sin(t * 2.8) * 0.12;
+            m.lPincer.rotation.y = Math.sin(t * 2.2) * 0.14;
+            m.rPincer.rotation.y = -Math.sin(t * 2.2) * 0.14;
+            m.legs.forEach((lg, li) => {
+              lg.rotation.z = state.animMode === 'walk' ? Math.sin(t * 7 + li) * 0.22 : 0;
+            });
+            if (state.animMode === 'attack') {
+              if (c < 0.35) {
+                const p = easeInOut(c / 0.35);
+                m.tail.rotation.x = -0.45 * p;
+                m.body.position.z = -0.25 * p;
+              } else if (c < 0.55) {
+                const p = easeOutCubic((c - 0.35) / 0.20);
+                m.tail.rotation.x = lerp(-0.45, 0.65, p);
+                m.body.position.z = lerp(-0.25, 0.82, p);
+                if (state.layout === 'solo' && id === state.activeId && p > 0.55 && lastAttackCycleIdx !== cycleIdx) {
+                  lastAttackCycleIdx = cycleIdx;
+                  triggerContactSlash(new THREE.Vector3(0, 1.24, 1.98), m.slashColor);
+                }
+              } else {
+                const p = easeInOut((c - 0.55) / 0.45);
+                m.tail.rotation.x = lerp(0.65, 0, p);
+                m.body.position.z = lerp(0.82, 0, p);
+              }
+            }
+          }
+
+          // --- BASILISK ANIMATION ---
+          else if (m.type === 'basilisk') {
+            m.body.position.set(0, 0.56, 0);
+            m.tail.rotation.y = Math.sin(t * 3.0) * 0.28;
+            m.jaw.rotation.x = 0.08 + Math.max(0, Math.sin(t * 2.2)) * 0.14;
+            m.legs.forEach((lg, li) => {
+              lg.rotation.x = state.animMode === 'walk' ? Math.sin(t * 6 + li * 1.5) * 0.4 : 0;
+            });
+            if (state.animMode === 'attack') {
+              if (c < 0.35) {
+                const p = easeInOut(c / 0.35);
+                m.body.position.z = -0.3 * p;
+                m.jaw.rotation.x = 0.62 * p;
+              } else if (c < 0.55) {
+                const p = easeOutCubic((c - 0.35) / 0.20);
+                m.body.position.z = lerp(-0.3, 0.9, p);
+                m.jaw.rotation.x = lerp(0.62, 0.06, p);
+                if (state.layout === 'solo' && id === state.activeId && p > 0.55 && lastAttackCycleIdx !== cycleIdx) {
+                  lastAttackCycleIdx = cycleIdx;
+                  triggerContactSlash(new THREE.Vector3(0, 1.15, 1.98), m.slashColor);
+                }
+              } else {
+                const p = easeInOut((c - 0.55) / 0.45);
+                m.body.position.z = lerp(0.9, 0, p);
+              }
+            }
+          }
+
+          // --- BIPED MONSTERS (Yeti, Wendigo, Ice Golem, Skeleton, Briarwood, Mummy) ---
+          else if (m.type === 'biped') {
+            const baseY = m.baseY || (id === 'wendigo' ? 1.24 : id === 'golem' ? 1.12 : 0.98);
+            m.pelvis.position.set(0, baseY, 0);
+            m.torso.rotation.set(0, 0, 0);
+            m.head.rotation.set(0, 0, 0);
+            if (m.jaw) m.jaw.rotation.x = 0.08;
+            m.lArm.rotation.set(0, 0, 0);
+            m.rArm.rotation.set(0, 0, 0);
+            if (m.lElbow) m.lElbow.rotation.set(0, 0, 0);
+            if (m.rElbow) m.rElbow.rotation.set(0, 0, 0);
+            m.lLeg.rotation.set(0, 0, 0);
+            m.rLeg.rotation.set(0, 0, 0);
+            if (m.lKnee) m.lKnee.rotation.set(0, 0, 0);
+            if (m.rKnee) m.rKnee.rotation.set(0, 0, 0);
+
+            if (state.animMode === 'idle') {
+              const br = Math.sin(t * 2.2 + ph);
+              m.pelvis.position.y = baseY + br * 0.025;
+              m.torso.rotation.x = 0.06 + br * 0.03;
+              m.lArm.rotation.set(-0.22 + br * 0.04, 0, 0.10);
+              m.rArm.rotation.set(-0.26 - br * 0.04, 0, -0.10);
+              if (m.lElbow) m.lElbow.rotation.x = -0.38;
+              if (m.rElbow) m.rElbow.rotation.x = -0.42;
+              if (m.jaw) m.jaw.rotation.x = 0.08 + Math.max(0, br) * 0.12;
+            } else if (state.animMode === 'walk') {
+              const w = t * 4.8 + ph;
+              m.pelvis.position.y = baseY + Math.abs(Math.sin(w)) * 0.06;
+              m.torso.rotation.x = 0.12;
+              m.torso.rotation.y = -Math.sin(w) * 0.14;
+              m.lLeg.rotation.x = Math.sin(w) * 0.46;
+              m.rLeg.rotation.x = -Math.sin(w) * 0.46;
+              if (m.lKnee) m.lKnee.rotation.x = Math.max(0, -Math.cos(w)) * 0.55;
+              if (m.rKnee) m.rKnee.rotation.x = Math.max(0, Math.cos(w)) * 0.55;
+              m.lArm.rotation.x = -Math.sin(w) * 0.42 - 0.15;
+              m.rArm.rotation.x = Math.sin(w) * 0.42 - 0.15;
+              if (m.lElbow) m.lElbow.rotation.x = -0.42;
+              if (m.rElbow) m.rElbow.rotation.x = -0.42;
+            } else if (state.animMode === 'roar') {
+              const r = Math.sin(t * 2.6 + ph) * 0.5 + 0.5;
+              m.torso.rotation.x = -0.24 * r;
+              m.head.rotation.x = -0.25 * r;
+              if (m.jaw) m.jaw.rotation.x = 0.62 * r;
+              m.lArm.rotation.set(-1.55 * r, 0, 0.55 * r);
+              m.rArm.rotation.set(-1.55 * r, 0, -0.55 * r);
+              if (m.lElbow) m.lElbow.rotation.x = -0.65 * r;
+              if (m.rElbow) m.rElbow.rotation.x = -0.65 * r;
+            } else if (state.animMode === 'attack') {
+              if (c < 0.34) {
+                const p = easeInOut(c / 0.34);
+                m.torso.rotation.y = -0.68 * p;
+                m.torso.rotation.x = -0.14 * p;
+                m.rArm.rotation.set(-2.15 * p, 0, -0.48 * p);
+                m.lArm.rotation.set(-0.75 * p, 0, 0.32 * p);
+                if (m.rElbow) m.rElbow.rotation.x = -0.65 * p;
+                if (m.lElbow) m.lElbow.rotation.x = -0.55 * p;
+                if (m.jaw) m.jaw.rotation.x = 0.55 * p;
+                m.pelvis.position.z = -0.24 * p;
+              } else if (c < 0.54) {
+                const p = easeOutCubic((c - 0.34) / 0.20);
+                m.torso.rotation.y = lerp(-0.68, 0.62, p);
+                m.torso.rotation.x = lerp(-0.14, 0.22, p);
+                m.rArm.rotation.set(lerp(-2.15, 0.28, p), 0, lerp(-0.48, 0.38, p));
+                if (m.rElbow) m.rElbow.rotation.x = lerp(-0.65, -0.12, p);
+                if (m.jaw) m.jaw.rotation.x = lerp(0.55, 0.12, p);
+                m.pelvis.position.z = lerp(-0.24, 0.88, p);
+                if (state.layout === 'solo' && id === state.activeId && p > 0.55 && lastAttackCycleIdx !== cycleIdx) {
+                  lastAttackCycleIdx = cycleIdx;
+                  triggerContactSlash(new THREE.Vector3(0, 1.32, 1.98), m.slashColor);
+                }
+              } else {
+                const p = easeInOut((c - 0.54) / 0.46);
+                m.torso.rotation.y = lerp(0.62, 0, p);
+                m.torso.rotation.x = lerp(0.22, 0, p);
+                m.rArm.rotation.set(lerp(0.28, -0.26, p), 0, lerp(0.38, -0.10, p));
+                if (m.rElbow) m.rElbow.rotation.x = lerp(-0.12, -0.42, p);
+                m.pelvis.position.z = lerp(0.88, 0, p);
+              }
+            }
+          }
+        });
+
+        // Update Contact Slash VFX & Sparks
+        if (slashTimer > 0) {
+          slashTimer = Math.max(0, slashTimer - rawDt);
+          const p = 1 - slashTimer / 0.42;
+          slashMat.opacity = Math.sin(p * Math.PI) * 0.92;
+          slashVfxGroup.scale.setScalar(0.65 + easeOutCubic(p) * 0.9);
+          sparkMat.opacity = (1 - p) * 0.95;
+
+          const arr = sparkGeo.attributes.position.array;
+          for (let i = 0; i < SPARK_MAX; i++) {
+            sparkVels[i].y -= 9.5 * rawDt;
+            arr[i * 3] += sparkVels[i].x * rawDt;
+            arr[i * 3 + 1] += sparkVels[i].y * rawDt;
+            arr[i * 3 + 2] += sparkVels[i].z * rawDt;
+          }
+          sparkGeo.attributes.position.needsUpdate = true;
+        } else {
+          slashMat.opacity = 0;
+          sparkMat.opacity = 0;
+        }
+
+        // Spring-Damped Strike Target Recoil
+        const recAcc = -dummyRecoil * 65 - dummyRecoilVel * 8.5;
+        dummyRecoilVel += recAcc * rawDt;
+        dummyRecoil += dummyRecoilVel * rawDt;
+        dummyPivot.rotation.x = -dummyRecoil * 0.14;
+
+        // Smooth Camera Preset Transitions
+        if (state.camTargetPos && state.camTargetLook) {
+          camera.position.lerp(state.camTargetPos, rawDt * 4.5);
+          controls.target.lerp(state.camTargetLook, rawDt * 4.5);
+          if (camera.position.distanceTo(state.camTargetPos) < 0.04) {
+            state.camTargetPos = null;
+            state.camTargetLook = null;
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    }
+
+    window.addEventListener('load', boot);
+  </script>
+</body>
+</html>

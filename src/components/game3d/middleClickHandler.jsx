@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { setTarget, clearTarget } from './abilityStore';
+import { targetBodyVolumes, rayHitBodyVolumes, softLockBody } from './combat/bodyHitVolumes.mjs';
 
 const raycaster = new THREE.Raycaster();
-
+// how far beside a large body's part (metres) a lock-on click still selects it
+export const LOCK_ON_BODY_GRACE = 1.2;
 /**
  * Handle a middle-click lock-on in the 3D game world. Priority:
  *   1. Hits on a remote player → lock camera/combat target.
@@ -61,6 +63,24 @@ export function handleMiddleClick({ event, renderer, camera, enemies, remoteMana
     }else byRoot.set(en.group,en);
   }
   const hits=byRoot.size?raycaster.intersectObjects([...byRoot.keys()],true):[];
+  // A large body (the story dragons, mini-bosses): the click locks on when it covers ANY body part (owner
+  // 2026-12-05: "it's hard to lock on to the dragon"), not only an exact triangle of its moving mesh.
+  let bodyPick=null;
+  for(const en of [...enemies,...rogues,...bosses]){
+    if(!en?.alive||en.dying||en.defeated||en.group?.visible===false)continue;
+    const volumes=targetBodyVolumes(en);
+    if(!volumes)continue;
+    const hit=rayHitBodyVolumes(raycaster.ray,volumes,{pad:LOCK_ON_BODY_GRACE,far:raycaster.far});
+    if(hit&&(!bodyPick||hit.distance<bodyPick.distance))bodyPick={en,distance:hit.distance};
+  }
+  if(bodyPick&&(!hits.length||bodyPick.distance<=hits[0].distance)){
+    hits.unshift({object:bodyPick.en.lockOnRoot||bodyPick.en.group,distance:bodyPick.distance});
+  }
+  // nothing under the reticle: a large body close to it still locks
+  if(!hits.length){
+    const soft=softLockBody(raycaster.ray,[...enemies,...rogues,...bosses]);
+    if(soft)hits.push({object:soft.en.lockOnRoot||soft.en.group,distance:soft.dist});
+  }
   if(hits.length){
     let foundEnemy=null;
     for(const hit of hits){

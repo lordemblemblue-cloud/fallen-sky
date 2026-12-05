@@ -1,4 +1,5 @@
 // Targeting and player movement are separate. No position snapping/teleports.
+import { targetBodyVolumes } from './bodyHitVolumes.mjs';
 // The ~150° frontal area is forgiving; explicit lock-on is optional in PvE.
 export const DEFAULT_FRONTAL_ARC_DEGREES = 150;
 export const TARGET_EDGE_GRACE_METERS = 0.65;
@@ -25,15 +26,30 @@ export function pickForwardCombatTargets({
   for (const target of [...enemies, ...bosses]) {
     if (!target?.alive || target.dying || target.defeated ||
         target.group?.visible === false || !target.group?.position) continue;
-    // A large target (the story dragons) carries hitRadius: reach is measured to its body's edge.
-    const distance = Math.max(0, targetDistance(origin, target.group.position) - (Number(target.hitRadius) || 0));
     const locked = target.id === lockedEnemyId;
     const limit = cap + (allowEdgeGrace && locked ? TARGET_EDGE_GRACE_METERS : 0);
-    if (distance > limit) continue;
-    // An explicit live lock helps acquire a sidestepping opponent inside range,
-    // but never targets someone behind the hero, nor teleports the player.
-    if (!locked && !isInFacingArc(origin, yaw, target.group.position, arcDegrees)) continue;
-    if (locked && !isInFacingArc(origin, yaw, target.group.position, 180)) continue;
+    const arc = locked ? 180 : arcDegrees;
+    // A large target: the WHOLE body as it is now (owner 2026-12-05; combat/bodyHitVolumes.mjs). The strike lands
+    // when any body part in reach is in front of the hero (or the hero stands inside one); reach = to its surface.
+    const volumes = targetBodyVolumes(target);
+    let distance;
+    if (volumes) {
+      distance = Infinity;
+      for (const v of volumes) {
+        const edge = Math.max(0, Math.hypot(origin.x - v.x, origin.z - v.z) - v.r);
+        if (edge > limit || edge >= distance) continue;
+        if (edge > 0 && !isInFacingArc(origin, yaw, v, arc)) continue;
+        distance = edge;
+      }
+      if (!Number.isFinite(distance)) continue;
+    } else {
+      // A target with a hitRadius: reach is measured to its body's edge.
+      distance = Math.max(0, targetDistance(origin, target.group.position) - (Number(target.hitRadius) || 0));
+      if (distance > limit) continue;
+      // An explicit live lock helps acquire a sidestepping opponent inside range,
+      // but never targets someone behind the hero, nor teleports the player.
+      if (!isInFacingArc(origin, yaw, target.group.position, arc)) continue;
+    }
     result.push({ target, distance, locked });
   }
   result.sort((a, b) => Number(b.locked) - Number(a.locked) || a.distance - b.distance);

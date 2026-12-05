@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import WorldLootDrops from './WorldLootDrops';
 import LootPickupToast from './LootPickupToast';
 import { rollEnemyDrops } from './lootStore';
-import { createAXESeededRng } from './axe/loot/AXELootQuality';
+import { createAXESeededRng, axeKillLootSeed } from './axe/loot/AXELootQuality';
 import { rollAXEEquipmentDrop } from './axe/loot/AXEEquipmentLootSystem';
 import { rollAXEArmorDrop } from './axe/loot/AXEArmorLootSystem';
 import { getPlayerHUD } from './playerHUDStore';
@@ -28,6 +28,9 @@ export default function GameWorldLootLayer() {
   // A local kill broadcasts both multiplayerLocalAction and enemyLootDrop.
   // The same death must never roll two equipment inventories of loot.
   const lastRolledKillRef = useRef(new Map());
+  // How many times each enemy id has been killed: a respawned enemy keeps its id, and the dice must be new
+  // for every kill (owner 2026-12-05: drops at a % chance). Without it, the same spawn always dropped the same.
+  const killCountRef = useRef(new Map());
 
   // Proxy player object that reads live position from global
   const playerProxyRef = useRef({
@@ -111,7 +114,9 @@ export default function GameWorldLootLayer() {
       : 'single-player';
     // All clients derive identical drops from the enemy id. The elected host
     // remains the authoritative source when multiplayer identity is available.
-    const rng = createAXESeededRng(`${enemyId}:${tier}:${isBoss ? 'boss' : 'mob'}`);
+    const killIndex = (killCountRef.current.get(enemyId) || 0) + 1;
+    killCountRef.current.set(enemyId, killIndex);
+    const rng = createAXESeededRng(axeKillLootSeed(enemyId, tier, isBoss, killIndex));
     const rolled = rollEnemyDrops(tier, isBoss, { rng, authorityTag });
     const playerLevel = getPlayerHUD()?.level || 1;
     // Prefer the killed mob's actual level when present. Legacy events don't

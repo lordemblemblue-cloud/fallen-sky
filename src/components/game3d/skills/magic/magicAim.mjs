@@ -3,6 +3,8 @@
 // Pure flat {x, z} maths, so the priority below is unit-tested (tests/game3d-magic-arcana.test.mjs);
 // magicWorldRuntime.mjs adds the camera trace (BowCameraAim, the bow's own) and the ground height.
 
+import { targetBodyVolumes, nearestBodyVolume } from '../../combat/bodyHitVolumes.mjs';
+
 export const MAGIC_AIM = Object.freeze({
   assistDeg: 30, // where the camera looks: an enemy within 30° of it is the one the player means
   facingDeg: 75, // the hero's facing, when the camera finds nothing; never wide enough to reach behind
@@ -14,6 +16,9 @@ export const flatDistance = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
 
 /** Distance from the hero to an enemy's edge (its hit radius), on the ground plane. */
 export function aimReach(origin, en) {
+  // a large body (the story dragons, mini-bosses): to its nearest part as it is now (combat/bodyHitVolumes.mjs)
+  const volumes = targetBodyVolumes(en);
+  if (volumes) return nearestBodyVolume(origin, volumes)?.distance ?? Infinity;
   const p = posOf(en);
   return p ? Math.max(0, flatDistance(origin, p) - (Number(en.hitRadius) || 0)) : Infinity;
 }
