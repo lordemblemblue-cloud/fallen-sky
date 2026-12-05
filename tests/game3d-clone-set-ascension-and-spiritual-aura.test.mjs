@@ -44,14 +44,14 @@ test('set aura requires the whole unique authored set with at least one real Asc
   assert.equal(getAXEFullSetAuraRank(mixed,slots),0);
 });
 
-test('Rare, Elite, Legendary Ascension strengthens the individual item only; Chosen pieces gain no item stats',()=>{
+test('Ascension of every rarity strengthens the individual item only; Chosen pieces gain no item stats',()=>{
   const item=(rarity,setId='AXE_Set_Wildhunt')=>({instanceId:'x',rarity,setId,baseStats:{defense:100}});
   const at4=(rarity,setId)=>computeAXEItemStatBreakdown(item(rarity,setId),{advancement:{stage:{rank:4}}}).rows[0].ascend;
   assert.equal(at4('rare'),15);
   assert.equal(at4('elite'),75);
   assert.equal(at4('legendary'),100);
   assert.equal(at4('chosen','AXE_Set_Chosen'),0);
-  assert.equal(at4('common'),0);
+  assert.equal(at4('common'),5); // every rarity ascends since 2026-12-05 (owner: "Every rarity")
 });
 
 test('rare/elite conditional set effects apply in PvE only, never to PvP or bosses, and never scale with Ascension',()=>{

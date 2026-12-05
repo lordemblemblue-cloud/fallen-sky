@@ -1,0 +1,70 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<style>body{margin:0;background:#000}</style>
+<!-- Equipment pictures (2026-12-05): renders every picture of gearPictureCatalog.mjs from its model in
+     gearPictureModels.mjs. window.renderPicture(id) gives { framed, clear } as PNG data URLs (512 px).
+     Driven by render.py; see README.md. --></head><body>
+<script type="module">
+import * as THREE from 'three';
+try {
+  // The catalogue comes from catalog.mjs through window.setCatalog (it reads the shared .ts rules, which a page cannot).
+  const { buildGearPictureModel } = await import('/src/components/game3d/axe/equipment/pictures/gearPictureModels.mjs');
+  const S = 512;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(S, S); renderer.setPixelRatio(1); renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  // A small photo studio for the metals to reflect: a dim room with a big soft light above, a warm one
+  // at the side and a cool one behind (three's RoomEnvironment is not in this install).
+  const studio = new THREE.Scene();
+  studio.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), new THREE.MeshBasicMaterial({ color: 0x2a2830, side: THREE.BackSide })));
+  for (const [color, at, size] of [[0xffffff, [0, 9.5, 0], [12, 0.2, 12]], [0xffe2b8, [9.5, 2, 3], [0.2, 6, 8]], [0x9cc8ff, [-9.5, 3, -4], [0.2, 5, 7]], [0xffffff, [0, 2, 9.5], [8, 4, 0.2]]]) {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ color })); panel.position.set(...at); studio.add(panel);
+  }
+  const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(studio, 0.04).texture; scene.environmentIntensity = 0.8;
+  scene.add(new THREE.HemisphereLight(0xf4f1ff, 0x30283a, 1.25));
+  const key = new THREE.DirectionalLight(0xfff2dc, 2.6); key.position.set(2.5, 4, 5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x9fc8ff, 1.6); rim.position.set(-4, 2, -3); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-2, -1, 4); scene.add(fill);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  const VIEWS = { weapon: { yaw: 0.25, pitch: 0.12, tilt: -Math.PI / 4 }, flat: { yaw: 0.3, pitch: 0.18, tilt: 0 }, front: { yaw: 0.45, pitch: 0.2, tilt: 0 }, side: { yaw: 1.05, pitch: 0.22, tilt: 0 } };
+  // the frame: [inner glow, outer, border] per rarity
+  const FRAME = { common: ['#5d636b', '#24272c', '#8b9097'], uncommon: ['#3f8a55', '#14261b', '#6fe39a'], rare: ['#2f6fd6', '#0e1a33', '#7fb8ff'], elite: ['#7b45d6', '#1a1030', '#c98bff'],
+    legendary: ['#d9861c', '#2e1606', '#ffd34d'], heroic: ['#c21f3a', '#2a070d', '#ff8aa0'], chosen: ['#2b2540', '#07060b', '#ffd86b'] };
+  const frameCanvas = document.createElement('canvas'); frameCanvas.width = frameCanvas.height = S;
+  const ctx = frameCanvas.getContext('2d');
+  function framed(rarity, image) {
+    const [glow, outer, border] = FRAME[rarity] || FRAME.common;
+    ctx.clearRect(0, 0, S, S);
+    const r = 46; ctx.save(); ctx.beginPath(); ctx.roundRect(8, 8, S - 16, S - 16, r); ctx.clip();
+    const g = ctx.createRadialGradient(S / 2, S * 0.45, S * 0.05, S / 2, S / 2, S * 0.7); g.addColorStop(0, glow); g.addColorStop(1, outer);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+    ctx.globalAlpha = 0.08; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    for (let i = -S; i < S; i += 28) { ctx.beginPath(); ctx.moveTo(i, S); ctx.lineTo(i + S, 0); ctx.stroke(); }
+    ctx.globalAlpha = 1; ctx.drawImage(image, 0, 0, S, S); ctx.restore();
+    ctx.lineWidth = 10; ctx.strokeStyle = border; ctx.beginPath(); ctx.roundRect(8, 8, S - 16, S - 16, r); ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.roundRect(20, 20, S - 40, S - 40, r - 12); ctx.stroke();
+    return frameCanvas.toDataURL('image/png');
+  }
+  let byId = new Map();
+  window.setCatalog = (list) => { byId = new Map(list.map((p) => [p.id, p])); return byId.size; };
+  window.renderPicture = async (id) => {
+    const p = byId.get(id); if (!p) throw new Error('no picture ' + id);
+    const { group, view } = buildGearPictureModel(THREE, p.theme ? { kind: p.kind, theme: p.theme, band: p.band } : { kind: p.kind, rarity: p.rarity, band: p.band });
+    const v = VIEWS[view] || VIEWS.front, holder = new THREE.Group(); group.rotation.z += v.tilt; holder.add(group); scene.add(holder);
+    holder.rotation.set(v.pitch, -v.yaw, 0); holder.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(holder), centre = box.getCenter(new THREE.Vector3()), sphere = box.getBoundingSphere(new THREE.Sphere());
+    holder.position.sub(centre);
+    const d = sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.86;
+    camera.position.set(0, 0, d); camera.lookAt(0, 0, 0); camera.near = d / 20; camera.far = d * 4; camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+    const clear = renderer.domElement.toDataURL('image/png');
+    const img = new Image(); img.src = clear; await img.decode();
+    const frame = framed(p.theme ? p.rarity : p.rarity, img);
+    scene.remove(holder); holder.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+    return { framed: frame, clear };
+  };
+  window.__ready = true;
+} catch (e) { window.__error = String(e && e.stack || e); console.error(e); }
+</script></body></html>

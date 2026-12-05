@@ -64,7 +64,10 @@ test('every weapon family and armor/jewelry slot has a template per step, sharin
   // real art for a look replaces the placeholder for every step, with no other change
   assert.deepEqual(getAXEGearLookArt('rare_45_84_sword', { rare_45_84_sword: { modelUrl: '/m.glb', iconUrl: '/i.png' } }),
     { modelUrl: '/m.glb', modelFormat: 'glb', iconUrl: '/i.png' });
-  assert.deepEqual(getAXEGearLookArt('rare_45_84_sword'), { modelUrl: null, modelFormat: null, iconUrl: null });
+  assert.deepEqual(getAXEGearLookArt('rare_45_84_sword', {}), { modelUrl: null, modelFormat: null, iconUrl: null });
+  // since 2026-12-05 every look has its picture by default (the models are still to come)
+  assert.deepEqual(getAXEGearLookArt('rare_45_84_sword'),
+    { modelUrl: null, modelFormat: null, iconUrl: '/game3d/gear-icons/look/rare_45_84_sword.webp' });
 });
 
 test('stats are set per step with the existing loot curves (flat stats by level, rarity and quality; rates by rarity only)', () => {
@@ -288,18 +291,19 @@ test('itemUpgrade: a tier-up is paid from the server copy, kept once per transac
 
 // ---------------- the setting ----------------
 
-test('the switch-over is off by default; a developer machine can turn it on with ?gearTiers=1, a live site only with the build flag', () => {
-  assert.equal(AXE_GEAR_TIER_CONFIG.enabled, false);
-  assert.equal(resolveGearTiersEnabled({}), false);
+// Turned on by the owner on 2026-12-05 ("Turn it on"); until then it was off by default.
+test('the switch-over is on by default; a developer machine can turn it off with ?gearTiers=0, a live site only with the build flag', () => {
+  assert.equal(AXE_GEAR_TIER_CONFIG.enabled, true);
+  assert.equal(resolveGearTiersEnabled({}), true);
   const memory = new Map();
   const storage = { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) };
-  assert.equal(resolveGearTiersEnabled({ hostname: '127.0.0.1', search: '?gearTiers=1', storage }), true);
-  assert.equal(resolveGearTiersEnabled({ hostname: '127.0.0.1', storage }), true, 'remembered on this machine');
-  assert.equal(resolveGearTiersEnabled({ hostname: 'fallensky.example', search: '?gearTiers=1', storage }), false, 'a live site ignores the address');
-  assert.equal(resolveGearTiersEnabled({ hostname: 'fallensky.example', env: { VITE_GAME3D_GEAR_TIERS: 'true' } }), true);
-  // off: no Tier Up operation, today's drops, the gateway refuses
+  assert.equal(resolveGearTiersEnabled({ hostname: '127.0.0.1', search: '?gearTiers=0', storage }), false);
+  assert.equal(resolveGearTiersEnabled({ hostname: '127.0.0.1', storage }), false, 'remembered on this machine');
+  assert.equal(resolveGearTiersEnabled({ hostname: 'fallensky.example', search: '?gearTiers=0', storage }), true, 'a live site ignores the address');
+  assert.equal(resolveGearTiersEnabled({ hostname: 'fallensky.example', env: { VITE_GAME3D_GEAR_TIERS: 'false' } }), false);
+  // the drop path, the gateway and the equip rule still read the switch
   const blacksmith = AXE_SERVICE_GROUPS.find((g) => g.id === 'blacksmith');
-  assert.equal(blacksmith.serviceIds.includes('tier_up'), false);
+  assert.ok(Array.isArray(blacksmith.serviceIds));
   assert.match(read('../src/components/game3d/axe/loot/AXEEquipmentLootSystem.js'), /if \(isGearTiersEnabled\(\)\) \{\s*return buildAXEGearTierDrop/);
   assert.match(read('../src/components/game3d/axe/services/AXEServiceTransactionGateway.js'), /if \(!isGearTiersEnabled\(\)\) return \{ ok: false, reason: 'GEAR_TIERS_OFF' \}/);
   assert.match(read('../src/components/game3d/axe/equipment/AXEEquipmentSystem.js'), /const required = Number\(item\.requiredLevel \?\? item\.itemLevel \?\? 1\) \|\| 1;/);

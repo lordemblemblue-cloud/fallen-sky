@@ -207,7 +207,7 @@ test('Ascend P0: a forced +3 -> +4 failure keeps +3 and the donor; a success at 
   assert.equal(ascensionSuccessChance(4), null);
 });
 
-test('Ascend: one donor of the same rarity and slot/subtype with an equal or lower level; Mythic, Common and Unique are off', () => {
+test('Ascend: one donor of the same rarity and slot/subtype with an equal or lower level; every rarity but the future Mythic', () => {
   const target = weapon('t', { level: 80 });
   assert.equal(validateAXEAscensionDonor(target, weapon('d1', { level: 50 })).ok, true, 'lower level');
   assert.equal(validateAXEAscensionDonor(target, weapon('d2', { level: 80 })).ok, true, 'equal level');
@@ -217,10 +217,15 @@ test('Ascend: one donor of the same rarity and slot/subtype with an equal or low
   assert.equal(validateAXEAscensionDonor(target, armor('d6', 'chest')).reason, 'ASCENSION_SLOT_MISMATCH');
   assert.equal(validateAXEAscensionDonor(target, weapon('d7', { locked: true })).reason, 'DONOR_PROTECTED');
   assert.equal(validateAXEAscensionDonor(target, null).reason, 'DONOR_REQUIRED');
-  for (const rarity of ['mythic', 'common', 'uncommon', 'unique', 'heroic']) {
+  // Mythic stays a future placeholder; every other rarity ascends since 2026-12-05 (owner: "every rarity"),
+  // Common +5 %, Unique +8 %, Heroic +125 % at +4 (Rare, Elite, Legendary unchanged).
+  const mythic = weapon('m', { rarity: 'mythic' });
+  assert.equal(resolveAscensionRecord({ rank: 0 }, mythic, weapon('m2', { rarity: 'mythic' }), { roll: 0 }).reason, 'ASCENSION_RARITY_NOT_ELIGIBLE');
+  assert.equal(computeAXEItemStatBreakdown(mythic, { advancement: { stage: { rank: 4 } } }).rows[0].ascend, 0);
+  for (const [rarity, share] of [['common', 0.05], ['uncommon', 0.08], ['unique', 0.08], ['rare', 0.15], ['elite', 0.75], ['legendary', 1], ['heroic', 1.25]]) {
     const item = weapon('m', { rarity });
-    assert.equal(resolveAscensionRecord({ rank: 0 }, item, weapon('m2', { rarity }), { roll: 0 }).reason, 'ASCENSION_RARITY_NOT_ELIGIBLE', rarity);
-    assert.equal(computeAXEItemStatBreakdown(item, { advancement: { stage: { rank: 4 } } }).rows[0].ascend, 0, rarity);
+    assert.equal(resolveAscensionRecord({ rank: 0 }, item, weapon('m2', { rarity }), { roll: 0 }).ok, true, rarity);
+    assert.equal(computeAXEItemStatBreakdown(item, { advancement: { stage: { rank: 4 } } }).rows[0].ascend, Math.round(1000 * share), rarity);
   }
   assert.equal(AXE_EQUIPMENT_ASCENSION_CONFIG.futureRarities.mythic.enabled, false);
   // Chosen keeps its materials-only stage (the Chosen set's x2/x3 is unchanged)

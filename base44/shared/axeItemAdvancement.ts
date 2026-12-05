@@ -79,9 +79,11 @@ export const AXE_STAGE_CONFIG = Object.freeze({
 export const AXE_EQUIPMENT_ASCENSION_CONFIG = Object.freeze({
   maxAscensions: 4,
   ruleVersion: 'equipment-ascension-v2',
-  eligibleRarities: Object.freeze(['rare', 'elite', 'legendary']),
+  // Every rarity ascends (owner, 2026-12-05: "everything" can ascend). Common and Unique gain a
+  // little, Heroic more than Legendary; Rare, Elite and Legendary are unchanged.
+  eligibleRarities: Object.freeze(['common', 'uncommon', 'unique', 'rare', 'elite', 'legendary', 'heroic']),
   // the item's own numeric stats gain original × maxBonus × rank / 4
-  maxBonusByRarity: Object.freeze({ rare: 0.15, elite: 0.75, legendary: 1.0 } as Record<string, number>),
+  maxBonusByRarity: Object.freeze({ common: 0.05, uncommon: 0.08, unique: 0.08, rare: 0.15, elite: 0.75, legendary: 1.0, heroic: 1.25 } as Record<string, number>),
   // future only, disabled: no drops, UI, combat or crafting support (a config placeholder)
   futureRarities: Object.freeze({ mythic: Object.freeze({ maxBonus: 1.5, enabled: false }) } as Record<string, { maxBonus: number; enabled: boolean }>),
   // chance of the attempt that reaches +1, +2, +3, +4

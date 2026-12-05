@@ -7,6 +7,7 @@
 
 import { INVENTORY } from '../../equipment/inventoryData';
 import { weaponPackPictureForItem } from '../../weapons/weaponPackPictures.mjs';
+import { gearPictureForItem } from './pictures/gearPictureCatalog.mjs';
 import { previewAXEWeaponLegacyForge } from './AXEWeaponLegacyForge';
 import { characterScopedStorage, subscribeCharacterChange } from '../../characterStorage';
 import {
@@ -24,10 +25,13 @@ import { isGearTiersEnabled } from '../loot/AXEGearTierFlag.mjs';
 const storage = characterScopedStorage('axe_equipment_inventory_v2');
 const CURRENT_STARTER_CATALOG_VERSION = 5; // V5: return the legacy default training bow to inventory (no new grants).
 
-// A sword, dagger pair or bow with no picture of its own shows the weapon pack's picture of its model,
-// in the starting inventory and in one saved before the pictures existed.
+// An item with no picture of its own gets one, in the starting inventory and in one saved before the
+// pictures existed: a ladder piece its look's picture; a sword, dagger pair or bow the weapon pack's
+// picture of its model; any other piece its equipment picture (pictures/gearPictureCatalog.mjs).
 const weaponPicture = (item) => {
-  const iconUrl = weaponPackPictureForItem(item);
+  if (item.iconUrl || item.imageUrl || item.image || item.thumbnailUrl) return {};
+  const ladder = item.lookId || item.gearTier?.lookId ? gearPictureForItem(item) : null;
+  const iconUrl = ladder || weaponPackPictureForItem(item) || gearPictureForItem(item);
   return iconUrl ? { iconUrl } : {};
 };
 

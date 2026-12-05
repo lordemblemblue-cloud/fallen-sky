@@ -72,7 +72,9 @@ test('partial 50 percent independently interpolates each progression record',()=
 test('invalid rarity and non-weapons cannot gain restricted paths',()=>{
   const common={...item,rarity:'common'};
   const projected=projectAXETestWeaponRecords(common,real(),all(100));
-  assert.equal(projected.advancement.stage.rank,1);
+  assert.equal(projected.advancement.stage.rank,4); // every rarity ascends since 2026-12-05; Ultimate stays legendary+
+  const mythic=projectAXETestWeaponRecords({...item,rarity:'mythic'},real(),all(100));
+  assert.equal(mythic.advancement.stage.rank,1);
   assert.equal(projected.advancement.ultimate.level,0);
   const legendary=projectAXETestWeaponRecords({...item,rarity:'legendary'},real(),all(100));
   assert.equal(legendary.advancement.stage.rank,4);

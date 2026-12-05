@@ -15,6 +15,7 @@ import {makeAXEFarmingItemPerks} from '../src/components/game3d/axe/equipment/AX
 import {
   rollAXEArmorDrop,getAXEArmorDropOdds,
 } from '../src/components/game3d/axe/loot/AXEArmorLootSystem.js';
+import {resetGearTiersEnabled} from '../src/components/game3d/axe/loot/AXEGearTierFlag.mjs';
 
 const seq=(...values)=>()=>values.length?values.shift():0;
 const worn=(count,setId='AXE_Set_Wildhunt',rarity='rare') =>
@@ -91,7 +92,10 @@ test('low-tier rare set triggers only for two matching equipped pieces; PvP and 
   assert.equal(evaluateAXESetBonuses(mixed).conditional.mobDamagePct,undefined);
 });
 
-test('named armor pack drops use the same level gate and never include Crescent Moon dev armor',()=>{
+test('named armor pack drops use the same level gate and never include Crescent Moon dev armor',(t)=>{
+  // The pre-ladder rules (the gear ladder is on by default since 2026-12-05; it can still be turned off).
+  resetGearTiersEnabled(false);
+  t.after(()=>resetGearTiersEnabled());
   assert.equal(rollAXEArmorDrop('boss',true,{rng:seq(0),enemyLevel:1}),null);
   const rare=rollAXEArmorDrop('boss',true,{rng:seq(0,0,0,0),enemyLevel:50});
   assert.equal(rare?.rarity,'rare');

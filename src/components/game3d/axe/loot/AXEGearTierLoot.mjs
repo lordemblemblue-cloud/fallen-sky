@@ -10,10 +10,12 @@ import {
 import { AXE_PROCEDURAL_SET_FAMILIES, rollAXELevelAffixes } from './AXELevelGearProgression.mjs';
 import { AXE_FARMING_SET_BY_GRADE } from '../equipment/AXEFarmingSetProfiles.mjs';
 import { makeAXEFarmingItemPerks } from '../equipment/AXEFarmingItemPerks.mjs';
+import { GEAR_LOOK_PICTURES } from '../equipment/pictures/gearPictureCatalog.mjs';
 
-// Real art for a look, once it exists: { [lookId]: { modelUrl, modelFormat, iconUrl } }. Every step
-// of the look shows it; until then items carry their placeholder keys and the game's slot icons.
-export const AXE_GEAR_LOOK_ASSETS = Object.freeze({});
+// The art of a look: { [lookId]: { modelUrl, modelFormat, iconUrl } }. Every step of the look shows it.
+// Since 2026-12-05 every look has its picture (equipment/pictures/); the 3D models are still to come
+// (the owner will make them), so items keep their placeholder model keys.
+export const AXE_GEAR_LOOK_ASSETS = GEAR_LOOK_PICTURES;
 
 export const AXE_GEAR_TIER_QUALITY_BANDS = Object.freeze([0, 5, 10, 15, 20]);
 const ARMOR_SLOTS = new Set(['helm', 'chest', 'gloves', 'legs', 'boots', 'cape']);

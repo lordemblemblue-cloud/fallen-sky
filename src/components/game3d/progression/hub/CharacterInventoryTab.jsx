@@ -39,6 +39,12 @@ import EnchantLightPreview from '../../enchantVfx/EnchantLightPreview';
 import { getAXEOwnedItemStatBreakdown } from '../../axe/equipment/AXEEquipmentRuntimeStats';
 import AXEItemStatBreakdownList from '../../axe/equipment/AXEItemStatBreakdownList';
 
+// The item's picture (its own, or its equipment picture: AXEEquipmentInventoryStore gives every piece one).
+const itemPicture = (item) => {
+  const url = item?.imageUrl || item?.iconUrl || item?.appearanceImage;
+  return url && (url.startsWith('/') || /^https:\/\//.test(url)) ? url : null;
+};
+
 const FILTERS = [
   { id: 'all', label: 'All Gear' },
   { id: 'weapon', label: 'Weapons' },
@@ -165,10 +171,12 @@ export default function CharacterInventoryTab({ onOpenService }) {
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]">
-                    {item.slot === 'weapon'
-                      ? <Swords className="h-4 w-4 text-white/55" />
-                      : <Shield className="h-4 w-4 text-white/55" />}
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-white/[0.04]">
+                    {itemPicture(item)
+                      ? <img src={itemPicture(item)} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                      : item.slot === 'weapon'
+                        ? <Swords className="h-4 w-4 text-white/55" />
+                        : <Shield className="h-4 w-4 text-white/55" />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-xs font-semibold text-white/85">{item.name}</div>
@@ -191,11 +199,17 @@ export default function CharacterInventoryTab({ onOpenService }) {
       <section className="min-h-0 overflow-y-auto p-6">
         <div className="mx-auto max-w-5xl">
           <div className="flex flex-col gap-4 border-b border-white/10 pb-5 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <div className="text-[9px] uppercase tracking-[0.34em] text-white/35">Selected Equipment</div>
-              <h2 className="mt-1 text-2xl font-semibold text-white/90">{selected.name}</h2>
-              <div className="mt-1 text-xs capitalize text-white/40">
-                {selected.rarity || 'common'} · {selected.slot || selected.category} · Item Lv {selected.itemLevel || 1}
+            <div className="flex items-end gap-4">
+              {itemPicture(selected) && (
+                <img src={itemPicture(selected)} alt={selected.name} draggable={false}
+                  className="h-24 w-24 shrink-0 rounded-xl border border-white/10 bg-white/[0.04] object-cover" />
+              )}
+              <div>
+                <div className="text-[9px] uppercase tracking-[0.34em] text-white/35">Selected Equipment</div>
+                <h2 className="mt-1 text-2xl font-semibold text-white/90">{selected.name}</h2>
+                <div className="mt-1 text-xs capitalize text-white/40">
+                  {selected.rarity || 'common'} · {selected.slot || selected.category} · Item Lv {selected.itemLevel || 1}
+                </div>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
