@@ -43,6 +43,7 @@ import { installRoadEdges } from "./layout/atlasRoadVerges.mjs";
 import { mergeAtlasSites, createAtlasSiteCulling } from "./performance/atlasDrawBudget.mjs";
 import { installGridRaycast } from "./performance/gridRaycast.mjs";
 import { freezeStaticMatrices } from "./performance/staticMatrixFreeze.mjs";
+import { installAtlasLightPool } from "./performance/atlasLightPool.mjs";
 /* global console */ // the build warnings below (.mjs files get no browser or Node globals from eslint.config.js)
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
@@ -569,13 +570,19 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   updateFocus(options.initialFocus || ownerAtlasStart(world));
   // Static matrices (performance/staticMatrixFreeze.mjs): what never moves is not recomposed every frame; a watchdog
   // unfreezes anything that is moved later.
+  // Point lights as a fixed pool (performance/atlasLightPool.mjs): the nearest 8 of the map's 27, never a change in
+  // the light count (no shader recompiles while walking past lanterns).
+  const lightPool = installAtlasLightPool(THREE, world, parent);
+  world.lightPool = lightPool;
   const matrixFreeze = freezeStaticMatrices(THREE, world);
   world.matrixFreeze = matrixFreeze;
 
   // The page's per-frame world motion (flora wind time, rotators, seals, clouds, vortices,
   // water shimmer), driven from the terrain's own draw (map worlds get no frame loop here).
   let lastNow = null;
-  world.terrainMesh.onBeforeRender = () => {
+  const lightEye = new THREE.Vector3();
+  world.terrainMesh.onBeforeRender = (_renderer, _scene, camera) => {
+    if (camera?.isPerspectiveCamera) lightPool?.update(camera.getWorldPosition(lightEye)); // (the view camera, not a shadow pass)
     const now = globalThis.performance?.now?.() ?? Date.now();
     if (lastNow === null) lastNow = now;
     const dt = Math.min(0.05, (now - lastNow) / 1000);
@@ -610,6 +617,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       if (disposed) return;
       disposed = true;
       world.terrainMesh.onBeforeRender = () => {};
+      lightPool?.dispose();
       world.landscapeSurface.dispose?.();
       world.lowPolyForest?.dispose?.();
       world.studioProps?.dispose?.();

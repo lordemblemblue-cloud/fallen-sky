@@ -20,6 +20,7 @@ import { createOwnerMonsterRuntime } from './monsters/ownerMonsterRuntime.mjs';
 import { createFishSchools, atlasWaterAt } from './fish/fishSchools.mjs';
 import { createMossburnCave } from './worlds/caves/mossburnCave.mjs';
 import { createMixerThrottle } from './performance/mixerThrottle.mjs';
+import { capObjectTextures } from './performance/textureCap.mjs';
 import { spawnOwnerMiniBoss } from './monsters/ownerMiniBosses.mjs';
 import { installThreadsStoryQuests } from './story/threads/threadsQuestLog.mjs';
 import { addQuestExperience } from './questXpPayout.mjs';
@@ -1774,6 +1775,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           companionDef.modelUrl,
           (gltf) => {
             const root = gltf.scene || gltf.scenes?.[0];
+            if (root) capObjectTextures(root); // a mount's 2048 textures at 1024 (performance/textureCap.mjs)
             if (root) setupCompanion(root, gltf.animations || []);
             else failToPreviousModel(new Error('Companion GLB has no scene'));
           },
@@ -2076,7 +2078,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         window.__localPlayerPos = { x: actor.position.x, y: actor.position.y, z: actor.position.z };
         setPlayerPosition({ x: actor.position.x, z: actor.position.z, yaw: orbit.current.yaw });
       },
-      loadGltf: (url) => worldGltfLoader.loadAsync(url),
+      // the story's characters at 1024 textures (performance/textureCap.mjs: a quarter of the memory, a faster first frame)
+      loadGltf: (url) => worldGltfLoader.loadAsync(url).then((gltf) => { capObjectTextures(gltf.scene); return gltf; }),
       bossEntities, setBosses, enemyStatsFor: getAXEEnemyStats,
       applyPlayerDamage: (incoming) => {
         const player = getPlayerHUD();

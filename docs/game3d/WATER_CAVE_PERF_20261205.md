@@ -94,9 +94,30 @@ The owner's 15:23 video showed 12 fps: an 83 ms frame, of which 18.8 ms was CPU 
   - Bosses and dying enemies always animate every frame.
 - Shadows already redraw only on request.
 
+### Third pass (owner 16:02: "double down ... textures ... particular things in the map")
+
+- **Map lights** (`worlds/fallenSkyAtlas/performance/atlasLightPool.mjs`).
+  - The map had 27 point lights (20 at map sites, 3 at the Moon Sanctum, 4 garden lanterns). three evaluates every point light for every lit pixel.
+  - The lanterns were switched by hiding them. That changes the light count, which recompiles every lit shader: a hitch while walking past them.
+  - Now a fixed pool of 8 lights copies the 8 lit map lights nearest the camera, each frame. The original lights leave the scene graph, but their owners still drive them.
+  - 8 lights per pixel instead of 27, and the light count never changes.
+- **Sky-island glass** (`skylands/skylandBake.mjs`, `plainGlass`).
+  - Kazehana's and Sirocco's glass (transmission) made three draw the whole scene a second time every frame while it was in view.
+  - It is now plain see-through, at opacity 1 − 0.55 × the glass strength. All four sky islands have 0 glass materials left.
+- **Textures** (`performance/textureCap.mjs`).
+  - The map's own 91 textures are small: about 44 MB, none over 512 px.
+  - The large ones are inside models: 2048 × 2048, about 21 MB each on the graphics card.
+  - Story characters and mounts are capped at 1024 at load: a quarter of the memory and a faster first upload.
+  - The player's character, gear and weapons are untouched. Weapons load through the player-weapon runtime, next to the protected bow and dagger code.
+- **Checked and left alone:**
+  - the map's per-frame motion (world.animate 0.01 ms, near-field updates 0.2 ms);
+  - 622 invisible collision helpers (the renderer already skips them; hiding them could change code that skips invisible objects);
+  - the 16 large see-through vortex ribbons (meant to be seen);
+  - the render resolution (a player setting).
+
 ## Tests
 
-- New: `tests/game3d-fish-dive-cave.test.mjs` (12 tests), `tests/game3d-performance-20261205.test.mjs` (10 tests).
+- New: `tests/game3d-fish-dive-cave.test.mjs` (12 tests), `tests/game3d-performance-20261205.test.mjs` (13 tests).
 - Updated:
   - `game3d-player-keybinds` (17 bindings).
   - `game3d-swimming`: sprint and dive replace the old one-pace rule. It also now allows the existing wind-flight

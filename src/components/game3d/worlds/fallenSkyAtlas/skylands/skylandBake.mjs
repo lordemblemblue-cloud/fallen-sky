@@ -217,14 +217,30 @@ export function batchMovingMeshes(THREE, root, drivers, { name = "skyland-moving
   return { meshes: batches.map((b) => b.mesh), drivers: moved, vertices, left, sync, dispose() { for (const { mesh } of batches) { mesh.removeFromParent(); mesh.geometry.dispose(); } } };
 }
 
-/** Hide every light under `root` (the game lights its world itself) and stop its pieces casting shadows. */
+/**
+ * Hide every light under `root` (the game lights its world itself) and stop its pieces casting shadows.
+ * Glass (a physical material's transmission) becomes plain see-through (owner 2026-12-05, optimization: one
+ * transmissive surface in view makes three draw the whole scene a second time, every frame, to see through it).
+ */
 export function quietSkyland(root) {
   let lights = 0;
   root.traverse((o) => {
     if (o.isLight) { o.visible = false; lights++; }
     if (o.isMesh || o.isPoints) { o.castShadow = false; }
+    if (o.isMesh) for (const m of [o.material].flat()) plainGlass(m);
   });
   return lights;
+}
+
+/** A transmissive material as plain see-through: about the same look, no second pass of the scene. */
+export function plainGlass(material) {
+  const t = Number(material?.transmission) || 0;
+  if (!(t > 0)) return false;
+  material.transmission = 0;
+  material.transparent = true;
+  material.opacity = Math.min(material.opacity ?? 1, 1 - 0.55 * Math.min(1, t));
+  material.needsUpdate = true;
+  return true;
 }
 
 /** Counts for reports and tests: what the renderer is asked to draw. */

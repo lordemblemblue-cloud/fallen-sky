@@ -176,3 +176,50 @@ test('the game freezes the scene matrices on the atlas and throttles far enemies
   assert.match(src, /if \(enemy\.mixer\) mixerThrottle\.update\(enemy, enemy\.mixer, delta,/);
   assert.match(src, /mixerThrottle\.tick\(\);/);
 });
+
+// ------------------------------------------------------------------------------------------------ third pass (16:02)
+
+test('the map\'s point lights run through a fixed pool of 8: never a change in the light count', () => {
+  const pool = world.lightPool;
+  assert.ok(pool.sources >= 20, String(pool.sources));
+  assert.equal(pool.pool.length, 8);
+  let inGraph = 0;
+  scene.traverse((o) => { if (o.isPointLight) inGraph++; });
+  assert.equal(inGraph, 8, 'only the pool is in the scene');
+  const start = ownerAtlasStart(world);
+  world.updateNearField(start, true);
+  scene.updateMatrixWorld(true);
+  const lit = pool.update(new THREE.Vector3(start.x, start.y + 3, start.z + 6));
+  assert.ok(lit >= 0 && lit <= 8);
+  // far away nothing is lit, and the pool is still there (intensity 0, same count)
+  assert.equal(pool.update(new THREE.Vector3(5000, 0, 5000)), 0);
+  for (const l of pool.pool) { assert.equal(l.intensity, 0); assert.equal(l.visible, true); }
+});
+
+test('sky-island glass draws as plain see-through: no second pass of the whole scene', async () => {
+  const { plainGlass } = await import('../src/components/game3d/worlds/fallenSkyAtlas/skylands/skylandBake.mjs');
+  const m = new THREE.MeshPhysicalMaterial({ transmission: 0.6 });
+  assert.equal(plainGlass(m), true);
+  assert.equal(m.transmission, 0);
+  assert.equal(m.transparent, true);
+  assert.ok(m.opacity > 0.5 && m.opacity < 0.8);
+  assert.equal(plainGlass(new THREE.MeshStandardMaterial()), false);
+});
+
+test('story characters\' and mounts\' textures are capped at 1024 (aspect kept); the player\'s own are not touched', async () => {
+  const { cappedSize, capObjectTextures } = await import('../src/components/game3d/performance/textureCap.mjs');
+  assert.deepEqual(cappedSize(2048, 2048), { width: 1024, height: 1024 });
+  assert.deepEqual(cappedSize(2048, 512), { width: 1024, height: 256 });
+  assert.equal(cappedSize(1024, 1024), null);
+  const tex = new THREE.Texture({ width: 2048, height: 2048 });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ map: tex, normalMap: tex }));
+  const drawn = [];
+  const createCanvas = (w, h) => ({ width: w, height: h, getContext: () => ({ drawImage: (_i, _x, _y, dw, dh) => drawn.push([dw, dh]) }) });
+  assert.equal(capObjectTextures(mesh, { createCanvas }), 1, 'a shared texture once');
+  assert.deepEqual(drawn, [[1024, 1024]]);
+  assert.equal(tex.image.width, 1024);
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/components/game3d/GameWorld3D.jsx', import.meta.url), 'utf8');
+  assert.match(src, /loadGltf: \(url\) => worldGltfLoader\.loadAsync\(url\)\.then\(\(gltf\) => \{ capObjectTextures\(gltf\.scene\); return gltf; \}\)/);
+  assert.match(src, /if \(root\) capObjectTextures\(root\); \/\/ a mount's/);
+});
