@@ -18,7 +18,7 @@ import {
   FOREST_SPECIES, buildLowPolyTreeData, forestDensity, rootedBase, FOREST_LAYOUT,
 } from "../../../../src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasLowPolyForest.mjs";
 import {
-  PROP_LAYOUT, ROCK_KINDS, buildBushGeometry, buildCarvedRockGeometry, buildGrassTuftGeometry, buildWildflowerGeometry,
+  PROP_LAYOUT, ROCK_KINDS, buildCarvedRockGeometry, buildGrassTuftGeometry, buildWildflowerGeometry,
 } from "../../../../src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasStudioProps.mjs";
 import { isSandGround, isSnowGround } from "../../../../src/components/game3d/worlds/fallenSkyAtlas/storms/atlasStormLogic.mjs";
 import { createWaterSurfaceIndex } from "../../../../src/components/game3d/axe/world/game3dWaterSurface.mjs";
@@ -256,7 +256,8 @@ test("tree sites: rooted at the lowest ground under the spread; no trees on sand
   assert.ok(shore.density > 0.3 && ["palm", "oak"].includes(shore.species), JSON.stringify(shore));
 });
 
-test("studio props: the owner's rocks, bush and wildflowers build as faceted, coloured pieces", () => {
+// The bushes are the owner's bush studio species since the layout correction of 2026-12-05: layoutCorrection.test.mjs.
+test("studio props: the owner's rocks and wildflowers build as faceted, coloured pieces", () => {
   assert.deepEqual([...ROCK_KINDS], ["crag", "monolith", "mossy", "sandstone", "snowy"]);
   for (const kind of ROCK_KINDS) {
     const g = buildCarvedRockGeometry(THREE, kind);
@@ -266,14 +267,13 @@ test("studio props: the owner's rocks, bush and wildflowers build as faceted, co
     g.dispose();
   }
   const sizes = {};
-  for (const [name, build] of [["bush", buildBushGeometry], ["flowers", buildWildflowerGeometry]]) {
+  for (const [name, build] of [["flowers", buildWildflowerGeometry]]) {
     const near = build(THREE, "near"), far = build(THREE, "far");
     sizes[name] = [near.attributes.position.count / 3, far.attributes.position.count / 3];
     assert.ok(sizes[name][1] < sizes[name][0] / 2, `${name} far version is lighter`);
     assert.equal(near.attributes.color.count, near.attributes.position.count);
     near.dispose(); far.dispose();
   }
-  assert.equal(sizes.bush[0], 792); // 2 shrubs x 95 leaves x 4 triangles + 8 berry leaves
   const grass = buildGrassTuftGeometry(THREE); assert.equal(grass.attributes.position.count / 3, 180); grass.dispose();
 });
 
@@ -378,7 +378,8 @@ test("runtime: faceted ground, towns seated, lagoon swimmable, forests and props
     for (const kind of ["rocks", "bushes", "flowers", "grass"]) {
       for (const p of props.plan[kind]) {
         assert.ok(p.y <= world.getTerrainHeight(p.x, p.z) + 1e-6, `${kind} piece above the ground at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
-        assert.ok(!world.roadClearance(p.x, p.z, 0.8), `${kind} piece on a road at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+        // Grass grows right up to a road's edge since the layout correction (the tufts along the roads); nothing stands on a road.
+        assert.ok(!world.roadClearance(p.x, p.z, kind === "grass" ? 0.1 : 0.8), `${kind} piece on a road at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
         assert.ok(Math.hypot(p.x - sanctum.x, p.z - sanctum.z) >= PROP_LAYOUT.sanctumClearing);
       }
     }
@@ -398,8 +399,10 @@ test("runtime: faceted ground, towns seated, lagoon swimmable, forests and props
     runtime.updateFocus({ x: -300, y: world.getTerrainHeight(-300, -100) + 120, z: -100 });
     assert.ok(rocksShown() >= rocksOnFoot, `rocks stay when flying (${rocksShown()} of ${rocksOnFoot})`);
     assert.equal(grass.filter((m) => m.visible).length, 0, "no grass tufts drawn from 120 m up");
-    assert.equal(props.root.children.filter((m) => m.visible && (m.name === "studio-bush" || m.name === "studio-wildflowers")).length, 0, "plants use their far version from the air");
-    assert.ok(props.root.children.some((m) => m.visible && m.name === "studio-bush-far"), "far bushes are drawn from the air");
+    assert.equal(props.root.children.filter((m) => m.visible && m.name === "studio-wildflowers").length, 0, "flowers use their far version from the air");
+    const bushBatches = props.bushField.root.children;
+    assert.equal(bushBatches.filter((m) => m.visible && m.name.startsWith("bush-studio-hero-")).length, 0, "no full-detail bush is drawn from the air");
+    assert.ok(bushBatches.some((m) => m.visible && m.name.startsWith("bush-studio-") && !m.name.startsWith("bush-studio-hero-")), "the bushes' game version is drawn from the air");
     runtime.updateFocus({ x: -300, y: 6, z: -100 });
     // The older scatter grass is not left on snow or sand.
     const m = new THREE.Matrix4();

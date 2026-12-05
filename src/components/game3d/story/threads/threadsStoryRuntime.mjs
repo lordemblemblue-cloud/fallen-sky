@@ -15,7 +15,9 @@ import { setStoryUi, bindStoryUiHandlers, resetStoryUi } from './threadsStoryUi.
 
 export const THREADS_SITES = Object.freeze({
   roadStart: Object.freeze({ x: 15, z: -158 }), // MAP02 Opening Forest Road, its northern end (box 48 x 120 around 15, -210)
-  aldren: Object.freeze({ x: 19, z: -204 }), // FS_NPC_001
+  // FS_NPC_001. On the bridge deck: the road crosses the lake here, and (19, -204) is 2.6 m off the deck's
+  // centre line, under its east railing, so he stood in the water (layout correction, 2026-12-05).
+  aldren: Object.freeze({ x: 17.7, z: -201 }),
   clearing: Object.freeze({ x: -75, z: -330 }), // MAP03 Lunar Clearing
 });
 

@@ -46,6 +46,9 @@ export function createAtlasWindGlider(THREE,world){
  };
  function syncSites(position){
   if(disposed)return;
+  // The game hands the player's position here every frame, and to the atlas runtime only when the
+  // player enters another 64 m cell: pass it on, so what is drawn near the player keeps up.
+  world.updateNearField?.(position);
   for(const s of sites){
    // Follow actual authored vortex transforms (e.g. Frostgate terrain correction).
    s.x=s.v.group.position.x;s.y=s.v.group.position.y;s.z=s.v.group.position.z;

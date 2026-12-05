@@ -1,0 +1,66 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{
+"three":"/node_modules/three/build/three.module.js",
+"three/webgpu":"/node_modules/three/build/three.webgpu.js",
+"three/tsl":"/node_modules/three/build/three.tsl.js",
+"three/examples/jsm/":"/node_modules/three/examples/jsm/"}}</script>
+<style>body{margin:0;background:#000}</style>
+<!-- Layout correction, asset review: the owner's homesteads and bush species as the game builds them, on
+     a sloping test ground under a plain sun. Exposes window.shot({pos, look}). See README.md. --></head><body>
+<script type="module">
+import * as THREE from 'three';
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 1600, H = +q.get('h') || 1000;
+try {
+  const { createHomesteadKit, buildHomestead, seatHomestead, HOMESTEAD_BIOMES } = await import('/src/components/game3d/worlds/fallenSkyAtlas/layout/atlasHomesteads.mjs');
+  const { createBushKit, OWNER_BUSH_SPECIES } = await import('/src/components/game3d/worlds/fallenSkyAtlas/layout/atlasBushes.mjs');
+  const nodeRenderer = q.get('renderer') === 'webgpu';
+  let renderer;
+  if (nodeRenderer) { const { WebGPURenderer } = await import('three/webgpu'); renderer = new WebGPURenderer({ antialias: true, forceWebGL: true }); await renderer.init(); }
+  else renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  window.__renderer = nodeRenderer ? 'WebGPURenderer (WebGL2 backend)' : 'WebGLRenderer';
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fc6e8);
+  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x4a5a3a, 1.1));
+  const sun = new THREE.DirectionalLight(0xfff3dd, 2.4); sun.position.set(40, 70, 55); scene.add(sun);
+  // Test ground: a gentle slope with a roll, so the foundations and porch treads have work to do.
+  const slope = +(q.get('slope') ?? 0.035);
+  const heightAt = (x, z) => x * slope + Math.sin(z * 0.11) * slope * 9;
+  const ground = new THREE.PlaneGeometry(320, 200, 160, 100); ground.rotateX(-Math.PI / 2);
+  for (let i = 0; i < ground.attributes.position.count; i++) ground.attributes.position.setY(i, heightAt(ground.attributes.position.getX(i), ground.attributes.position.getZ(i)));
+  ground.computeVertexNormals();
+  const tones = { forest: 0x4f8f3a, desert: 0xd8b77a, winter: 0xe8eef6 };
+  scene.add(new THREE.Mesh(ground, new THREE.MeshStandardMaterial({ color: 0x6f9a55, roughness: 1, flatShading: true })));
+  const kit = createHomesteadKit(THREE, {});
+  const houses = {};
+  HOMESTEAD_BIOMES.forEach((biome, i) => {
+    const site = { x: (i - 1) * 46, z: 0, yaw: 0 }, seat = seatHomestead(heightAt, site, biome);
+    const house = buildHomestead(THREE, kit, biome, site, seat, { name: 'homestead-' + biome });
+    scene.add(house.group); houses[biome] = house;
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(19, 24).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: tones[biome], roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }));
+    for (let k = 0; k < pad.geometry.attributes.position.count; k++) { const p = pad.geometry.attributes.position; p.setY(k, heightAt(p.getX(k) + site.x, p.getZ(k) + site.z) + 0.02); }
+    pad.position.set(site.x, 0, site.z); scene.add(pad);
+  });
+  const bushes = createBushKit(THREE, {});
+  OWNER_BUSH_SPECIES.forEach((id, i) => {
+    for (const [row, lod] of [[0, 'hero'], [1, 'game']]) {
+      const mesh = new THREE.Mesh(bushes.species[id][lod], bushes.species[id].material);
+      const x = (i - 3) * 3.2, z = 60 + row * 4; mesh.position.set(x, heightAt(x, z), z); scene.add(mesh);
+    }
+  });
+  window.__info = { homesteadTriangles: Object.fromEntries(Object.entries(kit.versions).map(([k, v]) => [k, v.triangles])), bushTriangles: bushes.triangles,
+    seats: Object.fromEntries(Object.entries(houses).map(([k, h]) => [k, h.seat])), draws: Object.fromEntries(Object.entries(kit.versions).map(([k, v]) => [k, { exterior: v.exterior.length, interior: v.interior.length }])) };
+  const cam = new THREE.PerspectiveCamera(55, W / H, 0.1, 2000);
+  window.shot = (spec) => {
+    cam.fov = spec.fov || 55; cam.updateProjectionMatrix();
+    const [x, y, z] = spec.pos, [lx, ly, lz] = spec.look;
+    cam.position.set(x, y + (spec.ground ? heightAt(x, z) : 0), z); cam.lookAt(lx, ly + (spec.ground ? heightAt(lx, lz) : 0), lz);
+    for (const h of Object.values(houses)) h.update(cam.position);
+    renderer.render(scene, cam); renderer.render(scene, cam);
+    return nodeRenderer ? null : renderer.domElement.toDataURL('image/jpeg', 0.88);
+  };
+  window.__ready = true;
+} catch (e) { window.__error = String(e && e.stack || e); console.error(e); }
+</script></body></html>

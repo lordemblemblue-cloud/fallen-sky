@@ -82,20 +82,23 @@ test("solid pieces: opaque landmarks, trunks, bamboo and rocks; never flat, see-
   assert.deepEqual([...names].sort(), ["atlas-bamboo", "atlas-rock", "atlas-tree-trunk"]);
 });
 
-test("low pieces you can stand on are ground only: the gate fields yard is stepped onto from road 2", () => {
+// Until the layout correction of 2026-12-05 this test stepped onto the gate fields yard, a 25 x 30 m slab
+// of the page's stand-in kit that lay across road 2 with its top 0.84 m above the road. The stand-ins are
+// gone (layoutCorrection.test.mjs): the slab is neither ground nor wall, and road 2 runs level across where it lay.
+test("low pieces you can stand on are ground only; the gate fields yard no longer lies across road 2", () => {
   assert.ok(runtime.lowFloorCount > 20, String(runtime.lowFloorCount));
   const gateFields = world.landmarksGroup.children.find((g) => g.userData.data?.code === "MAP13");
   const yard = gateFields.children.find((o) => o.geometry?.parameters?.width === 25 && o.geometry.parameters.depth === 30);
+  assert.equal(yard.visible, false, "the stand-in yard slab is hidden");
   runtime.updateFocus({ x: 222, z: 50 });
-  assert.ok(runtime.getWalkableSurfaces().includes(yard), "the yard slab is ground");
+  assert.ok(!runtime.getWalkableSurfaces().includes(yard), "the hidden slab is not ground");
   assert.ok(!runtime.getBlockingColliders().includes(yard), "and not a wall");
-  // Road 2 crosses the yard's west edge at about (222, 50.5), 0.84 m below its top (page geometry).
   const index = createFallenSkyBlockerIndex(collectFallenSkyBlockerShapes(runtime.getBlockingColliders()));
   let y = groundAt(214, 49.5, world.getTerrainHeight(214, 49.5));
   for (let x = 214; x <= 236; x += 0.25) {
     const z = 49.5 + (x - 214) * (51.2 - 49.5) / 22;
     const g = groundAt(x, z, y);
-    assert.ok(g - y <= 1.1, `step ${g - y} at ${x}`);
+    assert.ok(Math.abs(g - y) <= 0.3, `step ${g - y} at ${x}`);
     assert.deepEqual(fallenSkyCapsuleContacts({ x, y: g, z }, 0.62, index, { height: 1.7 }).map((c) => c.label), [], `at ${x}`);
     y = g;
   }
