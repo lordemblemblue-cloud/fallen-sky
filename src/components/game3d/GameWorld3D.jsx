@@ -119,6 +119,7 @@ import {
 } from './ai/EnemyCombatIntelligence';
 import { createEnemyAttackTelegraphs } from './ai/EnemyAttackTelegraphs';
 import { CombatSystem } from './combat/CombatSystem';
+import { emitRegularBattleActivity, BOSS_MUSIC_STARTED, BOSS_MUSIC_STOPPED } from './audio/regularBattleMusic.mjs';
 import { createCombatActionQueue, basicAttackCooldown } from './combat/CombatActionQueue';
 import { addDamageFeedback, feedbackKindFromStrike } from './combat/CombatFeedback';
 import { createCombatImpactFeedback } from './vfx/CombatImpactFeedback';
@@ -1828,12 +1829,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       setActiveDialogue,
       setQuestNPCSuppressed,
       startBossMusic: () => {
+        window.dispatchEvent(new CustomEvent(BOSS_MUSIC_STARTED));
         stopLoopSound('bgm_character_select');
         stopLoopSound('bgm_dashboard');
         startLoopSound('bgm_boss', { volume: 0.55 });
       },
       stopBossMusic: () => {
         stopLoopSound('bgm_boss');
+        window.dispatchEvent(new CustomEvent(BOSS_MUSIC_STOPPED));
       },
     });
     window.__gw3dBossEncounter = bossEncounter;
@@ -5547,6 +5550,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               !enemy.attacking && enemy.attackCooldown <= 0 &&
               attackClipForEnemy && enemy.mixer) {
             const plan = planEnemyStrike(enemy, model.position, profile);
+            emitRegularBattleActivity(enemy); // audio only: real enemy attack, not proximity
             enemy.combatStrikeSerial = (enemy.combatStrikeSerial || 0) + 1;
             enemy.attackPlan = plan;
             enemy.attacking = true;
@@ -6056,6 +6060,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             }
             for (const chosen of targetChoices) {
             const closestEnemy = chosen.target;
+            if (enemies.includes(closestEnemy)) emitRegularBattleActivity(closestEnemy); // validated PvE target only
             const closestEnemyDist = chosen.distance;
           // One swing, one resolution (AXEStrikeRuntime; docs/game3d/BUILD_BALANCE.md): the hit roll,
           // the enemy's avoidance, crit, block, defense, and every build effect from the sheet. A
