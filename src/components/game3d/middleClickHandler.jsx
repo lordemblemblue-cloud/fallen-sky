@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import { setTarget, clearTarget } from './abilityStore';
-import { targetBodyVolumes, rayHitBodyVolumes } from './combat/bodyHitVolumes.mjs';
+import { targetBodyVolumes, rayHitBodyVolumes, softLockBody } from './combat/bodyHitVolumes.mjs';
 
 const raycaster = new THREE.Raycaster();
 // how far beside a large body's part (metres) a lock-on click still selects it
 export const LOCK_ON_BODY_GRACE = 1.2;
-
 /**
  * Handle a middle-click lock-on in the 3D game world. Priority:
  *   1. Hits on a remote player → lock camera/combat target.
@@ -76,6 +75,11 @@ export function handleMiddleClick({ event, renderer, camera, enemies, remoteMana
   }
   if(bodyPick&&(!hits.length||bodyPick.distance<=hits[0].distance)){
     hits.unshift({object:bodyPick.en.lockOnRoot||bodyPick.en.group,distance:bodyPick.distance});
+  }
+  // nothing under the reticle: a large body close to it still locks
+  if(!hits.length){
+    const soft=softLockBody(raycaster.ray,[...enemies,...rogues,...bosses]);
+    if(soft)hits.push({object:soft.en.lockOnRoot||soft.en.group,distance:soft.dist});
   }
   if(hits.length){
     let foundEnemy=null;

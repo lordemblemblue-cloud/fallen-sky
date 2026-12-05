@@ -181,3 +181,35 @@ test('every story dragon fight uses the arena loading', () => {
   assert.match(src, /arenaIsolation\.update\(fightingArenas\(\), p\)/);
   assert.match(src, /arenaIsolation\.dispose\(\)/);
 });
+
+// ------------------------------------------------------------------------------------------------ 2026-12-05 15:28
+// Owner: "it's almost close to impossible to lock onto it ... It will lock onto the dragon, but also cause you to
+// freeze and not be able to attack."
+
+test('a skill aimed at a locked dragon fires when its nearest part is in reach, not only its centre', async () => {
+  const { planSelectedAbility } = await import('../src/components/game3d/combat/SelectedAbilityApproach.mjs');
+  const volumes = [{ x: 0, y: 3, z: 0, r: 3, part: 'body' }, { x: 6, y: 5, z: 0, r: 1.5, part: 'wing' }];
+  const target = { position: { x: 0, y: 3, z: 0 }, volumes, alive: true };
+  // 4.5 m from the body's centre, 1.5 m from its surface: in reach (it used to walk into the dragon until it timed out)
+  assert.equal(planSelectedAbility({ origin: { x: -4.5, y: 0, z: 0 }, target, meleeReach: 2.1 }).kind, 'fire');
+  assert.equal(planSelectedAbility({ origin: { x: -4.5, y: 0, z: 0 }, target: { ...target, volumes: null }, meleeReach: 2.1 }).kind, 'approach',
+    'an ordinary target keeps its centre rule');
+  assert.equal(planSelectedAbility({ origin: { x: -12, y: 0, z: 0 }, target, meleeReach: 2.1 }).kind, 'approach');
+});
+
+test('a middle click near (not on) a large body still locks it; far off the reticle it does not', async () => {
+  const { softLockBody, LOCK_ON_SOFT } = await import('../src/components/game3d/combat/bodyHitVolumes.mjs');
+  const dragon = { alive: true, group: { visible: true }, getBodyVolumes: () => [{ x: 0, y: 5, z: -30, r: 2 }] };
+  const ray = (dx) => { const l = Math.hypot(dx, 0, -1); return { origin: { x: 0, y: 5, z: 0 }, direction: { x: dx / l, y: 0, z: -1 / l } }; };
+  assert.equal(softLockBody(ray(0.2), [dragon])?.en, dragon);
+  assert.equal(softLockBody(ray(1.5), [dragon]), null);
+  assert.ok(LOCK_ON_SOFT.degrees > 0);
+});
+
+test('the lock-on click falls back to the large body nearest the reticle, and skills measure to the body', () => {
+  const click = readFileSync(new URL('../src/components/game3d/middleClickHandler.jsx', import.meta.url), 'utf8');
+  assert.match(click, /const soft=softLockBody\(raycaster\.ray,\[\.\.\.enemies,\.\.\.rogues,\.\.\.bosses\]\);/);
+  const world = readFileSync(new URL('../src/components/game3d/GameWorld3D.jsx', import.meta.url), 'utf8');
+  assert.equal(world.match(/volumes:(opponent|selected)\.getBodyVolumes\?\.\(\)/g)?.length, 2);
+  assert.match(world, /const toward=Math\.hypot\(dx,dz\)\|\|1;move\.set\(dx\/toward,0,dz\/toward\);/);
+});
