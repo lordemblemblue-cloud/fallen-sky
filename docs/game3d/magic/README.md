@@ -25,11 +25,15 @@ new combat code and ships **off** behind a beta toggle (see 6).
 | Effects: 29 core recipes + 11 AetherForge ports, shared kit, spell space | `skills/magic/vfx/spellVfxRecipes.mjs`, `spellVfxForged.mjs`, `spellVfxKit.mjs`, `spellVfx.mjs` |
 | Spell sound (recordings only) | `skills/magic/vfx/spellAudio.mjs`, optional recorder `tools/game3d-magic/record-spell-sounds.mjs`, list `public/audio/magic/sfx/sfx.json` |
 | In-world casting (beta) | `skills/magic/magicSpellCaster.mjs`, `magicWorldRuntime.mjs`, `magicWardStore.mjs` |
+| Hero cast gestures (owner, 2026-12-05) | `skills/magic/magicCastGestures.mjs` (which gesture per spell) → `player/playerMomentGestures.mjs` (six new additive poses) |
+| Spell sound in the world (owner, 2026-12-05) | `skills/magic/magicWorldAudio.mjs` (the same recordings-only mixer as the viewer) |
 
 Shared files touched (one line or one small block each): `skillRegistry.jsx` (push the catalog),
 `skillExecutor.jsx` (one early branch for `skill.magic`), `CombatResourceLedger.mjs` (honour an explicit
 `will_cost` / `stamina_cost`), `buffCompat.jsx` (the Arcana ward drains after Aegis and the Ascension shield),
-`companionAbilityHandler.jsx` (`handleEnemyKill` exported), `GameWorld3D.jsx` (one import, one per-frame call),
+`companionAbilityHandler.jsx` (`handleEnemyKill` exported), `GameWorld3D.jsx` (one import, one per-frame call, and two
+lines in `handlePlayerSkillCastStart` that play a named spell gesture; CRLF kept), `player/playerMomentGestures.mjs`
+(six new gesture kinds; `skillCast` and `levelUp` unchanged),
 `AXESkillBookModel.mjs` (Universal includes `magic` skills), `base44/shared/characterSaveRules.ts` (Arcana check).
 No bow, dagger, combo or animation file is touched.
 
@@ -92,7 +96,10 @@ No bow, dagger, combo or animation file is touched.
   Duelist effects (`public/audio/duelist/sfx`), with a small room reverb. A missing file plays nothing, never a
   stand-in tone. Spell-specific recordings can be made with `tools/game3d-magic/record-spell-sounds.mjs` (the
   owner's ElevenLabs key; `--dry` lists the 42 prompts and sends nothing); a recording named for a cue replaces its
-  mix. The viewer's sound is off until the player turns it on. The world plays no spell sound yet.
+  mix. The viewer's sound is off until the player turns it on.
+- **In the world** the same mixer plays every effect's sound cue (`magicWorldAudio.mjs`, one shared audio context,
+  preloaded when "Cast in world" is switched on or on the first cast; level 0.6, close to the game's hit sounds,
+  which have no volume setting yet). Hits and kills keep the game's own hit and death sounds.
 
 ## 6. In-world casting (beta, off by default)
 
@@ -105,10 +112,17 @@ On: the "Cast in world" toggle on the page, or `?magic=1`. Equipped spells then 
 - Burns, heals over time, damage auras, summons (strike the nearest enemy within 14 m) and control are timed by the
   runtime. Kills use the companion abilities' kill path (XP, score, quests, death animation).
 - Shields fill one Arcana ward, drained by `absorbShield()` after Aegis and the Ascension shield.
+- **The hero gestures** with every paid cast: the caster sends the usual `playerSkillCastStart` event with a gesture
+  name, and the world plays it on the existing additive moment-gesture layer instead of the weapon beam and burst.
+  Six poses: `spellThrow` (bolts, orbs, lightning, runes), `spellChannel` (streams, beams, drains), `spellRaise`
+  (summons, storms, meteors, Pacify, Dread, the war cry), `spellSelf` (heals, wards, cloaks, veils), `spellSlam`
+  (novas, ground slams), `spellSlash` (dashes, flurries, slashes). They layer over whatever the hero is doing, never
+  lock input or cancel an attack montage, and the bow, dagger and combo systems are untouched. They are poses on
+  the arm, spine and head bones, not new animation clips.
 - Limits: **control only stops new enemy attacks** (and fear/calm drop the target); no movement slow exists for
   enemies yet. Cleanse is a no-op (no player debuff system found). Summon visuals last at most 24 s while the
   summon keeps striking for its full time. The executor's per-perk cooldown changes are not applied to the slot
-  cooldown. No cast animation is played for the hero.
+  cooldown.
 
 ## 7. Balance proposals (owner approval needed)
 
@@ -133,7 +147,15 @@ gate (mastery 5 and 10 for ranks 4 and 5), overcharge (+60 % / +25 %), ward and 
   refusals, Firebolt hit + burn, Chain Lightning on 3 targets, Healing, Mending Flesh (heal over time + ward
   absorbing a hit), Frost Nova holding attacks, a summon striking, Flame Cloak aura, Vampiric Drain life drain and
   kills; every effect disposed after.
+- Follow-up (2026-12-05): gestures checked on a Mixamo-named test rig (hand positions printed and drawn, see
+  `cast-gestures-rig.jpg`: the throwing hand ends forward at shoulder height, the raise ends overhead, the slash
+  crosses from right to left); the headless world check now shows every paid cast sending its gesture and 22 sound
+  cues playing with audio (60/60 recordings loaded). Full suite against the current main `2c03a48` (2484 / 2194 /
+  272 / 18): branch 2500 / 2212 / 270 / 18, **no new failures**. `tests/game3d-dodge-flight-moments.test.mjs`
+  (which poses a real hero body with the existing gestures) cannot run here (no three/esbuild packages): NOT RUN.
+  The new poses have not been seen on the real hero bodies.
 - **Live `/gameview` check: NOT RUN.** Nothing here has been seen in the running game.
 
 ![Universal page: the star tree](skill-tree-page.jpg)
 ![Universal page: View Preview](skill-preview-page.jpg)
+![Spell cast gestures on a test rig](cast-gestures-rig.jpg)

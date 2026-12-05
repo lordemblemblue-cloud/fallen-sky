@@ -40,10 +40,14 @@ is opened after this file is committed).
 **Approved:** the request itself (owner, chat 2026-12-04: the skills, the page layout, the mockup, "you can touch the
 weapon system", no 8/32/64-bit sound). Nothing here has been reviewed or approved by the owner yet.
 
+**Follow-up (owner, 2026-12-05: "can you do the rest of it"):** hero cast gestures (`skills/magic/magicCastGestures.mjs`,
+six new additive poses in `player/playerMomentGestures.mjs`, +2 lines in `GameWorld3D.jsx` `handlePlayerSkillCastStart`)
+and spell sound in the world (`skills/magic/magicWorldAudio.mjs`, the same recordings-only mixer).
+
 **Left incomplete:**
-- Live `/gameview` check (not available in this session).
+- Live `/gameview` check (not available in this session); the new poses have not been seen on the real hero bodies.
 - Enemy movement slow for control spells (no enemy speed field exists; control only stops new attacks).
-- Hero cast animation for spells; world spell sound; per-perk cooldown changes on the slot cooldown; cleanse.
+- Per-perk cooldown changes on the slot cooldown; cleanse.
 - Spell-specific recordings (needs the owner's ElevenLabs key; the recorder is ready, `--dry` lists 42 prompts).
 
 **Next step:** owner review of the page and the balance proposals; a live `/gameview` pass with "Cast in world" on
@@ -57,7 +61,7 @@ store, tree model, caster, world runtime, ward store, viewer, `vfx/*`), `axe/ser
 `AXEUniversalSkillModel.mjs`, `AXESkillBookModel.mjs` (one condition), `skills/skillRegistry.jsx` (one push),
 `skills/skillExecutor.jsx` (one import, one branch), `combat/CombatResourceLedger.mjs` (explicit cost),
 `skills/buffCompat.jsx` (ward in `absorbShield`), `companionAbilityHandler.jsx` (export), `GameWorld3D.jsx` (one
-import, one call), `base44/shared/characterSaveRules.ts` (one check), three tests updated to the new page
+import, one call, two lines in `handlePlayerSkillCastStart`), `player/playerMomentGestures.mjs` (six new gestures), `base44/shared/characterSaveRules.ts` (one check), three tests updated to the new page
 (`game3d-universal-skill-layout`, `game3d-clone-universal-split-skillbook`, `game3d-clone-skillbook-companion-95-2-isolation`).
 
 **Decisions to preserve:**
@@ -65,6 +69,7 @@ import, one call), `base44/shared/characterSaveRules.ts` (one check), three test
 - The Universal page layout follows the owner's mockup (2026-12-04); its three updated tests pin it.
 - Casting stays opt-in until a live check: refusals before any spend; PvP refused; one ledger.
 - Effects use only basic/standard materials (WebGPU renderer); recipes play in the spell space (0.78 viewer, 0.62 world).
+- Spell cast animation is the additive moment-gesture layer (no new clips): it must never lock input or cancel a montage.
 - Owner-protected bow/dagger/combo systems were not touched (AGENTS.md).
 
 **Assets required:** none new. Sound mixes reuse `public/game3d/audio` (owner recordings, see its manifest) and
@@ -74,19 +79,22 @@ import, one call), `base44/shared/characterSaveRules.ts` (one check), three test
 **Unresolved dependencies:** none blocking. Balance values need owner approval.
 
 **Tests performed:**
-- `node --test tests/game3d-magic-arcana.test.mjs` — 14 pass, 0 fail.
+- `node --test tests/game3d-magic-arcana.test.mjs` — 14 pass, 0 fail (first hand-back).
 - `node --test tests/game3d-universal-skill-layout.test.mjs` — 6/6; `tests/game3d-clone-universal-split-skillbook.test.mjs` — 5/5;
   `tests/game3d-clone-skillbook-companion-95-2-isolation.test.mjs` — 3 pass, 1 fail (the same test fails on base).
-- Full suite `node --test tests/*.test.mjs tests/game3d/*.test.mjs` (Node 22, no `node_modules`): branch 2498 tests,
-  2211 pass, 269 fail, 18 skipped; base `0b561e4` 2483 / 2194 / 271 / 18. Failing-name diff: no new failures; two
-  old Universal layout failures now pass.
+- Full suite `node --test tests/*.test.mjs tests/game3d/*.test.mjs` (Node 22, no `node_modules`): after the follow-up,
+  branch 2500 tests, 2212 pass, 270 fail, 18 skipped; current main `2c03a48` 2484 / 2194 / 272 / 18. Failing-name diff:
+  no new failures; two old Universal layout failures now pass. (First hand-back: 2498 / 2211 / 269 / 18 vs base `0b561e4`.)
+- `node --test tests/game3d-magic-arcana.test.mjs` after the follow-up: 15 pass, 0 fail.
+- `tests/game3d-dodge-flight-moments.test.mjs` (poses a real hero with the existing gestures): NOT RUN here (no three/esbuild).
 - ESLint 9 with an emulation of `eslint.config.js` on every touched file: 0 errors. `npm run lint`, `npm run build`: NOT RUN.
 - Harness checks (headless Chrome, SwiftShader): 76/76 effects render without page errors; 60/60 sound files decode
   and every cue renders audibly without clipping (offline); the real page bundle exercised (tabs, arrows, search,
   learn, equip, node upgrade, hover info, preview toggle); a headless world check of casting (refusals, hits, burns,
   chain, heals, heal over time, ward, control hold, summon, aura, life drain, kills, disposal).
 
-**Live / visual checks:** harness screenshots only (in `docs/game3d/magic/`). Live `/gameview`: NOT RUN.
+**Live / visual checks:** harness screenshots only (in `docs/game3d/magic/`, including `cast-gestures-rig.jpg`: the six
+gestures on a Mixamo-named test rig). Live `/gameview`: NOT RUN.
 
 **Remaining problems:** see "Left incomplete". Risks: the world kill path is the companion one (no loot or
 kill-flow extras); new combat code is unproven live; Will costs may feel high with the default 77 Will.

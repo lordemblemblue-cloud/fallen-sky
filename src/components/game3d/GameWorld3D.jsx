@@ -1807,6 +1807,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const effectLightPool = createEffectLightPool(scene);
     const handlePlayerSkillCastStart = (e) => {
       const duration = e.detail?.duration || 0.45;
+      // Arcana spells (skills/magic) bring their own effect and name a cast gesture: play only that gesture.
+      if (e.detail?.gesture && momentGestures.play(e.detail.gesture, { seconds: duration })) return;
       activeEffects.current.push(createPlayerCastLightBeam({
         scene,
         loader: worldGltfLoader,

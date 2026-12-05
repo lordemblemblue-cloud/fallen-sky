@@ -6,7 +6,8 @@
 //   • direct hits land when the effect says they do (its onImpact), so damage matches what the player sees;
 //     an attack whose effect never reports a hit falls back to hitting its primary target once per hit;
 //   • burns, heals over time, damage auras, summons and control are timed here, independent of the visuals;
-//   • kills go through the companion abilities' existing kill path (XP, score, quests, death animation).
+//   • kills go through the companion abilities' existing kill path (XP, score, quests, death animation);
+//   • the effect's sound cues play through the recordings-only world mixer (magicWorldAudio.mjs).
 // PvE only: castMagicSkill refuses duels before anything is spent.
 import * as THREE from 'three';
 import { createSpellEffect, createSpellSpace, spellVfxParams } from './vfx/spellVfx.mjs';
@@ -16,6 +17,7 @@ import { playActionSound } from '../../combatAudioStore';
 import { noteCombatActivity, noteHitLanded } from '../skillMasteryStore';
 import { setMagicWard } from './magicWardStore.mjs';
 import { handleEnemyKill } from '../../companionAbilityHandler';
+import { playWorldSpellSound } from './magicWorldAudio.mjs';
 
 /** The world's hero is about 1.7 m tall; the effects were authored around a 2.8 m dummy. */
 export const MAGIC_WORLD_VFX_SCALE = 0.62;
@@ -187,7 +189,8 @@ function spawnEffect(ctx, spell, stats, targets, onImpact, onFinished) {
     const quiet = () => {};
     const effect = createSpellEffect(spell.magic.vfx.recipe, {
       parent: space.root, camera: ctx.camera, quality: 'low', caster: space.caster, targets: space.targets, params,
-      onImpact, fx: { flash: quiet, shake: quiet, screen: quiet, invert: quiet, casterOpacity: quiet, casterOffset: quiet, zoom: quiet, sfx: quiet },
+      onImpact, fx: { flash: quiet, shake: quiet, screen: quiet, invert: quiet, casterOpacity: quiet, casterOffset: quiet, zoom: quiet,
+        sfx: (name, opts) => playWorldSpellSound(name, opts) }, // the spell's recorded sound cues
     });
     if (!effect) { space.dispose(); return null; }
     let running = true, disposed = false, finished = false;

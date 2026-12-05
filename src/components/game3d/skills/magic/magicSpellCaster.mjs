@@ -8,6 +8,8 @@ import {
   getSpellRank, getSpellStats, isMagicLiveCastingEnabled, noteSchoolCast, setMagicRageBuff,
 } from './magicArcanaStore';
 import { isMagicSummonActive, queueMagicCast } from './magicWorldRuntime.mjs';
+import { magicCastGesture } from './magicCastGestures.mjs';
+import { preloadWorldSpellSounds } from './magicWorldAudio.mjs';
 import { getPlayerHUD, setHP } from '../../playerHUDStore';
 import { noteBuffCast, noteSkillStrike } from '../skillMasteryStore';
 
@@ -52,6 +54,14 @@ export function castMagicSkill(skill, ctx = {}, { toast = defaultToast, markCast
   const live = overcharged ? getSpellStats(spell.skill_id, { overcharged: true }) : stats;
   if (!queueMagicCast({ spell, stats: live, targetId: ctx.targetId || null, overcharged })) return { ok: false, reason: 'busy' };
   markCasting(m.kind === 'attack' || m.kind === 'channel' ? 450 : 220);
+  // the hero's cast gesture (GameWorld3D plays it on the moment-gesture layer instead of the weapon beam and burst)
+  const { gesture, seconds } = magicCastGesture(spell);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('playerSkillCastStart', {
+      detail: { skillId: spell.skill_id, castType: spell.cast_type, duration: seconds, gesture, magic: true },
+    }));
+  }
+  preloadWorldSpellSounds();
   if (m.kind === 'attack' || m.kind === 'channel') noteSkillStrike(spell.skill_id, 1); // XP when a hit lands
   else noteBuffCast(spell.skill_id, performance.now() + Math.max(1, Number(live.duration) || 1) * 1000);
   if (m.passive && m.kind === 'support') setMagicRageBuff(spell, rank, Number(live.duration) || 10); // Berserk-style

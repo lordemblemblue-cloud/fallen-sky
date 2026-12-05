@@ -17,6 +17,7 @@ import { setMagicWard, absorbMagicWard, getMagicWard, clearMagicWard } from '../
 import { SPELL_SOUND_NAMES, spellSoundLayers, spellSoundFiles, SPELL_SOUND_LIBRARY } from '../src/components/game3d/skills/magic/vfx/spellAudio.mjs';
 import { checkCharacterSave } from '../base44/shared/characterSaveRules.ts';
 import { buildSkillConstellation } from '../src/components/game3d/skills/magic/magicSkillTreeModel.mjs';
+import { magicCastGesture, MAGIC_CAST_GESTURE_SECONDS, MAGIC_CAST_GESTURE_RECIPES } from '../src/components/game3d/skills/magic/magicCastGestures.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
@@ -235,4 +236,32 @@ test('the star tree: learn, two rank branches (the upper one usage-gated) and th
   const legacy = buildSkillConstellation({ spell: { skill_id: 'x', skill_name: 'Guard', skill_type: 'ACTIVE_BUFF', weapon_type: null } });
   assert.equal(legacy.nodes.length, 1);
   assert.equal(legacy.magic, false);
+});
+
+test('every spell has a hero cast gesture on the additive moment-gesture layer, and its effect plays sound in the world', () => {
+  const gestureFile = read('src/components/game3d/player/playerMomentGestures.mjs');
+  const declared = new Set([...gestureFile.slice(0, gestureFile.indexOf('const key')).matchAll(/^\s+([a-zA-Z]+): Object\.freeze\(\{ seconds/gm)].map((m) => m[1]));
+  assert.ok(declared.has('skillCast') && declared.has('levelUp'), 'the existing gestures stay');
+  for (const kind of Object.keys(MAGIC_CAST_GESTURE_SECONDS)) {
+    assert.ok(declared.has(kind), `gesture ${kind} declared`);
+    assert.match(gestureFile, new RegExp(`active\\.kind === '${kind}'`), `gesture ${kind} posed`);
+  }
+  for (const spell of MAGIC_SPELLS) {
+    assert.ok(MAGIC_CAST_GESTURE_RECIPES.includes(spell.magic.vfx.recipe), `${spell.skill_id}: recipe ${spell.magic.vfx.recipe} has a gesture`);
+    const { gesture, seconds } = magicCastGesture(spell);
+    assert.ok(MAGIC_CAST_GESTURE_SECONDS[gesture] === seconds && seconds > 0, spell.skill_id);
+  }
+  assert.equal(magicCastGesture(getMagicSpell('magic_fire_firebolt')).gesture, 'spellThrow');
+  assert.equal(magicCastGesture(getMagicSpell('magic_resto_healing')).gesture, 'spellSelf');
+  assert.equal(magicCastGesture(getMagicSpell('magic_conj_familiar')).gesture, 'spellRaise');
+  const caster = read('src/components/game3d/skills/magic/magicSpellCaster.mjs');
+  assert.ok(caster.indexOf("new CustomEvent('playerSkillCastStart'") > caster.indexOf('queueMagicCast('), 'the gesture is sent only for a paid, queued cast');
+  const world = read('src/components/game3d/GameWorld3D.jsx');
+  assert.match(world, /if \(e\.detail\?\.gesture && momentGestures\.play\(e\.detail\.gesture, \{ seconds: duration \}\)\) return;/);
+  assert.equal((world.match(/\r\n/g) || []).length, world.split('\n').length - 1, 'GameWorld3D keeps its CRLF line endings');
+  const runtime = read('src/components/game3d/skills/magic/magicWorldRuntime.mjs');
+  assert.match(runtime, /sfx: \(name, opts\) => playWorldSpellSound\(name, opts\)/);
+  const worldAudio = read('src/components/game3d/skills/magic/magicWorldAudio.mjs');
+  assert.match(worldAudio, /import \{ createSpellAudio \} from '\.\/vfx\/spellAudio\.mjs';/);
+  assert.doesNotMatch(worldAudio, /createOscillator|OscillatorNode/);
 });
