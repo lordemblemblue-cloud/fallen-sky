@@ -78,6 +78,8 @@ const makeOutput = () => ({
     defensePct: 0,
     hpPct: 0,
     chiPct: 0,
+    staminaRegenPct: 0,
+    movementSpeedPct: 0,
   },
   items: [],
   activeSets: [],
@@ -157,6 +159,10 @@ function addStat(out, key, rawValue, scale = 1) {
     case 'maxChiPct':
     case 'chiPct':
       out.multipliers.chiPct += scaled; break;
+    case 'staminaRegenPct':
+      out.multipliers.staminaRegenPct += scaled; break;
+    case 'movementSpeedPct':
+      out.multipliers.movementSpeedPct += scaled; break;
     default:
       break;
   }
