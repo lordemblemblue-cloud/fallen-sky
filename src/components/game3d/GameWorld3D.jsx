@@ -1,4 +1,4 @@
-import {useGameAvatar,useLowPolyKnightAutoEquip} from './useGameAvatar';
+import {useGameAvatar,useLowPolyKnightGrant} from './useGameAvatar';
 import {loadAvatarModel,applyPlayerAppearance,disposeAvatarModel} from '@/components/onboarding/avatarAssetRuntime';
 import { useRef, useEffect, useState } from 'react';
 import * as THREE from 'three';
@@ -326,7 +326,7 @@ export default function GameWorld3D(props) {
 
 function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worldArea='town',portalLanding=null,initialWorkflowTarget=null,workflowAllowed=false,portalReturn=false,portalSpawnAtGate=false,entryCinematic=false,entryMode=false,entryPreviewMode='start',resumeCheckpoint=null,animationPreview=false} = {}) {
   const avatarConfig=useGameAvatar();
-  useLowPolyKnightAutoEquip(!entryMode);
+  useLowPolyKnightGrant(!entryMode);
   const appearanceRef=useRef(avatarConfig);appearanceRef.current=avatarConfig;
   // The world is built once per mount. A new body chosen on the character screens is swapped into the running
   // world (swapPlayerAvatarRef, set by the world effect) instead of rebuilding the whole world around it, which
@@ -2905,7 +2905,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           setLoading(false);
           entryCameraReleased = true;
           window.dispatchEvent(new CustomEvent('game3dWorldAvatarReady', {
-            detail: { modelUrl: appearanceRef.current.model_url, characterId: getActiveCharacter()?.id || null },
+            detail: { modelUrl: shownAvatarUrl, characterId: getActiveCharacter()?.id || null },
           }));
         };
         // WebGPU: compile the area's shaders in the background while the loading screen is still up, instead of
@@ -2963,12 +2963,22 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let avatarUrl = shownAvatarUrl;
     let avatarSwapSeq = 0;
     let avatarSwapPending = false; // the old actor stays hidden in the select backdrop while the new body loads
-    loadAvatarModel(appearanceRef.current,1.7,appearanceRef.current.model_url).then((fbx) => setupPlayerAvatar(fbx)).catch((err) => {
-      console.error('Player model load error:', err);
-      setLoading(false);
-      if(!avatarLoadDisposed)window.dispatchEvent(new CustomEvent('game3dWorldAvatarLoadError',{
-        detail:{message:err?.message || 'Character model could not load. Try again or return to Character Select.'}}));
-    });
+    const loadFirstAvatar = (url) => {
+      const seq = ++avatarSwapSeq;
+      avatarUrl = url;
+      loadAvatarModel(appearanceRef.current,1.7,url).then((fbx) => {
+        if (avatarLoadDisposed || seq !== avatarSwapSeq) { disposeAvatarModel(fbx); return; }
+        shownAvatarUrl = url;
+        setupPlayerAvatar(fbx);
+      }).catch((err) => {
+        if (avatarLoadDisposed || seq !== avatarSwapSeq) return;
+        console.error('Player model load error:', err);
+        setLoading(false);
+        window.dispatchEvent(new CustomEvent('game3dWorldAvatarLoadError',{
+          detail:{modelUrl:url,message:'Character unavailable. Retry or check Graphics.'}}));
+      });
+    };
+    loadFirstAvatar(avatarUrl);
     // Everything the actor carries, released before a swapped body takes its place (the set the teardown releases).
     // World systems that pose or follow the actor read `model` or modelRef each frame; the held bow and the
     // mounted rider rebuild themselves when `model` changes.
@@ -3021,7 +3031,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // A new body on the character screens (GameWorldScene's swapPlayerAvatarRef): load it, then stand it where the
     // old actor stood, without rebuilding the world. It is announced like the first body (game3dWorldAvatarReady).
     const swapPlayerAvatar = (url) => {
-      if (avatarLoadDisposed || !url || url === avatarUrl || !model) return; // no actor yet: setupPlayerAvatar swaps
+      if (avatarLoadDisposed || !url || url === avatarUrl) return;
+      // Allow a new selection even if the previous initial load failed or is still in flight.
+      if (!model) { loadFirstAvatar(url); return; }
       avatarUrl = url;
       avatarSwapPending = true;
       const seq = ++avatarSwapSeq;
@@ -3031,6 +3043,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const old = model;
         dismountForSwap(old);
         const swap = { position: old.position.clone(), quaternion: old.quaternion.clone() };
+        window.dispatchEvent(new Event('game3dWorldAvatarReplaced'));
         releasePlayerAvatar(old);
         avatarSwapPending = false;
         shownAvatarUrl = url;
@@ -3043,7 +3056,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         avatarSwapPending = false;
         avatarUrl = shownAvatarUrl; // the old body stays; choosing the new one again retries
         window.dispatchEvent(new CustomEvent('game3dWorldAvatarLoadError', {
-          detail: { message: err?.message || 'Character model could not load. Try again or return to Character Select.' } }));
+          detail: { modelUrl: url, message: 'Character unavailable. Retry or check Graphics.' } }));
       });
     };
     swapPlayerAvatarRef.current = swapPlayerAvatar;

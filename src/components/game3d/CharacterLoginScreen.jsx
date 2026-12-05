@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChevronUp, ChevronDown, ChevronRight, CloudDownload, Copy, Crown, KeyRound, MapPin, Plus, Settings, Sparkles, Trash2, UserRound, X } from 'lucide-react';
 import AvatarAppearanceDialog from '@/components/onboarding/AvatarAppearanceDialog';
+import {playerAppearance} from '@/components/onboarding/playerAppearance';
 import {useCompanionIdentity} from '@/components/onboarding/CompanionIdentityContext';
 import {CULTURAL_INSPIRATIONS, GENRE_DIRECTIONS} from '@/components/onboarding/creatorCultures';
 import {AXE_FACTIONS, getAXEFaction} from './axe/factions/AXEFactionWeaponConfig';
@@ -156,6 +157,8 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
   });
   const [workflowOpen, setWorkflowOpen] = useState(false);
   const [starting, setStarting] = useState(false);
+  const entryAttempt=useRef(null);
+  useEffect(()=>()=>{entryAttempt.current?.abort();entryAttempt.current=null;},[]);
   const [entering, setEntering] = useState(false);
   const [startError, setStartError] = useState('');
   const [deleteTarget,setDeleteTarget]=useState(null);
@@ -290,7 +293,7 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
     const count = selectableCharacters.length;
     const onCharacterWheel = event => {
       // Keep browser pinch-zoom and trackpad horizontal swipe intact.
-      if (event.ctrlKey || event.metaKey ||
+      if (entryAttempt.current || event.ctrlKey || event.metaKey ||
           Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
           Math.abs(event.deltaY) < 2) return;
       event.preventDefault();
@@ -369,7 +372,9 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
 
   const enterWorld = async (region = 'wolfveil', workflowDestination = null, createdCharacter = null) => {
     const chosen=createdCharacter||selected;
-    if (starting || !chosen) return;
+    if (entryAttempt.current || !chosen) return;
+    const attempt=new AbortController();
+    entryAttempt.current=attempt;
     setStartError('');
     setStarting(true);
     try {
@@ -378,26 +383,32 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
       await activateAndSyncToHUD(chosen.id);
       // New body choices can swap GLBs. Keep the front-facing menu camera and
       // creation world up until the ACTUAL selected model is ready to animate.
-      await onPrepareWorld?.(chosen);
+      if(attempt.signal.aborted)return false;
+      await onPrepareWorld?.(chosen,attempt.signal,chosen.isDevTest?playerAppearance(platformAvatar):null);
+      if(attempt.signal.aborted)return false;
       setEntering(true);
       // Dissolve the menu above the ALREADY mounted Wolfveil world.
       // Reduced-motion users skip camera theatrics.
       const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       if(motionEnabled && !reduced) await new Promise(resolve=>window.setTimeout(resolve,650));
+      if(attempt.signal.aborted||getCharacterState().activeId!==chosen.id)return false;
       await onPlay?.(region==='forest' ? region : 'wolfveil', region === 'wolfveil' ? workflowDestination : null);
       return true;
     } catch (error) {
-      setEntering(false);
-      setStartError(error?.message || 'Unable to load this character.');
+      if(!attempt.signal.aborted)setStartError(error?.message || 'Unable to load this character.');
       return false;
     } finally {
-      setStarting(false);
+      if(entryAttempt.current===attempt){
+        entryAttempt.current=null;
+        setStarting(false);setEntering(false);
+      }
     }
   };
 
   useEffect(() => {
     const onKey = (event) => {
       if (event.key !== 'Escape' || event.repeat) return;
+      if(entryAttempt.current){event.preventDefault();entryAttempt.current.abort();return;}
       if(deleteTarget){
         event.preventDefault();
         if(!deleteBusy){setDeleteTarget(null);setDeleteError('');}
@@ -569,7 +580,7 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
           </div>
         </aside>
         <section className="axe-login-character-panel axe-login-xross-roster"
-          ref={characterWheelRef} aria-label="Character selection">
+          ref={characterWheelRef} inert={starting} aria-label="Character selection">
           <div className="axe-crossline-heading">
             <span>YOUR CHARACTERS</span>
             <span className="axe-crossline-capacity">{playableCount} / 8</span>
@@ -685,12 +696,16 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
       </section>}
 
       {(step==='start'||step==='select') && <div className="axe-login-bottom-action">
-        {startError && <p role="alert" className="axe-login-error">{startError}</p>}
+        {startError && step==='start' && <p role="alert" className="axe-login-error">{startError}</p>}
         <button type="button" className="axe-login-play"
-          onClick={()=>{if(step==='start')startJourney();else enterWorld('wolfveil');}}
-          disabled={starting||(step==='select'&&!selected)}>
+          onClick={()=>{
+            if(starting)entryAttempt.current?.abort();
+            else if(step==='start')startJourney();
+            else enterWorld('wolfveil');
+          }}
+          disabled={step==='select'&&!selected} aria-live="polite">
           <span aria-hidden="true">✧</span>
-          {starting?'ENTERING…':step==='start'
+          {starting?'CANCEL ENTRY':step==='start'
             ? (playableCount?'ENTER SERVER':'CREATE NEW CHARACTER')
             : 'ENTER WORLD'}
         </button>
@@ -700,8 +715,12 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
           <CloudDownload size={16}/> Recover a cloud character
         </button>}
       </div>}
-      {worldError && step==='select' && <p className="axe-login-live-status" role="alert">
-        {worldError}<button type="button" onClick={onRetryWorld}>Retry world</button>
+      {!starting && (worldError||startError) && step==='select' && <p className="axe-login-live-status" role="alert">
+        {startError||worldError}
+        {onRetryWorld && <button type="button" onClick={()=>{
+          setStartError('');onRetryWorld();void enterWorld('wolfveil');
+        }}>Retry world</button>}
+        <button type="button" onClick={()=>{setStartError('');setStep('start');setSettingsOpen(true);}}>Settings</button>
       </p>}
       {workflowEnabled && workflowOpen && <WorkflowTeleportPanel
         onClose={() => setWorkflowOpen(false)}

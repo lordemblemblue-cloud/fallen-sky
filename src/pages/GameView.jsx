@@ -20,7 +20,8 @@ import {GAME3D_DISPLAY_SETTINGS_EVENT,readGame3DDisplaySettings,
   getGame3DUIScale,game3DViewportClass}
   from '../components/game3d/performance/Game3DDisplaySettings.mjs';
 import '../components/game3d/performance/Game3DResponsiveDisplay.css';
-import {game3dCharacterModel} from '../components/game3d/game3dCharacterModel';
+import {resolveWorldBody} from '../components/game3d/useGameAvatar';
+import {waitForWorldAvatar} from '../components/game3d/player/waitForWorldAvatar.mjs';
 import GameHUD from '../components/game3d/hud/GameHUD';
 import WorldAnnouncementFeed from '../components/game3d/notifications/WorldAnnouncementFeed';
 import WorldPvpControl from '../components/game3d/pvp/WorldPvpControl';
@@ -128,6 +129,7 @@ export default function GameView({ animationPreview = false } = {}) {
   const [worldReady,setWorldReady]=useState(false);
   const worldReadyRef=useRef(false);
   const readyModelUrlRef=useRef('');
+  const avatarFailureRef=useRef(null);
   const [entryPreviewMode,setEntryPreviewMode]=useState('start');
   const [worldEntryError,setWorldEntryError]=useState('');
   const [worldEntryCycle,setWorldEntryCycle]=useState(0);
@@ -193,21 +195,28 @@ export default function GameView({ animationPreview = false } = {}) {
   // Never fade the entry screen based on a source-only scene-ready event.
   useEffect(()=>{
     const ready=event=>{
+      avatarFailureRef.current=null;setWorldEntryError('');
       readyModelUrlRef.current=event?.detail?.modelUrl||'';
       worldReadyRef.current=true;setWorldReady(true);
       setWorldEntryStatus(current=>current==='loading'?'revealing':current);
     };
-    const teardown=()=>{worldReadyRef.current=false;readyModelUrlRef.current='';setWorldReady(false);};
+    const teardown=()=>{
+      worldReadyRef.current=false;readyModelUrlRef.current='';avatarFailureRef.current=null;
+      setWorldReady(false);setWorldEntryError('');
+    };
     const failed=(event)=>{
+      avatarFailureRef.current=event?.detail||{};
       setWorldEntryError(event?.detail?.message||'The 3D world could not load.');
       setWorldEntryStatus(current=>current==='loading'?'error':current);
     };
     window.addEventListener('game3dWorldAvatarReady',ready);
     window.addEventListener('gw3dSceneTeardown',teardown);
+    window.addEventListener('game3dWorldAvatarReplaced',teardown);
     window.addEventListener('game3dWorldAvatarLoadError',failed);
     return ()=>{
       window.removeEventListener('game3dWorldAvatarReady',ready);
       window.removeEventListener('gw3dSceneTeardown',teardown);
+      window.removeEventListener('game3dWorldAvatarReplaced',teardown);
       window.removeEventListener('game3dWorldAvatarLoadError',failed);
     };
   },[]);
@@ -811,37 +820,16 @@ export default function GameView({ animationPreview = false } = {}) {
           <CharacterLoginScreen liveWorld worldReady={worldReady} worldError={worldEntryError}
              initialMusicVolume={themeVolume} onMusicVolumeChange={setThemeVolume}
             onEntryStepChange={setEntryPreviewMode}
-            onPrepareWorld={async character=>{
-              // A newly-created Eve/Adam may need a different GLB. Do not start
-              // the orbit using the previous character or before its animation
-              // controller is ready. Same-GLB appearance changes reuse the scene.
-              const expected=game3dCharacterModel(character);
-              if(worldReadyRef.current && readyModelUrlRef.current===expected)return;
-              await new Promise((resolve,reject)=>{
-                let timer;
-                const cleanup=()=>{
-                  window.clearTimeout(timer);
-                  window.removeEventListener('game3dWorldAvatarReady',ready);
-                  window.removeEventListener('game3dWorldAvatarLoadError',failed);
-                  window.removeEventListener('game3dWorldCompileProgress',progress);
-                };
-                const ready=event=>{
-                  if(event?.detail?.modelUrl!==expected)return;
-                  cleanup();resolve();
-                };
-                const failed=event=>{cleanup();reject(new Error(event?.detail?.message||'Character model could not load.'));};
-                const giveUp=()=>{cleanup();reject(new Error('Your character took too long to load. Retry world.'));};
-                // The world reports progress while it builds its shaders: only 30 s without any counts as stuck.
-                const progress=()=>{window.clearTimeout(timer);timer=window.setTimeout(giveUp,30000);};
-                window.addEventListener('game3dWorldAvatarReady',ready);
-                window.addEventListener('game3dWorldAvatarLoadError',failed);
-                window.addEventListener('game3dWorldCompileProgress',progress);
-                timer=window.setTimeout(giveUp,30000);
-                // Close the mount/listener race if the actor arrived meanwhile.
-                if(worldReadyRef.current && readyModelUrlRef.current===expected){cleanup();resolve();}
-              });
+            onPrepareWorld={(character,signal,previewBody)=>waitForWorldAvatar({
+              host:window,signal,characterId:character.id,
+              expectedUrl:()=>resolveWorldBody(previewBody||character).modelUrl,
+              readyUrl:()=>worldReadyRef.current?readyModelUrlRef.current:'',
+              failure:()=>avatarFailureRef.current,
+            })}
+            onRetryWorld={()=>{
+              avatarFailureRef.current=null;worldReadyRef.current=false;readyModelUrlRef.current='';
+              setWorldReady(false);setWorldEntryError('');setWorldEntryCycle(cycle=>cycle+1);
             }}
-            onRetryWorld={()=>{worldReadyRef.current=false;setWorldReady(false);setWorldEntryError('');setWorldEntryCycle(cycle=>cycle+1);}}
             workflowEnabled={!FALLEN_SKY_PLATFORM_MODE&&user?.role==='admin'} openCreator={creatorOnLogin}
             onPlay={(region=FALLEN_SKY_PLAY_REGION,target=null)=>{
               setCreatorOnLogin(false);

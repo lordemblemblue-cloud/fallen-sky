@@ -90,21 +90,11 @@ export function grantAXECostume(costumeId) {
   return { ok: true };
 }
 
-/**
- * First low-poly entry of this character: own and wear the Knight costume. Runs once per character
- * (`knightAutoEquipped`); after that the player's own choice in Vanity stands, so a removed Knight stays off.
- */
+// Low starts with the player's own body. Offer the lighter Knight without
+// replacing a chosen outfit, including Knights equipped by earlier versions.
 export function ensureAXELowPolyKnightCostume() {
-  if (state.knightAutoEquipped) return { ok: true, changed: false };
-  state = {
-    ...state,
-    owned: state.owned.includes(AXE_LOW_POLY_KNIGHT_COSTUME_ID) ? state.owned : [...state.owned, AXE_LOW_POLY_KNIGHT_COSTUME_ID],
-    equippedCostumeId: AXE_LOW_POLY_KNIGHT_COSTUME_ID,
-    hidden: false,
-    knightAutoEquipped: true,
-  };
-  emit();
-  return { ok: true, changed: true };
+  if (state.owned.includes(AXE_LOW_POLY_KNIGHT_COSTUME_ID)) return { ok: true, changed: false };
+  return { ...grantAXECostume(AXE_LOW_POLY_KNIGHT_COSTUME_ID), changed: true };
 }
 
 export function equipAXECostume(costumeId) {

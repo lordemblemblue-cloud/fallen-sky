@@ -4,20 +4,18 @@ import {
   readGame3DGraphicsQuality, readLowGraphicsNoticeMuted, muteLowGraphicsNotice,
 } from './Game3DModelDetail.mjs';
 
-// Shown when the player enters the world while Graphics is on Low or Medium (the game starts every new player
+// Shown when the player enters the world while Graphics is on Low (the game starts every new player
 // on Low for performance): says so and how to change it. Hides by itself, on "Got it", or for good on
-// "Don't show again"; switching to High/Ultra also hides it. docs/GAME3D_LOW_POLY_CHARACTER_20261204.md
+// "Don't show again"; switching to Medium, High or Ultra also hides it. docs/GAME3D_LOW_POLY_CHARACTER_20261204.md
 const AUTO_HIDE_MS = 15000;
-const LABELS = Object.freeze({low:'Low',medium:'Medium'});
 
 export default function Game3DLowGraphicsNotice(){
-  const [quality,setQuality]=useState(()=>readGame3DGraphicsQuality());
   const [open,setOpen]=useState(()=>game3dLowGraphicsNoticeDue(readGame3DGraphicsQuality(),readLowGraphicsNoticeMuted()));
   useEffect(()=>{
     if(!open)return undefined;
     const timer=setTimeout(()=>setOpen(false),AUTO_HIDE_MS);
     const onChange=()=>{
-      const next=readGame3DGraphicsQuality();setQuality(next);
+      const next=readGame3DGraphicsQuality();
       if(!game3dLowGraphicsNoticeDue(next,false))setOpen(false);
     };
     window.addEventListener(GAME3D_GRAPHICS_SETTINGS_EVENT,onChange);
@@ -29,10 +27,10 @@ export default function Game3DLowGraphicsNotice(){
     window.dispatchEvent(new CustomEvent(GAME3D_OPEN_GRAPHICS_EVENT));};
   return <div role="status" aria-live="polite" data-testid="game3d-low-graphics-notice"
     className="pointer-events-auto absolute left-1/2 top-16 z-40 w-[min(92vw,30rem)] -translate-x-1/2 rounded-xl border border-cyan-300/30 bg-slate-950/85 px-4 py-3 text-white shadow-2xl backdrop-blur-md">
-    <p className="text-sm font-semibold tracking-wide text-cyan-200">Graphics: {LABELS[quality]||'Low'} (performance mode)</p>
+    <p className="text-sm font-semibold tracking-wide text-cyan-200">Low graphics</p>
     <p className="mt-1 text-[13px] leading-snug text-white/80">
-      The game starts in low graphics so it runs smoothly. You can raise it any time in
-      Settings (Esc) → Graphics → Quality preset.
+      For a lighter model, equip Knight Armor in Vanity → Costumes. To see your original character,
+      choose Medium or higher in Settings → Graphics → Quality preset.
     </p>
     <div className="mt-2.5 flex flex-wrap justify-end gap-2 text-xs">
       <button type="button" onClick={()=>{muteLowGraphicsNotice();setOpen(false);}}

@@ -60,10 +60,7 @@ export const AXE_COSTUME_DEFINITIONS = Object.freeze({
     seasonalTag: 'winter',
     dyeChannels: Object.freeze(['primary', 'secondary', 'accent']),
   }),
-  // Low-poly Knight (docs/GAME3D_LOW_POLY_CHARACTER_20261204.md): a whole-body costume. While worn in Graphics
-  // Low/Medium, the player IS the knight: lib/characterModelDetail.mjs swaps Eve/Adam for the Knight body built
-  // on their own rig, so weapons and every animation work unchanged. Put on automatically the first time a
-  // character enters the world in low-poly mode; removable at will in the Vanity panel (Costumes).
+  // Optional whole-body costume for Low. The player's own rig and clips stay active.
   axe_costume_knight: Object.freeze({
     id: 'axe_costume_knight',
     name: 'Knight Armor',

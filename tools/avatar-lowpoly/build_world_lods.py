@@ -12,7 +12,7 @@ from gltfio import GLB, Writer, CT
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1] / 'public/models/characters/fused'
-BUDGET = {'Hair_undercut': 1640, 'Hair_undercut_Cap': 600, 'Skin_Body': 2200,
+BUDGET = {'Hair_undercut': 1640, 'Hair_undercut_Cap': 1126, 'Skin_Body': 2200,
           'Skin_Head': 1750, 'Knight_Costume': 2600}
 
 
@@ -22,6 +22,8 @@ def reduced(g, p, material, shared):
     faces = g.acc(p['indices']).astype('<u4')
     # Preserve the neck boundary. Include skinning, normals and UVs in edge cost.
     locks = np.array([tuple(v) in shared for v in np.round(pos, 5)], dtype='u1')
+    if material == 'Skin_Head':
+        locks[pos[:, 1] < .90] = 1
     weights = np.zeros((len(pos), len(g.j['skins'][0]['joints'])), dtype='f4')
     for col in range(4):
         weights[np.arange(len(pos)), attr['JOINTS_0'][:, col]] += attr['WEIGHTS_0'][:, col]

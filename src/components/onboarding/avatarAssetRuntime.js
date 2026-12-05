@@ -5,6 +5,7 @@ import {FBXLoader} from 'three/examples/jsm/loaders/FBXLoader.js';
 import {companionModel,applyCompanionAppearance} from './genesisAssets';
 import {creatorBody} from './avatarCustomization';
 import {characterBodyBounds,rigFamilyUrls} from '@/lib/characterModelOverrides';
+import {lightBodySources,loadLightWorldBody} from '@/lib/worldBodySources.mjs';
 const customizations=new WeakMap();
 
 /**
@@ -89,12 +90,18 @@ export async function loadAvatarModel(config={},height=1.8,game3dModelUrl=null){
  // The shared platform model stays canonical. Game 3D can explicitly request
  // only the allowlisted fused body matching this character's saved selection.
  const localBody=typeof config==='string'?null:creatorBody(config);
- // The body's own file, Eve's low-poly twin (Graphics Low/Medium) and the Knight costume body:
+ // The body's own file, the low-poly twin (Graphics Low) and the Knight costume body:
  // all on the same rig with the same clips (lib/characterModelDetail.mjs).
  const allowedWorldUrls=localBody?rigFamilyUrls(localBody.gender):[];
  const fusedWorldBody=Boolean(allowedWorldUrls.includes(game3dModelUrl) && typeof config!=='string');
  const url=typeof config==='string'?config:fusedWorldBody?game3dModelUrl:companionModel(config);
- const {asset, usedFallback}=await loadWithHostedFallback(url);
+ // An approved light GLB has identical local and hosted copies. Loading the
+ // hosted copy still uses the fused customization path and the logical URL.
+ const sources=fusedWorldBody?lightBodySources(url):null;
+ const {asset, usedFallback}=sources
+   ? {asset:await loadLightWorldBody(sources,localBody.rig_id,
+       source=>new GLTFLoader().loadAsync(source),disposeAvatarModel),usedFallback:false}
+   : await loadWithHostedFallback(url);
  const model=asset.scene||asset;model.animations=asset.animations||[];
  // glTF animation extras (clip speed, events) and the file's rig id; GLTFLoader keeps neither on its own.
  const json=asset.parser?.json;if(json){model.animations.forEach((clip,i)=>{const extras=json.animations?.[i]?.extras;if(extras&&typeof extras==='object')clip.userData={...clip.userData,...extras};});const rigId=json.extras?.rigId;if(typeof rigId==='string'){model.userData.rigId=rigId;model.userData.fusedCharacter=/^fused-/.test(rigId);}}

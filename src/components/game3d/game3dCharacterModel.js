@@ -6,7 +6,7 @@ import {companionModel} from '@/components/onboarding/genesisAssets';
 import {FUSED_FEMALE_CHARACTER_MODEL_URL,FUSED_MALE_CHARACTER_MODEL_URL,characterModelUrlForDetail} from '@/lib/characterModelOverrides';
 
 // detail: 'high' (default; saved character records always store this body) or 'low' for the
-// Graphics Low/Medium presets (performance/Game3DModelDetail.mjs), which draws the low-poly Eve.
+// Low graphics preset, which draws Eve or Adam on the same rig with fewer triangles.
 export function game3dCharacterModel(appearance={},detail='high') {
   const body=creatorBody(appearance);
   if (!body) return companionModel(appearance);
