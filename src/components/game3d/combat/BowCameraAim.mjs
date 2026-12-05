@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { isBowHeadshotPoint } from './ArcheryChargeRules.mjs';
+import { targetBodyVolumes, rayHitBodyVolumes, bodyVolumesBounds, nearestBodyVolume } from './bodyHitVolumes.mjs';
 
 // An arrow is a straight ray from the on-screen centre point. Actor hitboxes
 // are separate from thin animated mesh triangles and decorative effects.
@@ -12,6 +13,9 @@ export const BOW_AIM_SETTINGS = Object.freeze({
   lockedEdgeNdc: 0.018,
   blockPadding: 0.15,
   markerRadiusPx: 3,
+  // a target with whole-body volumes (the story dragons, mini-bosses): how far past a body part a shot still lands
+  bodyGrace: 0.35,
+  lockedBodyGrace: 0.6,
 });
 
 const rawBounds = new THREE.Box3();
@@ -127,6 +131,23 @@ export function selectCameraBowTarget({
   for (const target of [...enemies, ...bosses]) {
     if (!visibleHostile(target) || seen.has(target)) continue;
     seen.add(target);
+    // A large body (owner 2026-12-05: "the entire body should be hitbox"): the reticle ray against every body part
+    // in its pose of this moment, instead of one cached box around one point.
+    const volumes = targetBodyVolumes(target);
+    if (volumes) {
+      const bounds = bodyVolumesBounds(volumes);
+      if (!bounds || Math.hypot(bounds.x - origin.x, bounds.y - origin.y, bounds.z - origin.z) - bounds.r > maxRange) continue;
+      const locked = String(target.id) === String(lockedEnemyId);
+      const hit = rayHitBodyVolumes(aimRay.ray, volumes, {
+        pad: locked ? BOW_AIM_SETTINGS.lockedBodyGrace : BOW_AIM_SETTINGS.bodyGrace, far: aimRay.far });
+      if (!hit) continue;
+      const point = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z);
+      const distance = point.distanceTo(origin);
+      if (!Number.isFinite(distance) || distance > maxRange || distance < 0.2) continue;
+      candidates.push({ target, distance, locked, point, rayHit: !hit.grace, rayDistance: hit.distance,
+        headshot: hit.part === 'head' && !hit.grace, bodyPart: hit.part });
+      continue;
+    }
     // A cheap root-position broadphase excludes most of a large horde,
     // before the model's animated bounds or colliders are touched.
     target.group.getWorldPosition(candidatePos);
@@ -196,6 +217,16 @@ export function selectLockedBowAbilityTarget({
   origin,target,groundMeshes=[],maxRange=BOW_PVE_RANGE,
 }={}){
   if(!origin||!visibleHostile(target)||!target.group?.position)return null;
+  // a large body: its part nearest the archer, as it is now
+  const volumes=targetBodyVolumes(target);
+  if(volumes){
+    const near=nearestBodyVolume(origin,volumes,{flat:false});
+    if(!near||near.distance>maxRange)return null;
+    const aim=new THREE.Vector3(near.point.x,near.point.y,near.point.z);
+    const distance=aim.distanceTo(origin);
+    if(!(distance>0.2)||!clearMuzzlePath(origin,aim,groundMeshes))return null;
+    return {target,distance,locked:true,point:aim,headshot:false,rayHit:false};
+  }
   const root=target.group.position;
   if(Math.hypot(root.x-origin.x,root.z-origin.z)>maxRange)return null;
   const bounds=getBowEnemyHitbox(target,new THREE.Box3());

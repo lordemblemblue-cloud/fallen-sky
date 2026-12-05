@@ -12,7 +12,10 @@
 //   moving the dragon's own frame, never the dragon: rebaseOwnerDragon keeps every point where it is.
 // - The owner's hit moments (the page's target-dummy hits) are the damage moments; the hit volumes match
 //   what the page draws (slash arcs, the ground seal, the dash and ram lines).
+// - The player's hits land on the WHOLE dragon (owner 2026-12-05): getBodyVolumes() covers the head, neck, back,
+//   tail, both wings and the four legs in the current pose (combat/bodyHitVolumes.mjs), read when the hit is checked.
 import { buildOwnerSumieDragon } from './ownerSumieDragon.mjs';
+import { nearestBodyVolume, volumesAlong } from '../../combat/bodyHitVolumes.mjs';
 
 export const STORY_DRAGON = Object.freeze({
   scale: 0.45, // the owner's dragon is 46 units across the wings; 0.45 = about 21 m in the game
@@ -193,6 +196,60 @@ export function createStoryDragonEncounter({
   const tmp = new THREE.Vector3();
   const tmp2 = new THREE.Vector3();
 
+  // ---- the whole body as hit volumes (world spheres), from the pose of this moment ----
+  const S = STORY_DRAGON.scale;
+  const BODY = Object.freeze({ spineGrow: 1.15, minR: 0.5, headR: 0.85, snoutR: 0.6, snoutAhead: 2.4, wingR: 1.1, legR: 0.85 });
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+  const footLocal = new THREE.Vector3();
+  const xyz = (v) => ({ x: v.x, y: v.y, z: v.z });
+  let volumeCache = null, volumeStamp = -1;
+  function bodyVolumes() {
+    if (!container.visible || state === 'dormant' || state === 'defeated') return [];
+    // one build per moment (several strikes in the same frame share it; never older than 8 ms)
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (volumeCache && now - volumeStamp >= 0 && now - volumeStamp < 8) return volumeCache;
+    container.updateMatrixWorld(true);
+    const out = [];
+    for (let i = 0; i < d.numSpine; i++) {
+      vA.copy(d.spinePos[i]);
+      container.localToWorld(vA);
+      out.push({ x: vA.x, y: vA.y, z: vA.z, r: Math.max(BODY.minR, d.radii[i] * S * BODY.spineGrow),
+        part: i === 0 ? 'head' : i < 6 ? 'neck' : i < 15 ? 'body' : 'tail' });
+    }
+    vA.copy(d.headPos);
+    container.localToWorld(vA);
+    out.push({ ...xyz(vA), r: BODY.headR, part: 'head' });
+    vB.copy(d.headPos).addScaledVector(d.headDir, BODY.snoutAhead / S);
+    container.localToWorld(vB);
+    out.push({ ...xyz(vB), r: BODY.snoutR, part: 'head' });
+    // wings: the bones (shoulder, elbow, wrist, every finger) and the membrane between the fingers and the back
+    vC.copy(d.spinePos[Math.min(d.numSpine - 1, 11)]);
+    container.localToWorld(vC);
+    const back = xyz(vC);
+    for (const w of d.wings || []) {
+      const sh = xyz(w.shoulder.getWorldPosition(vA));
+      const el = xyz(w.elbow.getWorldPosition(vA));
+      const wr = xyz(w.wrist.getWorldPosition(vA));
+      volumesAlong(sh, el, BODY.wingR, 'wing', 4, out);
+      volumesAlong(el, wr, BODY.wingR, 'wing', 4, out);
+      for (const tip of w.fingerTips || []) {
+        const t = xyz(tip.getWorldPosition(vA));
+        volumesAlong(wr, t, BODY.wingR, 'wing', 4, out);
+        volumesAlong(t, back, BODY.wingR, 'wing', 5, out);
+      }
+    }
+    // legs: hip to foot
+    for (const leg of [...(d.foreLimbs || []), ...(d.hindLimbs || [])]) {
+      const hip = xyz(leg.hip.getWorldPosition(vA));
+      footLocal.set(leg.side * 0.65, -4.2, 1.5);
+      const foot = xyz(leg.hip.localToWorld(footLocal));
+      volumesAlong(hip, foot, BODY.legR, 'leg', 4, out);
+    }
+    volumeCache = out;
+    volumeStamp = now;
+    return out;
+  }
+
   function makeBoss() {
     const player = getPlayer?.() || {};
     const level = Math.max(1, Math.round(Number(player.level) || 1) + (Number(def.levelOffset) || 0));
@@ -226,6 +283,8 @@ export function createStoryDragonEncounter({
       derived, level, xpReward: 0, speed: 0,
       tintMaterials: fadeMaterials, fadeMaterials,
       hitRadius: 2, hudAnchor, hudLift: 3.5,
+      // every attack measures to the whole body (combat/bodyHitVolumes.mjs)
+      getBodyVolumes: bodyVolumes,
       stage: 1, stageCount: 3, barrierIntegrity: def.barrier ? integrity : null,
       barrierSegments: def.barrier ? STORY_DRAGON.barrier.segments : null,
       metadata: { story: def.story || null, palette: def.palette || 'sand' },
@@ -241,6 +300,7 @@ export function createStoryDragonEncounter({
     const yaw = moveFrameYaw(STORY_DRAGON.moveStart[name], { x: tmp.x - playerWorld.x, z: tmp.z - playerWorld.z });
     tmp2.set(playerWorld.x, groundAt(playerWorld.x, playerWorld.z), playerWorld.z);
     rebaseOwnerDragon(THREE, handle, container, tmp2, yaw);
+    volumeCache = null;
     handle.setMode(name);
     move = name;
     moveTime = 0;
@@ -252,6 +312,7 @@ export function createStoryDragonEncounter({
   function startRest() {
     tmp2.set(arenaCenter.x, groundAt(arenaCenter.x, arenaCenter.z), arenaCenter.z);
     rebaseOwnerDragon(THREE, handle, container, tmp2, 0);
+    volumeCache = null;
     handle.setMode('flight');
     move = 'flight';
     rest = stageDefinition(stage).rest;
@@ -281,18 +342,13 @@ export function createStoryDragonEncounter({
   }
 
   function placeProxy(player) {
-    // nearest spine node to the player (flat), as the hit body for melee, bow and spells
-    let best = 6, bestD = Infinity;
-    for (let i = 0; i < d.numSpine; i++) {
-      tmp.copy(d.spinePos[i]);
-      container.localToWorld(tmp);
-      const dd = player ? Math.hypot(tmp.x - player.x, tmp.z - player.z) : (i === 6 ? 0 : Infinity);
-      if (dd < bestD) { bestD = dd; best = i; }
-    }
-    tmp.copy(d.spinePos[best]);
-    container.localToWorld(tmp);
+    // the body part nearest the player (head, back, tail, a wing or a leg), as the point attacks without
+    // body volumes measure to (the lock-on camera, spell aim)
+    const near = player ? nearestBodyVolume(player, bodyVolumes()) : null;
+    if (near) tmp.set(near.volume.x, near.volume.y, near.volume.z);
+    else { tmp.copy(d.spinePos[6]); container.localToWorld(tmp); }
     proxy.position.copy(tmp);
-    const r = Math.max(0.6, d.radii[best] * STORY_DRAGON.scale);
+    const r = Math.max(0.6, near ? near.volume.r : d.radii[6] * STORY_DRAGON.scale);
     shell.scale.set(r * 2.4, r * 2.2, r * 2.4);
     if (boss) boss.hitRadius = r + 0.6;
     tmp.copy(d.spinePos[6]);
@@ -404,6 +460,7 @@ export function createStoryDragonEncounter({
     if (state === 'defeated') return;
     pendingHits.length = 0;
     handle.step(dt * speed, elapsed);
+    volumeCache = null; // the pose changed: the next hit check reads the new one
     for (const hit of pendingHits) {
       const shape = hitVolumeFor(hit.mode, hit.key);
       if (hit.mode === 'groundblast') {
