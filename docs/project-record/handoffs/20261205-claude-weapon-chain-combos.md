@@ -12,7 +12,8 @@ the method, the commands and the counts.
 | Agent | Claude (Anthropic), in a claude.ai cloud session linked to the owner's PC |
 | Model | Claude Fable 5.2, model ID `claude-fable-5-2` |
 | Session | https://claude.ai/code/session_014yTTuPZkZi38bpWRjCsL9H |
-| Branch | `claude/weapon-chain-combos-20261205`, on main `77e0001` (created on `2c03a48`; the owner merged PR #702 during the survey and PR #703 during the work, and the branch was moved onto each: the first time before any file was edited, the second before the first commit, with every check below repeated) |
+| Branch | `claude/weapon-chain-combos-20261205`: four commits on main `77e0001`, then a clean merge of main `f15c571`. Main moved four times while this was under way (the owner merged PR #702, #703, #704 and #706; none touches these files). The branch was created on `2c03a48`, moved onto `903c0dd` before any file was edited and onto `77e0001` before the first commit, with the checks below repeated; `f15c571` was merged in after the commits; `49849a6` (PR #706) came after that and is not merged in |
+| Pull request | Draft PR #705, https://github.com/lordemblemblue-cloud/fallen-sky/pull/705 |
 | Workboard claim | `OWNER-20261205-WEAPON-CHAIN-COMBOS` on `coordination/fallen-sky-workboard` (board commit `638a952`, read back before the first edit) |
 | Session tools | Node v22.23.5 (`node --test`). three.js 0.171.0 from the owner's working copy; its CommonJS build (`build/three.cjs`), which the controller tests require, was made on this machine with esbuild and is not in the repository. Found already on the cloud machine and used for checks only: esbuild 0.28.2, ESLint 10.1.0 (without `@eslint/js`, `globals` and `eslint-plugin-react-hooks`), Python Playwright with headless Chromium (software WebGL), Pillow. Package installs are off for this account: nothing was installed |
 
@@ -145,8 +146,8 @@ changed (story tests 38 of 38).
 | `node --test tests/game3d-weapon-chain.test.mjs` | 24 of 24 pass |
 | `node --test tests/game3d-unreal-combos.test.mjs` (the other claim's file, not edited) | 42 of 42 pass, as on main |
 | `node --test tests/game3d/story/*.test.mjs` | 38 of 38 pass |
-| Whole suite, `node --test --test-reporter=tap`, main `77e0001` | 5,498 tests: 5,126 pass, 299 fail, 72 skipped, 1 todo |
-| Whole suite, this branch | 5,522 tests: 5,150 pass, 299 fail, 72 skipped, 1 todo. The failing names are the same list as on main (300 `not ok` lines in each, compared as a multiset); the 24 more tests are this branch's and pass. The same held on main `903c0dd` before PR #703 (5,497 and 5,521 tests, 299 failing in each) |
+| Whole suite, `node --test --test-reporter=tap`, main `f15c571` | 5,506 tests: 5,134 pass, 299 fail, 72 skipped, 1 todo |
+| Whole suite, this branch with main `f15c571` merged in (`153ccf9`) | 5,530 tests: 5,158 pass, 299 fail, 72 skipped, 1 todo. The failing names are the same list as on main (300 `not ok` lines in each, compared as a multiset); the 24 more tests are this branch's and pass. The same held against main `77e0001` (5,498 and 5,522 tests) and `903c0dd` (5,497 and 5,521), 299 failing in each |
 | 24 changes undone one at a time (the rule, the count's call sites, the blend, the easing, the 0.06 s cut, each value) | each one fails at least one of the 24 tests |
 | `measure.mjs` on main and on the branch, then `--compare` | owner's page, section 2. Contact on the same frame in 151 of 151 cut-ins per body; the 15 same-weapon cut-ins per body identical to the last digit |
 | `check.py --before` (headless Chromium, both bodies, main's page above this branch's) | 116 of 116 checks pass |
@@ -185,8 +186,10 @@ Project / feature:            Fallen Sky (Game 3D) combat: a combo carries its c
                               bow and the daggers, and a swing that follows another weapon's swing blends
                               in (owner request typed 2026-12-05). No backlog row or work package ID.
                               Answers the first half of MI-UC-04 (UNREAL_COMBOS_20261201.md).
-Branch / head commit / PR:    claude/weapon-chain-combos-20261205 on main 77e0001. Workboard claim
-                              OWNER-20261205-WEAPON-CHAIN-COMBOS. Draft PR: see the claim.
+Branch / head commit / PR:    claude/weapon-chain-combos-20261205: f6424f7 source and tests, bc1e8ee the
+                              check tool, ce0ef16 lint fixes, b94374f docs (on main 77e0001), 153ccf9 a
+                              clean merge of main f15c571, then this record's update. Workboard claim
+                              OWNER-20261205-WEAPON-CHAIN-COMBOS. Draft PR #705.
 Completed:                    Section 4. weapons/weaponChainCombo.mjs (the sword in the count, the
                               switched-in blend); five places in LunaDashboardPlayerController.jsx; 24
                               tests; the chain check tool (rendered check and measurements); two docs
@@ -237,7 +240,8 @@ Live / visual checks:         NOT RUN in the game. Run instead: tools/fallen-sky
                               body. Seen: the body moves into the new swing over 6 to 10 frames
                               instead of 4; the contact frame is the same. Not seen: the summon's
                               effect, enemies, the camera, the Dagger pack's clips, the game's frame
-                              rate.
+                              rate, and the low-poly Eve and Knight costume that PR #704 added (the
+                              same rigs and clips).
 Remaining problems:           Some pairs still pass through an open-armed pose for a few frames, and
                               the sword's first swing into the right-to-left dagger cut is as rough as
                               before (MI-WC-05). With one click per weapon in a fixed order the sword
