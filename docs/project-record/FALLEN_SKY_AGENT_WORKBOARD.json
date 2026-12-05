@@ -2613,6 +2613,45 @@
         "atlas, swim, keybind, monster, dragon suites: every remaining failure also fails on the base branch",
         "import-owner-monsters.mjs --check: fish and cave modules in step"
       ]
+    },
+    {
+      "agentSessionId": "claude-executions-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-1737-executions-bow-daggers-sword-20pct-bonus-xp",
+      "taskId": "OWNER-20261205-EXECUTIONS",
+      "state": "IN_PROGRESS",
+      "stage": "Claimed. Executions: an enemy at or under 20% HP can be executed with F for bonus XP; bow and daggers use their packs' Execution clips, the sword borrows a dagger execution.",
+      "baseMainSha": "3ec2a2f",
+      "branch": "claude/executions-20261205",
+      "prOrIssue": "draft PR to follow",
+      "exclusivePaths": [
+        "src/components/game3d/combat/execution/",
+        "tests/game3d-executions.test.mjs",
+        "docs/game3d/EXECUTIONS_20261205.md"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/GameWorld3D.jsx (CRLF): the F key (execute before mount/kick when a prompt shows), the execution prompt, a per-frame execution tick, the enemy-defeat rewards block moved unchanged into one function so the execution can reuse it, player damage skipped during an execution",
+        "src/components/game3d/player/LunaDashboardPlayerController.jsx: one additive setter for the execution clips (kept across bindClips like the pack gaits); bow/dagger combos untouched",
+        "reads only: weapons/unrealComboSegments.mjs buildSegmentClip/hipsParentFrame, player/unrealAnimationPack.mjs"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 17:37 EST (20% HP, bonus XP, each weapon one execution, sword may use a dagger one)"
+      ],
+      "lastCheckedUtc": "2026-12-05T23:14:36Z",
+      "checkMarkers": {
+        "latestMainRead": "3ec2a2f",
+        "otherClaimsAndReservationsChecked": "OWNER-20261201-UNREAL-COMBOS holds unrealComboSegments.mjs: read only here, no edit. Protected bow/dagger systems (AGENTS.md 2026-12-02): no change to their clips, timing or combos; executions are separate states",
+        "openPRsBranchesHandoffsChecked": "#724, #725, #726, #632 GameWorld3D patches checked: none touch the kill rewards block or the F key",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner request in chat 2026-12-05",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": []
     }
   ],
   "history": [
@@ -16316,6 +16355,13 @@
       "taskId": "OWNER-20261205-DUNGEONS-RAIDS",
       "action": "UPDATE",
       "note": "Draft PR #726 head a15c116: the sea exit starts the swim under water with main's diving (playerSwimState.startUnder); main's swim line restored (the PR's one CI failure of its own, the swim wiring contract). The other failing CI jobs match #725 on the same base."
+    },
+    {
+      "utc": "2026-12-05T23:14:36Z",
+      "agentSessionId": "claude-executions-20261205",
+      "taskId": "OWNER-20261205-EXECUTIONS",
+      "action": "CLAIM",
+      "note": "Executions (owner 2026-12-05): claim, no next reservation."
     }
   ],
   "requiredChecks": [
