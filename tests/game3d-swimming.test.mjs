@@ -320,18 +320,20 @@ test('the camera keeps above the water line and the world wires the swim around 
   const world = read('src/components/game3d/GameWorld3D.jsx');
   assert.match(world, /if \(wolfveilVillage\?\.river\?\.water\) waterSurface\.addMesh\(wolfveilVillage\.river\.water\);/);
   assert.match(world, /if \(vortexLake\?\.water\) waterSurface\.addMesh\(vortexLake\.water\);/);
-  assert.match(world, /playerCameraSystem\.waterSurfaceAt = \(x, z, nearY\) => waterSurface\.surfaceAt\(x, z, nearY\);/);
+  // under water (diving, owner 2026-12-05) the camera goes down with the hero; above it, it keeps over the line
+  assert.match(world, /playerCameraSystem\.waterSurfaceAt = \(x, z, nearY\) => playerSwim\.isUnderwater\(\) \? null : waterSurface\.surfaceAt\(x, z, nearY\);/);
+  assert.match(world, /dive: swimDownHeld \? -1 : keys\.current\[' '\] \? 1 : 0,/);
   // the swim runs after the feet were glued (the glue itself is not touched) and before the physics bookkeeping
   const glue = world.indexOf('// Glue player feet to terrain');
   const swimBlock = world.indexOf('const swim = playerSwim.update({');
   const physics = world.indexOf('// The world physics remains the single source of truth for grounded');
   assert.ok(glue > 0 && glue < swimBlock && swimBlock < physics, 'after the glue, before the airborne state');
   assert.match(world, /if \(swim\.entered \|\| swim\.left\) playerAnim\?\.setSwimming\?\.\(swim\.swimming\);\s*if \(swim\.rootY !== null\) model\.position\.y = swim\.rootY;/);
-  assert.match(world, /allowed: !mounted && !bossFallActive && !dedicatedMode && getPlayerHUD\(\)\.hp > 0,/);
-  // one pace: no run or sprint, the swim speed
+  assert.match(world, /allowed: !mounted && !bossFallActive && !dedicatedMode && (!fs2WindFlight && )?getPlayerHUD\(\)\.hp > 0,/); // (not while a wind column carries the hero)
+  // sprint swims faster (owner 2026-12-05): Shift while moving in the water is the swim sprint, not the run
   assert.match(world, /const isRunning = !!keys\.current\['shift'\] && isMoving && !swimmingNow && !glidingNow;/);
   assert.match(world, /sprintHeld: false/);
-  assert.match(world, /const baseMoveSpeed=swimmingNow\?SWIM\.speed:airTravel/);
+  assert.match(world, /const baseMoveSpeed=swimmingNow\?\(keys\.current\['shift'\]&&isMoving\?SWIM\.sprintSpeed:SWIM\.speed\):airTravel/);
   // refused in the water: mounting (F), the jump chain (Space), strikes and skills; a mount stops at deep water
   assert.match(world, /if \(!isMountedRef\.current && playerSwim\.isSwimming\(\)\) \{ if \(!e\.repeat\) swimNotice\("You can't mount while swimming"\); \}/);
   assert.match(world, /else if\(!e\.repeat && !isMountedRef\.current && playerSwim\.isSwimming\(\)\)\{ \/\* treading water \*\/ \}/);

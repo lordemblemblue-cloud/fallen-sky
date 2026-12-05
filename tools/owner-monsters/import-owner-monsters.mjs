@@ -314,11 +314,133 @@ ${body}
 `;
 }
 
+// ------------------------------------------------------------------------------------------------------------
+// The owner's four fish (Aqua Poly Studio): Emperor Kohaku Koi, Emperor Angelfish, Pacific Bluefin Tuna,
+// Regal Zebra Lionfish, and their swim (the spine wave and the pectoral fins)
+// ------------------------------------------------------------------------------------------------------------
+export const FISH = {
+  source: SOURCE('low_poly_fish_studio.html.txt'),
+  module: join(root, 'src', 'components', 'game3d', 'fish', 'owner', 'ownerFish.mjs'),
+  page: 'low_poly_fish_studio_4_animated_species_webgpu_dx12.html',
+  sections: [
+    { start: '        function clamp(v, lo, hi) {', end: '        function lerp(a, b, t) {', endInclusive: true },
+    { start: '3. CAREFUL ANATOMICAL LOW-POLY FISH GEOMETRY BUILDERS', banner: true, end: '4. CONSTRUCT ALL 4 DISTINCT LOW-POLY FISH SPECIES', endBanner: true },
+    { start: '        const allMaterials = [];', end: '        const speciesMap = {' },
+    { start: '        const animPresets = {', end: '6. CAMERA ORBIT CONTROLS & UI INTERACTION BINDINGS', endBanner: true },
+  ],
+  subs: [
+    // Every fish material is flat-shaded: the renderer takes each face's normal from the face itself, so the page's
+    // per-frame normal rebuild of every swimming vertex is work nothing uses (the one change for speed).
+    { from: '                dm.mesh.geometry.computeVertexNormals();', to: '                // flat shading: no per-frame normal rebuild (tools/owner-monsters/import-owner-monsters.mjs)', count: 1 },
+  ],
+};
+
+export function buildFishModule(html) {
+  const lines = linesOf(html);
+  const parts = FISH.sections.map((s) => section(lines, s, 'fish'));
+  const body = substitute(parts.map((p) => p.text).join('\n\n'), FISH.subs, 'fish');
+  const ranges = parts.map((p) => `${p.first}-${p.last}`).join(', ');
+  return `${header('tools/owner-monsters/import-owner-monsters.mjs', FISH.page, ranges,
+    'The four fish: createOwnerFish(THREE) -> { build(id), swim(fish, dt, elapsed, mode) }.')}
+export function createOwnerFish(THREE) {
+${body}
+
+        const BUILDERS = { koi: buildEmperorKoi, angelfish: buildEmperorAngelfish, tuna: buildBluefinTuna, lionfish: buildRegalLionfish };
+        return {
+          materials: allMaterials,
+          /** A new fish (its own geometry: the swim moves its vertices). */
+          build(id) {
+            const make = BUILDERS[id];
+            if (!make) throw new Error('owner fish: unknown species ' + id);
+            return make();
+          },
+          /** One frame of the page's swim: mode = cruise | dart | hover. The fish swims in place: the game moves its holder. */
+          swim(fish, dt, elapsed, mode = 'cruise') {
+            activeAnim = animPresets[mode] ? mode : 'cruise';
+            animateFishSwim(fish, dt, elapsed);
+          },
+        };
+}
+`;
+}
+
+// ------------------------------------------------------------------------------------------------------------
+// The Mossburn cave dungeon (the owner's Skyrim-inspired organic cave and Nordic ruin): the carved-rock shell, the
+// Nordic architecture, the four working traps, the hidden rock doors, the return portcullis and the loop-back exit
+// ------------------------------------------------------------------------------------------------------------
+export const CAVE = {
+  source: SOURCE('mossburn_cave_dungeon.html.txt'),
+  module: join(root, 'src', 'components', 'game3d', 'worlds', 'caves', 'owner', 'ownerMossburnCave.mjs'),
+  page: 'skyrim_inspired_organic_cave_system_3d_map_viewer.html',
+  sections: [
+    { start: '        function clamp(v, lo, hi) {', end: '// Global Scene, Camera, Physics & Mechanism State' },
+    { start: '// Global Scene, Camera, Physics & Mechanism State', end: 'WEBGPU / DIRECTX 12 HARDWARE ADAPTER DETECTION', endBanner: true },
+    { start: '2. UNIFIED CAVE SDF GRAPH', banner: true, end: '11. UI & INPUT WIRING', endBanner: true },
+    { start: '12. MAIN ANIMATION', banner: true, end: '        function initCaveViewer() {' },
+  ],
+  subs: [
+    // the game calls the page's frame with its own clock; it draws the world itself (no page renderer or minimap)
+    { from: '        function animate() {', to: '        function animate(frameDt, frameT) {', count: 1 },
+    { from: '            requestAnimationFrame(animate);\n', to: '', count: 1 },
+    { from: 'const dt = Math.min(clock.getDelta(), 0.05);', to: 'const dt = Math.min(frameDt, 0.05);', count: 1 },
+    { from: 'const t = clock.getElapsedTime();', to: 'const t = frameT;', count: 1 },
+    { from: '            renderer.render(scene, camera);\n', to: '', count: 1 },
+    { from: '            drawSurveyMinimap();\n', to: '', count: 1 },
+    // no new point lights: the game keeps its light count (each new light recompiles every material)
+    { from: 'if (torchLights.length < 4 && dist >= 105) {', to: 'if (CAVE_POINT_LIGHTS && torchLights.length < 4 && dist >= 105) {', count: 1 },
+    // what hurts the player and what the page tells them go to the game
+    { from: '        function triggerTrapImpact(knockDir, strength = 26) {\n            if (viewer.hitCooldown > 0 || flyMode) return;',
+      to: '        function triggerTrapImpact(knockDir, strength = 26) {\n            if (viewer.hitCooldown > 0 || flyMode) return;\n            hooks.onTrapHit?.(knockDir, strength);', count: 1 },
+    { from: '        function showToast(text) {', to: '        function showToast(text) {\n            hooks.onToast?.(text);', count: 1 },
+  ],
+};
+
+export function buildCaveModule(html) {
+  const lines = linesOf(html);
+  const parts = CAVE.sections.map((s) => section(lines, s, 'cave'));
+  const body = substitute(parts.map((p) => p.text).join('\n\n'), CAVE.subs, 'cave');
+  const ranges = parts.map((p) => `${p.first}-${p.last}`).join(', ');
+  return `${header('tools/owner-monsters/import-owner-monsters.mjs', CAVE.page, ranges,
+    'The Mossburn cave dungeon: createOwnerMossburnCave(THREE, { scene, createCanvas, hooks }) -> the page world, its traps and its frame.')}
+export function createOwnerMossburnCave(THREE, { scene: parent, createCanvas = () => globalThis.document.createElement('canvas'), hooks = {} } = {}) {
+        // ---- game stand-ins for the page's browser parts (no renderer, HUD, minimap or lights of its own) ----
+        const CAVE_POINT_LIGHTS = false;
+        const stubElement = () => {
+          const el = { textContent: '', innerHTML: '', className: '', style: {}, dataset: {},
+            classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+            appendChild() {}, addEventListener() {}, setAttribute() {}, getContext: () => new Proxy({}, { get: () => () => ({}) }) };
+          return el;
+        };
+        const document = { createElement: (tag) => (tag === 'canvas' ? createCanvas() : stubElement()), getElementById: () => stubElement(),
+          querySelectorAll: () => [], pointerLockElement: null, exitPointerLock() {} };
+${body}
+
+        // ---- game bootstrap (in place of the page's initCaveViewer: the world only) ----
+        scene = parent;
+        camera = new THREE.Object3D(); // the page's first-person camera, a stand-in (the game has its own)
+        ui = new Proxy({}, { get: (target, key) => (target[key] ??= stubElement()) });
+        ambientLight = hemiLight = sunShaftLight = null;
+        playerTorchLight = null;
+        buildCaveWorld();
+        return {
+          viewer, traps, slidingGates, interactables, CHAMBERS, CORRIDORS, EYE_HEIGHT,
+          getPlayerGroundY, evaluateCaveField, isBlockedByWallOrGate, getZoneDescription,
+          /** The interactable the viewer stands at (within 22 page units), or null. */
+          nearestInteractable() { return activeInteractable; },
+          interact() { const a = activeInteractable; if (!a) return null; triggerActiveInteractable(); return a; },
+          frame: animate,
+        };
+}
+`;
+}
+
 const JOBS = [
   { spec: BESTIARY, build: buildBestiaryModule },
   { spec: LEGION, build: buildLegionModule },
   { spec: LYCANTHROPE, build: buildLycanthropeModule },
   { spec: WYRM, build: buildWyrmModule },
+  { spec: FISH, build: buildFishModule },
+  { spec: CAVE, build: buildCaveModule },
 ];
 
 export function generateAll() {

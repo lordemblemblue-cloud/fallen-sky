@@ -22,10 +22,13 @@ export const LOCOMOTION_STATES = new Set(['walk', 'run', 'sprint', 'swimForward'
   ...['bow', 'dagger'].flatMap((p) => ['Walk', 'Run'].flatMap((g) => ['', 'Back', 'Left', 'Right'].map((d) => `${p}Pack${g}${d}`)))]);
 const scratch = new THREE.Vector3();
 
-export function locomotionTimeScale(clipSpeed, bodyScale, moveSpeed) {
+export function locomotionTimeScale(clipSpeed, bodyScale, moveSpeed, max = LOCOMOTION_CADENCE.max) {
   if (!(clipSpeed > 0) || !(bodyScale > 0) || !(moveSpeed > 0)) return null;
-  return Math.max(LOCOMOTION_CADENCE.min, Math.min(LOCOMOTION_CADENCE.max, moveSpeed / (clipSpeed * bodyScale)));
+  return Math.max(LOCOMOTION_CADENCE.min, Math.min(max, moveSpeed / (clipSpeed * bodyScale)));
 }
+// Swimming strokes may quicken further (owner 2026-12-05: sprint swimming speeds up the swim animation): an arm stroke
+// played fast still reads as a stroke, where legs spinning past a human cadence do not.
+export const SWIM_STROKE_CADENCE_MAX = 2.2;
 
 // The foot slide (m/s) of a gait clip played for a ground speed: the part of that speed its planted feet cannot cover
 // inside LOCOMOTION_CADENCE (0 when they keep pace). The controller picks, of a walk and a run, the one that slides less.
@@ -49,7 +52,8 @@ export function syncFusedLocomotion(playerAnim, model, moveSpeed) {
   let result = null;
   for (const state of states) {
     const action = playerAnim.actions?.[state];
-    const scale = locomotionTimeScale(action?.getClip?.()?.userData?.speed, bodyScale, strideSpeed);
+    const scale = locomotionTimeScale(action?.getClip?.()?.userData?.speed, bodyScale, strideSpeed,
+      state === 'swimForward' ? SWIM_STROKE_CADENCE_MAX : LOCOMOTION_CADENCE.max);
     if (scale !== null) action.setEffectiveTimeScale(scale);
     result ??= scale;
   }

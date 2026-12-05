@@ -17,6 +17,11 @@ import BossHeadHPTank from './hud/BossHeadHPTank';
 import ThreadsStoryOverlay from './hud/ThreadsStoryOverlay';
 import { createThreadsStoryRuntime } from './story/threads/threadsStoryRuntime.mjs';
 import { createOwnerMonsterRuntime } from './monsters/ownerMonsterRuntime.mjs';
+import { createFishSchools, atlasWaterAt } from './fish/fishSchools.mjs';
+import { createMossburnCave } from './worlds/caves/mossburnCave.mjs';
+import { createMixerThrottle } from './performance/mixerThrottle.mjs';
+import { capObjectTextures } from './performance/textureCap.mjs';
+import { spawnOwnerMiniBoss } from './monsters/ownerMiniBosses.mjs';
 import { installThreadsStoryQuests } from './story/threads/threadsQuestLog.mjs';
 import { addQuestExperience } from './questXpPayout.mjs';
 import { bindDragonPowerCharacter } from './story/threads/dragonPowerStore.mjs';
@@ -285,6 +290,8 @@ import { BLINK_DODGE, BLINK_DODGE_ANIM, GAME3D_ROLL_KEY_ENABLED, createBlinkDodg
   planBlinkDestination } from './player/game3dBlinkDodge.mjs';
 import { createBlinkDodgeVfx } from './vfx/Game3DBlinkDodgeVfx.mjs';
 import { createPlayerSwimState, createSwimNotice, SWIM } from './player/playerSwimState.mjs';
+import { createUnderwaterView } from './player/underwaterView.mjs';
+import { readGame3DKeybinds } from './player/Game3DKeybinds.mjs';
 import { createPlayerGlide } from './player/playerGlide.mjs';
 import { createGliderProp } from './player/gliderProp.mjs';
 import { createWaterSurfaceIndex } from './axe/world/game3dWaterSurface.mjs';
@@ -1027,6 +1034,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     if(fallenSkyWorldRoot){
       fallenSkyWorldRoot.name='FallenSky2_ReplacementOverworld';
       scene.add(fallenSkyWorldRoot);
+      // Neither the scene nor the map's holder ever moves: a matrix recomposed every frame here would recompute every
+      // world matrix under it (the atlas freezes its own static pieces: performance/staticMatrixFreeze.mjs).
+      scene.matrixAutoUpdate=false;scene.updateMatrix();
+      fallenSkyWorldRoot.matrixAutoUpdate=false;fallenSkyWorldRoot.updateMatrix();
     }
     // The owner's Unified 3D World Atlas is the play world, live and in preview (owner, 2026-12-03:
     // "The one you are doing is going to be the one that replace it"); ?fallenSkyMap=fs2 brings back
@@ -1058,8 +1069,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // The tallest step up the player's feet take onto a floor (deck ends, stair treads).
     const WOLFVEIL_FLOOR_STEP_UP = 1.1;
     /** Returns terrain Y at (x,z), or null if no hit. `referenceY`: the feet (see below). */
+    // The owner's Mossburn cave (worlds/caves/mossburnCave.mjs, atlas only): while the player is in it, its floor is
+    // the ground over its square (the boss walks on it; rock is no ground).
+    let mossburnCave=null;
     const sampleGroundY = (x, z, referenceY=null) => {
       if(fs2Dungeon)return fs2Dungeon.groundAt(x,z,referenceY);
+      const caveGround=mossburnCave?.groundAt(x,z);if(caveGround!==undefined)return caveGround;
       const terrain=activeGroundMeshes();
       if (terrain.length === 0) return null;
       // Wolfveil mountains exceed the old 50m ray origin. Cast from above
@@ -1262,6 +1277,49 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         });
         window.__gw3dNaturalZones=naturalZones;
       }catch(error){console.warn('Wolfveil natural zones unavailable:',error);naturalZones=null;}
+    }
+    // The owner's Mossburn cave dungeon (2026-12-05): a cave mouth on the atlas; walking in loads only the cave (the
+    // map is hidden), the rune ring at its mouth chamber's back brings the player out again. It is the atlas's natural
+    // zone: the game's ground, wall, checkpoint and camera hooks above and below serve it as they serve the grotto.
+    if(ownerAtlasMap&&!dedicatedMode&&!naturalZones){
+      try{
+        const caveBoss={};
+        mossburnCave=createMossburnCave({THREE,scene,worldRoot:fallenSkyRuntime.world.root,
+          groundAt:(x,z)=>fallenSkyRuntime.world.getTerrainHeight(x,z),
+          createCanvas:(w,h)=>Object.assign(document.createElement('canvas'),{width:w||1,height:h||1}),
+          isSuppressed:()=>!!threadsStory?.getIsolatedArena?.(),
+          hooks:{
+            onNotice:text=>showCombatNotice(text),
+            onVisibility:()=>{scene.userData.otsCameraRevision=(scene.userData.otsCameraRevision||0)+1;},
+            teleport:({x,y,z,faceX,faceZ})=>{
+              const actor=modelRef.current;if(!actor)return;
+              clickToMove.cancel('cave');playerSwim.reset();playerAnim?.setSwimming?.(false);
+              actor.position.set(x,Number.isFinite(y)?y:actor.position.y,z);
+              syncFallenSkyStream({x,z});
+              if(Number.isFinite(faceX))orbit.current.yaw=Math.atan2(x-faceX,z-faceZ);
+              window.__localPlayerPos={x:actor.position.x,y:actor.position.y,z:actor.position.z};
+              setPlayerPosition({x:actor.position.x,z:actor.position.z,yaw:orbit.current.yaw});
+            },
+            damagePlayer:fraction=>{
+              const hud=getPlayerHUD();if(!hud||hud.hp<=0)return;
+              const incoming=Math.max(1,Math.round((hud.maxHP||hud.hp||100)*fraction));
+              const dmg=Math.max(0,incoming-absorbShield(incoming));
+              if(dmg>0){setHP(Math.max(0,hud.hp-dmg));recordGame3DCombatEvent('taken',dmg,{source:'Cave trap'});}
+            },
+            movePlayer:(dx,dz)=>{const actor=modelRef.current;if(actor)moveWorldActor(actor,dx,dz,isMountedRef.current);},
+            spawnBoss:position=>{
+              try{
+                caveBoss.handle=spawnOwnerMiniBoss({THREE,scene,enemies,kind:'lycanthrope',position,
+                  level:Math.max(1,getPlayerHUD().level||1),enemyStatsFor:getAXEEnemyStats,
+                  createCanvas:()=>document.createElement('canvas'),id:'mossburn_lycanthrope',
+                  onCountChange:()=>setEnemyCount(enemies.filter(en=>en.alive&&!en.dying).length)});
+                return caveBoss.handle;
+              }catch(error){console.warn('Mossburn cave boss unavailable:',error);return null;}
+            },
+          }});
+        naturalZones=mossburnCave;
+        if(import.meta.env?.DEV)window.__gw3dMossburnCave=mossburnCave;
+      }catch(error){console.warn('Mossburn cave unavailable:',error);mossburnCave=null;}
     }
     const onAreaMist=event=>{if(event?.detail?.gateway||event?.detail?.gatewayLabel)areaMist?.flash();};
     window.addEventListener('game3dWorldRegionChange',onAreaMist);
@@ -1718,6 +1776,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           companionDef.modelUrl,
           (gltf) => {
             const root = gltf.scene || gltf.scenes?.[0];
+            if (root) capObjectTextures(root); // a mount's 2048 textures at 1024 (performance/textureCap.mjs)
             if (root) setupCompanion(root, gltf.animations || []);
             else failToPreviousModel(new Error('Companion GLB has no scene'));
           },
@@ -2020,7 +2079,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         window.__localPlayerPos = { x: actor.position.x, y: actor.position.y, z: actor.position.z };
         setPlayerPosition({ x: actor.position.x, z: actor.position.z, yaw: orbit.current.yaw });
       },
-      loadGltf: (url) => worldGltfLoader.loadAsync(url),
+      // the story's characters at 1024 textures (performance/textureCap.mjs: a quarter of the memory, a faster first frame)
+      loadGltf: (url) => worldGltfLoader.loadAsync(url).then((gltf) => { capObjectTextures(gltf.scene); return gltf; }),
       bossEntities, setBosses, enemyStatsFor: getAXEEnemyStats,
       applyPlayerDamage: (incoming) => {
         const player = getPlayerHUD();
@@ -2107,9 +2167,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       THREE,scene,enemies,enemyStatsFor:getAXEEnemyStats,tierFor:getEnemyTierByName,
       sampleGroundY:(x,z)=>sampleGroundY(x,z),createCanvas:()=>document.createElement('canvas'),
       onCountChange:()=>setEnemyCount(enemies.filter(en=>en.alive&&!en.dying).length),
-      isSuppressed:()=>!!threadsStory?.getIsolatedArena?.(),
+      isSuppressed:()=>!!threadsStory?.getIsolatedArena?.()||!!mossburnCave?.isInside(),
     }):null;
     if(typeof window!=='undefined'&&import.meta.env?.DEV)window.__gw3dOwnerMonsters=ownerMonsters;
+    // The owner's four fish in the atlas water (fish/fishSchools.mjs, 2026-12-05): schools near the player only.
+    const fishSchools=ownerAtlasMap?createFishSchools({THREE,scene,waterAt:atlasWaterAt(fallenSkyRuntime.world),
+      isSuppressed:()=>!!threadsStory?.getIsolatedArena?.()||!!mossburnCave?.isInside()}):null;
     // C1 is already owner-assigned as an AI enemy in Admin Model3D. Do not
     // graft unrelated mutant animation tracks onto its Erika Archer skeleton.
     // The admin C1 walk field is unassigned: a slower CLONED running clip
@@ -2401,7 +2464,18 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     if(fs2Dungeon?.water)waterSurface.addMesh(fs2Dungeon.water);
     window.__gw3dWater = waterSurface;
     const playerSwim = createPlayerSwimState();
+    const mixerThrottle = createMixerThrottle();
     const swimNotice = createSwimNotice((text) => showCombatNotice(text));
+    // Diving (owner 2026-12-05): the Swim down key (Ctrl by default, Esc > Keybinds) held takes the swimmer down, Jump
+    // brings them up. Read by its physical key, Ctrl included. While it is held, Ctrl+W (which closes a browser tab and
+    // cannot be blocked) asks before leaving.
+    let swimDownHeld=false;
+    const swimDownCode=()=>readGame3DKeybinds().swimDown;
+    const releaseSwimDown=()=>{swimDownHeld=false;};
+    const guardCtrlW=(e)=>{if(swimDownHeld&&playerSwim.isSwimming()){e.preventDefault();e.returnValue='';}};
+    window.addEventListener('blur',releaseSwimDown);
+    window.addEventListener('beforeunload',guardCtrlW);
+    const underwaterView=createUnderwaterView({THREE,scene,container});
     // Gliding (player/playerGlide.mjs): run or jump off a height and press Space in the air to open the glider; Space
     // again closes it (with Halo Wings, it opens the wings and their air chain instead). Prop: player/gliderProp.mjs.
     const playerGlide = createPlayerGlide();
@@ -2446,7 +2520,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       swimNotice('Too low to open the glider');
       return true;
     };
-    playerCameraSystem.waterSurfaceAt = (x, z, nearY) => waterSurface.surfaceAt(x, z, nearY);
+    // A diver's camera goes under with them (underwaterView tints what it sees); otherwise the eye stays above the water.
+    playerCameraSystem.waterSurfaceAt = (x, z, nearY) => playerSwim.isUnderwater() ? null : waterSurface.surfaceAt(x, z, nearY);
     const waterDepthAt = (x, z, nearY) => {
       const surface = waterSurface.surfaceAt(x, z, nearY);
       if (surface === null) return -Infinity;
@@ -3310,6 +3385,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (window.__axeUiModalOpen || window.__axeServiceModeOpen || window.__axeWorldMapOpen || window.__axePauseMenuOpen || window.__axeDialogueOpen) return;
       if(e.isComposing || e.target?.matches?.(TEXT_FIELD_SELECTOR)) return;
       const k = game3dInputKey(e); if (k === 'v' && !e.repeat && otsAim.current.aiming) otsAim.current.toggleShoulder(); // shoulder swap
+      if (e.code === swimDownCode()) { swimDownHeld = true; if (playerSwim.isSwimming()) e.preventDefault(); }
+      // Ctrl held to dive: Ctrl+S/D/A (save, bookmark, select all) stay with the swim. Ctrl+W cannot be held back by a page
+      // (the leave-page prompt above guards it).
+      if (swimDownHeld && e.ctrlKey && playerSwim.isSwimming() && /^(Key[WASD]|Space|ShiftLeft|ShiftRight)$/.test(e.code)) e.preventDefault();
       if (e.code === 'F1') {
         e.preventDefault();
         if (!e.repeat) {
@@ -3323,6 +3402,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // mansion door is nearby, the existing NPC/loot interaction is unchanged.
       if(k==='e'&&!e.repeat&&model){
         if(fs2Dungeon?.interact(model.position)){e.preventDefault();showCombatNotice('Counterweight released.');return;}
+        if(mossburnCave?.interact()){e.preventDefault();return;} // a lever, trap plate or hidden rock in the cave (its own notice)
         // Discover the actual chamber treasure cache with E; no client loot
         // or XP is granted. Server ledger validation is a separate gate.
         if(region===LUNAR_CAVE_REGION){
@@ -3614,6 +3694,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const onAnyClick = (e) => { keyboardFocus.onClick(e, gameTakesInput()); };
     const onKeyUp = (e) => {
       if (e.key === 'Alt') { keyboardFocus.onKey(e); altCursorHeld.current = false; return; }
+      if (e.code === swimDownCode()) swimDownHeld = false;
       const k = game3dInputKey(e);
       keys.current[k] = false;
       dodgeTaps.keyUp(k, performance.now());
@@ -4111,9 +4192,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const y=fs2Dungeon.groundAt(model.position.x,model.position.z,model.position.y);
       if(y===null||y>model.position.y+1.45||fs2Dungeon.blocked({...model.position,y},mounted?.85:.62)){model.position.x=fromX;model.position.z=fromZ;}
     }else if(fallenSkyPlayWorld){
-      if(!fallenSkyInBounds(model.position.x,model.position.z,.65)||
+      // in the Mossburn cave its walls (naturalZones.resolveCollision below) are the bounds
+      if(!naturalZones?.isInside()&&(!fallenSkyInBounds(model.position.x,model.position.z,.65)||
          sampleGroundY(model.position.x,model.position.z,model.position.y)===null||
-         isRuntimeFootprintBlocked(model.position,mounted?.85:.62)){
+         isRuntimeFootprintBlocked(model.position,mounted?.85:.62))){
         model.position.x=fromX;
         model.position.z=fromZ;
       }
@@ -4289,6 +4371,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     };
     const animate = (renderNow=performance.now()) => {
       frameId = requestAnimationFrame(animate);
+      mixerThrottle.tick();
       const delta = clock.getDelta();
       const renderThisFrame=renderPacer.shouldRender(renderNow);
       // Character selection is a camera/UI state of this SAME Wolfveil scene.
@@ -4804,7 +4887,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           bowEquipped: getActiveWeaponPath()==='ranged', weaponInHand: weaponInHandNow, inCombat: isInCombat(),
           mounted, swimming: swimmingNow, gliding: glidingNow, airTravel, approaching: skillApproaching });
         playerHoldsFacing = holdFacing;
-        const baseMoveSpeed=swimmingNow?SWIM.speed:airTravel
+        // Shift swims faster (owner 2026-12-05); the strokes quicken with it (player/fusedLocomotionSync.js)
+        const baseMoveSpeed=swimmingNow?(keys.current['shift']&&isMoving?SWIM.sprintSpeed:SWIM.speed):airTravel
           ?WALK_SPEED*1.24 // limited steerable forward glide, never sprint XP
           :isRunning ? RUN_SPEED * getRunMultiplier() : WALK_SPEED;
         const speed = glidingNow ? (playerGlide.isWindLifting()?ATLAS_WIND.steerSpeed:playerGlide.travelSpeed()) : (baseMoveSpeed * (isCrouching ? 0.58 : 1)) *
@@ -4916,6 +5000,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             bedY: feetGroundY,
             currentY: model.position.y,
             allowed: !mounted && !bossFallActive && !dedicatedMode && !fs2WindFlight && getPlayerHUD().hp > 0,
+            dive: swimDownHeld ? -1 : keys.current[' '] ? 1 : 0,
           });
           if (swim.entered || swim.left) playerAnim?.setSwimming?.(swim.swimming);
           if (swim.rootY !== null) model.position.y = swim.rootY;
@@ -5220,6 +5305,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         bowSpirit.update(performance.now(), delta); // the spirits, the body's vanish and return, the finisher's volley
         // Smooth camera system: damped lock-on yaw, combat distance, and sprint pullback without per-frame object spam.
         playerCameraSystem.update(delta, playerStateMachine.intent);
+        underwaterView.update(camera.position.y, waterSurface.surfaceAt(camera.position.x, camera.position.z, camera.position.y));
         companionCameraFade?.update({camera,player:model,mounted,delta});
         // The real in-scene avatar is the HUD stamina anchor. Store normalized
         // screen percentages alongside existing minimap position + running
@@ -5387,7 +5473,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         let closestQuestDist = NPC_INTERACT_RANGE;
         questNPCs.forEach((qn) => {
           if (qn.group) qn.group.visible = !npcSuppressed && npcsVisible;
-          if (qn.mixer) qn.mixer.update(delta);
+          // (a hidden or far quest giver's animation waits or runs less often: performance/mixerThrottle.mjs)
+          if (qn.mixer) mixerThrottle.update(qn, qn.mixer, delta, qn.group ? Math.hypot(qn.group.position.x - model.position.x, qn.group.position.z - model.position.z) : 0, qn.group?.visible !== false);
           if (questGiversAbsent) return;
           const dx = qn.group.position.x - model.position.x;
           const dz = qn.group.position.z - model.position.z;
@@ -5467,6 +5554,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
 
         zombieCamps?.update(delta,model.position);
         ownerMonsters?.update(delta,model.position);
+        fishSchools?.update(delta,model.position);
         // Launched, juggled and slammed bodies (combat/airJuggle.mjs) are placed before the AI, which leaves them alone.
         placeJuggled(airJuggle.update(delta, performance.now() / 1000));
         // ─── Enemy AI: wander state machine (walk ~3s → idle ~5s → repeat) ───
@@ -5477,7 +5565,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           // Hide all non-boss entities off the map unless toggled on with '='.
           // (the owner's monsters are always drawn: the '=' toggle is for the old stand-in creatures)
           if (!enemy.isBoss && !enemy.ownerMonster) enemy.group.visible = npcsVisible && !(enemy.dying && enemy.deathFinalized);
-          if (enemy.mixer) enemy.mixer.update(delta);
+          // (bosses and dying enemies every frame; a far or hidden one less often: performance/mixerThrottle.mjs)
+          if (enemy.mixer) mixerThrottle.update(enemy, enemy.mixer, delta,
+            enemy.isBoss || enemy.dying ? 0 : Math.hypot(enemy.group.position.x - model.position.x, enemy.group.position.z - model.position.z),
+            enemy.isBoss || enemy.dying || enemy.group.visible !== false);
 
           // BOSS PATH — delegate to BossBrain (state machine + abilities + threat).
           // Bypasses wander/attack logic entirely; brain emits bossAction events.
@@ -7165,6 +7256,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       livingMeadow?.dispose();
       zombieCamps?.dispose();
       ownerMonsters?.dispose();
+      fishSchools?.dispose();
+      underwaterView.dispose();
+      window.removeEventListener('blur',releaseSwimDown);
+      window.removeEventListener('beforeunload',guardCtrlW);
       if(window.__gw3dZombieCamps===zombieCamps)window.__gw3dZombieCamps=null;
       // Hand every managed object back before its owner tears it down.
       window.removeEventListener(GAME3D_PLATFORM_GRAPHICS_EVENT,onPlatformGraphics);

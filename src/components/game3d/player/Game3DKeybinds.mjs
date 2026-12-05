@@ -11,6 +11,8 @@ export const GAME3D_BINDING_DEFINITIONS = Object.freeze([
   {id:'interact',label:'Interact',code:'KeyE',kind:'gameplay',value:'e'},
   {id:'roll',label:'Roll / dodge',code:'KeyR',kind:'gameplay',value:'r'},
   {id:'crouch',label:'Crouch',code:'KeyQ',kind:'gameplay',value:'q'},
+  // owner 2026-12-05: Ctrl dives while swimming (player/playerSwimState.mjs); it may also be a letter or the other Ctrl
+  {id:'swimDown',label:'Swim down (dive)',code:'ControlLeft',kind:'gameplay',value:'swimdown'},
   {id:'appearance',label:'Appearance',code:'KeyI',kind:'menu'},
   {id:'character',label:'Character',code:'KeyC',kind:'menu'},
   {id:'quest_logbook',label:'Questbook',code:'KeyL',kind:'menu'},
@@ -26,8 +28,13 @@ export const GAME3D_DEFAULT_KEYBINDS = Object.freeze(Object.fromEntries(
 // Leave game/system-critical controls (ESC, Tab, F mount/kick, G clan,
 // Z/X/V/B companion, numbers/abilities, Shift/Control/Alt) unmapped for now.
 // Shift+C weapon-role cycling and all modifier shortcuts remain untouched.
-const bindable = code => code==='Space'||code==='Equal'||
+const bindableCode = code => code==='Space'||code==='Equal'||
   (/^Key[A-Z]$/.test(code) && !['KeyF','KeyG','KeyV','KeyB','KeyZ','KeyX'].includes(code));
+// The few actions a Ctrl key may hold (it never reaches the other actions' shortcuts)
+const MODIFIER_ACTIONS = Object.freeze({ swimDown: ['ControlLeft','ControlRight'] });
+const bindable = (code, action = null) => bindableCode(code) || !!MODIFIER_ACTIONS[action]?.includes(code);
+export const game3dIsModifierCode = code => code==='ControlLeft'||code==='ControlRight'||code==='ShiftLeft'||code==='ShiftRight'||
+  code==='AltLeft'||code==='AltRight'||code==='MetaLeft'||code==='MetaRight';
 
 export const game3dCanBindCode = bindable;
 
@@ -39,7 +46,7 @@ export function normalizeGame3DKeybinds(candidate) {
   // and unique; otherwise reset to a known, playable mapping.
   for(const def of GAME3D_BINDING_DEFINITIONS){
     const code=candidate[def.id]??def.code;
-    if(typeof code!=='string'||!bindable(code))return defaults;
+    if(typeof code!=='string'||!bindable(code,def.id))return defaults;
     next[def.id]=code;
   }
   if(new Set(Object.values(next)).size!==Object.keys(next).length)return defaults;
@@ -51,7 +58,7 @@ export function readGame3DKeybinds(storage=typeof globalThis.localStorage==='und
 }
 export function rebindGame3DAction(current,action,code) {
   if(!GAME3D_DEFAULT_KEYBINDS[action])return {ok:false,reason:'unknown-action'};
-  if(!bindable(code))return {ok:false,reason:'reserved-key'};
+  if(!bindable(code,action))return {ok:false,reason:'reserved-key'};
   const previous=normalizeGame3DKeybinds(current);
   const occupied=Object.keys(previous).find(id=>id!==action&&previous[id]===code);
   if(occupied)return {ok:false,reason:'in-use',occupied};
@@ -64,6 +71,8 @@ export function saveGame3DKeybinds(bindings,storage=typeof globalThis.localStora
   return normalized;
 }
 export function game3dBindingLabel(code) {
+  if(code==='ControlLeft')return 'CTRL';
+  if(code==='ControlRight')return 'RIGHT CTRL';
   return code==='Space'?'SPACE':code==='Equal'?'=':
     code?.startsWith('Key')?code.slice(3):code||'—';
 }
