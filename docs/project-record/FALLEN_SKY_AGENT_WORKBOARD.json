@@ -2619,11 +2619,11 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-1737-executions-bow-daggers-sword-20pct-bonus-xp",
       "taskId": "OWNER-20261205-EXECUTIONS",
-      "state": "IN_PROGRESS",
-      "stage": "Claimed. Executions: an enemy at or under 20% HP can be executed with F for bonus XP; bow and daggers use their packs' Execution clips, the sword borrows a dagger execution.",
+      "state": "REVIEW",
+      "stage": "Review. Draft PR #728 awaits the owner. Not Verified: in-game browser playtest on both bodies with each weapon (stand-off, dagger blow measured in game, sword holding the dagger move).",
       "baseMainSha": "3ec2a2f",
       "branch": "claude/executions-20261205",
-      "prOrIssue": "draft PR to follow",
+      "prOrIssue": "draft PR #728",
       "exclusivePaths": [
         "src/components/game3d/combat/execution/",
         "tests/game3d-executions.test.mjs",
@@ -2637,7 +2637,7 @@
       "dependencies": [
         "Owner request 2026-12-05 17:37 EST (20% HP, bonus XP, each weapon one execution, sword may use a dagger one)"
       ],
-      "lastCheckedUtc": "2026-12-05T23:14:36Z",
+      "lastCheckedUtc": "2026-12-05T23:23:50Z",
       "checkMarkers": {
         "latestMainRead": "3ec2a2f",
         "otherClaimsAndReservationsChecked": "OWNER-20261201-UNREAL-COMBOS holds unrealComboSegments.mjs: read only here, no edit. Protected bow/dagger systems (AGENTS.md 2026-12-02): no change to their clips, timing or combos; executions are separate states",
@@ -2651,7 +2651,12 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "tests/game3d-executions.test.mjs 11/11",
+        "61 three-free suites reading GameWorld3D/controller: identical before and after (28 fail on main already)",
+        "three/esbuild suites NOT RUN (no installs in session); their source assertions on touched code checked by hand",
+        "moved kill block compared line by line with main: identical apart from xpGain/parameters"
+      ]
     }
   ],
   "history": [
@@ -16369,6 +16374,13 @@
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "action": "UPDATE",
       "note": "Draft PR #727: equipment codex (six rarities, ten versions of every piece, rarity sets, a picture for each)."
+    },
+    {
+      "utc": "2026-12-05T23:23:50Z",
+      "agentSessionId": "claude-executions-20261205",
+      "taskId": "OWNER-20261205-EXECUTIONS",
+      "action": "UPDATE",
+      "note": "Draft PR #728: executions (F, 20% HP, +50% XP; bow and daggers from their packs, sword borrows the daggers'). REVIEW; in-game check not run."
     }
   ],
   "requiredChecks": [
