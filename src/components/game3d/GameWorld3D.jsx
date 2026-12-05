@@ -325,7 +325,7 @@ export default function GameWorld3D(props) {
 }
 
 function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worldArea='town',portalLanding=null,initialWorkflowTarget=null,workflowAllowed=false,portalReturn=false,portalSpawnAtGate=false,entryCinematic=false,entryMode=false,entryPreviewMode='start',resumeCheckpoint=null,animationPreview=false} = {}) {
-  const avatarConfig=useGameAvatar();
+  const avatarConfig=useGameAvatar({entryMode});
   useLowPolyKnightAutoEquip(!entryMode);
   const appearanceRef=useRef(avatarConfig);appearanceRef.current=avatarConfig;
   // The world is built once per mount. A new body chosen on the character screens is swapped into the running
@@ -2593,6 +2593,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // the actor where the old one stood and skips the world's one-time spawn, NPC and quest setup.
     const setupPlayerAvatar = (fbx, swap = null) => {
       if(avatarLoadDisposed){disposeAvatarModel(fbx);return;}
+      const loadedModelUrl = shownAvatarUrl;
       model = fbx;
       modelRef.current = fbx;
       playerModelRef.current = fbx;
@@ -2901,11 +2902,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (avatarLoadDisposed || modelRef.current !== fbx || avatarReadyReported) return;
         avatarReadyReported = true;
         const announce = () => {
-          if (avatarLoadDisposed || modelRef.current !== fbx) return;
+          if (avatarLoadDisposed || modelRef.current !== fbx || loadedModelUrl !== appearanceRef.current.model_url) return;
           setLoading(false);
           entryCameraReleased = true;
           window.dispatchEvent(new CustomEvent('game3dWorldAvatarReady', {
-            detail: { modelUrl: appearanceRef.current.model_url, characterId: getActiveCharacter()?.id || null },
+            detail: { modelUrl: loadedModelUrl, characterId: getActiveCharacter()?.id || null },
           }));
         };
         // WebGPU: compile the area's shaders in the background while the loading screen is still up, instead of
