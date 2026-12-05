@@ -2571,17 +2571,15 @@
       "promptId": "owner-20261205-1449-fish-deep-water-dive-swim-sprint-cave-dungeon-optimization",
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "state": "REVIEW",
-      "stage": "Review. Fish (owner page imported), water 1.5x deeper, dive on rebindable Swim down (Ctrl), sprint swimming with faster stroke, Mossburn cave dungeon (cave mouth at -120,-194; Lycanthrope boss), atlas optimization (grid raycast ~5 ms -> 0.03-0.2 ms a ground probe; sites merged 8,910 -> 2,557 meshes; far sites/trees culled; 10,282 -> 3,277 objects at the start). layoutCorrection.test.mjs (claim OWNER-20261205-ATLAS-LAYOUT-CORRECTION, PR #710 already merged) counts merged parts now. Not Verified: no browser playtest; npm run lint not run (installs off).",
+      "stage": "Review. Water/cave/perf merged (#719, #720). Biome trees (owner 16:56) in draft PR #722: 6,019 trees from the owner's Biome Trees Studio with its LOD bands; old tree visuals hidden, trunk colliders kept. Not Verified: in-game browser playtest.",
       "baseMainSha": "7bea288",
       "branch": "claude/water-cave-perf-20261205 (on claude/quest-monsters-20261205, PR #714)",
-      "prOrIssue": "draft PR #720 to main, head c155035 (#719 merged to main and merged in)",
+      "prOrIssue": "#720 merged to main (c40ead9); biome trees: draft PR #722 to main",
       "exclusivePaths": [
-        "src/components/game3d/fish/ (new: the owner's fish and their schools)",
-        "src/components/game3d/worlds/caves/ (new: the Mossburn cave dungeon)",
-        "src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasWaterDepth.mjs (new)",
-        "tools/owner-fish/, tools/owner-cave/ (new importers)",
-        "docs/game3d/WATER_CAVE_PERF_20261205.md and its hand-back (new)",
-        "tests/game3d-fish-dive-cave.test.mjs, tests/game3d-performance-20261205.test.mjs (new)"
+        "src/components/game3d/worlds/fallenSkyAtlas/trees/",
+        "src/components/game3d/worlds/fallenSkyAtlas/performance/",
+        "src/components/game3d/worlds/caves/",
+        "src/components/game3d/fish/"
       ],
       "sharedInterfaces": [
         "src/components/game3d/player/playerSwimState.mjs: diving below the surface, sprint swim",
@@ -2595,7 +2593,7 @@
         "Owner request 2026-12-05 14:49 EST and answers",
         "PR #714 under it"
       ],
-      "lastCheckedUtc": "2026-12-05T21:30:00Z",
+      "lastCheckedUtc": "2026-12-05T22:10:00Z",
       "checkMarkers": {
         "latestMainRead": "7bea288",
         "otherClaimsAndReservationsChecked": "OWNER-20261205-DUNGEONS-RAIDS (worlds/raids, fallenSky2 dungeon files, the Raids menu): not touched, the cave is its own folder and entrance; no other active claim holds the swim, keybind or water files",
@@ -16289,6 +16287,13 @@
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "action": "UPDATE",
       "note": "Pass 3 (bbeb4d2): atlas light pool (27 -> 8, constant count), sky-island glass without transmission pass, 1024 texture cap for story characters and mounts. main (#719) merged in (c155035)."
+    },
+    {
+      "utc": "2026-12-05T22:10:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "#720 merged. Biome trees in draft PR #722."
     }
   ],
   "requiredChecks": [
