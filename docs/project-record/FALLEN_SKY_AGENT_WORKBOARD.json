@@ -2518,11 +2518,11 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-1413-dragon-hitbox-arena-unload-drops-monsters-minibosses",
       "taskId": "OWNER-20261205-QUEST-MONSTERS",
-      "state": "IN_PROGRESS",
-      "stage": "In progress. Owner request 2026-12-05 14:13 EST: (1) dragon quest: lock-on and bow/dagger hits must use the whole body, no delay; (2) during dragon quest fights unload the map, keep only the altar/arena with a shade around it, for every dragon fight; (3) review equipment, enchant and drop chances; (4) monster groups (up to 5) around the map from the owner's pages; (5) mini-bosses for dungeons. Owner answers: do it all here; mini-bosses built ready to drop in, with a note for the dungeons session (OWNER-20261205-DUNGEONS-RAIDS is not touched); mini-bosses = Abyssal Leviathan Wyrm, Spirit Shadow Lycanthrope, one BestiaryForge pick.",
+      "state": "REVIEW",
+      "stage": "Review: draft PR #713 (head b4cb5c2), stacked on #712. Dragon whole-body hitbox and lock-on; arena-only loading with a shade in every story dragon fight; drop dice per kill fixed and dragons drop boss loot; 18 owner monster groups on the atlas; three drop-in mini-bosses (not placed: the dungeons are OWNER-20261205-DUNGEONS-RAIDS, untouched; usage in the hand-back). Owner questions MI-QM-01 to 04 in docs/game3d/QUEST_MONSTERS_20261205.md. No merge without the owner's word.",
       "baseMainSha": "a54fb1b",
       "branch": "claude/quest-monsters-20261205 (stacked on claude/equipment-system-20261205, PR #712)",
-      "prOrIssue": "draft PR to follow",
+      "prOrIssue": "#713 (draft, base claude/equipment-system-20261205)",
       "exclusivePaths": [
         "src/components/game3d/monsters/ (new: owner monster models, roster, spawn groups, mini-bosses)",
         "src/components/game3d/story/threads/dragonArenaIsolation.mjs (new)",
@@ -2544,7 +2544,7 @@
         "Owner request 2026-12-05 14:13 EST and answers",
         "PR #712 (equipment) under it"
       ],
-      "lastCheckedUtc": "2026-12-05T19:30:00Z",
+      "lastCheckedUtc": "2026-12-05T20:05:00Z",
       "checkMarkers": {
         "latestMainRead": "a54fb1b",
         "otherClaimsAndReservationsChecked": "active claims read: OWNER-20261205-DUNGEONS-RAIDS holds worlds/raids and dungeon files: not touched; BOW-SPIRIT-COMBO files not touched; no claim holds story/threads code, BowCameraAim, FreeAimCombatTargets or middleClickHandler",
@@ -2558,7 +2558,12 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "draft PR #713, commits 6b4b32c 2cdfe1b 5701b90 b4cb5c2",
+        "3 new test files pass; 98 related test files: same 61 failing subtests as main, none new",
+        "monsters rendered in headless Chrome in every mode",
+        "handoff docs/project-record/handoffs/20261205-claude-quest-monsters.md"
+      ]
     }
   ],
   "history": [
@@ -16178,6 +16183,13 @@
       "taskId": "OWNER-20261205-QUEST-MONSTERS",
       "action": "IN_PROGRESS",
       "note": "Dragon hitboxes and lock-on, arena-only loading in dragon fights, equipment/drop review, monster groups and drop-in mini-bosses."
+    },
+    {
+      "utc": "2026-12-05T20:05:00Z",
+      "agentSessionId": "claude-quest-monsters-20261205",
+      "taskId": "OWNER-20261205-QUEST-MONSTERS",
+      "action": "REVIEW",
+      "note": "Draft PR #713: dragon hitbox and arena, drop fixes, owner monsters, mini-bosses."
     }
   ],
   "requiredChecks": [
