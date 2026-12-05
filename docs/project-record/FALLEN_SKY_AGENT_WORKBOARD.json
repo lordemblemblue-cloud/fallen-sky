@@ -2350,6 +2350,65 @@
       "nextDependencies": [],
       "blockers": [],
       "evidence": []
+    },
+    {
+      "stage": "Repair world entry on missing public models. New light meshes from existing bodies only.",
+      "agentSessionId": "codex-fs-entry-20261205-1217",
+      "agentLabel": "Codex",
+      "promptId": "owner-20261205-entry-404",
+      "taskId": "OWNER-20261205-LOW-POLY-ENTRY",
+      "baseMainSha": "65dbcd60bcf5682e13f5d64f2196f4878b335069",
+      "branch": "codex/fix-fallen-sky-low-poly-entry",
+      "state": "CLAIMED",
+      "prOrIssue": "Draft PR pending",
+      "exclusivePaths": [
+        "src/components/game3d/CharacterLoginScreen.jsx",
+        "src/components/game3d/game3dCharacterModel.js",
+        "src/components/game3d/useGameAvatar.js",
+        "src/components/game3d/performance/Game3DModelDetail.mjs",
+        "src/components/game3d/performance/Game3DCharacterDetailPanel.jsx",
+        "src/components/game3d/performance/Game3DLowGraphicsNotice.jsx",
+        "src/components/game3d/player/waitForWorldAvatar.mjs",
+        "src/components/game3d/axe/progression/AXECostumeSystem.js",
+        "src/components/game3d/axe/progression/AXECostumeStore.js",
+        "src/lib/characterModelDetail.mjs",
+        "src/lib/characterModelOverrides.js",
+        "src/lib/worldBodySources.mjs",
+        "src/components/onboarding/avatarAssetRuntime.js",
+        "tests/game3d-low-poly-character.test.mjs",
+        "tests/game3d-world-entry-recovery.test.mjs",
+        "scripts/check-game3d-character-assets.mjs",
+        "public/models/characters/fused/Male_Fused_v2_low.glb",
+        "public/models/characters/fused/costumes/Knight_Female_low.glb",
+        "public/models/characters/fused/costumes/Knight_Male_low.glb",
+        "tools/avatar-lowpoly/build_world_lods.py",
+        "tools/avatar-lowpoly/simplify.mjs",
+        "docs/GAME3D_LOW_POLY_CHARACTER_20261204.md"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx actor loading and ready/error announcement only. No overlaps with input, combat, dodge or map wiring (#632, controls and air-dodge claims).",
+        "GameView.jsx character selection and world readiness only. No changes to terrain, quest, weapons, guest storage or services."
+      ],
+      "dependencies": [
+        "Owner request on 2026-12-05. #704 is merged. Existing rig geometry, clips and gameplay behavior preserved."
+      ],
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": false,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Checked #704, #705 and active claims against 65dbcd6. No next assignment. Branch ref initialized at main before reservation, with no changes."
+      ],
+      "lastCheckedUtc": "2026-12-05T12:26:14Z"
     }
   ],
   "history": [
