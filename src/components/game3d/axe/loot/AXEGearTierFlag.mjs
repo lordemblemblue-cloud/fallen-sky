@@ -1,12 +1,12 @@
-// The gear-tier switch-over (docs/game3d/GEAR_TIERS_20261119.md): OFF until the owner has seen the
-// numbers. While it is off, drops, item levels and the Blacksmith are exactly as before; on, monster
-// gear follows the level-1–155 ladders and the Blacksmith offers Tier Up.
+// The gear-tier switch-over (docs/game3d/GEAR_TIERS_20261119.md): ON since 2026-12-05 (owner: "Turn it
+// on"). Off, drops, item levels and the Blacksmith are as before the ladders; on, monster gear follows
+// the level-1–155 ladders and the Blacksmith offers Tier Up.
 //
 // Highest first (the same rules as the skill-damage curve setting):
 //   1. on a developer machine (a dev build, or localhost): `?gearTiers=1` / `?gearTiers=0` in the
 //      address, remembered in this browser until the other value is used;
 //   2. the build flag VITE_GAME3D_GEAR_TIERS = 'true' | 'false';
-//   3. AXE_GEAR_TIER_CONFIG.enabled (false).
+//   3. AXE_GEAR_TIER_CONFIG.enabled (true).
 // A live site never reads the address or the browser storage for this.
 import { AXE_GEAR_TIER_CONFIG } from '../../../../../base44/shared/axeGearTiers.ts';
 

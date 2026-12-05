@@ -43,7 +43,7 @@ const DONOR_REASONS = Object.freeze({
   SLOT_MISMATCH: 'The donor must be for the same slot.',
   SUBTYPE_MISMATCH: 'The donor must be the same type (weapon family).',
   MAX_COMBINE: 'This item is at Combine +12.',
-  ASCENSION_RARITY_NOT_ELIGIBLE: 'Only Rare, Elite and Legendary equipment can ascend.',
+  ASCENSION_RARITY_NOT_ELIGIBLE: 'This item cannot ascend.',
   DONOR_REQUIRED: 'Choose one matching donor to sacrifice.',
   ASCENSION_RARITY_MISMATCH: 'The donor must have the same rarity.',
   ASCENSION_SLOT_MISMATCH: 'The donor must be for the same slot.',

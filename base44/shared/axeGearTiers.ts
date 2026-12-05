@@ -52,8 +52,9 @@ export const AXE_GEAR_LADDERS = Object.freeze({
 } as Record<string, { steps: readonly number[]; bands: readonly { min: number; max: number; label: string }[] }>);
 
 export const AXE_GEAR_TIER_CONFIG = Object.freeze({
-  // OFF until the owner has seen the numbers: the game keeps today's drops (AXEGearTierFlag.mjs)
-  enabled: false,
+  // ON (owner, 2026-12-05: "Turn it on"). A developer machine can still switch it off with
+  // ?gearTiers=0, and a build with VITE_GAME3D_GEAR_TIERS=false (AXEGearTierFlag.mjs).
+  enabled: true,
   // the existing loot curves (AXEEquipmentLootSystem.js / AXELevelGearProgression.mjs)
   levelScalePerLevel: 0.06,
   rarityScale: Object.freeze({ common: 1, uncommon: 1.08, rare: 1.18, elite: 1.32, legendary: 1.52 } as Record<string, number>),
