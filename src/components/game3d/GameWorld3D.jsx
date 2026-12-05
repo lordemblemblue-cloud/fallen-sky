@@ -140,6 +140,9 @@ import { inkWeaponFor } from './vfx/sumiInk/sumiInkPalette.mjs';
 import { createWeaponComboBinder } from './weapons/weaponComboBinder.js';
 import { loadWeaponClipPack } from './weapons/weaponClipPack.mjs';
 import { loadUnrealComboSegments } from './weapons/unrealComboSegments.mjs';
+// executions (owner 2026-12-05): an enemy at 20% HP or less, F, the weapon's execution, extra XP (docs/game3d/EXECUTIONS_20261205.md)
+import { EXECUTION, EXECUTION_MOVES, executionMoveFor, pickExecutionTarget, executionBonusXp, executionHoldPoint, createExecutionRuntime } from './combat/execution/executionRules.mjs';
+import { loadExecutionClips } from './combat/execution/executionClips.mjs';
 import { swordSkillComboKind, weaponSkillComboKind } from './weapons/weaponComboClips.js';
 import { canSpendCombatResource, spendCombatResource, tickCombatResources, resetCombatResources, getCombatResources } from './combat/combatResourcesStore';
 import { selectCombatSwingSound, selectCombatImpactSound, AUTHORED_SKILL_SOUNDS } from './combat/CombatSoundRouter';
@@ -327,6 +330,10 @@ const showCombatNotice = (text) => {
   window.dispatchEvent(new CustomEvent('skillActivatedToast', { detail: { text } }));
 };
 
+// executions (combat/execution): each move's player state, and the axis the hero turns about to face the enemy
+const EXECUTION_MOVES_STATE = Object.freeze(Object.fromEntries(Object.entries(EXECUTION_MOVES).map(([m, def]) => [m, def.state])));
+const EXECUTION_UP = new THREE.Vector3(0, 1, 0);
+
 export default function GameWorld3D(props) {
   const [recoveryReason, setRecoveryReason] = useState(null);
   return <GameWorldScene key={recoveryReason || 'preferred'} {...props}
@@ -470,6 +477,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     }),
   });
   const [nearbyCompanion, setNearbyCompanion] = useState(false);
+  const [executionPrompt, setExecutionPrompt] = useState(null); // { id, name, move } of the enemy F would execute
   const nearbyCompanionRef = useRef(false);
   const [isMounted, setIsMounted] = useState(false);
   // Companion live HP bar (projected to screen each frame)
@@ -2085,6 +2093,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       applyPlayerDamage: (incoming) => {
         const player = getPlayerHUD();
         if (!player || player.hp <= 0 || dodgeVanish.active) return; // a blink dodge passes through
+        if (execution.isActive()) return; // the hero is unhurt while executing (combat/execution)
         const damage = Math.max(0, incoming - absorbShield(incoming));
         if (damage > 0) setHP(Math.max(0, player.hp - damage));
       },
@@ -2575,6 +2584,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const killFlowCounter = createKillFlowCounter();
     // Never auto-pursue/retarget from a kill. An ability press owns the pursuit.
     let pendingAbilityApproach = null;
+    // Executions (combat/execution): the timeline, each move's clip timing on this body, the enemy F would execute now
+    // and a press of F waiting for the next frame.
+    const execution = createExecutionRuntime();
+    let executionTiming = {};
+    let executionCandidate = null;
+    let executionPressed = false;
+    let executionPromptId = null;
     const castInputMeta = { current: null };
     let chargedFinisherWindow = null;
     const onChargedFinisherWindow = (event) => {
@@ -2817,6 +2833,18 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           .catch(error => console.warn('[Fallen Sky] Recovered weapon segment load failed', error));
         // the bow's and daggers' slow walk and jog from the same packs (player/packRunCycles.mjs; owner 2026-12-02)
         loadPackRunCycles(fbx).then((gaits) => { if (weaponCombos === binder) playerAnim?.setPackGaitClips?.(gaits); }).catch(() => {});
+      }
+      // The executions' moves from the same packs (combat/execution/executionClips.mjs): the bow's and the daggers' (the
+      // sword borrows the daggers'), each with its blow's time. A move that cannot load offers no execution.
+      executionTiming = {};
+      {
+        const executionBody = fbx;
+        loadExecutionClips(fbx).then(({ clips, timing }) => {
+          if (model !== executionBody || !playerAnim?.setExecutionClips) return;
+          playerAnim.setExecutionClips(clips);
+          executionTiming = timing;
+          window.__game3dExecutionTiming = timing; // QA: each move's clip, length and blow
+        }).catch(error => console.warn('[Fallen Sky] Execution clips unavailable', error));
       }
       // The held weapon's enchantment light (enchantVfx/weaponEnchantVfx.js): visual only.
       enchantPercentCache = createEnchantPercentCache();
@@ -3474,6 +3502,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // Game 2/Luna camera fallback: arrow keys steer camera yaw/pitch.
       if (k.startsWith('arrow')) e.preventDefault();
       clickToMove.noteKey(k); // any WASD key cancels a click move
+      // During an execution no dodge, jump, skill, kick or mount starts (combat/execution).
+      if (execution.isActive()) { e.preventDefault(); return; }
       // Double-tap any WASD direction (or chord such as W+D) to play the selected weapon's matching dodge.
       const dodgeTap = dodgeTaps.keyDown(k, performance.now(), {
         repeat: e.repeat, vector: ['w','a','s','d'].includes(k) ? getDodgeVectorAndName(k).vector : null,
@@ -3562,9 +3592,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       }
       // E = interact, F = Kick. Next to your companion (while the 'F Mount' prompt shows) or while
       // riding, F mounts / dismounts instead: the kick rebinding (6a64a744) had left mounting unreachable.
+      // While the 'F Execute' prompt shows over a weakened enemy, F executes it (combat/execution; owner 2026-12-05).
       if (k === 'e') interactPressed.current = true;
       if (k === 'f') {
-        if (!isMountedRef.current && playerSwim.isSwimming()) { if (!e.repeat) swimNotice("You can't mount while swimming"); }
+        if (!isMountedRef.current && executionCandidate) { if (!e.repeat) executionPressed = true; }
+        else if (!isMountedRef.current && playerSwim.isSwimming()) { if (!e.repeat) swimNotice("You can't mount while swimming"); }
         else if (!isMountedRef.current && playerGlide.isAirborne()) { if (!e.repeat) swimNotice("You can't mount in the air"); }
         else if (nearbyCompanionRef.current || isMountedRef.current) { if (!e.repeat) mountToggleRef.current = true; }
         else if (playerAnim?.requestAttack('kick', 1.0)) setTimeout(() => { attackPressed.current = true; }, 260);
@@ -4369,6 +4401,130 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           container.clientWidth > 0 && container.clientHeight > 0 && !!modelRef.current,
           (state.gameplayFrames || 0) - before)) recoverRenderer('world-submitted-no-draws');
     };
+    // An enemy a strike of the hero's brought to 0 HP: its death and the kill's rewards (XP, gold, titles, quests, the kill
+    // flow, the peers' kill). Moved unchanged out of the strike (landStrike) so an execution (combat/execution) lands the
+    // very same kill. critical: the strike was critical; killFlowEligible: it may open a kill-flow counter (not an AoE
+    // skill); bonusXP: an execution's extra experience, added to the enemy's own.
+    const defeatEnemyByPlayer = (closestEnemy, { critical = false, killFlowEligible = true, bonusXP = 0 } = {}) => {
+      const xpGain = bonusXP > 0 ? closestEnemy.xpReward + bonusXP : closestEnemy.xpReward;
+      playActionSound('enemy_death');
+      // Artemis cinematic enemies are cosmetic until a trusted server
+      // confirms identity, completion and rewards. Never progress local
+      // character XP, gold, titles, mastery or other quests from them.
+      const pendingCinematicHunt = closestEnemy.metadata?.questId === 'q_living_bleeding_moon'
+        && closestEnemy.metadata?.rewardAuthority === 'server_pending';
+      if (!pendingCinematicHunt && !closestEnemy.wolfveilZombieCampSpawn)
+        reportWeaponKill(getActiveWeaponId());
+      if (!pendingCinematicHunt && !window.__activeDuel && !closestEnemy.isBoss &&
+          killFlowEligible) {
+        const opportunity = killFlowCounter.grant({
+          killedId: closestEnemy.id, validKill: true,
+          critical: !!critical, origin: model.position,
+          targets: enemies, chosen: !!getAXEAscensionProfile()?.ascended,
+          pvp: false, now: Date.now(),
+        });
+        if (opportunity) {
+          const nextEnemy = enemies.find(target => target.id === opportunity.targetId);
+          if(nextEnemy){
+            // A kill offers the original timed counter bonus but does
+            // NOT change selected target, camera bearing or movement.
+            showCombatNotice('COUNTER READY · Select '+(nextEnemy.name||'an enemy')+' and cast');
+            window.dispatchEvent(new CustomEvent('axeKillFlowReady',{
+              detail:{targetId:nextEnemy.id,expiresAt:opportunity.expiresAt,
+                criticalKill:opportunity.criticalKill},
+            }));
+          }
+        }
+      }
+      // Lethal — start death sequence + broadcast kill to all peers so
+      // every player sees this enemy die in real time. 10s respawn is
+      // scheduled inside killEnemyLocal.
+      closestEnemy.respawnAt = closestEnemy.isQuestSpawn ? null :
+        performance.now() + (closestEnemy.wolfveilZombieCampSpawn ? 18000 : 10000);
+      closestEnemy.dying = true;
+      // Release the exact defeated actor before the next HUD frame.
+      // Never auto-select its nearest surviving neighbor.
+      if (String(lockOnTargetRef.current?.id) === String(closestEnemy.id)) {
+        lockOnTargetRef.current = null;
+        pendingAbilityApproach = null;
+        clearTarget();
+      }
+      closestEnemy.deathTimer = 0;
+      closestEnemy.hp = 0;
+      if (closestEnemy.walkAction) closestEnemy.walkAction.fadeOut(0.15);
+      if (closestEnemy.runAction) closestEnemy.runAction.fadeOut(0.15);
+      if (closestEnemy.idleAction) closestEnemy.idleAction.fadeOut(0.15);
+      // Preserve original model-specific admin death clip for C1.
+      const deathClipForEnemy=closestEnemy.wolfveilZombieCampSpawn
+        ?(closestEnemy.dyingClip || closestEnemy.deathClip)
+        :closestEnemy.wolfveilVisualSpawn ? closestEnemy.deathClip : cachedDeathClip;
+      if (deathClipForEnemy && closestEnemy.mixer) {
+        const deathAction = closestEnemy.mixer.clipAction(deathClipForEnemy);
+        deathAction.setLoop(THREE.LoopOnce);
+        deathAction.clampWhenFinished = true;
+        deathAction.reset().fadeIn(0.15).play();
+        closestEnemy.deathAction = deathAction;
+      }
+      // Ambient Wolfveil creatures are real rendered/animated encounters,
+      // but NOT a server-owned enemy seed yet. Do not let the local
+      // browser mint rewards, quest credit, loot or peer kill claims.
+      if(!closestEnemy.wolfveilVisualSpawn&&!closestEnemy.dungeonTrainingSpawn&&!closestEnemy.wolfveilZombieCampSpawn)
+        broadcastEnemyKill(closestEnemy.id, { tier: closestEnemy.tier || closestEnemy.derived?.tier || 'normal', isBoss: !!closestEnemy.isBoss, enemyLevel: closestEnemy.derived?.level || closestEnemy.level || getPlayerHUD().level || 1, x: closestEnemy.group.position.x, y: closestEnemy.group.position.y, z: closestEnemy.group.position.z });
+      if (!pendingCinematicHunt && !closestEnemy.wolfveilVisualSpawn && !closestEnemy.dungeonTrainingSpawn) {
+        // Locally animated zombie kills award XP only. They cannot
+        // claim unverified network kills, gold, mastery or quest credit.
+        if(!closestEnemy.wolfveilZombieCampSpawn){
+          recordTitleKill(closestEnemy.isBoss ? 'boss' : (closestEnemy.tier === 'elite' || closestEnemy.tier === 'champion' ? 'elite' : 'normal'), 1);
+          addGold(closestEnemy.isBoss ? 250 : closestEnemy.tier === 'champion' ? 60 : closestEnemy.tier === 'elite' ? 30 : 15);
+        }
+        setScore(prev => prev + 100 * xpGain);
+      spawnXPFloat(xpGain);
+      if(!closestEnemy.wolfveilZombieCampSpawn)
+        reportEnemyKill(QUESTS, closestEnemy.tier);
+      // Presentation-only combat hint. Does not change quest progress.
+      window.dispatchEvent(new CustomEvent('echoLocalCombatMoment', {
+        detail: { type: 'enemy_killed', tier: closestEnemy.tier || 'normal' },
+      }));
+      if (!pendingCinematicHunt && !closestEnemy.wolfveilZombieCampSpawn && (closestEnemy.metadata || closestEnemy.dungeonBoss)) {
+        window.dispatchEvent(new CustomEvent('axeRuntimeEnemyDefeated', {
+          detail: {
+            enemyId: closestEnemy.id,
+            tier: closestEnemy.tier || 'normal',
+            isBoss: !!closestEnemy.isBoss,
+            dungeonBoss: !!closestEnemy.dungeonBoss,
+            metadata: closestEnemy.metadata ? { ...closestEnemy.metadata } : null,
+          },
+        }));
+      }
+      // Award XP, handle level-ups against the custom curve.
+      // Each level-up grants stat points (handled inside awardXP).
+      const levelBeforeReward = playerLevelRef.current;
+      let newXP = playerXPRef.current + xpGain;
+      let newLevel = playerLevelRef.current;
+      let needed = xpForLevel(newLevel);
+      let levelsGained = 0;
+      while (newXP >= needed) {
+        newXP -= needed;
+        newLevel += 1;
+        levelsGained += 1;
+        needed = xpForLevel(newLevel);
+      }
+      // awardXP may grant extra rested XP levels. Read the persisted,
+      // character-scoped progression after that calculation so the
+      // world HUD and next enemy kill do not revert those levels.
+      awardXP({ newLevel, newXP, xpForNext: xpForLevel(newLevel), levelsGained, xpGained: xpGain });
+      const hudProgression = getPlayerHUD();
+      playerXPRef.current = hudProgression.xp;
+      playerLevelRef.current = hudProgression.level;
+      setPlayerXP(hudProgression.xp);
+      setPlayerLevel(hudProgression.level);
+      if (hudProgression.level > levelBeforeReward) {
+        playActionSound('level_up');
+        window.dispatchEvent(new CustomEvent('playerLevelUp', { detail: { level: hudProgression.level, from: levelBeforeReward, source: 'enemy' } }));
+      }
+      } // Ordinary legacy client rewards; never for pending cinematic encounters.
+    };
+
     const animate = (renderNow=performance.now()) => {
       frameId = requestAnimationFrame(animate);
       mixerThrottle.tick();
@@ -5654,6 +5810,18 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             if (enemy.attackAction) enemy.attackAction.fadeOut(0.1);
             return;
           }
+          // Held in front of the hero for an execution (combat/execution): no strike, no step, no turn; the execution
+          // places it each frame until the blow.
+          if (execution.holds(enemy)) {
+            enemyTelegraphs.clear(enemy);
+            enemy.attacking = false;
+            enemy.attackPlan = null;
+            enemy.attackAction?.fadeOut(0.1);
+            enemy.walkAction?.fadeOut(0.1);
+            enemy.runAction?.fadeOut(0.1);
+            if (enemy.idleAction && !enemy.idleAction.isRunning()) enemy.idleAction.reset().fadeIn(0.1).play();
+            return;
+          }
           // Up in the air, lying after a slam or getting up (combat/airJuggle.mjs): no strike, no step, no turn.
           if (airJuggle.holds(enemy)) {
             enemyTelegraphs.clear(enemy);
@@ -5897,6 +6065,95 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           abilityKeyPressed.current = -1;
           castInputMeta.current = null;
           swimNotice(playerGlide.isGliding() ? "You can't fight while gliding" : "You can't fight while swimming");
+        }
+        // ─── Executions (combat/execution; owner 2026-12-05) ───
+        // An enemy at 20% HP or less, in reach in front: the 'F Execute' prompt. F plays the held weapon's execution (the
+        // sword borrows the daggers'); the hero is locked and unhurt, the enemy held in front, and at the move's blow the
+        // enemy dies through the same kill as a strike, with extra experience.
+        {
+          const nowMs = performance.now();
+          const heroFamily = getActiveWeaponPath() === 'ranged' ? 'bow' : inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon());
+          const moveFor = () => executionMoveFor(heroFamily, (m) => !!executionTiming[m] && !!playerAnim?.has?.(EXECUTION_MOVES_STATE[m]));
+          const canExecute = !execution.isActive() && !!model && !!playerAnim && !isMountedRef.current && !window.__activeDuel &&
+            getPlayerHUD().hp > 0 && !playerSwim.isSwimming() && !playerGlide.isGliding() && !playerGlide.isAirborne() &&
+            !playerAnim.getAirState?.().airborne && !phantomBlade.hidesModel() && !bowSpirit.hidesModel();
+          const move = canExecute ? moveFor() : null;
+          const picked = move ? pickExecutionTarget({ enemies, origin: model.position, yaw: heroFacingYaw(model),
+            lockedId: lockOnTargetRef.current?.id ?? null, heldElsewhere: (enemy) => airJuggle.holds(enemy) }) : null;
+          executionCandidate = picked ? { target: picked.target, move } : null;
+          const promptId = executionCandidate ? String(executionCandidate.target.id) + ':' + move : null;
+          if (promptId !== (executionPromptId || null)) {
+            executionPromptId = promptId;
+            setExecutionPrompt(executionCandidate ? { id: promptId, move,
+              name: executionCandidate.target.bossName || executionCandidate.target.name || 'Enemy' } : null);
+          }
+          if (executionPressed) {
+            executionPressed = false;
+            const chosen = executionCandidate;
+            const timing = chosen ? executionTiming[chosen.move] : null;
+            if (chosen && timing) {
+              playerAnim.interruptWeaponCombo?.();
+              phantomBlade.cancelForDodge?.();
+              bowSpirit.cancelForDodge?.();
+              if (weaponSummon && !weaponSummon.isOut?.()) weaponSummon.summon?.();
+              const started = playerAnim.PlayAnimation(EXECUTION_MOVES_STATE[chosen.move],
+                { force: true, fade: 0.12, timeScale: EXECUTION.speed });
+              if (started && execution.start({ target: chosen.target, move: chosen.move, nowMs,
+                durationSeconds: timing.duration, strikeSeconds: timing.strike, speed: EXECUTION.speed,
+                bonusXp: executionBonusXp(chosen.target.xpReward) })) {
+                const t = chosen.target;
+                const p = t.group.position;
+                execution.current().yaw = Math.atan2(p.x - model.position.x, p.z - model.position.z);
+                execution.current().from = { x: p.x, z: p.z };
+                enemyTelegraphs.clear(t);
+                t.attacking = false; t.attackPlan = null;
+                executionCandidate = null;
+                executionPromptId = null;
+                setExecutionPrompt(null);
+                window.dispatchEvent(new CustomEvent('playerSkillCastCancel'));
+              }
+            }
+          }
+          const run = execution.current();
+          if (run) {
+            // nothing else starts while it plays: a click, a skill key or a held skill is dropped
+            attackPressed.current = false;
+            rangedClickAttackPressed.current = false;
+            abilityKeyPressed.current = -1;
+            castInputMeta.current = null;
+            playerInvulTimer.current = Math.max(playerInvulTimer.current, 0.2);
+            playerAttackCooldown.current = Math.max(playerAttackCooldown.current, 0.2);
+            // the hero faces the enemy; the enemy is held in front, facing the hero, until the blow
+            model.quaternion.setFromAxisAngle(EXECUTION_UP, run.yaw);
+            const t = run.target;
+            if (!run.struck && t?.group && t.alive !== false && !t.dying) {
+              const hold = executionHoldPoint(model.position, run.yaw, EXECUTION.standOff[run.move] ?? 1);
+              const u = Math.min(1, (nowMs - run.startedAt) / (EXECUTION.snapSeconds * 1000));
+              t.group.position.x = run.from.x + (hold.x - run.from.x) * u;
+              t.group.position.z = run.from.z + (hold.z - run.from.z) * u;
+              const gy = sampleGroundY(t.group.position.x, t.group.position.z);
+              if (gy !== null && gy !== undefined) t.group.position.y = gy;
+              t.group.rotation.y = hold.yaw;
+            }
+            const step = execution.tick(nowMs);
+            if (step.strike && t && t.alive !== false && !t.dying && t.hp > 0) {
+              // the blow: all its remaining health, a lethal hit, then the kill as any strike's, with the bonus
+              const dealt = combatSystem.applyDamage(t, t.hp, { sourceId: t.id, sound: 'enemy_hit', crit: false, lethal: true });
+              impactFeedback.hit(t, { critical: false, lethal: true, burst: true });
+              if (dealt > 0) {
+                reportWeaponHit({ weaponId: getActiveWeaponId(), damage: dealt, isCrit: false, isBoss: false });
+                recordGame3DCombatEvent('dealt', dealt, { target: t.name || 'Enemy' });
+              }
+              if (t.hp <= 0) {
+                const rewarded = !t.wolfveilVisualSpawn && !t.dungeonTrainingSpawn &&
+                  !(t.metadata?.questId === 'q_living_bleeding_moon' && t.metadata?.rewardAuthority === 'server_pending');
+                defeatEnemyByPlayer(t, { critical: true, killFlowEligible: true, bonusXP: run.bonusXp });
+                showCombatNotice(rewarded && run.bonusXp > 0 ? `EXECUTION · +${run.bonusXp} bonus XP` : 'EXECUTION');
+              }
+            }
+            // the hero died (a fall, a hazard): the execution ends where it is
+            if (getPlayerHUD().hp <= 0) execution.cancel();
+          }
         }
         const pendingSkillStrike = skillStrikeQueue.nextSkillStrike();
         // A click during cooldown should not abort the animation frame. One made while the Phantom Blade's phantom is
@@ -6328,122 +6585,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               closestEnemy.brain.recordDamage('local_player', dmg + echoApplied);
             }
             if (closestEnemy.hp <= 0) {
-              playActionSound('enemy_death');
-              // Artemis cinematic enemies are cosmetic until a trusted server
-              // confirms identity, completion and rewards. Never progress local
-              // character XP, gold, titles, mastery or other quests from them.
-              const pendingCinematicHunt = closestEnemy.metadata?.questId === 'q_living_bleeding_moon'
-                && closestEnemy.metadata?.rewardAuthority === 'server_pending';
-              if (!pendingCinematicHunt && !closestEnemy.wolfveilZombieCampSpawn)
-                reportWeaponKill(getActiveWeaponId());
-              if (!pendingCinematicHunt && !window.__activeDuel && !closestEnemy.isBoss &&
-                  (!isSkillStrike || !Number(pendingSkillStrike?.aoeRadius))) {
-                const opportunity = killFlowCounter.grant({
-                  killedId: closestEnemy.id, validKill: true,
-                  critical: !!strike.critical, origin: model.position,
-                  targets: enemies, chosen: !!getAXEAscensionProfile()?.ascended,
-                  pvp: false, now: Date.now(),
-                });
-                if (opportunity) {
-                  const nextEnemy = enemies.find(target => target.id === opportunity.targetId);
-                  if(nextEnemy){
-                    // A kill offers the original timed counter bonus but does
-                    // NOT change selected target, camera bearing or movement.
-                    showCombatNotice('COUNTER READY · Select '+(nextEnemy.name||'an enemy')+' and cast');
-                    window.dispatchEvent(new CustomEvent('axeKillFlowReady',{
-                      detail:{targetId:nextEnemy.id,expiresAt:opportunity.expiresAt,
-                        criticalKill:opportunity.criticalKill},
-                    }));
-                  }
-                }
-              }
-              // Lethal — start death sequence + broadcast kill to all peers so
-              // every player sees this enemy die in real time. 10s respawn is
-              // scheduled inside killEnemyLocal.
-              closestEnemy.respawnAt = closestEnemy.isQuestSpawn ? null :
-                performance.now() + (closestEnemy.wolfveilZombieCampSpawn ? 18000 : 10000);
-              closestEnemy.dying = true;
-              // Release the exact defeated actor before the next HUD frame.
-              // Never auto-select its nearest surviving neighbor.
-              if (String(lockOnTargetRef.current?.id) === String(closestEnemy.id)) {
-                lockOnTargetRef.current = null;
-                pendingAbilityApproach = null;
-                clearTarget();
-              }
-              closestEnemy.deathTimer = 0;
-              closestEnemy.hp = 0;
-              if (closestEnemy.walkAction) closestEnemy.walkAction.fadeOut(0.15);
-              if (closestEnemy.runAction) closestEnemy.runAction.fadeOut(0.15);
-              if (closestEnemy.idleAction) closestEnemy.idleAction.fadeOut(0.15);
-              // Preserve original model-specific admin death clip for C1.
-              const deathClipForEnemy=closestEnemy.wolfveilZombieCampSpawn
-                ?(closestEnemy.dyingClip || closestEnemy.deathClip)
-                :closestEnemy.wolfveilVisualSpawn ? closestEnemy.deathClip : cachedDeathClip;
-              if (deathClipForEnemy && closestEnemy.mixer) {
-                const deathAction = closestEnemy.mixer.clipAction(deathClipForEnemy);
-                deathAction.setLoop(THREE.LoopOnce);
-                deathAction.clampWhenFinished = true;
-                deathAction.reset().fadeIn(0.15).play();
-                closestEnemy.deathAction = deathAction;
-              }
-              // Ambient Wolfveil creatures are real rendered/animated encounters,
-              // but NOT a server-owned enemy seed yet. Do not let the local
-              // browser mint rewards, quest credit, loot or peer kill claims.
-              if(!closestEnemy.wolfveilVisualSpawn&&!closestEnemy.dungeonTrainingSpawn&&!closestEnemy.wolfveilZombieCampSpawn)
-                broadcastEnemyKill(closestEnemy.id, { tier: closestEnemy.tier || closestEnemy.derived?.tier || 'normal', isBoss: !!closestEnemy.isBoss, enemyLevel: closestEnemy.derived?.level || closestEnemy.level || getPlayerHUD().level || 1, x: closestEnemy.group.position.x, y: closestEnemy.group.position.y, z: closestEnemy.group.position.z });
-              if (!pendingCinematicHunt && !closestEnemy.wolfveilVisualSpawn && !closestEnemy.dungeonTrainingSpawn) {
-                // Locally animated zombie kills award XP only. They cannot
-                // claim unverified network kills, gold, mastery or quest credit.
-                if(!closestEnemy.wolfveilZombieCampSpawn){
-                  recordTitleKill(closestEnemy.isBoss ? 'boss' : (closestEnemy.tier === 'elite' || closestEnemy.tier === 'champion' ? 'elite' : 'normal'), 1);
-                  addGold(closestEnemy.isBoss ? 250 : closestEnemy.tier === 'champion' ? 60 : closestEnemy.tier === 'elite' ? 30 : 15);
-                }
-                setScore(prev => prev + 100 * closestEnemy.xpReward);
-              spawnXPFloat(closestEnemy.xpReward);
-              if(!closestEnemy.wolfveilZombieCampSpawn)
-                reportEnemyKill(QUESTS, closestEnemy.tier);
-              // Presentation-only combat hint. Does not change quest progress.
-              window.dispatchEvent(new CustomEvent('echoLocalCombatMoment', {
-                detail: { type: 'enemy_killed', tier: closestEnemy.tier || 'normal' },
-              }));
-              if (!pendingCinematicHunt && !closestEnemy.wolfveilZombieCampSpawn && (closestEnemy.metadata || closestEnemy.dungeonBoss)) {
-                window.dispatchEvent(new CustomEvent('axeRuntimeEnemyDefeated', {
-                  detail: {
-                    enemyId: closestEnemy.id,
-                    tier: closestEnemy.tier || 'normal',
-                    isBoss: !!closestEnemy.isBoss,
-                    dungeonBoss: !!closestEnemy.dungeonBoss,
-                    metadata: closestEnemy.metadata ? { ...closestEnemy.metadata } : null,
-                  },
-                }));
-              }
-              // Award XP, handle level-ups against the custom curve.
-              // Each level-up grants stat points (handled inside awardXP).
-              const levelBeforeReward = playerLevelRef.current;
-              let newXP = playerXPRef.current + closestEnemy.xpReward;
-              let newLevel = playerLevelRef.current;
-              let needed = xpForLevel(newLevel);
-              let levelsGained = 0;
-              while (newXP >= needed) {
-                newXP -= needed;
-                newLevel += 1;
-                levelsGained += 1;
-                needed = xpForLevel(newLevel);
-              }
-              // awardXP may grant extra rested XP levels. Read the persisted,
-              // character-scoped progression after that calculation so the
-              // world HUD and next enemy kill do not revert those levels.
-              awardXP({ newLevel, newXP, xpForNext: xpForLevel(newLevel), levelsGained, xpGained: closestEnemy.xpReward });
-              const hudProgression = getPlayerHUD();
-              playerXPRef.current = hudProgression.xp;
-              playerLevelRef.current = hudProgression.level;
-              setPlayerXP(hudProgression.xp);
-              setPlayerLevel(hudProgression.level);
-              if (hudProgression.level > levelBeforeReward) {
-                playActionSound('level_up');
-                window.dispatchEvent(new CustomEvent('playerLevelUp', { detail: { level: hudProgression.level, from: levelBeforeReward, source: 'enemy' } }));
-              }
-              } // Ordinary legacy client rewards; never for pending cinematic encounters.
+              // its death and the kill's rewards: one function for a strike and an execution (combat/execution)
+              defeatEnemyByPlayer(closestEnemy, {
+                critical: !!strike.critical,
+                killFlowEligible: !isSkillStrike || !Number(pendingSkillStrike?.aoeRadius),
+              });
             }
           }
             } // each forward target (one for basic/single; many only for AoE)
@@ -7437,10 +7583,21 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       <div className="axe-service-combat-overlays">
       {!loading && (
         <CompanionMountHUD
-          nearby={nearbyCompanion}
+          nearby={nearbyCompanion && !executionPrompt}
           mounted={isMounted}
           companionName={companionDefRef.current?.name || 'Companion'}
         />
+      )}
+
+      {/* Execution prompt (combat/execution): F executes the weakened enemy in front. */}
+      {!loading && executionPrompt && (
+        <div className="absolute left-1/2 bottom-52 -translate-x-1/2 px-3 py-1.5 rounded-full bg-[#1a0c0c]/85 backdrop-blur-md border border-red-300/45 pointer-events-none" data-testid="execution-prompt">
+          <div className="flex items-center gap-2 text-xs text-stone-100">
+            <span className="px-1.5 py-0.5 rounded bg-red-200/90 text-[#1a0c0c] font-bold">F</span>
+            <span className="font-semibold tracking-wide">Execute</span>
+            <span className="text-stone-300">{executionPrompt.name}</span>
+          </div>
+        </div>
       )}
 
       {/* Local AI town residents: same E-interact action as existing quests. */}

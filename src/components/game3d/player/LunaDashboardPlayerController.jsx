@@ -2125,6 +2125,24 @@ export function createLunaDashboardPlayerController({
       if (replay) { const state = currentState; currentState = null; blendTransition = null; playState(state, { force: true, fade: 0.16 }); }
       return taken;
     },
+    // the executions' clips (combat/execution/executionClips.mjs), each under its own state (executionBow, executionDagger),
+    // kept across bindClips like the combo clips; the world plays one with playMontage. Returns how many were taken.
+    setExecutionClips: (clipsByKey = {}) => {
+      let taken = 0;
+      for (const [key, clip] of Object.entries(clipsByKey)) {
+        if (!/^execution[A-Z]\w*$/.test(key) || !clip) continue;
+        const old = actions[key];
+        if (old?.getClip() === clip) continue;
+        if (old) { old.stop(); mixer.uncacheClip(old.getClip()); }
+        extraClips[key] = clip;
+        const action = mixer.clipAction(clip);
+        action.enabled = true;
+        action.setEffectiveWeight(1);
+        actions[key] = action;
+        taken += 1;
+      }
+      return taken;
+    },
     getLean: () => lean,
     // the gait blended in for a diagonal and its share
     getDiagonal: () => ({ ...diagonal }),
