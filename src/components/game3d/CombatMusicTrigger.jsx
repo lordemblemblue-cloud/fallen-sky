@@ -15,7 +15,9 @@
 // We also subscribe to the player HUD's HP — any drop triggers combat.
 
 import { useEffect, useRef } from 'react';
-import { enterCombat, exitCombat } from './combatMusicController';
+import { enterCombat, exitCombat, enterRegularBattleMusic, exitRegularBattleMusic,
+  suspendRegularBattleMusicForBoss, releaseRegularBattleMusicAfterBoss } from './combatMusicController';
+import { REGULAR_BATTLE_ACTIVITY, BOSS_MUSIC_STARTED, BOSS_MUSIC_STOPPED } from './audio/regularBattleMusic.mjs';
 import { subscribePlayerHUD } from './playerHUDStore';
 import { setCombatFlag } from './talents/advancedClassStore';
 import { noteCombatActivity } from './skills/skillMasteryStore';
@@ -28,6 +30,34 @@ export default function CombatMusicTrigger() {
 
   useEffect(() => {
     let recentlyDamagedTimer = null;
+    let musicIdleTimer = null;
+    let bossActive = false;
+    const clearMusicIdle = () => {
+      if (musicIdleTimer !== null) clearTimeout(musicIdleTimer);
+      musicIdleTimer = null;
+    };
+    const regularActivity = () => {
+      if (bossActive || window.__gw3dBossEncounter?.isActive?.()) return;
+      enterRegularBattleMusic();
+      clearMusicIdle();
+      musicIdleTimer = setTimeout(() => {
+        musicIdleTimer = null;
+        exitRegularBattleMusic();
+      }, COMBAT_IDLE_TIMEOUT_MS);
+    };
+    const bossStarted = () => {
+      bossActive = true;
+      clearMusicIdle();
+      suspendRegularBattleMusicForBoss();
+    };
+    const bossStopped = () => {
+      bossActive = false;
+      releaseRegularBattleMusicAfterBoss();
+    };
+    window.addEventListener(REGULAR_BATTLE_ACTIVITY, regularActivity);
+    window.addEventListener(BOSS_MUSIC_STARTED, bossStarted);
+    window.addEventListener(BOSS_MUSIC_STOPPED, bossStopped);
+    if (window.__gw3dBossEncounter?.isActive?.()) bossStarted();
 
     const bump = () => {
       enterCombat();
@@ -50,7 +80,7 @@ export default function CombatMusicTrigger() {
       }, COMBAT_IDLE_TIMEOUT_MS);
     };
 
-    // Window event hooks — any of these means active combat.
+    // Preserve legacy gameplay flag/mastery triggers; none starts battle music.
     const events = [
       'rogueAITakeDamage',
       'bossTakeDamage',
@@ -67,11 +97,20 @@ export default function CombatMusicTrigger() {
         bump();
         markRecentlyDamaged();
       }
+      if (Number(s.hp || 0) <= 0) {
+        clearMusicIdle();
+        exitRegularBattleMusic();
+      }
       setCombatFlag('dead', Number(s.hp || 0) <= 0);
       lastHpRef.current = s.hp;
     });
 
     return () => {
+      window.removeEventListener(REGULAR_BATTLE_ACTIVITY, regularActivity);
+      window.removeEventListener(BOSS_MUSIC_STARTED, bossStarted);
+      window.removeEventListener(BOSS_MUSIC_STOPPED, bossStopped);
+      clearMusicIdle();
+      exitRegularBattleMusic();
       events.forEach((ev) => window.removeEventListener(ev, bump));
       unsubHud();
       if (idleTimerRef.current) {
