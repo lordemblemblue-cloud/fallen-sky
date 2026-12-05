@@ -105,6 +105,9 @@ import CinematicQuestDialogue from '../components/game3d/npc/CinematicQuestDialo
 import {
   bindWorldAudio,
   teardownCombatMusic,
+  setWorldSoundtrackEnabled,
+  setSoundtrackVolume,
+  unlockWorldSoundtrack,
   isInCombat,
 } from '../components/game3d/combatMusicController';
 import {createGame3DEntryAudio}
@@ -258,7 +261,7 @@ export default function GameView({ animationPreview = false } = {}) {
     // Combat transitions must never restart the character-selection theme
     // after the player presses Play, even after exiting a battle.
     bindWorldAudio(null,0);
-    const unlock=()=>music.unlock();
+    const unlock=()=>{music.unlock();unlockWorldSoundtrack();};
     // Autoplay cannot be guaranteed before a gesture. The first Start,
     // character-selection, or PLAY click reliably unlocks sound instead.
     window.addEventListener('pointerdown',unlock,true);
@@ -268,12 +271,14 @@ export default function GameView({ animationPreview = false } = {}) {
       window.removeEventListener('pointerdown',unlock,true);
       window.removeEventListener('keydown',unlock,true);
       music.dispose();
+      setWorldSoundtrackEnabled(false);
       entryAudioRef.current=null;
       bindWorldAudio(null,0);
     };
   },[]);
   useEffect(()=>{
     entryAudioRef.current?.setPhase(phase);
+    setWorldSoundtrackEnabled(phase==='world');
     if(phase==='world'){
       // The intro is menu-only: do not attach its <Audio> element to
       // combat's "resume exploration music" callback.
@@ -643,8 +648,9 @@ export default function GameView({ animationPreview = false } = {}) {
   // Live-update audio volume when slider changes (without reloading the track)
   useEffect(() => {
     entryAudioRef.current?.setVolume(themeVolume);
-    // This slider controls menu music while selecting a character, and the
-    // outdoor ambience level in-world. It never resumes the intro track.
+    setSoundtrackVolume(themeVolume);
+    // The music slider scales both quiet world playlists, plus the existing
+    // menu theme and nature ambience. It never resumes the intro track.
     localStorage.setItem('game_theme_volume', String(themeVolume));
   }, [themeVolume]);
 
