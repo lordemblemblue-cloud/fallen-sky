@@ -13,7 +13,7 @@ the method, the commands and the counts.
 | Model | Claude Fable 5.2, model ID `claude-fable-5-2` |
 | Session | https://claude.ai/code/session_014yTTuPZkZi38bpWRjCsL9H |
 | Branch | `claude/quest-system-review-20261204`, on main `a0b6779` (started on `7a2005c7`; main moved when the owner merged PR #699, the branch was moved onto it before the first commit) |
-| Workboard claim | `OWNER-20261204-QUEST-STORY-REVIEW` on `coordination/fallen-sky-workboard` |
+| Workboard claim | `OWNER-20261204-QUEST-STORY-REVIEW` on `coordination/fallen-sky-workboard`. Draft PR #701 |
 | Session tools | Node v22.23.5 (`node --test`). three.js 0.171.0, copied earlier from the owner's working copy. Found already on the cloud machine under `/opt` and used for checks only: esbuild 0.28.2, React and react-dom 19.2.8, react-icons, ESLint 10.1.0, Python Playwright with headless Chromium (SwiftShader). Nothing was installed: package installs are switched off for this account. |
 
 ## 1. The owner's request
@@ -168,8 +168,9 @@ Project / feature:            Fallen Sky (Game 3D): the quest and story system r
                               FS-S15 / decision FS-S-D9 (older quests: not decided here) and requests
                               MI-FS-S1, MI-FS-S4, MI-FS-S8 (not answered here).
 Branch / head commit / PR:    claude/quest-system-review-20261204 on main a0b6779. Workboard claim
-                              OWNER-20261204-QUEST-STORY-REVIEW. Draft PR from this branch; its number is
-                              on the workboard claim.
+                              OWNER-20261204-QUEST-STORY-REVIEW. Draft PR #701 (three commits: 85e3bf3
+                              source and tests, 7c0869d the check tool, 1cca0ad docs; this line was
+                              added in a fourth).
 Completed:                    Section 4. The three intro chapters in the Quest Logbook and HUD tracker
                               (story/threads/threadsQuestLog.mjs); one-time chapter experience
                               (questXpPayout.mjs, GameWorld3D.jsx payQuestExperience); dialogue trigger
