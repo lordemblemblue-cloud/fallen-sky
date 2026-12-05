@@ -31,28 +31,28 @@ export const OWNER_MONSTER_SPECIES = Object.freeze({
 });
 
 /**
- * The groups a biome can have: species by member (the first is the leader, one tier up). At most five.
- * A group's size is picked from its list's length range [min, list.length].
+ * The groups a biome can have: species by member (the first is the leader, one tier up). Five to seven (owner
+ * 2026-12-05 17:15: "groups of 5 to 7"). A group's size is picked from its list's length range [min, list.length].
  */
 export const OWNER_MONSTER_GROUPS = Object.freeze({
   forest: Object.freeze([
-    Object.freeze({ name: 'Dire Wolf Pack', members: ['wolf', 'wolf', 'wolf', 'wolf', 'wolf'], min: 3 }),
-    Object.freeze({ name: 'Bone Wardens', members: ['skeleton', 'skeleton', 'briar', 'skeleton'], min: 3 }),
-    Object.freeze({ name: 'Briarwood Thicket', members: ['briar', 'briar', 'wolf', 'briar'], min: 2 }),
+    Object.freeze({ name: 'Dire Wolf Pack', members: ['wolf', 'wolf', 'wolf', 'wolf', 'wolf', 'wolf', 'wolf'], min: 5 }),
+    Object.freeze({ name: 'Bone Wardens', members: ['skeleton', 'skeleton', 'briar', 'skeleton', 'skeleton', 'briar', 'skeleton'], min: 5 }),
+    Object.freeze({ name: 'Briarwood Thicket', members: ['briar', 'briar', 'wolf', 'briar', 'wolf', 'briar', 'wolf'], min: 5 }),
   ]),
   meadow: Object.freeze([
-    Object.freeze({ name: 'Phantom Legion Squad', members: ['captain', 'vanguard', 'halberdier', 'marksman', 'vanguard'], min: 4 }),
-    Object.freeze({ name: 'Dire Wolf Pack', members: ['wolf', 'wolf', 'wolf', 'wolf'], min: 3 }),
-    Object.freeze({ name: 'Bone Wardens', members: ['skeleton', 'skeleton', 'skeleton', 'skeleton'], min: 3 }),
+    Object.freeze({ name: 'Phantom Legion Squad', members: ['captain', 'vanguard', 'halberdier', 'marksman', 'vanguard', 'halberdier', 'marksman'], min: 5 }),
+    Object.freeze({ name: 'Dire Wolf Pack', members: ['wolf', 'wolf', 'wolf', 'wolf', 'wolf', 'wolf'], min: 5 }),
+    Object.freeze({ name: 'Bone Wardens', members: ['skeleton', 'skeleton', 'skeleton', 'skeleton', 'skeleton', 'skeleton', 'skeleton'], min: 5 }),
   ]),
   desert: Object.freeze([
-    Object.freeze({ name: 'Dune-Stalker Nest', members: ['scorpion', 'scorpion', 'scorpion', 'scorpion'], min: 3 }),
-    Object.freeze({ name: 'Tomb Guardians', members: ['mummy', 'mummy', 'mummy', 'scorpion', 'mummy'], min: 3 }),
-    Object.freeze({ name: 'Basilisk Brood', members: ['basilisk', 'basilisk', 'scorpion', 'basilisk'], min: 2 }),
+    Object.freeze({ name: 'Dune-Stalker Nest', members: ['scorpion', 'scorpion', 'scorpion', 'scorpion', 'scorpion', 'scorpion'], min: 5 }),
+    Object.freeze({ name: 'Tomb Guardians', members: ['mummy', 'mummy', 'mummy', 'scorpion', 'mummy', 'scorpion', 'mummy'], min: 5 }),
+    Object.freeze({ name: 'Basilisk Brood', members: ['basilisk', 'basilisk', 'scorpion', 'basilisk', 'scorpion', 'basilisk'], min: 5 }),
   ]),
   winter: Object.freeze([
-    Object.freeze({ name: 'Frostfang Troop', members: ['yeti', 'yeti', 'yeti', 'wendigo'], min: 2 }),
-    Object.freeze({ name: 'Antler Stalkers', members: ['wendigo', 'wendigo', 'wendigo', 'wendigo'], min: 3 }),
+    Object.freeze({ name: 'Frostfang Troop', members: ['yeti', 'yeti', 'yeti', 'wendigo', 'yeti', 'wendigo', 'yeti'], min: 5 }),
+    Object.freeze({ name: 'Antler Stalkers', members: ['wendigo', 'wendigo', 'wendigo', 'wendigo', 'wendigo', 'wendigo'], min: 5 }),
   ]),
 });
 
@@ -61,14 +61,15 @@ export const OWNER_MONSTER_PLACEMENT = Object.freeze({
   half: 820, // the atlas is 2000 m across; keep off its rim
   oceanX: 740, // east of this is the sea
   step: 70, // candidate grid
-  spacing: 170, // between two groups
-  maxGroups: 18,
+  spacing: 150, // between two groups (owner 17:15: "place the monsters throughout the map. Kind of space them out")
+  maxGroups: 34,
   zoneMargin: 45, // away from towns and the Moon Sanctum (isolatedZones/zonePolicy.mjs)
   avoid: Object.freeze([
     Object.freeze({ x: 0, z: 0, r: 150, why: 'the start (MAP05) and its roads' }),
     Object.freeze({ x: 640, z: -300, r: 90, why: 'the Sand Dragon\'s arena' }),
+    Object.freeze({ x: -120, z: -194, r: 45, why: 'the Mossburn cave mouth (worlds/caves/mossburnCave.mjs)' }),
   ]),
-  memberRing: 6.5, // members stand around the group's centre at about this radius
+  memberRing: 7.5, // members stand around the group's centre at about this radius (room for seven)
   zoneRadius: 16, // how far a member wanders from its post
   levelBase: 2, levelPerMetres: 28, levelMax: 40,
 });
@@ -142,7 +143,7 @@ export function planOwnerMonsterGroups({ avoid = [], placement = OWNER_MONSTER_P
     const options = OWNER_MONSTER_GROUPS[site.biome];
     turnOf[site.biome] = (turnOf[site.biome] ?? -1) + 1;
     const kind = options[turnOf[site.biome] % options.length];
-    const size = Math.min(5, kind.min + Math.floor(rand() * (kind.members.length - kind.min + 1)));
+    const size = Math.min(7, kind.min + Math.floor(rand() * (kind.members.length - kind.min + 1)));
     const id = `owner_group_${String(gi + 1).padStart(2, '0')}`;
     const turn = rand() * Math.PI * 2;
     const members = kind.members.slice(0, size).map((species, i) => {

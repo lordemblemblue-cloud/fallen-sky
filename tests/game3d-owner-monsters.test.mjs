@@ -47,14 +47,14 @@ test('every species builds and plays idle, moving, attacking and its death fall;
   assert.equal(other.fadeMaterials[0].opacity, 1);
 });
 
-test('the groups: up to five, by biome, spread over the map, never in a town or the Moon Sanctum, the same on every client', () => {
+test('the groups: five to seven (owner 17:15), by biome, spread over the whole map, never in a town or the Moon Sanctum, the same on every client', () => {
   const plan = planOwnerMonsterGroups();
   assert.deepEqual(plan, planOwnerMonsterGroups(), 'deterministic');
-  assert.ok(plan.length >= 12 && plan.length <= 18, `${plan.length} groups`);
+  assert.ok(plan.length >= 24 && plan.length <= 34, `${plan.length} groups`);
   const all = plan.flatMap((g) => g.members);
-  assert.ok(all.length <= 18 * 5);
+  assert.ok(all.length <= 34 * 7);
   for (const g of plan) {
-    assert.ok(g.members.length >= 2 && g.members.length <= 5, g.id);
+    assert.ok(g.members.length >= 5 && g.members.length <= 7, g.id);
     assert.ok(g.level >= 1 && g.level <= 40, g.id);
     assert.equal(g.members.filter((m) => m.tier !== 'normal').length, 1, `${g.id}: one leader`);
     assert.equal(monsterBiomeAt(g.center.x, g.center.z), g.biome);
@@ -67,6 +67,8 @@ test('the groups: up to five, by biome, spread over the map, never in a town or 
     }
     for (const h of plan) if (h !== g) assert.ok(Math.hypot(g.center.x - h.center.x, g.center.z - h.center.z) >= 150, 'spread out');
   }
+  // the whole map, not one corner: groups in each quarter
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) assert.ok(plan.some((g) => g.center.x * sx > 200 && g.center.z * sz > 200), `a group in the ${sx},${sz} quarter`);
   const species = new Set(all.map((m) => m.species));
   for (const s of ['wolf', 'skeleton', 'briar', 'scorpion', 'mummy', 'basilisk', 'yeti', 'captain', 'vanguard', 'halberdier', 'marksman']) {
     assert.ok(species.has(s), `${s} is met somewhere`);
