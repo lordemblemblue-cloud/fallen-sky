@@ -5,7 +5,7 @@ import {
   Keyboard, LogOut, Monitor, MousePointerClick, Play, Settings2, Users, MessageSquare, BookOpen,
   LayoutDashboard, Move, RotateCcw,
   ShieldAlert, UserPlus, Volume2, VolumeX, X, Hammer, Trophy,
-  UserRound, ScrollText, PawPrint, Sparkles, Flag,
+  UserRound, ScrollText, PawPrint, Sparkles, Flag, Swords,
 } from 'lucide-react';
 import {base44} from '@/api/base44Client';
 import {inkPaletteFor} from './render/inkWashLook';
@@ -61,6 +61,8 @@ const QUICK_SERVICE_TILES=Object.freeze([
   {id:'spiritual',label:'Spirituality',hotkey:'J',icon:Sparkles},
   {id:'blacksmith',label:'Blacksmith',hotkey:'=',icon:Hammer},
   {id:'faction',label:'Faction',hotkey:null,icon:Flag},
+  // The owner's boss raids (worlds/raids/raidRegions.mjs): shown when GameView passes them (the Fallen Sky world or a raid).
+  {id:'raids',label:'Raids',hotkey:null,icon:Swords},
 ]);
 const PRESET_QUALITY=['low','medium','high','ultra'];
 const FPS_CAPS=[30,60,120,144];
@@ -90,6 +92,7 @@ function Switch({checked,onChange,label,description}){
 export default function PauseMenu({
   open,onClose,volume=0.5,onVolumeChange=()=>{},onReturnToCharacterSelect,onCreateCharacter,
   context='world',motionEnabled,onMotionChange,onEditHUD,onOpenService,onOpenMap,onOpenFaction,
+  raids=[],currentRaid=null,onRaidTravel,onLeaveRaid,
 }){
   const entry=context==='entry';
   const reduceMotion=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -479,7 +482,7 @@ export default function PauseMenu({
             {QUICK_SERVICE_TILES.map((tile,index)=>{
               const Icon=tile.icon;
               const group=AXE_SERVICE_GROUPS.find(item=>item.id===tile.id);
-              if(!group&&tile.id!=='faction')return null;
+              if(!group&&tile.id!=='faction'&&!(tile.id==='raids'&&raids.length))return null;
               const code=keybinds[tile.id];
               return <button key={tile.id} type="button" ref={index===0?resumeRef:undefined}
                 aria-pressed={launcherGroup===tile.id}
@@ -487,6 +490,7 @@ export default function PauseMenu({
                 aria-label={tile.label+(code?' ('+game3dBindingLabel(code)+')':'')}
                 onClick={()=>{
                   if(tile.id==='faction'){onOpenFaction?.();return;}
+                  if(tile.id==='raids'){setLauncherGroup(previous=>previous==='raids'?null:'raids');return;}
                   const operations=group?.visibleServiceIds||group?.serviceIds||[];
                   if(operations.length===1){onOpenService?.(group.id,operations[0]);return;}
                   setLauncherGroup(previous=>previous===tile.id?null:tile.id);
@@ -497,7 +501,26 @@ export default function PauseMenu({
               </button>;
             })}
           </div>
-          {launcherGroup&&launcherGroup!=='faction'&&<section className="axe3d-pause__launcher-detail"
+          {launcherGroup==='raids'&&raids.length>0&&<section className="axe3d-pause__launcher-detail" aria-label="Raids">
+            <div className="axe3d-pause__launcher-detail-header">
+              <h3>Raids</h3>
+              <span>{currentRaid?'You are in a raid':'Teleport to a boss raid'}</span>
+            </div>
+            <div className="axe3d-pause__launcher-page-grid">
+              {currentRaid&&<button type="button" title="Back to where you were in the Fallen Sky world"
+                onClick={()=>{onClose?.();onLeaveRaid?.();}}>
+                <span>Leave raid</span>
+                <ChevronRight size={17} aria-hidden="true"/>
+              </button>}
+              {raids.map(raid=><button type="button" key={raid.id} title={raid.description}
+                disabled={Boolean(currentRaid)} aria-current={currentRaid===raid.id?'true':undefined}
+                onClick={()=>{onClose?.();onRaidTravel?.(raid.id);}}>
+                <span>{raid.title}<small className="axe3d-pause__raid-subtitle">{currentRaid===raid.id?'You are here':raid.subtitle}</small></span>
+                <ChevronRight size={17} aria-hidden="true"/>
+              </button>)}
+            </div>
+          </section>}
+          {launcherGroup&&launcherGroup!=='faction'&&launcherGroup!=='raids'&&<section className="axe3d-pause__launcher-detail"
             aria-label="Service pages">
             {(()=>{
               const group=AXE_SERVICE_GROUPS.find(item=>item.id===launcherGroup);

@@ -1,0 +1,5 @@
+{"uses":[[0,120,-8],[6,112,-8],[155,78,-8],[151,208,-8.4]],
+ "seq":[{"tick":3}],
+ "reach":[{"name":"hall to the boss arena (south door open)","start":[0,-78,0],"goal":[99.5,179,4],"cell":2},
+  {"name":"hall to the vault (all open)","start":[0,-78,0],"goal":[182,66,4],"cell":2},
+  {"name":"hall to the cistern walkway","start":[0,-78,0],"goal":[168,180,4],"cell":2}]}

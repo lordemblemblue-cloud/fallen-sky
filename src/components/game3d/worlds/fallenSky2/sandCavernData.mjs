@@ -1246,5 +1246,21 @@ export function buildSandCavernData(){
             cavernFloorBuilder.setMat(MAT_ORNATE);
             cavernFloorBuilder.addBox(exCx, f2EndY + 3.0, exEndZ - 0.1, 8.8, 6.0, 0.35, ...C_DAYLIGHT);
         })();
-return {bounds:{x:CAVERN_HALF_X,z:CAVERN_HALF_Z},floor:getCavernFloorHeight,height:getWalkableHeightAt,colliders:boxColliders,walkableSurfaces,entry:{...DROP_POS,y:19.5,vy:-2.5},exit:{...EXIT_PORTAL,radius:5.2,minY:16},batches:[{name:'floor',builder:cavernFloorBuilder},{name:'roof',builder:cavernRoofBuilder},{name:'sand-river',builder:sandRiverBuilder,opacity:.98},{name:'sand-fall',builder:sandStreamBuilder,opacity:.68},{name:'sun-shafts',builder:sunShaftBuilder,opacity:.13}],chests:treasureChests.map((ch,i)=>({...ch,builder:chestLidBuilders[i],lidOffsetY:.90,lidOffsetZ:-.45}))};
+// The page's falling sand grains (section 6, page lines 1910-1925): 110 in the main cascade under the sinkhole,
+// 55 drifting through the cavern; each falls at its speed and starts again above when it meets the floor.
+const fallingGrains = [];
+const rngSand = mulberry32(7733);
+for (let i = 0; i < 165; i++) {
+    const isMainCascade = i < 110;
+    const ang = rngSand() * Math.PI * 2;
+    const rad = isMainCascade ? (rngSand() * 5.2) : (4.0 + rngSand() * 48.0);
+    const gx = isMainCascade ? (DROP_POS.x + Math.cos(ang) * rad) : (Math.cos(ang) * rad);
+    const gz = isMainCascade ? (DROP_POS.z + Math.sin(ang) * rad) : (Math.sin(ang) * rad);
+    fallingGrains.push({ x: gx, y: rngSand() * 24.0, z: gz, speed: isMainCascade ? (11.5 + rngSand() * 7.5) : (4.5 + rngSand() * 3.5), isMain: isMainCascade });
+}
+return {bounds:{x:CAVERN_HALF_X,z:CAVERN_HALF_Z},floor:getCavernFloorHeight,height:getWalkableHeightAt,colliders:boxColliders,walkableSurfaces,entry:{...DROP_POS,y:19.5,vy:-2.5,yaw:Math.PI},exit:{...EXIT_PORTAL,radius:5.2,minY:16},
+  batches:[{name:'floor',builder:cavernFloorBuilder},{name:'roof',builder:cavernRoofBuilder},{name:'sand-river',builder:sandRiverBuilder,opacity:.98,emissive:.14},{name:'sand-fall',builder:sandStreamBuilder,opacity:.68,emissive:.34},{name:'sun-shafts',builder:sunShaftBuilder,opacity:.13,emissive:.65}],
+  chests:treasureChests.map((ch,i)=>({...ch,builder:chestLidBuilders[i],lidOffsetY:.90,lidOffsetZ:-.45,openAngle:-1.15})),
+  grains:fallingGrains,
+  materials:{rock:MAT_ROCK,sand:MAT_SAND,sandstone:MAT_SANDSTONE,flow:MAT_FLOW_SAND,ornate:MAT_ORNATE}};
 }

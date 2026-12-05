@@ -11,6 +11,9 @@ import GameWorld3D from '../components/game3d/GameWorld3D';
 import {FALLEN_SKY_PLATFORM_MODE,PLATFORM_REGION,isPlatformRegion} from '../components/game3d/worlds/temporaryPlatform.mjs';
 import {FALLEN_SKY_PLAY_REGION} from '../components/game3d/worlds/fallenSkyAssets/playWorld.mjs';
 import {isFS2Dungeon,fs2TravelAllowed,fs2EntryLanding,fs2ReturnLanding} from '../components/game3d/worlds/fallenSky2/vortexTravel.mjs';
+import {RAIDS,RAID_TRAVEL_SOURCES,isLocalDungeonRegion,isRaidRegion,raidReturnLanding,raidTravelAllowed} from '../components/game3d/worlds/raids/raidRegions.mjs';
+import {isOwnerAtlasMapEnabled} from '../components/game3d/worlds/fallenSkyAtlas/atlasMode.mjs';
+import {getPlayerHUD} from '../components/game3d/playerHUDStore';
 import MobileTouchControls from '../components/mobile/MobileTouchControls';
 import { createFallenTouchBridge } from '../components/mobile/fallenMobileTouchBridge.mjs';
 import {WOLFVEIL_AREA_IDS,wolfveilAreaAtWorld} from '../components/game3d/wolfveil/streaming/WolfveilFiveAreaPlan.mjs';
@@ -141,6 +144,7 @@ export default function GameView({ animationPreview = false } = {}) {
   const [portalReturn,setPortalReturn]=useState(false);
   const [portalSpawnAtGate,setPortalSpawnAtGate]=useState(false);
   const vortexOriginRef=useRef(null); // remember portal source across dungeon remount
+  const raidOriginRef=useRef(null); // where the player stood in the Fallen Sky world when they left for a raid
   const [workflowSpawn, setWorkflowSpawn] = useState(null);
   const questTestSessionRef = useRef(null);
   const [resumeCheckpoint, setResumeCheckpoint] = useState(null);
@@ -300,6 +304,7 @@ export default function GameView({ animationPreview = false } = {}) {
     setFriendsListOpen(false);
     setClanOverlayOpen(false);
     vortexOriginRef.current=null; // never carry a stale dungeon origin into a fresh Play
+    raidOriginRef.current=null;
   },[phase,services.controller]);
 
   // Tear down combat audio when leaving GameView entirely.
@@ -398,7 +403,10 @@ export default function GameView({ animationPreview = false } = {}) {
         landing&&[landing.x,landing.y,landing.z].every(Number.isFinite)&&
         wolfveilAreaAtWorld(landing)===detail.area;
       const fs2Travel=fs2TravelAllowed(worldRegion,target,detail.source);
-      if(!fs2Travel&&!areaTravel&&(target!=='wolfveil'||target===worldRegion||isFS2Dungeon(worldRegion)))return;
+      const raidTravel=raidTravelAllowed(worldRegion,target,detail.source);
+      if(!fs2Travel&&!raidTravel&&!areaTravel&&(target!=='wolfveil'||target===worldRegion||isLocalDungeonRegion(worldRegion)))return;
+      // Not into a raid in the middle of a duel or while down.
+      if(raidTravel&&isRaidRegion(target)&&(window.__activeDuel||!(getPlayerHUD()?.hp>0)))return;
       services.controller.close();
       setPauseMenuOpen(false);
       setStoreOpen(false);
@@ -415,7 +423,23 @@ export default function GameView({ animationPreview = false } = {}) {
         // Keyed GameWorld3D remount disposes the previous scene and its geometry.
         setPortalReturn(false);
         setPortalSpawnAtGate(false);
-        setPortalLanding(isFS2Dungeon(target)?fs2EntryLanding(target):fs2ReturnLanding(worldRegion));
+        setPortalLanding(isFS2Dungeon(target)?fs2EntryLanding(target):fs2ReturnLanding(worldRegion,{atlas:isOwnerAtlasMapEnabled()}));
+        setWorldRegion(target);
+        return;
+      }
+      if(raidTravel){
+        // Into a raid from the menu: remember where the player stood. Out of it (Leave raid, the raid's exit or
+        // falling in battle): back there. The keyed remount builds the raid's scene and disposes it again.
+        setPortalReturn(false);
+        setPortalSpawnAtGate(false);
+        if(isRaidRegion(target)){
+          const at=window.__localPlayerPos;
+          raidOriginRef.current=at&&[at.x,at.y,at.z].every(Number.isFinite)?{x:at.x,y:at.y,z:at.z}:null;
+          setPortalLanding(null);
+        }else{
+          setPortalLanding(raidReturnLanding(raidOriginRef.current));
+          raidOriginRef.current=null;
+        }
         setWorldRegion(target);
         return;
       }
@@ -897,8 +921,8 @@ export default function GameView({ animationPreview = false } = {}) {
       {services.active && <AXEServiceWorkspace mode={services} onClose={() => services.controller.close()} />}
       {!services.active && services.message && <div className="axe-service-session-notice" role="status">{services.message}</div>}
       {/* World boss UI removed in the systems/animation test scene. */}
-      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<MultiplayerSystem envUrl="game_world_lowpoly" surface="game-world" />}
-      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<GameWorldServerManager region={worldRegion} area={worldRegion==='wolfveil'&&wolfveilAreaScenesEnabled()?worldArea:null} showHud={communityHUD.online && !services.active && !services.expanded} />}
+      {!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&<MultiplayerSystem envUrl="game_world_lowpoly" surface="game-world" />}
+      {!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&<GameWorldServerManager region={worldRegion} area={worldRegion==='wolfveil'&&wolfveilAreaScenesEnabled()?worldArea:null} showHud={communityHUD.online && !services.active && !services.expanded} />}
       {/* Equipped weapon is the canonical source for mastery/class/role identity. */}
       <AXEWeaponIdentityMount />
       {/* Wuxia blueprint: Shift+1 / Shift+2 draw the two quick-slot weapons. */}
@@ -915,7 +939,7 @@ export default function GameView({ animationPreview = false } = {}) {
       />
       {/* Host-authoritative enemy/boss sync — elects one host per channel,
           broadcasts world snapshots, and applies them on non-hosts. */}
-      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<WorldSyncMount />}
+      {!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&<WorldSyncMount />}
       {/* AXE Prompt 003 — logical region/POI/travel streaming follows the live player position. */}
       {/* AXEWorldStreamingMount is paused while Game 3D runs the self-contained forest biome prototype. */}
       {/* AXE Prompt 004 — first 2.4 km macro-region blockout. */}
@@ -971,14 +995,14 @@ export default function GameView({ animationPreview = false } = {}) {
       <MiniGamesHub userId={user?.id} showLauncher={communityHUD.miniGames} suppressed={services.active || services.expanded ||
         storeOpen || progressionOpen || pauseMenuOpen || friendsListOpen || clanOverlayOpen} />
       <Game3DCompetitionInbox enabled={phase==='world'} userId={user?.id} />
-      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<DuelSystem userId={user?.id} />}
-      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<DuelMarkers localUserId={user?.id} />}
+      {!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&<DuelSystem userId={user?.id} />}
+      {!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&<DuelMarkers localUserId={user?.id} />}
 
       {/* Slice B — feature-flagged. Default OFF, no effect on existing systems. */}
-      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<NetworkBridgeMount />}
+      {!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&<NetworkBridgeMount />}
       <NetworkBridgeHUD />
       {/* Slice C — feature-flagged. Default OFF, runs alongside legacy WebRTC remotes. */}
-      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<NetworkRemotesMount />}
+      {!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&<NetworkRemotesMount />}
       <LegacyRemotesVisibilityToggle />
       <NetworkRemotesDebugOverlay />
       <NetworkValidationTelemetry />
@@ -986,17 +1010,17 @@ export default function GameView({ animationPreview = false } = {}) {
       <RenderStatsOverlay />
 
       {/* Loot drop layer — spawns world items on enemy death, handles E-to-pickup */}
-      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<GameWorldLootLayer />}
+      {!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&<GameWorldLootLayer />}
 
       {/* Exploration discoveries — material nodes and elite finds out in the land, E to gather;
           the server grants the reward for a character it keeps */}
-      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<ExplorationDiscoveryMount />}
+      {!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&<ExplorationDiscoveryMount />}
 
       {/* Hostile rogue-player AIs — kill them for gold, XP, loot, and PvP title kills */}
-      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<EnemyPlayerSpawner />}
+      {!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&<EnemyPlayerSpawner />}
 
       {/* HP bars (level + random name + liquid-glass HP) above each rogue AI */}
-      {!isPlatformRegion(worldRegion)&&!isFS2Dungeon(worldRegion)&&<RogueAIHPBarLayer />}
+      {!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&<RogueAIHPBarLayer />}
 
       {/* Shop consumable effects — applies buffs/heals when items are used from the shop */}
       <ShopEffectsBridge />
@@ -1070,6 +1094,12 @@ export default function GameView({ animationPreview = false } = {}) {
           window.dispatchEvent(new CustomEvent('axeOpenWorldMap', { detail: { force: true } }));
         }}
         onEditHUD={()=>{setPauseMenuOpen(false);setHudEditing(true);}}
+        raids={worldRegion===FALLEN_SKY_PLAY_REGION||isRaidRegion(worldRegion)?RAIDS:[]}
+        currentRaid={isRaidRegion(worldRegion)?worldRegion:null}
+        onRaidTravel={(raidId)=>window.dispatchEvent(new CustomEvent('game3dPortalTravel',
+          {detail:{target:raidId,source:RAID_TRAVEL_SOURCES.menu}}))}
+        onLeaveRaid={()=>window.dispatchEvent(new CustomEvent('game3dPortalTravel',
+          {detail:{target:FALLEN_SKY_PLAY_REGION,source:RAID_TRAVEL_SOURCES.menu}}))}
         onClose={() => setPauseMenuOpen(false)}
         onCreateCharacter={() => { window.dispatchEvent(new Event('game3dCheckpointFlush')); setResumeCheckpoint(null); setPauseMenuOpen(false); setWorldEntryStatus('idle'); setPlayIntroCamera(false); setCreatorOnLogin(true); setPhase('login'); }}
         volume={themeVolume}
@@ -1081,7 +1111,7 @@ export default function GameView({ animationPreview = false } = {}) {
           setCreatorOnLogin(false);
           setWorldEntryStatus('idle');
           setPlayIntroCamera(false);
-          if(isFS2Dungeon(worldRegion)){setPortalLanding(null);setWorldRegion(FALLEN_SKY_PLAY_REGION);}
+          if(isLocalDungeonRegion(worldRegion)){setPortalLanding(null);raidOriginRef.current=null;setWorldRegion(FALLEN_SKY_PLAY_REGION);}
           setPhase('login');
         }}
       />
@@ -1090,7 +1120,7 @@ export default function GameView({ animationPreview = false } = {}) {
         status={worldEntryStatus}
         error={worldEntryError}
         onRetry={()=>{worldReadyRef.current=false;setWorldReady(false);setWorldEntryError('');setWorldEntryStatus('loading');setWorldEntryCycle(cycle=>cycle+1);}}
-        onReturn={()=>{setWorldEntryStatus('idle');setPlayIntroCamera(false);if(isFS2Dungeon(worldRegion)){setPortalLanding(null);setWorldRegion(FALLEN_SKY_PLAY_REGION);}setPhase('login');}}
+        onReturn={()=>{setWorldEntryStatus('idle');setPlayIntroCamera(false);if(isLocalDungeonRegion(worldRegion)){setPortalLanding(null);raidOriginRef.current=null;setWorldRegion(FALLEN_SKY_PLAY_REGION);}setPhase('login');}}
       />}
         </>
       )}

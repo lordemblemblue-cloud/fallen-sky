@@ -49,6 +49,8 @@
   color:#f8ead2;font-size:12px;font-weight:650;text-align:left;overflow-wrap:anywhere;
 }
 .axe3d-pause__launcher-page-grid button svg{color:#eac77e;flex-shrink:0}
+.axe3d-pause__launcher-page-grid button:disabled{opacity:.5;cursor:default}
+.axe3d-pause__raid-subtitle{display:block;margin-top:4px;font-size:10px;font-weight:500;color:#d1bf9f}
 .axe3d-pause__launcher-page-grid button:hover,
 .axe3d-pause__launcher-page-grid button:focus-visible{
   border-color:rgba(246,207,137,.94);background:rgba(218,179,106,.23);

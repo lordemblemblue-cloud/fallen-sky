@@ -100,6 +100,23 @@ export function createPlayerSwimState({ swim = SWIM } = {}) {
       return report({ swimming, weight, rootY, depth, entered: swimming && !wasSwimming, left: wasSwimming && !swimming,
         submerge, underwater: swimming && submerge > swim.headUnder });
     },
+    /**
+     * Start already swimming, `depth` m under the float height (never closer to the bed than bedClearance): a landing
+     * in deep water, such as the way out of the Whirlpool Grotto into the sea (GameWorld3D). update() then carries on
+     * as a dive: Jump swims up, Swim down goes deeper, and with neither the body floats up. False, and nothing
+     * changes, where the water is not deep enough to swim.
+     */
+    startUnder({ surfaceY = null, bedY = null, depth = 0 } = {}) {
+      const water = swimDepth(surfaceY, bedY);
+      if (!(water >= swim.enterDepth)) return false;
+      const floatY = surfaceY - swim.waterline;
+      swimming = true; weight = 1; fromY = null; lastFloatY = floatY;
+      submerge = Math.max(0, Math.min(floatY - (bedY + swim.bedClearance), Number(depth) || 0));
+      lastY = floatY - submerge;
+      report({ swimming: true, weight: 1, rootY: lastY, depth: water, entered: true, left: false, submerge,
+        underwater: submerge > swim.headUnder });
+      return true;
+    },
     /** How far under the float height the body is (m): 0 at the surface. */
     getSubmerge: () => submerge,
     isUnderwater: () => swimming && submerge > swim.headUnder,
