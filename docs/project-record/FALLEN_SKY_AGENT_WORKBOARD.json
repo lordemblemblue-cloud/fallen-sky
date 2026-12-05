@@ -2469,11 +2469,11 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-equipment-system-gear-sets-rarity-enchant-combine-ascend-pictures",
       "taskId": "OWNER-20261205-EQUIPMENT-SYSTEM",
-      "state": "CLAIMED",
-      "stage": "Claimed. Owner request of 2026-12-05 13:39 EST: equippable gear with stats, set bonuses, rarities, enchant everything, combine and ascend working, a real picture for every piece, and every picture in a downloadable file. Owner's answers: turn the level 1-155 gear ladder ON; every rarity can ascend; 3D-rendered icons for every item.",
+      "state": "REVIEW",
+      "stage": "Review: draft PR #712 (head 320593d, base 8505663). Gear ladder on; every rarity but mythic ascends; 271 rendered equipment pictures wired into ladder drops, the inventory store and Character > Inventory; the 512 px set delivered to the owner as a zip. Owner: deploy the functions (Ascension rules shared with itemUpgrade); EQ-01 to EQ-03 in docs/game3d/EQUIPMENT_SYSTEM_20261205.md. No merge without the owner's word.",
       "baseMainSha": "8505663",
       "branch": "claude/equipment-system-20261205",
-      "prOrIssue": "draft PR to follow",
+      "prOrIssue": "#712 (draft)",
       "exclusivePaths": [
         "src/components/game3d/axe/equipment/pictures/ (new: the item picture builder and the picture index)",
         "public/game3d/gear-icons/ (new: one PNG per item and gear-ladder look)",
@@ -2482,17 +2482,18 @@
         "docs/game3d/EQUIPMENT_SYSTEM_20261205.md (new), docs/project-record/handoffs/20261205-claude-equipment-system.md (new)"
       ],
       "sharedInterfaces": [
-        "base44/shared/axeGearTiers.ts: AXE_GEAR_TIER_CONFIG.enabled to true (owner, 2026-12-05)",
-        "base44/shared/axeItemAdvancement.ts: AXE_EQUIPMENT_ASCENSION_CONFIG eligibleRarities and maxBonusByRarity for every rarity (shared with the server function itemUpgrade: needs the owner's deploy)",
-        "src/components/game3d/axe/loot/AXEGearTierLoot.mjs: AXE_GEAR_LOOK_ASSETS filled with the pictures",
-        "src/components/game3d/axe/equipment/AXEArmorPackCatalog.js, AXEEquipmentInventoryStore.js, equipment/inventoryData.jsx: iconUrl for items without a picture",
+        "base44/shared/axeGearTiers.ts: AXE_GEAR_TIER_CONFIG.enabled true",
+        "base44/shared/axeItemAdvancement.ts: ascension for every rarity but mythic (needs the owner's deploy of itemUpgrade)",
+        "src/components/game3d/axe/loot/AXEGearTierLoot.mjs: AXE_GEAR_LOOK_ASSETS = the pictures",
+        "src/components/game3d/axe/equipment/AXEEquipmentInventoryStore.js: a picture for every owned item",
+        "src/components/game3d/progression/hub/CharacterInventoryTab.jsx: pictures in the list and details",
         "src/components/game3d/axe/services/AXEServiceWorkspaceModel.js: the ascension refusal text",
-        "tests that assert the old ascension rarities (game3d-blacksmith-v2.test.mjs, tests/fixtures/r146/advancement.test.mjs) and the gear tier default (game3d-gear-tiers.test.mjs)"
+        "tests updated: game3d-gear-tiers, game3d-blacksmith-v2, game3d-clone-set-ascension-and-spiritual-aura, game3d-test-weapon-tuner, game3d-clone-level-gear-progression"
       ],
       "dependencies": [
         "Owner request 2026-12-05 13:39 EST and the owner's three answers the same afternoon"
       ],
-      "lastCheckedUtc": "2026-12-05T18:55:00Z",
+      "lastCheckedUtc": "2026-12-05T19:20:00Z",
       "checkMarkers": {
         "latestMainRead": "8505663",
         "otherClaimsAndReservationsChecked": "active claims read: none holds axe/equipment, axe/loot, base44/shared/axeGearTiers.ts or axeItemAdvancement.ts; OWNER-20261205-DUNGEONS-RAIDS (another Claude session) is not touched",
@@ -2506,7 +2507,11 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "draft PR #712, commit 320593d",
+        "tests/game3d-equipment-pictures.test.mjs 6 pass; 56 equipment-area test files: no new failures against main (33 failing subtests on main unchanged)",
+        "handoff docs/project-record/handoffs/20261205-claude-equipment-system.md"
+      ]
     }
   ],
   "history": [
@@ -16112,6 +16117,13 @@
       "taskId": "OWNER-20261205-EQUIPMENT-SYSTEM",
       "action": "CLAIMED",
       "note": "Equipment system: gear ladder on, every rarity ascends, a 3D-rendered picture for every item and look."
+    },
+    {
+      "utc": "2026-12-05T19:20:00Z",
+      "agentSessionId": "claude-equipment-system-20261205",
+      "taskId": "OWNER-20261205-EQUIPMENT-SYSTEM",
+      "action": "REVIEW",
+      "note": "Draft PR #712 (320593d): gear ladder on, every rarity ascends, a picture for every piece."
     }
   ],
   "requiredChecks": [
