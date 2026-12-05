@@ -1,6 +1,6 @@
 // Botanical asset transfer from the exact Stage 10 review. No map replacement.
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { createBotanicalTreeFactory } from "./botanicalReviewFactory.mjs";
+import { createOwnerBiomeTreeTemplates } from "./ownerBiomeTreeTemplates.mjs";
 import { createFloraForgeSpeciesFactory } from "./floraReviewFactory.mjs";
 import { atlasLandscapeProtection, sandWeight } from "./atlasSurfaceReview.mjs";
 import { rootedBase } from "./atlasLowPolyForest.mjs";
@@ -82,7 +82,7 @@ export function legacyAuthoredTreeKind(group,world){
  }
  return null;
 }
-function replaceAuthoredTrees(THREE,world,templates){
+function replaceAuthoredTrees(THREE,world,templates,authoredLOD){
  const candidates=[];
  // The forest town's central tree is authored as four direct meshes, not a group.
  const forest=world.landmarksGroup.children.find(g=>g.userData?.data?.code==="MAP05")?.children.find(g=>g.userData?.territoryTown==="forest");
@@ -102,10 +102,15 @@ function replaceAuthoredTrees(THREE,world,templates){
  const box=new THREE.Box3(),size=new THREE.Vector3();
  for(const {g,sp} of candidates){
   g.updateWorldMatrix(true,true);box.setFromObject(g);const oldHeight=box.getSize(size).y/Math.max(.001,g.getWorldScale(new THREE.Vector3()).y);
-  const t=templates[sp].near;box.makeEmpty();for(const p of t)box.union(p.geo.boundingBox);const h=box.getSize(size).y;
+  const t=templates[[0,1,3,5,8,6][sp]];box.makeEmpty();for(const p of t.near)box.union(p.geo.boundingBox);const h=box.getSize(size).y;
   if(!Number.isFinite(oldHeight)||oldHeight<=0||h<=0)continue;
   const visual=new THREE.Group();visual.name="owner-botanical-authored-tree";visual.scale.setScalar(oldHeight/h);
-  for(const p of t){const mesh=new THREE.Mesh(p.geo,p.material);mesh.castShadow=false;mesh.receiveShadow=true;mesh.userData.ownerBotanicalVisual=true;mesh.raycast=()=>{};visual.add(mesh);}
+  const levels=[t.near,t.mid,t.far].map(parts=>{
+   const level=new THREE.Group();level.visible=false;visual.add(level);
+   for(const p of parts){const mesh=new THREE.Mesh(p.geo,p.material);mesh.castShadow=false;mesh.receiveShadow=true;mesh.userData.ownerBotanicalVisual=true;mesh.raycast=()=>{};level.add(mesh);}
+   return level;
+  });
+  authoredLOD.push({anchor:g,levels,level:-1});
   // Keep only the existing trunk as a collision proxy (not visible); no crown collision.
   for(const child of g.children){child.visible=false; if(child.geometry?.type==="CylinderGeometry"){child.userData.ownerBotanicalTrunk=true;}}
   g.add(visual);
@@ -114,7 +119,33 @@ function replaceAuthoredTrees(THREE,world,templates){
 }
 function groupedPoints(points,size){const groups=new Map();for(const p of points){const k=Math.floor(p.x/size)+","+Math.floor(p.z/size)+","+p.sp;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);}return groups;}
 // Small dead band avoids rapid toggles when the player crosses a detail boundary.
-export const TREE_LOD=Object.freeze({near:105,far:760});
+export const TREE_LOD=Object.freeze({near:40,mid:150,far:400});
+export function selectOwnerTreeLOD(distance,previous=-1){
+ if(!Number.isFinite(distance))return 3;
+ const boundaries=[TREE_LOD.near,TREE_LOD.mid,TREE_LOD.far], bands=[4,10,20];
+ if(previous<0||previous>3)return distance<boundaries[0]?0:distance<boundaries[1]?1:distance<boundaries[2]?2:3;
+ let level=previous;
+ while(level<3&&distance>=boundaries[level]+bands[level])level++;
+ while(level>0&&distance<boundaries[level-1]-bands[level-1])level--;
+ return level;
+}
+function updateTreeCell(cell,position){
+ let changed=false;
+ for(const p of cell.points){
+  const next=selectOwnerTreeLOD(Math.hypot(position.x-p.x,position.y-p.y,position.z-p.z),p.level);
+  if(next!==p.level){p.level=next;changed=true;}
+ }
+ if(!changed)return;
+ const counts=[0,0,0];
+ for(const p of cell.points)if(p.level<3){
+  const index=counts[p.level]++;
+  for(const mesh of cell.levels[p.level].children)mesh.setMatrixAt(index,p.matrix);
+ }
+ cell.levels.forEach((group,i)=>{
+  group.visible=counts[i]>0;
+  for(const mesh of group.children){mesh.count=counts[i];mesh.instanceMatrix.needsUpdate=true;}
+ });
+}
 export function vegetationRangeVisible(distance,wasVisible,enter,exit){
  return Number.isFinite(distance)&&distance<(wasVisible?exit:enter);
 }
@@ -122,7 +153,7 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  let safe;try{safe=makeGuard(world,moonSite,clearRadius);}catch{return {skipped:"road-guard-unavailable"};}
  const treeRoot=new THREE.Group();treeRoot.name="Stage01 botanical atlas trees";
  const flowerRoot=new THREE.Group();flowerRoot.name="Stage08 botanical atlas wildflowers";
- const treePoints=[],flowers=[],lod=[],flowerBatches=[];
+ const treePoints=[],flowers=[],lod=[],authoredLOD=[],flowerBatches=[];
  const treeLegacy=world.scatterGroup.children.filter(m=>m.isInstancedMesh&&(
   m.geometry?.type==="CylinderGeometry"&&m.geometry.parameters.height===4.2&&m.geometry.parameters.radiusTop===.32||
   m.geometry?.type==="DodecahedronGeometry"&&m.geometry.parameters.radius===2.9));
@@ -136,7 +167,7 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
   // Leave broad running fields clear; clustered woodland, not blanket tree coverage.
   const chance=q.biome==="desert"?.08:q.biome==="snow"?.28:q.biome==="highland"?.21:n<.37?.025:.15+n*.54;
   if(hash(i,9139)>chance)continue;
-  const u=hash(i,9141),sp=q.biome==="desert"?(u<.28?0:1):q.biome==="snow"?(u<.3?4:5):q.biome==="highland"?2:u<.21?3:2;
+  const variant=Math.min(2,Math.floor(hash(i,9141)*3)),sp=q.biome==="desert"?variant:q.biome==="snow"?6+variant:3+variant;
   const s=.58+hash(i,9140)*.48;
   // Roots in the ground (owner, 2026-12-04): stand each tree at the lowest ground under its visible
   // root spread, so downhill roots reach the soil, and leave slopes too steep for that to the rocks.
@@ -145,14 +176,20 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
   treePoints.push({x:px,z:pz,y:Math.min(q.y,rooted.y)-.05*s,sp,s,rot:hash(i,9142)*Math.PI*2});
  }
  if(!treePoints.length)return {skipped:"no-safe-tree-sites"};
- // The review's material-baked near/far tree models, not generic cones.
- const factory=createBotanicalTreeFactory(THREE,document),snow=new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:.42});
- const templates=factory.trees.map(t=>({near:bake(THREE,t.group,{tree:true,outline:factory.sumiOutlineMat,snow}),far:bake(THREE,t.group,{tree:true,far:true,outline:factory.sumiOutlineMat,snow})}));
- disposeSource(factory.trees.map(t=>t.group),new Set(templates.flatMap(t=>[...t.near,...t.far].map(p=>p.material))));
- for(const points of groupedPoints(treePoints,190).values()){
-  const g=new THREE.Group(),near=new THREE.Group(),far=new THREE.Group();g.add(near,far);treeRoot.add(g);
-  const t=templates[points[0].sp];batch(THREE,near,t.near,points);batch(THREE,far,t.far,points);near.visible=false;
-  lod.push({near,far,x:points.reduce((s,p)=>s+p.x,0)/points.length,z:points.reduce((s,p)=>s+p.z,0)/points.length});
+ // Owner's exact supplied near designs, with generated 500/200-triangle variants.
+ const templates=createOwnerBiomeTreeTemplates(THREE,document);
+ const transform=new THREE.Object3D();
+ for(const points of groupedPoints(treePoints,96).values()){
+  const g=new THREE.Group();treeRoot.add(g);
+  const t=templates[points[0].sp];
+  const levels=[t.near,t.mid,t.far].map(parts=>{
+   const group=new THREE.Group();g.add(group);batch(THREE,group,parts,points);
+   // Keep the full-cell bounding sphere computed by batch; it remains conservative
+   // after packing only the currently active instances.
+   group.visible=false;for(const mesh of group.children)mesh.count=0;return group;
+  });
+  for(const p of points){transform.position.set(p.x,p.y,p.z);transform.rotation.set(0,p.rot,0);transform.scale.setScalar(p.s);transform.updateMatrix();p.matrix=transform.matrix.clone();p.level=-1;}
+  lod.push({points,levels});
  }
  // Preserve the runtime's trunk-only collision classifier using lightweight invisible proxies.
  const trunkProxy=new THREE.InstancedMesh(new THREE.CylinderGeometry(.32,.52,4.2,5),treeLegacy[0].material,treePoints.length);
@@ -160,7 +197,7 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  trunkProxy.name="atlas-botanical-trunk-proxies";trunkProxy.visible=false;trunkProxy.instanceMatrix.needsUpdate=true;trunkProxy.computeBoundingSphere();
  // Commit tree replacement independently so an unrelated flower or garden
  // error cannot leave generic trees visible in the actual game preview.
- const authoredTrees=replaceAuthoredTrees(THREE,world,templates);
+ const authoredTrees=replaceAuthoredTrees(THREE,world,templates,authoredLOD);
  for(const m of treeLegacy){world.scatterGroup.remove(m);m.dispose();m.geometry.dispose();}
  world.scatterGroup.add(trunkProxy);world.root.add(treeRoot);world.root.updateMatrixWorld(true);
  const gardens=[],gardenLampSites=[];
@@ -354,13 +391,17 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
   flowerError=String(error);console.warn("[Fallen Sky] Flower review failed; botanical trees remain installed.",error);
  }
 
+ const lastTreePosition=new THREE.Vector3(Infinity,Infinity,Infinity),authoredPosition=new THREE.Vector3();
  return {authoredTrees,trees:treePoints.length,flowerError,flowers:flowerError?0:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,extraWoodland,extraHighland,extraDesert,desertGardenCount,rockGardenCount,gardenLampSites,update(position){
   if(!position)return;
-  for(const g of lod){
-   const d=Math.hypot(position.x-g.x,position.z-g.z),altitude=position.y-world.getTerrainHeight(g.x,g.z);
-   // draw budget (owner 2026-12-05, speed first): the full model to 105 m (was 135), the far model to 760 m (was the whole map)
-   const close=vegetationRangeVisible(d,g.near.visible,TREE_LOD.near,TREE_LOD.near+15)&&vegetationRangeVisible(altitude,g.near.visible,100,120);
-   g.near.visible=close;g.far.visible=!close&&vegetationRangeVisible(d,g.far.visible,TREE_LOD.far,TREE_LOD.far+40);
+  if(Math.hypot(position.x-lastTreePosition.x,position.y-lastTreePosition.y,position.z-lastTreePosition.z)>=1){
+   lastTreePosition.copy(position);
+   for(const cell of lod)updateTreeCell(cell,position);
+   for(const a of authoredLOD){
+    a.anchor.getWorldPosition(authoredPosition);
+    a.level=selectOwnerTreeLOD(Math.hypot(position.x-authoredPosition.x,position.y-authoredPosition.y,position.z-authoredPosition.z),a.level);
+    a.levels.forEach((group,i)=>{group.visible=i===a.level;});
+   }
   }
   for(const b of flowerBatches)b.g.visible=vegetationRangeVisible(Math.hypot(position.x-b.x,position.z-b.z),b.g.visible,140,160);
  }};
