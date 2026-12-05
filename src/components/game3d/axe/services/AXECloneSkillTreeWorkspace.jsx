@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, Search, Shield, Sparkles, Swords, X } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, Search, Shield, Sparkles, Swords } from 'lucide-react';
 import { CAST_TYPE, SKILL_TYPE } from '../../skills/skillTypes';
 import { getAllSkills, getSkillById, scaleStat } from '../../skills/skillRegistry';
 import { getAllCompanionSkills, getCompanionSkillById } from '../../skills/companionSkillRegistry';
@@ -12,7 +12,6 @@ import AXESkillPathHorizontal from './AXESkillPathHorizontal';
 import AXEUniversalSkillHub from './AXEUniversalSkillHub';
 import AXECompanionSkillHub from './AXECompanionSkillHub';
 import AXESkillTreeErrorBoundary from './AXESkillTreeErrorBoundary';
-import AXEAcquiredSkillsPanel from './AXEAcquiredSkillsPanel';
 import {
   CLONE_SKILL_TREE_CATEGORIES, createCloneSkillTreePaths, resolveCloneSkillTreeTier,
   cloneSkillTreeIsAvailable,
@@ -274,29 +273,31 @@ export default function AXECloneSkillTreeWorkspace({
     ? getWeaponForSkillBookMode(ownedWeapons,category) : null;
   void selectedSkill;void onRemovePassive;
   return <div className="axe-clone-skill-root" data-progression-panel={currentPage}
-    data-skillbook-layout="simplified">
-    <header className="axe-ct-header">
-      <BookOpen size={34} aria-hidden="true"/>
-      <div className="axe-ct-heading"><h1>Skill Book</h1>
-        <p>Learn, equip and master your combat skills.</p></div>
-      <nav className="axe-ct-actor" aria-label="Skill owner">
-        {[['skills_character','Character'],['skills_companion','Companion']].map(([id,label])=>
-          <button key={id} type="button" aria-pressed={currentPage===id}
-            onClick={()=>{setSelected(null);setSearch('');setFeedback('');onPageChange?.(id);}}>{label}</button>)}
-      </nav>
-      <div className="axe-ct-header-right">
-        {onClose && <button className="axe-ct-close" type="button" aria-label="Close Skill Book"
-          onClick={onClose}><X size={20}/></button>}</div>
-    </header>
-    {!companion && <AXEAcquiredSkillsPanel />}
+    data-skillbook-layout="simplified" data-skillbook-shell="split"
+    onKeyDown={event=>{
+      if(event.key==='Escape'&&onClose){event.preventDefault();event.stopPropagation();onClose();}
+    }}>
     <div className={'axe-ct-content'+(collection?' axe-ct-content--horizontal':'')+
       (modernCollection?' axe-ct-content--collection':'')+
       (companion?' axe-ct-content--companion':'')}>
-      {!companion && <aside className="axe-ct-categories" aria-label="Weapon Category">
-        {displayCategories.map(item=><button key={item.id} type="button"
-          aria-pressed={category===item.id} onClick={()=>selectCategory(item.id)}>
-          <TreeIcon kind={item.icon} size={27}/><span>{item.label}</span></button>)}
-      </aside>}
+      <aside className="axe-ct-navigation" aria-label="Skill Book navigation">
+        <header className="axe-ct-header">
+          <div className="axe-ct-title"><BookOpen size={30} aria-hidden="true"/>
+            <div className="axe-ct-heading"><h1>Skill Book</h1></div>
+          </div>
+          <nav className="axe-ct-actor" aria-label="Skill owner">
+            {[['skills_character','Character'],['skills_companion','Companion']].map(([id,label])=>
+              <button key={id} type="button" aria-pressed={currentPage===id}
+                onClick={()=>{setSelected(null);setSearch('');setFeedback('');onPageChange?.(id);}}>{label}</button>)}
+          </nav>
+        </header>
+        {!companion && <nav className="axe-ct-categories" aria-label="Weapon Category">
+          {displayCategories.map(item=><button key={item.id} type="button"
+            aria-pressed={category===item.id} onClick={()=>selectCategory(item.id)}>
+            <TreeIcon kind={item.icon} size={27}/><span>{item.label}</span></button>)}
+        </nav>}
+      </aside>
+      <div className={'axe-ct-workspace'+(!collection&&!modernCollection?' axe-ct-workspace--details':'')}>
       <main className={'axe-ct-main'+(collection?' axe-ct-main--horizontal':'')+
         (modernCollection?' axe-ct-main--collection':'')}>
         {collection ? <AXESkillTreeErrorBoundary resetKey={category+':'+activePathId}>
@@ -343,6 +344,9 @@ export default function AXECloneSkillTreeWorkspace({
                 companion={companion} search={normalizedSearch} onSelect={selectNode}
                 onEquipSkill={equipFromCatalog}/>}
         </>}
+      </main>
+      {!collection && !modernCollection && <SkillDetails node={resolveNodeForDetail()} category={category} paths={paths}
+        companion={companion} activeIds={activeIds} onEquip={equipSkill}/>}
         <div className="axe-ct-equipped" aria-label="Equipped skills">
           <div className="axe-ct-equipped-heading">
             <button type="button" onClick={()=>switchPreset(currentPresetIndex-1)} aria-label="Previous skill set">
@@ -378,9 +382,7 @@ export default function AXECloneSkillTreeWorkspace({
             </button>)}
           </div>
         </div>
-      </main>
-      {!collection && !modernCollection && <SkillDetails node={resolveNodeForDetail()} category={category} paths={paths}
-        companion={companion} activeIds={activeIds} onEquip={equipSkill}/>}
+      </div>
     </div>
     <footer className="axe-ct-footer">
       <span role="status">{feedback||status||'Choose a category to browse skills, equip them to a loadout, and master your combat style.'}</span>
