@@ -17,6 +17,7 @@ import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader';
 import { ARCHER_URL, ANIMATION_URLS } from './gameWorldConfig';
 import { ENEMY_PLAYER_SPAWNS, ENEMY_PLAYER_STATS, ENEMY_PLAYER_RESPAWN_SECONDS, getRandomRogueName } from './enemyPlayerSpawnConfig';
 import { getPlayerHUD, setHP, awardXP } from './playerHUDStore';
+import { emitRegularBattleActivity } from './audio/regularBattleMusic.mjs';
 import { playActionSound } from './combatAudioStore';
 import { getAXEEnemyStats } from './axe/balance/AXEPowerBudget';
 import { resolveAXEHeroStrike, resolveAXEStrikeOnHero } from './axe/combat/AXEStrikeRuntime';
@@ -176,6 +177,7 @@ export default function EnemyPlayerSpawner() {
           if (d < closestDist) { closestDist = d; closest = r; }
         });
         if (!closest) return;
+        emitRegularBattleActivity(closest); // resolved hostile AI target
         // the swing against this rogue's own stats (the bridge's number is only an estimate)
         const strike = closest.derived
           ? resolveAXEHeroStrike(detail.hero || getPlayerHUD().derived, closest.derived, {
@@ -331,6 +333,7 @@ export default function EnemyPlayerSpawner() {
             r.attackCooldown -= delta;
             if (r.attackCooldown <= 0) {
               r.attackCooldown = ENEMY_PLAYER_STATS.attackCooldown;
+              emitRegularBattleActivity(r); // actual hostile attack
               if (r.kickAction) {
                 if (r.idleAction) r.idleAction.fadeOut(0.1);
                 if (r.runAction) r.runAction.fadeOut(0.1);
