@@ -8,7 +8,7 @@ import {dodgeTravelStep} from './dodgeMoves.js';
 import {DODGE_VARIANT_MOVES,dodgeMoveCandidates,pickDodgeMove} from './game3dDodgeProfiles.mjs';
 import {SWIM,SWIM_STATES} from './playerSwimState.mjs';
 import { WEAPON_COMBO_STATES, WEAPON_IDLE_STATES, BOW_POSE_STATES, CHARGE_STATE_FOR_KIND, BOW_HOP_STATES, weaponIdleState, findComboBones } from '../weapons/weaponComboClips.js';
-import { switchCarry } from '../weapons/weaponSwitchCombo.mjs';
+import { chainCarry, switchInBlend, easeBlend } from '../weapons/weaponChainCombo.mjs';
 import { COMBAT_JUMP, canBridgeGroundSwing, combatJumpDecision, aerialFollowupKind, aerialCarryIndex, isCombatLauncher } from './combatJumpMontage.mjs';
 import { createLocomotionUnderlay } from './locomotionUnderlay.js';
 import { LOCOMOTION_CADENCE } from './fusedLocomotionSync.js';
@@ -325,10 +325,12 @@ export function createLunaDashboardPlayerController({
   const durationFor = (state, speed = 1) => Math.max(0.01, (actions[state]?.getClip().duration || ONE_SHOT_DURATION[state] || 0.3) / speed);
   const advanceBlend = (sampleTime = mixer.time) => {
     if (!blendTransition) return;
-    const { target, weights, startedAt, duration } = blendTransition;
+    const { target, weights, startedAt, duration, ease } = blendTransition;
     const amount = duration > 0 ? THREE.MathUtils.clamp((sampleTime - startedAt) / duration, 0, 1) : 1;
+    // (a switched-in chain swing eases in and out of its blend: weapons/weaponChainCombo.mjs; every other blend is linear)
+    const share = ease ? easeBlend(amount) : amount;
     for (const [action, weight] of weights) action.setEffectiveWeight(action === target
-      ? weight + (1 - weight) * amount : weight * (1 - amount));
+      ? weight + (1 - weight) * share : weight * (1 - share));
     if (amount === 1) {
       for (const action of weights.keys()) if (action !== target) action.stop();
       blendTransition = null;
@@ -353,11 +355,11 @@ export function createLunaDashboardPlayerController({
     const states = WEAPON_COMBO_STATES[kind];
     const hitIndex = config.hitIndex;
     const explicit = hitIndex !== undefined && hitIndex !== null && Number.isFinite(Number(hitIndex));
-    // a press with the other weapon while the chain is open continues the count on this weapon's chain
-    // (weapons/weaponSwitchCombo.mjs: daggers 1, 2, then the bow's step 3)
+    // a press with another weapon while the chain is open continues the count on this weapon's chain
+    // (weapons/weaponSwitchCombo.mjs: daggers 1, 2, then the bow's step 3; weapons/weaponChainCombo.mjs: the sword too)
     const jumpIndex = !config.combo && !config.heavy && !explicit && jumpAir() ? aerialCarryIndex(airChainCarry, kind, at, states.length) : null;
     const jumpStep = jumpIndex === null ? null : airChainCarry.step;
-    const carried = config.heavy ? null : switchCarry(comboChain, kind, at);
+    const carried = config.heavy ? null : chainCarry(comboChain, kind, at);
     const continues = comboChain.kind === kind && at <= comboChain.until;
     const index = config.heavy ? states.length - 1
       : explicit ? Math.abs(Math.trunc(Number(hitIndex))) % states.length
@@ -380,8 +382,11 @@ export function createLunaDashboardPlayerController({
     // ...and a slam dives: its start sends the hero down fast, so the ground comes about with its strike
     if (segment.airSlam && jumpAir()) { combatJumpAscent=false; jumpVelocity = -Math.abs(Number(segment.airSlam.speed) || 0); }
     // a montage: a chain's next hit cuts in quickly, the first one blends in from the walk / idle
-    const fade = UPPER_BODY_STATES.has(currentState) ? 0.06 : MONTAGE_BLEND.inSeconds;
-    if (!playState(state, { force: true, fade, timeScale: speed, startAt: config.startAt })) return false;
+    // ...and a chain swing that cuts in over another weapon's chain swing (a switch mid-combo) blends in over its own
+    // wind-up, eased (weapons/weaponChainCombo.mjs switchInBlend: how long)
+    const switchIn = comboAction() ? switchInBlend({ from: activeCombo.kind, to: kind, hit: segment.hit, startAt: config.startAt, speed }) : null;
+    const fade = switchIn ? switchIn.seconds : UPPER_BODY_STATES.has(currentState) ? 0.06 : MONTAGE_BLEND.inSeconds;
+    if (!playState(state, { force: true, fade, ease: !!switchIn?.ease, timeScale: speed, startAt: config.startAt })) return false;
     if (jumpIndex !== null) airChainCarry = null;
     const duration = Math.max(0.01, durationFor(state, speed) - (actions[state]?.time || 0) / speed);
     isBusy = true;
@@ -708,7 +713,7 @@ export function createLunaDashboardPlayerController({
     // the walk / run taking over from a montage continues the stride the legs kept under it
     if (Number.isFinite(options.phase)) nextAction.time = (((options.phase % 1) + 1) % 1) * nextAction.getClip().duration;
     if (startAt !== null) nextAction.time = Math.min(Math.max(0, startAt), nextAction.getClip().duration);
-    blendTransition = { target: nextAction, weights, startedAt: mixer.time, duration: options.fade ?? 0.16 };
+    blendTransition = { target: nextAction, weights, startedAt: mixer.time, duration: options.fade ?? 0.16, ease: !!options.ease };
     advanceBlend();
     currentState = state;
     return true;
@@ -2134,9 +2139,9 @@ export function createLunaDashboardPlayerController({
     // segment's travel since the last call (model space)
     hasPackCombo: (kind) => !!WEAPON_COMBO_STATES[kind]?.every(hasAction),
     consumeRootMotion,
-    // a switch mid-combo (weapons/weaponSwitchCombo.mjs): the steps a press of `kind` now would carry over from the other
-    // weapon's chain (Phantom Blade opens on the cut after them), or null
-    comboCarryFor: (kind) => switchCarry(comboChain, kind, now()),
+    // a switch mid-combo (weapons/weaponSwitchCombo.mjs; the sword too: weapons/weaponChainCombo.mjs): the steps a press of
+    // `kind` now would carry over from another weapon's chain (Phantom Blade opens on the cut after them), or null
+    comboCarryFor: (kind) => chainCarry(comboChain, kind, now()),
     getComboChain: () => ({ ...comboChain }),
     flushCombatJump,
     hasBufferedCombatJump: () => !!combatJumpRequest && now() <= combatJumpRequest.until && !!comboAction() && activeCombo?.serial === combatJumpRequest.serial,
