@@ -2246,8 +2246,8 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-typed-combat-smooth-three-weapon-combo-chain",
       "taskId": "OWNER-20261205-WEAPON-CHAIN-COMBOS",
-      "stage": "PR #705, opened as a draft and marked ready for review from the owner's account at 2026-12-05 11:09 UTC, not by this session (head 7448ad4: four commits on main 77e0001, a clean merge of main f15c571, one record update; main has since moved to 49849a6 with PR #706, not merged in, no conflict). The sword's basic chains carry the combo's count to and from the bow's and the daggers' (weapons/weaponChainCombo.mjs; between the bow and the daggers the answer is still switchCarry's own). A chain swing that cuts in over another weapon's chain swing blends in over its own wind-up, eased, 0.10 to 0.16 s, instead of the 0.06 s cut; clips, speeds, contact frames, cancel points and travel unchanged. 24 tests on both bodies; a rendered check and a measuring script (tools/fallen-sky-combat/chain-check). Waiting for the owner's check in /gameview on both bodies and five decisions (docs/game3d/WEAPON_CHAIN_COMBOS_20261205.md, section 5: MI-WC-01 to MI-WC-05).",
-      "state": "REVIEW",
+      "stage": "Merged by the owner: PR #705 merged into main as da0b8ab at 2026-12-05T11:33:44Z (head 7448ad4). Still the owner's: the check in /gameview on both bodies and the five decisions MI-WC-01 to MI-WC-05 (docs/game3d/WEAPON_CHAIN_COMBOS_20261205.md, section 5).",
+      "state": "HANDED_OFF",
       "baseMainSha": "f15c571",
       "branch": "claude/weapon-chain-combos-20261205",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/705",
@@ -2272,7 +2272,7 @@
         "docs/game3d/UNREAL_COMBOS_20261201.md, MI-UC-04 (whether swords should join the switch; the 0.6 s switch window): the first half is answered by this request, the window is kept at 0.6 s",
         "Three weapon sockets and their keys already exist (JadeSoulHUD: Q, arrow keys, Shift+C; AXEWeaponQuickSwitchMount: Shift+1 / Shift+2); no new input"
       ],
-      "lastCheckedUtc": "2026-12-05T11:18:03Z",
+      "lastCheckedUtc": "2026-12-05T12:20:00Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -2301,6 +2301,55 @@
         "Whole suite on main f15c571: 5,506 tests / 5,134 pass / 299 fail; on the branch with f15c571 merged in (153ccf9): 5,530 / 5,158 / 299, the same failing names. Rendered check and measurements repeated against main 77e0001: 116 of 116, and the measurements byte-identical to the first run.",
         "The repository's checks on PR #705 (head 7448ad4), from the job logs: 9 workflows ran; 3 pass (the katana workflow with the project's ESLint on the edited controller and the real controller's sword skill tests; two workflows ending in the Vite production build); 6 fail at the same step with the same failing test names and counts as on PR #704's head 3c50a81 (merged): dependency-vulnerability gate, Air Walk 1, Halo flight 1, bow aim 2, bow centre 2, WebGPU validation 143."
       ]
+    },
+    {
+      "agentSessionId": "claude-atlas-layout-correction-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-map-layout-correction-13-screenshots-7-studio-files",
+      "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
+      "stage": "Claimed, survey done, nothing edited yet. Owner request of 2026-12-05 07:03 EST with 13 screenshots and 7 studio files: correct the layout of the Fallen Sky atlas map. (1) The atlas page's stand-in structures at its map sites (flat boxes, pyramid roofs, floating slabs, trilithons, discs; 525 visible pieces at 38 sites, many floating or standing on a road): removed, or upgraded where a quest uses them. (2) Houses: the owner's three-biome homesteads (forest, desert, winter, each with its interior), seated on the ground. (3) Every bush replaced by the owner's botanical bush studio species (five forest, one winter, one desert). (4) The bamboo area. (5) Roads: nothing standing on them, natural edges, planting along them. (6) Sky lands: the three upgraded studio versions (Kazehana Celestia 5-district, Sirocco Solis 4-district, Aethelgard 3x) in place of the present three, the new Cloudborne sky island with its vortex, and no two sky lands near each other.",
+      "state": "CLAIMED",
+      "baseMainSha": "65dbcd6",
+      "branch": "claude/atlas-layout-correction-20261205",
+      "prOrIssue": "draft PR to be opened from the branch",
+      "exclusivePaths": [
+        "src/components/game3d/worlds/fallenSkyAtlas/layout/ (new folder: the site correction, the homesteads, the bush studio species, the road verges)",
+        "src/components/game3d/worlds/fallenSkyAtlas/skylands/ (new folder: the upgraded sky lands, the Cloudborne island, where each one hangs)",
+        "tools/fallen-sky-atlas/layout-correction/ (new: the import tools for the owner's pages and the review renders)",
+        "tests/game3d/worlds/fallenSkyAtlas/layoutCorrection.test.mjs and skylands.test.mjs (new)",
+        "docs/game3d/modular-map/LAYOUT_CORRECTION_20261205.md and docs/game3d/modular-map/layout-correction-20261205/ (new files only in that folder)",
+        "docs/project-record/handoffs/20261205-claude-atlas-layout-correction.md (new)"
+      ],
+      "sharedInterfaces": [
+        "worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs (shared): the lines that call the correction, and the scatter rules for the page's bushes and bamboo. OVERLAP, declared: open PRs #673 (codex/moon-sanctum-fragment-wire), #677 (fix/map37-owner-visual-676) and #678 (sirocco-live-review) each change a few lines of this file and are not on the board; none of their lines are the ones planned here, and whichever lands second may have to merge by hand",
+        "worlds/fallenSkyAtlas/landscaping/atlasStudioProps.mjs (this chat's own merged file, PR #699): the bush it plants is replaced by the bush studio's species",
+        "worlds/fallenSkyAtlas/vortex/windGlider.mjs (shared): which sky land hangs at which vortex, their size and their loading distance",
+        "worlds/fallenSkyAtlas/ownerAtlasWorld.mjs (generated from the owner's atlas page): read only, not edited; the page's own pieces are hidden by the runtime, as the gated towns already do",
+        "worlds/fallenSky2/aethel.mjs, cryo.mjs, sirocco.mjs: not edited (the Fallen Sky 2 map, ?fallenSkyMap=fs2, keeps its three islands as they are)",
+        "GameWorld3D.jsx (shared hot file, CRLF, owner-protected bow and dagger sections): not planned; if the new vortex needs a line there it is edited in bytes mode and declared here first",
+        "story/threads/threadsStoryRuntime.mjs: read only (the merchant's place at MAP02 and the clearing at MAP03 stay where the story has them)"
+      ],
+      "dependencies": [
+        "Owner request, 2026-12-05 07:03 EST, with 13 screenshots and 7 attached studio pages (Kazehana Celestia 5-district, Sirocco Solis 4-district, Aethelgard 3x archipelago, Golden Dragon Sanctum fixed, 1500x1500 Cloudborne sky island, botanical bush studio, three-biome homesteads)",
+        "AGENTS.md, owner-protected bow and dagger animations (2026-12-02): not touched; this is map work only",
+        "docs/game3d/QUEST_STORY_REVIEW_20261204.md, section 1 and 6: three chapters are playable (M01 at MAP02, M02 and M03 at MAP03); the atlas plans quests on 41 of its 45 maps",
+        "Main 65dbcd6 (PR #705 and the workboard merge #707 are in)"
+      ],
+      "lastCheckedUtc": "2026-12-05T12:20:00Z",
+      "checkMarkers": {
+        "latestMainRead": "65dbcd6 at 2026-12-05T11:50Z",
+        "otherClaimsAndReservationsChecked": "all 45 claims read at d84df40: no claim holds worlds/fallenSkyAtlas/layout, skylands, ownerAtlasRuntime.mjs, vortex/windGlider.mjs or landscaping/atlasStudioProps.mjs (ATLAS-RELANDSCAPE, this chat's, is HANDED_OFF and merged; ATLAS-BIOME-LANDSCAPE lists two landscaping files that are not edited here; MODULAR-MAP lists docs/game3d/modular-map/, where only new files are added, as PR #699 did; MAP02/04/05/21 hold worldMaps/MAPxx folders, not the atlas)",
+        "openPRsBranchesHandoffsChecked": "open PRs listed 2026-12-05T12:10Z: #658 (atlas storms, already in main as storms/), #673, #675 (a test of the runtime), #677, #678 touch atlas files; see sharedInterfaces",
+        "pathAssetInterfaceOverlapClear": "new folders only, plus the shared files listed above with their overlaps declared",
+        "prerequisitesApprovalVerified": "owner request of 2026-12-05 07:03 EST",
+        "casClaimPersisted": "pending",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": []
     }
   ],
   "history": [
@@ -15850,6 +15899,20 @@
       "taskId": "OWNER-20261205-WEAPON-CHAIN-COMBOS",
       "action": "REVIEW",
       "note": "PR #705 was marked ready for review from the owner's account at 11:09 UTC (GitHub timeline), four minutes after it was opened as a draft. Not merged. This session changed only its description."
+    },
+    {
+      "utc": "2026-12-05T12:20:00Z",
+      "agentSessionId": "claude-weapon-chain-combos-20261205",
+      "taskId": "OWNER-20261205-WEAPON-CHAIN-COMBOS",
+      "action": "HANDED_OFF",
+      "note": "PR #705 was merged by the owner as da0b8ab at 11:33:44Z. The /gameview check and MI-WC-01 to MI-WC-05 stay with the owner."
+    },
+    {
+      "utc": "2026-12-05T12:20:00Z",
+      "agentSessionId": "claude-atlas-layout-correction-20261205",
+      "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
+      "action": "CLAIMED",
+      "note": "Owner request of 2026-12-05 07:03 EST (13 screenshots, 7 studio pages): layout correction of the atlas map (stand-in structures, houses, bushes, bamboo, roads, sky lands). New folders worlds/fallenSkyAtlas/layout and skylands; shared files and the open PRs that touch ownerAtlasRuntime.mjs are declared in the claim."
     }
   ],
   "requiredChecks": [
