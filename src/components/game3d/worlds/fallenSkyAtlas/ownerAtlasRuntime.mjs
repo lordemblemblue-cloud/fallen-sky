@@ -39,6 +39,7 @@ import { installAtlasStudioProps } from "./landscaping/atlasStudioProps.mjs";
 import { correctAtlasSites, releaseAtlasSites } from "./layout/atlasSiteCorrection.mjs";
 import { replacePageScatter } from "./layout/atlasLegacyScatter.mjs";
 import { installRoadEdges } from "./layout/atlasRoadVerges.mjs";
+import { installGridRaycast } from "./performance/gridRaycast.mjs";
 /* global console */ // the build warnings below (.mjs files get no browser or Node globals from eslint.config.js)
 
 export const OWNER_ATLAS_REGION_HALF_METERS = 980; // the page clamps its walker to +-980 m
@@ -51,6 +52,16 @@ const FLAT_TYPES = new Set(["PlaneGeometry", "RingGeometry", "CircleGeometry", "
 /** The page's own walker start (its avatarGroup: x 0, z -14, on the ground). */
 export function ownerAtlasStart(world) {
   return { x: 0, y: world.getTerrainHeight(0, -14) + 0.08, z: -14 };
+}
+
+/** The ground-probe index (performance/gridRaycast.mjs): on unless ?groundIndex=0 or options.groundIndex === false. */
+export function groundIndexEnabled(options = {}) {
+  if (options.groundIndex === false) return false;
+  try {
+    return !/(?:^|[?&])groundIndex=0(?:&|$)/.test(String(globalThis.location?.search || ""));
+  } catch {
+    return true;
+  }
 }
 
 export function isInsideOwnerAtlasBounds(x, z, margin = 0) {
@@ -537,6 +548,19 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     return true;
   }
   updateFocus(options.initialFocus || ownerAtlasStart(world));
+  // Ground probes (performance/gridRaycast.mjs, owner 2026-12-05 "choppy animations"): the terrain (115,200 triangles)
+  // and every big road or town floor test only the triangles under a ray, not all of them: ~5 ms -> ~0.2 ms a probe,
+  // and the game probes the ground 10-15 times a frame. Same hits. Off with ?groundIndex=0 (revert if worse).
+  world.gridRaycasts = [];
+  if (groundIndexEnabled(options)) {
+    for (const mesh of [world.terrainMesh, ...roadForge.floors, ...territoryTowns.townGrounds]) {
+      const g = mesh?.geometry;
+      if (!mesh?.isMesh || mesh.isInstancedMesh || !g?.attributes?.position) continue;
+      if ((g.index ? g.index.count : g.attributes.position.count) / 3 < 2000) continue;
+      const installed = installGridRaycast(THREE, mesh);
+      if (installed) world.gridRaycasts.push(installed);
+    }
+  }
 
   // The page's per-frame world motion (flora wind time, rotators, seals, clouds, vortices,
   // water shimmer), driven from the terrain's own draw (map worlds get no frame loop here).
