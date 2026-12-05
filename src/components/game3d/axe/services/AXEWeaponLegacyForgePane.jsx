@@ -8,6 +8,7 @@ import {
 } from '../equipment/AXEWeaponLegacyForge';
 import { executeAXEServiceTransaction } from './AXEServiceTransactionGateway';
 import './AXEWeaponLegacyForgePane.css';
+import { axeRarityDisplayName } from '../../../../../base44/shared/axeEquipmentCodex.ts';
 
 const LABELS = {
   COMBINE_STAGE_12_REQUIRED: 'Reach Combine Stage 12 using the existing Combine Station first.',
@@ -109,7 +110,7 @@ export default function AXEWeaponLegacyForgePane({
             {eligible.length ? eligible.map(item => <label key={item.instanceId}>
               <input type="checkbox" disabled={busy || (!chosen.includes(item.instanceId) && chosen.length >= required)}
                 checked={chosen.includes(item.instanceId)} onChange={() => choose(item.instanceId)} />
-              <span>{item.name} <small>Lv. {item.itemLevel ?? item.level ?? 1} · {item.rarity}</small></span>
+              <span>{item.name} <small>Lv. {item.itemLevel ?? item.level ?? 1} · {axeRarityDisplayName(item.rarity)}</small></span>
             </label>) : <small>No eligible owned donors. Locked, favorited and equipped equipment cannot be consumed.</small>}
           </div>
         </div>}

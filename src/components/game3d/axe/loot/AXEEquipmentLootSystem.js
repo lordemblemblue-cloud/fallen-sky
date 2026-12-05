@@ -3,6 +3,7 @@
 // kill messages without an enemy level, caller supplies the player's level.
 // Item definitions are model-independent; a later armor asset may be attached
 // without rerolling any owned gear or changing its instance id.
+import { axeRarityDisplayName } from '../../../../../base44/shared/axeEquipmentCodex.ts';
 import { INVENTORY } from '../../equipment/inventoryData';
 import {getAXEFarmingGearLevel} from './AXEFarmingGearTiers.mjs';
 import {AXE_FARMING_SET_BY_GRADE} from '../equipment/AXEFarmingSetProfiles.mjs';
@@ -90,7 +91,7 @@ export function rollAXEEquipmentDrop(enemyTier = 'normal', isBoss = false, {
   const family=setEligible && unit(rng)<0.62
     ? families[Math.floor(unit(rng)*families.length)]
     : null;
-  const rarityLabel=rarity==='uncommon'?'Unique':rarity[0].toUpperCase()+rarity.slice(1);
+  const rarityLabel=axeRarityDisplayName(rarity);
   // Evolution flags are NOT earned ranks. Rare Elite / Elite Legendary names
   // and blended item glow must only appear after genuine Ascension +4.
   const displayName=`${rarityLabel} ${family?family.name+' ':''}${template.name}`;

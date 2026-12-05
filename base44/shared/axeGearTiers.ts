@@ -10,6 +10,8 @@
 // switches its drops over only when the gear-tier setting is on (AXEGearTierFlag.mjs).
 // Shared by the game (drops, Blacksmith) and the server (itemUpgrade tier-up). Pure data.
 
+import { axeCodexPiece, axeRarityDisplayName, AXE_CODEX_VARIANTS } from './axeEquipmentCodex.ts';
+
 type Rec = Record<string, any>;
 
 export const AXE_GEAR_TIER_VERSION = 'gear-tiers-v1';
@@ -85,8 +87,22 @@ export const AXE_GEAR_TIER_CONFIG = Object.freeze({
 });
 
 export const AXE_GEAR_RARITIES = Object.freeze(Object.keys(AXE_GEAR_LADDERS));
-const RARITY_LABEL: Record<string, string> = { common: 'Common', uncommon: 'Unique', rare: 'Rare', elite: 'Elite', legendary: 'Legendary' };
-export const axeGearRarityLabel = (rarity: string) => RARITY_LABEL[rarity] || rarity;
+// the owner's six rarities (Common, Unique, Epic, Legendary, Mythical, Chosen; axeEquipmentCodex.ts)
+export const axeGearRarityLabel = (rarity: string) => axeRarityDisplayName(rarity);
+// the band's index on its rarity's ladder (0 = the first look)
+export function axeGearBandIndex(rarity: string, level: unknown): number {
+  const ladder = getAXEGearLadder(rarity), b = getAXEGearBand(rarity, level);
+  return ladder && b ? ladder.bands.indexOf(b) : 0;
+}
+// an item's codex version (0-9), or null for items outside the codex
+export function axeGearVariantOf(item: Rec | null | undefined): number | null {
+  const v = Number(item?.codex?.variant ?? item?.gearTier?.variant);
+  return Number.isInteger(v) && v >= 0 && v < AXE_CODEX_VARIANTS ? v : null;
+}
+// the codex piece of a ladder step in one version: its name and set
+export function axeGearCodexPiece(rarity: string, typeId: string, step: number, variant: number) {
+  return axeCodexPiece(rarity, typeId, axeGearBandIndex(rarity, step), variant);
+}
 const RATE_STATS = new Set(['critChance', 'criticalChance', 'critDamage', 'criticalDamage', 'critDefense', 'criticalDefense',
   'attackPct', 'damagePct', 'defensePct', 'hpPct', 'maxHPPct', 'chiPct', 'maxChiPct']);
 
@@ -286,13 +302,16 @@ export function previewAXEGearTierUp(item: Rec | null | undefined, { heroLevel =
     .filter(([, v]) => Number.isFinite(Number(v)))
     .map(([key, v]) => [key, RATE_STATS.has(key) ? Number(Math.min(1.5, Number(v) * rateRatio).toFixed(2)) : round(Number(v) * flatRatio, Number(v))])));
   const template = makeAXEGearTemplate(rarity, info.typeId, next)!;
+  const variant = axeGearVariantOf(item);
+  const piece = variant == null ? null : axeGearCodexPiece(rarity, info.typeId, next, variant);
   const record = {
     level: next, requiredLevel, typeId: info.typeId,
     baseStats: computeAXEGearBaseStats(info.typeId, rarity, next, item.qualityBand),
     rolledStats,
     // tier-system items take the step's template and look; other items (armor and weapon pack
     // pieces with real models) keep their own model, name and template
-    ...(info.system ? { templateId: template.templateId, name: template.name, lookId: template.lookId } : {}),
+    ...(info.system ? { templateId: template.templateId, name: piece?.name ?? template.name, lookId: template.lookId } : {}),
+    ...(piece ? { codexId: piece.codexId, variant, setId: piece.setId } : {}),
   };
   return { ok: true, info, from: info.level, to: next, lookChanges: info.lookChanges && info.system, cost: getAXEGearTierUpCost(item),
     chance: AXE_GEAR_TIER_CONFIG.tierUp.successChance, record };
@@ -309,6 +328,7 @@ export function readAXEGearTierRecord(item: Rec | null | undefined): Rec | null 
     baseStats: sortedAXEStats(item.baseStats),
     rolledStats: sortedAXEStats(item.rolledStats),
     ...(info?.system ? { templateId: item.templateId ?? null, name: item.name ?? null, lookId: item.gearTier?.lookId ?? item.lookId ?? null } : {}),
+    ...(axeGearVariantOf(item) != null ? { codexId: item.codex?.codexId ?? null, variant: axeGearVariantOf(item), setId: item.setId ?? null } : {}),
   };
 }
 
@@ -326,6 +346,7 @@ export function applyAXEGearTierRecord(item: Rec, record: Rec): Rec {
     baseStats: { ...(record.baseStats || {}) }, rolledStats: { ...(record.rolledStats || {}) },
     ...(record.templateId ? { templateId: record.templateId } : {}),
     ...(record.name ? { name: record.name } : {}),
+    ...(Number.isInteger(record.variant) ? { codex: { ...(item.codex || {}), codexId: record.codexId ?? item.codex?.codexId ?? null, variant: record.variant }, setId: record.setId ?? null } : {}),
     ...(lookId ? { lookId, modelKey: axeGearModelKey(lookId), iconKey: axeGearIconKey(lookId) } : {}),
     gearTier: { ...(item.gearTier || {}), version: AXE_GEAR_TIER_VERSION, rarity, typeId: record.typeId ?? item.gearTier?.typeId ?? null,
       step, bandId: b ? axeGearBandId(rarity, b) : null, ...(lookId ? { lookId } : {}),
@@ -343,6 +364,15 @@ export function migrateAXEGearTierItem(item: Rec): Rec {
   const note = { version: AXE_GEAR_TIER_VERSION, rarity: info.rarity, typeId: info.typeId, step: info.step,
     bandId: info.bandId, lookId: info.system ? info.lookId : (item.gearTier?.lookId ?? null), system: info.system, offLadder: info.offLadder };
   const current = item.gearTier || {};
-  const same = Object.entries(note).every(([k, v]) => current[k] === v);
-  return same ? item : { ...item, gearTier: { ...current, ...note } };
+  // ladder items named before the owner's six rarities (2026-12-05): "Rare Sword II" -> "Epic Sword II"
+  const name = info.system ? renameOldRarity(item.name) : item.name;
+  const same = Object.entries(note).every(([k, v]) => current[k] === v) && name === item.name;
+  return same ? item : { ...item, ...(name !== item.name ? { name } : {}), gearTier: { ...current, ...note } };
+}
+
+const OLD_RARITY_WORDS: [RegExp, string][] = [[/^Rare /, 'Epic '], [/^Elite /, 'Epic '], [/^Heroic /, 'Mythical '], [/^Uncommon /, 'Unique ']];
+function renameOldRarity(name: unknown) {
+  if (typeof name !== 'string') return name;
+  for (const [from, to] of OLD_RARITY_WORDS) if (from.test(name)) return name.replace(from, to);
+  return name;
 }

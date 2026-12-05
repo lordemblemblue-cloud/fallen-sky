@@ -8,16 +8,20 @@
 //   chosen/   the six pieces of the Chosen set
 //   set/      every piece of the named armor sets (Dune Scavenger, Nightscale, Frostwarden, ...)
 //   extra/    wings, trinkets, auxiliary relics and costumes, in each rarity
+//   codex/    versions 2 to 10 of every piece above but the named sets (equipment codex, owner 2026-12-05: "add 10
+//             times as much equipment"): <ladder look>_v<n>, heroic_<type>_v<n>, chosen_<slot>_v<n>,
+//             <extra kind>_<rarity>_v<n>. Version 1 (v0) is the picture without the suffix.
 // An item shows (gearPictureForItem): its own picture if it has one; else its ladder look; else its
 // named set piece; else the Chosen piece; else the picture of its type and rarity at the nearest band.
 import { AXE_GEAR_ITEM_TYPES, AXE_GEAR_LADDERS, listAXEGearLooks } from "../../../../../../base44/shared/axeGearTiers.ts";
+import { AXE_CODEX_VARIANTS, axeCodexPiece, axeRarityDisplayName } from "../../../../../../base44/shared/axeEquipmentCodex.ts";
 import { AXE_ARMOR_PACK_SETS } from "../AXEArmorPackCatalog.js";
 import { GEAR_PICTURE_THEMES } from "./gearPictureModels.mjs";
 
 export const GEAR_PICTURE_BASE_URL = "/game3d/gear-icons";
 export const GEAR_PICTURE_EXTENSION = "webp";
 export const GEAR_PICTURE_RARITIES = Object.freeze(["common", "uncommon", "rare", "elite", "legendary", "heroic"]);
-const RARITY_LABEL = { common: "Common", uncommon: "Unique", rare: "Rare", elite: "Elite", legendary: "Legendary", heroic: "Heroic", chosen: "Chosen" };
+const RARITY_LABEL = new Proxy({}, { get: (_, rarity) => axeRarityDisplayName(rarity) });
 const RANK = { common: 0, uncommon: 1, rare: 2, elite: 3, legendary: 4, heroic: 5 };
 const EXTRA_KINDS = Object.freeze({ wings: "Wings", trinket: "Trinket", auxiliary: "Auxiliary Relic", costume: "Costume" });
 const CHOSEN_SLOTS = Object.freeze(["helm", "chest", "gloves", "legs", "boots", "cape"]);
@@ -43,7 +47,21 @@ function buildCatalog() {
   }
   for (const [kind, label] of Object.entries(EXTRA_KINDS)) for (const rarity of GEAR_PICTURE_RARITIES)
     out.push({ id: `extra/${kind}_${rarity}`, group: "extra", kind, rarity, band: RANK[rarity], theme: null, label: `${RARITY_LABEL[rarity]} ${label}`, slot: kind });
-  return out.map((entry) => Object.freeze({ ...entry, url: url(entry.id) }));
+  // the codex: versions 1-9 of every look, Mythical, Chosen and extra picture (v0 is the picture itself)
+  const codex = [];
+  for (const entry of out) {
+    if (entry.group === "set") continue;
+    const base = entry.id.slice(entry.id.indexOf("/") + 1).replace(/^(heroic|chosen)\//, "");
+    const stem = entry.group === "look" ? entry.lookId : entry.group === "extra" ? base : `${entry.group}_${entry.kind}`;
+    const codexBand = entry.group === "look" ? entry.band : 0;
+    for (let v = 1; v < AXE_CODEX_VARIANTS; v++) {
+      const piece = axeCodexPiece(entry.rarity, entry.kind, codexBand, v);
+      codex.push({ ...entry, id: `codex/${stem}_v${v}`, group: "codex", variant: v, baseId: entry.id,
+        label: piece ? `${piece.name} (${RARITY_LABEL[entry.rarity]}${entry.group === "look" ? `, levels ${entry.label.match(/levels ([0-9-]+)/)?.[1] || ""}` : ""})` : entry.label,
+        setId: piece?.setId || null });
+    }
+  }
+  return [...out.map((entry) => ({ ...entry, variant: 0 })), ...codex].map((entry) => Object.freeze({ ...entry, url: url(entry.id) }));
 }
 
 /** Every picture: { id, group, kind, rarity, band, theme, label, url, ... }. */
@@ -90,6 +108,14 @@ function nearestBand(rarity, level) {
  */
 export function gearPictureForItem(item) {
   if (!item) return null;
+  const base = basePictureForItem(item);
+  const variant = Number(item.codex?.variant ?? item.gearTier?.variant);
+  if (!base || !(Number.isInteger(variant) && variant > 0)) return base;
+  return CODEX_BY_BASE_URL.get(`${base}#${variant}`) ?? base;
+}
+const CODEX_BY_BASE_URL = new Map(GEAR_PICTURES.filter((p) => p.group === "codex").map((p) => [`${BY_ID.get(p.baseId).url}#${p.variant}`, p.url]));
+
+function basePictureForItem(item) {
   const lookId = item.lookId || item.gearTier?.lookId;
   if (lookId && BY_ID.has(`look/${lookId}`)) return BY_ID.get(`look/${lookId}`).url;
   const piece = item.appearance?.armorPiece;

@@ -14,7 +14,7 @@ const RARITIES = ['common', 'uncommon', 'rare', 'elite', 'legendary', 'heroic'];
 const SLOTS = ['helm', 'chest', 'gloves', 'legs', 'boots', 'cape', 'ring', 'necklace', 'wings', 'trinket', 'auxiliary', 'costume'];
 
 test('every picture in the catalog is a rendered file in public/', () => {
-  assert.equal(GEAR_PICTURES.length, 271);
+  assert.equal(GEAR_PICTURES.length, 2377); // 271 pictures and 2,106 more versions (equipment codex)
   const ids = new Set();
   for (const p of GEAR_PICTURES) {
     assert.ok(!ids.has(p.id), `duplicate ${p.id}`);

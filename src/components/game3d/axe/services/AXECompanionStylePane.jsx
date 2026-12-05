@@ -11,6 +11,7 @@ import './AXECompanionStylePane.css';
 import AXECompanionFusionButton from './AXECompanionFusionButton';
 import AXECompanionImbuementPane from './AXECompanionImbuementPane';
 import AXECompanionModelViewControl from './AXECompanionModelViewControl';
+import { axeRarityDisplayName } from '../../../../../base44/shared/axeEquipmentCodex.ts';
 
 const PlayerModel = lazy(() => import('../../equipment/EquipmentPreview3D'));
 const CompanionModel = lazy(() => import('../../equipment/CompanionPreview3D'));
@@ -201,7 +202,7 @@ export default function AXECompanionStylePane({ page='Vanity', onNotice=()=>{}, 
       <Pane name={item?.name||'Vanity Details'} className="axe-comp-style-detail">
         {item?<><div className="axe-app-selected-medallion">{icon(item)}</div>
           <p className="axe-app-description">{item.kind==='costume'?'Costume':'Vanity Set Piece'} ·
-            {' '}{item.rarity||'common'}</p>
+            {' '}{axeRarityDisplayName(item.rarity)}</p>
           <div className="axe-app-bonus-row"><span>Owned by</span><b>Player wardrobe</b></div>
           <div className="axe-app-bonus-row"><span>Player equipped</span>
             <b>{item.equipped?'Yes':'No'}</b></div>

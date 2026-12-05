@@ -3,11 +3,11 @@
 
 export const AXE_RARITIES = Object.freeze({
   common:    Object.freeze({ id: 'common', label: 'Common', rank: 0, weight: 55 }),
-  uncommon:  Object.freeze({ id: 'uncommon', label: 'Uncommon', rank: 1, weight: 25 }),
-  rare:      Object.freeze({ id: 'rare', label: 'Rare', rank: 2, weight: 12 }),
-  elite:     Object.freeze({ id: 'elite', label: 'Elite', rank: 3, weight: 5 }),
+  uncommon:  Object.freeze({ id: 'uncommon', label: 'Unique', rank: 1, weight: 25 }),
+  rare:      Object.freeze({ id: 'rare', label: 'Epic', rank: 2, weight: 12 }),
+  elite:     Object.freeze({ id: 'elite', label: 'Epic', rank: 3, weight: 5 }),
   legendary:Object.freeze({ id: 'legendary', label: 'Legendary', rank: 4, weight: 2.5 }),
-  heroic:    Object.freeze({ id: 'heroic', label: 'Heroic', rank: 5, weight: 0.5, axeOriginal: true }),
+  heroic:    Object.freeze({ id: 'heroic', label: 'Mythical', rank: 5, weight: 0.5, axeOriginal: true }),
 });
 
 export const AXE_QUALITY_BANDS = Object.freeze([

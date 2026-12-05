@@ -38,6 +38,7 @@ import {
 import EnchantLightPreview from '../../enchantVfx/EnchantLightPreview';
 import { getAXEOwnedItemStatBreakdown } from '../../axe/equipment/AXEEquipmentRuntimeStats';
 import AXEItemStatBreakdownList from '../../axe/equipment/AXEItemStatBreakdownList';
+import { axeRarityDisplayName } from '../../../../../base44/shared/axeEquipmentCodex.ts';
 
 // The item's picture (its own, or its equipment picture: AXEEquipmentInventoryStore gives every piece one).
 const itemPicture = (item) => {
@@ -183,7 +184,7 @@ export default function CharacterInventoryTab({ onOpenService }) {
                     <div className="mt-1 flex flex-wrap gap-1.5 text-[8px] uppercase tracking-wider">
                       <span className="text-white/35">{item.slot || item.category}</span>
                       <span className="text-white/20">·</span>
-                      <span className="text-white/50">{item.rarity || 'common'}</span>
+                      <span className="text-white/50">{axeRarityDisplayName(item.rarity)}</span>
                       {item.equipped && <span className="text-emerald-200/70">Equipped</span>}
                       {isActiveWeapon && <span className="text-sky-200/80">Active</span>}
                       {item.locked && <span className="text-amber-200/70">Locked</span>}
