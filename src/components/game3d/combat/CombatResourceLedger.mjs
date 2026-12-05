@@ -66,6 +66,12 @@ export function combatActionCost(action, skill = null) {
   }
   if (action === 'guard') return { stamina: c.guardStamina, will: 0 };
   if (action === 'skill') {
+    // Arcana spells (skills/magic) pass their live cost, already reduced by school level and perks.
+    const will = Number(skill?.will_cost), stamina = Number(skill?.stamina_cost);
+    if (Number.isFinite(will) || Number.isFinite(stamina)) {
+      return { stamina: Number.isFinite(stamina) ? Math.max(0, Math.min(200, stamina)) : 0,
+        will: Number.isFinite(will) ? Math.max(0, Math.min(200, will)) : 0 };
+    }
     if (skill?.skill_type === 'ACTIVE_BUFF') return { stamina: 0, will: c.buffWill };
     // Pay once for the ENTIRE cast, not for every delayed combo hit or echo.
     const hits = Math.max(1, Math.min(10, Math.floor(Number(skill?.hit_count) || 1)));

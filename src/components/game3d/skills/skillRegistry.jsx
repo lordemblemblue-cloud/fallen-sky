@@ -27,6 +27,7 @@ import { AXE_CORE_SKILLS } from '../axe/skills/AXECoreSkillLadder';
 import { AXE_DIVINE_SKILLS } from '../axe/skills/AXEDivineSkillSet';
 import { SPRINT_SKILL_ID, SPRINT_MAX_LEVEL } from './sprintRules.mjs';
 import { curvedSkillDamagePct, getSkillDamageCurveConfig } from './skillDamageCurve.mjs';
+import { MAGIC_SPELLS } from './magic/magicSpellCatalog.mjs';
 
 const SKILLS = [
   // Default-learned movement passive, equipped in the first open passive slot.
@@ -244,6 +245,9 @@ const SKILLS = [
 // AXE Prompt 014 — extend the existing registry without replacing legacy skills.
 SKILLS.push(...AXE_CORE_SKILLS);
 SKILLS.push(...AXE_DIVINE_SKILLS);
+// Fallen Sky Arcana (owner 2026-12-04): 76 weapon-independent Universal spells and abilities.
+// They carry a `magic` block; skillExecutor.castSkill hands them to skills/magic/magicSpellCaster.
+SKILLS.push(...MAGIC_SPELLS);
 
 // Validate at module load — duplicate ids would be a developer error.
 const _byId = new Map();

@@ -1,0 +1,94 @@
+# Hand-back: Fallen Sky Arcana, Universal skills and the Skill Tree page (2026-12-04)
+
+Feature write-up: `docs/game3d/magic/README.md`. This note is the hand-back record (AGENT_HANDOFF_PROTOCOL §5).
+
+## 0. Who did this, with what
+
+| | |
+|---|---|
+| Agent | Claude (Anthropic), Claude Code tools in a claude.ai cloud session |
+| Model | Claude Opus 5.5, model ID `claude-opus-5-5` |
+| Session | https://claude.ai/code/session_01TnNVGgQwDE1tNUS4kcNa77 |
+| Board claim | `OWNER-20261204-MAGIC-SKILLS`, agentSessionId `claude-magic-skills-20261204`, on `coordination/fallen-sky-workboard` |
+| Branch | `claude/magic-skills-20261204`, started from main `0b561e43`, rebased on the main of hand-back time (see the PR) |
+| Session tools | Node v22 (`node --test`), esbuild, vendored three r171, Python Playwright + headless Chrome (SwiftShader WebGL), ffprobe/numpy for the sound files. npm installs were blocked: no `node_modules`. |
+
+## Hand-back record
+
+**Project / feature:** Fallen Sky, Game 3D ability system. Universal skills (Arcana spells, physical abilities,
+buffs, passives), their effects, sound, progression and the Universal page. Owner request in the claude.ai chat of
+2026-12-04 (no backlog or work-package ID was given).
+
+**Branch / head commit / PR:** `claude/magic-skills-20261204`; head and draft PR number are in the PR body (the PR
+is opened after this file is committed).
+
+**Completed:**
+- 76 weapon-independent skills in 11 schools (`skills/magic/magicSpellCatalog.mjs`), registered in
+  `skillRegistry.jsx`; shared rules in `base44/shared/magicArcana.mjs` (school levels from mastery XP, Arcane
+  Points, learning by tier, ranks 1–5, the usage gate for ranks 4–5, 55 perks, save check).
+- Efficiency like Skyrim: school level and Thrift perks cut cost; ranks and perks add power; overcharge
+  (`magicSpellMath.mjs`). The Alteration self-heal (Mending Flesh) is a novice spell, available from the start.
+- The Universal page after the owner's Fable × Skyrim mockup (`AXEUniversalSkillHub.jsx` + `.css`,
+  `magicSkillTreeModel.mjs`), with the View Preview / View Tree toggle to the 3D viewer (`SkillVfxViewer.jsx`).
+- 40 effect recipes in the AetherForge style, the spell space adapter, viewer stage (`skills/magic/vfx/`).
+- Spell sound from recordings only, plus an optional ElevenLabs recorder (`tools/game3d-magic/`).
+- In-world casting behind an opt-in beta flag (`magicSpellCaster.mjs`, `magicWorldRuntime.mjs`,
+  `magicWardStore.mjs`), wired through one early branch in `skillExecutor.castSkill` and one per-frame call in
+  `GameWorld3D.jsx`.
+- Character Vault check for `fs_magic_arcana_v1` in `base44/shared/characterSaveRules.ts`.
+
+**Approved:** the request itself (owner, chat 2026-12-04: the skills, the page layout, the mockup, "you can touch the
+weapon system", no 8/32/64-bit sound). Nothing here has been reviewed or approved by the owner yet.
+
+**Left incomplete:**
+- Live `/gameview` check (not available in this session).
+- Enemy movement slow for control spells (no enemy speed field exists; control only stops new attacks).
+- Hero cast animation for spells; world spell sound; per-perk cooldown changes on the slot cooldown; cleanse.
+- Spell-specific recordings (needs the owner's ElevenLabs key; the recorder is ready, `--dry` lists 42 prompts).
+
+**Next step:** owner review of the page and the balance proposals; a live `/gameview` pass with "Cast in world" on
+(learn Healing/Flames, equip, cast against training enemies, watch Will, heals, ward, kills, cooldowns); then decide
+whether casting leaves beta.
+
+**Files changed:** new — `base44/shared/magicArcana.mjs`, `src/components/game3d/skills/magic/**` (catalog, math,
+store, tree model, caster, world runtime, ward store, viewer, `vfx/*`), `axe/services/AXEUniversalSkillHub.css`,
+`public/audio/magic/sfx/sfx.json`, `tools/game3d-magic/record-spell-sounds.mjs`, `tests/game3d-magic-arcana.test.mjs`,
+`docs/game3d/magic/*`, this file. Changed — `axe/services/AXEUniversalSkillHub.jsx` (rewritten),
+`AXEUniversalSkillModel.mjs`, `AXESkillBookModel.mjs` (one condition), `skills/skillRegistry.jsx` (one push),
+`skills/skillExecutor.jsx` (one import, one branch), `combat/CombatResourceLedger.mjs` (explicit cost),
+`skills/buffCompat.jsx` (ward in `absorbShield`), `companionAbilityHandler.jsx` (export), `GameWorld3D.jsx` (one
+import, one call), `base44/shared/characterSaveRules.ts` (one check), three tests updated to the new page
+(`game3d-universal-skill-layout`, `game3d-clone-universal-split-skillbook`, `game3d-clone-skillbook-companion-95-2-isolation`).
+
+**Decisions to preserve:**
+- Recordings only for spell sound (owner, 2026-12-04). Do not add oscillator or noise synthesis back.
+- The Universal page layout follows the owner's mockup (2026-12-04); its three updated tests pin it.
+- Casting stays opt-in until a live check: refusals before any spend; PvP refused; one ledger.
+- Effects use only basic/standard materials (WebGPU renderer); recipes play in the spell space (0.78 viewer, 0.62 world).
+- Owner-protected bow/dagger/combo systems were not touched (AGENTS.md).
+
+**Assets required:** none new. Sound mixes reuse `public/game3d/audio` (owner recordings, see its manifest) and
+`public/audio/duelist/sfx` (made with ElevenLabs by `tools/duelist/record-ability-sounds.mjs`, owner-requested
+2026-11-22). Optional new recordings would come from the same ElevenLabs account.
+
+**Unresolved dependencies:** none blocking. Balance values need owner approval.
+
+**Tests performed:**
+- `node --test tests/game3d-magic-arcana.test.mjs` — 14 pass, 0 fail.
+- `node --test tests/game3d-universal-skill-layout.test.mjs` — 6/6; `tests/game3d-clone-universal-split-skillbook.test.mjs` — 5/5;
+  `tests/game3d-clone-skillbook-companion-95-2-isolation.test.mjs` — 3 pass, 1 fail (the same test fails on base).
+- Full suite `node --test tests/*.test.mjs tests/game3d/*.test.mjs` (Node 22, no `node_modules`): branch 2498 tests,
+  2211 pass, 269 fail, 18 skipped; base `0b561e4` 2483 / 2194 / 271 / 18. Failing-name diff: no new failures; two
+  old Universal layout failures now pass.
+- ESLint 9 with an emulation of `eslint.config.js` on every touched file: 0 errors. `npm run lint`, `npm run build`: NOT RUN.
+- Harness checks (headless Chrome, SwiftShader): 76/76 effects render without page errors; 60/60 sound files decode
+  and every cue renders audibly without clipping (offline); the real page bundle exercised (tabs, arrows, search,
+  learn, equip, node upgrade, hover info, preview toggle); a headless world check of casting (refusals, hits, burns,
+  chain, heals, heal over time, ward, control hold, summon, aura, life drain, kills, disposal).
+
+**Live / visual checks:** harness screenshots only (in `docs/game3d/magic/`). Live `/gameview`: NOT RUN.
+
+**Remaining problems:** see "Left incomplete". Risks: the world kill path is the companion one (no loot or
+kill-flow extras); new combat code is unproven live; Will costs may feel high with the default 77 Will.
+
+**Missing information filed:** none.

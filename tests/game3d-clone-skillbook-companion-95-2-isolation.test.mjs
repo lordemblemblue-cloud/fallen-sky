@@ -42,8 +42,11 @@ test('Universal is real weapon-independent skills, not the legacy all-weapon lis
   assert.deepEqual(selectUniversalKind(samples,'passives').map(s=>s.skill_id),['sprint']);
   const hub=service('AXEUniversalSkillHub.jsx');
   assert.match(hub,/selectUniversalSkills\(allSkills\)/);
-  assert.match(hub,/onDoubleClick=\{\(\)=>onEquip\?\.\(skill\)\}/);
-  assert.match(hub,/onContextMenu=\{event=>\{event\.preventDefault\(\);onEquip\?\.\(skill\);\}\}/);
+  // owner 2026-12-04 layout: rows equip through tryEquip (Arcana spells must be learned), which calls onEquip
+  assert.match(hub,/onDoubleClick=\{\(\) => onEquip\(skill\)\}/);
+  assert.match(hub,/onContextMenu=\{event => \{ event\.preventDefault\(\); onEquip\(skill\); \}\}/);
+  assert.match(hub,/onSelect=\{select\} onEquip=\{tryEquip\}/);
+  assert.match(hub,/onEquip\?\.\(skill\);/);
   assert.match(hub,/getSkillMastery\(selected\.skill_id\)/);
   assert.match(hub,/getSkillMastery/);
 });

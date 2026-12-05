@@ -1,0 +1,51 @@
+/* The Arcana 3D viewer (SkillVfxViewer.jsx + vfx/spellPreviewStage.mjs). The stage adds the canvas, the overlay for
+   health bars and floating numbers, and the screen-flash layer inside .arcana-viewer-host. */
+.arcana-viewer{
+  position:relative;flex:0 0 auto;min-height:0;overflow:hidden;
+  aspect-ratio:16/9;max-height:min(46vh,430px);width:100%;
+  border:1px solid rgba(229,186,126,.34);border-radius:8px;
+  background:radial-gradient(ellipse at 50% 70%,#0e1b2b 0%,#060b13 70%,#04070c 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.03),0 10px 28px rgba(0,0,0,.35);
+}
+.arcana-viewer-host{position:absolute;inset:0}
+.arcana-viewer-canvas{display:block;width:100%;height:100%;outline:none;touch-action:none;cursor:grab}
+.arcana-viewer-canvas:active{cursor:grabbing}
+.arcana-viewer-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.arcana-viewer-flash{position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen}
+.arcana-viewer-hp{
+  position:absolute;transform:translate(-50%,-100%);width:54px;height:5px;border-radius:9px;
+  background:#020617e6;border:1px solid #47556999;overflow:hidden;
+}
+.arcana-viewer-hp span{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#38bdf8)}
+.arcana-viewer-float{
+  position:absolute;transform:translate(-50%,-50%);white-space:nowrap;
+  font:700 13px/1 Georgia,serif;text-shadow:0 2px 6px #000,0 0 2px #000;
+}
+.arcana-viewer-float--big{font-size:18px}
+.arcana-viewer-invert{filter:invert(.92) hue-rotate(180deg) contrast(1.35) saturate(1.4)}
+.arcana-viewer-note{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80%;
+  text-align:center;color:#d8c7a6;font:12px/1.4 Georgia,serif;pointer-events:none;
+}
+.arcana-viewer-note--error{color:#fecaca}
+.arcana-viewer-controls{
+  position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:5px;
+  padding:4px;border-radius:7px;background:rgba(6,12,20,.62);border:1px solid rgba(229,186,126,.22);
+  backdrop-filter:blur(3px);
+}
+.arcana-viewer-controls button{
+  display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;padding:0 6px;
+  border:1px solid transparent;border-radius:5px;background:transparent;color:#ead6b1;
+  font:11px Georgia,serif;cursor:pointer;
+}
+.arcana-viewer-controls button:hover{background:rgba(242,210,147,.12)}
+.arcana-viewer-controls button.is-on{border-color:rgba(242,210,147,.55);background:rgba(242,210,147,.16);color:#ffe7b8}
+.arcana-viewer-controls button:focus-visible{outline:2px solid #f2d293;outline-offset:1px}
+.arcana-viewer-speed{display:inline-flex;gap:2px;padding:0 3px;border-left:1px solid rgba(229,186,126,.2);border-right:1px solid rgba(229,186,126,.2)}
+.arcana-viewer-hint{
+  position:absolute;right:9px;bottom:9px;margin:0;color:rgba(234,214,177,.55);
+  font:10px Georgia,serif;pointer-events:none;
+}
+@media (prefers-reduced-motion:reduce){
+  .arcana-viewer-flash{display:none}
+}

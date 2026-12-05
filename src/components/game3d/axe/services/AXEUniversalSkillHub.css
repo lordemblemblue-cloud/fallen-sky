@@ -1,0 +1,281 @@
+/* Universal Skills (owner, 2026-12-04): the Fable × Skyrim "Skill Progression" mockup.
+   Left — warm Fable parchment cards with gold borders on dark slate. Right — the dark, cosmic Skyrim star tree
+   with icy-stone controls. Frame: dark stone/steel with glowing runes and golden corner flourishes.
+   Keeps the Skill Book's gold-glass Georgia language for the Fable half. */
+.axe-sk-universal-hub[data-universal-layout="skill-tree"]{
+  --universal-gold:rgba(242,210,147,.76);
+  --universal-ivory:#f5e9d7;
+  --parchment-hi:#f7e9c2;--parchment:#ecd59f;--parchment-lo:#d9b878;--ink:#2e1f0c;--ink-soft:#56401f;
+  --gold-hi:#ffe39a;--gold:#d9a943;--gold-lo:#8a5f1c;
+  --sky-font:"Cinzel","Trajan Pro","Optima","Palatino Linotype",Georgia,serif;
+  position:relative;display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0;overflow:hidden;
+  color:var(--universal-ivory);font-family:Georgia,serif;background:transparent;
+}
+.arcana-hub button,.arcana-hub select,.arcana-hub input{font-family:inherit}
+.arcana-hub button:focus-visible,.arcana-hub select:focus-visible,.arcana-hub input:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+
+/* ── frame ───────────────────────────────────────────────────────────── */
+.arcana-frame{
+  position:relative;display:flex;flex:1 1 auto;min-height:0;padding:10px 24px;
+  border:2px solid #333d4a;border-radius:6px;
+  background:linear-gradient(180deg,#0e151e,#080c12);
+  box-shadow:inset 0 0 0 1px rgba(160,190,220,.10),inset 0 0 48px rgba(0,0,0,.65),0 8px 30px rgba(0,0,0,.45);
+}
+.arcana-corner{position:absolute;width:30px;height:30px;border:2px solid var(--gold);pointer-events:none;z-index:3;
+  filter:drop-shadow(0 0 4px rgba(255,200,100,.45))}
+.arcana-corner::after{content:"";position:absolute;width:7px;height:7px;background:var(--gold-hi);transform:rotate(45deg);box-shadow:0 0 6px #ffcf6b}
+.arcana-corner--tl{left:-2px;top:-2px;border-right:0;border-bottom:0;border-top-left-radius:6px}
+.arcana-corner--tl::after{left:6px;top:6px}
+.arcana-corner--tr{right:-2px;top:-2px;border-left:0;border-bottom:0;border-top-right-radius:6px}
+.arcana-corner--tr::after{right:6px;top:6px}
+.arcana-corner--bl{left:-2px;bottom:-2px;border-right:0;border-top:0;border-bottom-left-radius:6px}
+.arcana-corner--bl::after{left:6px;bottom:6px}
+.arcana-corner--br{right:-2px;bottom:-2px;border-left:0;border-top:0;border-bottom-right-radius:6px}
+.arcana-corner--br::after{right:6px;bottom:6px}
+.arcana-runes{position:absolute;top:36px;bottom:36px;width:16px;overflow:hidden;writing-mode:vertical-rl;
+  font-size:12px;line-height:16px;letter-spacing:7px;color:rgba(140,190,235,.38);text-shadow:0 0 6px rgba(110,170,255,.45);
+  pointer-events:none;user-select:none}
+.arcana-runes--left{left:4px}
+.arcana-runes--right{right:4px}
+.arcana-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);flex:1 1 auto;min-width:0;min-height:0;
+  border:1px solid rgba(120,140,165,.28);border-radius:3px;overflow:hidden}
+
+/* ── the Fable half ──────────────────────────────────────────────────── */
+.arcana-left{
+  display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;overflow:hidden;padding:10px 12px 10px 14px;
+  border-right:1px solid rgba(229,186,126,.35);
+  background:radial-gradient(ellipse at 25% 0%,rgba(70,90,120,.28),transparent 60%),linear-gradient(180deg,#131b25,#0b1118);
+}
+.arcana-left-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.arcana-skill-title{margin:0;color:#f3e6c8;font:normal clamp(24px,2.3vw,32px)/1 Georgia,serif;letter-spacing:.06em;text-transform:uppercase;
+  text-shadow:0 0 10px rgba(255,220,150,.25)}
+.arcana-points-badge{display:flex;align-items:center;gap:7px;padding:5px 14px;border-radius:999px;
+  border:1px solid #4a5463;background:linear-gradient(180deg,#05080c,#0b1017);color:var(--gold-hi);
+  box-shadow:0 0 12px rgba(255,200,90,.18),inset 0 0 8px rgba(0,0,0,.8);white-space:nowrap}
+.arcana-points-badge strong{font-size:18px;color:#fff3cf;text-shadow:0 0 8px rgba(255,210,120,.8)}
+.arcana-points-badge span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#d8bf86}
+.arcana-tabs{display:flex;align-items:center;gap:4px;padding-bottom:8px;position:relative;
+  border-bottom:1px solid rgba(200,170,110,.35)}
+.arcana-tabs::after{content:"";position:absolute;left:50%;bottom:-5px;width:8px;height:8px;margin-left:-4px;transform:rotate(45deg);
+  border:1px solid rgba(220,190,120,.6);background:#0f151d}
+.arcana-tab-arrow{flex:0 0 auto;width:26px;height:44px;border:0;background:transparent;color:#cdb98d;font-size:30px;line-height:1;cursor:pointer;
+  text-shadow:0 0 6px rgba(255,220,150,.3)}
+.arcana-tab-arrow:disabled{opacity:.25;cursor:default}
+.arcana-tabs-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:1 1 auto;gap:2px}
+.arcana-tab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 2px 6px;border:0;background:transparent;cursor:pointer;
+  color:#c4ae84;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;position:relative}
+.arcana-tab-icon{display:grid;place-items:center;width:44px;height:40px;color:#d6bf8c;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+.arcana-tab:hover{color:#ead8b0}
+.arcana-tab.is-active{color:#eaf4ff;text-shadow:0 0 8px rgba(120,180,255,.9)}
+.arcana-tab.is-active .arcana-tab-icon{color:#dbeeff;filter:drop-shadow(0 0 7px #6fb6ff) drop-shadow(0 0 14px rgba(90,150,255,.7))}
+.arcana-tab.is-active::after{content:"";position:absolute;bottom:-3px;width:7px;height:7px;transform:rotate(45deg);
+  background:#bfe0ff;box-shadow:0 0 8px #79b9ff}
+.arcana-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.arcana-search{display:flex;align-items:center;gap:6px;flex:1 1 150px;min-width:0;padding:4px 8px;border-radius:4px;
+  border:1px solid rgba(217,169,67,.45);background:rgba(10,15,22,.7);color:#d9c08a}
+.arcana-search input{flex:1;min-width:0;border:0;outline:none;background:transparent;color:#f5e9d7;font-size:12px}
+.arcana-search input::placeholder{color:#8f7f63}
+.arcana-tools select{flex:0 1 130px;min-width:0;padding:4px 6px;border-radius:4px;border:1px solid rgba(217,169,67,.45);
+  background:#0a0f16;color:#e7d3a6;font-size:11.5px}
+.arcana-check{display:flex;align-items:center;gap:4px;color:#d3bf96;font-size:11.5px;white-space:nowrap;cursor:pointer}
+.arcana-check input{accent-color:#d9a943}
+.arcana-live em{margin-left:2px;padding:0 5px;border-radius:3px;background:rgba(125,190,255,.16);color:#bfe0ff;font-style:normal;font-size:10px}
+.arcana-cards{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:4px 10px 6px 4px;
+  scrollbar-width:thin;scrollbar-color:#8a6a2c #0b1118}
+.arcana-card{
+  --school-accent:#e8c46a;
+  position:relative;flex:0 0 auto;padding:2px;
+  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%);
+  background:linear-gradient(180deg,#f0cf7a,#b8862e 50%,#e9c467);
+  animation:arcanaCardIn .32s ease both;animation-delay:calc(var(--i,0) * 26ms);
+}
+.arcana-card.is-selected{background:linear-gradient(180deg,#fff2b8,#f0b445 45%,#ffe08a);
+  filter:drop-shadow(0 0 10px rgba(255,190,90,.7))}
+.arcana-card.is-locked{filter:grayscale(.55) brightness(.82)}
+.arcana-card-hit{
+  display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:12px;width:100%;min-height:66px;padding:6px 28px 6px 20px;
+  border:0;cursor:pointer;text-align:left;color:var(--ink);
+  clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%,0 50%);
+  background:
+    radial-gradient(ellipse at 20% 30%,rgba(255,255,255,.35),transparent 55%),
+    radial-gradient(circle at 80% 70%,rgba(160,110,40,.18),transparent 45%),
+    linear-gradient(180deg,var(--parchment-hi),var(--parchment) 55%,var(--parchment-lo));
+  box-shadow:inset 0 0 18px rgba(120,80,20,.35);
+}
+.arcana-card.is-selected .arcana-card-hit{box-shadow:inset 0 0 14px rgba(255,200,80,.55),inset 0 0 30px rgba(140,90,20,.25)}
+.arcana-card-icon{
+  display:grid;place-items:center;width:52px;height:52px;border-radius:7px;color:#fffdf5;
+  border:2px solid #c99a3c;box-shadow:0 0 0 1px #6b4a14,0 2px 6px rgba(0,0,0,.45),inset 0 0 10px rgba(0,0,0,.55);
+  background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.75),var(--school-accent) 42%,#1c140a 100%);
+  filter:drop-shadow(0 0 4px color-mix(in srgb,var(--school-accent) 60%,transparent));
+}
+.arcana-card-icon svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.arcana-card-body{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name name" "level exp" "bar bar";
+  align-items:end;column-gap:8px;row-gap:2px;min-width:0}
+.arcana-card-name{grid-area:name;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%;
+  font:normal clamp(16px,1.45vw,21px)/1.1 Georgia,serif;color:var(--ink);text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.arcana-card-level{grid-area:level;font-size:12.5px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arcana-card-level em{font-style:normal;color:#6b4f22}
+.arcana-card-lock{color:#7a3b1d!important}
+.arcana-card-learn{color:#7b5a1d!important}
+.arcana-card-exp{grid-area:exp;font-size:11px;color:var(--ink-soft);white-space:nowrap}
+.arcana-exp-bar{grid-area:bar;height:7px;margin-top:2px;border-radius:4px;overflow:hidden;
+  background:linear-gradient(180deg,#2a2418,#3a3222);box-shadow:inset 0 1px 2px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.35)}
+.arcana-exp-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#3d6fb8,#8fc2ff);box-shadow:0 0 6px rgba(120,180,255,.8)}
+.arcana-evolution{position:absolute;top:6px;right:118px;padding:2px 8px;border-radius:999px;pointer-events:none;
+  background:linear-gradient(180deg,#ffcf6a,#e08a1e);color:#3a1d02;font-size:10.5px;letter-spacing:.04em;font-weight:bold;
+  box-shadow:0 0 0 1px #8a4f0c,0 0 10px rgba(255,170,60,.8);animation:arcanaPulse 1.5s ease-in-out infinite}
+.arcana-card-equip{position:absolute;top:6px;right:26px;padding:2px 10px;border-radius:999px;cursor:pointer;
+  border:1px solid #7a5418;background:linear-gradient(180deg,#5b3f14,#2f200a);color:#ffe6a8;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+.arcana-card-equip:disabled{cursor:default;opacity:.75;background:linear-gradient(180deg,#2c4a63,#162637);border-color:#5f87aa;color:#d8ecff}
+.arcana-card-equipped{position:absolute;top:6px;right:26px;padding:1px 8px;border-radius:999px;pointer-events:none;
+  background:rgba(26,46,66,.85);color:#d8ecff;font-size:10px;letter-spacing:.05em;text-transform:uppercase}
+.arcana-empty{color:#d6c39b;font-size:12px;text-align:center;padding:16px}
+.arcana-empty button{margin-left:6px;border:1px solid #8a6a2c;background:transparent;color:#ffe6a8;border-radius:4px;cursor:pointer}
+
+/* ── the Skyrim half ─────────────────────────────────────────────────── */
+.arcana-right{
+  display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:8px 12px 10px;font-family:var(--sky-font);
+  background:
+    radial-gradient(ellipse 34% 22% at 34% 30%,rgba(150,180,235,.13),transparent 70%),
+    radial-gradient(ellipse 30% 18% at 70% 22%,rgba(170,140,230,.12),transparent 70%),
+    radial-gradient(ellipse 40% 26% at 62% 62%,rgba(110,160,220,.12),transparent 70%),
+    radial-gradient(ellipse at 58% 38%,rgba(80,120,175,.30),transparent 55%),
+    radial-gradient(ellipse at 85% 75%,rgba(120,85,180,.20),transparent 50%),
+    radial-gradient(ellipse at 15% 65%,rgba(40,95,140,.22),transparent 55%),
+    linear-gradient(180deg,#0a121c 0%,#060a11 100%);
+}
+.arcana-right-head{position:relative;display:flex;align-items:center;justify-content:center;min-height:46px}
+.arcana-plaque{position:relative;padding:2px;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%);
+  background:linear-gradient(180deg,#9fb1c6,#4b5a6c 50%,#a9bbcf)}
+.arcana-plaque h3{margin:0;padding:7px 40px;clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 50%,calc(100% - 15px) 100%,15px 100%,0 50%);
+  background:linear-gradient(180deg,#1b2633,#0d141d);color:#eef3f9;font:normal clamp(16px,1.6vw,22px)/1 var(--sky-font);
+  letter-spacing:.16em;text-transform:uppercase;text-shadow:0 0 8px rgba(170,210,255,.45)}
+.arcana-preview-toggle{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;
+  border:0;background:transparent;color:#dfe8f2;font:normal 12.5px var(--sky-font);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.arcana-toggle-dot{width:13px;height:13px;border-radius:50%;border:1px solid #9fb6cf;background:radial-gradient(circle,#c9dcef 0 35%,transparent 40%);
+  box-shadow:0 0 8px rgba(150,200,255,.6)}
+.arcana-preview-toggle[aria-pressed="true"] .arcana-toggle-dot{background:radial-gradient(circle,#ffd77a 0 45%,transparent 50%);border-color:#e8c46a;box-shadow:0 0 10px rgba(255,200,90,.8)}
+.arcana-preview-toggle:hover{color:#ffffff}
+.arcana-tree-subtitle{margin:6px 0 2px;text-align:center;color:#e8c27a;font:normal clamp(12px,1.15vw,16px)/1.2 var(--sky-font);
+  letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 8px rgba(255,190,90,.35)}
+.arcana-stage{position:relative;flex:1 1 auto;min-height:280px}
+.arcana-tree-wrap{position:absolute;inset:0;animation:arcanaTreeIn .45s ease both}
+.arcana-tree-note{position:absolute;left:0;right:0;bottom:6px;text-align:center;color:#a9bbd0;font-size:12px;letter-spacing:.06em;margin:0}
+.arcana-constellation{position:absolute;inset:0}
+.arcana-sky-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.arcana-sky-svg circle{fill:#e8f1ff;opacity:.55}
+.arcana-sky-svg circle.twinkle{animation:arcanaTwinkle 3.6s ease-in-out infinite}
+.arcana-link{stroke-linecap:round}
+.arcana-link--lit{stroke:#ffb347;stroke-width:2.4;filter:drop-shadow(0 0 3px #ff9a3c) drop-shadow(0 0 7px rgba(255,140,40,.7))}
+.arcana-link--warm{stroke:rgba(255,196,128,.5);stroke-width:1.4}
+.arcana-link--dust{stroke:rgba(180,205,255,.28);stroke-width:1;stroke-dasharray:2 4}
+.arcana-link.is-hot{animation:arcanaLinkPulse 1.1s ease-in-out infinite}
+.arcana-rune-ring{position:absolute;left:56%;top:46%;width:min(46%,64vh);aspect-ratio:1;transform:translate(-50%,-50%);opacity:.38;pointer-events:none;
+  animation:arcanaSpin 90s linear infinite}
+.arcana-rune-ring .ring-line{fill:none;stroke:rgba(160,200,255,.45);stroke-width:.7}
+.arcana-rune-ring text{fill:rgba(175,212,255,.75);font-size:9px;letter-spacing:1px}
+.arcana-node{position:absolute;transform:translate(-50%,-22px);display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:0;border:0;background:none;cursor:pointer;color:#eef3f8;z-index:1}
+.arcana-node.label-right{flex-direction:row;align-items:center;transform:translate(-20px,-50%);gap:10px}
+.arcana-node-orbwrap{position:relative;display:grid;place-items:center}
+.arcana-node-letter{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);font:normal 26px/1 var(--sky-font);color:#e9eef5;text-shadow:0 0 8px rgba(160,200,255,.5)}
+.arcana-node-orb{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;flex:0 0 auto;
+  transition:transform .18s ease,box-shadow .18s ease}
+.arcana-node:hover .arcana-node-orb,.arcana-node:focus-visible .arcana-node-orb{transform:scale(1.14)}
+.arcana-node.is-selected .arcana-node-orb{transform:scale(1.12);outline:2px solid rgba(255,232,170,.95);outline-offset:4px}
+.arcana-node--maxed .arcana-node-orb{color:#4a1e00;background:radial-gradient(circle at 40% 35%,#fff4c8,#ffa53c 45%,#b9480a 82%);
+  box-shadow:0 0 16px #ff9a3c,0 0 36px rgba(255,140,40,.5)}
+.arcana-node--partial .arcana-node-orb{color:#4a3000;background:radial-gradient(circle at 40% 35%,#fff7da,#f4c64c 45%,#8a6414 85%);
+  box-shadow:0 0 14px rgba(255,200,80,.85),0 0 30px rgba(255,190,60,.4)}
+.arcana-node--partial-locked .arcana-node-orb{color:#4a3000;background:radial-gradient(circle at 40% 35%,#f4e6c0,#c9a24a 50%,#5c4410 88%);
+  box-shadow:0 0 10px rgba(255,200,80,.45)}
+.arcana-node--available .arcana-node-orb{color:#f2f7ff;background:radial-gradient(circle at 40% 35%,#d3e1f2,#64798f 55%,#1d2836);
+  box-shadow:0 0 12px rgba(160,200,255,.55)}
+.arcana-node--unaffordable .arcana-node-orb{color:#cfdcec;background:radial-gradient(circle at 40% 35%,#aebdd0,#4a5a6c 55%,#151d28);
+  box-shadow:0 0 6px rgba(140,180,230,.3)}
+.arcana-node--locked .arcana-node-orb{color:#c4b5ea;border:1px solid #6d5e92;background:radial-gradient(circle at 40% 35%,#4a4f5e,#1a1d26 75%);
+  box-shadow:0 0 8px rgba(140,110,210,.35)}
+.arcana-node-label{display:flex;flex-direction:column;align-items:center;gap:1px;max-width:150px;text-align:center;
+  text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.9);pointer-events:none}
+.arcana-node.label-right .arcana-node-label{align-items:flex-start;text-align:left}
+.arcana-node-label strong{font:normal clamp(11px,1.05vw,14px)/1.15 var(--sky-font);letter-spacing:.08em;text-transform:uppercase;color:#f2f6fb}
+.arcana-node-label small{font:12px/1.2 Georgia,serif;color:#d6dee9}
+.arcana-node-label em{font:normal 11.5px/1.2 Georgia,serif}
+.tone-good{color:#86e08f!important}
+.tone-bad{color:#ff7a68!important}
+.arcana-burst{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;pointer-events:none;
+  border:2px solid #ffc861;box-shadow:0 0 18px #ffb347,0 0 0 6px rgba(255,190,90,.35);animation:arcanaBurst .9s ease-out both}
+.arcana-burst::before,.arcana-burst::after{content:"";position:absolute;inset:-14px;border-radius:50%;
+  background:radial-gradient(circle,#fff6d0 0 2px,transparent 3px) 0 0/14px 14px;opacity:.9;animation:arcanaBurst .9s ease-out both}
+.arcana-burst::after{inset:-26px;background-size:20px 20px;animation-duration:1.1s}
+
+/* 3D preview: the portal */
+.arcana-portal{position:absolute;inset:3% 6%;border-radius:50%/46%;overflow:hidden;animation:arcanaPortalIn .6s cubic-bezier(.2,.8,.2,1) both;
+  box-shadow:0 0 0 2px rgba(150,190,240,.55),0 0 0 7px rgba(20,30,45,.9),0 0 0 8px rgba(232,196,106,.55),0 0 40px rgba(90,150,255,.35)}
+.arcana-portal-ring{position:absolute;inset:6px;border-radius:inherit;border:1px dashed rgba(175,212,255,.55);pointer-events:none;z-index:2;
+  animation:arcanaRingDash 2.4s linear infinite}
+.arcana-portal .arcana-viewer{position:absolute;inset:0;width:auto;aspect-ratio:auto;max-height:none;height:100%;border:0;border-radius:inherit}
+.arcana-portal .arcana-viewer-controls{left:50%;transform:translateX(-50%);bottom:8%}
+.arcana-portal .arcana-viewer-hint{right:auto;left:50%;bottom:auto;top:6%;transform:translateX(-50%)}
+
+/* footer */
+.arcana-footer{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:clamp(8px,1.2vw,18px);padding-top:8px}
+.arcana-unspent{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:#e6ecf3;
+  font:normal 12.5px/1.15 var(--sky-font);letter-spacing:.1em;text-transform:uppercase}
+.arcana-unspent-orb{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;color:#2a1800;font:normal 26px/1 Georgia,serif;
+  background:radial-gradient(circle at 40% 35%,#fff6d2,#e8b54a 42%,#5a3a0c 82%);
+  box-shadow:0 0 0 2px #2a2016,0 0 0 4px #c99a3c,0 0 18px rgba(255,200,90,.65)}
+.arcana-upgrade{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;max-width:210px}
+.arcana-upgrade-btn{padding:9px 26px;border:0;cursor:pointer;color:#dfe7f0;font:normal 13px/1.15 var(--sky-font);letter-spacing:.12em;text-transform:uppercase;
+  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%);
+  background:linear-gradient(180deg,#465260,#232c38 55%,#1a212b);box-shadow:inset 0 0 0 1px rgba(200,220,240,.35),inset 0 2px 0 rgba(255,255,255,.12)}
+.arcana-upgrade-btn:hover:not(:disabled){background:linear-gradient(180deg,#56657a,#2b3646 55%,#1d2530);color:#fff}
+.arcana-upgrade-btn:disabled{cursor:default;color:#8c97a6;background:linear-gradient(180deg,#2b323c,#171c23)}
+.arcana-upgrade strong{font:normal 12px var(--sky-font);letter-spacing:.1em;text-transform:uppercase;color:#e8eef5}
+.arcana-upgrade small{font:11.5px/1.3 Georgia,serif}
+.arcana-infocard{align-self:stretch;max-height:150px;overflow-y:auto;padding:8px 12px;color:var(--ink);font-family:Georgia,serif;
+  clip-path:polygon(0 3%,4% 0,30% 2%,62% 0,96% 2%,100% 0,99% 40%,100% 72%,98% 100%,60% 98%,30% 100%,2% 98%,0 70%,1% 38%);
+  background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.4),transparent 60%),linear-gradient(180deg,var(--parchment-hi),var(--parchment) 60%,var(--parchment-lo));
+  box-shadow:inset 0 0 16px rgba(120,80,20,.35);scrollbar-width:thin}
+.arcana-infocard h4{margin:0 0 4px;text-align:center;font:normal 15px/1.2 Georgia,serif;color:#2a1a07}
+.arcana-infocard p{margin:0 0 4px;font-size:12px;line-height:1.35}
+.arcana-infocard dl{margin:0 0 4px;display:flex;flex-direction:column;gap:1px}
+.arcana-infocard dl>div{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;border-bottom:1px dotted rgba(90,60,20,.35)}
+.arcana-infocard dt{color:#5b4320}
+.arcana-infocard dd{margin:0;color:#2a1a07}
+.arcana-infocard dd em{font-style:normal;color:#1f6b2a}
+.arcana-info-progress{color:#5b4320}
+
+/* motion */
+@keyframes arcanaCardIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes arcanaPulse{0%,100%{box-shadow:0 0 0 1px #8a4f0c,0 0 6px rgba(255,170,60,.6)}50%{box-shadow:0 0 0 1px #8a4f0c,0 0 16px rgba(255,190,80,1)}}
+@keyframes arcanaTreeIn{from{opacity:0;transform:scale(.965)}to{opacity:1;transform:none}}
+@keyframes arcanaTwinkle{0%,100%{opacity:.25}50%{opacity:.95}}
+@keyframes arcanaLinkPulse{0%,100%{stroke-opacity:.55}50%{stroke-opacity:1}}
+@keyframes arcanaSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes arcanaBurst{0%{transform:scale(.3);opacity:1}100%{transform:scale(2.6);opacity:0}}
+@keyframes arcanaPortalIn{from{opacity:0;transform:rotate(-10deg) scale(.82)}to{opacity:1;transform:none}}
+@keyframes arcanaRingDash{to{border-color:rgba(232,196,106,.55)}}
+
+@media(max-width:980px){
+  .arcana-split{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(260px,42%) minmax(0,1fr)}
+  .arcana-right{overflow-y:auto}
+  .arcana-stage{flex:0 0 auto;min-height:420px}
+  .arcana-left{border-right:0;border-bottom:1px solid rgba(229,186,126,.35)}
+  .arcana-footer{grid-template-columns:auto minmax(0,1fr)}
+  .arcana-infocard{grid-column:1 / -1}
+}
+@media(max-width:900px){
+  .arcana-frame{padding:8px 18px}
+}
+@media(max-width:560px){
+  .arcana-node-label small,.arcana-node-label em{display:none}
+  .arcana-points-badge span{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .arcana-card,.arcana-tree-wrap,.arcana-portal{animation:none}
+  .arcana-sky-svg circle.twinkle,.arcana-rune-ring,.arcana-link.is-hot,.arcana-evolution,.arcana-portal-ring,.arcana-burst,
+  .arcana-burst::before,.arcana-burst::after{animation:none}
+}

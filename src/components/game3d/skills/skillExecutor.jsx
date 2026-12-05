@@ -25,6 +25,7 @@ import { getWeaponSkillChargeBonusPct, isWeaponSkillUnlocked } from './weaponSki
 import { qualifyChargedCast, chargedStrikeModifiers, skillCombatFamily, FINISHER_CHAIN_LEAD_MS, FINISHER_CHAIN_GRACE_MS, chainedSingleDelay } from '../combat/ChargedSkillRules';
 import { counterChargeQualification } from '../combat/KillFlowCounter.mjs';
 import { AXE_AOE_CHANNEL, isAOEChannelUnlocked } from '../combat/ContinuousAOERules.mjs';
+import { castMagicSkill } from './magic/magicSpellCaster.mjs';
 
 let castingUntil = 0;
 let castingTimer = null;
@@ -202,6 +203,10 @@ export function castSkill(skillId, ctx = {}) {
     toast('Passive skills activate automatically');
     return { ok: false, reason: 'passive_cannot_cast' };
   }
+
+  // Fallen Sky Arcana (owner 2026-12-04): weapon-independent spells resolve in skills/magic/, which checks the
+  // learned rank and the opt-in beta flag before paying the spell's live cost through the same ledger callbacks.
+  if (skill.magic) return castMagicSkill(skill, ctx, { toast, markCasting });
 
   const supportedCast = skill.skill_type === SKILL_TYPE.ACTIVE_BUFF ||
     [CAST_TYPE.SINGLE_HIT, CAST_TYPE.MULTI_HIT_SEQUENTIAL, CAST_TYPE.MULTI_HIT_BURST,
