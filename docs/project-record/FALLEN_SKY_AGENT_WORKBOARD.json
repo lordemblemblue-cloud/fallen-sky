@@ -2311,7 +2311,7 @@
       "state": "IN_PROGRESS",
       "baseMainSha": "2b65e9a",
       "branch": "claude/atlas-layout-correction-20261205",
-      "prOrIssue": "draft PR being opened from the branch",
+      "prOrIssue": "draft PR #710 (https://github.com/lordemblemblue-cloud/fallen-sky/pull/710), head e77dfb5",
       "exclusivePaths": [
         "src/components/game3d/worlds/fallenSkyAtlas/layout/ (new folder: the site correction, the homesteads, the bush studio species, the road edges and verges, the two stand-ins)",
         "src/components/game3d/worlds/fallenSkyAtlas/skylands/ (new folder: the upgraded sky lands, the Cloudborne island, where each one hangs)",
@@ -2340,7 +2340,7 @@
         "docs/game3d/QUEST_STORY_REVIEW_20261204.md, section 1 and 6: three chapters are playable (M01 at MAP02, M02 and M03 at MAP03); the atlas plans quests on 41 of its 45 maps",
         "Main 65dbcd6 (PR #705 and the workboard merge #707 are in)"
       ],
-      "lastCheckedUtc": "2026-12-05T17:47:00Z",
+      "lastCheckedUtc": "2026-12-05T17:55:00Z",
       "checkMarkers": {
         "latestMainRead": "2b65e9a at 2026-12-05T17:45Z (PRs #708 and #709, avatar and Low graphics entry: no file of this task)",
         "otherClaimsAndReservationsChecked": "all 47 claims read at 4a37028: the one new claim, OWNER-20261205-LOW-POLY-ENTRY (Codex, IN_PROGRESS), holds character and avatar files only; ATLAS-BIOME-LANDSCAPE (REVIEW, PR #696 merged) lists atlasLowPolyForest.mjs and biomeLandscape.test.mjs, see sharedInterfaces",
@@ -15984,6 +15984,13 @@
       "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
       "action": "IN_PROGRESS",
       "note": "Base main 2b65e9a. Shared files now edited are declared: atlasSurfaceReview.mjs (the protection function), atlasLowPolyForest.mjs (one argument), two test files, and one coordinate in threadsStoryRuntime.mjs (the merchant stood in the lake under the bridge railing)."
+    },
+    {
+      "utc": "2026-12-05T17:55:00Z",
+      "agentSessionId": "claude-atlas-layout-correction-20261205",
+      "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
+      "action": "IN_PROGRESS",
+      "note": "Draft PR #710 opened at e77dfb5 with the ground-level part (stand-ins cleared, homesteads, bushes, bamboo, road edges). Sky lands still to come on the same branch."
     }
   ],
   "requiredChecks": [
