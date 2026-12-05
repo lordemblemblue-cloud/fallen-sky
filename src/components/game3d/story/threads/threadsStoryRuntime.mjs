@@ -4,6 +4,7 @@
 // dragon variants at a story site and on the floating islands. Positions are the atlas's (ownerAtlasWorld.mjs).
 /* global CustomEvent */
 import { createDialoguePlayer } from './threadsDialogue.mjs';
+import { hasM02OwnerVoice } from './m02OwnerVoice.mjs';
 import { MOON_SANCTUM_SITE } from './ownerMoonSanctumDragonFree.mjs';
 import { moonFragmentSceneLayout, createGoddessMotion } from './moonFragmentNpcMotion.mjs';
 import { THREADS_INTRO_TEXT, THREADS_INTRO_QUESTS, THREADS_BOSS_STAGES, THREADS_FIGHT_TEXT } from './threadsIntroScript.mjs';
@@ -195,6 +196,7 @@ export function createThreadsStoryRuntime({
   }
   const dialogue = createDialoguePlayer({
     playVoice, setUi: setStoryUi,
+    ownerVoiceReady: () => !!playAudio && hasM02OwnerVoice(voiceFiles),
     heroName: () => getPlayer?.()?.name || 'You',
     onFlag: (f) => { flags[f] = true; save(); },
   });
