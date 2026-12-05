@@ -1,5 +1,5 @@
 // Low-poly character mode (docs/GAME3D_LOW_POLY_CHARACTER_20261204.md): the Graphics quality preset picks Eve's
-// body file; in Low/Medium the Knight Armor costume replaces Eve or Adam with the Knight body built on their own
+// body file; in Low the Knight Armor costume replaces Eve or Adam with the Knight body built on their own
 // rig (removable in Vanity); a quality or costume change swaps the body without rebuilding the world; and armor
 // masks baked on the full body still apply to the low one. Also pins the assets' budgets and rig contracts.
 import test from 'node:test';
@@ -37,12 +37,15 @@ function fakeHost(initial = {}) {
   };
 }
 
-test('Low and Medium are the low-poly model detail, High and Ultra the full body', () => {
+test('Low and unknown settings use low-poly, Medium through Ultra enable the original body', () => {
   assert.equal(game3dModelDetail('low'), 'low');
-  assert.equal(game3dModelDetail('medium'), 'low');
+  assert.equal(game3dModelDetail('medium'), 'high');
   assert.equal(game3dModelDetail('high'), 'high');
   assert.equal(game3dModelDetail('ultra'), 'high');
-  assert.equal(game3dModelDetail(undefined), 'high');
+  for (const unset of [undefined, null, '', 'custom', 'invalid']) {
+    assert.equal(game3dModelDetail(unset), 'low');
+    assert.equal(readGame3DModelDetail(fakeHost({game_graphics_settings: JSON.stringify({quality:unset})})), 'low');
+  }
   // the game's default preset is Low, so a player with no saved settings starts in low-poly mode
   assert.equal(readGame3DModelDetail(fakeHost()), 'low');
   assert.equal(readGame3DModelDetail(fakeHost({ game_graphics_settings: '{"quality":"high"}' })), 'high');
@@ -58,7 +61,7 @@ test('a new player starts in Low graphics and is told so on entering the world',
   const chosen = fakeHost({ game_graphics_settings: '{"quality":"high","artStyle":"original"}' });
   activateCloneUltraWorldGraphics(chosen.localStorage);
   assert.equal(readGame3DGraphicsQuality(chosen), 'high');
-  assert.ok(game3dLowGraphicsNoticeDue('low') && game3dLowGraphicsNoticeDue('medium'));
+  assert.ok(game3dLowGraphicsNoticeDue('low') && !game3dLowGraphicsNoticeDue('medium'));
   assert.ok(!game3dLowGraphicsNoticeDue('high') && !game3dLowGraphicsNoticeDue('low', true));
   assert.equal(readLowGraphicsNoticeMuted(host), false);
   muteLowGraphicsNotice(host);
