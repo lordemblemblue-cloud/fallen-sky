@@ -2572,10 +2572,10 @@
       "promptId": "owner-20261205-1449-fish-deep-water-dive-swim-sprint-cave-dungeon-optimization",
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "state": "REVIEW",
-      "stage": "Review. Trees (#722) and monsters (#724: groups of 5-7 over the whole atlas, 34 groups; the first map's crazed horde as 10 ogre camps) await the owner. Not Verified: in-game browser playtest.",
+      "stage": "Review. #727: six rarities, 2,340 pieces (ten versions each), 139 sets by rarity (none for Common/Unique), 2,106 new pictures. Awaits owner: merge, functions deploy, Mythical/Chosen acquisition. Not Verified: in-game browser playtest.",
       "baseMainSha": "7bea288",
       "branch": "claude/water-cave-perf-20261205 (on claude/quest-monsters-20261205, PR #714)",
-      "prOrIssue": "biome trees draft PR #722; monster spread + ogre camps draft PR #724",
+      "prOrIssue": "biome trees #722; monsters + ogres #724; hold-to-block #725; equipment codex #727",
       "exclusivePaths": [
         "src/components/game3d/worlds/fallenSkyAtlas/trees/",
         "src/components/game3d/worlds/fallenSkyAtlas/performance/",
@@ -2594,7 +2594,7 @@
         "Owner request 2026-12-05 14:49 EST and answers",
         "PR #714 under it"
       ],
-      "lastCheckedUtc": "2026-12-05T22:40:00Z",
+      "lastCheckedUtc": "2026-12-05T23:25:00Z",
       "checkMarkers": {
         "latestMainRead": "7bea288",
         "otherClaimsAndReservationsChecked": "OWNER-20261205-DUNGEONS-RAIDS (worlds/raids, fallenSky2 dungeon files, the Raids menu): not touched, the cave is its own folder and entrance; no other active claim holds the swim, keybind or water files",
@@ -16362,6 +16362,13 @@
       "taskId": "OWNER-20261205-EXECUTIONS",
       "action": "CLAIM",
       "note": "Executions (owner 2026-12-05): claim, no next reservation."
+    },
+    {
+      "utc": "2026-12-05T23:25:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "Draft PR #727: equipment codex (six rarities, ten versions of every piece, rarity sets, a picture for each)."
     }
   ],
   "requiredChecks": [
