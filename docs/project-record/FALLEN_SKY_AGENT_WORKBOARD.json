@@ -2052,8 +2052,8 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261204-redo-landscaping-with-eight-studio-files",
       "taskId": "OWNER-20261204-ATLAS-RELANDSCAPE",
-      "stage": "Draft PR #699 (branch head b2611336, rebased onto main 7a2005c7; built and measured on 0b561e43). Second landscaping pass: faceted low-poly ground, ridged mountains with carved valleys, 38 crescent dunes, the oasis lagoon (issue #680), wandering biome borders, forest replanted with palms, studio rocks, bushes, wildflowers and grass. Waiting for the owner's /gameview check on a WebGPU device and the merge decision.",
-      "state": "REVIEW",
+      "stage": "Merged by the owner as a0b6779 (PR #699, 2026-12-05 UTC). Second landscaping pass: faceted low-poly ground, ridged mountains with carved valleys, 38 crescent dunes, the oasis lagoon (issue #680), wandering biome borders, forest replanted with palms, studio rocks, bushes, wildflowers and grass. Open: the owner's /gameview check on a WebGPU device (NOT RUN by the agent).",
+      "state": "HANDED_OFF",
       "baseMainSha": "7a2005c7",
       "branch": "claude/atlas-relandscape-20261204",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/699",
@@ -2079,7 +2079,7 @@
         "owner files (2026-12-04): rolling mound terrain viewer, sand/snow physics studio, environment assets studio, foliage and low-poly trees studio, water vortex lagoon viewer, sand/smoke storm viewer, botanical wood structure viewer, Aethelgard ruins",
         "issue #680 (owner, 2026-12-03): continuous desert with crescent dunes, oasis with water, clustered woods"
       ],
-      "lastCheckedUtc": "2026-12-05T04:31:23Z",
+      "lastCheckedUtc": "2026-12-05T05:39:41.000Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -2102,7 +2102,8 @@
         "every test file before the rebase: branch 3,210 tests / 2,982 pass / 224 fail; main 0b561e43 3,206 / 2,978 / 224; identical failing names",
         "walk probe: the same stop on every route as main",
         "headless WebGL before/after renders (21 views, 24 top-down tiles); WebGPURenderer on its WebGL2 backend drew the ground, water, trees and props correctly",
-        "in-game WebGPU /gameview check NOT RUN; npm run lint NOT RUN"
+        "in-game WebGPU /gameview check NOT RUN; npm run lint NOT RUN",
+        "PR #699 merged into main by the owner as a0b6779; state moved from REVIEW to HANDED_OFF by the same agent session's next task (claude-quest-story-review-20261204). Not VERIFIED: no live check on a WebGPU device has been reported."
       ],
       "note": "Owner asked on 2026-12-04 to pick up from GitHub and redo the landscaping, so this pass rewrites the files of OWNER-20261204-ATLAS-BIOME-LANDSCAPE (its PR #696 was merged by the owner at 2026-12-04T22:27:44Z; that claim entry is left as its session wrote it). docs/game3d/modular-map/ is an exclusive path of OWNER-20261202-MODULAR-MAP: only new files are added there, as PR #696 and the storms doc did. Checked at 2026-12-05T01:15Z-01:45Z: main 0b561e43 unchanged; open PRs #678 and #677 (MAP37 Sirocco terrain: both grade the desert-town rectangle and lift the town 0.12 m; if one lands first TOWN_PLATEAUS needs lift 0.12 for MAP37), #675 (ownerAtlasRuntime.test.mjs only), #673 (runtime lines only), #658 (storms, already in main). No merge, publish or main push. Re-checked at 2026-12-05T04:31:23Z before the push: main moved to 7a2005c7 (PR #698, battle music: no atlas files; branch rebased, atlas suite re-run); new claim OWNER-20261204-MAGIC-SKILLS (skills, AXE skill hub, GameWorld3D.jsx lines): no shared path with this task."
     },
@@ -2163,34 +2164,34 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261204-voice-focus-on-quest-and-story-system",
       "taskId": "OWNER-20261204-QUEST-STORY-REVIEW",
-      "stage": "Owner request by voice (2026-12-04 20:42 EST, then 'keep going' 23:27): review and fix the quest and story system: quest text and dialogue timing, interactables, quests in the Quest Logbook, experience from quests, quests placed where they belong on the map, boss fights with three stages and dialogue. Survey done (Threads intro M01-M03 runtime, quest store, logbook, HUD tracker, XP curve, legacy quests, atlas quest data, M01-M03 scripts, R77, R137). Plan: the three intro chapters join the Quest Logbook and HUD tracker as a projection of the story progress; one-time chapter experience through the game's own award path; dialogue trigger fixes from the scripts (only lines already authored and recorded); a named stage beat for each of the boss's three stages; tests, feature doc and hand-back; draft PR, no merge.",
-      "state": "IN_PROGRESS",
-      "baseMainSha": "7a2005c7",
+      "stage": "Draft PR #701 (branch head 1cca0ad on main a0b6779). The three intro chapters are in the Quest Logbook and HUD tracker as a projection of the story; each pays experience once (proposed 5, 7, 36); M01 dialogue triggers fixed (the merchant's call, his earshot, the open reply, a save left mid-fall); objectives follow M01 and M02; the M03 fight shows and speaks its three stages and the other story dragons have stage cards; fight lines are captions that keep the HUD; notices wait until they can be seen; hidden quest givers no longer answer E. No spoken line added or reworded; questData.jsx and the 32 older quests unchanged. Waiting for the owner's play-through in /gameview and six decisions (docs/game3d/QUEST_STORY_REVIEW_20261204.md, section 7).",
+      "state": "REVIEW",
+      "baseMainSha": "a0b6779",
       "branch": "claude/quest-system-review-20261204",
-      "prOrIssue": null,
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/701",
       "exclusivePaths": [
-        "src/components/game3d/story/threads/threadsQuestLog.mjs (new: the chapters as quest log entries, the chapter experience table, the log projection)",
+        "src/components/game3d/story/threads/threadsQuestLog.mjs (new)",
         "src/components/game3d/story/threads/threadsIntroScript.mjs",
         "src/components/game3d/story/threads/threadsDialogue.mjs",
-        "src/components/game3d/story/threads/threadsStoryRuntime.mjs (quest flow, log projection, chapter experience, boss stage beats; NOT the STORY_DRAGONS table or the updateDragonSites loop, which PR #677 and #678 edit)",
-        "src/components/game3d/story/threads/storyDragonEncounter.mjs (new optional callbacks only; no move, damage or stage threshold changes)",
+        "src/components/game3d/story/threads/threadsStoryRuntime.mjs (NOT the STORY_DRAGONS table or the updateDragonSites loop, which PR #677 and #678 edit)",
+        "src/components/game3d/story/threads/storyDragonEncounter.mjs (one new optional callback, onBarrierThreat)",
         "src/components/game3d/hud/ThreadsStoryOverlay.jsx",
-        "src/components/game3d/questXpPayout.mjs (new: the quest experience arithmetic the claim handler already does, as one tested function)",
-        "tests/game3d/story/threadsIntro.test.mjs, tests/game3d/story/threadsQuestLog.test.mjs (new), tests/game3d/quest-xp-payout.test.mjs (new)",
-        "docs/game3d/QUEST_STORY_REVIEW_20261204.md (new)",
+        "src/components/game3d/questXpPayout.mjs (new)",
+        "tests/game3d/story/threadsIntro.test.mjs, tests/game3d/story/threadsQuestLog.test.mjs (new), tests/game3d/story/plainJsxHooks.mjs (new)",
+        "tools/fallen-sky-story/quest-log-check/ (new: the browser check of the logbook, tracker and overlay)",
+        "docs/game3d/QUEST_STORY_REVIEW_20261204.md and docs/game3d/quest-story-review-20261204/ (new)",
         "docs/project-record/handoffs/20261204-claude-quest-story-review.md (new)"
       ],
       "sharedInterfaces": [
-        "questData.jsx: one import and one QUESTS.push line registering the three Threads chapters, next to the AXE_QUESTS push; no legacy quest, NPC or reward is changed (FS-S-D9 stays the owner's decision)",
-        "axe/services/AXEQuestLogbookWorkspace.jsx: the detail panel only (main-story category, a location row when a quest has no giver, no Abandon on story chapters, objective rows that stay hidden until their step is reached); the verified-reader path is untouched",
-        "GameWorld3D.jsx (shared hot file): the createThreadsStoryRuntime call gets a quest-log adapter and an experience payout, and the quest claim handler calls the same payout function; no bow, dagger, dodge, controls, world-wiring or magic lines",
-        "useQuestStore.jsx: read and called only (acceptQuest, reportQuestEvent, completeQuest); not edited"
+        "axe/services/AXEQuestLogbookWorkspace.jsx: the detail panel only (main-story category, a Location row for a quest without a giver, campaignName, no Abandon on cannotAbandon quests, steps listed through listedQuestSteps); the verified-reader path is untouched",
+        "GameWorld3D.jsx (shared hot file, CRLF kept): two imports after the story import; reportQuestEvent added to the useQuestStore import; payQuestExperience beside playerXPRef; installThreadsStoryQuests(QUESTS) and the questLog/awardStoryXp options at the createThreadsStoryRuntime call; questGiversAbsent in the quest giver proximity loop; the quest claim handler's inline sum replaced by one call. No bow, dagger, dodge, controls, world-wiring or magic lines",
+        "questData.jsx and useQuestStore.jsx: read and called only, not edited (the chapters join the QUESTS array at world set-up, as the Three Roads pledges do)"
       ],
       "dependencies": [
         "Story canon: docs/game3d/threads-of-our-pain/M01.md, M02.md, M03.md, R77, R137 (read-only); every spoken line stays word for word from M01-M03 and keeps its recording",
         "Owner decisions that stay open: FS-S-D9 (legacy archer quests), chapter experience amounts (R137: values pending balance), new spoken boss lines (need the owner's approval and ElevenLabs recording), M04 onward (R111)"
       ],
-      "lastCheckedUtc": "2026-12-05T04:50:14.000Z",
+      "lastCheckedUtc": "2026-12-05T05:39:41.000Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -2203,11 +2204,15 @@
       "nextTaskId": null,
       "nextTaskPaths": [],
       "nextDependencies": [],
-      "blockers": [],
+      "blockers": [
+        "Owner play-through in /gameview (NOT RUN here: no dev server on the cloud machine) and the six decisions listed in the owner's page"
+      ],
       "evidence": [
         "Main 7a2005c7 and board 64a5b0f read 2026-12-05 UTC. No active claim lists story/threads/, questData.jsx, the Quest Logbook or the HUD tracker. OWNER-20261204-MAGIC-SKILLS touches GameWorld3D.jsx only at one import and one per-frame call beside processCompanionAbilityPress.",
         "Open PRs checked: #673 (Codex, sanctum fragment, base 42072eec) edits threadsStoryRuntime.mjs lines main has since rewritten; #677 and #678 (Sirocco) edit the STORY_DRAGONS sand dragon line and one line of updateDragonSites, which this task leaves alone; #658 adds six lines to GameWorld3D.jsx for storms.",
-        "Claim persisted as board commit 73e2094 (fast-forward push, read back with ls-remote) before any file was edited."
+        "Claim persisted as board commit 73e2094 (fast-forward push, read back with ls-remote) before any file was edited.",
+        "PR #701 opened as a draft 2026-12-05 UTC; main a0b6779 and the board re-read before the push (no new claim, no change).",
+        "Tests: story suite 38/38; pledge store and registration tests pass; full suite main a0b6779 3,600 / 3,254 pass / 344 fail, branch 3,620 / 3,274 / 344, same failing names; 24 undo-and-run checks each caught; browser check of the real logbook, tracker and overlay 29/29; ESLint 10 recommended rules 0 new errors. NOT RUN: npm run lint, vite build, /gameview."
       ]
     }
   ],
