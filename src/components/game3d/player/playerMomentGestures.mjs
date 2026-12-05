@@ -8,6 +8,13 @@ import * as THREE from 'three';
 export const PLAYER_MOMENT_GESTURES = Object.freeze({
   skillCast: Object.freeze({ seconds: 0.55 }),
   levelUp: Object.freeze({ seconds: 1.8 }),
+  // Arcana spell casts (skills/magic/magicCastGestures.mjs picks one per spell; owner request 2026-12-05)
+  spellThrow: Object.freeze({ seconds: 0.55 }),   // wind up, then one hand thrusts forward (bolts, orbs, lightning)
+  spellChannel: Object.freeze({ seconds: 1.35 }), // both hands held forward (streams, beams, drains)
+  spellRaise: Object.freeze({ seconds: 0.95 }),   // both arms lifted overhead (summons, storms, meteors)
+  spellSelf: Object.freeze({ seconds: 0.85 }),    // hands gather at the chest, then open (heals, wards, cloaks)
+  spellSlam: Object.freeze({ seconds: 0.7 }),     // arms up, then down with the body (novas, ground slams)
+  spellSlash: Object.freeze({ seconds: 0.5 }),    // the right arm sweeps across (dashes, flurries, slashes)
 });
 
 const key = (name) => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -80,6 +87,52 @@ export function createPlayerMomentGestures({ getActor, now = () => globalThis.pe
       rotateAbout(rig.rightArm, forward, -0.55 * pulse);
       rotateAbout(rig.leftForeArm, left, -0.35 * pulse);
       rotateAbout(rig.rightForeArm, left, -0.35 * pulse);
+    } else if (active.kind === 'spellThrow') {
+      // wind-up over the first 30 %, then the right hand drives forward to shoulder height
+      const wind = u < 0.3 ? Math.sin((u / 0.3) * Math.PI) * blend : 0;
+      const thrust = smooth((u - 0.22) / 0.18) * blend;
+      rotateAbout(rig.spine, up, -0.16 * wind + 0.2 * thrust);
+      rotateAbout(rig.rightArm, left, 0.4 * wind - 1.3 * thrust);
+      rotateAbout(rig.rightForeArm, left, -0.25 * wind + 0.12 * thrust);
+      rotateAbout(rig.leftArm, left, 0.3 * thrust);
+    } else if (active.kind === 'spellChannel') {
+      const tremble = 0.05 * Math.sin(age * 38);
+      rotateAbout(rig.spine, left, 0.06 * blend);
+      rotateAbout(rig.leftArm, left, (-1.2 + tremble) * blend);
+      rotateAbout(rig.rightArm, left, (-1.2 - tremble) * blend);
+      rotateAbout(rig.leftForeArm, left, -0.2 * blend);
+      rotateAbout(rig.rightForeArm, left, -0.2 * blend);
+    } else if (active.kind === 'spellRaise') {
+      const k = blend * (1 + 0.04 * Math.sin(age * 9));
+      rotateAbout(rig.spine, left, -0.12 * k);
+      rotateAbout(rig.head, left, -0.25 * k);
+      rotateAbout(rig.leftArm, left, -2.3 * k);
+      rotateAbout(rig.rightArm, left, -2.3 * k);
+      rotateAbout(rig.leftArm, forward, 0.35 * k);
+      rotateAbout(rig.rightArm, forward, -0.35 * k);
+    } else if (active.kind === 'spellSelf') {
+      const open = smooth((u - 0.4) / 0.25) * blend;
+      const gather = blend - open;
+      rotateAbout(rig.head, left, 0.15 * gather - 0.12 * open);
+      rotateAbout(rig.spine, left, 0.05 * gather - 0.1 * open);
+      rotateAbout(rig.leftArm, left, -0.7 * gather);
+      rotateAbout(rig.rightArm, left, -0.7 * gather);
+      rotateAbout(rig.leftForeArm, left, -1.1 * gather);
+      rotateAbout(rig.rightForeArm, left, -1.1 * gather);
+      rotateAbout(rig.leftArm, forward, 0.95 * open);
+      rotateAbout(rig.rightArm, forward, -0.95 * open);
+    } else if (active.kind === 'spellSlam') {
+      const slam = smooth((u - 0.45) / 0.12) * blend;
+      const lift = (u < 0.45 ? Math.sin((u / 0.45) * Math.PI / 2) : 1) * blend - slam;
+      rotateAbout(rig.spine, left, -0.15 * lift + 0.35 * slam);
+      rotateAbout(rig.head, left, -0.1 * lift + 0.15 * slam);
+      rotateAbout(rig.leftArm, left, -2.4 * lift - 0.6 * slam);
+      rotateAbout(rig.rightArm, left, -2.4 * lift - 0.6 * slam);
+    } else if (active.kind === 'spellSlash') {
+      const s = smooth((u - 0.15) / 0.3);
+      rotateAbout(rig.rightArm, left, -1.15 * blend);
+      rotateAbout(rig.rightArm, up, (-0.9 + 1.8 * s) * blend);
+      rotateAbout(rig.spine, up, (-0.2 + 0.4 * s) * blend);
     } else if (active.kind === 'levelUp') {
       const beat = 1 + 0.05 * Math.sin(age * 11);
       const raise = (1.75 + 0.15 * Math.sin(u * Math.PI)) * blend * beat;

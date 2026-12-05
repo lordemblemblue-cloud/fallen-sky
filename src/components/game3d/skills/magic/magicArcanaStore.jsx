@@ -12,6 +12,7 @@ import {
 } from '../../../../../base44/shared/magicArcana.mjs';
 import { getMagicSpell, MAGIC_SPELLS } from './magicSpellCatalog.mjs';
 import { computeSpellStats } from './magicSpellMath.mjs';
+import { preloadWorldSpellSounds } from './magicWorldAudio.mjs';
 
 const storage = characterScopedStorage(MAGIC_ARCANA_KEY);
 const listeners = new Set();
@@ -153,6 +154,7 @@ export function isMagicLiveCastingEnabled() {
 }
 export function setMagicLiveCastingEnabled(on) {
   try { window.localStorage.setItem(LIVE_KEY, on ? '1' : '0'); } catch { /* storage unavailable */ }
+  if (on) preloadWorldSpellSounds(); // a click: the browser lets the spell sounds' audio start now
   notify();
 }
 

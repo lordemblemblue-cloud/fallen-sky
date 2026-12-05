@@ -359,6 +359,7 @@ export function createSpellAudio({ base = '' } = {}) {
     },
     setVolume(v) { volume = Math.max(0, Math.min(1, Number(v) || 0)); if (out && enabled) out.master.gain.setTargetAtTime(volume, ctx.currentTime, 0.04); },
     play(name, opts = {}) {
+      if (enabled && ctx && ctx.state === 'suspended') ctx.resume().catch?.(() => {}); // after the player's first click or key
       if (!enabled || !ctx || !bank || ctx.state !== 'running') return 0;
       try { return scheduleSpellSound(ctx, { dry: out.dry, wet: out.wet, buffers: bank.buffers, reverse, overrides: bank.overrides }, name, opts); } catch { return 0; /* a sound must never break the viewer */ }
     },
