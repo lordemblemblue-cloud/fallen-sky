@@ -2352,15 +2352,15 @@
       "evidence": []
     },
     {
-      "stage": "Repair world entry on missing public models. New light meshes from existing bodies only.",
+      "stage": "Draft PR #708. Owner approved merge after focused checks. Repairing player model selection and recovery.",
       "agentSessionId": "codex-fs-entry-20261205-1217",
       "agentLabel": "Codex",
       "promptId": "owner-20261205-entry-404",
       "taskId": "OWNER-20261205-LOW-POLY-ENTRY",
       "baseMainSha": "65dbcd60bcf5682e13f5d64f2196f4878b335069",
       "branch": "codex/fix-fallen-sky-low-poly-entry",
-      "state": "CLAIMED",
-      "prOrIssue": "Draft PR pending",
+      "state": "IN_PROGRESS",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/708",
       "exclusivePaths": [
         "src/components/game3d/CharacterLoginScreen.jsx",
         "src/components/game3d/game3dCharacterModel.js",
@@ -2398,7 +2398,7 @@
         "openPRsBranchesHandoffsChecked": true,
         "pathAssetInterfaceOverlapClear": true,
         "prerequisitesApprovalVerified": true,
-        "casClaimPersisted": false,
+        "casClaimPersisted": true,
         "nextReservationClear": true
       },
       "nextTaskId": null,
@@ -2408,7 +2408,7 @@
       "evidence": [
         "Checked #704, #705 and active claims against 65dbcd6. No next assignment. Branch ref initialized at main before reservation, with no changes."
       ],
-      "lastCheckedUtc": "2026-12-05T12:26:14Z"
+      "lastCheckedUtc": "2026-12-05T12:29:11Z"
     }
   ],
   "history": [
