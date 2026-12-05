@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Low-Poly Fish Studio — 4 Animated Species (WebGPU / DX12)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 30%, #0b263c 0%, #061524 56%, #030a12 100%);
+            font-family: 'Inter', sans-serif;
+            color: #ecfeff;
+            transition: background 0.3s ease;
+        }
+        html.alpha-bg, body.alpha-bg {
+            background: transparent !important;
+        }
+        body.alpha-bg.checker {
+            background-image:
+                linear-gradient(45deg, rgba(148, 163, 184, 0.14) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(148, 163, 184, 0.14) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(148, 163, 184, 0.14) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(148, 163, 184, 0.14) 75%) !important;
+            background-size: 28px 28px !important;
+            background-position: 0 0, 0 14px, 14px -14px, -14px 0 !important;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        .title-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .aqua-glass {
+            background: rgba(7, 20, 34, 0.74);
+            backdrop-filter: blur(14px) saturate(145%);
+            -webkit-backdrop-filter: blur(14px) saturate(145%);
+            border: 1px solid rgba(103, 232, 249, 0.24);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+        .aqua-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(103, 232, 249, 0.22);
+            transition: all 0.18s ease;
+        }
+        .aqua-btn:hover {
+            background: rgba(34, 211, 238, 0.20);
+            border-color: rgba(103, 232, 249, 0.65);
+            transform: translateY(-1px);
+        }
+        .aqua-btn.active {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.48), rgba(37, 99, 235, 0.42));
+            border-color: rgba(165, 243, 252, 0.92);
+            color: #ffffff;
+            box-shadow: 0 0 18px rgba(34, 211, 238, 0.34);
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 5px;
+            background: rgba(103, 232, 249, 0.22);
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #22d3ee;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(34, 211, 238, 0.85);
+        }
+        #toast-banner {
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+    </style>
+</head>
+<body>
+    <!-- 3D Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Top Header HUD -->
+    <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="aqua-glass rounded-2xl px-4 py-2.5 pointer-events-auto flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400/45 to-blue-600/45 border border-cyan-300/55 flex items-center justify-center shadow-inner">
+                <svg class="w-5 h-5 text-cyan-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M2 12s4-6 10-6 8 6 8 6-2 6-8 6-10-6-10-6z"/>
+                    <path d="M20 12l3-4v8l-3-4z"/>
+                    <circle cx="7" cy="11" r="1" fill="currentColor"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="title-font text-sm sm:text-base font-bold tracking-wide text-cyan-50">
+                        AQUA POLY STUDIO
+                    </h1>
+                    <span id="gpu-badge" class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                        Probing WebGPU / DX12...
+                    </span>
+                </div>
+                <p id="species-subtitle" class="text-[11px] text-cyan-200/80 tracking-wide">
+                    Species 1: Emperor Kohaku Koi • Graceful S-Curve Carangiform Swim
+                </p>
+            </div>
+        </div>
+
+        <!-- Viewport Inspection Controls -->
+        <div class="aqua-glass rounded-2xl p-1.5 pointer-events-auto flex flex-wrap items-center gap-1.5">
+            <button id="btn-swim-path" class="aqua-btn active rounded-xl px-3 py-1.5 text-xs font-semibold">
+                🌊 Swim: In-Place
+            </button>
+            <button id="btn-wireframe" class="aqua-btn rounded-xl px-3 py-1.5 text-xs font-semibold">
+                🕸️ Wireframe
+            </button>
+            <button id="btn-turntable" class="aqua-btn rounded-xl px-3 py-1.5 text-xs font-semibold">
+                🔄 Turntable
+            </button>
+            <button id="btn-alpha" class="aqua-btn rounded-xl px-3 py-1.5 text-xs font-semibold">
+                🏁 Transparent BG
+            </button>
+        </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 -translate-y-2">
+        <div class="aqua-glass rounded-full px-5 py-1.5 text-xs font-semibold tracking-wider uppercase text-cyan-100 border-cyan-300/45">
+            <span id="toast-text">EMPEROR KOHAKU KOI</span>
+        </div>
+    </div>
+
+    <!-- Right Swim Animation & Anatomy Telemetry Panel -->
+    <aside class="fixed top-20 right-3 z-20 w-64 sm:w-72 pointer-events-auto hidden sm:block">
+        <div class="aqua-glass rounded-2xl p-3.5 text-xs space-y-3">
+            <div class="flex items-center justify-between border-b border-cyan-200/15 pb-2">
+                <span class="font-semibold uppercase tracking-wider text-cyan-200 text-[11px]">Swim Physics &amp; Rig</span>
+                <span id="fps-readout" class="font-mono text-emerald-300">60 FPS</span>
+            </div>
+
+            <!-- Live Mesh Telemetry -->
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-950/55 rounded-xl p-2 border border-cyan-300/15 text-center">
+                <div>
+                    <div class="text-[9px] text-cyan-300/70 uppercase">Active Tris</div>
+                    <div id="stat-tris" class="font-mono font-semibold text-cyan-50 text-xs">0</div>
+                </div>
+                <div class="border-l border-cyan-300/15">
+                    <div class="text-[9px] text-cyan-300/70 uppercase">Tail Beat</div>
+                    <div id="stat-hz" class="font-mono font-semibold text-cyan-300 text-xs">1.8 Hz</div>
+                </div>
+            </div>
+
+            <!-- Swim Animation Presets -->
+            <div class="space-y-1.5">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Animation State</div>
+                <div class="grid grid-cols-3 gap-1">
+                    <button data-anim="cruise" class="anim-btn aqua-btn active rounded-lg py-1.5 text-[10.5px] font-semibold">Cruise</button>
+                    <button data-anim="dart" class="anim-btn aqua-btn rounded-lg py-1.5 text-[10.5px] font-semibold">Burst Dart</button>
+                    <button data-anim="hover" class="anim-btn aqua-btn rounded-lg py-1.5 text-[10.5px] font-semibold">Hover Idle</button>
+                </div>
+            </div>
+
+            <!-- Animation Sliders -->
+            <div class="space-y-2.5 pt-1">
+                <div>
+                    <div class="flex justify-between text-[11px] mb-1">
+                        <span class="text-cyan-100/90">Swim Cadence</span>
+                        <span id="lbl-speed" class="font-mono text-cyan-300">1.00x</span>
+                    </div>
+                    <input id="slider-speed" type="range" min="0.2" max="2.6" step="0.05" value="1.00">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-[11px] mb-1">
+                        <span class="text-cyan-100/90">Spine Flex Amplitude</span>
+                        <span id="lbl-flex" class="font-mono text-cyan-300">1.00x</span>
+                    </div>
+                    <input id="slider-flex" type="range" min="0.2" max="2.0" step="0.05" value="1.00">
+                </div>
+            </div>
+
+            <!-- Species Anatomical Notes -->
+            <div id="anatomy-notes" class="rounded-xl bg-slate-950/60 border border-cyan-300/15 p-2.5 text-[10.5px] text-slate-300 leading-relaxed">
+                <strong class="text-cyan-200">Emperor Kohaku Koi:</strong> Lofted torpedo body, sculpted gill plates, twin mouth barbels, flowing veil caudal &amp; pectoral fins.
+            </div>
+
+            <div class="text-[10px] text-slate-400 flex justify-between pt-0.5">
+                <span>Drag: Orbit 360°</span>
+                <span>Scroll: Zoom</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Bottom Species Selector Bar (4 Species + School View) -->
+    <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 max-w-[96vw] pointer-events-auto">
+        <div class="aqua-glass rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto">
+            <button data-species="koi" class="sp-btn aqua-btn active rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap">
+                🎏 1. Emperor Koi
+            </button>
+            <button data-species="angelfish" class="sp-btn aqua-btn rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap">
+                🐠 2. Emperor Angelfish
+            </button>
+            <button data-species="tuna" class="sp-btn aqua-btn rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap">
+                🐟 3. Bluefin Tuna
+            </button>
+            <button data-species="lionfish" class="sp-btn aqua-btn rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap">
+                🐡 4. Regal Lionfish
+            </button>
+            <button data-species="school" class="sp-btn aqua-btn rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-cyan-200 border-cyan-400/45">
+                🌊 View All 4 Swimming
+            </button>
+        </div>
+    </nav>
+
+    <script>
+    (function () {
+        'use strict';
+
+        /* =========================================================================
+           1. WEBGPU / DIRECTX 12 HARDWARE ADAPTER DETECTION
+           ========================================================================= */
+        const gpuBadge = document.getElementById('gpu-badge');
+        async function detectWebGPUDX12() {
+            try {
+                if (typeof navigator !== 'undefined' && navigator.gpu) {
+                    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+                    if (adapter) {
+                        const info = adapter.info || (adapter.requestAdapterInfo ? await adapter.requestAdapterInfo() : {});
+                        const isWin = /Win/i.test(navigator.platform || navigator.userAgent);
+                        const label = isWin ? 'WebGPU • DirectX 12' : 'WebGPU GPU';
+                        gpuBadge.textContent = info && info.vendor ? `${label} (${info.vendor})` : label;
+                        return;
+                    }
+                }
+            } catch (_) {}
+            gpuBadge.textContent = 'WebGL2 GPU (DX12 Ready)';
+        }
+        detectWebGPUDX12();
+
+        /* =========================================================================
+           2. SCENE, RENDERER & UNDERWATER STUDIO LIGHTING
+           ========================================================================= */
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = null; // Allows crisp CSS gradient or 100% alpha transparency
+
+        const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 250);
+        camera.position.set(5.4, 2.2, 6.4);
+
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            alpha: true,
+            premultipliedAlpha: false,
+            powerPreference: 'high-performance'
+        });
+        renderer.setClearColor(0x000000, 0);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.14;
+        container.appendChild(renderer.domElement);
+
+        // Caustic top sun + deep-ocean bounce + cool rim light to accentuate low-poly fish facets
+        const hemiLight = new THREE.HemisphereLight(0x9be8ff, 0x09243d, 0.88);
+        scene.add(hemiLight);
+
+        const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.38);
+        keyLight.position.set(10, 16, 12);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+        rimLight.position.set(-12, 6, -10);
+        scene.add(rimLight);
+
+        const underBounce = new THREE.DirectionalLight(0x0d9488, 0.42);
+        underBounce.position.set(0, -10, 4);
+        scene.add(underBounce);
+
+        // Subtle drifting underwater plankton / bubble particles
+        const bubbleGroup = new THREE.Group();
+        scene.add(bubbleGroup);
+        const bubbles = [];
+        const bubbleGeom = new THREE.OctahedronGeometry(0.045, 0);
+        const bubbleMat = new THREE.MeshBasicMaterial({ color: 0xa5f3fc, transparent: true, opacity: 0.48 });
+        for (let i = 0; i < 95; i++) {
+            const m = new THREE.Mesh(bubbleGeom, bubbleMat);
+            m.position.set((Math.random() - 0.5) * 26, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 24);
+            const sc = 0.5 + Math.random() * 1.3;
+            m.scale.setScalar(sc);
+            bubbleGroup.add(m);
+            bubbles.push({ mesh: m, speed: 0.35 + Math.random() * 0.65, phase: Math.random() * 6.28 });
+        }
+
+        function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+        function lerp(a, b, t) { return a + (b - a) * t; }
+
+        /* =========================================================================
+           3. CAREFUL ANATOMICAL LOW-POLY FISH GEOMETRY BUILDERS
+           Every fish body is lofted from nose (+Z) to tail peduncle (-Z) using
+           anatomical dorsal/ventral profiles, cross-section width curves, gill
+           operculum relief, mouth sculpting, and crisp flat-shaded vertex colors!
+           ========================================================================= */
+
+        /**
+         * Lofts a high-detail, faceted low-poly fish body from nose (z = +L/2) to peduncle (z = -L/2).
+         * @param {Object} cfg - Species anatomical profile callbacks
+         * @returns {THREE.BufferGeometry}
+         */
+        function createLoftedFishBody(cfg) {
+            const rings = cfg.rings || 16;          // Longitudinal spine slices
+            const radial = cfg.radial || 12;        // Cross-section vertices per ring
+            const length = cfg.length || 4.0;
+            const halfL = length * 0.5;
+
+            const verts = [];
+            const cols = [];
+            const indices = [];
+
+            const tmpCol = new THREE.Color();
+
+            // Nose tip vertex (index 0)
+            const noseZ = halfL;
+            const noseY = cfg.noseY || 0.0;
+            verts.push(0, noseY, noseZ);
+            cfg.colorFn(0.0, 0.0, 0.0, tmpCol);
+            cols.push(tmpCol.r, tmpCol.g, tmpCol.b);
+
+            // Lofted cross-section rings from u = 0.05 (snout) to u = 1.0 (caudal peduncle)
+            for (let r = 1; r <= rings; r++) {
+                const u = r / rings; // 0 = nose, 1 = tail base
+                const z = lerp(halfL, -halfL, u);
+                const prof = cfg.profileFn(u); // { halfW, topY, botY, pinchDorsal, pinchVentral }
+
+                for (let j = 0; j < radial; j++) {
+                    const theta = (j / radial) * Math.PI * 2; // 0 = top (+Y), PI/2 = right (+X), PI = bottom (-Y)
+                    const sinT = Math.sin(theta);
+                    const cosT = Math.cos(theta);
+
+                    // Asymmetric dorsal vs ventral contour for true anatomical fish silhouette
+                    let y = cosT >= 0
+                        ? lerp(0, prof.topY, Math.pow(cosT, prof.dorsalExp || 0.85))
+                        : lerp(0, prof.botY, Math.pow(-cosT, prof.ventralExp || 0.90));
+
+                    // Slight lateral keel / ridge pinch at dorsal & ventral midlines
+                    let x = sinT * prof.halfW;
+                    const ridgeFactor = 1.0 - Math.pow(Math.abs(cosT), 2.8) * (prof.ridgePinch || 0.22);
+                    x *= ridgeFactor;
+
+                    // Subtle gill operculum cheek flare around u = 0.20..0.28
+                    if (u > 0.16 && u < 0.30 && Math.abs(sinT) > 0.55) {
+                        const gillT = Math.sin(((u - 0.16) / 0.14) * Math.PI);
+                        x += Math.sign(sinT) * gillT * (cfg.gillFlare || 0.035);
+                    }
+
+                    // Sculpted mouth crease right under the snout (u < 0.09)
+                    if (u < 0.10 && cosT < -0.25) {
+                        y += 0.03 * (1.0 - u / 0.10);
+                    }
+
+                    verts.push(x, y, z);
+                    cfg.colorFn(u, cosT, sinT, tmpCol);
+                    cols.push(tmpCol.r, tmpCol.g, tmpCol.b);
+                }
+            }
+
+            // Tail peduncle end cap center vertex
+            const tailCapIdx = verts.length / 3;
+            verts.push(0, cfg.tailY || 0.0, -halfL - 0.06);
+            cfg.colorFn(1.0, 0.0, 0.0, tmpCol);
+            cols.push(tmpCol.r, tmpCol.g, tmpCol.b);
+
+            // Connect Nose Fan
+            for (let j = 0; j < radial; j++) {
+                const nextJ = (j + 1) % radial;
+                indices.push(0, 1 + nextJ, 1 + j);
+            }
+
+            // Connect Body Rings
+            for (let r = 1; r < rings; r++) {
+                const startA = 1 + (r - 1) * radial;
+                const startB = 1 + r * radial;
+                for (let j = 0; j < radial; j++) {
+                    const nextJ = (j + 1) % radial;
+                    indices.push(startA + j, startA + nextJ, startB + nextJ);
+                    indices.push(startA + j, startB + nextJ, startB + j);
+                }
+            }
+
+            // Connect Tail Peduncle Cap
+            const lastStart = 1 + (rings - 1) * radial;
+            for (let j = 0; j < radial; j++) {
+                const nextJ = (j + 1) % radial;
+                indices.push(lastStart + j, lastStart + nextJ, tailCapIdx);
+            }
+
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+            geom.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+            geom.setIndex(indices);
+            geom.computeVertexNormals();
+            return geom;
+        }
+
+        /**
+         * Builds a sculpted, 3D-thickness low-poly fin (caudal, dorsal, anal, pectoral, or pelvic)
+         * from a 2D silhouette polygon with a central fin-ray spine ridge & per-vertex color gradient.
+         */
+        function createSculptedFin(outlinePts, thickness, rootColorHex, tipColorHex, stripeFn = null) {
+            // Subdivide outline slightly so fin bends smoothly with the spine wave
+            const shape = new THREE.Shape();
+            shape.moveTo(outlinePts[0][0], outlinePts[0][1]);
+            for (let i = 1; i < outlinePts.length; i++) {
+                shape.lineTo(outlinePts[i][0], outlinePts[i][1]);
+            }
+            shape.closePath();
+
+            const geom = new THREE.ExtrudeGeometry(shape, {
+                depth: thickness,
+                bevelEnabled: true,
+                bevelThickness: thickness * 0.45,
+                bevelSize: thickness * 0.35,
+                bevelSegments: 1,
+                curveSegments: 4
+            });
+            // Center on Z, then rotate so fin lies in Y-Z plane (thickness along X)
+            geom.translate(0, 0, -thickness * 0.5);
+            geom.rotateY(Math.PI * 0.5);
+
+            // Compute bounding box for clean root-to-tip vertex coloring
+            geom.computeBoundingBox();
+            const bb = geom.boundingBox;
+            const spanZ = Math.max(0.01, bb.max.z - bb.min.z);
+            const spanY = Math.max(0.01, bb.max.y - bb.min.y);
+
+            const pos = geom.attributes.position;
+            const colors = new Float32Array(pos.count * 3);
+            const cRoot = new THREE.Color(rootColorHex);
+            const cTip = new THREE.Color(tipColorHex);
+            const cTmp = new THREE.Color();
+
+            for (let i = 0; i < pos.count; i++) {
+                const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+                const nz = clamp((bb.max.z - vz) / spanZ, 0, 1); // 0 near front/root, 1 toward trailing tip
+                const ny = clamp((vy - bb.min.y) / spanY, 0, 1);
+
+                // Taper fin thickness thinner toward the trailing edge
+                const thin = 1.0 - nz * 0.62;
+                pos.setX(i, vx * thin);
+
+                if (stripeFn) {
+                    stripeFn(nz, ny, cTmp);
+                } else {
+                    cTmp.copy(cRoot).lerp(cTip, clamp(nz * 0.75 + Math.abs(ny - 0.5) * 0.5, 0, 1));
+                }
+                colors[i * 3 + 0] = cTmp.r;
+                colors[i * 3 + 1] = cTmp.g;
+                colors[i * 3 + 2] = cTmp.b;
+            }
+            geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geom.computeVertexNormals();
+            return geom;
+        }
+
+        /**
+         * Builds a detailed low-poly fish eye (socket rim + metallic iris + glossy dark pupil)
+         */
+        function createDetailedEye(radius, irisHex) {
+            const eyeGrp = new THREE.Group();
+            const irisMat = new THREE.MeshStandardMaterial({
+                color: irisHex, roughness: 0.25, metalness: 0.55, flatShading: true
+            });
+            const pupilMat = new THREE.MeshStandardMaterial({
+                color: 0x05070c, roughness: 0.08, metalness: 0.2, flatShading: false
+            });
+            const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+            const iris = new THREE.Mesh(new THREE.OctahedronGeometry(radius, 1), irisMat);
+            iris.scale.set(0.45, 1.0, 1.0);
+            const pupil = new THREE.Mesh(new THREE.OctahedronGeometry(radius * 0.62, 1), pupilMat);
+            pupil.scale.set(0.55, 1.0, 1.0);
+            pupil.position.x = radius * 0.14;
+            const glint = new THREE.Mesh(new THREE.OctahedronGeometry(radius * 0.18, 0), glintMat);
+            glint.position.set(radius * 0.44, radius * 0.28, radius * 0.26);
+
+            eyeGrp.add(iris, pupil, glint);
+            return eyeGrp;
+        }
+
+        /**
+         * Helper to register any mesh whose vertices should deform with the fish's live S-curve spine wave
+         */
+        function registerSpineDeformMesh(fishObj, mesh, zOffset = 0, yOffset = 0) {
+            const pos = mesh.geometry.attributes.position;
+            fishObj.deformMeshes.push({
+                mesh,
+                basePos: Float32Array.from(pos.array),
+                zOffset,
+                yOffset
+            });
+        }
+
+        /* =========================================================================
+           4. CONSTRUCT ALL 4 DISTINCT LOW-POLY FISH SPECIES
+           ========================================================================= */
+        const allMaterials = [];
+
+        function makeFishBodyMat(rough = 0.34, metal = 0.18) {
+            const m = new THREE.MeshStandardMaterial({
+                vertexColors: true, roughness: rough, metalness: metal, flatShading: true
+            });
+            allMaterials.push(m);
+            return m;
+        }
+
+        function makeFishFinMat(rough = 0.28, opacity = 0.86) {
+            const m = new THREE.MeshStandardMaterial({
+                vertexColors: true, roughness: rough, metalness: 0.06,
+                transparent: opacity < 0.99, opacity, side: THREE.DoubleSide, flatShading: true
+            });
+            allMaterials.push(m);
+            return m;
+        }
+
+        // --- SPECIES 1: EMPEROR KOHAKU KOI (Graceful River Carp with Veil Fins & Barbels) ---
+        function buildEmperorKoi() {
+            const root = new THREE.Group();
+            const fish = {
+                id: 'koi',
+                name: 'Emperor Kohaku Koi',
+                subtitle: 'Species 1: Emperor Kohaku Koi • Graceful S-Curve Carangiform Swim',
+                notes: '<strong class="text-cyan-200">Emperor Kohaku Koi:</strong> Lofted plump torpedo body, sculpted gill plates, twin mouth barbels, flowing veil caudal &amp; pectoral fins.',
+                root,
+                length: 4.4,
+                waveFreq: 1.55,
+                baseSpeed: 5.2,
+                baseAmp: 0.24,
+                deformMeshes: [],
+                pectoralL: null, pectoralR: null,
+                gillL: null, gillR: null,
+                swimPhase: 0.2
+            };
+
+            const bodyGeom = createLoftedFishBody({
+                length: 4.4, rings: 18, radial: 12, gillFlare: 0.045,
+                profileFn: (u) => {
+                    const env = Math.sin(Math.pow(u, 0.72) * Math.PI);
+                    const peduncle = Math.max(0.11, env);
+                    return {
+                        halfW: 0.56 * Math.pow(env, 0.78) + 0.05 * (1 - u),
+                        topY: 0.76 * Math.pow(peduncle, 0.72),
+                        botY: -0.64 * Math.pow(peduncle, 0.76),
+                        dorsalExp: 0.82, ventralExp: 0.88, ridgePinch: 0.18
+                    };
+                },
+                colorFn: (u, cosT, sinT, out) => {
+                    // Pearlescent ivory white with classic Kohaku vermilion-red patches & sumi black accents
+                    out.setHex(0xfff9f0);
+                    const patch1 = Math.hypot((u - 0.16) * 3.2, (cosT - 0.65) * 1.3);
+                    const patch2 = Math.hypot((u - 0.46) * 2.4, (cosT - 0.35) * 1.15);
+                    const patch3 = Math.hypot((u - 0.78) * 3.0, (cosT - 0.45) * 1.25);
+                    if (patch1 < 0.62 || patch2 < 0.72 || patch3 < 0.55) {
+                        out.setHex(0xe63917); // Rich Kohaku vermilion
+                    }
+                    // Subtle sumi-ink dorsal spots
+                    if (Math.hypot((u - 0.34) * 5.0, (cosT - 0.85) * 2.2) < 0.52 || Math.hypot((u - 0.64) * 5.0, (sinT - 0.4) * 2.5) < 0.45) {
+                        out.setHex(0x1e242b);
+                    }
+                    // Warm golden belly sheen
+                    if (cosT < -0.55) out.lerp(new THREE.Color(0xfde68a), 0.35);
+                }
+            });
+            const bodyMesh = new THREE.Mesh(bodyGeom, makeFishBodyMat(0.28, 0.14));
+            root.add(bodyMesh);
+            registerSpineDeformMesh(fish, bodyMesh, 0, 0);
+
+            // Flowing Veil Caudal (Tail) Fin
+            const tailGeom = createSculptedFin(
+                [[0, 0.16], [-1.35, 0.88], [-1.05, 0.32], [-0.88, 0.0], [-1.05, -0.32], [-1.35, -0.88], [0, -0.16]],
+                0.06, 0xfff5e6, 0xff8a65
+            );
+            const tailMesh = new THREE.Mesh(tailGeom, makeFishFinMat(0.26, 0.84));
+            tailMesh.position.set(0, 0, -2.12);
+            root.add(tailMesh);
+            registerSpineDeformMesh(fish, tailMesh, -2.12, 0);
+
+            // Sweeping Dorsal Fin
+            const dorsalGeom = createSculptedFin(
+                [[0.65, 0.0], [0.22, 0.62], [-0.45, 0.68], [-0.95, 0.45], [-0.75, -0.05]],
+                0.05, 0xfef3c7, 0xe63917
+            );
+            const dorsalMesh = new THREE.Mesh(dorsalGeom, makeFishFinMat(0.26, 0.86));
+            dorsalMesh.position.set(0, 0.62, -0.15);
+            root.add(dorsalMesh);
+            registerSpineDeformMesh(fish, dorsalMesh, -0.15, 0.62);
+
+            // Anal Fin
+            const analGeom = createSculptedFin([[0.32, 0.0], [-0.38, -0.45], [-0.55, -0.18], [-0.28, 0.05]], 0.045, 0xfff5e6, 0xfca5a5);
+            const analMesh = new THREE.Mesh(analGeom, makeFishFinMat(0.26, 0.84));
+            analMesh.position.set(0, -0.36, -1.25);
+            root.add(analMesh);
+            registerSpineDeformMesh(fish, analMesh, -1.25, -0.36);
+
+            // Flowing Pectoral Fins (Articulated Left & Right)
+            const pecGeom = createSculptedFin([[0, 0.12], [-0.92, -0.25], [-1.08, -0.55], [-0.48, -0.48], [0, -0.12]], 0.04, 0xfff7ed, 0xfdba74);
+            const pecMat = makeFishFinMat(0.25, 0.82);
+
+            const pecLPiv = new THREE.Group();
+            pecLPiv.position.set(-0.44, -0.24, 0.82);
+            const pecL = new THREE.Mesh(pecGeom, pecMat);
+            pecL.rotation.set(0.2, 0.45, 0.85);
+            pecLPiv.add(pecL);
+            root.add(pecLPiv);
+            fish.pectoralL = pecLPiv;
+
+            const pecRPiv = new THREE.Group();
+            pecRPiv.position.set(0.44, -0.24, 0.82);
+            const pecR = new THREE.Mesh(pecGeom, pecMat);
+            pecR.rotation.set(0.2, -0.45, -0.85);
+            pecRPiv.add(pecR);
+            root.add(pecRPiv);
+            fish.pectoralR = pecRPiv;
+
+            // Twin Mouth Barbels (signature Koi detail!)
+            const barbelMat = makeFishBodyMat(0.4, 0.1);
+            [-1, 1].forEach(side => {
+                const bGeo = new THREE.ConeGeometry(0.032, 0.42, 4);
+                const cols = new Float32Array(bGeo.attributes.position.count * 3);
+                for (let k = 0; k < cols.length; k += 3) { cols[k] = 0.96; cols[k + 1] = 0.72; cols[k + 2] = 0.52; }
+                bGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+                const barb = new THREE.Mesh(bGeo, barbelMat);
+                barb.position.set(side * 0.20, -0.16, 1.98);
+                barb.rotation.set(0.55, 0, side * 0.65);
+                root.add(barb);
+            });
+
+            // Sculpted Eyes & Breathing Gill Opercula
+            const eyeL = createDetailedEye(0.145, 0xfbbf24);
+            eyeL.position.set(-0.32, 0.14, 1.56);
+            eyeL.rotation.y = Math.PI * 0.86;
+            const eyeR = createDetailedEye(0.145, 0xfbbf24);
+            eyeR.position.set(0.32, 0.14, 1.56);
+            eyeR.rotation.y = Math.PI * 0.14;
+            root.add(eyeL, eyeR);
+
+            return fish;
+        }
+
+        // --- SPECIES 2: EMPEROR ANGELFISH (Tall Compressed Reef Disc, Electric Blue & Gold) ---
+        function buildEmperorAngelfish() {
+            const root = new THREE.Group();
+            const fish = {
+                id: 'angelfish',
+                name: 'Emperor Angelfish',
+                subtitle: 'Species 2: Emperor Angelfish • Vivid Reef Stripes & Trailing Streamers',
+                notes: '<strong class="text-cyan-200">Emperor Angelfish:</strong> Tall laterally-compressed coral reef body, electric yellow &amp; cobalt stripes, dark sapphire eye-mask, sweeping trailing filaments.',
+                root,
+                length: 3.4,
+                waveFreq: 1.85,
+                baseSpeed: 5.8,
+                baseAmp: 0.19,
+                deformMeshes: [],
+                pectoralL: null, pectoralR: null,
+                swimPhase: 1.4
+            };
+
+            const bodyGeom = createLoftedFishBody({
+                length: 3.4, rings: 16, radial: 12, gillFlare: 0.03,
+                profileFn: (u) => {
+                    const env = Math.sin(Math.pow(u, 0.78) * Math.PI);
+                    return {
+                        halfW: 0.31 * Math.pow(env, 0.72) + 0.03,
+                        topY: 1.24 * Math.pow(Math.max(0.08, env), 0.68),
+                        botY: -1.16 * Math.pow(Math.max(0.08, env), 0.70),
+                        dorsalExp: 0.72, ventralExp: 0.76, ridgePinch: 0.34
+                    };
+                },
+                colorFn: (u, cosT, sinT, out) => {
+                    if (u < 0.15) {
+                        out.setHex(0xe0f2fe); // Pale turquoise snout
+                    } else if (u < 0.29) {
+                        out.setHex(0x0f172a); // Iconic dark sapphire eye mask
+                        if (Math.abs(u - 0.22) > 0.055) out.setHex(0x38bdf8); // Electric cyan mask border
+                    } else {
+                        // Diagonal electric yellow & royal cobalt reef stripes
+                        const stripe = Math.sin((cosT * 11.5) + u * 6.5);
+                        out.setHex(stripe > 0.0 ? 0xfacc15 : 0x1d4ed8);
+                    }
+                }
+            });
+            const bodyMesh = new THREE.Mesh(bodyGeom, makeFishBodyMat(0.26, 0.22));
+            root.add(bodyMesh);
+            registerSpineDeformMesh(fish, bodyMesh, 0, 0);
+
+            // Crisp Golden Fan Tail
+            const tailGeom = createSculptedFin(
+                [[0, 0.24], [-0.95, 0.72], [-1.05, 0.0], [-0.95, -0.72], [0, -0.24]],
+                0.05, 0xf59e0b, 0xfef08a
+            );
+            const tailMesh = new THREE.Mesh(tailGeom, makeFishFinMat(0.24, 0.92));
+            tailMesh.position.set(0, 0, -1.62);
+            root.add(tailMesh);
+            registerSpineDeformMesh(fish, tailMesh, -1.62, 0);
+
+            // Sweeping Trailing Dorsal Streamer
+            const dorsalGeom = createSculptedFin(
+                [[0.95, 0.0], [0.25, 0.78], [-0.95, 1.15], [-1.85, 1.38], [-1.15, 0.45], [-0.95, -0.15]],
+                0.045, 0x1d4ed8, 0x38bdf8
+            );
+            const dorsalMesh = new THREE.Mesh(dorsalGeom, makeFishFinMat(0.25, 0.90));
+            dorsalMesh.position.set(0, 0.92, -0.15);
+            root.add(dorsalMesh);
+            registerSpineDeformMesh(fish, dorsalMesh, -0.15, 0.92);
+
+            // Sweeping Trailing Anal Streamer
+            const analGeom = createSculptedFin(
+                [[0.75, 0.0], [0.05, -0.75], [-1.05, -1.12], [-1.72, -1.28], [-1.05, -0.38], [-0.88, 0.12]],
+                0.045, 0x1e3a8a, 0x38bdf8
+            );
+            const analMesh = new THREE.Mesh(analGeom, makeFishFinMat(0.25, 0.90));
+            analMesh.position.set(0, -0.84, -0.25);
+            root.add(analMesh);
+            registerSpineDeformMesh(fish, analMesh, -0.25, -0.84);
+
+            // Translucent Fluttering Pectoral Fins
+            const pecGeom = createSculptedFin([[0, 0.14], [-0.78, 0.05], [-0.84, -0.34], [-0.36, -0.36], [0, -0.10]], 0.035, 0xbae6fd, 0xfef08a);
+            const pecMat = makeFishFinMat(0.22, 0.74);
+
+            const pecLPiv = new THREE.Group();
+            pecLPiv.position.set(-0.28, -0.14, 0.48);
+            const pecL = new THREE.Mesh(pecGeom, pecMat);
+            pecL.rotation.set(0.1, 0.55, 0.55);
+            pecLPiv.add(pecL);
+            root.add(pecLPiv);
+            fish.pectoralL = pecLPiv;
+
+            const pecRPiv = new THREE.Group();
+            pecRPiv.position.set(0.28, -0.14, 0.48);
+            const pecR = new THREE.Mesh(pecGeom, pecMat);
+            pecR.rotation.set(0.1, -0.55, -0.55);
+            pecRPiv.add(pecR);
+            root.add(pecRPiv);
+            fish.pectoralR = pecRPiv;
+
+            const eyeL = createDetailedEye(0.14, 0x38bdf8);
+            eyeL.position.set(-0.22, 0.24, 1.05);
+            eyeL.rotation.y = Math.PI * 0.88;
+            const eyeR = createDetailedEye(0.14, 0x38bdf8);
+            eyeR.position.set(0.22, 0.24, 1.05);
+            eyeR.rotation.y = Math.PI * 0.12;
+            root.add(eyeL, eyeR);
+
+            return fish;
+        }
+
+        // --- SPECIES 3: PACIFIC BLUEFIN TUNA (Hydrodynamic Metallic Predator, Finlets & Lunate Tail) ---
+        function buildBluefinTuna() {
+            const root = new THREE.Group();
+            const fish = {
+                id: 'tuna',
+                name: 'Pacific Bluefin Tuna',
+                subtitle: 'Species 3: Pacific Bluefin Tuna • High-Speed Pelagic Lunate Thrust',
+                notes: '<strong class="text-cyan-200">Pacific Bluefin Tuna:</strong> Aerodynamic metallic fusiform hull, cobalt-to-chrome countershading, dorsal/ventral yellow finlets, razor-sharp sickle tail.',
+                root,
+                length: 5.2,
+                waveFreq: 1.35,
+                baseSpeed: 7.4,
+                baseAmp: 0.18,
+                deformMeshes: [],
+                pectoralL: null, pectoralR: null,
+                swimPhase: 2.6
+            };
+
+            const bodyGeom = createLoftedFishBody({
+                length: 5.2, rings: 20, radial: 14, gillFlare: 0.032,
+                profileFn: (u) => {
+                    // Classic pelagic speedster: stout front-mid bulk tapering sharply to a narrow tail keel!
+                    const front = Math.pow(Math.sin(Math.pow(u, 0.65) * Math.PI), 0.82);
+                    const keel = u > 0.72 ? lerp(1.0, 0.18, (u - 0.72) / 0.28) : 1.0;
+                    return {
+                        halfW: 0.62 * front * keel + 0.04,
+                        topY: 0.82 * front * Math.max(0.2, keel),
+                        botY: -0.78 * front * Math.max(0.2, keel),
+                        dorsalExp: 0.90, ventralExp: 0.92, ridgePinch: 0.16
+                    };
+                },
+                colorFn: (u, cosT, sinT, out) => {
+                    // Countershading: deep metallic cobalt blue on top -> iridescent cyan lateral band -> gleaming silver belly
+                    if (cosT > 0.35) out.setHex(0x0c2d6b);
+                    else if (cosT > 0.02) out.setHex(0x2563eb).lerp(new THREE.Color(0x38bdf8), 0.45);
+                    else if (cosT > -0.32) out.setHex(0x94a3b8);
+                    else out.setHex(0xe2e8f0);
+                }
+            });
+            const bodyMesh = new THREE.Mesh(bodyGeom, makeFishBodyMat(0.18, 0.62));
+            root.add(bodyMesh);
+            registerSpineDeformMesh(fish, bodyMesh, 0, 0);
+
+            // High-Aspect Lunate Crescent Tail (Tuna signature!)
+            const tailGeom = createSculptedFin(
+                [[0, 0.14], [-0.42, 0.68], [-0.95, 1.38], [-0.62, 0.58], [-0.36, 0.0], [-0.62, -0.58], [-0.95, -1.38], [-0.42, -0.68], [0, -0.14]],
+                0.06, 0x1e3a8a, 0x64748b
+            );
+            const tailMesh = new THREE.Mesh(tailGeom, makeFishFinMat(0.22, 0.98));
+            tailMesh.position.set(0, 0, -2.52);
+            root.add(tailMesh);
+            registerSpineDeformMesh(fish, tailMesh, -2.52, 0);
+
+            // First & Second Sickle Dorsal Fins
+            const d1Geom = createSculptedFin([[0.58, 0], [0.15, 0.68], [-0.55, 0.12], [-0.45, -0.05]], 0.045, 0x1e3a8a, 0x60a5fa);
+            const d1Mesh = new THREE.Mesh(d1Geom, makeFishFinMat(0.24, 0.96));
+            d1Mesh.position.set(0, 0.68, 0.55);
+            root.add(d1Mesh);
+            registerSpineDeformMesh(fish, d1Mesh, 0.55, 0.68);
+
+            const d2Geom = createSculptedFin([[0.28, 0], [-0.22, 0.72], [-0.36, 0.25], [-0.18, -0.05]], 0.045, 0xfacc15, 0x1e3a8a);
+            const d2Mesh = new THREE.Mesh(d2Geom, makeFishFinMat(0.24, 0.96));
+            d2Mesh.position.set(0, 0.54, -0.78);
+            root.add(d2Mesh);
+            registerSpineDeformMesh(fish, d2Mesh, -0.78, 0.54);
+
+            // Yellow Pelagic Finlets along Upper & Lower Caudal Peduncle!
+            for (let f = 0; f < 5; f++) {
+                const fz = -1.22 - f * 0.24;
+                const fy = lerp(0.40, 0.16, f / 4);
+                const fGeom = createSculptedFin([[0.09, 0], [-0.08, 0.18], [-0.12, 0]], 0.03, 0xfacc15, 0xfde047);
+                const topFinlet = new THREE.Mesh(fGeom, makeFishFinMat(0.25, 0.98));
+                topFinlet.position.set(0, fy, fz);
+                root.add(topFinlet);
+                registerSpineDeformMesh(fish, topFinlet, fz, fy);
+
+                const botFinlet = new THREE.Mesh(fGeom, makeFishFinMat(0.25, 0.98));
+                botFinlet.scale.y = -1;
+                botFinlet.position.set(0, -fy * 0.95, fz);
+                root.add(botFinlet);
+                registerSpineDeformMesh(fish, botFinlet, fz, -fy * 0.95);
+            }
+
+            // Swept-Back Sickle Pectoral Fins
+            const pecGeom = createSculptedFin([[0, 0.10], [-1.35, -0.18], [-1.25, -0.34], [-0.28, -0.16], [0, -0.08]], 0.04, 0x1e293b, 0x94a3b8);
+            const pecMat = makeFishFinMat(0.20, 0.98);
+
+            const pecLPiv = new THREE.Group();
+            pecLPiv.position.set(-0.52, -0.12, 0.85);
+            const pecL = new THREE.Mesh(pecGeom, pecMat);
+            pecL.rotation.set(0.15, 0.35, 0.55);
+            pecLPiv.add(pecL);
+            root.add(pecLPiv);
+            fish.pectoralL = pecLPiv;
+
+            const pecRPiv = new THREE.Group();
+            pecRPiv.position.set(0.52, -0.12, 0.85);
+            const pecR = new THREE.Mesh(pecGeom, pecMat);
+            pecR.rotation.set(0.15, -0.35, -0.55);
+            pecRPiv.add(pecR);
+            root.add(pecRPiv);
+            fish.pectoralR = pecRPiv;
+
+            const eyeL = createDetailedEye(0.15, 0xe2e8f0);
+            eyeL.position.set(-0.32, 0.16, 1.85);
+            eyeL.rotation.y = Math.PI * 0.88;
+            const eyeR = createDetailedEye(0.15, 0xe2e8f0);
+            eyeR.position.set(0.32, 0.16, 1.85);
+            eyeR.rotation.y = Math.PI * 0.12;
+            root.add(eyeL, eyeR);
+
+            return fish;
+        }
+
+        // --- SPECIES 4: REGAL ZEBRA LIONFISH (Fanned Venomous Spines & Dramatic Crimson Banding) ---
+        function buildRegalLionfish() {
+            const root = new THREE.Group();
+            const fish = {
+                id: 'lionfish',
+                name: 'Regal Zebra Lionfish',
+                subtitle: 'Species 4: Regal Zebra Lionfish • Fanned Dorsal Spines & Majestic Hover',
+                notes: '<strong class="text-cyan-200">Regal Zebra Lionfish:</strong> Bold crimson-ivory zebra bands, 9 sculpted venomous dorsal spines, sweeping feathered pectoral fans, translucent spotted tail.',
+                root,
+                length: 3.6,
+                waveFreq: 1.70,
+                baseSpeed: 4.2,
+                baseAmp: 0.22,
+                deformMeshes: [],
+                pectoralL: null, pectoralR: null,
+                swimPhase: 3.9
+            };
+
+            const bodyGeom = createLoftedFishBody({
+                length: 3.6, rings: 16, radial: 12, gillFlare: 0.055,
+                profileFn: (u) => {
+                    const env = Math.sin(Math.pow(u, 0.68) * Math.PI);
+                    return {
+                        halfW: 0.48 * Math.pow(env, 0.78) + 0.04,
+                        topY: 0.78 * Math.pow(Math.max(0.12, env), 0.74),
+                        botY: -0.62 * Math.pow(Math.max(0.12, env), 0.78),
+                        dorsalExp: 0.82, ventralExp: 0.88, ridgePinch: 0.22
+                    };
+                },
+                colorFn: (u, cosT, sinT, out) => {
+                    // Bold vertical zebra banding (deep burgundy-crimson, warm cream, dark espresso)
+                    const band = Math.sin(u * Math.PI * 11.5);
+                    if (band > 0.28) out.setHex(0x991b1b);
+                    else if (band > -0.15) out.setHex(0x271316);
+                    else out.setHex(0xfef3c7);
+                }
+            });
+            const bodyMesh = new THREE.Mesh(bodyGeom, makeFishBodyMat(0.32, 0.14));
+            root.add(bodyMesh);
+            registerSpineDeformMesh(fish, bodyMesh, 0, 0);
+
+            // Translucent Banded Fan Tail
+            const tailGeom = createSculptedFin(
+                [[0, 0.18], [-1.15, 0.72], [-1.25, 0.0], [-1.15, -0.72], [0, -0.18]],
+                0.045, 0xfef3c7, 0xdc2626,
+                (nz, ny, out) => { out.setHex(Math.sin(nz * 18.0 + ny * 6.0) > 0.2 ? 0xfffbeb : 0x7f1d1d); }
+            );
+            const tailMesh = new THREE.Mesh(tailGeom, makeFishFinMat(0.24, 0.78));
+            tailMesh.position.set(0, 0, -1.72);
+            root.add(tailMesh);
+            registerSpineDeformMesh(fish, tailMesh, -1.72, 0);
+
+            // 9 Iconic Fanned Venomous Dorsal Spines (each with alternating crimson/cream banding!)
+            for (let s = 0; s < 9; s++) {
+                const t = s / 8;
+                const sz = lerp(0.95, -0.95, t);
+                const sy = 0.68 - Math.abs(t - 0.35) * 0.22;
+                const spLen = 1.45 - Math.abs(t - 0.35) * 0.45;
+                const spGeom = createSculptedFin(
+                    [[0.07, 0], [0.02, spLen], [-0.06, spLen * 0.88], [-0.14, 0.18], [-0.07, 0]],
+                    0.032, 0x991b1b, 0xfef3c7,
+                    (nz, ny, out) => { out.setHex(Math.sin(ny * 14.0) > 0 ? 0xfef3c7 : 0x991b1b); }
+                );
+                const spMesh = new THREE.Mesh(spGeom, makeFishFinMat(0.28, 0.92));
+                spMesh.position.set(0, sy, sz);
+                spMesh.rotation.x = -0.15 - t * 0.42;
+                root.add(spMesh);
+                registerSpineDeformMesh(fish, spMesh, sz, sy);
+            }
+
+            // Sweeping Feathered Pectoral Fans (Left & Right — signature Lionfish plume!)
+            const buildLionFan = (side) => {
+                const piv = new THREE.Group();
+                piv.position.set(side * 0.42, -0.12, 0.68);
+                for (let r = 0; r < 6; r++) {
+                    const rt = r / 5;
+                    const rayLen = 1.65 - Math.abs(rt - 0.45) * 0.45;
+                    const rayGeom = createSculptedFin(
+                        [[0, 0.08], [-rayLen, 0.04], [-rayLen * 0.88, -0.14], [0, -0.06]],
+                        0.03, 0x991b1b, 0xfef3c7,
+                        (nz, ny, out) => { out.setHex(Math.sin(nz * 15.0) > 0 ? 0xfef3c7 : 0x991b1b); }
+                    );
+                    const rayMesh = new THREE.Mesh(rayGeom, makeFishFinMat(0.28, 0.88));
+                    rayMesh.rotation.set((rt - 0.4) * 0.85, side * (-0.45 - rt * 0.25), side * (-0.35 - rt * 0.45));
+                    piv.add(rayMesh);
+                }
+                root.add(piv);
+                return piv;
+            };
+            fish.pectoralL = buildLionFan(-1);
+            fish.pectoralR = buildLionFan(1);
+
+            // Dramatic Brow Horns & Eyes
+            [-1, 1].forEach(side => {
+                const eye = createDetailedEye(0.14, 0xf59e0b);
+                eye.position.set(side * 0.30, 0.20, 1.24);
+                eye.rotation.y = side < 0 ? Math.PI * 0.86 : Math.PI * 0.14;
+                root.add(eye);
+            });
+
+            return fish;
+        }
+
+        const speciesMap = {
+            koi: buildEmperorKoi(),
+            angelfish: buildEmperorAngelfish(),
+            tuna: buildBluefinTuna(),
+            lionfish: buildRegalLionfish()
+        };
+        const speciesList = [speciesMap.koi, speciesMap.angelfish, speciesMap.tuna, speciesMap.lionfish];
+        speciesList.forEach(f => scene.add(f.root));
+
+        /* =========================================================================
+           5. LIVE SPINE UNDULATION & ARTICULATED FIN SWIM ANIMATION ENGINE
+           ========================================================================= */
+        const animPresets = {
+            cruise: { speedMult: 1.0, ampMult: 1.0, finRate: 1.0, travelSpd: 2.2 },
+            dart:   { speedMult: 2.15, ampMult: 1.38, finRate: 1.85, travelSpd: 5.4 },
+            hover:  { speedMult: 0.48, ampMult: 0.45, finRate: 1.35, travelSpd: 0.45 }
+        };
+
+        let activeSpecies = 'koi'; // 'koi' | 'angelfish' | 'tuna' | 'lionfish' | 'school'
+        let activeAnim = 'cruise';
+        let userSpeedMult = 1.0;
+        let userFlexMult = 1.0;
+        let freeSwimPath = false;
+        let turntableOn = false;
+
+        function animateFishSwim(fish, dt, elapsed) {
+            const preset = animPresets[activeAnim];
+            const freqRate = fish.baseSpeed * preset.speedMult * userSpeedMult;
+            fish.swimPhase += dt * freqRate;
+            const phase = fish.swimPhase;
+            const amp = fish.baseAmp * preset.ampMult * userFlexMult;
+            const halfL = fish.length * 0.5;
+
+            // 1. Deform every body & fin vertex along the traveling carangiform S-curve wave
+            for (let m = 0; m < fish.deformMeshes.length; m++) {
+                const dm = fish.deformMeshes[m];
+                const pos = dm.mesh.geometry.attributes.position;
+                const base = dm.basePos;
+                const zOff = dm.zOffset;
+
+                for (let i = 0; i < pos.count; i++) {
+                    const bx = base[i * 3 + 0];
+                    const by = base[i * 3 + 1];
+                    const bz = base[i * 3 + 2];
+
+                    const worldZ = bz + zOff; // +halfL at nose, -halfL at tail base, more negative at tail tip
+                    const normBack = clamp((halfL - worldZ) / fish.length, 0.0, 1.65);
+
+                    // Head stays steady with slight counter-yaw; tail whips quadratically for authentic propulsion!
+                    const env = 0.06 + Math.pow(normBack, 1.85);
+                    const waveX = Math.sin(worldZ * fish.waveFreq + phase) * amp * env;
+
+                    // Subtle gill breathing expansion near head
+                    let gillBreath = 0;
+                    if (normBack > 0.16 && normBack < 0.30) {
+                        gillBreath = Math.sign(bx) * Math.sin(elapsed * 3.8) * 0.014;
+                    }
+
+                    pos.setXYZ(i, bx + waveX + gillBreath, by, bz);
+                }
+                pos.needsUpdate = true;
+                dm.mesh.geometry.computeVertexNormals();
+            }
+
+            // 2. Articulated Pectoral Fin Rowing & Feathering
+            const finOsc = Math.sin(phase * 0.85 * preset.finRate);
+            const finFeather = Math.cos(phase * 0.85 * preset.finRate);
+            if (fish.pectoralL) {
+                fish.pectoralL.rotation.y = 0.25 * finOsc;
+                fish.pectoralL.rotation.z = 0.18 * finFeather;
+            }
+            if (fish.pectoralR) {
+                fish.pectoralR.rotation.y = -0.25 * finOsc;
+                fish.pectoralR.rotation.z = -0.18 * finFeather;
+            }
+
+            // 3. Root Motion (In-Place Studio Hover vs. Free Figure-8 Swim Path)
+            if (activeSpecies === 'school') {
+                const idx = speciesList.indexOf(fish);
+                const angle = elapsed * 0.26 * preset.travelSpd * 0.35 + (idx / 4) * Math.PI * 2;
+                const rad = 5.4 + (idx % 2) * 1.4;
+                const nx = Math.cos(angle) * rad;
+                const nz = Math.sin(angle) * rad;
+                const ny = Math.sin(elapsed * 1.2 + idx * 1.6) * 0.85 + (idx - 1.5) * 0.65;
+                fish.root.position.set(nx, ny, nz);
+                // Face tangent direction of circular swim path (+Z is nose!)
+                fish.root.rotation.y = -angle;
+                fish.root.rotation.z = -0.14;
+            } else if (freeSwimPath) {
+                const t = elapsed * 0.38 * (preset.travelSpd / 2.2);
+                const sx = Math.sin(t) * 4.8;
+                const sz = Math.sin(t * 2.0) * 2.4;
+                const dx = Math.cos(t) * 4.8;
+                const dz = Math.cos(t * 2.0) * 4.8;
+                fish.root.position.set(sx, Math.sin(t * 1.7) * 0.55, sz);
+                fish.root.rotation.y = Math.atan2(dx, dz);
+                fish.root.rotation.z = -Math.sin(t) * 0.18;
+            } else {
+                fish.root.position.set(0, Math.sin(elapsed * 1.8) * 0.12, 0);
+                fish.root.rotation.set(0, Math.sin(phase) * 0.04, 0);
+            }
+        }
+
+        /* =========================================================================
+           6. CAMERA ORBIT CONTROLS & UI INTERACTION BINDINGS
+           ========================================================================= */
+        const cam = {
+            target: new THREE.Vector3(0, 0, 0),
+            radius: 7.4,
+            theta: 0.86,
+            phi: 1.32,
+            dragging: false,
+            lastX: 0,
+            lastY: 0
+        };
+
+        const domElem = renderer.domElement;
+        domElem.addEventListener('mousedown', (e) => { cam.dragging = true; cam.lastX = e.clientX; cam.lastY = e.clientY; });
+        window.addEventListener('mouseup', () => { cam.dragging = false; });
+        window.addEventListener('mousemove', (e) => {
+            if (!cam.dragging) return;
+            cam.theta -= (e.clientX - cam.lastX) * 0.007;
+            cam.phi = clamp(cam.phi - (e.clientY - cam.lastY) * 0.007, 0.18, Math.PI - 0.18);
+            cam.lastX = e.clientX; cam.lastY = e.clientY;
+        });
+        domElem.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            cam.radius = clamp(cam.radius + e.deltaY * 0.012, 3.0, 26.0);
+        }, { passive: false });
+
+        domElem.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) { cam.dragging = true; cam.lastX = e.touches[0].clientX; cam.lastY = e.touches[0].clientY; }
+        }, { passive: true });
+        domElem.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1 && cam.dragging) {
+                cam.theta -= (e.touches[0].clientX - cam.lastX) * 0.008;
+                cam.phi = clamp(cam.phi - (e.touches[0].clientY - cam.lastY) * 0.008, 0.2, Math.PI - 0.2);
+                cam.lastX = e.touches[0].clientX; cam.lastY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+        domElem.addEventListener('touchend', () => { cam.dragging = false; });
+
+        const subtitleEl = document.getElementById('species-subtitle');
+        const anatomyEl = document.getElementById('anatomy-notes');
+        const toastBanner = document.getElementById('toast-banner');
+        const toastText = document.getElementById('toast-text');
+        const statTris = document.getElementById('stat-tris');
+        const statHz = document.getElementById('stat-hz');
+
+        function showToast(msg) {
+            toastText.textContent = msg;
+            toastBanner.style.opacity = '1';
+            toastBanner.style.transform = 'translate(-50%, 0)';
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => {
+                toastBanner.style.opacity = '0';
+                toastBanner.style.transform = 'translate(-50%, -8px)';
+            }, 2100);
+        }
+
+        function countVisibleTriangles() {
+            let tris = 0;
+            speciesList.forEach(f => {
+                if (!f.root.visible) return;
+                f.root.traverse(obj => {
+                    if (obj.isMesh && obj.geometry) {
+                        const idx = obj.geometry.index;
+                        tris += idx ? (idx.count / 3) : (obj.geometry.attributes.position.count / 3);
+                    }
+                });
+            });
+            return Math.round(tris);
+        }
+
+        function selectSpecies(key) {
+            activeSpecies = key;
+            document.querySelectorAll('.sp-btn').forEach(b => b.classList.toggle('active', b.dataset.species === key));
+
+            if (key === 'school') {
+                speciesList.forEach(f => { f.root.visible = true; });
+                subtitleEl.textContent = 'All 4 Low-Poly Species Swimming Together in Formation';
+                anatomyEl.innerHTML = '<strong class="text-cyan-200">4-Species School:</strong> Emperor Koi, Emperor Angelfish, Pacific Bluefin Tuna &amp; Regal Zebra Lionfish.';
+                cam.radius = 16.0;
+                showToast('🌊 ALL 4 SPECIES SCHOOL VIEW');
+            } else {
+                speciesList.forEach(f => { f.root.visible = (f.id === key); });
+                const f = speciesMap[key];
+                subtitleEl.textContent = f.subtitle;
+                anatomyEl.innerHTML = f.notes;
+                cam.radius = key === 'tuna' ? 8.2 : 7.0;
+                showToast(f.name.toUpperCase());
+            }
+            statTris.textContent = countVisibleTriangles().toLocaleString();
+        }
+
+        document.querySelectorAll('.sp-btn').forEach(btn => {
+            btn.addEventListener('click', () => selectSpecies(btn.dataset.species));
+        });
+
+        document.querySelectorAll('.anim-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeAnim = btn.dataset.anim;
+                document.querySelectorAll('.anim-btn').forEach(b => b.classList.toggle('active', b.dataset.anim === activeAnim));
+            });
+        });
+
+        document.getElementById('slider-speed').addEventListener('input', (e) => {
+            userSpeedMult = parseFloat(e.target.value);
+            document.getElementById('lbl-speed').textContent = userSpeedMult.toFixed(2) + 'x';
+        });
+
+        document.getElementById('slider-flex').addEventListener('input', (e) => {
+            userFlexMult = parseFloat(e.target.value);
+            document.getElementById('lbl-flex').textContent = userFlexMult.toFixed(2) + 'x';
+        });
+
+        document.getElementById('btn-swim-path').addEventListener('click', (e) => {
+            freeSwimPath = !freeSwimPath;
+            e.target.textContent = freeSwimPath ? '🌊 Swim: Figure-8' : '🌊 Swim: In-Place';
+            e.target.classList.toggle('active', !freeSwimPath);
+        });
+
+        document.getElementById('btn-wireframe').addEventListener('click', (e) => {
+            const on = e.target.classList.toggle('active');
+            allMaterials.forEach(m => { m.wireframe = on; });
+        });
+
+        document.getElementById('btn-turntable').addEventListener('click', (e) => {
+            turntableOn = !turntableOn;
+            e.target.classList.toggle('active', turntableOn);
+        });
+
+        let alphaState = 0; // 0 = ocean backdrop, 1 = pure transparent, 2 = alpha checker
+        document.getElementById('btn-alpha').addEventListener('click', (e) => {
+            alphaState = (alphaState + 1) % 3;
+            document.documentElement.classList.toggle('alpha-bg', alphaState > 0);
+            document.body.classList.toggle('alpha-bg', alphaState > 0);
+            document.body.classList.toggle('checker', alphaState === 2);
+            bubbleGroup.visible = (alphaState === 0);
+            e.target.classList.toggle('active', alphaState > 0);
+            e.target.textContent = alphaState === 0 ? '🏁 Transparent BG' : (alphaState === 1 ? '🏁 Alpha: Pure' : '🏁 Alpha: Grid');
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        /* =========================================================================
+           7. MAIN RENDER & SWIM ANIMATION LOOP
+           ========================================================================= */
+        const fpsReadout = document.getElementById('fps-readout');
+        const clock = new THREE.Clock();
+        let fpsFrames = 0, fpsTimer = 0;
+
+        selectSpecies('koi');
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.elapsedTime;
+
+            // Animate visible fish
+            speciesList.forEach(f => {
+                if (f.root.visible) animateFishSwim(f, dt, elapsed);
+            });
+
+            // Animate ambient underwater bubbles
+            if (bubbleGroup.visible) {
+                for (let i = 0; i < bubbles.length; i++) {
+                    const b = bubbles[i];
+                    b.mesh.position.y += b.speed * dt;
+                    b.mesh.position.x += Math.sin(elapsed * 1.4 + b.phase) * 0.008;
+                    if (b.mesh.position.y > 7.5) b.mesh.position.y = -7.5;
+                }
+            }
+
+            if (turntableOn && !cam.dragging) cam.theta += dt * 0.45;
+
+            const cx = cam.target.x + cam.radius * Math.sin(cam.phi) * Math.sin(cam.theta);
+            const cy = cam.target.y + cam.radius * Math.cos(cam.phi);
+            const cz = cam.target.z + cam.radius * Math.sin(cam.phi) * Math.cos(cam.theta);
+            camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 10));
+            camera.lookAt(cam.target);
+
+            fpsFrames++;
+            fpsTimer += dt;
+            if (fpsTimer >= 0.3) {
+                fpsReadout.textContent = Math.round(fpsFrames / fpsTimer) + ' FPS';
+                const refFish = activeSpecies === 'school' ? speciesMap.koi : speciesMap[activeSpecies];
+                const hz = (refFish.baseSpeed * animPresets[activeAnim].speedMult * userSpeedMult) / (Math.PI * 2);
+                statHz.textContent = hz.toFixed(1) + ' Hz';
+                fpsFrames = 0;
+                fpsTimer = 0;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            animate();
+        };
+    })();
+    </script>
+</body>
+</html>

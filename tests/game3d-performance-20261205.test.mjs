@@ -1,0 +1,125 @@
+/* global performance */
+// Owner, 2026-12-05: "Make sure there's nothing that would cause the world to lag ... optimization" (far detail cut,
+// near detail kept, speed first). The atlas's draw budget and its ground probes.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { installGridRaycast } from '../src/components/game3d/worlds/fallenSkyAtlas/performance/gridRaycast.mjs';
+import { ATLAS_DRAW_BUDGET } from '../src/components/game3d/worlds/fallenSkyAtlas/performance/atlasDrawBudget.mjs';
+import { TREE_LOD } from '../src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasBotanicalReview.mjs';
+import { atlasCanvasDocument as document } from './game3d/worlds/fallenSkyAtlas/canvasStub.mjs';
+import { createOwnerAtlasRuntime, ownerAtlasStart } from '../src/components/game3d/worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs';
+
+let seed = 11;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const firstHit = (list) => list.sort((a, b) => a.distance - b.distance)[0] ?? null;
+
+test('the grid raycast finds exactly what three finds, on a bumpy mesh, straight down and at a slant', () => {
+  const geo = new THREE.PlaneGeometry(200, 160, 60, 50);
+  geo.rotateX(-Math.PI / 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, Math.sin(p.getX(i) * 0.11) * 3 + Math.cos(p.getZ(i) * 0.07) * 2);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  mesh.position.set(30, -2, -10); mesh.rotation.y = 0.4;
+  mesh.updateMatrixWorld(true);
+  const reference = (ray) => { const out = []; THREE.Mesh.prototype.raycast.call(mesh, ray, out); return out; };
+  const installed = installGridRaycast(THREE, mesh, { cell: 6 });
+  assert.ok(installed);
+  for (let k = 0; k < 400; k++) {
+    const down = k % 2 === 0;
+    const origin = new THREE.Vector3(30 + (rnd() - 0.5) * 220, down ? 50 : 6 + rnd() * 20, -10 + (rnd() - 0.5) * 180);
+    const dir = down ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3(rnd() - 0.5, -0.1 - rnd() * 0.4, rnd() - 0.5).normalize();
+    const ray = new THREE.Raycaster(origin, dir, 0, down ? Infinity : 150);
+    const a = reference(ray), b = [];
+    mesh.raycast(ray, b);
+    assert.equal(b.length, a.length, `ray ${k}: as many hits`);
+    const ha = firstHit(a), hb = firstHit(b);
+    if (ha) {
+      assert.ok(Math.abs(ha.distance - hb.distance) < 1e-6, `ray ${k}: the same distance`);
+      assert.equal(hb.faceIndex, ha.faceIndex);
+      assert.equal(hb.object, mesh);
+    }
+  }
+  // the geometry changes (a terrain edit): the index follows
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + 5);
+  p.needsUpdate = true; geo.computeBoundingSphere();
+  const ray = new THREE.Raycaster(new THREE.Vector3(30, 60, -10), new THREE.Vector3(0, -1, 0));
+  const a = firstHit(reference(ray)), b = []; mesh.raycast(ray, b);
+  assert.ok(Math.abs(firstHit(b).distance - a.distance) < 1e-6);
+  installed.restore();
+});
+
+test('the draw budget\'s ranges: far map sites and far trees are not drawn, near trees keep their full model nearer', () => {
+  assert.ok(ATLAS_DRAW_BUDGET.siteFar >= 600, 'sites are kept well inside the fog');
+  assert.ok(TREE_LOD.near >= 100 && TREE_LOD.near < 135);
+  assert.ok(TREE_LOD.far > 700);
+});
+
+// ------------------------------------------------------------------------------------------------ the built atlas
+
+const scene = new THREE.Scene();
+const runtime = createOwnerAtlasRuntime(THREE, scene, { document });
+const world = runtime.world;
+scene.updateMatrixWorld(true);
+const visibleIn = (o) => { for (let c = o; c; c = c.parent) if (!c.visible) return false; return true; };
+
+test('the map sites are drawn merged: far fewer pieces, and nothing the page moves or anything see-through is merged', () => {
+  const merge = world.siteMerge;
+  assert.ok(merge.before > 8000, String(merge.before));
+  assert.ok(merge.after < merge.before * 0.4, `${merge.before} -> ${merge.after}`);
+  // the page's rotators and seals are still their own pieces, in the scene
+  for (const r of world.animatedRotators) assert.ok(r.mesh.parent, 'a rotator is still drawn');
+  for (const s of world.animatedSeals) assert.ok(s.parent, 'a seal is still drawn');
+  world.landmarksGroup.traverse((o) => {
+    if (!o.isMesh || !o.userData.mergedParts) return;
+    assert.ok(!o.material.transparent, 'no see-through piece merged');
+  });
+});
+
+test('walking and blocking are unchanged: the collision index keeps its original pieces', () => {
+  const start = ownerAtlasStart(world);
+  runtime.updateFocus(start);
+  const blockers = runtime.getBlockingColliders();
+  assert.ok(blockers.length > 0);
+  const ray = new THREE.Raycaster();
+  ray.set(new THREE.Vector3(start.x, 1500, start.z), new THREE.Vector3(0, -1, 0));
+  const hit = firstHit(ray.intersectObjects(runtime.getWalkableSurfaces(), true));
+  assert.ok(hit && Math.abs(hit.point.y - start.y) < 0.5, 'the start stands on its ground');
+});
+
+test('far map sites are not drawn, and come back when the player walks to them', () => {
+  const culling = world.siteCulling;
+  assert.ok(culling.sites.length > 20);
+  const start = ownerAtlasStart(world);
+  culling.update(start, true);
+  const far = culling.sites.filter((s) => Math.hypot(s.x - start.x, s.z - start.z) - s.r > ATLAS_DRAW_BUDGET.siteFar + ATLAS_DRAW_BUDGET.siteHysteresis);
+  assert.ok(far.length > 0);
+  for (const s of far) assert.equal(s.object.visible, false);
+  const there = far[0];
+  culling.update({ x: there.x, z: there.z }, true);
+  assert.equal(there.object.visible, true);
+  culling.update(start, true);
+});
+
+test('a ground probe costs a fraction of a millisecond (it was ~5 ms, the terrain alone ~4 ms)', () => {
+  assert.ok(world.gridRaycasts.length >= 1, 'the terrain is indexed');
+  const start = ownerAtlasStart(world);
+  runtime.updateFocus(start);
+  const surfaces = runtime.getWalkableSurfaces();
+  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+  ray.set(new THREE.Vector3(start.x, 1500, start.z), down);
+  ray.intersectObjects(surfaces, true); // (the first probe builds the index)
+  const t0 = performance.now();
+  for (let i = 0; i < 100; i++) { ray.set(new THREE.Vector3(start.x + (i % 10), 1500, start.z + (i / 10 | 0)), down); ray.intersectObjects(surfaces, true); }
+  const ms = (performance.now() - t0) / 100;
+  assert.ok(ms < 1.5, `${ms.toFixed(3)} ms a probe`);
+});
+
+test('at the start far fewer objects are drawn than before the budget (10,282 then)', () => {
+  const start = ownerAtlasStart(world);
+  runtime.updateFocus(start);
+  world.updateNearField(start, true);
+  let draws = 0;
+  scene.traverse((o) => { if ((o.isMesh || o.isPoints) && visibleIn(o)) draws++; });
+  assert.ok(draws < 4500, String(draws));
+});

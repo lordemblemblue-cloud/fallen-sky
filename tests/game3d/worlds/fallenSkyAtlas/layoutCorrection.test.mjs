@@ -156,7 +156,8 @@ test("map sites: every stand-in piece is hidden at the 38 sites; the megalith ru
       if (!child.visible) continue;
       // A page tree, as the botanical pass has since redrawn it (it adds its own tree to the page's group).
       const tree = legacyAuthoredTreeKind(child, world) !== null || child.children.some((c) => c.name === "owner-botanical-authored-tree");
-      let meshes = 0; child.traverse((o) => { if (o.isMesh) meshes++; });
+      // (the sites' static meshes are drawn merged, performance/atlasDrawBudget.mjs: a merged mesh counts its parts)
+      let meshes = 0; child.traverse((o) => { if (o.isMesh) meshes += o.userData.mergedParts || 1; });
       assert.ok(tree || (code === "MAP24" && child.isGroup && meshes > 40), `${code}: a visible piece that is neither a tree nor the megalith ruins (${child.name || child.type}, ${meshes} meshes)`);
     }
   }

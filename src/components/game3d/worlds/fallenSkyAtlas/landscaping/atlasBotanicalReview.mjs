@@ -114,6 +114,7 @@ function replaceAuthoredTrees(THREE,world,templates){
 }
 function groupedPoints(points,size){const groups=new Map();for(const p of points){const k=Math.floor(p.x/size)+","+Math.floor(p.z/size)+","+p.sp;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);}return groups;}
 // Small dead band avoids rapid toggles when the player crosses a detail boundary.
+export const TREE_LOD=Object.freeze({near:105,far:760});
 export function vegetationRangeVisible(distance,wasVisible,enter,exit){
  return Number.isFinite(distance)&&distance<(wasVisible?exit:enter);
 }
@@ -357,8 +358,9 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
   if(!position)return;
   for(const g of lod){
    const d=Math.hypot(position.x-g.x,position.z-g.z),altitude=position.y-world.getTerrainHeight(g.x,g.z);
-   const close=vegetationRangeVisible(d,g.near.visible,135,155)&&vegetationRangeVisible(altitude,g.near.visible,100,120);
-   g.near.visible=close;g.far.visible=!close;
+   // draw budget (owner 2026-12-05, speed first): the full model to 105 m (was 135), the far model to 760 m (was the whole map)
+   const close=vegetationRangeVisible(d,g.near.visible,TREE_LOD.near,TREE_LOD.near+15)&&vegetationRangeVisible(altitude,g.near.visible,100,120);
+   g.near.visible=close;g.far.visible=!close&&vegetationRangeVisible(d,g.far.visible,TREE_LOD.far,TREE_LOD.far+40);
   }
   for(const b of flowerBatches)b.g.visible=vegetationRangeVisible(Math.hypot(position.x-b.x,position.z-b.z),b.g.visible,140,160);
  }};

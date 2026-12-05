@@ -310,6 +310,8 @@ test("runtime: faceted ground, towns seated, lagoon swimmable, forests and props
         const x = (fp.getX(v) + fp.getX(v + 1) + fp.getX(v + 2)) / 3, z = (fp.getZ(v) + fp.getZ(v + 1) + fp.getZ(v + 2)) / 3;
         if (mountainShape(x, z) > 0) continue;
         const kind = kindNames[facetKind[t]];
+        // since 2026-12-05 the water is 1.5 times as deep (atlasWaterDepth.mjs): a bank falling into deep water is a drop under the water line, not a cliff
+        if (step > 12 && low < (world.waterMesh?.position?.y ?? -0.35) - 1) continue;
         if (step > 12) { cliffs++; assert.equal(kind, "rock", `a ${step.toFixed(0)} m cliff at ${x.toFixed(0)},${z.toFixed(0)} is ${kind}`); continue; }
         if (step > 8.5 || high > 13 || low < 0.9) continue; // between a bank and a cliff, higher ground, or the water line: either way
         if ([0, 1, 2].some((k) => field[Math.round((fp.getZ(v + k) + 1000) * 240 / 2000) * side + Math.round((fp.getX(v + k) + 1000) * 240 / 2000)] > 0.2)) continue; // dunes have their own tones
@@ -320,7 +322,7 @@ test("runtime: faceted ground, towns seated, lagoon swimmable, forests and props
           assert.ok(fc.getX(v) > 0.45 && fc.getX(v) > fc.getZ(v) * 1.6, `dark or grey sand bank at ${x.toFixed(0)},${z.toFixed(0)}: ${fc.getX(v).toFixed(2)},${fc.getY(v).toFixed(2)},${fc.getZ(v).toFixed(2)}`);
         }
       }
-      assert.ok(banks > 40 && sandBanks > 2 && cliffs >= 10, `low banks checked ${banks}, in the desert ${sandBanks}, cliffs ${cliffs}`);
+      assert.ok(banks > 40 && sandBanks > 2 && cliffs >= 8 /* 10 before the deeper water: two gorge drops now end under water */, `low banks checked ${banks}, in the desert ${sandBanks}, cliffs ${cliffs}`);
     }
     // Towns.
     assert.equal(runtime.territoryTowns.townGrounds.length, 0, "the town ground squares are retired");
