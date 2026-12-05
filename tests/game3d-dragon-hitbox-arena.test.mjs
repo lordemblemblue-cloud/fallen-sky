@@ -1,6 +1,7 @@
 // The story dragon's whole body is its hitbox (owner, 2026-12-05): bow shots, melee and dagger strikes, magic reach
 // and the middle-click lock-on land on the head, back, tail, wings and legs, in the pose of the moment.
 // docs/game3d/QUEST_MONSTERS_20261205.md
+/* global URL */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

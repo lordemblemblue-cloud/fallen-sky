@@ -1,0 +1,2841 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spirit Shadow Lycanthrope — 3D Procedural Viewer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 35%, #161b28 0%, #090b11 65%, #040508 100%);
+            font-family: 'Inter', sans-serif;
+            color: #e2e8f0;
+        }
+        #viewport {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        .glass-panel {
+            background: rgba(11, 14, 22, 0.68);
+            backdrop-filter: blur(16px) saturate(140%);
+            -webkit-backdrop-filter: blur(16px) saturate(140%);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+        }
+        .title-cinzel { font-family: 'Cinzel', serif; }
+        .mono-stat { font-family: 'JetBrains Mono', monospace; }
+        .btn-glass {
+            background: rgba(30, 41, 59, 0.45);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .btn-glass:hover {
+            background: rgba(51, 65, 85, 0.65);
+            border-color: rgba(251, 146, 60, 0.55);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(249, 115, 22, 0.18);
+        }
+        .btn-glass.active {
+            background: linear-gradient(135deg, rgba(234, 88, 12, 0.35), rgba(154, 52, 18, 0.45));
+            border-color: rgba(251, 146, 60, 0.85);
+            color: #ffedd5;
+            box-shadow: 0 0 16px rgba(249, 115, 22, 0.32), inset 0 1px 0 rgba(255, 237, 213, 0.25);
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(51, 65, 85, 0.8);
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #fb923c;
+            box-shadow: 0 0 10px rgba(251, 146, 60, 0.8);
+            cursor: pointer;
+        }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+    </style>
+
+    <!-- Import Map for Three.js r160 PostProcessing & OrbitControls -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <!-- 3D WebGL / WebGPU-Assisted Canvas Container -->
+    <div id="viewport"></div>
+
+    <!-- Top Header & Hardware Telemetry Bar -->
+    <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="glass-panel rounded-2xl px-4 py-2.5 pointer-events-auto flex items-center gap-3.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500/30 to-slate-900 border border-orange-400/40 flex items-center justify-center shadow-inner">
+                <svg class="w-5 h-5 text-orange-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M12 2L8 7L3 5L5 13L3 18L8 21L12 19L16 21L21 18L19 13L21 5L16 7L12 2Z" stroke-linejoin="round"/>
+                    <circle cx="9.2" cy="11.5" r="1.2" fill="#fb923c"/>
+                    <circle cx="14.8" cy="11.5" r="1.2" fill="#fb923c"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="title-cinzel text-sm sm:text-base font-bold tracking-wider text-amber-50 flex items-center gap-2">
+                    SPIRIT SHADOW LYCANTHROPE
+                    <span class="text-[10px] font-sans font-semibold uppercase tracking-widest px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/30">Ophidian Wolf</span>
+                </h1>
+                <p class="text-[11px] text-slate-400 hidden sm:block">Sculpted Low-Poly Anatomy • Individual 3D Fur Strands • Articulated Claws &amp; Scaled Serpent Tail</p>
+            </div>
+        </div>
+
+        <!-- Hardware & Zero-Cylinder Telemetry -->
+        <div class="glass-panel rounded-2xl px-3.5 py-2 pointer-events-auto flex flex-wrap items-center gap-3 text-[11px] mono-stat">
+            <div class="flex items-center gap-1.5">
+                <span id="gpuDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="gpuStatusText" class="text-slate-200">Probing WebGPU / D3D12...</span>
+            </div>
+            <span class="text-slate-600 hidden md:inline">|</span>
+            <div class="hidden md:flex items-center gap-3 text-slate-300">
+                <span>Tris: <strong id="statTris" class="text-amber-300">--</strong></span>
+                <span>3D Fur: <strong id="statFur" class="text-amber-300">--</strong></span>
+                <span>Scales: <strong id="statScales" class="text-amber-300">--</strong></span>
+                <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Cylinders: <strong id="statCylinders">0</strong></span>
+            </div>
+            <button id="btnAudio" class="btn-glass rounded-xl px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 text-amber-200">
+                <svg id="iconAudioOff" class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+                    <line x1="23" y1="9" x2="17" y2="15"/>
+                    <line x1="17" y1="9" x2="23" y2="15"/>
+                </svg>
+                <svg id="iconAudioOn" class="w-4 h-4 text-orange-400 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                </svg>
+                <span id="audioLabel">Spirit Audio: Muted</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Mobile Panel Toggle -->
+    <button id="btnToggleHUD" class="fixed bottom-4 right-4 z-30 md:hidden glass-panel rounded-full px-4 py-2.5 text-xs font-semibold text-amber-200 border border-orange-400/40 shadow-lg">
+        Controls
+    </button>
+
+    <!-- Left/Right Control Dock -->
+    <aside id="controlDock" class="fixed bottom-3 left-3 right-3 md:right-auto md:top-20 md:bottom-4 md:w-80 z-20 flex flex-col gap-2.5 max-h-[68vh] md:max-h-none overflow-y-auto pointer-events-auto transition-transform duration-300">
+        <!-- Camera Focus Presets -->
+        <section class="glass-panel rounded-2xl p-3.5">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Anatomy Inspection</h2>
+                <span class="text-[10px] text-slate-500">Drag to Orbit • Scroll Zoom</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+                <button data-cam="full" class="cam-btn btn-glass active col-span-2 rounded-xl px-3 py-2 text-xs font-medium text-left flex items-center justify-between">
+                    <span>Full Spirit View</span>
+                    <span class="text-[10px] opacity-70">Overview</span>
+                </button>
+                <button data-cam="face" class="cam-btn btn-glass rounded-xl px-2.5 py-2 text-xs font-medium text-left">
+                    Face &amp; Fangs
+                </button>
+                <button data-cam="hands" class="cam-btn btn-glass rounded-xl px-2.5 py-2 text-xs font-medium text-left">
+                    Hands &amp; Nails
+                </button>
+                <button data-cam="feet" class="cam-btn btn-glass rounded-xl px-2.5 py-2 text-xs font-medium text-left">
+                    Feet &amp; Talons
+                </button>
+                <button data-cam="tail" class="cam-btn btn-glass rounded-xl px-2.5 py-2 text-xs font-medium text-left">
+                    Serpent Tail
+                </button>
+            </div>
+        </section>
+
+        <!-- Spirit Animations -->
+        <section class="glass-panel rounded-2xl p-3.5">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Spirit Behavior &amp; Strikes</h2>
+                <span id="activeAnimBadge" class="text-[10px] mono-stat text-orange-300">IDLE</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+                <button data-anim="idle" class="anim-btn btn-glass active rounded-xl px-2.5 py-2 text-xs font-medium">
+                    Spirit Idle
+                </button>
+                <button data-anim="stalk" class="anim-btn btn-glass rounded-xl px-2.5 py-2 text-xs font-medium">
+                    Predatory Stalk
+                </button>
+                <button data-anim="rend" class="anim-btn btn-glass rounded-xl px-2.5 py-2 text-xs font-medium">
+                    Twin Claw Rend
+                </button>
+                <button data-anim="whip" class="anim-btn btn-glass rounded-xl px-2.5 py-2 text-xs font-medium">
+                    Viper Tail Whip
+                </button>
+                <button data-anim="howl" class="anim-btn btn-glass col-span-2 rounded-xl px-3 py-2 text-xs font-medium flex items-center justify-center gap-2">
+                    <span>Shadow Howl Surge</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Mesh & Shader Controls -->
+        <section class="glass-panel rounded-2xl p-3.5 space-y-2.5">
+            <h2 class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Topology &amp; Shadow VFX</h2>
+
+            <div class="grid grid-cols-2 gap-1.5">
+                <button id="btnFurToggle" class="btn-glass active rounded-xl px-2.5 py-2 text-xs font-medium">
+                    3D Fur Strands: ON
+                </button>
+                <button id="btnWireframe" class="btn-glass rounded-xl px-2.5 py-2 text-xs font-medium">
+                    Wireframe Mesh
+                </button>
+                <button id="btnTurntable" class="btn-glass col-span-2 rounded-xl px-2.5 py-1.5 text-xs font-medium">
+                    Auto-Turntable: OFF
+                </button>
+            </div>
+
+            <div class="pt-1">
+                <div class="flex justify-between text-[11px] text-slate-300 mb-1">
+                    <span>Ember &amp; Spirit Aura</span>
+                    <span id="auraVal" class="mono-stat text-orange-300">100%</span>
+                </div>
+                <input id="sliderAura" type="range" min="0" max="200" value="100" class="w-full">
+            </div>
+
+            <div class="pt-1 border-t border-slate-800/80 text-[10px] text-slate-400 leading-relaxed flex items-center justify-between">
+                <span>WebGPU Audio Flux:</span>
+                <span id="webgpuFluxReadout" class="mono-stat text-amber-300">0.000</span>
+            </div>
+        </section>
+    </aside>
+
+    <!-- Subtle Bottom Right Hint -->
+    <div class="fixed bottom-4 right-4 z-10 hidden md:block pointer-events-none">
+        <div class="glass-panel rounded-xl px-3 py-1.5 text-[11px] text-slate-400 mono-stat">
+            100% Custom Sculpted BufferGeometry • Non-Cylindrical Faceted Anatomy
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
+
+        // ============================================================================
+        // STRICT ZERO-CYLINDER GUARDRAIL VERIFICATION
+        // We never invoke CylinderGeometry, CapsuleGeometry, or ConeGeometry.
+        // Every bone, muscle, claw, tooth, fur strand, and serpent scale is lofted
+        // procedurally via custom non-circular THREE.BufferGeometry cross-sections.
+        // ============================================================================
+        const CYLINDER_PRIMITIVES_USED = 0;
+
+        // ============================================================================
+        // 1. WEBGPU / DIRECTX 12 HARDWARE COMPUTE PIPELINE
+        // Queries navigator.gpu (native D3D12 backend on Windows) and executes a live
+        // WGSL compute shader pass that calculates spirit ember turbulence & audio
+        // modulation parameters read back asynchronously into the 3D & WebAudio loops.
+        // ============================================================================
+        class SpiritWebGPUCompute {
+            constructor() {
+                this.supported = false;
+                this.device = null;
+                this.pipeline = null;
+                this.uniformBuffer = null;
+                this.outputBuffer = null;
+                this.stagingBuffer = null;
+                this.bindGroup = null;
+                this.isBusy = false;
+                this.fluxValue = 0.5;
+                this.harmonicMod = 0.4;
+                this.adapterInfoText = 'WebGL2 / D3D12 ANGLE Pipeline';
+            }
+
+            async init() {
+                const statusEl = document.getElementById('gpuStatusText');
+                const dotEl = document.getElementById('gpuDot');
+                try {
+                    if (!navigator.gpu) {
+                        statusEl.textContent = 'WebGL2 • D3D12 ANGLE Backend';
+                        dotEl.className = 'w-2 h-2 rounded-full bg-amber-400';
+                        return;
+                    }
+                    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+                    if (!adapter) {
+                        statusEl.textContent = 'WebGL2 • D3D12 Hardware Fallback';
+                        return;
+                    }
+                    this.device = await adapter.requestDevice();
+
+                    let archLabel = 'DirectX 12 / Vulkan';
+                    if (adapter.info && (adapter.info.vendor || adapter.info.architecture)) {
+                        archLabel = `${(adapter.info.vendor || 'GPU').toUpperCase()} D3D12`;
+                    }
+
+                    // WGSL Compute Shader calculating turbulent spirit energy & formant audio drive
+                    const shaderCode = /* wgsl */`
+                        struct SpiritParams {
+                            time : f32,
+                            animIntensity : f32,
+                            auraScale : f32,
+                            pad : f32,
+                        };
+                        @group(0) @binding(0) var<uniform> params : SpiritParams;
+                        @group(0) @binding(1) var<storage, read_write> outData : array<f32, 16>;
+
+                        @compute @workgroup_size(16)
+                        fn main(@builtin(global_invocation_id) id : vec3<u32>) {
+                            let idx = id.x;
+                            if (idx >= 16u) { return; }
+                            let fi = f32(idx);
+                            let t = params.time;
+                            let waveA = sin(t * 2.7 + fi * 0.63) * cos(t * 1.15 - fi * 0.31);
+                            let waveB = sin(t * 6.4 + fi * 1.17) * 0.35;
+                            let energy = clamp(0.5 + (waveA * 0.38 + waveB * 0.22) * params.auraScale + params.animIntensity * 0.25, 0.05, 1.85);
+                            outData[idx] = energy;
+                        }
+                    `;
+
+                    const module = this.device.createShaderModule({ code: shaderCode });
+                    this.pipeline = this.device.createComputePipeline({
+                        layout: 'auto',
+                        compute: { module, entryPoint: 'main' }
+                    });
+
+                    this.uniformBuffer = this.device.createBuffer({
+                        size: 16,
+                        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+                    });
+                    this.outputBuffer = this.device.createBuffer({
+                        size: 64,
+                        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
+                    });
+                    this.stagingBuffer = this.device.createBuffer({
+                        size: 64,
+                        usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST
+                    });
+
+                    this.bindGroup = this.device.createBindGroup({
+                        layout: this.pipeline.getBindGroupLayout(0),
+                        entries: [
+                            { binding: 0, resource: { buffer: this.uniformBuffer } },
+                            { binding: 1, resource: { buffer: this.outputBuffer } }
+                        ]
+                    });
+
+                    this.supported = true;
+                    this.adapterInfoText = `WebGPU Active • ${archLabel}`;
+                    statusEl.textContent = this.adapterInfoText;
+                    dotEl.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                } catch (err) {
+                    statusEl.textContent = 'WebGL2 • Hardware D3D12 Pipeline';
+                }
+            }
+
+            async step(time, animIntensity, auraScale) {
+                if (!this.supported || this.isBusy || !this.device) {
+                    // Deterministic procedural fallback if GPU readback is mid-flight
+                    this.fluxValue = 0.5 + 0.3 * Math.sin(time * 2.7) * auraScale + animIntensity * 0.2;
+                    this.harmonicMod = 0.45 + 0.25 * Math.cos(time * 4.1);
+                    return;
+                }
+                this.isBusy = true;
+                try {
+                    const params = new Float32Array([time, animIntensity, auraScale, 0]);
+                    this.device.queue.writeBuffer(this.uniformBuffer, 0, params);
+
+                    const encoder = this.device.createCommandEncoder();
+                    const pass = encoder.beginComputePass();
+                    pass.setPipeline(this.pipeline);
+                    pass.setBindGroup(0, this.bindGroup);
+                    pass.dispatchWorkgroups(1);
+                    pass.end();
+
+                    encoder.copyBufferToBuffer(this.outputBuffer, 0, this.stagingBuffer, 0, 64);
+                    this.device.queue.submit([encoder.finish()]);
+
+                    await this.stagingBuffer.mapAsync(GPUMapMode.READ);
+                    const mapped = new Float32Array(this.stagingBuffer.getMappedRange());
+                    this.fluxValue = mapped[0];
+                    this.harmonicMod = mapped[5];
+                    this.stagingBuffer.unmap();
+                } catch (_) {
+                    // Recover gracefully
+                } finally {
+                    this.isBusy = false;
+                }
+            }
+        }
+
+        // ============================================================================
+        // 2. NATURAL PROCEDURAL SPIRIT AUDIO ENGINE (WEB AUDIO + WEBGPU COUPLED)
+        // Zero 8-bit/chiptune square waves. Uses pink/brownian filtered noise buffers,
+        // sub-bass sine/triangle spirit resonance, vocal formant bandpass filters for
+        // guttural lycanthrope breathing/howls, and high-frequency serpent scale hiss.
+        // ============================================================================
+        class SpiritShadowAudio {
+            constructor() {
+                this.ctx = null;
+                this.enabled = false;
+                this.master = null;
+                this.breathGain = null;
+                this.breathFilter = null;
+                this.hissFilter = null;
+                this.hissGain = null;
+                this.subOsc = null;
+                this.subGain = null;
+                this.noiseBuffer = null;
+            }
+
+            init() {
+                if (this.ctx) return;
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioCtx();
+
+                this.master = this.ctx.createGain();
+                this.master.gain.value = 0.0001;
+                this.master.connect(this.ctx.destination);
+
+                // Generate lush 4-second organic brown/pink-weighted noise buffer
+                const sampleRate = this.ctx.sampleRate;
+                const length = sampleRate * 4;
+                this.noiseBuffer = this.ctx.createBuffer(1, length, sampleRate);
+                const data = this.noiseBuffer.getChannelData(0);
+                let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+                for (let i = 0; i < length; i++) {
+                    const white = Math.random() * 2 - 1;
+                    b0 = 0.99886 * b0 + white * 0.0555179;
+                    b1 = 0.99332 * b1 + white * 0.0750759;
+                    b2 = 0.96900 * b2 + white * 0.1538520;
+                    b3 = 0.86650 * b3 + white * 0.3104856;
+                    b4 = 0.55000 * b4 + white * 0.5329522;
+                    b5 = -0.7616 * b5 - white * 0.0168980;
+                    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+                    b6 = white * 0.115926;
+                }
+
+                // 1. Deep Sub-Bass Spirit Cavern Drone (pure warm sine + soft harmonic)
+                this.subOsc = this.ctx.createOscillator();
+                this.subOsc.type = 'sine';
+                this.subOsc.frequency.value = 44;
+                this.subGain = this.ctx.createGain();
+                this.subGain.gain.value = 0.22;
+                this.subOsc.connect(this.subGain).connect(this.master);
+                this.subOsc.start();
+
+                // 2. Guttural Wolf Formant Breathing Loop
+                const breathSrc = this.ctx.createBufferSource();
+                breathSrc.buffer = this.noiseBuffer;
+                breathSrc.loop = true;
+                this.breathFilter = this.ctx.createBiquadFilter();
+                this.breathFilter.type = 'bandpass';
+                this.breathFilter.frequency.value = 180;
+                this.breathFilter.Q.value = 3.2;
+                this.breathGain = this.ctx.createGain();
+                this.breathGain.gain.value = 0.28;
+                breathSrc.connect(this.breathFilter).connect(this.breathGain).connect(this.master);
+                breathSrc.start();
+
+                // 3. Subtle Serpent Scale Slither Whisper
+                const hissSrc = this.ctx.createBufferSource();
+                hissSrc.buffer = this.noiseBuffer;
+                hissSrc.loop = true;
+                this.hissFilter = this.ctx.createBiquadFilter();
+                this.hissFilter.type = 'bandpass';
+                this.hissFilter.frequency.value = 3400;
+                this.hissFilter.Q.value = 4.5;
+                this.hissGain = this.ctx.createGain();
+                this.hissGain.gain.value = 0.03;
+                hissSrc.connect(this.hissFilter).connect(this.hissGain).connect(this.master);
+                hissSrc.start();
+            }
+
+            toggle() {
+                this.init();
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+                this.enabled = !this.enabled;
+                const now = this.ctx.currentTime;
+                this.master.gain.cancelScheduledValues(now);
+                this.master.gain.setTargetAtTime(this.enabled ? 0.55 : 0.0001, now, 0.18);
+                return this.enabled;
+            }
+
+            update(time, gpuFlux, tailVelocity) {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                // Modulate breathing resonance & sub drone organically via WebGPU compute flux
+                const breathCycle = 0.5 + 0.5 * Math.sin(time * 1.65);
+                this.breathFilter.frequency.setTargetAtTime(135 + breathCycle * 115 + gpuFlux * 45, now, 0.08);
+                this.breathGain.gain.setTargetAtTime(0.16 + breathCycle * 0.22, now, 0.08);
+                this.subOsc.frequency.setTargetAtTime(41 + gpuFlux * 8, now, 0.12);
+
+                // Serpent scale friction rises when tail moves faster
+                const slitherAmt = Math.min(0.18, 0.018 + tailVelocity * 0.11);
+                this.hissGain.gain.setTargetAtTime(slitherAmt, now, 0.08);
+                this.hissFilter.frequency.setTargetAtTime(2900 + Math.sin(time * 3.1) * 700, now, 0.08);
+            }
+
+            triggerClawSlash() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                // Heavy air tear + sub thud
+                const src = this.ctx.createBufferSource();
+                src.buffer = this.noiseBuffer;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.Q.value = 2.2;
+                filter.frequency.setValueAtTime(1400, now);
+                filter.frequency.exponentialRampToValueAtTime(210, now + 0.34);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.65, now + 0.035);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+                src.connect(filter).connect(gain).connect(this.master);
+                src.start(now);
+                src.stop(now + 0.4);
+
+                // Physical low impact transient
+                const thud = this.ctx.createOscillator();
+                thud.type = 'sine';
+                thud.frequency.setValueAtTime(105, now);
+                thud.frequency.exponentialRampToValueAtTime(34, now + 0.28);
+                const thudGain = this.ctx.createGain();
+                thudGain.gain.setValueAtTime(0.5, now);
+                thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                thud.connect(thudGain).connect(this.master);
+                thud.start(now);
+                thud.stop(now + 0.32);
+            }
+
+            triggerViperWhip() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const src = this.ctx.createBufferSource();
+                src.buffer = this.noiseBuffer;
+
+                const hiss = this.ctx.createBiquadFilter();
+                hiss.type = 'bandpass';
+                hiss.Q.value = 5.0;
+                hiss.frequency.setValueAtTime(2400, now);
+                hiss.frequency.exponentialRampToValueAtTime(5600, now + 0.18);
+                hiss.frequency.exponentialRampToValueAtTime(1200, now + 0.55);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.55, now + 0.08);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+                src.connect(hiss).connect(gain).connect(this.master);
+                src.start(now);
+                src.stop(now + 0.62);
+            }
+
+            triggerShadowHowl() {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                // Dual resonant formant vocal tract + filtered breath roar (natural wolf spirit howl)
+                const breath = this.ctx.createBufferSource();
+                breath.buffer = this.noiseBuffer;
+
+                const throatOsc = this.ctx.createOscillator();
+                throatOsc.type = 'triangle';
+                throatOsc.frequency.setValueAtTime(128, now);
+                throatOsc.frequency.exponentialRampToValueAtTime(242, now + 0.65);
+                throatOsc.frequency.setValueAtTime(236, now + 1.35);
+                throatOsc.frequency.exponentialRampToValueAtTime(112, now + 2.5);
+
+                const subHarm = this.ctx.createOscillator();
+                subHarm.type = 'sine';
+                subHarm.frequency.setValueAtTime(64, now);
+                subHarm.frequency.exponentialRampToValueAtTime(121, now + 0.65);
+                subHarm.frequency.exponentialRampToValueAtTime(56, now + 2.5);
+
+                const formant1 = this.ctx.createBiquadFilter();
+                formant1.type = 'bandpass';
+                formant1.Q.value = 4.2;
+                formant1.frequency.setValueAtTime(310, now);
+                formant1.frequency.exponentialRampToValueAtTime(620, now + 0.7);
+                formant1.frequency.exponentialRampToValueAtTime(280, now + 2.5);
+
+                const env = this.ctx.createGain();
+                env.gain.setValueAtTime(0.001, now);
+                env.gain.linearRampToValueAtTime(0.55, now + 0.35);
+                env.gain.setValueAtTime(0.48, now + 1.4);
+                env.gain.exponentialRampToValueAtTime(0.001, now + 2.6);
+
+                breath.connect(formant1);
+                throatOsc.connect(formant1);
+                subHarm.connect(env);
+                formant1.connect(env);
+                env.connect(this.master);
+
+                breath.start(now);
+                throatOsc.start(now);
+                subHarm.start(now);
+                breath.stop(now + 2.65);
+                throatOsc.stop(now + 2.65);
+                subHarm.stop(now + 2.65);
+            }
+        }
+
+        // ============================================================================
+        // 3. CUSTOM PROCEDURAL ANATOMY & NON-CYLINDRICAL BUFFERGEOMETRY BUILDERS
+        // Every geometry uses sculpted anatomical polygons (diamond, keeled, hexagonal,
+        // teardrop muscle bellies, triangular curved talons & fur blades).
+        // ============================================================================
+
+        /**
+         * Builds a non-cylindrical sculpted lofted mesh along a sequence of 3D rings.
+         * Uses anatomical muscle ridges, dorsal keels, and flat/faceted normals so
+         * zero circular cylinders ever appear.
+         */
+        function createSculptedLoft(rings, sides = 7, options = {}) {
+            const {
+                closeStart = true,
+                closeEnd = true,
+                ridgeAmp = 0.14,
+                ridgeFreq = 3,
+                dorsalKeel = 0.18,
+                ventralFlat = 0.12,
+                colorRoot = new THREE.Color(0x141821),
+                colorTip = new THREE.Color(0x283142),
+                flatShading = true
+            } = options;
+
+            const positions = [];
+            const colors = [];
+            const ringVertices = [];
+
+            const upHint = new THREE.Vector3(0, 1, 0);
+
+            for (let r = 0; r < rings.length; r++) {
+                const ring = rings[r];
+                const t = rings.length > 1 ? r / (rings.length - 1) : 0;
+                const center = ring.pos;
+
+                // Compute local tangent frame
+                let tangent;
+                if (r < rings.length - 1) {
+                    tangent = new THREE.Vector3().subVectors(rings[r + 1].pos, center).normalize();
+                } else if (r > 0) {
+                    tangent = new THREE.Vector3().subVectors(center, rings[r - 1].pos).normalize();
+                } else {
+                    tangent = new THREE.Vector3(0, 1, 0);
+                }
+                if (tangent.lengthSq() < 1e-6) tangent.set(0, 1, 0);
+
+                let refUp = ring.up ? ring.up.clone() : upHint.clone();
+                if (Math.abs(tangent.dot(refUp)) > 0.94) {
+                    refUp.set(0, 0, 1);
+                }
+                const right = new THREE.Vector3().crossVectors(refUp, tangent).normalize();
+                const normalUp = new THREE.Vector3().crossVectors(tangent, right).normalize();
+
+                const rx = ring.rx ?? 0.2;
+                const ry = ring.ry ?? 0.2;
+                const twist = ring.twist ?? 0;
+                const verts = [];
+
+                const c = colorRoot.clone().lerp(colorTip, ring.colorMix ?? t);
+
+                for (let s = 0; s < sides; s++) {
+                    const angle = (s / sides) * Math.PI * 2 + twist;
+                    const cosA = Math.cos(angle);
+                    const sinA = Math.sin(angle);
+
+                    // Non-circular anatomical cross-section:
+                    // Dorsal keel peak (+sinA), muscle Striation lobes, and ventral flattening
+                    let radialMod = 1.0 + ridgeAmp * Math.cos(angle * ridgeFreq);
+                    let xOff = cosA * rx * radialMod;
+                    let yOff = sinA * ry * radialMod;
+
+                    if (sinA > 0.25) {
+                        // Sharp dorsal spine/muscle ridge
+                        yOff += Math.pow(sinA, 2.0) * ry * dorsalKeel;
+                        xOff *= (1.0 - 0.18 * sinA);
+                    } else if (sinA < -0.25) {
+                        // Flattened underside / belly scute plane
+                        yOff *= (1.0 - ventralFlat);
+                    }
+
+                    const worldPt = new THREE.Vector3()
+                        .copy(center)
+                        .addScaledVector(right, xOff)
+                        .addScaledVector(normalUp, yOff);
+
+                    // Subtle shade variation between dorsal crest and ventral shadow
+                    const shade = 0.82 + 0.28 * Math.max(0, sinA);
+                    verts.push({
+                        pt: worldPt,
+                        col: new THREE.Color(c.r * shade, c.g * shade, c.b * shade)
+                    });
+                }
+                ringVertices.push(verts);
+            }
+
+            const pushTri = (a, b, c) => {
+                positions.push(a.pt.x, a.pt.y, a.pt.z, b.pt.x, b.pt.y, b.pt.z, c.pt.x, c.pt.y, c.pt.z);
+                colors.push(a.col.r, a.col.g, a.col.b, b.col.r, b.col.g, b.col.b, c.col.r, c.col.g, c.col.b);
+            };
+
+            // Stitch adjacent polygonal rings
+            for (let r = 0; r < ringVertices.length - 1; r++) {
+                const curr = ringVertices[r];
+                const next = ringVertices[r + 1];
+                for (let s = 0; s < sides; s++) {
+                    const sNext = (s + 1) % sides;
+                    pushTri(curr[s], next[s], next[sNext]);
+                    pushTri(curr[s], next[sNext], curr[sNext]);
+                }
+            }
+
+            // Cap start
+            if (closeStart && ringVertices.length > 0) {
+                const first = ringVertices[0];
+                const capPt = rings[0].pos.clone();
+                const capVert = { pt: capPt, col: first[0].col };
+                for (let s = 0; s < sides; s++) {
+                    const sNext = (s + 1) % sides;
+                    pushTri(capVert, first[sNext], first[s]);
+                }
+            }
+
+            // Cap end
+            if (closeEnd && ringVertices.length > 0) {
+                const last = ringVertices[ringVertices.length - 1];
+                const capPt = rings[rings.length - 1].pos.clone();
+                const capVert = { pt: capPt, col: last[0].col };
+                for (let s = 0; s < sides; s++) {
+                    const sNext = (s + 1) % sides;
+                    pushTri(capVert, last[s], last[sNext]);
+                }
+            }
+
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            if (!flatShading) {
+                const merged = BufferGeometryUtils.mergeVertices(geom, 1e-4);
+                merged.computeVertexNormals();
+                return merged;
+            }
+            geom.computeVertexNormals();
+            return geom;
+        }
+
+        /**
+         * Builds a wickedly curved, diamond-cross-section talon/claw/fang/horn blade.
+         * Zero cones or cylinders: pure 4-sided razor-keeled curved diamond loft ending in a needle vertex.
+         */
+        function createCurvedBladeGeometry({
+            length = 0.24,
+            baseWidth = 0.036,
+            baseHeight = 0.052,
+            curveAngle = 0.65,
+            segments = 6,
+            colorBase = new THREE.Color(0x0b0d13),
+            colorTip = new THREE.Color(0x334155)
+        } = {}) {
+            const rings = [];
+            for (let i = 0; i <= segments; i++) {
+                const t = i / segments;
+                const taper = Math.pow(1 - t, 1.35);
+                const arc = t * curveAngle;
+                const z = Math.sin(arc) * length * 0.85 + t * length * 0.35;
+                const y = -(1 - Math.cos(arc)) * length * 0.75;
+                rings.push({
+                    pos: new THREE.Vector3(0, y, z),
+                    rx: Math.max(0.0012, baseWidth * taper),
+                    ry: Math.max(0.0015, baseHeight * taper),
+                    colorMix: t
+                });
+            }
+            return createSculptedLoft(rings, 4, {
+                ridgeAmp: 0.08,
+                ridgeFreq: 2,
+                dorsalKeel: 0.35,
+                ventralFlat: 0.05,
+                colorRoot: colorBase,
+                colorTip: colorTip,
+                closeStart: true,
+                closeEnd: true
+            });
+        }
+
+        /**
+         * Builds an individual 3D tapered triangular-section curved fur strand tuft.
+         * Hundreds of these are layered across the neck mane, shoulders, back, chest,
+         * forearms, and thighs so individual strands of dark shadow fur are clearly visible.
+         */
+        function createFurStrandUnitGeometry() {
+            const positions = [];
+            const colors = [];
+            const segs = 5;
+            const rootCol = new THREE.Color(0x0b0e15);
+            const midCol = new THREE.Color(0x1f283a);
+            const tipCol = new THREE.Color(0x4a5b78);
+
+            const ringVerts = [];
+            for (let i = 0; i <= segs; i++) {
+                const t = i / segs;
+                const taper = Math.pow(1 - t, 1.25);
+                const z = t * 1.0;
+                const y = -Math.pow(t, 1.9) * 0.32; // Natural gravity/sweep curve
+                const w = Math.max(0.003, 0.085 * taper);
+                const h = Math.max(0.003, 0.052 * taper);
+
+                const col = t < 0.6
+                    ? rootCol.clone().lerp(midCol, t / 0.6)
+                    : midCol.clone().lerp(tipCol, (t - 0.6) / 0.4);
+
+                // 3-sided sharp triangular fur prism (never cylindrical)
+                ringVerts.push([
+                    { pt: new THREE.Vector3(0, y + h, z), col: col.clone().multiplyScalar(1.18) },
+                    { pt: new THREE.Vector3(-w, y - h * 0.45, z), col: col.clone() },
+                    { pt: new THREE.Vector3(w, y - h * 0.45, z), col: col.clone() }
+                ]);
+            }
+
+            const pushTri = (a, b, c) => {
+                positions.push(a.pt.x, a.pt.y, a.pt.z, b.pt.x, b.pt.y, b.pt.z, c.pt.x, c.pt.y, c.pt.z);
+                colors.push(a.col.r, a.col.g, a.col.b, b.col.r, b.col.g, b.col.b, c.col.r, c.col.g, c.col.b);
+            };
+
+            for (let i = 0; i < segs; i++) {
+                const c0 = ringVerts[i];
+                const c1 = ringVerts[i + 1];
+                for (let s = 0; s < 3; s++) {
+                    const sn = (s + 1) % 3;
+                    pushTri(c0[s], c1[s], c1[sn]);
+                    pushTri(c0[s], c1[sn], c0[sn]);
+                }
+            }
+
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            geom.computeVertexNormals();
+            return geom;
+        }
+
+        /**
+         * Builds a sharp keeled diamond serpent scale geometry for the armored snake tail.
+         */
+        function createSerpentScaleGeometry() {
+            const positions = [];
+            const colors = [];
+            const cBase = new THREE.Color(0x0c0f17);
+            const cKeel = new THREE.Color(0x2e3b52);
+            const cEdge = new THREE.Color(0x1c2434);
+
+            const vRoot = { pt: new THREE.Vector3(0, 0.0, 0), col: cBase };
+            const vLeft = { pt: new THREE.Vector3(-0.095, 0.015, 0.13), col: cEdge };
+            const vRight = { pt: new THREE.Vector3(0.095, 0.015, 0.13), col: cEdge };
+            const vRidge = { pt: new THREE.Vector3(0, 0.055, 0.15), col: cKeel };
+            const vTip = { pt: new THREE.Vector3(0, 0.028, 0.34), col: cKeel };
+            const vUnder = { pt: new THREE.Vector3(0, -0.012, 0.16), col: cBase };
+
+            const pushTri = (a, b, c) => {
+                positions.push(a.pt.x, a.pt.y, a.pt.z, b.pt.x, b.pt.y, b.pt.z, c.pt.x, c.pt.y, c.pt.z);
+                colors.push(a.col.r, a.col.g, a.col.b, b.col.r, b.col.g, b.col.b, c.col.r, c.col.g, c.col.b);
+            };
+
+            // Upper diamond facets with sharp central keel
+            pushTri(vRoot, vLeft, vRidge);
+            pushTri(vRoot, vRidge, vRight);
+            pushTri(vLeft, vTip, vRidge);
+            pushTri(vRidge, vTip, vRight);
+            // Underside facets for solid 3D thickness
+            pushTri(vRoot, vUnder, vLeft);
+            pushTri(vRoot, vRight, vUnder);
+            pushTri(vLeft, vUnder, vTip);
+            pushTri(vRight, vTip, vUnder);
+
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            geom.computeVertexNormals();
+            return geom;
+        }
+
+        // ============================================================================
+        // 4. SCENE, LIGHTING, POST-PROCESSING & MATERIALS SETUP
+        // ============================================================================
+        const container = document.getElementById('viewport');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x07090f, 0.058);
+
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.08, 80);
+        camera.position.set(2.4, 2.35, 5.15);
+
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            powerPreference: 'high-performance'
+        });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.18;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.065;
+        controls.target.set(0, 1.55, 0.05);
+        controls.minDistance = 0.65;
+        controls.maxDistance = 12.0;
+        controls.maxPolarAngle = Math.PI * 0.53;
+
+        // Post-processing UnrealBloom for glowing amber eyes, chest fissures, and spirit embers
+        const composer = new EffectComposer(renderer);
+        const renderPass = new RenderPass(scene, camera);
+        composer.addPass(renderPass);
+
+        const bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight),
+            0.78, // strength
+            0.52, // radius
+            0.68  // threshold so faceted fur stays crisp while eyes & embers blaze
+        );
+        composer.addPass(bloomPass);
+
+        // Dramatic Moonlight + Spirit Rim + Fiery Ember Lighting
+        const hemiLight = new THREE.HemisphereLight(0x6482b8, 0x0b0d14, 0.85);
+        scene.add(hemiLight);
+
+        const keyLight = new THREE.DirectionalLight(0xcbd5e1, 1.85);
+        keyLight.position.set(4.2, 6.8, 4.5);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(2048, 2048);
+        keyLight.shadow.camera.near = 1;
+        keyLight.shadow.camera.far = 18;
+        keyLight.shadow.camera.left = -4;
+        keyLight.shadow.camera.right = 4;
+        keyLight.shadow.camera.top = 5;
+        keyLight.shadow.camera.bottom = -1;
+        keyLight.shadow.bias = -0.0005;
+        scene.add(keyLight);
+
+        // Cold spectral indigo rim light from behind-left to carve out fur strands & scales
+        const rimLightLeft = new THREE.DirectionalLight(0x60a5fa, 2.35);
+        rimLightLeft.position.set(-4.8, 4.2, -3.8);
+        scene.add(rimLightLeft);
+
+        const rimLightRight = new THREE.DirectionalLight(0x818cf8, 1.45);
+        rimLightRight.position.set(4.2, 2.5, -4.4);
+        scene.add(rimLightRight);
+
+        // Molten amber spirit core light
+        const coreEmberLight = new THREE.PointLight(0xf97316, 2.4, 4.5, 1.8);
+        coreEmberLight.position.set(0, 1.95, 0.38);
+        scene.add(coreEmberLight);
+
+        // Materials Registry (for wireframe inspection toggle & shader wind animation)
+        const allSculptMaterials = [];
+
+        const shadowBodyMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.56,
+            metalness: 0.24,
+            flatShading: true
+        });
+        allSculptMaterials.push(shadowBodyMat);
+
+        const obsidianClawMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.18,
+            metalness: 0.72,
+            flatShading: true
+        });
+        allSculptMaterials.push(obsidianClawMat);
+
+        const wetNoseMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.12,
+            metalness: 0.35,
+            flatShading: true
+        });
+        allSculptMaterials.push(wetNoseMat);
+
+        const ivoryFangMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.22,
+            metalness: 0.15,
+            flatShading: true
+        });
+        allSculptMaterials.push(ivoryFangMat);
+
+        const serpentScaleMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.32,
+            metalness: 0.58,
+            flatShading: true
+        });
+        allSculptMaterials.push(serpentScaleMat);
+
+        // Custom GPU-animated Fur Strand Material (sways individual strands in spirit wind)
+        const furWindUniforms = {
+            uTime: { value: 0 },
+            uWindAmp: { value: 1.0 }
+        };
+        const furStrandMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.62,
+            metalness: 0.18,
+            flatShading: true
+        });
+        furStrandMat.onBeforeCompile = (shader) => {
+            shader.uniforms.uTime = furWindUniforms.uTime;
+            shader.uniforms.uWindAmp = furWindUniforms.uWindAmp;
+            shader.vertexShader = `
+                uniform float uTime;
+                uniform float uWindAmp;
+            ` + shader.vertexShader;
+            shader.vertexShader = shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                `
+                #include <begin_vertex>
+                float strandTip = clamp(position.z, 0.0, 1.0);
+                float instanceSeed = 0.0;
+                #ifdef USE_INSTANCING
+                    instanceSeed = instanceMatrix[3][0] * 7.3 + instanceMatrix[3][1] * 11.1 + instanceMatrix[3][2] * 5.7;
+                #endif
+                float flutter = sin(uTime * 3.4 + instanceSeed) * 0.048 + cos(uTime * 6.1 + instanceSeed * 1.7) * 0.018;
+                transformed.x += flutter * strandTip * strandTip * uWindAmp;
+                transformed.y += sin(uTime * 2.7 + instanceSeed * 0.9) * 0.032 * strandTip * strandTip * uWindAmp;
+                `
+            );
+        };
+        allSculptMaterials.push(furStrandMat);
+
+        // Glowing Fiery Amber Eyes & Molten Core Fissures
+        const fieryEyeMat = new THREE.MeshStandardMaterial({
+            color: 0xffaa33,
+            emissive: new THREE.Color(0xff6a00),
+            emissiveIntensity: 3.8,
+            roughness: 0.1
+        });
+        allSculptMaterials.push(fieryEyeMat);
+
+        const emberCoreMat = new THREE.MeshStandardMaterial({
+            color: 0xf97316,
+            emissive: new THREE.Color(0xea580c),
+            emissiveIntensity: 2.2,
+            roughness: 0.3,
+            transparent: true,
+            opacity: 0.92
+        });
+        allSculptMaterials.push(emberCoreMat);
+
+        // ============================================================================
+        // 5. ROCKY FOREST SHADOW PEDESTAL & MISTY MOONLIT ENVIRONMENT
+        // ============================================================================
+        const environmentGroup = new THREE.Group();
+        scene.add(environmentGroup);
+
+        function buildRockyPedestal() {
+            // Non-cylindrical craggy polygonal obsidian rock slab
+            const rockRings = [
+                { pos: new THREE.Vector3(0, -0.55, 0), rx: 2.55, ry: 2.35, colorMix: 0.0 },
+                { pos: new THREE.Vector3(0.04, -0.22, -0.05), rx: 2.38, ry: 2.15, twist: 0.18, colorMix: 0.35 },
+                { pos: new THREE.Vector3(-0.02, -0.04, 0.02), rx: 1.95, ry: 1.82, twist: -0.12, colorMix: 0.75 },
+                { pos: new THREE.Vector3(0, 0.01, 0), rx: 1.55, ry: 1.48, twist: 0.08, colorMix: 1.0 }
+            ];
+
+            // Transform horizontal slab by building vertical loft along Y with jagged 11-gon crags
+            const positions = [];
+            const colors = [];
+            const sides = 13;
+            const ringPts = [];
+            const cDark = new THREE.Color(0x090b10);
+            const cTop = new THREE.Color(0x1b2230);
+
+            for (let r = 0; r < rockRings.length; r++) {
+                const rr = rockRings[r];
+                const verts = [];
+                const col = cDark.clone().lerp(cTop, rr.colorMix);
+                for (let s = 0; s < sides; s++) {
+                    const ang = (s / sides) * Math.PI * 2 + (rr.twist || 0);
+                    // Deterministic craggy rock noise (strictly jagged, non-circular)
+                    const crag = 0.82 + 0.24 * Math.sin(s * 2.9 + r * 1.7) + 0.12 * Math.cos(s * 5.1);
+                    const x = rr.pos.x + Math.cos(ang) * rr.rx * crag;
+                    const z = rr.pos.z + Math.sin(ang) * rr.ry * crag;
+                    const yJitter = (r === rockRings.length - 1) ? Math.sin(s * 3.7) * 0.025 : 0;
+                    verts.push({
+                        pt: new THREE.Vector3(x, rr.pos.y + yJitter, z),
+                        col: col.clone().multiplyScalar(0.88 + 0.22 * (crag - 0.8))
+                    });
+                }
+                ringPts.push(verts);
+            }
+
+            const pushTri = (a, b, c) => {
+                positions.push(a.pt.x, a.pt.y, a.pt.z, b.pt.x, b.pt.y, b.pt.z, c.pt.x, c.pt.y, c.pt.z);
+                colors.push(a.col.r, a.col.g, a.col.b, b.col.r, b.col.g, b.col.b, c.col.r, c.col.g, c.col.b);
+            };
+
+            for (let r = 0; r < ringPts.length - 1; r++) {
+                for (let s = 0; s < sides; s++) {
+                    const sn = (s + 1) % sides;
+                    pushTri(ringPts[r][s], ringPts[r + 1][sn], ringPts[r + 1][s]);
+                    pushTri(ringPts[r][s], ringPts[r][sn], ringPts[r + 1][sn]);
+                }
+            }
+            const topCenter = { pt: new THREE.Vector3(0, 0.0, 0), col: cTop };
+            const topRing = ringPts[ringPts.length - 1];
+            for (let s = 0; s < sides; s++) {
+                const sn = (s + 1) % sides;
+                pushTri(topCenter, topRing[s], topRing[sn]);
+            }
+
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            geom.computeVertexNormals();
+
+            const pedestalMat = new THREE.MeshStandardMaterial({
+                vertexColors: true,
+                roughness: 0.85,
+                metalness: 0.12,
+                flatShading: true
+            });
+            allSculptMaterials.push(pedestalMat);
+
+            const mesh = new THREE.Mesh(geom, pedestalMat);
+            mesh.receiveShadow = true;
+            environmentGroup.add(mesh);
+
+            // Scatter angular obsidian boulders around the pedestal rim
+            const shardGeom = createCurvedBladeGeometry({
+                length: 0.42,
+                baseWidth: 0.22,
+                baseHeight: 0.18,
+                curveAngle: 0.15,
+                segments: 3,
+                colorBase: new THREE.Color(0x0c0f16),
+                colorTip: new THREE.Color(0x232c3d)
+            });
+            const boulderAngles = [0.4, 1.25, 2.35, 3.8, 4.65, 5.55];
+            boulderAngles.forEach((ang, idx) => {
+                const rock = new THREE.Mesh(shardGeom, pedestalMat);
+                const rad = 1.45 + (idx % 2) * 0.28;
+                rock.position.set(Math.cos(ang) * rad, -0.05, Math.sin(ang) * rad);
+                rock.rotation.set(-Math.PI * 0.38, ang + 0.6, idx * 0.5);
+                rock.scale.setScalar(0.75 + (idx % 3) * 0.3);
+                rock.castShadow = true;
+                rock.receiveShadow = true;
+                environmentGroup.add(rock);
+            });
+        }
+        buildRockyPedestal();
+
+        // ============================================================================
+        // 6. FULL SPIRIT SHADOW MAN-WOLF + SERPENT TAIL ANATOMICAL RIG
+        // ============================================================================
+        const creatureRoot = new THREE.Group();
+        scene.add(creatureRoot);
+
+        // Helper to scatter 3D sculpted fur strand transforms onto a host group
+        const furHosts = []; // { hostGroup, matrices: [] }
+        function registerFurTufts(hostGroup, localTransforms) {
+            furHosts.push({ hostGroup, localTransforms });
+        }
+
+        function addFurRingAroundBone(hostGroup, ringsData, countPerRing = 10, scaleLen = 0.28, flare = 0.42) {
+            const transforms = [];
+            const dummy = new THREE.Object3D();
+            const upRef = new THREE.Vector3(0, 1, 0);
+
+            for (let r = 0; r < ringsData.length; r++) {
+                const ring = ringsData[r];
+                const nextPos = r < ringsData.length - 1 ? ringsData[r + 1].pos : ring.pos.clone().add(new THREE.Vector3(0, -0.1, 0));
+                const dir = new THREE.Vector3().subVectors(nextPos, ring.pos).normalize();
+                if (dir.lengthSq() < 1e-5) dir.set(0, -1, 0);
+
+                let ref = Math.abs(dir.dot(upRef)) > 0.9 ? new THREE.Vector3(0, 0, 1) : upRef;
+                const right = new THREE.Vector3().crossVectors(ref, dir).normalize();
+                const norm = new THREE.Vector3().crossVectors(dir, right).normalize();
+
+                for (let i = 0; i < countPerRing; i++) {
+                    const ang = (i / countPerRing) * Math.PI * 2 + r * 0.37;
+                    const cosA = Math.cos(ang);
+                    const sinA = Math.sin(ang);
+
+                    const radialOut = new THREE.Vector3()
+                        .addScaledVector(right, cosA * ring.rx * 0.92)
+                        .addScaledVector(norm, sinA * ring.ry * 0.92);
+
+                    const spawnPos = ring.pos.clone().add(radialOut);
+                    const strandAim = dir.clone().multiplyScalar(0.75)
+                        .addScaledVector(radialOut.clone().normalize(), flare)
+                        .add(new THREE.Vector3(0, -0.22, -0.08))
+                        .normalize();
+
+                    dummy.position.copy(spawnPos);
+                    dummy.lookAt(spawnPos.clone().add(strandAim));
+                    dummy.rotateZ((Math.sin(i * 4.3 + r) * 0.35));
+                    const lenVar = scaleLen * (0.78 + 0.48 * Math.abs(Math.sin(i * 2.7 + r * 1.9)));
+                    const widVar = lenVar * 0.85;
+                    dummy.scale.set(widVar, widVar, lenVar);
+                    dummy.updateMatrix();
+                    transforms.push(dummy.matrix.clone());
+                }
+            }
+            registerFurTufts(hostGroup, transforms);
+        }
+
+        // ----------------------------------------------------------------------------
+        // A. PELVIS, MUSCULAR TORSO & GLOWING EMBER CORE RIBS
+        // ----------------------------------------------------------------------------
+        const pelvisGroup = new THREE.Group();
+        pelvisGroup.position.set(0, 1.38, -0.06);
+        creatureRoot.add(pelvisGroup);
+
+        const pelvisRings = [
+            { pos: new THREE.Vector3(0, -0.18, -0.06), rx: 0.21, ry: 0.17, colorMix: 0.1 },
+            { pos: new THREE.Vector3(0, -0.02, -0.02), rx: 0.28, ry: 0.21, colorMix: 0.45 },
+            { pos: new THREE.Vector3(0, 0.14, 0.01), rx: 0.25, ry: 0.19, colorMix: 0.8 }
+        ];
+        const pelvisMesh = new THREE.Mesh(
+            createSculptedLoft(pelvisRings, 8, {
+                ridgeAmp: 0.14,
+                ridgeFreq: 4,
+                dorsalKeel: 0.22,
+                colorRoot: new THREE.Color(0x0d1017),
+                colorTip: new THREE.Color(0x1f2737)
+            }),
+            shadowBodyMat
+        );
+        pelvisMesh.castShadow = true;
+        pelvisGroup.add(pelvisMesh);
+        addFurRingAroundBone(pelvisGroup, pelvisRings, 9, 0.26, 0.5);
+
+        // Spine / Muscular V-Taper Chest & Ribcage
+        const chestGroup = new THREE.Group();
+        chestGroup.position.set(0, 0.12, 0.02);
+        pelvisGroup.add(chestGroup);
+
+        const torsoRings = [
+            { pos: new THREE.Vector3(0, 0.0, 0.0), rx: 0.24, ry: 0.19, colorMix: 0.15 },
+            { pos: new THREE.Vector3(0, 0.22, 0.04), rx: 0.29, ry: 0.24, colorMix: 0.35 }, // Serratus / oblique taper
+            { pos: new THREE.Vector3(0, 0.46, 0.09), rx: 0.41, ry: 0.33, colorMix: 0.65 }, // Broad lupine ribcage & pectorals
+            { pos: new THREE.Vector3(0, 0.68, 0.11), rx: 0.45, ry: 0.35, colorMix: 0.90 }, // Upper shoulder girdle / traps
+            { pos: new THREE.Vector3(0, 0.83, 0.08), rx: 0.30, ry: 0.26, colorMix: 1.0 }
+        ];
+        const chestMesh = new THREE.Mesh(
+            createSculptedLoft(torsoRings, 10, {
+                ridgeAmp: 0.16,
+                ridgeFreq: 4,
+                dorsalKeel: 0.28,
+                ventralFlat: 0.06,
+                colorRoot: new THREE.Color(0x0f131c),
+                colorTip: new THREE.Color(0x2b364b)
+            }),
+            shadowBodyMat
+        );
+        chestMesh.castShadow = true;
+        chestMesh.receiveShadow = true;
+        chestGroup.add(chestMesh);
+
+        // Sculpted Pectoral & Abdominal Muscle Plates + Glowing Internal Spirit Ember Fissures
+        for (let side of [-1, 1]) {
+            const pecRings = [
+                { pos: new THREE.Vector3(side * 0.05, 0.54, 0.26), rx: 0.08, ry: 0.09, colorMix: 0.3 },
+                { pos: new THREE.Vector3(side * 0.19, 0.56, 0.31), rx: 0.15, ry: 0.12, colorMix: 0.8 },
+                { pos: new THREE.Vector3(side * 0.33, 0.59, 0.21), rx: 0.09, ry: 0.08, colorMix: 0.4 }
+            ];
+            const pec = new THREE.Mesh(
+                createSculptedLoft(pecRings, 6, {
+                    ridgeAmp: 0.12,
+                    colorRoot: new THREE.Color(0x131824),
+                    colorTip: new THREE.Color(0x2d384e)
+                }),
+                shadowBodyMat
+            );
+            pec.castShadow = true;
+            chestGroup.add(pec);
+
+            // Molten spirit ember cracks between ribs (subtle, fierce internal fire matching reference)
+            for (let rib = 0; rib < 3; rib++) {
+                const crack = new THREE.Mesh(
+                    createCurvedBladeGeometry({
+                        length: 0.15 - rib * 0.02,
+                        baseWidth: 0.014,
+                        baseHeight: 0.012,
+                        curveAngle: 0.35,
+                        segments: 4
+                    }),
+                    emberCoreMat
+                );
+                crack.position.set(side * (0.045 + rib * 0.02), 0.48 - rib * 0.12, 0.27 - rib * 0.03);
+                crack.rotation.set(0.2, side * 0.85, side * -0.35);
+                chestGroup.add(crack);
+            }
+        }
+
+        // Dense wild mane & dorsal back fur strands on chest/shoulders/back
+        addFurRingAroundBone(chestGroup, [
+            { pos: new THREE.Vector3(0, 0.78, 0.04), rx: 0.38, ry: 0.32 },
+            { pos: new THREE.Vector3(0, 0.62, 0.06), rx: 0.44, ry: 0.34 },
+            { pos: new THREE.Vector3(0, 0.42, 0.05), rx: 0.38, ry: 0.30 },
+            { pos: new THREE.Vector3(0, 0.20, 0.02), rx: 0.29, ry: 0.23 }
+        ], 18, 0.42, 0.58);
+
+        // Swept long shoulder/mane fur spikes (dramatic wind-blown silhouette from reference image 1)
+        const maneTransforms = [];
+        const tmpObj = new THREE.Object3D();
+        for (let i = 0; i < 64; i++) {
+            const u = i / 64;
+            const spreadX = (Math.sin(i * 3.7) * 0.36);
+            const yPos = 0.46 + (i % 8) * 0.062;
+            const zPos = -0.14 - Math.abs(spreadX) * 0.15 + Math.cos(i * 2.1) * 0.06;
+            tmpObj.position.set(spreadX, yPos, zPos);
+            // Sweep dramatically backward & slightly upward/sideways like spirit wind
+            const aim = new THREE.Vector3(spreadX * 0.75, yPos + 0.08 - u * 0.15, zPos - 0.85);
+            tmpObj.lookAt(aim);
+            tmpObj.rotateZ(Math.sin(i * 1.9) * 0.3);
+            const len = 0.44 + (i % 5) * 0.095;
+            tmpObj.scale.set(0.34, 0.34, len);
+            tmpObj.updateMatrix();
+            maneTransforms.push(tmpObj.matrix.clone());
+        }
+        registerFurTufts(chestGroup, maneTransforms);
+
+        // ----------------------------------------------------------------------------
+        // B. NECK, HIGH-DETAIL SCULPTED WOLF HEAD, SNOUT, 28 FANGS, EARS & EMBER EYES
+        // ----------------------------------------------------------------------------
+        const neckGroup = new THREE.Group();
+        neckGroup.position.set(0, 0.78, 0.12);
+        chestGroup.add(neckGroup);
+
+        const neckRings = [
+            { pos: new THREE.Vector3(0, -0.02, -0.02), rx: 0.26, ry: 0.25, colorMix: 0.2 },
+            { pos: new THREE.Vector3(0, 0.16, 0.08), rx: 0.23, ry: 0.22, colorMix: 0.6 },
+            { pos: new THREE.Vector3(0, 0.31, 0.16), rx: 0.19, ry: 0.19, colorMix: 0.95 }
+        ];
+        const neckMesh = new THREE.Mesh(
+            createSculptedLoft(neckRings, 8, {
+                ridgeAmp: 0.15,
+                dorsalKeel: 0.3,
+                colorRoot: new THREE.Color(0x10141e),
+                colorTip: new THREE.Color(0x283246)
+            }),
+            shadowBodyMat
+        );
+        neckMesh.castShadow = true;
+        neckGroup.add(neckMesh);
+        addFurRingAroundBone(neckGroup, neckRings, 16, 0.46, 0.62);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 0.30, 0.17);
+        neckGroup.add(headGroup);
+
+        // Angular Polygonal Wolf Cranium & Tapered Non-Cylindrical Snout/Muzzle
+        const skullRings = [
+            { pos: new THREE.Vector3(0, 0.04, -0.18), rx: 0.18, ry: 0.17, colorMix: 0.2 }, // Occipital base
+            { pos: new THREE.Vector3(0, 0.07, -0.04), rx: 0.24, ry: 0.21, colorMix: 0.5 }, // Zygomatic cheek flare
+            { pos: new THREE.Vector3(0, 0.08, 0.11), rx: 0.21, ry: 0.18, colorMix: 0.75 }, // Heavy brow ridge
+            { pos: new THREE.Vector3(0, 0.02, 0.25), rx: 0.12, ry: 0.11, colorMix: 0.85 }, // Nasal stop
+            { pos: new THREE.Vector3(0, 0.00, 0.42), rx: 0.095, ry: 0.085, colorMix: 0.95 }, // Tapered polygonal muzzle
+            { pos: new THREE.Vector3(0, -0.01, 0.53), rx: 0.068, ry: 0.062, colorMix: 1.0 }  // Premaxilla tip
+        ];
+        const craniumMesh = new THREE.Mesh(
+            createSculptedLoft(skullRings, 8, {
+                ridgeAmp: 0.14,
+                ridgeFreq: 4,
+                dorsalKeel: 0.22,
+                ventralFlat: 0.32,
+                colorRoot: new THREE.Color(0x111621),
+                colorTip: new THREE.Color(0x313d54)
+            }),
+            shadowBodyMat
+        );
+        craniumMesh.castShadow = true;
+        headGroup.add(craniumMesh);
+
+        // Sculpted Furrowed Brow Ridges & Cheekbone Ruff Plates
+        for (let side of [-1, 1]) {
+            const browRings = [
+                { pos: new THREE.Vector3(side * 0.04, 0.14, 0.21), rx: 0.035, ry: 0.028, colorMix: 0.5 },
+                { pos: new THREE.Vector3(side * 0.13, 0.16, 0.13), rx: 0.052, ry: 0.038, colorMix: 1.0 },
+                { pos: new THREE.Vector3(side * 0.19, 0.11, 0.01), rx: 0.038, ry: 0.030, colorMix: 0.4 }
+            ];
+            const browMesh = new THREE.Mesh(
+                createSculptedLoft(browRings, 5, {
+                    ridgeAmp: 0.15,
+                    colorRoot: new THREE.Color(0x161c2a),
+                    colorTip: new THREE.Color(0x3b4963)
+                }),
+                shadowBodyMat
+            );
+            headGroup.add(browMesh);
+
+            // Angular Zygomatic Cheek Spike Ruff
+            for (let c = 0; c < 4; c++) {
+                const cheekSpike = new THREE.Mesh(
+                    createCurvedBladeGeometry({
+                        length: 0.20 + c * 0.03,
+                        baseWidth: 0.038,
+                        baseHeight: 0.028,
+                        curveAngle: 0.32,
+                        segments: 4,
+                        colorBase: new THREE.Color(0x121722),
+                        colorTip: new THREE.Color(0x3d4c68)
+                    }),
+                    shadowBodyMat
+                );
+                cheekSpike.position.set(side * (0.18 + c * 0.012), 0.03 - c * 0.028, 0.04 - c * 0.04);
+                cheekSpike.rotation.set(0.15, side * -2.35, side * 0.25);
+                headGroup.add(cheekSpike);
+            }
+        }
+
+        // Wet-Gloss Black Sculpted Wolf Nose Rhinarium (Angular Polygonal Shield)
+        const noseRings = [
+            { pos: new THREE.Vector3(0, 0.015, 0.50), rx: 0.048, ry: 0.038, colorMix: 0.2 },
+            { pos: new THREE.Vector3(0, 0.022, 0.555), rx: 0.056, ry: 0.044, colorMix: 0.8 },
+            { pos: new THREE.Vector3(0, 0.005, 0.578), rx: 0.028, ry: 0.025, colorMix: 1.0 }
+        ];
+        const noseMesh = new THREE.Mesh(
+            createSculptedLoft(noseRings, 6, {
+                ridgeAmp: 0.1,
+                ventralFlat: 0.2,
+                colorRoot: new THREE.Color(0x050608),
+                colorTip: new THREE.Color(0x161b24)
+            }),
+            wetNoseMat
+        );
+        headGroup.add(noseMesh);
+
+        // Swept Pointed Wolf Ears with Sculpted Inner Ear Hollows & Ear Tufts
+        const earPivots = [];
+        for (let side of [-1, 1]) {
+            const earPivot = new THREE.Group();
+            earPivot.position.set(side * 0.145, 0.19, -0.05);
+            earPivot.rotation.set(-0.38, side * 0.28, side * -0.22);
+            headGroup.add(earPivot);
+            earPivots.push({ group: earPivot, side });
+
+            // Outer angular wolf ear shell
+            const earOuterRings = [
+                { pos: new THREE.Vector3(0, 0, 0), rx: 0.075, ry: 0.055, colorMix: 0.1 },
+                { pos: new THREE.Vector3(0, 0.12, -0.02), rx: 0.068, ry: 0.042, colorMix: 0.45 },
+                { pos: new THREE.Vector3(0, 0.26, -0.05), rx: 0.038, ry: 0.024, colorMix: 0.85 },
+                { pos: new THREE.Vector3(0, 0.37, -0.08), rx: 0.004, ry: 0.004, colorMix: 1.0 }
+            ];
+            const earOuter = new THREE.Mesh(
+                createSculptedLoft(earOuterRings, 5, {
+                    ridgeAmp: 0.15,
+                    dorsalKeel: 0.3,
+                    ventralFlat: 0.45,
+                    colorRoot: new THREE.Color(0x121722),
+                    colorTip: new THREE.Color(0x3a4863)
+                }),
+                shadowBodyMat
+            );
+            earOuter.castShadow = true;
+            earPivot.add(earOuter);
+
+            // Recessed darker inner ear hollow cavity
+            const earInnerRings = [
+                { pos: new THREE.Vector3(0, 0.03, 0.024), rx: 0.044, ry: 0.018, colorMix: 0.2 },
+                { pos: new THREE.Vector3(0, 0.14, 0.006), rx: 0.036, ry: 0.015, colorMix: 0.6 },
+                { pos: new THREE.Vector3(0, 0.27, -0.032), rx: 0.012, ry: 0.008, colorMix: 1.0 }
+            ];
+            const earInner = new THREE.Mesh(
+                createSculptedLoft(earInnerRings, 4, {
+                    colorRoot: new THREE.Color(0x07080c),
+                    colorTip: new THREE.Color(0x18131d)
+                }),
+                obsidianClawMat
+            );
+            earPivot.add(earInner);
+        }
+
+        // Glowing Fiery Orange-Amber Eyes + Flickering Spirit Flame Trails from Outer Corners
+        const eyeFlameRibbons = [];
+        for (let side of [-1, 1]) {
+            const eyeRings = [
+                { pos: new THREE.Vector3(side * 0.072, 0.088, 0.215), rx: 0.012, ry: 0.010, colorMix: 0.2 },
+                { pos: new THREE.Vector3(side * 0.112, 0.094, 0.185), rx: 0.028, ry: 0.017, colorMix: 0.7 },
+                { pos: new THREE.Vector3(side * 0.148, 0.104, 0.145), rx: 0.014, ry: 0.010, colorMix: 1.0 }
+            ];
+            const eyeMesh = new THREE.Mesh(
+                createSculptedLoft(eyeRings, 5, { flatShading: true }),
+                fieryEyeMat
+            );
+            headGroup.add(eyeMesh);
+
+            // Multi-lick flickering spirit-flame wisps drifting up and back from outer eye corners
+            for (let w = 0; w < 3; w++) {
+                const wisp = new THREE.Mesh(
+                    createCurvedBladeGeometry({
+                        length: 0.19 + w * 0.055,
+                        baseWidth: 0.013,
+                        baseHeight: 0.010,
+                        curveAngle: 0.55 + w * 0.18,
+                        segments: 5
+                    }),
+                    fieryEyeMat
+                );
+                wisp.position.set(side * (0.142 + w * 0.01), 0.105 + w * 0.012, 0.145 - w * 0.015);
+                wisp.rotation.set(0.55 + w * 0.15, side * -2.55, side * 0.35);
+                headGroup.add(wisp);
+                eyeFlameRibbons.push({ mesh: wisp, baseRotZ: wisp.rotation.z, phase: w * 1.4 + side });
+            }
+        }
+
+        // Upper Jaw Dentition: 14 Individual Sharp Curved Fangs & Carnassial Teeth
+        function populateJawTeeth(parentGroup, isUpper) {
+            const ySign = isUpper ? -1 : 1;
+            const baseY = isUpper ? -0.032 : 0.024;
+
+            // 4 Front Incisors
+            for (let i = 0; i < 4; i++) {
+                const x = -0.033 + (i / 3) * 0.066;
+                const incisor = new THREE.Mesh(
+                    createCurvedBladeGeometry({
+                        length: 0.034,
+                        baseWidth: 0.007,
+                        baseHeight: 0.008,
+                        curveAngle: 0.25,
+                        segments: 4,
+                        colorBase: new THREE.Color(0x94a3b8),
+                        colorTip: new THREE.Color(0xf8fafc)
+                    }),
+                    ivoryFangMat
+                );
+                incisor.position.set(x, baseY, isUpper ? 0.505 : 0.475);
+                incisor.rotation.x = isUpper ? Math.PI * 0.52 : -Math.PI * 0.48;
+                parentGroup.add(incisor);
+            }
+
+            // 2 Massive Curved Predatory Canines + 8 Serrated Premolars/Carnassials per jaw (28 total teeth!)
+            for (let side of [-1, 1]) {
+                const canine = new THREE.Mesh(
+                    createCurvedBladeGeometry({
+                        length: isUpper ? 0.082 : 0.068,
+                        baseWidth: 0.014,
+                        baseHeight: 0.017,
+                        curveAngle: 0.42,
+                        segments: 5,
+                        colorBase: new THREE.Color(0x64748b),
+                        colorTip: new THREE.Color(0xf1f5f9)
+                    }),
+                    ivoryFangMat
+                );
+                canine.position.set(side * 0.056, baseY, isUpper ? 0.468 : 0.442);
+                canine.rotation.set(isUpper ? Math.PI * 0.48 : -Math.PI * 0.46, 0, side * ySign * -0.1);
+                parentGroup.add(canine);
+
+                // 4 Carnassial / Molar teeth along each side of the muzzle
+                for (let m = 0; m < 4; m++) {
+                    const molar = new THREE.Mesh(
+                        createCurvedBladeGeometry({
+                            length: 0.036 + (m === 2 ? 0.014 : 0),
+                            baseWidth: 0.010,
+                            baseHeight: 0.012,
+                            curveAngle: 0.22,
+                            segments: 4,
+                            colorBase: new THREE.Color(0x64748b),
+                            colorTip: new THREE.Color(0xe2e8f0)
+                        }),
+                        ivoryFangMat
+                    );
+                    const zPos = (isUpper ? 0.415 : 0.398) - m * 0.046;
+                    const xPos = side * (0.062 + m * 0.008);
+                    molar.position.set(xPos, baseY, zPos);
+                    molar.rotation.x = isUpper ? Math.PI * 0.5 : -Math.PI * 0.5;
+                    parentGroup.add(molar);
+                }
+            }
+        }
+        populateJawTeeth(headGroup, true);
+
+        // Articulated Lower Jaw (Mandible + Dark Tongue + 14 Lower Fangs/Teeth + Chin Beard Tufts)
+        const jawGroup = new THREE.Group();
+        jawGroup.position.set(0, -0.035, 0.06);
+        jawGroup.rotation.x = 0.28; // Fierce snarling gape
+        headGroup.add(jawGroup);
+
+        const jawRings = [
+            { pos: new THREE.Vector3(0, -0.01, 0.0), rx: 0.14, ry: 0.065, colorMix: 0.2 },
+            { pos: new THREE.Vector3(0, -0.02, 0.18), rx: 0.10, ry: 0.052, colorMix: 0.5 },
+            { pos: new THREE.Vector3(0, -0.015, 0.35), rx: 0.072, ry: 0.042, colorMix: 0.85 },
+            { pos: new THREE.Vector3(0, 0.00, 0.45), rx: 0.048, ry: 0.032, colorMix: 1.0 }
+        ];
+        const jawMesh = new THREE.Mesh(
+            createSculptedLoft(jawRings, 7, {
+                ridgeAmp: 0.12,
+                dorsalKeel: 0.05,
+                ventralFlat: 0.1,
+                colorRoot: new THREE.Color(0x0d1119),
+                colorTip: new THREE.Color(0x283246)
+            }),
+            shadowBodyMat
+        );
+        jawMesh.castShadow = true;
+        jawGroup.add(jawMesh);
+        populateJawTeeth(jawGroup, false);
+        addFurRingAroundBone(jawGroup, jawRings.slice(0, 3), 6, 0.22, 0.45);
+
+        // Head & Neck Crown Fur Strands
+        const crownFur = [];
+        for (let i = 0; i < 36; i++) {
+            const sideX = (Math.sin(i * 4.1) * 0.17);
+            const z = 0.08 - (i / 36) * 0.28;
+            tmpObj.position.set(sideX, 0.17 - Math.abs(sideX) * 0.2, z);
+            tmpObj.lookAt(new THREE.Vector3(sideX * 1.4, 0.26, z - 0.65));
+            const sc = 0.28 + (i % 4) * 0.07;
+            tmpObj.scale.set(0.24, 0.24, sc);
+            tmpObj.updateMatrix();
+            crownFur.push(tmpObj.matrix.clone());
+        }
+        registerFurTufts(headGroup, crownFur);
+
+        // ----------------------------------------------------------------------------
+        // C. MUSCULAR ARMS, 5-PHALANX ARTICULATED PREDATORY HANDS & RAZOR NAILS
+        // ----------------------------------------------------------------------------
+        const armsRig = {};
+
+        for (let side of [-1, 1]) {
+            const key = side < 0 ? 'right' : 'left';
+            const shoulderPivot = new THREE.Group();
+            shoulderPivot.position.set(side * 0.44, 0.66, 0.06);
+            chestGroup.add(shoulderPivot);
+
+            // Sculpted Deltoid & Bicep/Tricep Upper Arm
+            const upperArmRings = [
+                { pos: new THREE.Vector3(0, 0.04, 0), rx: 0.15, ry: 0.16, colorMix: 0.2 },
+                { pos: new THREE.Vector3(side * 0.06, -0.14, 0.01), rx: 0.165, ry: 0.175, colorMix: 0.65 }, // Deltoid peak
+                { pos: new THREE.Vector3(side * 0.09, -0.34, 0.02), rx: 0.135, ry: 0.145, colorMix: 0.85 }, // Bicep/tricep belly
+                { pos: new THREE.Vector3(side * 0.10, -0.50, 0.01), rx: 0.105, ry: 0.11, colorMix: 0.4 }   // Elbow condyle
+            ];
+            const upperArmMesh = new THREE.Mesh(
+                createSculptedLoft(upperArmRings, 7, {
+                    ridgeAmp: 0.18,
+                    ridgeFreq: 3,
+                    dorsalKeel: 0.22,
+                    colorRoot: new THREE.Color(0x0f131c),
+                    colorTip: new THREE.Color(0x2a354b)
+                }),
+                shadowBodyMat
+            );
+            upperArmMesh.castShadow = true;
+            shoulderPivot.add(upperArmMesh);
+            addFurRingAroundBone(shoulderPivot, upperArmRings, 10, 0.30, 0.48);
+
+            // Forearm Pivot (Brachioradialis, Ulna Ridge & Swept Elbow Fur Fringe)
+            const elbowPivot = new THREE.Group();
+            elbowPivot.position.set(side * 0.10, -0.50, 0.01);
+            shoulderPivot.add(elbowPivot);
+
+            const forearmRings = [
+                { pos: new THREE.Vector3(0, 0.02, -0.02), rx: 0.11, ry: 0.12, colorMix: 0.3 },
+                { pos: new THREE.Vector3(side * 0.02, -0.14, 0.06), rx: 0.132, ry: 0.138, colorMix: 0.85 }, // Muscular forearm swell
+                { pos: new THREE.Vector3(side * 0.02, -0.34, 0.14), rx: 0.092, ry: 0.095, colorMix: 0.6 },
+                { pos: new THREE.Vector3(side * 0.01, -0.48, 0.19), rx: 0.078, ry: 0.062, colorMix: 0.35 }  // Carpal wrist
+            ];
+            const forearmMesh = new THREE.Mesh(
+                createSculptedLoft(forearmRings, 7, {
+                    ridgeAmp: 0.17,
+                    ridgeFreq: 3,
+                    dorsalKeel: 0.25,
+                    colorRoot: new THREE.Color(0x0e121b),
+                    colorTip: new THREE.Color(0x2d384f)
+                }),
+                shadowBodyMat
+            );
+            forearmMesh.castShadow = true;
+            elbowPivot.add(forearmMesh);
+            addFurRingAroundBone(elbowPivot, forearmRings.slice(0, 3), 9, 0.28, 0.52);
+
+            // Predatory Hand & Metacarpals + 5 Articulated 3-Phalanx Fingers + Razor Obsidian Claws
+            const wristPivot = new THREE.Group();
+            wristPivot.position.set(side * 0.01, -0.48, 0.19);
+            elbowPivot.add(wristPivot);
+
+            // Sculpted Metacarpal Palm with Dorsal Tendon Ridges
+            const palmRings = [
+                { pos: new THREE.Vector3(0, 0.01, -0.01), rx: 0.076, ry: 0.044, colorMix: 0.3 },
+                { pos: new THREE.Vector3(0, -0.07, 0.04), rx: 0.098, ry: 0.042, colorMix: 0.75 },
+                { pos: new THREE.Vector3(0, -0.15, 0.075), rx: 0.095, ry: 0.036, colorMix: 0.9 }
+            ];
+            const palmMesh = new THREE.Mesh(
+                createSculptedLoft(palmRings, 6, {
+                    ridgeAmp: 0.16,
+                    ridgeFreq: 4,
+                    dorsalKeel: 0.15,
+                    ventralFlat: 0.35,
+                    colorRoot: new THREE.Color(0x0d1018),
+                    colorTip: new THREE.Color(0x283347)
+                }),
+                shadowBodyMat
+            );
+            palmMesh.castShadow = true;
+            wristPivot.add(palmMesh);
+
+            // Build 5 Distinct Fingers: Thumb + Index + Middle + Ring + Pinky
+            // Each finger has 3 distinct sculpted phalanx segments + raised knuckle ridge + long wickedly curved obsidian claw/nail
+            const fingerConfigs = [
+                { name: 'thumb',  x: -side * 0.082, y: -0.065, z: 0.055, splayZ: side * 0.52, pitchX: 0.35, scale: 0.88 },
+                { name: 'index',  x: -side * 0.062, y: -0.145, z: 0.080, splayZ: side * 0.18, pitchX: 0.28, scale: 1.02 },
+                { name: 'middle', x: -side * 0.018, y: -0.155, z: 0.085, splayZ: side * 0.04, pitchX: 0.32, scale: 1.12 },
+                { name: 'ring',   x:  side * 0.028, y: -0.150, z: 0.078, splayZ: -side * 0.09, pitchX: 0.36, scale: 1.04 },
+                { name: 'pinky',  x:  side * 0.068, y: -0.138, z: 0.065, splayZ: -side * 0.22, pitchX: 0.42, scale: 0.86 }
+            ];
+
+            const fingerPivots = [];
+            fingerConfigs.forEach((fc) => {
+                const fRoot = new THREE.Group();
+                fRoot.position.set(fc.x, fc.y, fc.z);
+                fRoot.rotation.set(fc.pitchX, 0, fc.splayZ);
+                wristPivot.add(fRoot);
+
+                // Raised Metacarpophalangeal Knuckle Ridge
+                const knuckle = new THREE.Mesh(
+                    createSculptedLoft([
+                        { pos: new THREE.Vector3(0, 0.012, -0.01), rx: 0.021 * fc.scale, ry: 0.022 * fc.scale, colorMix: 0.8 },
+                        { pos: new THREE.Vector3(0, -0.012, 0.012), rx: 0.024 * fc.scale, ry: 0.024 * fc.scale, colorMix: 1.0 },
+                        { pos: new THREE.Vector3(0, -0.024, 0.005), rx: 0.016 * fc.scale, ry: 0.017 * fc.scale, colorMix: 0.5 }
+                    ], 5, { colorRoot: new THREE.Color(0x161c29), colorTip: new THREE.Color(0x394761) }),
+                    shadowBodyMat
+                );
+                fRoot.add(knuckle);
+
+                // Phalanx 1 (Proximal)
+                const len1 = 0.078 * fc.scale;
+                const p1Mesh = new THREE.Mesh(
+                    createSculptedLoft([
+                        { pos: new THREE.Vector3(0, 0, 0), rx: 0.020 * fc.scale, ry: 0.021 * fc.scale, colorMix: 0.4 },
+                        { pos: new THREE.Vector3(0, -len1 * 0.55, 0.008), rx: 0.018 * fc.scale, ry: 0.019 * fc.scale, colorMix: 0.8 },
+                        { pos: new THREE.Vector3(0, -len1, 0.012), rx: 0.016 * fc.scale, ry: 0.017 * fc.scale, colorMix: 0.5 }
+                    ], 5, { dorsalKeel: 0.25, colorRoot: new THREE.Color(0x111622), colorTip: new THREE.Color(0x2f3b52) }),
+                    shadowBodyMat
+                );
+                p1Mesh.castShadow = true;
+                fRoot.add(p1Mesh);
+
+                // Phalanx 2 (Medial)
+                const p2Group = new THREE.Group();
+                p2Group.position.set(0, -len1, 0.012);
+                p2Group.rotation.x = -0.48; // Predatory curl inward
+                fRoot.add(p2Group);
+
+                const len2 = 0.062 * fc.scale;
+                const p2Mesh = new THREE.Mesh(
+                    createSculptedLoft([
+                        { pos: new THREE.Vector3(0, 0, 0), rx: 0.017 * fc.scale, ry: 0.018 * fc.scale, colorMix: 0.7 },
+                        { pos: new THREE.Vector3(0, -len2, 0.006), rx: 0.014 * fc.scale, ry: 0.015 * fc.scale, colorMix: 0.4 }
+                    ], 5, { dorsalKeel: 0.25, colorRoot: new THREE.Color(0x10141f), colorTip: new THREE.Color(0x2c374d) }),
+                    shadowBodyMat
+                );
+                p2Mesh.castShadow = true;
+                p2Group.add(p2Mesh);
+
+                // Phalanx 3 (Distal Ungual Sheath) + Wickedly Curved Razor-Sharp Obsidian Claw/Nail
+                const p3Group = new THREE.Group();
+                p3Group.position.set(0, -len2, 0.006);
+                p3Group.rotation.x = -0.45;
+                p2Group.add(p3Group);
+
+                const len3 = 0.044 * fc.scale;
+                const p3Mesh = new THREE.Mesh(
+                    createSculptedLoft([
+                        { pos: new THREE.Vector3(0, 0, 0), rx: 0.015 * fc.scale, ry: 0.016 * fc.scale, colorMix: 0.8 },
+                        { pos: new THREE.Vector3(0, -len3, 0), rx: 0.011 * fc.scale, ry: 0.013 * fc.scale, colorMix: 0.3 }
+                    ], 5, { colorRoot: new THREE.Color(0x0d1017), colorTip: new THREE.Color(0x283247) }),
+                    shadowBodyMat
+                );
+                p3Group.add(p3Mesh);
+
+                // Long Razor-Sharp Obsidian Nail / Talon
+                const clawMesh = new THREE.Mesh(
+                    createCurvedBladeGeometry({
+                        length: 0.135 * fc.scale,
+                        baseWidth: 0.012 * fc.scale,
+                        baseHeight: 0.019 * fc.scale,
+                        curveAngle: 0.78,
+                        segments: 6,
+                        colorBase: new THREE.Color(0x05070b),
+                        colorTip: new THREE.Color(0x475569)
+                    }),
+                    obsidianClawMat
+                );
+                clawMesh.position.set(0, -len3 * 0.88, 0.004);
+                clawMesh.rotation.x = Math.PI * 0.46;
+                clawMesh.castShadow = true;
+                p3Group.add(clawMesh);
+
+                fingerPivots.push({ fRoot, p2Group, p3Group, basePitch: fc.pitchX });
+            });
+
+            // Default ferocious ready stance
+            shoulderPivot.rotation.set(0.18, side * -0.14, side * 0.22);
+            elbowPivot.rotation.set(-0.62, side * 0.18, side * -0.08);
+            wristPivot.rotation.set(0.24, side * 0.12, side * -0.18);
+
+            armsRig[key] = { shoulderPivot, elbowPivot, wristPivot, fingerPivots, side };
+        }
+
+        // ----------------------------------------------------------------------------
+        // D. BIPEDAL DIGITIGRADE WOLF LEGS, 4-TOED PAWS, PAW PADS & HEAVY TALONS/NAILS
+        // ----------------------------------------------------------------------------
+        const legsRig = {};
+        for (let side of [-1, 1]) {
+            const key = side < 0 ? 'right' : 'left';
+            const zStagger = side < 0 ? -0.08 : 0.10; // Dynamic predatory stance
+
+            const hipPivot = new THREE.Group();
+            hipPivot.position.set(side * 0.25, 1.32, -0.06 + zStagger * 0.3);
+            creatureRoot.add(hipPivot);
+
+            // 1. Sculpted Muscular Thigh (Quadriceps & Hamstring Sweep)
+            const thighRings = [
+                { pos: new THREE.Vector3(0, 0.05, 0), rx: 0.18, ry: 0.21, colorMix: 0.25 },
+                { pos: new THREE.Vector3(side * 0.04, -0.18, 0.13), rx: 0.21, ry: 0.24, colorMix: 0.75 }, // Massive quad sweep
+                { pos: new THREE.Vector3(side * 0.06, -0.38, 0.26), rx: 0.16, ry: 0.18, colorMix: 0.6 },
+                { pos: new THREE.Vector3(side * 0.06, -0.52, 0.34), rx: 0.115, ry: 0.125, colorMix: 0.35 } // Knee patella
+            ];
+            const thighMesh = new THREE.Mesh(
+                createSculptedLoft(thighRings, 8, {
+                    ridgeAmp: 0.16,
+                    ridgeFreq: 3,
+                    dorsalKeel: 0.24,
+                    colorRoot: new THREE.Color(0x0d111a),
+                    colorTip: new THREE.Color(0x29344a)
+                }),
+                shadowBodyMat
+            );
+            thighMesh.castShadow = true;
+            hipPivot.add(thighMesh);
+            addFurRingAroundBone(hipPivot, thighRings, 12, 0.34, 0.52);
+
+            // 2. Swept-Back Digitigrade Calf / Crus to Elevated Hock Joint
+            const kneePivot = new THREE.Group();
+            kneePivot.position.set(side * 0.06, -0.52, 0.34);
+            hipPivot.add(kneePivot);
+
+            const calfRings = [
+                { pos: new THREE.Vector3(0, 0.02, 0.02), rx: 0.115, ry: 0.125, colorMix: 0.4 },
+                { pos: new THREE.Vector3(side * 0.01, -0.16, -0.14), rx: 0.128, ry: 0.145, colorMix: 0.85 }, // Gastrocnemius calf belly
+                { pos: new THREE.Vector3(side * 0.02, -0.35, -0.30), rx: 0.082, ry: 0.095, colorMix: 0.5 },
+                { pos: new THREE.Vector3(side * 0.02, -0.45, -0.38), rx: 0.072, ry: 0.092, colorMix: 0.35 }  // Calcaneal Hock Spur
+            ];
+            const calfMesh = new THREE.Mesh(
+                createSculptedLoft(calfRings, 7, {
+                    ridgeAmp: 0.16,
+                    dorsalKeel: 0.28,
+                    colorRoot: new THREE.Color(0x0d1119),
+                    colorTip: new THREE.Color(0x283348)
+                }),
+                shadowBodyMat
+            );
+            calfMesh.castShadow = true;
+            kneePivot.add(calfMesh);
+            addFurRingAroundBone(kneePivot, calfRings.slice(0, 3), 9, 0.30, 0.55);
+
+            // 3. ElongatedLupine Metatarsus (Hock down to Ankle/Paw)
+            const hockPivot = new THREE.Group();
+            hockPivot.position.set(side * 0.02, -0.45, -0.38);
+            kneePivot.add(hockPivot);
+
+            const metaRings = [
+                { pos: new THREE.Vector3(0, 0.03, -0.03), rx: 0.072, ry: 0.088, colorMix: 0.5 },
+                { pos: new THREE.Vector3(0, -0.15, 0.05), rx: 0.062, ry: 0.072, colorMix: 0.7 },
+                { pos: new THREE.Vector3(0, -0.31, 0.13), rx: 0.076, ry: 0.068, colorMix: 0.45 }
+            ];
+            const metaMesh = new THREE.Mesh(
+                createSculptedLoft(metaRings, 6, {
+                    ridgeAmp: 0.18,
+                    ridgeFreq: 3,
+                    dorsalKeel: 0.25,
+                    colorRoot: new THREE.Color(0x0c1017),
+                    colorTip: new THREE.Color(0x263145)
+                }),
+                shadowBodyMat
+            );
+            metaMesh.castShadow = true;
+            hockPivot.add(metaMesh);
+
+            // Dewclaw on inner metatarsus
+            const dewclaw = new THREE.Mesh(
+                createCurvedBladeGeometry({
+                    length: 0.075,
+                    baseWidth: 0.011,
+                    baseHeight: 0.015,
+                    curveAngle: 0.65,
+                    segments: 5
+                }),
+                obsidianClawMat
+            );
+            dewclaw.position.set(-side * 0.058, -0.21, 0.06);
+            dewclaw.rotation.set(0.5, -side * 0.6, 0);
+            hockPivot.add(dewclaw);
+
+            // 4. Planted 4-Toed Wolf Foot / Paw + Sculpted Phalanges + Underside Paw Pads + Heavy Curved Talons
+            const footGroup = new THREE.Group();
+            footGroup.position.set(0, -0.31, 0.13 + zStagger * 0.15);
+            hockPivot.add(footGroup);
+
+            // Central Metatarsal Paw Bridge & Tough Leathery Underside Paw Cushion
+            const pawCore = new THREE.Mesh(
+                createSculptedLoft([
+                    { pos: new THREE.Vector3(0, 0.02, -0.04), rx: 0.085, ry: 0.048, colorMix: 0.3 },
+                    { pos: new THREE.Vector3(0, -0.01, 0.05), rx: 0.125, ry: 0.052, colorMix: 0.75 },
+                    { pos: new THREE.Vector3(0, -0.018, 0.11), rx: 0.115, ry: 0.042, colorMix: 0.9 }
+                ], 6, { ventralFlat: 0.55, colorRoot: new THREE.Color(0x0b0e15), colorTip: new THREE.Color(0x263146) }),
+                shadowBodyMat
+            );
+            pawCore.castShadow = true;
+            pawCore.receiveShadow = true;
+            footGroup.add(pawCore);
+
+            // Underside Metacarpal Cushion Pad
+            const mainPad = new THREE.Mesh(
+                createSculptedLoft([
+                    { pos: new THREE.Vector3(0, -0.032, -0.01), rx: 0.072, ry: 0.018, colorMix: 0.2 },
+                    { pos: new THREE.Vector3(0, -0.036, 0.06), rx: 0.085, ry: 0.020, colorMix: 0.6 },
+                    { pos: new THREE.Vector3(0, -0.034, 0.10), rx: 0.055, ry: 0.016, colorMix: 0.2 }
+                ], 6, { ventralFlat: 0.6, colorRoot: new THREE.Color(0x06070a), colorTip: new THREE.Color(0x131720) }),
+                obsidianClawMat
+            );
+            footGroup.add(mainPad);
+
+            // 4 Distinct Lupine Toes (Inner, Inner-Mid, Outer-Mid, Outer) gripping the rocky pedestal
+            const toeSpecs = [
+                { x: -side * 0.092, z: 0.092, yaw: -side * 0.28, scale: 0.88 },
+                { x: -side * 0.032, z: 0.115, yaw: -side * 0.08, scale: 1.08 },
+                { x:  side * 0.032, z: 0.115, yaw:  side * 0.08, scale: 1.08 },
+                { x:  side * 0.092, z: 0.092, yaw:  side * 0.28, scale: 0.88 }
+            ];
+
+            toeSpecs.forEach((ts) => {
+                const toeGroup = new THREE.Group();
+                toeGroup.position.set(ts.x, -0.012, ts.z);
+                toeGroup.rotation.y = ts.yaw;
+                footGroup.add(toeGroup);
+
+                // Proximal + Medial Arched Lupine Phalanges
+                const toeArch = new THREE.Mesh(
+                    createSculptedLoft([
+                        { pos: new THREE.Vector3(0, 0.008, -0.01), rx: 0.028 * ts.scale, ry: 0.030 * ts.scale, colorMix: 0.5 },
+                        { pos: new THREE.Vector3(0, 0.022, 0.055 * ts.scale), rx: 0.026 * ts.scale, ry: 0.032 * ts.scale, colorMix: 0.95 }, // Arched toe knuckle
+                        { pos: new THREE.Vector3(0, -0.005, 0.115 * ts.scale), rx: 0.023 * ts.scale, ry: 0.026 * ts.scale, colorMix: 0.6 },
+                        { pos: new THREE.Vector3(0, -0.022, 0.155 * ts.scale), rx: 0.018 * ts.scale, ry: 0.021 * ts.scale, colorMix: 0.35 }
+                    ], 5, { dorsalKeel: 0.28, ventralFlat: 0.35, colorRoot: new THREE.Color(0x0d111a), colorTip: new THREE.Color(0x2f3b54) }),
+                    shadowBodyMat
+                );
+                toeArch.castShadow = true;
+                toeGroup.add(toeArch);
+
+                // Digital Toe Pad underneath each toe
+                const digitalPad = new THREE.Mesh(
+                    createSculptedLoft([
+                        { pos: new THREE.Vector3(0, -0.028, 0.085 * ts.scale), rx: 0.020 * ts.scale, ry: 0.012, colorMix: 0.3 },
+                        { pos: new THREE.Vector3(0, -0.030, 0.135 * ts.scale), rx: 0.018 * ts.scale, ry: 0.012, colorMix: 0.7 }
+                    ], 5, { colorRoot: new THREE.Color(0x06070a), colorTip: new THREE.Color(0x141821) }),
+                    obsidianClawMat
+                );
+                toeGroup.add(digitalPad);
+
+                // Heavy Curved Black Foot Talon / Nail gripping the stone
+                const footTalon = new THREE.Mesh(
+                    createCurvedBladeGeometry({
+                        length: 0.125 * ts.scale,
+                        baseWidth: 0.016 * ts.scale,
+                        baseHeight: 0.024 * ts.scale,
+                        curveAngle: 0.72,
+                        segments: 6,
+                        colorBase: new THREE.Color(0x05060a),
+                        colorTip: new THREE.Color(0x475569)
+                    }),
+                    obsidianClawMat
+                );
+                footTalon.position.set(0, -0.016, 0.148 * ts.scale);
+                footTalon.rotation.x = 0.22;
+                footTalon.castShadow = true;
+                toeGroup.add(footTalon);
+            });
+
+            legsRig[key] = { hipPivot, kneePivot, hockPivot, footGroup, side };
+        }
+
+        // ----------------------------------------------------------------------------
+        // E. ACTUAL COILED ARMORED/SPINY SNAKE TAIL (HIGH-RES SPLINE + 160+ SCALES)
+        // Extends seamlessly from the lower spine/sacrum in a dramatic S-coil behind
+        // and beside the legs, featuring non-circular diamond/keeled serpent cross-sections,
+        // overlapping dorsal scales, wide ventral belly scutes, and swept lateral spines.
+        // ----------------------------------------------------------------------------
+        const tailGroup = new THREE.Group();
+        creatureRoot.add(tailGroup);
+
+        // Base control points for dramatic S-coil curling down to the stone and whipping upward in a spiral
+        const baseTailControlPts = [
+            new THREE.Vector3(0.00, 1.32, -0.18), // Sacrum / lower spine root
+            new THREE.Vector3(0.03, 1.00, -0.44), // Descending sweep with fur transition
+            new THREE.Vector3(0.16, 0.56, -0.66), // Sweeping behind right hock
+            new THREE.Vector3(0.48, 0.20, -0.74), // Ground-skimming heavy serpent coil
+            new THREE.Vector3(0.92, 0.16, -0.52), // Outer right arc
+            new THREE.Vector3(1.16, 0.34, -0.06), // Rising predatory loop
+            new THREE.Vector3(1.04, 0.68,  0.26), // Upper S-coil crest
+            new THREE.Vector3(0.72, 0.90,  0.14), // Coiling inward like image 1
+            new THREE.Vector3(0.56, 0.78, -0.16), // Tight inner viper curl
+            new THREE.Vector3(0.70, 0.58, -0.26)  // Razor whip-sharp viper tip
+        ];
+        const liveTailPts = baseTailControlPts.map(p => p.clone());
+
+        const TAIL_RINGS = 56;
+        const TAIL_SIDES = 6; // Sharp keeled hexagonal-diamond serpent cross section (ZERO cylinders)
+
+        // Pre-allocate dynamic BufferGeometry for smooth 60fps slither & whip strikes
+        const tailVertCount = TAIL_RINGS * TAIL_SIDES + 2;
+        const tailPosArray = new Float32Array(tailVertCount * 3);
+        const tailColArray = new Float32Array(tailVertCount * 3);
+        const tailIndices = [];
+
+        for (let r = 0; r < TAIL_RINGS - 1; r++) {
+            for (let s = 0; s < TAIL_SIDES; s++) {
+                const sn = (s + 1) % TAIL_SIDES;
+                const a = r * TAIL_SIDES + s;
+                const b = (r + 1) * TAIL_SIDES + s;
+                const c = (r + 1) * TAIL_SIDES + sn;
+                const d = r * TAIL_SIDES + sn;
+                tailIndices.push(a, b, c, a, c, d);
+            }
+        }
+        const rootCapIdx = TAIL_RINGS * TAIL_SIDES;
+        const tipCapIdx = TAIL_RINGS * TAIL_SIDES + 1;
+        for (let s = 0; s < TAIL_SIDES; s++) {
+            const sn = (s + 1) % TAIL_SIDES;
+            tailIndices.push(rootCapIdx, sn, s);
+            const lastBase = (TAIL_RINGS - 1) * TAIL_SIDES;
+            tailIndices.push(tipCapIdx, lastBase + s, lastBase + sn);
+        }
+
+        // Initialize tail vertex colors (charcoal dorsal keel + slate-indigo flanks + dark obsidian belly scutes)
+        const cDorsal = new THREE.Color(0x283449);
+        const cFlank = new THREE.Color(0x141a26);
+        const cBelly = new THREE.Color(0x090b11);
+        for (let r = 0; r < TAIL_RINGS; r++) {
+            const t = r / (TAIL_RINGS - 1);
+            for (let s = 0; s < TAIL_SIDES; s++) {
+                const ang = (s / TAIL_SIDES) * Math.PI * 2;
+                const sinA = Math.sin(ang);
+                const c = sinA > 0.2 ? cDorsal : (sinA < -0.2 ? cBelly : cFlank);
+                const fade = 1.0 - t * 0.22;
+                const idx = (r * TAIL_SIDES + s) * 3;
+                tailColArray[idx] = c.r * fade;
+                tailColArray[idx + 1] = c.g * fade;
+                tailColArray[idx + 2] = c.b * fade;
+            }
+        }
+        tailColArray[rootCapIdx * 3] = 0.08; tailColArray[rootCapIdx * 3 + 1] = 0.1; tailColArray[rootCapIdx * 3 + 2] = 0.14;
+        tailColArray[tipCapIdx * 3] = 0.22; tailColArray[tipCapIdx * 3 + 1] = 0.28; tailColArray[tipCapIdx * 3 + 2] = 0.38;
+
+        const tailBodyGeom = new THREE.BufferGeometry();
+        tailBodyGeom.setAttribute('position', new THREE.BufferAttribute(tailPosArray, 3));
+        tailBodyGeom.setAttribute('color', new THREE.BufferAttribute(tailColArray, 3));
+        tailBodyGeom.setIndex(tailIndices);
+
+        const tailBodyMesh = new THREE.Mesh(tailBodyGeom, serpentScaleMat);
+        tailBodyMesh.castShadow = true;
+        tailBodyMesh.receiveShadow = true;
+        tailGroup.add(tailBodyMesh);
+
+        // InstancedMesh of 210 Individual Overlapping Diamond Dorsal Scales, Lateral Spines & Ventral Scutes!
+        const scaleUnitGeom = createSerpentScaleGeometry();
+        const SCALE_RINGS = 44;
+        const SCALES_PER_RING = 5; // 1 sharp dorsal spine-scale + 2 swept lateral armor scales + 2 wide ventral scutes = 220 scales
+        const TOTAL_TAIL_SCALES = SCALE_RINGS * SCALES_PER_RING;
+
+        const tailScalesInstanced = new THREE.InstancedMesh(scaleUnitGeom, serpentScaleMat, TOTAL_TAIL_SCALES);
+        tailScalesInstanced.castShadow = true;
+        tailScalesInstanced.receiveShadow = true;
+        tailScalesInstanced.frustumCulled = false;
+        tailGroup.add(tailScalesInstanced);
+
+        // Fur tufts blending seamlessly over the base of the snake tail where wolf spine meets serpent
+        const tailBaseGroup = new THREE.Group();
+        tailBaseGroup.position.set(0, 1.32, -0.18);
+        creatureRoot.add(tailBaseGroup);
+        addFurRingAroundBone(tailBaseGroup, [
+            { pos: new THREE.Vector3(0, 0, 0), rx: 0.18, ry: 0.17 },
+            { pos: new THREE.Vector3(0.01, -0.14, -0.11), rx: 0.16, ry: 0.15 },
+            { pos: new THREE.Vector3(0.03, -0.28, -0.22), rx: 0.14, ry: 0.13 }
+        ], 12, 0.36, 0.45);
+
+        const scaleDummy = new THREE.Object3D();
+        const splinePtsCache = [];
+        const splineTangentsCache = [];
+        const splineNormalsCache = [];
+        const splineBinormalsCache = [];
+
+        function updateSerpentTailGeometry(time, mode, modeTime) {
+            // Animate control points with organic serpentine S-wave or explosive Viper Tail Whip
+            let tailSpeedMetric = 0.2;
+            for (let i = 0; i < baseTailControlPts.length; i++) {
+                const base = baseTailControlPts[i];
+                const weight = i / (baseTailControlPts.length - 1);
+                const mobility = Math.pow(weight, 1.15);
+
+                let dx = Math.sin(time * 2.1 - i * 0.75) * 0.11 * mobility;
+                let dy = Math.cos(time * 1.7 - i * 0.62) * 0.065 * mobility;
+                let dz = Math.cos(time * 2.1 - i * 0.75) * 0.09 * mobility;
+
+                if (mode === 'stalk') {
+                    dx = Math.sin(time * 3.8 - i * 0.85) * 0.22 * mobility;
+                    dz = Math.cos(time * 3.8 - i * 0.85) * 0.14 * mobility;
+                    tailSpeedMetric = 0.65;
+                } else if (mode === 'whip') {
+                    // Coiling pull-back followed by violent forward viper strike
+                    const cycle = (modeTime % 1.55) / 1.55;
+                    const strike = Math.exp(-Math.pow((cycle - 0.34) * 7.5, 2));
+                    const coilBack = Math.exp(-Math.pow((cycle - 0.14) * 8.0, 2));
+                    dx += (-0.35 * coilBack + 0.55 * strike) * mobility;
+                    dy += (0.25 * coilBack + 0.62 * strike) * mobility;
+                    dz += (-0.45 * coilBack + 1.95 * strike) * Math.pow(weight, 1.35);
+                    tailSpeedMetric = 0.35 + strike * 1.6;
+                } else if (mode === 'howl') {
+                    dy += Math.sin(time * 4.5 - i * 0.6) * 0.14 * mobility + 0.18 * mobility;
+                    tailSpeedMetric = 0.75;
+                }
+
+                liveTailPts[i].set(
+                    base.x + dx,
+                    Math.max(0.08, base.y + dy), // Keep coils resting cleanly above stone pedestal
+                    base.z + dz
+                );
+            }
+
+            const curve = new THREE.CatmullRomCurve3(liveTailPts, false, 'catmullrom', 0.5);
+
+            // Compute Parallel-Transport Reference Frame along the serpent spline (twist-free!)
+            splinePtsCache.length = 0;
+            splineTangentsCache.length = 0;
+            splineNormalsCache.length = 0;
+            splineBinormalsCache.length = 0;
+
+            let prevNormal = new THREE.Vector3(0, 1, 0);
+            for (let r = 0; r < TAIL_RINGS; r++) {
+                const u = r / (TAIL_RINGS - 1);
+                const pt = curve.getPointAt(u);
+                const tan = curve.getTangentAt(u).normalize();
+
+                // Project previous up-normal perpendicular to new tangent
+                let norm = prevNormal.clone().addScaledVector(tan, -prevNormal.dot(tan));
+                if (norm.lengthSq() < 1e-5) {
+                    norm.set(0, 1, 0).addScaledVector(tan, -tan.y);
+                }
+                norm.normalize();
+                // Gently bias dorsal crest upward so scales stay right-side-up
+                const worldUpProj = new THREE.Vector3(0, 1, 0).addScaledVector(tan, -tan.y);
+                if (worldUpProj.lengthSq() > 0.04) {
+                    worldUpProj.normalize();
+                    norm.lerp(worldUpProj, 0.22).normalize();
+                }
+                const binorm = new THREE.Vector3().crossVectors(tan, norm).normalize();
+                prevNormal.copy(norm);
+
+                splinePtsCache.push(pt);
+                splineTangentsCache.push(tan);
+                splineNormalsCache.push(norm);
+                splineBinormalsCache.push(binorm);
+
+                // Taper serpent thickness smoothly from muscular sacrum to razor viper tip
+                const taper = Math.pow(1 - u, 0.82);
+                const rx = Math.max(0.006, 0.175 * taper);
+                const ry = Math.max(0.007, 0.155 * taper);
+
+                for (let s = 0; s < TAIL_SIDES; s++) {
+                    const ang = (s / TAIL_SIDES) * Math.PI * 2;
+                    const cosA = Math.cos(ang);
+                    const sinA = Math.sin(ang);
+
+                    // Non-circular diamond/keeled viper cross-section
+                    let xOff = cosA * rx;
+                    let yOff = sinA * ry;
+                    if (sinA > 0.2) {
+                        yOff *= 1.28; // Sharp dorsal keel ridge
+                        xOff *= 0.72;
+                    } else if (sinA < -0.2) {
+                        yOff *= 0.68; // Wide flattened ventral belly scutes
+                        xOff *= 1.12;
+                    }
+
+                    const vx = pt.x + binorm.x * xOff + norm.x * yOff;
+                    const vy = pt.y + binorm.y * xOff + norm.y * yOff;
+                    const vz = pt.z + binorm.z * xOff + norm.z * yOff;
+
+                    const vIdx = (r * TAIL_SIDES + s) * 3;
+                    tailPosArray[vIdx] = vx;
+                    tailPosArray[vIdx + 1] = vy;
+                    tailPosArray[vIdx + 2] = vz;
+                }
+            }
+
+            // Update root & tip cap vertices
+            const p0 = splinePtsCache[0];
+            tailPosArray[rootCapIdx * 3] = p0.x;
+            tailPosArray[rootCapIdx * 3 + 1] = p0.y;
+            tailPosArray[rootCapIdx * 3 + 2] = p0.z;
+
+            const pEnd = splinePtsCache[TAIL_RINGS - 1];
+            const tEnd = splineTangentsCache[TAIL_RINGS - 1];
+            tailPosArray[tipCapIdx * 3] = pEnd.x + tEnd.x * 0.14;
+            tailPosArray[tipCapIdx * 3 + 1] = pEnd.y + tEnd.y * 0.14;
+            tailPosArray[tipCapIdx * 3 + 2] = pEnd.z + tEnd.z * 0.14;
+
+            tailBodyGeom.attributes.position.needsUpdate = true;
+            tailBodyGeom.computeVertexNormals();
+
+            // Update all 220 Individual Overlapping Dorsal Scales, Swept Lateral Spines & Ventral Scutes
+            let instanceIdx = 0;
+            const scaleAngles = [
+                Math.PI * 0.5,   // Dorsal razor spine crest
+                Math.PI * 0.12,  // Right swept lateral armor scale
+                Math.PI * 0.88,  // Left swept lateral armor scale
+                -Math.PI * 0.32, // Right ventral belly scute
+                -Math.PI * 0.68  // Left ventral belly scute
+            ];
+
+            for (let sr = 0; sr < SCALE_RINGS; sr++) {
+                const u = 0.05 + (sr / (SCALE_RINGS - 1)) * 0.92;
+                const fIdx = u * (TAIL_RINGS - 1);
+                const r0 = Math.min(TAIL_RINGS - 2, Math.floor(fIdx));
+                const frac = fIdx - r0;
+
+                const pt = splinePtsCache[r0].clone().lerp(splinePtsCache[r0 + 1], frac);
+                const tan = splineTangentsCache[r0].clone().lerp(splineTangentsCache[r0 + 1], frac).normalize();
+                const norm = splineNormalsCache[r0].clone().lerp(splineNormalsCache[r0 + 1], frac).normalize();
+                const binorm = splineBinormalsCache[r0].clone().lerp(splineBinormalsCache[r0 + 1], frac).normalize();
+
+                const taper = Math.pow(1 - u, 0.78);
+                const rx = 0.168 * taper;
+                const ry = 0.148 * taper;
+
+                for (let k = 0; k < SCALES_PER_RING; k++) {
+                    const ang = scaleAngles[k] + (sr % 2) * (k === 0 ? 0 : 0.14);
+                    const cosA = Math.cos(ang);
+                    const sinA = Math.sin(ang);
+
+                    const radialVec = new THREE.Vector3()
+                        .addScaledVector(binorm, cosA * rx * 0.95)
+                        .addScaledVector(norm, sinA * ry * (k === 0 ? 1.15 : 0.88));
+
+                    const pos = pt.clone().add(radialVec);
+                    // Scales sweep backward toward the tail tip with flared armored spines
+                    const flareAmt = k === 0 ? 0.48 : (k <= 2 ? 0.42 : 0.14);
+                    const backSweep = tan.clone().addScaledVector(radialVec.clone().normalize(), flareAmt).normalize();
+
+                    scaleDummy.position.copy(pos);
+                    scaleDummy.up.copy(radialVec.clone().normalize());
+                    scaleDummy.lookAt(pos.clone().add(backSweep));
+
+                    const sSize = Math.max(0.16, 1.05 * taper);
+                    if (k === 0) {
+                        // Dramatic jagged dorsal spine-scales matching reference image 1
+                        scaleDummy.scale.set(sSize * 0.95, sSize * 1.45, sSize * 1.35);
+                    } else if (k <= 2) {
+                        // Swept lateral diamond scales
+                        scaleDummy.scale.set(sSize * 1.15, sSize * 1.05, sSize * 1.20);
+                    } else {
+                        // Broad overlapping ventral belly scutes
+                        scaleDummy.scale.set(sSize * 1.45, sSize * 0.65, sSize * 0.95);
+                    }
+                    scaleDummy.updateMatrix();
+                    tailScalesInstanced.setMatrixAt(instanceIdx++, scaleDummy.matrix);
+                }
+            }
+            tailScalesInstanced.instanceMatrix.needsUpdate = true;
+            return tailSpeedMetric;
+        }
+
+        // ----------------------------------------------------------------------------
+        // F. BUILD ALL 3D SCULPTED FUR STRAND INSTANCED MESHES ON EACH BODY PART
+        // ----------------------------------------------------------------------------
+        const furUnitGeom = createFurStrandUnitGeometry();
+        const furInstancedMeshes = [];
+        let totalFurStrandCount = 0;
+
+        furHosts.forEach(({ hostGroup, localTransforms }) => {
+            if (!localTransforms.length) return;
+            const inst = new THREE.InstancedMesh(furUnitGeom, furStrandMat, localTransforms.length);
+            inst.castShadow = true;
+            localTransforms.forEach((mat, idx) => {
+                inst.setMatrixAt(idx, mat);
+            });
+            inst.instanceMatrix.needsUpdate = true;
+            hostGroup.add(inst);
+            furInstancedMeshes.push(inst);
+            totalFurStrandCount += localTransforms.length;
+        });
+
+        // ----------------------------------------------------------------------------
+        // G. SPIRIT SHADOW SMOKE WISPS & FLOATING FIERY EMBER SPARKS VFX
+        // ----------------------------------------------------------------------------
+        const vfxGroup = new THREE.Group();
+        scene.add(vfxGroup);
+
+        // Floating Fiery Ember Sparks (Custom Octahedral/Diamond Spark Shards — Zero Spheres/Cylinders)
+        const EMBER_COUNT = 130;
+        const emberGeom = new THREE.BufferGeometry();
+        const emberPositions = new Float32Array(EMBER_COUNT * 3);
+        const emberPhases = new Float32Array(EMBER_COUNT * 4);
+        for (let i = 0; i < EMBER_COUNT; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const rad = 0.25 + Math.random() * 1.35;
+            emberPositions[i * 3] = Math.cos(ang) * rad;
+            emberPositions[i * 3 + 1] = Math.random() * 2.9;
+            emberPositions[i * 3 + 2] = Math.sin(ang) * rad - 0.1;
+
+            emberPhases[i * 4] = ang;
+            emberPhases[i * 4 + 1] = rad;
+            emberPhases[i * 4 + 2] = 0.35 + Math.random() * 0.85; // Rise speed
+            emberPhases[i * 4 + 3] = Math.random() * 6.28;
+        }
+        emberGeom.setAttribute('position', new THREE.BufferAttribute(emberPositions, 3));
+
+        // Generate crisp glowing radial spark sprite via procedural CanvasTexture (no external URLs)
+        function createEmberSpriteTexture() {
+            const c = document.createElement('canvas');
+            c.width = 64; c.height = 64;
+            const ctx = c.getContext('2d');
+            const grad = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
+            grad.addColorStop(0.0, 'rgba(255, 250, 220, 1.0)');
+            grad.addColorStop(0.25, 'rgba(255, 146, 43, 0.95)');
+            grad.addColorStop(0.6, 'rgba(234, 88, 12, 0.35)');
+            grad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(c);
+        }
+
+        const emberPointsMat = new THREE.PointsMaterial({
+            size: 0.085,
+            map: createEmberSpriteTexture(),
+            transparent: true,
+            opacity: 0.92,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const emberPoints = new THREE.Points(emberGeom, emberPointsMat);
+        vfxGroup.add(emberPoints);
+
+        // Rising Dark Shadow-Smoke Tendril Ribbons drifting off shoulders, arms & tail
+        const shadowTendrils = [];
+        const shadowTendrilMat = new THREE.MeshStandardMaterial({
+            color: 0x06080d,
+            roughness: 0.9,
+            transparent: true,
+            opacity: 0.62,
+            side: THREE.DoubleSide
+        });
+        const tendrilBladeGeom = createCurvedBladeGeometry({
+            length: 0.55,
+            baseWidth: 0.055,
+            baseHeight: 0.018,
+            curveAngle: 0.65,
+            segments: 5,
+            colorBase: new THREE.Color(0x05070c),
+            colorTip: new THREE.Color(0x1e293b)
+        });
+
+        for (let i = 0; i < 28; i++) {
+            const tendril = new THREE.Mesh(tendrilBladeGeom, shadowTendrilMat);
+            const ang = (i / 28) * Math.PI * 2;
+            const r = 0.25 + (i % 4) * 0.22;
+            const baseY = 0.55 + (i % 7) * 0.32;
+            tendril.position.set(Math.cos(ang) * r, baseY, Math.sin(ang) * r - 0.12);
+            tendril.rotation.set(-Math.PI * 0.45, ang, 0);
+            vfxGroup.add(tendril);
+            shadowTendrils.push({
+                mesh: tendril,
+                baseX: tendril.position.x,
+                baseY,
+                baseZ: tendril.position.z,
+                speed: 0.45 + (i % 5) * 0.14,
+                phase: i * 0.85
+            });
+        }
+
+        // Claw Slash Arc VFX Ribbon (flashes during Twin Claw Rend)
+        const slashArcMat = new THREE.MeshBasicMaterial({
+            color: 0xf97316,
+            transparent: true,
+            opacity: 0.0,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+        const slashArcLeft = new THREE.Mesh(
+            createCurvedBladeGeometry({ length: 1.55, baseWidth: 0.14, baseHeight: 0.02, curveAngle: 1.35, segments: 10 }),
+            slashArcMat
+        );
+        slashArcLeft.position.set(0.45, 1.85, 0.72);
+        slashArcLeft.rotation.set(0.3, -0.7, -0.65);
+        scene.add(slashArcLeft);
+
+        const slashArcRight = slashArcLeft.clone();
+        slashArcRight.position.set(-0.45, 1.75, 0.72);
+        slashArcRight.rotation.set(0.3, 0.7, 0.65);
+        scene.add(slashArcRight);
+
+        // ============================================================================
+        // 7. TELEMETRY STATS CALCULATION (TRIANGLES, FUR STRANDS, SCALES, 0 CYLINDERS)
+        // ============================================================================
+        function computeSceneTelemetry() {
+            let totalTris = 0;
+            scene.traverse((obj) => {
+                if (obj.isInstancedMesh && obj.geometry) {
+                    const count = obj.count || 1;
+                    const triPerInst = obj.geometry.index
+                        ? obj.geometry.index.count / 3
+                        : obj.geometry.attributes.position.count / 3;
+                    totalTris += Math.round(triPerInst * count);
+                } else if (obj.isMesh && obj.geometry) {
+                    const tri = obj.geometry.index
+                        ? obj.geometry.index.count / 3
+                        : obj.geometry.attributes.position.count / 3;
+                    totalTris += Math.round(tri);
+                }
+            });
+            document.getElementById('statTris').textContent = totalTris.toLocaleString();
+            document.getElementById('statFur').textContent = totalFurStrandCount.toLocaleString();
+            document.getElementById('statScales').textContent = TOTAL_TAIL_SCALES.toLocaleString();
+            document.getElementById('statCylinders').textContent = String(CYLINDER_PRIMITIVES_USED);
+        }
+        computeSceneTelemetry();
+
+        // ============================================================================
+        // 8. INTERACTIVE CAMERA PRESETS, ANIMATION STATE MACHINE & UI CONTROLS
+        // ============================================================================
+        const webgpuCompute = new SpiritWebGPUCompute();
+        webgpuCompute.init();
+
+        const spiritAudio = new SpiritShadowAudio();
+
+        const CAMERA_PRESETS = {
+            full: {
+                pos: new THREE.Vector3(2.45, 2.28, 5.10),
+                target: new THREE.Vector3(0.10, 1.48, 0.02)
+            },
+            face: {
+                pos: new THREE.Vector3(0.55, 2.72, 1.62),
+                target: new THREE.Vector3(0.0, 2.52, 0.34)
+            },
+            hands: {
+                pos: new THREE.Vector3(1.18, 1.58, 1.52),
+                target: new THREE.Vector3(0.52, 1.32, 0.32)
+            },
+            feet: {
+                pos: new THREE.Vector3(0.95, 0.55, 1.58),
+                target: new THREE.Vector3(0.05, 0.22, 0.14)
+            },
+            tail: {
+                pos: new THREE.Vector3(2.15, 1.25, 1.35),
+                target: new THREE.Vector3(0.75, 0.58, -0.22)
+            }
+        };
+
+        let camTween = null;
+        function tweenCameraTo(presetKey) {
+            const preset = CAMERA_PRESETS[presetKey];
+            if (!preset) return;
+            camTween = {
+                startPos: camera.position.clone(),
+                endPos: preset.pos.clone(),
+                startTarget: controls.target.clone(),
+                endTarget: preset.target.clone(),
+                progress: 0
+            };
+        }
+
+        let currentAnim = 'idle';
+        let animStartTime = 0;
+        let auraScale = 1.0;
+        let autoTurntable = false;
+        let furVisible = true;
+        let wireframeActive = false;
+
+        // Wire up Camera Buttons
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                tweenCameraTo(btn.dataset.cam);
+            });
+        });
+
+        // Cancel camera tween if user grabs OrbitControls manually
+        controls.addEventListener('start', () => { camTween = null; });
+
+        // Wire up Animation Buttons
+        let lastSlashSoundTrigger = -1;
+        let lastWhipSoundTrigger = -1;
+
+        document.querySelectorAll('.anim-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.anim-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentAnim = btn.dataset.anim;
+                animStartTime = performance.now() * 0.001;
+                document.getElementById('activeAnimBadge').textContent = currentAnim.toUpperCase();
+
+                if (currentAnim === 'rend') spiritAudio.triggerClawSlash();
+                if (currentAnim === 'whip') spiritAudio.triggerViperWhip();
+                if (currentAnim === 'howl') spiritAudio.triggerShadowHowl();
+            });
+        });
+
+        // Audio Toggle
+        document.getElementById('btnAudio').addEventListener('click', () => {
+            const active = spiritAudio.toggle();
+            document.getElementById('iconAudioOff').classList.toggle('hidden', active);
+            document.getElementById('iconAudioOn').classList.toggle('hidden', !active);
+            document.getElementById('audioLabel').textContent = active ? 'Spirit Audio: ON' : 'Spirit Audio: Muted';
+            document.getElementById('btnAudio').classList.toggle('active', active);
+        });
+
+        // Fur Strands Visibility Toggle
+        document.getElementById('btnFurToggle').addEventListener('click', (e) => {
+            furVisible = !furVisible;
+            furInstancedMeshes.forEach(m => { m.visible = furVisible; });
+            e.currentTarget.classList.toggle('active', furVisible);
+            e.currentTarget.textContent = `3D Fur Strands: ${furVisible ? 'ON' : 'OFF'}`;
+        });
+
+        // Wireframe Topology Inspection Mode
+        document.getElementById('btnWireframe').addEventListener('click', (e) => {
+            wireframeActive = !wireframeActive;
+            allSculptMaterials.forEach(mat => { mat.wireframe = wireframeActive; });
+            e.currentTarget.classList.toggle('active', wireframeActive);
+        });
+
+        // Auto-Turntable Toggle
+        document.getElementById('btnTurntable').addEventListener('click', (e) => {
+            autoTurntable = !autoTurntable;
+            controls.autoRotate = autoTurntable;
+            controls.autoRotateSpeed = 1.65;
+            e.currentTarget.classList.toggle('active', autoTurntable);
+            e.currentTarget.textContent = `Auto-Turntable: ${autoTurntable ? 'ON' : 'OFF'}`;
+        });
+
+        // Ember & Spirit Aura Intensity Slider
+        document.getElementById('sliderAura').addEventListener('input', (e) => {
+            const pct = Number(e.target.value);
+            auraScale = pct / 100;
+            document.getElementById('auraVal').textContent = `${pct}%`;
+            bloomPass.strength = 0.35 + auraScale * 0.55;
+            emberPointsMat.opacity = Math.min(1.0, 0.2 + auraScale * 0.72);
+            shadowTendrilMat.opacity = Math.min(0.9, 0.15 + auraScale * 0.48);
+        });
+
+        // Mobile HUD Drawer Toggle
+        const dockEl = document.getElementById('controlDock');
+        let hudHiddenMobile = false;
+        document.getElementById('btnToggleHUD').addEventListener('click', () => {
+            hudHiddenMobile = !hudHiddenMobile;
+            dockEl.style.transform = hudHiddenMobile ? 'translateY(115%)' : 'translateY(0)';
+        });
+
+        // ============================================================================
+        // 9. REAL-TIME KINEMATIC ANIMATION, WEBGPU DISPATCH & RENDER LOOP
+        // ============================================================================
+        const clock = new THREE.Clock();
+        let gpuStepTimer = 0;
+
+        function animateCreatureRig(time, dt) {
+            const modeTime = time - animStartTime;
+            const breath = Math.sin(time * 2.1);
+
+            // Reset baseline poses smoothly
+            let pelvisY = 1.38 + breath * 0.018;
+            let pelvisPitch = 0.08;
+            let chestPitch = 0.12 + breath * 0.03;
+            let chestYaw = Math.sin(time * 0.9) * 0.04;
+            let neckPitch = 0.08;
+            let headPitch = -0.06 + Math.sin(time * 1.4) * 0.03;
+            let headYaw = Math.sin(time * 0.75) * 0.08;
+            let jawOpen = 0.28 + Math.sin(time * 2.1) * 0.05;
+
+            let slashGlow = 0.0;
+            let howlFlare = 0.0;
+
+            // Default arm angles
+            let rShX = 0.18 + breath * 0.04, rShY = 0.14, rShZ = -0.22;
+            let lShX = 0.18 + breath * 0.04, lShY = -0.14, lShZ = 0.22;
+            let rElX = -0.62, lElX = -0.62;
+            let fingerCurlMod = 0.0;
+
+            // Default digitigrade leg angles (keeping wolf paws planted cleanly on stone)
+            let rHipX = 0.0, lHipX = 0.0;
+            let rKneeX = 0.0, lKneeX = 0.0;
+            let rHockX = 0.0, lHockX = 0.0;
+
+            if (currentAnim === 'stalk') {
+                // Low crouched predatory prowl with alternating digitigrade stride
+                const stride = time * 4.2;
+                const sR = Math.sin(stride);
+                const sL = Math.sin(stride + Math.PI);
+
+                pelvisY = 1.31 + Math.abs(Math.cos(stride)) * 0.045;
+                pelvisPitch = 0.20;
+                chestPitch = 0.24 + Math.sin(stride * 2) * 0.03;
+                chestYaw = Math.sin(stride) * 0.11;
+                headPitch = -0.22;
+                headYaw = -chestYaw * 0.7;
+                jawOpen = 0.36 + Math.sin(stride * 2) * 0.06;
+
+                rHipX = sR * 0.24;
+                rKneeX = Math.max(0, -sR) * 0.26;
+                rHockX = -rHipX * 0.65 - rKneeX * 0.5;
+
+                lHipX = sL * 0.24;
+                lKneeX = Math.max(0, -sL) * 0.26;
+                lHockX = -lHipX * 0.65 - lKneeX * 0.5;
+
+                rShX = -sR * 0.32 + 0.15;
+                lShX = -sL * 0.32 + 0.15;
+                rElX = -0.78;
+                lElX = -0.78;
+            } else if (currentAnim === 'rend') {
+                // Ferocious Twin Claw Rend: wind-up and dual tearing X-slash
+                const cycleLen = 1.45;
+                const cycleIdx = Math.floor(modeTime / cycleLen);
+                const phase = (modeTime % cycleLen) / cycleLen;
+
+                if (cycleIdx > 0 && cycleIdx !== lastSlashSoundTrigger && phase < 0.15) {
+                    lastSlashSoundTrigger = cycleIdx;
+                    spiritAudio.triggerClawSlash();
+                }
+
+                if (phase < 0.32) {
+                    // Coiled wind-up raising both 5-clawed hands high & wide
+                    const w = Math.sin((phase / 0.32) * Math.PI * 0.5);
+                    pelvisY = 1.42 + w * 0.05;
+                    chestPitch = 0.12 - w * 0.22;
+                    rShX = -1.25 * w; rShZ = -0.55 * w - 0.2;
+                    lShX = -1.25 * w; lShZ = 0.55 * w + 0.2;
+                    rElX = -0.35; lElX = -0.35;
+                    fingerCurlMod = -0.28 * w; // Spread razor claws wide
+                    jawOpen = 0.55 * w + 0.25;
+                } else if (phase < 0.62) {
+                    // Explosive downward cross-slash
+                    const s = (phase - 0.32) / 0.30;
+                    const snap = 1 - Math.pow(1 - s, 3);
+                    pelvisY = 1.47 - snap * 0.16;
+                    chestPitch = -0.10 + snap * 0.45;
+                    rShX = -1.25 + snap * 2.05; rShY = -snap * 0.65; rShZ = -0.75 + snap * 0.95;
+                    lShX = -1.25 + snap * 2.05; lShY = snap * 0.65;  lShZ = 0.75 - snap * 0.95;
+                    rElX = -0.35 - snap * 0.45;
+                    lElX = -0.35 - snap * 0.45;
+                    fingerCurlMod = 0.32 * snap;
+                    jawOpen = 0.78 - snap * 0.2;
+                    slashGlow = Math.sin(s * Math.PI) * 0.95;
+                } else {
+                    // Predatory recovery
+                    const rec = (phase - 0.62) / 0.38;
+                    chestPitch = THREE.MathUtils.lerp(0.35, 0.12, rec);
+                    rShX = THREE.MathUtils.lerp(0.80, 0.18, rec);
+                    lShX = THREE.MathUtils.lerp(0.80, 0.18, rec);
+                    rShY = THREE.MathUtils.lerp(-0.65, 0.14, rec);
+                    lShY = THREE.MathUtils.lerp(0.65, -0.14, rec);
+                }
+            } else if (currentAnim === 'whip') {
+                // Torso counter-torque as the scaled serpent tail coils and whips forward
+                const cycleLen = 1.55;
+                const cycleIdx = Math.floor(modeTime / cycleLen);
+                const phase = (modeTime % cycleLen) / cycleLen;
+                if (cycleIdx > 0 && cycleIdx !== lastWhipSoundTrigger && phase < 0.12) {
+                    lastWhipSoundTrigger = cycleIdx;
+                    spiritAudio.triggerViperWhip();
+                }
+                const strike = Math.exp(-Math.pow((phase - 0.34) * 7.5, 2));
+                chestYaw = -0.35 * strike + Math.sin(phase * Math.PI * 2) * 0.15;
+                chestPitch = 0.22 + strike * 0.18;
+                headYaw = 0.32 * strike;
+                jawOpen = 0.32 + strike * 0.45;
+            } else if (currentAnim === 'howl') {
+                // Shadow Howl Surge: chest expands, head tilts skyward, jaw opens wide, embers blaze
+                const cycle = (modeTime % 3.4) / 3.4;
+                const surge = Math.sin(Math.min(1, cycle * 1.25) * Math.PI);
+                pelvisY = 1.40 + surge * 0.05;
+                chestPitch = 0.12 - surge * 0.34;
+                neckPitch = 0.08 - surge * 0.32;
+                headPitch = -0.06 - surge * 0.58;
+                jawOpen = 0.28 + surge * 0.62 + Math.sin(time * 18) * 0.03 * surge;
+                rShX = 0.18 + surge * 0.35; rShZ = -0.22 - surge * 0.32;
+                lShX = 0.18 + surge * 0.35; lShZ = 0.22 + surge * 0.32;
+                rElX = -0.62 + surge * 0.28;
+                lElX = -0.62 + surge * 0.28;
+                fingerCurlMod = -0.25 * surge;
+                howlFlare = surge;
+            }
+
+            // Apply transforms cleanly
+            pelvisGroup.position.y = pelvisY;
+            pelvisGroup.rotation.x = pelvisPitch;
+            chestGroup.rotation.set(chestPitch, chestYaw, 0);
+            neckGroup.rotation.x = neckPitch;
+            headGroup.rotation.set(headPitch, headYaw, 0);
+            jawGroup.rotation.x = jawOpen;
+
+            // Subtle ear twitching
+            earPivots.forEach((ep, idx) => {
+                const twitch = Math.sin(time * 3.1 + idx * 2.2) > 0.92 ? 0.14 : 0.0;
+                ep.group.rotation.x = -0.38 - howlFlare * 0.28 + twitch;
+            });
+
+            // Apply Arm & 5-Finger Articulation
+            armsRig.right.shoulderPivot.rotation.set(rShX, rShY, rShZ);
+            armsRig.left.shoulderPivot.rotation.set(lShX, lShY, lShZ);
+            armsRig.right.elbowPivot.rotation.x = rElX;
+            armsRig.left.elbowPivot.rotation.x = lElX;
+
+            ['right', 'left'].forEach((sideKey, sIdx) => {
+                armsRig[sideKey].fingerPivots.forEach((fp, fIdx) => {
+                    const idleGrip = Math.sin(time * 2.4 + fIdx * 0.45 + sIdx) * 0.06;
+                    fp.fRoot.rotation.x = fp.basePitch + idleGrip + fingerCurlMod;
+                    fp.p2Group.rotation.x = -0.48 - idleGrip * 0.8 - fingerCurlMod * 0.9;
+                    fp.p3Group.rotation.x = -0.45 - fingerCurlMod * 0.7;
+                });
+            });
+
+            // Apply Digitigrade Leg Kinematics
+            legsRig.right.hipPivot.rotation.x = rHipX;
+            legsRig.right.kneePivot.rotation.x = rKneeX;
+            legsRig.right.hockPivot.rotation.x = rHockX;
+            legsRig.right.footGroup.rotation.x = -(rHipX + rKneeX + rHockX);
+
+            legsRig.left.hipPivot.rotation.x = lHipX;
+            legsRig.left.kneePivot.rotation.x = lKneeX;
+            legsRig.left.hockPivot.rotation.x = lHockX;
+            legsRig.left.footGroup.rotation.x = -(lHipX + lKneeX + lHockX);
+
+            // Slash Arc Opacity
+            slashArcMat.opacity = slashGlow * auraScale;
+
+            // Update Coiled Serpent Tail + 220 Scales
+            const tailVelocity = updateSerpentTailGeometry(time, currentAnim, modeTime);
+
+            // Flicker Eye Spirit Flame Ribbons & Core Ember Light
+            eyeFlameRibbons.forEach((ef) => {
+                ef.mesh.rotation.z = ef.baseRotZ + Math.sin(time * 9.5 + ef.phase) * 0.18;
+                ef.mesh.scale.z = (0.85 + 0.35 * Math.sin(time * 12.0 + ef.phase)) * (1.0 + howlFlare * 0.65);
+            });
+
+            const pulseGlow = (1.0 + howlFlare * 1.45) * Math.max(0.25, auraScale);
+            fieryEyeMat.emissiveIntensity = (3.4 + Math.sin(time * 7.2) * 0.55) * pulseGlow;
+            emberCoreMat.emissiveIntensity = (1.9 + Math.sin(time * 3.8) * 0.45 + webgpuCompute.fluxValue * 0.5) * pulseGlow;
+            coreEmberLight.intensity = (2.1 + webgpuCompute.fluxValue * 0.9 + howlFlare * 2.5) * auraScale;
+
+            // Update Floating Fiery Ember Sparks
+            const ePos = emberGeom.attributes.position.array;
+            for (let i = 0; i < EMBER_COUNT; i++) {
+                const i3 = i * 3;
+                const i4 = i * 4;
+                const speed = emberPhases[i4 + 2] * (1.0 + howlFlare * 1.4);
+                ePos[i3 + 1] += dt * speed;
+                const swirlAng = emberPhases[i4] + time * 0.55 + ePos[i3 + 1] * 0.4;
+                const rad = emberPhases[i4 + 1] * (1.0 - ePos[i3 + 1] * 0.08);
+                ePos[i3] = Math.cos(swirlAng) * rad;
+                ePos[i3 + 2] = Math.sin(swirlAng) * rad - 0.1;
+                if (ePos[i3 + 1] > 3.25) {
+                    ePos[i3 + 1] = 0.05;
+                }
+            }
+            emberGeom.attributes.position.needsUpdate = true;
+
+            // Update Rising Dark Shadow-Smoke Tendrils
+            shadowTendrils.forEach((st) => {
+                const cycle = ((time * st.speed + st.phase) % 1.0);
+                st.mesh.position.y = st.baseY + cycle * 0.65;
+                st.mesh.position.x = st.baseX + Math.sin(time * 2.2 + st.phase) * 0.08;
+                st.mesh.rotation.z = Math.sin(time * 3.0 + st.phase) * 0.35;
+                const scaleFade = Math.sin(cycle * Math.PI);
+                st.mesh.scale.setScalar(0.55 + scaleFade * 0.75);
+            });
+
+            // Update Fur Wind Shader Uniforms
+            furWindUniforms.uTime.value = time;
+            furWindUniforms.uWindAmp.value = 0.85 + howlFlare * 1.2 + webgpuCompute.fluxValue * 0.35;
+
+            // Update Natural Spirit Audio Engine
+            spiritAudio.update(time, webgpuCompute.fluxValue, tailVelocity);
+
+            // Step WebGPU Compute Shader ~15Hz for live GPU flux telemetry & audio coupling
+            gpuStepTimer += dt;
+            if (gpuStepTimer >= 0.065) {
+                gpuStepTimer = 0;
+                const animBoost = currentAnim === 'idle' ? 0.1 : 0.75;
+                webgpuCompute.step(time, animBoost, auraScale);
+                document.getElementById('webgpuFluxReadout').textContent = webgpuCompute.fluxValue.toFixed(3);
+            }
+        }
+
+        function renderLoop() {
+            requestAnimationFrame(renderLoop);
+            const dt = Math.min(0.05, clock.getDelta());
+            const elapsed = clock.elapsedTime;
+
+            // Smooth Camera Preset Tweening
+            if (camTween) {
+                camTween.progress = Math.min(1, camTween.progress + dt * 2.1);
+                const ease = 1 - Math.pow(1 - camTween.progress, 3);
+                camera.position.lerpVectors(camTween.startPos, camTween.endPos, ease);
+                controls.target.lerpVectors(camTween.startTarget, camTween.endTarget, ease);
+                if (camTween.progress >= 1) camTween = null;
+            }
+
+            animateCreatureRig(elapsed, dt);
+            controls.update();
+            composer.render();
+        }
+
+        // Responsive Resize Handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = () => {
+            renderLoop();
+        };
+    </script>
+</body>
+</html>

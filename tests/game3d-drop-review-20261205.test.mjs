@@ -1,5 +1,6 @@
 // Equipment, enchant and drop review (owner 2026-12-05: "make sure that there's enough pieces of common rare, make sure
 // that we have a good drop system. It drops at a % chance"). docs/game3d/QUEST_MONSTERS_20261205.md, section 3.
+/* global URL */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -2,6 +2,7 @@
 // Owner, 2026-12-03: intro = M01-M03 with M03 as the dragon fight (the owner's Sumi-e Energy Dragon),
 // NPCs as low-poly Meshy models (Aldren and the Moon Goddess first), +5 % damage per dragon defeated,
 // dragon variants at a story site and on the floating islands. Positions are the atlas's (ownerAtlasWorld.mjs).
+/* global CustomEvent */
 import { createDialoguePlayer } from './threadsDialogue.mjs';
 import { MOON_SANCTUM_SITE } from './ownerMoonSanctumDragonFree.mjs';
 import { moonFragmentSceneLayout, createGoddessMotion } from './moonFragmentNpcMotion.mjs';

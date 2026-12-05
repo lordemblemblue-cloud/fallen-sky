@@ -14,6 +14,7 @@
 //   what the page draws (slash arcs, the ground seal, the dash and ram lines).
 // - The player's hits land on the WHOLE dragon (owner 2026-12-05): getBodyVolumes() covers the head, neck, back,
 //   tail, both wings and the four legs in the current pose (combat/bodyHitVolumes.mjs), read when the hit is checked.
+/* global performance */
 import { buildOwnerSumieDragon } from './ownerSumieDragon.mjs';
 import { nearestBodyVolume, volumesAlong } from '../../combat/bodyHitVolumes.mjs';
 
