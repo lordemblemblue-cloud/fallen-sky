@@ -2113,7 +2113,7 @@
       "promptId": "owner-20261204-falling-sky-skill-system-50-skills-3d-viewer",
       "taskId": "OWNER-20261204-MAGIC-SKILLS",
       "stage": "Owner request in chat (2026-12-04 20:54 EST): work on the Falling Sky skill system only (magic, physical, passive skills), at least 50 skills inspired by Fable and Skyrim (fire, lightning, vampire, alteration self-heal and others), Skyrim-style efficiency gains with use, and a revamped Universal Skills page: skills and filters on the left; a live 3D viewer of the selected skill, its description and an upgrade action on the right; VFX in the style of the six AetherForge preview files. Plan: new skills/magic/ module (catalog, schools, perks, progression, Three.js VFX library, preview viewer, in-world caster), AXEUniversalSkillHub rewritten in place keeping its props, tests and docs on branch claude/magic-skills-20261204 from main 0b561e43; draft PR, no merge.",
-      "state": "REVIEW",
+      "state": "IN_PROGRESS",
       "baseMainSha": "0b561e43",
       "branch": "claude/magic-skills-20261204",
       "prOrIssue": "#702 (draft)",
@@ -2128,7 +2128,8 @@
         "docs/project-record/handoffs/20261204-claude-magic-skills.md (new)",
         "src/components/game3d/skills/magic/SkillVfxViewer.jsx/.css, magicSkillTreeModel.mjs, magicSpellCaster.mjs, magicWorldRuntime.mjs, magicWardStore.mjs (new, inside the claimed folder)",
         "tools/game3d-magic/ (new: optional ElevenLabs recorder for spell sounds, not run)",
-        "public/audio/magic/sfx/sfx.json (new, empty list until recordings exist)"
+        "public/audio/magic/sfx/sfx.json (new, empty list until recordings exist)",
+        "src/components/game3d/skills/magic/magicCastGestures.mjs and magicWorldAudio.mjs (new, inside the claimed folder)"
       ],
       "sharedInterfaces": [
         "skills/skillRegistry.jsx: one SKILLS.push line registering the magic catalog, next to the AXE pushes (OWNER-20261201-UNREAL-COMBOS covers only the four first-slot bow/dagger skills in this file)",
@@ -2142,14 +2143,16 @@
         "base44/shared/characterSaveRules.ts: one check for fs_magic_arcana_v1 (+6 lines)",
         "axe/services/AXESkillBookModel.mjs: the Universal category includes skills with a magic block (one condition)",
         "tests/game3d-clone-universal-split-skillbook.test.mjs and tests/game3d-clone-skillbook-companion-95-2-isolation.test.mjs: updated to the owner-requested page",
-        "docs/project-record/FALLEN_SKY_RECORD.md: one B1 row"
+        "docs/project-record/FALLEN_SKY_RECORD.md: one B1 row",
+        "player/playerMomentGestures.mjs: six new additive spell gestures (spellThrow, spellChannel, spellRaise, spellSelf, spellSlam, spellSlash); skillCast and levelUp unchanged",
+        "GameWorld3D.jsx handlePlayerSkillCastStart: +2 lines; a cast-start event that names a gesture (only Arcana spells do) plays that gesture instead of the beam/burst; every other cast unchanged"
       ],
       "dependencies": [
         "main 0b561e43",
         "owner request 2026-12-04 in chat with six AetherForge preview files (style reference)",
         "AetherForge universal skill intake PR #650 (merged 2026-12-03): its 11 catalog skills join the Universal page"
       ],
-      "lastCheckedUtc": "2026-12-05T09:49:16Z",
+      "lastCheckedUtc": "2026-12-05T10:02:13Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -2172,7 +2175,7 @@
         "ESLint 9 emulating eslint.config.js on all touched files: 0 errors. npm run lint / build: NOT RUN (no node_modules).",
         "Headless Chrome (SwiftShader) harness: 76/76 effects, 60/60 sound files, the page bundle exercised, a headless world casting check. Live /gameview: NOT RUN."
       ],
-      "note": "Checked at 2026-12-05T09:49:16Z: main 2c03a48. GameWorld3D.jsx diff is +2 lines with its CRLF endings kept. OWNER-20261201-UNREAL-COMBOS lines in skillRegistry.jsx / skillExecutor.jsx untouched; protected bow and dagger systems untouched. In-world casting is opt-in (Cast in world toggle or ?magic=1). No merge, publish or main push."
+      "note": "2026-12-05T10:02:13Z: owner asked (chat, 2026-12-05) to finish the rest: hero cast animation and spell sound in the world. Same branch and draft PR #702. Gestures ride the existing additive moment-gesture layer (never locks input or cancels montages); no bow, dagger, combo or locomotion code is touched. No merge, publish or main push."
     },
     {
       "agentSessionId": "claude-quest-story-review-20261204",
@@ -15723,6 +15726,13 @@
       "taskId": "OWNER-20261204-MAGIC-SKILLS",
       "action": "REVIEW",
       "note": "Draft PR #702 opened (Arcana skills, the mockup Skill Tree page, effects, recordings-only sound, beta casting); not merged."
+    },
+    {
+      "utc": "2026-12-05T10:02:13Z",
+      "agentSessionId": "claude-magic-skills-20261204",
+      "taskId": "OWNER-20261204-MAGIC-SKILLS",
+      "action": "IN_PROGRESS",
+      "note": "Owner follow-up: hero cast gestures and in-world spell sound on the same branch / PR #702."
     }
   ],
   "requiredChecks": [
