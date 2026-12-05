@@ -31,7 +31,8 @@ test('the world effect depends on the build key, not on the body file', () => {
   const effect = between('const scene = new THREE.Scene();', '  }, [worldBuildKey]);');
   assert.ok(effect.length > 100000, 'the whole world effect');
   assert.doesNotMatch(effect, /\n {2}\}, \[avatarConfig\.model_url\]\);/);
-  assert.match(world, /worldBuildRef\.current=nextWorldBuild\(worldBuildRef\.current,avatarConfig\.model_url,\n\s+\{entryMode,canSwap:!!swapPlayerAvatarRef\.current\}\);/);
+  // detailSwap: Graphics quality / Knight costume changes between files on one rig also swap (low-poly mode).
+  assert.match(world, /worldBuildRef\.current=nextWorldBuild\(worldBuildRef\.current,avatarConfig\.model_url,\n\s+\{entryMode,canSwap:!!swapPlayerAvatarRef\.current,\n\s+detailSwap:isCharacterDetailVariant\(worldBuildRef\.current\.url,avatarConfig\.model_url\)\}\);/);
   assert.match(world, /useEffect\(\(\) => \{ swapPlayerAvatarRef\.current\?\.\(avatarConfig\.model_url\); \}, \[avatarConfig\.model_url\]\);/);
 });
 

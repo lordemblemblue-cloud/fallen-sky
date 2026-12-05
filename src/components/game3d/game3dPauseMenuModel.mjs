@@ -38,12 +38,14 @@ export function game3dPauseGraphicsDefaults(raw){
 
 // Retired Ultra-Sumi settings migrate safely to Classic without automatically
 // enabling a costly shader. Preserve a player's other explicit choices.
+// A first launch (nothing saved) saves the Low defaults, so every system that reads the setting
+// (render resolution, low-poly character, the world's notice) starts the player in Low graphics.
 export function activateCloneUltraWorldGraphics(storage=globalThis.localStorage){
   let old=null;
   try{old=JSON.parse(storage?.getItem?.('game_graphics_settings')||'null');}
   catch{old=null;}
   const result=game3dPauseGraphicsDefaults(old);
-  try{if(old?.artStyle==='atomic-ultra-sumi')
+  try{if(old===null||old?.artStyle==='atomic-ultra-sumi')
     storage?.setItem?.('game_graphics_settings',JSON.stringify(result));}
   catch{/* Restricted storage: the runtime still uses the safe defaults. */}
   return result;

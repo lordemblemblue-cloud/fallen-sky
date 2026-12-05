@@ -171,7 +171,9 @@ export default function AXEAppearanceWorkspace({
     return <button key={slot} type="button" className="axe-app-viewer-slot"
       title={def?.name || label + ' slot empty'} aria-label={label + ': ' + (def?.name || 'Empty')}
       onClick={() => handleSlot(slot)}>
-      <span className="axe-app-viewer-slot-art"><Icon size={29}/></span>
+      <span className="axe-app-viewer-slot-art">{def?.appearanceImage
+        ? <img src={def.appearanceImage} alt="" loading="lazy" draggable={false}
+          style={{width:34,height:34,objectFit:'cover',borderRadius:6}}/> : <Icon size={29}/>}</span>
       <small>{label}</small><span className="axe-app-viewer-item-name">{def?.name || '—'}</span>
     </button>;
   };
@@ -186,7 +188,9 @@ export default function AXEAppearanceWorkspace({
           aria-pressed={selected?.kind === 'costume' && selected.id === def.id ||
             !selected && costumes.equippedCostumeId === def.id}
           onClick={() => selectOutfit(def)}>
-          <UserRound size={23}/><span className="axe-app-rail-name">{def.name}</span>
+          {def.appearanceImage ? <img src={def.appearanceImage} alt="" loading="lazy" draggable={false}
+            style={{width:23,height:23,objectFit:'cover',borderRadius:4}}/> : <UserRound size={23}/>}
+          <span className="axe-app-rail-name">{def.name}</span>
           {costumes.equippedCostumeId === def.id && <Check className="axe-app-rail-check" size={13}/>}
         </button>)}
         {!ownedCostumes.length && <small>No outfits owned</small>}

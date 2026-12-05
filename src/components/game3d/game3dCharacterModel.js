@@ -3,12 +3,15 @@
 // Only approved creator bodies are resolved; never load a saved arbitrary URL.
 import {creatorBody} from '@/components/onboarding/avatarCustomization';
 import {companionModel} from '@/components/onboarding/genesisAssets';
-import {FUSED_FEMALE_CHARACTER_MODEL_URL,FUSED_MALE_CHARACTER_MODEL_URL} from '@/lib/characterModelOverrides';
+import {FUSED_FEMALE_CHARACTER_MODEL_URL,FUSED_MALE_CHARACTER_MODEL_URL,characterModelUrlForDetail} from '@/lib/characterModelOverrides';
 
-export function game3dCharacterModel(appearance={}) {
+// detail: 'high' (default; saved character records always store this body) or 'low' for the
+// Graphics Low/Medium presets (performance/Game3DModelDetail.mjs), which draws the low-poly Eve.
+export function game3dCharacterModel(appearance={},detail='high') {
   const body=creatorBody(appearance);
   if (!body) return companionModel(appearance);
   // v1 is the editor/sculpt preview. Game 3D uses the animated v2 GLB,
   // with Idle / Walk / Run / Dodge and authored ability clips.
-  return body.gender==='female'?FUSED_FEMALE_CHARACTER_MODEL_URL:FUSED_MALE_CHARACTER_MODEL_URL;
+  return characterModelUrlForDetail(
+    body.gender==='female'?FUSED_FEMALE_CHARACTER_MODEL_URL:FUSED_MALE_CHARACTER_MODEL_URL,detail);
 }

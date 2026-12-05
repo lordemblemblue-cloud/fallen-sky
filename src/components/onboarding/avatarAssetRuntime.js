@@ -4,7 +4,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {FBXLoader} from 'three/examples/jsm/loaders/FBXLoader.js';
 import {companionModel,applyCompanionAppearance} from './genesisAssets';
 import {creatorBody} from './avatarCustomization';
-import {characterBodyBounds,FUSED_FEMALE_CHARACTER_MODEL_URL,FUSED_MALE_CHARACTER_MODEL_URL} from '@/lib/characterModelOverrides';
+import {characterBodyBounds,rigFamilyUrls} from '@/lib/characterModelOverrides';
 const customizations=new WeakMap();
 
 /**
@@ -89,8 +89,10 @@ export async function loadAvatarModel(config={},height=1.8,game3dModelUrl=null){
  // The shared platform model stays canonical. Game 3D can explicitly request
  // only the allowlisted fused body matching this character's saved selection.
  const localBody=typeof config==='string'?null:creatorBody(config);
- const allowedWorldUrl=localBody?.gender==='female'?FUSED_FEMALE_CHARACTER_MODEL_URL:localBody?.gender==='male'?FUSED_MALE_CHARACTER_MODEL_URL:null;
- const fusedWorldBody=Boolean(allowedWorldUrl && game3dModelUrl===allowedWorldUrl && typeof config!=='string');
+ // The body's own file, Eve's low-poly twin (Graphics Low/Medium) and the Knight costume body:
+ // all on the same rig with the same clips (lib/characterModelDetail.mjs).
+ const allowedWorldUrls=localBody?rigFamilyUrls(localBody.gender):[];
+ const fusedWorldBody=Boolean(allowedWorldUrls.includes(game3dModelUrl) && typeof config!=='string');
  const url=typeof config==='string'?config:fusedWorldBody?game3dModelUrl:companionModel(config);
  const {asset, usedFallback}=await loadWithHostedFallback(url);
  const model=asset.scene||asset;model.animations=asset.animations||[];
@@ -101,7 +103,7 @@ export async function loadAvatarModel(config={},height=1.8,game3dModelUrl=null){
  model.traverse(n=>{if(n.isSkinnedMesh)n.frustumCulled=false;});
  // The in-world fused body must match the creator-stage pigment pipeline.
  // Shared platform avatars still use their original styling path.
- const previewFused=typeof config==='string' && /^\/models\/characters\/fused\/(Female|Male)_Fused_v[12]\.glb$/.test(config);
+ const previewFused=typeof config==='string' && /^\/models\/characters\/fused\/(Female|Male)_Fused_v[12](?:_low)?\.glb$/.test(config);
  const appearance=typeof config==='string'?{}:config;
  model.userData.game3dFusedCreatorBody=(fusedWorldBody||previewFused) && !usedFallback;
  if(usedFallback) model.userData.game3dLegacyCharacterFallback = true;

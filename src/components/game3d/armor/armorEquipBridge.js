@@ -80,8 +80,12 @@ export function resetArmor(characterId = activeCharacterId()) {
 /** Pure: apply equip overrides to an appearance. pieces = manifest assets for this body. */
 export const withEquippedArmor = (appearance, equipped = EMPTY, pieces = []) => mergeArmor(appearance, equipped, pieces, ARMOR_SLOTS);
 
-/** The appearance with this character's equipped armor merged in (fused bodies only). */
-export function useArmoredAppearance(appearance, characterId) {
+/**
+ * The appearance with this character's equipped armor merged in (fused bodies only).
+ * costumeBody: the player is drawn as a whole-body costume (the Knight, axe/progression/AXECostumeSystem.js)
+ * that replaces Eve/Adam, so no hair, tattoo or armor layer is bound on top of it.
+ */
+export function useArmoredAppearance(appearance, characterId, { costumeBody = false } = {}) {
   const id = characterId || 'default';
   const body = creatorBody(appearance);
   const equipped = useSyncExternalStore(subscribeArmor, () => store[id] || EMPTY, () => EMPTY);
@@ -155,6 +159,9 @@ export function useArmoredAppearance(appearance, characterId) {
     );
   },[appearance?.selected_assets,equipped,inventoryWorn]);
   return useMemo(() => {
+    // A whole-body costume is the player's model: it carries its own armor and hair.
+    if(costumeBody)return appearance&&typeof appearance==='object'
+      ?{...appearance,selected_assets:{},customization_assets:[],game3d_costume_body:true}:appearance;
     // When someone equips a piece without a fitted model, do not show the
     // PREVIOUS set's old creator asset as though it were the new equipment.
     // Clean only old inventory-pack visuals, never custom creator cosmetics.
@@ -187,7 +194,7 @@ export function useArmoredAppearance(appearance, characterId) {
         .map(([slot,id])=>slot+': no fitted 3D model for '+id);
     }
     return warnings.length?{...result,game3d_armor_visual_warnings:warnings}:result;
-  },[appearance,resolved,pieces,inventoryWorn,body,manifestState,armorEnchant]);
+  },[appearance,resolved,pieces,inventoryWorn,body,manifestState,armorEnchant,costumeBody]);
 }
 
 if (typeof window !== 'undefined' && !window.__axeArmorEquipBridge) {

@@ -60,7 +60,28 @@ export const AXE_COSTUME_DEFINITIONS = Object.freeze({
     seasonalTag: 'winter',
     dyeChannels: Object.freeze(['primary', 'secondary', 'accent']),
   }),
+  // Low-poly Knight (docs/GAME3D_LOW_POLY_CHARACTER_20261204.md): a whole-body costume. While worn in Graphics
+  // Low/Medium, the player IS the knight: lib/characterModelDetail.mjs swaps Eve/Adam for the Knight body built
+  // on their own rig, so weapons and every animation work unchanged. Put on automatically the first time a
+  // character enters the world in low-poly mode; removable at will in the Vanity panel (Costumes).
+  axe_costume_knight: Object.freeze({
+    id: 'axe_costume_knight',
+    name: 'Knight Armor',
+    rarity: 'common',
+    cosmeticOnly: true,
+    appearanceAssetId: 'axe_costume_knight',
+    // Shown in the Vanity tiles, the Customs slot beside the character and the Outfits rail.
+    appearanceImage: '/models/characters/fused/costumes/Knight_Costume.jpg',
+    statPackage: Object.freeze({}),
+    source: 'low-poly mode',
+    seasonalTag: null,
+    dyeChannels: Object.freeze([]),
+    bodyCostume: 'knight',
+    lowPolyOnly: true,
+  }),
 });
+
+export const AXE_LOW_POLY_KNIGHT_COSTUME_ID = 'axe_costume_knight';
 
 export function getAXECostumeDefinition(costumeId) {
   return AXE_COSTUME_DEFINITIONS[costumeId] || null;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FUSED_CHARACTERS_ENABLED } from './fusedCharacterFlag';
+import { FUSED_FEMALE_LOW_CHARACTER_MODEL_URL, KNIGHT_COSTUME_MODEL_URLS } from './characterModelDetail.mjs';
 
 // The user's current character bodies. Both GLBs keep the same skeletons as
 // the originals, so every older card animation still plays on them, and they
@@ -30,6 +31,11 @@ export const V5_FEMALE_CHARACTER_MODEL_URL = '/models/characters/Artemis_Charact
 // not part of these files yet, so they stay behind src/lib/fusedCharacterFlag.js.
 export const FUSED_MALE_CHARACTER_MODEL_URL = '/models/characters/fused/Male_Fused_v2.glb';
 export const FUSED_FEMALE_CHARACTER_MODEL_URL = '/models/characters/fused/Female_Fused_v2.glb';
+// Low-poly Eve (Graphics Low / Medium) and the Knight costume bodies: see characterModelDetail.mjs.
+export {
+  FUSED_FEMALE_LOW_CHARACTER_MODEL_URL, KNIGHT_COSTUME_MODEL_URLS, characterModelUrlForDetail,
+  isCharacterDetailVariant, knightCostumeModelUrl, rigFamilyUrls,
+} from './characterModelDetail.mjs';
 export { FUSED_CHARACTERS_ENABLED };
 export const MALE_CHARACTER_MODEL_URL = FUSED_CHARACTERS_ENABLED ? FUSED_MALE_CHARACTER_MODEL_URL : V5_MALE_CHARACTER_MODEL_URL;
 export const FEMALE_CHARACTER_MODEL_URL = FUSED_CHARACTERS_ENABLED ? FUSED_FEMALE_CHARACTER_MODEL_URL : V5_FEMALE_CHARACTER_MODEL_URL;
@@ -54,7 +60,8 @@ const LEGACY_MODEL_FILES = [
 
 export function isFusedCharacterModelUrl(url) {
   const resolved = resolveCharacterModelUrl(url);
-  return resolved === FUSED_MALE_CHARACTER_MODEL_URL || resolved === FUSED_FEMALE_CHARACTER_MODEL_URL;
+  return resolved === FUSED_MALE_CHARACTER_MODEL_URL || resolved === FUSED_FEMALE_CHARACTER_MODEL_URL ||
+    resolved === FUSED_FEMALE_LOW_CHARACTER_MODEL_URL || Object.values(KNIGHT_COSTUME_MODEL_URLS).includes(resolved);
 }
 
 export function resolveCharacterModelUrl(url) {
