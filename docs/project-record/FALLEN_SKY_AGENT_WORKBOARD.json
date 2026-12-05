@@ -2112,8 +2112,8 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261204-falling-sky-skill-system-50-skills-3d-viewer",
       "taskId": "OWNER-20261204-MAGIC-SKILLS",
-      "stage": "Owner follow-up 2 (2026-12-05, ranged spells \"aimed at the target\" and \"far enough\"): draft PR #706. Ranged Arcana spells aimed like the bow (lock-on, the centre dot via BowCameraAim, 30° of the camera, 75° of the facing, never behind); misses fly to the aim point at full range (was 8.7 m); 40 m reach (bow parity, 30 spells; Vampiric Drain 20 m); projectiles follow moving targets; the training dummy shows numbers only. Same headless scenes: 6/28 (main) vs 28/28 (branch) ranged spells hit at 38 m. Not merged. Open: live /gameview check (NOT RUN), owner review of the 40 m reach and the 30°/75° assist.",
-      "state": "REVIEW",
+      "stage": "Merged by the owner: PR #702 (903c0dd), #703 (77e0001) and #706 (49849a6, 2026-12-05T11:09:11Z, head 109aa26). Still the owner's: the live /gameview check and the review of the 40 m reach and the aim assist.",
+      "state": "HANDED_OFF",
       "baseMainSha": "77e0001",
       "branch": "claude/magic-ranged-aim-20261205 (earlier branches merged: #702 as 903c0dd, #703 as 77e0001)",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/706 (draft; #702 and #703 merged by the owner 2026-12-05)",
@@ -2155,7 +2155,7 @@
         "owner request 2026-12-04 in chat with six AetherForge preview files (style reference)",
         "AetherForge universal skill intake PR #650 (merged 2026-12-03): its 11 catalog skills join the Universal page"
       ],
-      "lastCheckedUtc": "2026-12-05T11:12:30Z",
+      "lastCheckedUtc": "2026-12-05T18:20:00Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -2414,6 +2414,51 @@
         "Checked #704, #705 and active claims against 65dbcd6. No next assignment. Branch ref initialized at main before reservation, with no changes."
       ],
       "lastCheckedUtc": "2026-12-05T12:29:11Z"
+    },
+    {
+      "agentSessionId": "claude-dungeons-raids-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-typed-egyptian-water-dungeons-boss-raid-four-pages",
+      "taskId": "OWNER-20261205-DUNGEONS-RAIDS",
+      "stage": "In progress. Owner request of 2026-12-05 07:14 EST with four pages (the Golden Dragon Sanctum, the Whirlpool Grotto, the Greco-Roman Abyssal Dungeon, the Sand-Fall Cavern) and the owner's answer \"Both as menu raids (Recommended)\". Built and tested on the branch: the desert sand pit in the atlas takes the player to the Sand-Fall Cavern and its exit comes out at a cave mouth beside the pit; the sea whirlpool takes them to the new Whirlpool Grotto (replacing the old one) and its sunlit exit puts them in the sea, under water, away from the whirlpool, to swim up and to the beach; the Golden Dragon Sanctum and the Abyssal Dungeon are boss raids teleported to from a Raids tile in the Escape menu, with Leave raid. Next: docs, commit, draft PR.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "2b65e9a",
+      "branch": "claude/dungeons-20261205",
+      "prOrIssue": "draft PR to follow on claude/dungeons-20261205",
+      "exclusivePaths": [
+        "src/components/game3d/worlds/raids/ (new folder: raidRegions.mjs, raidDungeons.mjs, raidSceneKit.mjs, goldenDragonSanctum.mjs, abyssalDungeon.mjs)",
+        "src/components/game3d/worlds/fallenSkyAtlas/vortex/ownerSandPit.mjs and atlasDungeonExits.mjs (new: the atlas sand pit, its cave mouth, where the two dungeons' exits come out)",
+        "src/components/game3d/worlds/fallenSky2/dungeonSurfaces.mjs (new); nativeDungeon.mjs, sandCavernData.mjs, waterGrottoData.mjs (rewritten or regenerated from the owner's new pages)",
+        "tests/fallen-sky-raids.test.mjs and tests/game3d/worlds/fallenSkyAtlas/atlasSandPit.test.mjs (new)",
+        "docs/game3d/fallen-sky-2/DUNGEONS_AND_RAIDS_20261205.md (new), docs/game3d/fallen-sky-2/source-previews/ (the owner's new grotto and sanctum pages replace the stored ones; the Greco-Roman page added)",
+        "docs/project-record/handoffs/20261205-claude-dungeons-raids.md (new)"
+      ],
+      "sharedInterfaces": [
+        "worlds/fallenSky2/vortexTravel.mjs (shared with the Fallen Sky 2 map): fs2ReturnLanding gives the atlas exits (option atlas, default true; the FS2 portals stay for ?fallenSkyMap=fs2); travel rules unchanged",
+        "GameWorld3D.jsx (shared hot file, CRLF; the owner-protected bow and dagger sections are not touched): imports; fs2DungeonRegion covers the raids; the dungeon factory line and a raid's background and fog; the atlas sand pit (create, blockers, per-frame update, capture step, dispose); the grotto's sea surfacing in place of the old dive pool; the dungeon E hints and zone notices; the exit source; the entry's orbit yaw; the death candidate fallback; update(delta, player position)",
+        "pages/GameView.jsx (shared hot file, CRLF): the raid travel branch and the raid origin ref; the local-only mounts test isLocalDungeonRegion; the PauseMenu raid props; fs2ReturnLanding gets the atlas flag; character select and the entry curtain leave a raid as they leave a vortex dungeon",
+        "PauseMenu.jsx (CRLF) and PauseMenuGold.css: a Raids tile and its list (Teleport, Leave raid); the existing tiles and pages unchanged",
+        "tests/fallen-sky-2-vortex.test.mjs (the native dungeon test follows the new grotto: canvas stub, the page's lever) and tests/game3d/worlds/fallenSkyAtlas/atlasVortex.test.mjs (the grotto's way back is in the sea now, as the owner asked)",
+        "OVERLAP, declared: OWNER-20261205-ATLAS-LAYOUT-CORRECTION (draft PR #710) works in worlds/fallenSkyAtlas (layout/, skylands/, one line of vortex/windGlider.mjs, ownerAtlasRuntime.mjs); no file is edited by both; the sand pit is at (716.7, -341.7) and its cave mouth at (747.3, -363.6), open desert clear of the map sites and roads. Open PRs #677 and #678 change the Sirocco terrain (siroccoCorrection.mjs): the pit and the cave mouth sample the terrain when they are built"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 07:14 EST (four pages) and the owner's answer to the placement question: \"Both as menu raids (Recommended)\""
+      ],
+      "lastCheckedUtc": "2026-12-05T18:20:00Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": "Branch checks so far: node --test of the new raid and sand pit tests and the two updated vortex tests pass; headless Chromium renders of all four scenes and the atlas pit; walk and reach checks entry to exit in each dungeon."
     }
   ],
   "history": [
@@ -15991,6 +16036,20 @@
       "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
       "action": "IN_PROGRESS",
       "note": "Draft PR #710 opened at e77dfb5 with the ground-level part (stand-ins cleared, homesteads, bushes, bamboo, road edges). Sky lands still to come on the same branch."
+    },
+    {
+      "utc": "2026-12-05T18:20:00Z",
+      "agentSessionId": "claude-dungeons-raids-20261205",
+      "taskId": "OWNER-20261205-DUNGEONS-RAIDS",
+      "action": "IN_PROGRESS",
+      "note": "Base main 2b65e9a. Owner's four dungeon pages: atlas sand pit and cave mouth to the Sand-Fall Cavern, the new Whirlpool Grotto with its sea exit, and two menu boss raids (Golden Dragon Sanctum, Abyssal Dungeon). Shared hot files declared in the claim."
+    },
+    {
+      "utc": "2026-12-05T18:20:00Z",
+      "agentSessionId": "claude-magic-skills-20261204",
+      "taskId": "OWNER-20261204-MAGIC-SKILLS",
+      "action": "HANDED_OFF",
+      "note": "PR #706 was merged by the owner as 49849a6 at 11:09:11Z (after #702 and #703). The live check and the reach/assist review stay with the owner."
     }
   ],
   "requiredChecks": [
