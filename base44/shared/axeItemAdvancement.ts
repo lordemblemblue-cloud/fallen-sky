@@ -7,10 +7,10 @@
 //    target (weapon family `masteryWeaponId`; armor and jewelry by slot), not necessarily the
 //    same template. Each stage adds 2 % of the item's original roll. A failure keeps the
 //    stage and the donor. The fee is a config value (free for now).
-//  • Ascension +0..+4 (Rare, Elite, Legendary): one donor per attempt (same rarity and
+//  • Ascension +0..+4 (every rarity but Mythical, owner 2026-12-05): one donor per attempt (same rarity and
 //    slot/subtype, item level equal or lower), success +1 100 % / +2 80 % / +3 65 % / +4 50 %,
-//    a failure keeps the donor and the rank. Each rank adds the original roll × (Rare 0.15 /
-//    Elite 0.75 / Legendary 1.0) × rank / 4 to the item's OWN stats; set bonuses, skills and
+//    a failure keeps the donor and the rank. Each rank adds the original roll × (Common 0.05 / Unique 0.08 /
+//    Rare 0.15 / Elite 0.75 / Legendary 1.0 / Heroic 1.25) × rank / 4 to the item's OWN stats; set bonuses, skills and
 //    other items are untouched.
 // The game (local characters) and the server (itemUpgrade) resolve both with these rules.
 

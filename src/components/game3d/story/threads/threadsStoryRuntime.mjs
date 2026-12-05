@@ -2,12 +2,14 @@
 // Owner, 2026-12-03: intro = M01-M03 with M03 as the dragon fight (the owner's Sumi-e Energy Dragon),
 // NPCs as low-poly Meshy models (Aldren and the Moon Goddess first), +5 % damage per dragon defeated,
 // dragon variants at a story site and on the floating islands. Positions are the atlas's (ownerAtlasWorld.mjs).
+/* global CustomEvent */
 import { createDialoguePlayer } from './threadsDialogue.mjs';
 import { MOON_SANCTUM_SITE } from './ownerMoonSanctumDragonFree.mjs';
 import { moonFragmentSceneLayout, createGoddessMotion } from './moonFragmentNpcMotion.mjs';
 import { THREADS_INTRO_TEXT, THREADS_INTRO_QUESTS, THREADS_BOSS_STAGES, THREADS_FIGHT_TEXT } from './threadsIntroScript.mjs';
 import { syncThreadsQuestLog, threadsRewardsDue } from './threadsQuestLog.mjs';
 import { createStoryDragonEncounter } from './storyDragonEncounter.mjs';
+import { createDragonArenaIsolation } from './dragonArenaIsolation.mjs';
 import { collectDragonPower, hasDragonPower } from './dragonPowerStore.mjs';
 import { setStoryUi, bindStoryUiHandlers, resetStoryUi } from './threadsStoryUi.mjs';
 
@@ -412,6 +414,16 @@ export function createThreadsStoryRuntime({
 
   // ---- dragons ----
   const dragons = new Map(); // id -> { entry, fight }
+  // During a dragon's fight, only its arena (and the altar at it) loads, in a shade (owner 2026-12-05)
+  const arenaIsolation = createDragonArenaIsolation({ THREE, scene, world, groundAt });
+  const fightingArenas = () => {
+    const out = [];
+    dragons.forEach((rec, id) => {
+      const s = rec.started ? rec.fight.getState().state : null;
+      if (s === 'fight' || s === 'dying') out.push({ id, center: rec.center });
+    });
+    return out;
+  };
   let fightClock = 0;
   function buildDragon(entry) {
     if (dragons.has(entry.def.id)) return dragons.get(entry.def.id);
@@ -480,11 +492,26 @@ export function createThreadsStoryRuntime({
     stageBeat = null;
   }
 
+  // A defeated dragon drops loot like every boss: the game's boss roll (gear 90 %, an armor-pack piece 35 %, and
+  // the usual materials), through the same loot layer as any kill (GameWorldLootLayer.jsx), on the ground under it.
+  function dropDragonLoot(entry, boss) {
+    const target = globalThis.window;
+    if (!target?.dispatchEvent || typeof CustomEvent !== 'function') return false;
+    const at = boss?.hudAnchor || boss?.group?.position || (dragons.get(entry.def.id)?.center ?? null);
+    if (!at) return false;
+    const x = Number(at.x) || 0, z = Number(at.z) || 0;
+    target.dispatchEvent(new CustomEvent('enemyLootDrop', { detail: {
+      enemyId: `story_dragon_${entry.def.id}`, tier: 'boss', isBoss: true,
+      enemyLevel: boss?.level ?? null, x, y: groundAt(x, z), z,
+    } }));
+    return true;
+  }
   function onDragonDefeated(entry, boss) {
     stageBeat = null;
     dropNotices('stage');
     const first = collectDragonPower(entry.def.id);
     if (first) notice(`Dragon power collected: +5 % damage (${boss?.name || entry.def.name})`, 6);
+    dropDragonLoot(entry, boss);
     if (entry.def.id !== 'm03_fractured_beast') { setTimeout0(() => dropDragon(entry.def.id)); return; }
     flags.beastDefeated = true; // M03's defeat: its experience is due now, the chapter ends after the aftermath
     if (hasSanctum) flags.sanctumDragonDefeated = true;
@@ -818,10 +845,12 @@ export function createThreadsStoryRuntime({
       syncQuestLog(dt);
     }
     dragons.forEach((rec) => rec.fight.update(dt));
+    if (p) arenaIsolation.update(fightingArenas(), p);
     updateStageBeat(dt);
   }
 
   function dispose() {
+    arenaIsolation.dispose();
     dialogue.stop();
     Object.values(npcs).forEach(n => n.motion?.dispose());
     dragons.forEach((rec) => rec.fight.dispose());
@@ -840,6 +869,8 @@ export function createThreadsStoryRuntime({
 
   return {
     update, dispose, ready, progress, layout, dialogue, dragons, npcs,
+    /** The arena that alone is loaded now (a dragon fight), or null. */
+    getIsolatedArena: () => arenaIsolation.active,
     getDragon: (id = 'm03_fractured_beast') => dragons.get(id)?.fight || null,
     /** QA and the play-through: move the player (the game's own teleport, ground and streaming). */
     teleport: (x, z, faceX, faceZ) => teleportPlayer?.(x, z, faceX, faceZ),

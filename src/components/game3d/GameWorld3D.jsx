@@ -16,6 +16,7 @@ import { shouldReleaseWorldTarget } from './combat/lockedTargetLifecycle.mjs';
 import BossHeadHPTank from './hud/BossHeadHPTank';
 import ThreadsStoryOverlay from './hud/ThreadsStoryOverlay';
 import { createThreadsStoryRuntime } from './story/threads/threadsStoryRuntime.mjs';
+import { createOwnerMonsterRuntime } from './monsters/ownerMonsterRuntime.mjs';
 import { installThreadsStoryQuests } from './story/threads/threadsQuestLog.mjs';
 import { addQuestExperience } from './questXpPayout.mjs';
 import { bindDragonPowerCharacter } from './story/threads/dragonPowerStore.mjs';
@@ -2085,7 +2086,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // fixed, steep-ground-checked encounter sites. The SAFE settlement and
     // legacy AXE arena coordinates are not mixed. These client visuals are
     // not an authoritative server enemy/XP/loot seed.
-    const enemySpawnDefinitions=flatPlatform||fs2DungeonRegion?[]:region===LUNAR_CAVE_REGION
+    // The owner's atlas map has the owner's own monster groups (monsters/ownerMonsterRuntime.mjs, 2026-12-05) in
+    // place of the old stand-in creatures, which were spawned there hidden.
+    const enemySpawnDefinitions=flatPlatform||fs2DungeonRegion||ownerAtlasMap?[]:region===LUNAR_CAVE_REGION
       ?LUNAR_CAVE_TRAINING_SPAWNS
       :region===ASTRAL_DUNGEON_REGION?ASTRAL_MONSTER_SPAWNS
       :region==='wolfveil'?selectWolfveilGroundedEnemySpawns(sampleGroundY)
@@ -2097,6 +2100,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           scene,loader,enemies,sampleGroundY,onCountChange:setEnemyCount,
         }):null;
     if(typeof window!=='undefined')window.__gw3dZombieCamps=zombieCamps;
+    // The owner's monsters on the atlas (2026-12-05): groups of up to five, brought in near the player; the game's own
+    // AI, combat, XP and loot apply. None while a dragon fight has the map unloaded (story/threads/dragonArenaIsolation.mjs).
+    const ownerMonsters=ownerAtlasMap?createOwnerMonsterRuntime({
+      THREE,scene,enemies,enemyStatsFor:getAXEEnemyStats,tierFor:getEnemyTierByName,
+      sampleGroundY:(x,z)=>sampleGroundY(x,z),createCanvas:()=>document.createElement('canvas'),
+      onCountChange:()=>setEnemyCount(enemies.filter(en=>en.alive&&!en.dying).length),
+      isSuppressed:()=>!!threadsStory?.getIsolatedArena?.(),
+    }):null;
+    if(typeof window!=='undefined'&&import.meta.env?.DEV)window.__gw3dOwnerMonsters=ownerMonsters;
     // C1 is already owner-assigned as an AI enemy in Admin Model3D. Do not
     // graft unrelated mutant animation tracks onto its Erika Archer skeleton.
     // The admin C1 walk field is unassigned: a slower CLONED running clip
@@ -5449,6 +5461,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         }
 
         zombieCamps?.update(delta,model.position);
+        ownerMonsters?.update(delta,model.position);
         // Launched, juggled and slammed bodies (combat/airJuggle.mjs) are placed before the AI, which leaves them alone.
         placeJuggled(airJuggle.update(delta, performance.now() / 1000));
         // ─── Enemy AI: wander state machine (walk ~3s → idle ~5s → repeat) ───
@@ -5457,7 +5470,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           // and removal actually run (combat sets alive=false at 0 HP).
           if (!enemy.alive && !enemy.dying) return;
           // Hide all non-boss entities off the map unless toggled on with '='.
-          if (!enemy.isBoss) enemy.group.visible = npcsVisible && !(enemy.dying && enemy.deathFinalized);
+          // (the owner's monsters are always drawn: the '=' toggle is for the old stand-in creatures)
+          if (!enemy.isBoss && !enemy.ownerMonster) enemy.group.visible = npcsVisible && !(enemy.dying && enemy.deathFinalized);
           if (enemy.mixer) enemy.mixer.update(delta);
 
           // BOSS PATH — delegate to BossBrain (state machine + abilities + threat).
@@ -7143,6 +7157,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       livingInkWorld?.dispose();
       livingMeadow?.dispose();
       zombieCamps?.dispose();
+      ownerMonsters?.dispose();
       if(window.__gw3dZombieCamps===zombieCamps)window.__gw3dZombieCamps=null;
       // Hand every managed object back before its owner tears it down.
       window.removeEventListener(GAME3D_PLATFORM_GRAPHICS_EVENT,onPlatformGraphics);
