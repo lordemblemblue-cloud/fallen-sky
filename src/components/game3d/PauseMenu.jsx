@@ -44,7 +44,7 @@ import { AXE_SERVICE_GROUPS } from './axe/services/AXEServiceGroups.js';
 import { getAXEService } from './axe/services/AXEServiceRegistry';
 import { getGame3DMenuShortcut } from './axe/services/game3dMenuHotkeys.mjs';
 import {GAME3D_BINDING_DEFINITIONS, GAME3D_DEFAULT_KEYBINDS,
-  readGame3DKeybinds,saveGame3DKeybinds,rebindGame3DAction,game3dBindingLabel,game3dIsModifierCode}
+  readGame3DKeybinds,saveGame3DKeybinds,rebindGame3DAction,game3dBindingLabel,game3dIsModifierCode,GAME3D_MOUSE_RIGHT}
   from './player/Game3DKeybinds.mjs';
 import { GAME3D_ROLL_DODGE_SETTING_SHOWN, GAME3D_ROLL_KEY_ENABLED } from './player/game3dBlinkDodge.mjs';
 import './PauseMenu.css';
@@ -228,6 +228,30 @@ export default function PauseMenu({
     resumeRef.current?.focus();
     return ()=>{window.__axePauseMenuOpen=false;};
   },[open]);
+
+  // The bow's block may also be the right mouse button (owner 2026-12-05): while that row waits for a key, a right
+  // click is taken as its binding.
+  useEffect(()=>{
+    if(!open||!rebinding)return undefined;
+    const onMouse=event=>{
+      if(event.button!==2)return;
+      event.preventDefault();event.stopImmediatePropagation?.();
+      const result=rebindGame3DAction(keybinds,rebinding,GAME3D_MOUSE_RIGHT);
+      if(!result.ok){
+        setBindingMessage(result.reason==='in-use'
+          ?'Right click is already assigned. Change its other binding first.'
+          :'Right click can be bound to the bow block only.');
+        return;
+      }
+      const saved=saveGame3DKeybinds(result.bindings);
+      setKeybinds(saved);setRebinding(null);
+      setBindingMessage('Right click saved. You can reset all keys below.');
+    };
+    const block=event=>{if(event.button===2)event.preventDefault();};
+    window.addEventListener('mousedown',onMouse,true);
+    window.addEventListener('contextmenu',block,true);
+    return ()=>{window.removeEventListener('mousedown',onMouse,true);window.removeEventListener('contextmenu',block,true);};
+  },[open,rebinding,keybinds]);
 
   useEffect(()=>{
     if(!open)return;
@@ -711,7 +735,7 @@ export default function PauseMenu({
                           className={'axe3d-pause__keybind-row'+(rebinding===def.id?' is-capturing':'')}
                           aria-pressed={rebinding===def.id}
                           aria-label={'Change '+def.label+' key, currently '+game3dBindingLabel(keybinds[def.id])}
-                          onClick={()=>{setRebinding(def.id);setBindingMessage('Press a key for '+def.label+'. Escape cancels.');}}>
+                          onClick={()=>{setRebinding(def.id);setBindingMessage('Press a key for '+def.label+(def.id==='bowBlock'?' (or right click)':'')+'. Escape cancels.');}}>
                           <span>{def.label}{def.id==='roll'&&!GAME3D_ROLL_KEY_ENABLED?' (off for now)':''}</span>
                           <kbd>{rebinding===def.id?'PRESS KEY':game3dBindingLabel(keybinds[def.id])}</kbd>
                         </button>)}

@@ -20,8 +20,8 @@ const event=(code,key='')=>({
 });
 
 test('all service and core movement keys start with a unique valid mapping',()=>{
- assert.equal(GAME3D_BINDING_DEFINITIONS.length,17);
- assert.equal(new Set(Object.values(GAME3D_DEFAULT_KEYBINDS)).size,17);
+ assert.equal(GAME3D_BINDING_DEFINITIONS.length,19);
+ assert.equal(new Set(Object.values(GAME3D_DEFAULT_KEYBINDS)).size,19);
  assert.deepEqual(normalizeGame3DKeybinds({}),GAME3D_DEFAULT_KEYBINDS);
 });
 test('duplicate, reserved and unrecognized bindings are refused',()=>{

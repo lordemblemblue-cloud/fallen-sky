@@ -13,6 +13,11 @@ export const GAME3D_BINDING_DEFINITIONS = Object.freeze([
   {id:'crouch',label:'Crouch',code:'KeyQ',kind:'gameplay',value:'q'},
   // owner 2026-12-05: Ctrl dives while swimming (player/playerSwimState.mjs); it may also be a letter or the other Ctrl
   {id:'swimDown',label:'Swim down (dive)',code:'ControlLeft',kind:'gameplay',value:'swimdown'},
+  // owner 2026-12-05: holding the right button blocks with the sword, the daggers and the rest; the bow blocks with
+  // its own key (any key, or the right button: then the right button blocks instead of aiming)
+  {id:'bowBlock',label:'Block with the bow (hold)',code:'KeyY',kind:'gameplay',value:'bowblock'},
+  // the sword's two-hand stance moved here from the right button (the right button now blocks)
+  {id:'swordStance',label:'Sword two-hand stance (hold)',code:'KeyH',kind:'gameplay',value:'swordstance'},
   {id:'appearance',label:'Appearance',code:'KeyI',kind:'menu'},
   {id:'character',label:'Character',code:'KeyC',kind:'menu'},
   {id:'quest_logbook',label:'Questbook',code:'KeyL',kind:'menu'},
@@ -31,7 +36,9 @@ export const GAME3D_DEFAULT_KEYBINDS = Object.freeze(Object.fromEntries(
 const bindableCode = code => code==='Space'||code==='Equal'||
   (/^Key[A-Z]$/.test(code) && !['KeyF','KeyG','KeyV','KeyB','KeyZ','KeyX'].includes(code));
 // The few actions a Ctrl key may hold (it never reaches the other actions' shortcuts)
-const MODIFIER_ACTIONS = Object.freeze({ swimDown: ['ControlLeft','ControlRight'] });
+const MODIFIER_ACTIONS = Object.freeze({ swimDown: ['ControlLeft','ControlRight'], bowBlock: ['MouseRight'] });
+// The mouse's right button as a binding (the bow's block only)
+export const GAME3D_MOUSE_RIGHT = 'MouseRight';
 const bindable = (code, action = null) => bindableCode(code) || !!MODIFIER_ACTIONS[action]?.includes(code);
 export const game3dIsModifierCode = code => code==='ControlLeft'||code==='ControlRight'||code==='ShiftLeft'||code==='ShiftRight'||
   code==='AltLeft'||code==='AltRight'||code==='MetaLeft'||code==='MetaRight';
@@ -73,6 +80,7 @@ export function saveGame3DKeybinds(bindings,storage=typeof globalThis.localStora
 export function game3dBindingLabel(code) {
   if(code==='ControlLeft')return 'CTRL';
   if(code==='ControlRight')return 'RIGHT CTRL';
+  if(code==='MouseRight')return 'RIGHT CLICK';
   return code==='Space'?'SPACE':code==='Equal'?'=':
     code?.startsWith('Key')?code.slice(3):code||'—';
 }
