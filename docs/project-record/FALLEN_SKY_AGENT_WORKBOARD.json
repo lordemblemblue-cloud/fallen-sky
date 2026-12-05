@@ -2571,10 +2571,10 @@
       "promptId": "owner-20261205-1449-fish-deep-water-dive-swim-sprint-cave-dungeon-optimization",
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "state": "REVIEW",
-      "stage": "Review. Water/cave/perf merged (#719, #720). Biome trees (owner 16:56) in draft PR #722: 6,019 trees from the owner's Biome Trees Studio with its LOD bands; old tree visuals hidden, trunk colliders kept. Not Verified: in-game browser playtest.",
+      "stage": "Review. Trees (#722) and monsters (#724: groups of 5-7 over the whole atlas, 34 groups; the first map's crazed horde as 10 ogre camps) await the owner. Not Verified: in-game browser playtest.",
       "baseMainSha": "7bea288",
       "branch": "claude/water-cave-perf-20261205 (on claude/quest-monsters-20261205, PR #714)",
-      "prOrIssue": "#720 merged to main (c40ead9); biome trees: draft PR #722 to main",
+      "prOrIssue": "biome trees draft PR #722; monster spread + ogre camps draft PR #724",
       "exclusivePaths": [
         "src/components/game3d/worlds/fallenSkyAtlas/trees/",
         "src/components/game3d/worlds/fallenSkyAtlas/performance/",
@@ -2593,7 +2593,7 @@
         "Owner request 2026-12-05 14:49 EST and answers",
         "PR #714 under it"
       ],
-      "lastCheckedUtc": "2026-12-05T22:10:00Z",
+      "lastCheckedUtc": "2026-12-05T22:40:00Z",
       "checkMarkers": {
         "latestMainRead": "7bea288",
         "otherClaimsAndReservationsChecked": "OWNER-20261205-DUNGEONS-RAIDS (worlds/raids, fallenSky2 dungeon files, the Raids menu): not touched, the cave is its own folder and entrance; no other active claim holds the swim, keybind or water files",
@@ -16294,6 +16294,13 @@
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "action": "UPDATE",
       "note": "#720 merged. Biome trees in draft PR #722."
+    },
+    {
+      "utc": "2026-12-05T22:40:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "Draft PR #724: monster groups of 5-7 over the whole map, ogre camps from the Wolfveil horde."
     }
   ],
   "requiredChecks": [
