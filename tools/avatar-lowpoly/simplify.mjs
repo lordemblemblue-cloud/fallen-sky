@@ -19,6 +19,6 @@ const attributes = take(Float32Array, vertexCount * stride);
 const locks = take(Uint8Array, vertexCount);
 const [indices] = MeshoptSimplifier.simplifyWithAttributes(
   faces, positions, 3, attributes, stride, Array(stride).fill(1), locks,
-  triangles * 3, 0.12, ['Permissive', 'Regularize'],
+  triangles * 3, 0.12, process.argv[6] === '1' ? ['Regularize', 'Permissive'] : ['Regularize'],
 );
 process.stdout.write(Buffer.from(indices.buffer, indices.byteOffset, indices.byteLength));
