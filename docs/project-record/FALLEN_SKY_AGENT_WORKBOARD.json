@@ -2112,11 +2112,11 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261204-falling-sky-skill-system-50-skills-3d-viewer",
       "taskId": "OWNER-20261204-MAGIC-SKILLS",
-      "stage": "Owner request in chat (2026-12-04 20:54 EST): work on the Falling Sky skill system only (magic, physical, passive skills), at least 50 skills inspired by Fable and Skyrim (fire, lightning, vampire, alteration self-heal and others), Skyrim-style efficiency gains with use, and a revamped Universal Skills page: skills and filters on the left; a live 3D viewer of the selected skill, its description and an upgrade action on the right; VFX in the style of the six AetherForge preview files. Plan: new skills/magic/ module (catalog, schools, perks, progression, Three.js VFX library, preview viewer, in-world caster), AXEUniversalSkillHub rewritten in place keeping its props, tests and docs on branch claude/magic-skills-20261204 from main 0b561e43; draft PR, no merge.",
-      "state": "REVIEW",
-      "baseMainSha": "0b561e43",
-      "branch": "claude/magic-skills-followup-20261205 (the first branch, claude/magic-skills-20261204, is merged in main 903c0dd as #702)",
-      "prOrIssue": "#702 merged by the owner 2026-12-05T09:57:38Z; follow-up #703 (draft)",
+      "stage": "Owner follow-up 2 (chat, 2026-12-05): \"make sure each skill if it is range can be cast and aimed at the target ... it seem like the skill doesnt hit the target and or doesnt go far enough\". Ranged Arcana spells aimed like the bow (lock-on, the centre dot via BowCameraAim, 30° of the camera, 75° of the facing, never behind), misses fly to the aim point at full range, 40 m reach (bow parity), projectiles follow moving targets, the training dummy shows numbers only. Branch claude/magic-ranged-aim-20261205 from main 77e0001; draft PR, no merge.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "77e0001",
+      "branch": "claude/magic-ranged-aim-20261205 (earlier branches merged: #702 as 903c0dd, #703 as 77e0001)",
+      "prOrIssue": "#702 and #703 merged by the owner 2026-12-05; ranged-aim follow-up PR to come (draft)",
       "exclusivePaths": [
         "src/components/game3d/skills/magic/ (new folder: spell catalog, schools and perks, progression store, Three.js VFX library, preview viewer, in-world spell runtime)",
         "base44/shared/magicArcana.mjs (new: the shared Arcane point budget, school level and save check)",
@@ -2129,7 +2129,8 @@
         "src/components/game3d/skills/magic/SkillVfxViewer.jsx/.css, magicSkillTreeModel.mjs, magicSpellCaster.mjs, magicWorldRuntime.mjs, magicWardStore.mjs (new, inside the claimed folder)",
         "tools/game3d-magic/ (new: optional ElevenLabs recorder for spell sounds, not run)",
         "public/audio/magic/sfx/sfx.json (new, empty list until recordings exist)",
-        "src/components/game3d/skills/magic/magicCastGestures.mjs and magicWorldAudio.mjs (new, inside the claimed folder)"
+        "src/components/game3d/skills/magic/magicCastGestures.mjs and magicWorldAudio.mjs (new, inside the claimed folder)",
+        "src/components/game3d/skills/magic/magicAim.mjs (new, inside the claimed folder: pure target priority and aim distance)"
       ],
       "sharedInterfaces": [
         "skills/skillRegistry.jsx: one SKILLS.push line registering the magic catalog, next to the AXE pushes (OWNER-20261201-UNREAL-COMBOS covers only the four first-slot bow/dagger skills in this file)",
@@ -2145,14 +2146,16 @@
         "tests/game3d-clone-universal-split-skillbook.test.mjs and tests/game3d-clone-skillbook-companion-95-2-isolation.test.mjs: updated to the owner-requested page",
         "docs/project-record/FALLEN_SKY_RECORD.md: one B1 row",
         "player/playerMomentGestures.mjs: six new additive spell gestures (spellThrow, spellChannel, spellRaise, spellSelf, spellSlam, spellSlash); skillCast and levelUp unchanged",
-        "GameWorld3D.jsx handlePlayerSkillCastStart: +2 lines; a cast-start event that names a gesture (only Arcana spells do) plays that gesture instead of the beam/burst; every other cast unchanged"
+        "GameWorld3D.jsx handlePlayerSkillCastStart: +2 lines; a cast-start event that names a gesture (only Arcana spells do) plays that gesture instead of the beam/burst; every other cast unchanged",
+        "GameWorld3D.jsx (CRLF kept): the processMagicCasts call gains getAimColliders: otsCameraColliders, getGroundY: sampleGroundY, getPracticeTargets: practiceTargets; the damage-float lookup also finds the training dummy (one condition). No bow, dagger, dodge, controls or world-wiring lines",
+        "combat/BowCameraAim.mjs (selectCameraBowTarget, cameraBowImpactPoint) and combat/bowPractice.mjs's dummy are only read, never edited; the dummy stays out of the enemy and reward arrays and an Arcana hit on it changes nothing"
       ],
       "dependencies": [
         "main 0b561e43",
         "owner request 2026-12-04 in chat with six AetherForge preview files (style reference)",
         "AetherForge universal skill intake PR #650 (merged 2026-12-03): its 11 catalog skills join the Universal page"
       ],
-      "lastCheckedUtc": "2026-12-05T10:08:55Z",
+      "lastCheckedUtc": "2026-12-05T11:03:40Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -15810,6 +15813,13 @@
       "taskId": "OWNER-20261204-MAGIC-SKILLS",
       "action": "REVIEW",
       "note": "#702 merged by the owner; draft follow-up #703 opened (cast gestures, world spell sound); not merged."
+    },
+    {
+      "utc": "2026-12-05T11:03:40Z",
+      "agentSessionId": "claude-magic-skills-20261204",
+      "taskId": "OWNER-20261204-MAGIC-SKILLS",
+      "action": "IN_PROGRESS",
+      "note": "Owner follow-up 2: ranged spells aimed at the target and reaching far enough. Branch claude/magic-ranged-aim-20261205 from main 77e0001."
     }
   ],
   "requiredChecks": [
