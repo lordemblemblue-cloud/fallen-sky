@@ -82,8 +82,9 @@ function readFpsCap(host) {
 function readQuality(host) {
   try {
     const saved = JSON.parse(host?.localStorage?.getItem('game_graphics_settings') || 'null');
-    return saved?.quality || 'high';
-  } catch { return 'high'; }
+    // No saved setting is a new player, who starts on the game's default preset: Low.
+    return saved?.quality || 'low';
+  } catch { return 'low'; }
 }
 
 export function readCloneGPUProfile(host) {

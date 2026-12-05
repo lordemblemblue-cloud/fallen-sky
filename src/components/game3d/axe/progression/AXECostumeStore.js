@@ -2,6 +2,7 @@
 
 import { characterScopedStorage, subscribeCharacterChange } from '../../characterStorage';
 import {
+  AXE_LOW_POLY_KNIGHT_COSTUME_ID,
   AXE_COSTUME_DEFINITIONS,
   getAXECostumeBonuses,
   getAXECostumeDefinition,
@@ -87,6 +88,23 @@ export function grantAXECostume(costumeId) {
   if (!state.owned.includes(costumeId)) state = { ...state, owned: [...state.owned, costumeId] };
   emit();
   return { ok: true };
+}
+
+/**
+ * First low-poly entry of this character: own and wear the Knight costume. Runs once per character
+ * (`knightAutoEquipped`); after that the player's own choice in Vanity stands, so a removed Knight stays off.
+ */
+export function ensureAXELowPolyKnightCostume() {
+  if (state.knightAutoEquipped) return { ok: true, changed: false };
+  state = {
+    ...state,
+    owned: state.owned.includes(AXE_LOW_POLY_KNIGHT_COSTUME_ID) ? state.owned : [...state.owned, AXE_LOW_POLY_KNIGHT_COSTUME_ID],
+    equippedCostumeId: AXE_LOW_POLY_KNIGHT_COSTUME_ID,
+    hidden: false,
+    knightAutoEquipped: true,
+  };
+  emit();
+  return { ok: true, changed: true };
 }
 
 export function equipAXECostume(costumeId) {

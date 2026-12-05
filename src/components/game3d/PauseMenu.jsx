@@ -22,6 +22,7 @@ import {readGame3DDesktopInstall,saveGame3DDesktopInstall}
   from './performance/Game3DDesktopInstall.mjs';
 import {rememberGame3DPlatformSetting} from './performance/Game3DPlatformGraphics.mjs';
 import Game3DPlatformGraphicsPanel from './performance/Game3DPlatformGraphicsPanel';
+import Game3DCharacterDetailPanel from './performance/Game3DCharacterDetailPanel';
 import GraphicsRuntimePanel from '../shared/GraphicsRuntimePanel';
 import {GAME3D_GPU_BRIDGE_DOWNLOAD,GAME3D_GPU_BRIDGE_SESSION_KEY,
   describeGame3DGpuReport,fetchGame3DGpuBridge,parseGame3DGpuReport}
@@ -308,6 +309,13 @@ export default function PauseMenu({
   const selectView=id=>{setConfirmAction(null);setError('');setView(id);};
   const openSettings=()=>{selectView('graphics');setSurface('settings');setLauncherGroup(null);};
   const openScoreboard=()=>{selectView('scoreboard');setSurface('settings');};
+  // The world's low-graphics notice ("Change graphics", performance/Game3DLowGraphicsNotice.jsx) asks for
+  // Settings -> Graphics; the next time the menu opens it goes straight there.
+  useEffect(()=>{
+    if(!open||!window.__game3dOpenGraphicsPending)return;
+    window.__game3dOpenGraphicsPending=false;
+    openSettings();
+  },[open]); // eslint-disable-line react-hooks/exhaustive-deps
   const openCharacterLogout=()=>{selectView('session');setSurface('settings');setConfirmAction('character');};
   const changeGraphics=next=>{
     const sanitized=game3dPauseGraphicsDefaults(next);
@@ -888,6 +896,7 @@ export default function PauseMenu({
                   <OptionButtons label="Quality preset" value={graphics.quality}
                     items={PRESET_QUALITY.map(id=>({id,text:id.charAt(0).toUpperCase()+id.slice(1)}))}
                     onPick={quality=>changeGraphics({...graphics,quality})}/>
+                  <Game3DCharacterDetailPanel quality={graphics.quality}/>
                   <Switch label="Dynamic Shadows" checked={graphics.shadows}
                     description="Enable real-time shadows in the 3D world."
                     onChange={()=>changeGraphics({...graphics,shadows:!graphics.shadows})}/>

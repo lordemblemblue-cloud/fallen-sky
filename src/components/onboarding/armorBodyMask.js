@@ -136,6 +136,37 @@ export function bandVertices(count, masks = []) {
   return flags;
 }
 
+// Low-poly bodies (Graphics quality Low/Medium, tools/avatar-lowpoly) are built from the high body, and
+// each of their primitives carries extras.low_poly_source = {count, map}: the high primitive's vertex
+// count and, per low vertex (uint16 base64), the high vertex it was projected from. Every armor mask is
+// baked against the high body, so a low body reads it through that map instead of by its own count.
+const sourceCache = new WeakMap();
+export function lowPolySource(geometry) {
+  if (!geometry) return null;
+  if (sourceCache.has(geometry)) return sourceCache.get(geometry);
+  const raw = geometry.userData?.low_poly_source;
+  let value = null;
+  try {
+    const count = raw?.count | 0, bin = raw?.map ? fromBase64(raw.map) : '';
+    const n = geometry.attributes.position?.count || 0;
+    if (count > 0 && bin.length >= n * 2) {
+      const map = new Uint16Array(n);
+      for (let i = 0; i < n; i++) map[i] = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
+      value = { count, map };
+    }
+  } catch { value = null; }
+  sourceCache.set(geometry, value);
+  return value;
+}
+/** Per-vertex flags of the high body carried over to a low body through its source map. */
+export function throughSource(flags, map) {
+  if (!flags) return null;
+  const out = new Uint8Array(map.length);
+  let any = false;
+  for (let i = 0; i < map.length; i++) if (flags[map[i]]) { out[i] = 1; any = true; }
+  return any ? out : null;
+}
+
 const leadingCache = new WeakMap(), eyeCache = new WeakMap();
 const leadingOf = (mesh) => {
   const g = mesh.geometry, index = g.attributes.skinIndex, weight = g.attributes.skinWeight;
@@ -163,10 +194,12 @@ export function applyBodyMasks(root, masks = [], { gloveSides = null } = {}) {
   root?.traverse((n) => { if (n.isMesh && n.geometry && !n.userData?.creatorLayer && !n.userData?.customizationSurface) meshes.push(n); });
   for (const mesh of meshes) {
     const geometry = mesh.geometry, count = geometry.attributes.position?.count || 0;
-    let hidden = hiddenVertices(count, masks);
+    const low = lowPolySource(geometry);
+    let hidden = low ? throughSource(hiddenVertices(low.count, masks), low.map) : hiddenVertices(count, masks);
     const leading = gloveSides?.size ? leadingOf(mesh) : null;
     if (leading) {
-      const hand = handVertices(leading, mesh.skeleton.bones.map((b) => b.name), gloveSides), band = bandVertices(count, masks);
+      const hand = handVertices(leading, mesh.skeleton.bones.map((b) => b.name), gloveSides);
+      const band = low ? throughSource(bandVertices(low.count, masks), low.map) : bandVertices(count, masks);
       for (let i = 0; i < count; i++) {
         if (hand[i] && !(band && band[i])) { hidden ||= new Uint8Array(count); hidden[i] = 1; }
       }

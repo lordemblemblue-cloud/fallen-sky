@@ -92,6 +92,7 @@ import { getLearnedSkillIds, subscribeLearnedSkills } from '../components/game3d
 import { runOneTimeProgressionReset } from '../components/game3d/progression/oneTimeReset';
 import SlashEffectLayer from '../components/game3d/SlashEffect';
 import PauseMenu from '../components/game3d/PauseMenu';
+import { GAME3D_OPEN_GRAPHICS_EVENT } from '../components/game3d/performance/Game3DModelDetail.mjs';
 import FactionCommandModal from '../components/game3d/FactionCommandModal';
 import WindRunEffect from '../components/game3d/WindRunEffect';
 import SkillActivationToastListener from '../components/game3d/SkillActivationToastListener';
@@ -765,6 +766,13 @@ export default function GameView({ animationPreview = false } = {}) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [phase, storeOpen, progressionOpen, friendsListOpen, clanOverlayOpen, pauseMenuOpen, factionOpen, services.active, services.controller]);
+
+  // "Change graphics" on the world's low-graphics notice: open the pause menu (it goes to Settings -> Graphics).
+  useEffect(() => {
+    const openGraphics = () => { services.controller.close(); setPauseMenuOpen(true); };
+    window.addEventListener(GAME3D_OPEN_GRAPHICS_EVENT, openGraphics);
+    return () => window.removeEventListener(GAME3D_OPEN_GRAPHICS_EVENT, openGraphics);
+  }, [services.controller]);
 
 
   const gameUIScale=getGame3DUIScale({...cssViewport,uiScale:displaySettings.uiScale});
