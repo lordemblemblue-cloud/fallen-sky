@@ -58,6 +58,16 @@ export function ownerAtlasStart(world) {
   return { x: 0, y: world.getTerrainHeight(0, -14) + 0.08, z: -14 };
 }
 
+/** The ground-probe index (performance/gridRaycast.mjs): on unless ?groundIndex=0 or options.groundIndex === false. */
+export function groundIndexEnabled(options = {}) {
+  if (options.groundIndex === false) return false;
+  try {
+    return !/(?:^|[?&])groundIndex=0(?:&|$)/.test(String(globalThis.location?.search || ""));
+  } catch {
+    return true;
+  }
+}
+
 export function isInsideOwnerAtlasBounds(x, z, margin = 0) {
   const half = OWNER_ATLAS_REGION_HALF_METERS - Math.max(0, Number(margin) || 0);
   return Number.isFinite(x) && Number.isFinite(z) && Math.abs(x) <= half && Math.abs(z) <= half;
@@ -516,16 +526,6 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   }
   const siteCulling = createAtlasSiteCulling(THREE, world);
   world.siteCulling = siteCulling;
-  // Ground probes (performance/gridRaycast.mjs): the terrain and every big walkable mesh test only the triangles under
-  // the ray, not all of them (the terrain alone was ~4 ms a probe, and the game probes the ground many times a frame).
-  world.gridRaycasts = [];
-  for (const mesh of [world.terrainMesh, ...roadForge.floors, ...territoryTowns.townGrounds]) {
-    const g = mesh?.geometry;
-    if (!mesh?.isMesh || mesh.isInstancedMesh || !g?.attributes?.position) continue;
-    if ((g.index ? g.index.count : g.attributes.position.count) / 3 < 2000) continue;
-    const installed = installGridRaycast(THREE, mesh);
-    if (installed) world.gridRaycasts.push(installed);
-  }
 
   let focusKey = null, walkables = [], blockers = [];
   let nearMoonSanctum = false;
@@ -568,6 +568,19 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     return true;
   }
   updateFocus(options.initialFocus || ownerAtlasStart(world));
+  // Ground probes (performance/gridRaycast.mjs, owner 2026-12-05 "choppy animations"): the terrain (115,200 triangles)
+  // and every big road or town floor test only the triangles under a ray, not all of them: ~5 ms -> ~0.2 ms a probe,
+  // and the game probes the ground 10-15 times a frame. Same hits. Off with ?groundIndex=0 (revert if worse).
+  world.gridRaycasts = [];
+  if (groundIndexEnabled(options)) {
+    for (const mesh of [world.terrainMesh, ...roadForge.floors, ...territoryTowns.townGrounds]) {
+      const g = mesh?.geometry;
+      if (!mesh?.isMesh || mesh.isInstancedMesh || !g?.attributes?.position) continue;
+      if ((g.index ? g.index.count : g.attributes.position.count) / 3 < 2000) continue;
+      const installed = installGridRaycast(THREE, mesh);
+      if (installed) world.gridRaycasts.push(installed);
+    }
+  }
   // Static matrices (performance/staticMatrixFreeze.mjs): what never moves is not recomposed every frame; a watchdog
   // unfreezes anything that is moved later.
   // Point lights as a fixed pool (performance/atlasLightPool.mjs): the nearest 8 of the map's 27, never a change in

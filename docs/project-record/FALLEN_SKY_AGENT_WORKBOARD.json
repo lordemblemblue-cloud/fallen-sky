@@ -2112,8 +2112,8 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261204-falling-sky-skill-system-50-skills-3d-viewer",
       "taskId": "OWNER-20261204-MAGIC-SKILLS",
-      "stage": "Owner follow-up 2 (2026-12-05, ranged spells \"aimed at the target\" and \"far enough\"): draft PR #706. Ranged Arcana spells aimed like the bow (lock-on, the centre dot via BowCameraAim, 30° of the camera, 75° of the facing, never behind); misses fly to the aim point at full range (was 8.7 m); 40 m reach (bow parity, 30 spells; Vampiric Drain 20 m); projectiles follow moving targets; the training dummy shows numbers only. Same headless scenes: 6/28 (main) vs 28/28 (branch) ranged spells hit at 38 m. Not merged. Open: live /gameview check (NOT RUN), owner review of the 40 m reach and the 30°/75° assist.",
-      "state": "REVIEW",
+      "stage": "Merged by the owner: PR #702 (903c0dd), #703 (77e0001) and #706 (49849a6, 2026-12-05T11:09:11Z, head 109aa26). Still the owner's: the live /gameview check and the review of the 40 m reach and the aim assist.",
+      "state": "HANDED_OFF",
       "baseMainSha": "77e0001",
       "branch": "claude/magic-ranged-aim-20261205 (earlier branches merged: #702 as 903c0dd, #703 as 77e0001)",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/706 (draft; #702 and #703 merged by the owner 2026-12-05)",
@@ -2155,7 +2155,7 @@
         "owner request 2026-12-04 in chat with six AetherForge preview files (style reference)",
         "AetherForge universal skill intake PR #650 (merged 2026-12-03): its 11 catalog skills join the Universal page"
       ],
-      "lastCheckedUtc": "2026-12-05T11:12:30Z",
+      "lastCheckedUtc": "2026-12-05T18:20:00Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -2246,8 +2246,8 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-typed-combat-smooth-three-weapon-combo-chain",
       "taskId": "OWNER-20261205-WEAPON-CHAIN-COMBOS",
-      "stage": "PR #705, opened as a draft and marked ready for review from the owner's account at 2026-12-05 11:09 UTC, not by this session (head 7448ad4: four commits on main 77e0001, a clean merge of main f15c571, one record update; main has since moved to 49849a6 with PR #706, not merged in, no conflict). The sword's basic chains carry the combo's count to and from the bow's and the daggers' (weapons/weaponChainCombo.mjs; between the bow and the daggers the answer is still switchCarry's own). A chain swing that cuts in over another weapon's chain swing blends in over its own wind-up, eased, 0.10 to 0.16 s, instead of the 0.06 s cut; clips, speeds, contact frames, cancel points and travel unchanged. 24 tests on both bodies; a rendered check and a measuring script (tools/fallen-sky-combat/chain-check). Waiting for the owner's check in /gameview on both bodies and five decisions (docs/game3d/WEAPON_CHAIN_COMBOS_20261205.md, section 5: MI-WC-01 to MI-WC-05).",
-      "state": "REVIEW",
+      "stage": "Merged by the owner: PR #705 merged into main as da0b8ab at 2026-12-05T11:33:44Z (head 7448ad4). Still the owner's: the check in /gameview on both bodies and the five decisions MI-WC-01 to MI-WC-05 (docs/game3d/WEAPON_CHAIN_COMBOS_20261205.md, section 5).",
+      "state": "HANDED_OFF",
       "baseMainSha": "f15c571",
       "branch": "claude/weapon-chain-combos-20261205",
       "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/705",
@@ -2272,7 +2272,7 @@
         "docs/game3d/UNREAL_COMBOS_20261201.md, MI-UC-04 (whether swords should join the switch; the 0.6 s switch window): the first half is answered by this request, the window is kept at 0.6 s",
         "Three weapon sockets and their keys already exist (JadeSoulHUD: Q, arrow keys, Shift+C; AXEWeaponQuickSwitchMount: Shift+1 / Shift+2); no new input"
       ],
-      "lastCheckedUtc": "2026-12-05T11:18:03Z",
+      "lastCheckedUtc": "2026-12-05T12:20:00Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -2300,6 +2300,319 @@
         "ESLint 10.1.0 recommended rules with the globals the project's config gives each file type: 0 errors in the 10 changed or new script files. Three files of PR #701 used URL, process and console undeclared in .mjs files; fixed in this PR.",
         "Whole suite on main f15c571: 5,506 tests / 5,134 pass / 299 fail; on the branch with f15c571 merged in (153ccf9): 5,530 / 5,158 / 299, the same failing names. Rendered check and measurements repeated against main 77e0001: 116 of 116, and the measurements byte-identical to the first run.",
         "The repository's checks on PR #705 (head 7448ad4), from the job logs: 9 workflows ran; 3 pass (the katana workflow with the project's ESLint on the edited controller and the real controller's sword skill tests; two workflows ending in the Vite production build); 6 fail at the same step with the same failing test names and counts as on PR #704's head 3c50a81 (merged): dependency-vulnerability gate, Air Walk 1, Halo flight 1, bow aim 2, bow centre 2, WebGPU validation 143."
+      ]
+    },
+    {
+      "agentSessionId": "claude-atlas-layout-correction-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-map-layout-correction-13-screenshots-7-studio-files",
+      "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
+      "stage": "Review. Ground-level correction (e77dfb5) and sky lands (a7ee446) on the branch: stand-ins hidden at 38 sites, 15 homesteads, bush species, bamboo and cart stand-ins, road edges; Aethelgard 3x, Kazehana Celestia, Sirocco Solis and the new Cloudborne island at the four vortices. Six requests MI-LC-01 to 06 with the owner. Not Verified: the game was not run in a browser; npm run lint not run (installs off).",
+      "state": "REVIEW",
+      "baseMainSha": "2b65e9a",
+      "branch": "claude/atlas-layout-correction-20261205",
+      "prOrIssue": "draft PR #710, head a7ee446",
+      "exclusivePaths": [
+        "src/components/game3d/worlds/fallenSkyAtlas/layout/",
+        "src/components/game3d/worlds/fallenSkyAtlas/skylands/",
+        "tools/fallen-sky-atlas/layout-correction/",
+        "tests/game3d/worlds/fallenSkyAtlas/layoutCorrection.test.mjs and skylands.test.mjs",
+        "docs/game3d/modular-map/LAYOUT_CORRECTION_20261205.md and docs/game3d/modular-map/layout-correction-20261205/",
+        "docs/project-record/handoffs/20261205-claude-atlas-layout-correction.md"
+      ],
+      "sharedInterfaces": [
+        "worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs (shared): the calls into the layout modules (site release before the roads are built, site correction after them, road edges after the terrain facets, page scatter replacement, near-field update) and their dispose lines. OVERLAP, declared: open PRs #673 (codex/moon-sanctum-fragment-wire), #677 (fix/map37-owner-visual-676) and #678 (sirocco-live-review) each change a few lines of this file and are not on the board; none of their lines are the ones changed here, and whichever lands second may have to merge by hand",
+        "worlds/fallenSkyAtlas/landscaping/atlasStudioProps.mjs (this chat's own merged file, PR #699): the bush it planted is replaced by the bush studio's species; pebbles and the planting along the roads added",
+        "worlds/fallenSkyAtlas/landscaping/atlasSurfaceReview.mjs (shared): atlasLandscapeProtection only, two options added (released, roads) and the house yards; its default result for every existing caller is unchanged except that it also keeps planting out of the new house yards",
+        "worlds/fallenSkyAtlas/landscaping/atlasLowPolyForest.mjs (PR #696 and this chat's PR #699, both merged; the ATLAS-BIOME-LANDSCAPE claim still lists it and is in REVIEW with its PR merged on 2026-12-04): one argument of one call (the forest plants on the cleared sites)",
+        "tests/game3d/worlds/fallenSkyAtlas/biomeLandscape.test.mjs (same history as the line above): the bush assertions only (the bush is the studio species now; grass may stand at a road's edge)",
+        "tests/game3d/worlds/fallenSkyAtlas/ownerAtlasRuntime.test.mjs (shared): one test rewritten, the one that stepped onto the gate fields yard slab, a stand-in that is now hidden",
+        "story/threads/threadsStoryRuntime.mjs (shared; quest work of PR #701 is merged): ONE coordinate, THREADS_SITES.aldren, from (19, -204) to (17.7, -201): the old point is under the bridge's east railing, in the lake",
+        "worlds/fallenSkyAtlas/vortex/windGlider.mjs (shared): one line so far (the per-frame position is passed to the atlas runtime's near field); the sky-land rework of this file is still to come",
+        "worlds/fallenSkyAtlas/ownerAtlasWorld.mjs (generated from the owner's atlas page): read only, not edited; the page's own pieces are hidden by the runtime, as the gated towns already do",
+        "worlds/fallenSkyAtlas/roadForge/ and bridgeKit/: read only, not edited",
+        "worlds/fallenSky2/aethel.mjs, cryo.mjs, sirocco.mjs: not edited (the Fallen Sky 2 map, ?fallenSkyMap=fs2, keeps its three islands as they are)",
+        "GameWorld3D.jsx (shared hot file, CRLF, owner-protected bow and dagger sections): not edited and not planned"
+      ],
+      "dependencies": [
+        "Owner request, 2026-12-05 07:03 EST, with 13 screenshots and 7 attached studio pages (Kazehana Celestia 5-district, Sirocco Solis 4-district, Aethelgard 3x archipelago, Golden Dragon Sanctum fixed, 1500x1500 Cloudborne sky island, botanical bush studio, three-biome homesteads)",
+        "AGENTS.md, owner-protected bow and dagger animations (2026-12-02): not touched; this is map work only",
+        "docs/game3d/QUEST_STORY_REVIEW_20261204.md, section 1 and 6: three chapters are playable (M01 at MAP02, M02 and M03 at MAP03); the atlas plans quests on 41 of its 45 maps",
+        "Main 65dbcd6 (PR #705 and the workboard merge #707 are in)"
+      ],
+      "lastCheckedUtc": "2026-12-05T18:50:00Z",
+      "checkMarkers": {
+        "latestMainRead": "2b65e9a at 2026-12-05T17:45Z (PRs #708 and #709, avatar and Low graphics entry: no file of this task)",
+        "otherClaimsAndReservationsChecked": "all 47 claims read at 4a37028: the one new claim, OWNER-20261205-LOW-POLY-ENTRY (Codex, IN_PROGRESS), holds character and avatar files only; ATLAS-BIOME-LANDSCAPE (REVIEW, PR #696 merged) lists atlasLowPolyForest.mjs and biomeLandscape.test.mjs, see sharedInterfaces",
+        "openPRsBranchesHandoffsChecked": "open PRs listed 2026-12-05T17:45Z: none opened since the claim; #673, #675, #677, #678 touch atlas files as declared",
+        "pathAssetInterfaceOverlapClear": "new folders, plus the shared files listed above with their overlaps declared",
+        "prerequisitesApprovalVerified": "owner request of 2026-12-05 07:03 EST, re-sent 12:00 EST",
+        "casClaimPersisted": "615d740 (claim), this update",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "134 atlas, storm, glider and story tests: 131 pass, the 3 failures are the 3 that fail on main 2b65e9a",
+        "import-owner-pages.mjs --check: six modules in step",
+        "headless renders in docs/game3d/modular-map/layout-correction-20261205/pictures/"
+      ]
+    },
+    {
+      "stage": "Draft PR #708. Owner approved merge after focused checks. Repairing player model selection and recovery.",
+      "agentSessionId": "codex-fs-entry-20261205-1217",
+      "agentLabel": "Codex",
+      "promptId": "owner-20261205-entry-404",
+      "taskId": "OWNER-20261205-LOW-POLY-ENTRY",
+      "baseMainSha": "65dbcd60bcf5682e13f5d64f2196f4878b335069",
+      "branch": "codex/fix-fallen-sky-low-poly-entry",
+      "state": "IN_PROGRESS",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/708",
+      "exclusivePaths": [
+        "src/components/game3d/CharacterLoginScreen.jsx",
+        "src/components/game3d/game3dCharacterModel.js",
+        "src/components/game3d/useGameAvatar.js",
+        "src/components/game3d/performance/Game3DModelDetail.mjs",
+        "src/components/game3d/performance/Game3DCharacterDetailPanel.jsx",
+        "src/components/game3d/performance/Game3DLowGraphicsNotice.jsx",
+        "src/components/game3d/player/waitForWorldAvatar.mjs",
+        "src/components/game3d/axe/progression/AXECostumeSystem.js",
+        "src/components/game3d/axe/progression/AXECostumeStore.js",
+        "src/lib/characterModelDetail.mjs",
+        "src/lib/characterModelOverrides.js",
+        "src/lib/worldBodySources.mjs",
+        "src/components/onboarding/avatarAssetRuntime.js",
+        "tests/game3d-low-poly-character.test.mjs",
+        "tests/game3d-world-entry-recovery.test.mjs",
+        "scripts/check-game3d-character-assets.mjs",
+        "public/models/characters/fused/Male_Fused_v2_low.glb",
+        "public/models/characters/fused/costumes/Knight_Female_low.glb",
+        "public/models/characters/fused/costumes/Knight_Male_low.glb",
+        "tools/avatar-lowpoly/build_world_lods.py",
+        "tools/avatar-lowpoly/simplify.mjs",
+        "docs/GAME3D_LOW_POLY_CHARACTER_20261204.md"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx actor loading and ready/error announcement only. No overlaps with input, combat, dodge or map wiring (#632, controls and air-dodge claims).",
+        "GameView.jsx character selection and world readiness only. No changes to terrain, quest, weapons, guest storage or services."
+      ],
+      "dependencies": [
+        "Owner request on 2026-12-05. #704 is merged. Existing rig geometry, clips and gameplay behavior preserved."
+      ],
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": true,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "Checked #704, #705 and active claims against 65dbcd6. No next assignment. Branch ref initialized at main before reservation, with no changes."
+      ],
+      "lastCheckedUtc": "2026-12-05T12:29:11Z"
+    },
+    {
+      "agentSessionId": "claude-dungeons-raids-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-typed-egyptian-water-dungeons-boss-raid-four-pages",
+      "taskId": "OWNER-20261205-DUNGEONS-RAIDS",
+      "stage": "In progress. Owner request of 2026-12-05 07:14 EST with four pages (the Golden Dragon Sanctum, the Whirlpool Grotto, the Greco-Roman Abyssal Dungeon, the Sand-Fall Cavern) and the owner's answer \"Both as menu raids (Recommended)\". Built and tested on the branch: the desert sand pit in the atlas takes the player to the Sand-Fall Cavern and its exit comes out at a cave mouth beside the pit; the sea whirlpool takes them to the new Whirlpool Grotto (replacing the old one) and its sunlit exit puts them in the sea, under water, away from the whirlpool, to swim up and to the beach; the Golden Dragon Sanctum and the Abyssal Dungeon are boss raids teleported to from a Raids tile in the Escape menu, with Leave raid. Next: docs, commit, draft PR.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "2b65e9a",
+      "branch": "claude/dungeons-20261205",
+      "prOrIssue": "draft PR to follow on claude/dungeons-20261205",
+      "exclusivePaths": [
+        "src/components/game3d/worlds/raids/ (new folder: raidRegions.mjs, raidDungeons.mjs, raidSceneKit.mjs, goldenDragonSanctum.mjs, abyssalDungeon.mjs)",
+        "src/components/game3d/worlds/fallenSkyAtlas/vortex/ownerSandPit.mjs and atlasDungeonExits.mjs (new: the atlas sand pit, its cave mouth, where the two dungeons' exits come out)",
+        "src/components/game3d/worlds/fallenSky2/dungeonSurfaces.mjs (new); nativeDungeon.mjs, sandCavernData.mjs, waterGrottoData.mjs (rewritten or regenerated from the owner's new pages)",
+        "tests/fallen-sky-raids.test.mjs and tests/game3d/worlds/fallenSkyAtlas/atlasSandPit.test.mjs (new)",
+        "docs/game3d/fallen-sky-2/DUNGEONS_AND_RAIDS_20261205.md (new), docs/game3d/fallen-sky-2/source-previews/ (the owner's new grotto and sanctum pages replace the stored ones; the Greco-Roman page added)",
+        "docs/project-record/handoffs/20261205-claude-dungeons-raids.md (new)"
+      ],
+      "sharedInterfaces": [
+        "worlds/fallenSky2/vortexTravel.mjs (shared with the Fallen Sky 2 map): fs2ReturnLanding gives the atlas exits (option atlas, default true; the FS2 portals stay for ?fallenSkyMap=fs2); travel rules unchanged",
+        "GameWorld3D.jsx (shared hot file, CRLF; the owner-protected bow and dagger sections are not touched): imports; fs2DungeonRegion covers the raids; the dungeon factory line and a raid's background and fog; the atlas sand pit (create, blockers, per-frame update, capture step, dispose); the grotto's sea surfacing in place of the old dive pool; the dungeon E hints and zone notices; the exit source; the entry's orbit yaw; the death candidate fallback; update(delta, player position)",
+        "pages/GameView.jsx (shared hot file, CRLF): the raid travel branch and the raid origin ref; the local-only mounts test isLocalDungeonRegion; the PauseMenu raid props; fs2ReturnLanding gets the atlas flag; character select and the entry curtain leave a raid as they leave a vortex dungeon",
+        "PauseMenu.jsx (CRLF) and PauseMenuGold.css: a Raids tile and its list (Teleport, Leave raid); the existing tiles and pages unchanged",
+        "tests/fallen-sky-2-vortex.test.mjs (the native dungeon test follows the new grotto: canvas stub, the page's lever) and tests/game3d/worlds/fallenSkyAtlas/atlasVortex.test.mjs (the grotto's way back is in the sea now, as the owner asked)",
+        "OVERLAP, declared: OWNER-20261205-ATLAS-LAYOUT-CORRECTION (draft PR #710) works in worlds/fallenSkyAtlas (layout/, skylands/, one line of vortex/windGlider.mjs, ownerAtlasRuntime.mjs); no file is edited by both; the sand pit is at (716.7, -341.7) and its cave mouth at (747.3, -363.6), open desert clear of the map sites and roads. Open PRs #677 and #678 change the Sirocco terrain (siroccoCorrection.mjs): the pit and the cave mouth sample the terrain when they are built"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 07:14 EST (four pages) and the owner's answer to the placement question: \"Both as menu raids (Recommended)\""
+      ],
+      "lastCheckedUtc": "2026-12-05T18:20:00Z",
+      "checkMarkers": {
+        "latestMainRead": true,
+        "otherClaimsAndReservationsChecked": true,
+        "openPRsBranchesHandoffsChecked": true,
+        "pathAssetInterfaceOverlapClear": false,
+        "prerequisitesApprovalVerified": true,
+        "casClaimPersisted": true,
+        "nextReservationClear": true
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": "Branch checks so far: node --test of the new raid and sand pit tests and the two updated vortex tests pass; headless Chromium renders of all four scenes and the atlas pit; walk and reach checks entry to exit in each dungeon."
+    },
+    {
+      "agentSessionId": "claude-equipment-system-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-equipment-system-gear-sets-rarity-enchant-combine-ascend-pictures",
+      "taskId": "OWNER-20261205-EQUIPMENT-SYSTEM",
+      "state": "REVIEW",
+      "stage": "Review: draft PR #712 (head 320593d, base 8505663). Gear ladder on; every rarity but mythic ascends; 271 rendered equipment pictures wired into ladder drops, the inventory store and Character > Inventory; the 512 px set delivered to the owner as a zip. Owner: deploy the functions (Ascension rules shared with itemUpgrade); EQ-01 to EQ-03 in docs/game3d/EQUIPMENT_SYSTEM_20261205.md. No merge without the owner's word.",
+      "baseMainSha": "8505663",
+      "branch": "claude/equipment-system-20261205",
+      "prOrIssue": "#712 (draft)",
+      "exclusivePaths": [
+        "src/components/game3d/axe/equipment/pictures/ (new: the item picture builder and the picture index)",
+        "public/game3d/gear-icons/ (new: one PNG per item and gear-ladder look)",
+        "tools/equipment-pictures/ (new: the render page and script)",
+        "tests/game3d-equipment-pictures.test.mjs, tests/game3d-equipment-system-20261205.test.mjs (new)",
+        "docs/game3d/EQUIPMENT_SYSTEM_20261205.md (new), docs/project-record/handoffs/20261205-claude-equipment-system.md (new)"
+      ],
+      "sharedInterfaces": [
+        "base44/shared/axeGearTiers.ts: AXE_GEAR_TIER_CONFIG.enabled true",
+        "base44/shared/axeItemAdvancement.ts: ascension for every rarity but mythic (needs the owner's deploy of itemUpgrade)",
+        "src/components/game3d/axe/loot/AXEGearTierLoot.mjs: AXE_GEAR_LOOK_ASSETS = the pictures",
+        "src/components/game3d/axe/equipment/AXEEquipmentInventoryStore.js: a picture for every owned item",
+        "src/components/game3d/progression/hub/CharacterInventoryTab.jsx: pictures in the list and details",
+        "src/components/game3d/axe/services/AXEServiceWorkspaceModel.js: the ascension refusal text",
+        "tests updated: game3d-gear-tiers, game3d-blacksmith-v2, game3d-clone-set-ascension-and-spiritual-aura, game3d-test-weapon-tuner, game3d-clone-level-gear-progression"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 13:39 EST and the owner's three answers the same afternoon"
+      ],
+      "lastCheckedUtc": "2026-12-05T19:20:00Z",
+      "checkMarkers": {
+        "latestMainRead": "8505663",
+        "otherClaimsAndReservationsChecked": "active claims read: none holds axe/equipment, axe/loot, base44/shared/axeGearTiers.ts or axeItemAdvancement.ts; OWNER-20261205-DUNGEONS-RAIDS (another Claude session) is not touched",
+        "openPRsBranchesHandoffsChecked": "open PRs: none touch the equipment files",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner answers 2026-12-05",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "draft PR #712, commit 320593d",
+        "tests/game3d-equipment-pictures.test.mjs 6 pass; 56 equipment-area test files: no new failures against main (33 failing subtests on main unchanged)",
+        "handoff docs/project-record/handoffs/20261205-claude-equipment-system.md"
+      ]
+    },
+    {
+      "agentSessionId": "claude-quest-monsters-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-1413-dragon-hitbox-arena-unload-drops-monsters-minibosses",
+      "taskId": "OWNER-20261205-QUEST-MONSTERS",
+      "state": "REVIEW",
+      "stage": "Review. #714 now also has d3369da (owner video 15:28): skills on a locked large body measure reach to its nearest part's surface (no more walking into the dragon until timeout), middle-click soft lock within 14 degrees of the reticle. The owner's video was recorded on main, which does not have #714.",
+      "baseMainSha": "a54fb1b",
+      "branch": "claude/quest-monsters-20261205 (stacked on claude/equipment-system-20261205, PR #712)",
+      "prOrIssue": "#714 (re-opened to main; #713 had merged into the equipment branch after #712 reached main)",
+      "exclusivePaths": [
+        "src/components/game3d/monsters/ (new: owner monster models, roster, spawn groups, mini-bosses)",
+        "src/components/game3d/story/threads/dragonArenaIsolation.mjs (new)",
+        "src/components/game3d/combat/bodyHitVolumes.mjs (new)",
+        "tests/game3d-dragon-hitbox-arena.test.mjs, tests/game3d-owner-monsters.test.mjs (new)",
+        "docs/game3d/QUEST_MONSTERS_20261205.md (new), docs/project-record/handoffs/20261205-claude-quest-monsters.md (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/story/threads/storyDragonEncounter.mjs: whole-body hit volumes on the boss entry",
+        "src/components/game3d/story/threads/threadsStoryRuntime.mjs: arena isolation during dragon fights",
+        "src/components/game3d/combat/BowCameraAim.mjs: targets with body volumes are ray-tested part by part (no bound cache); bow timing untouched",
+        "src/components/game3d/combat/FreeAimCombatTargets.mjs: reach to the nearest body part",
+        "src/components/game3d/middleClickHandler.jsx: lock-on on any body part",
+        "src/components/game3d/skills/magic/magicAim.mjs: reach to the nearest body part",
+        "src/components/game3d/GameWorld3D.jsx (CRLF, bytes mode): mount the monster groups; loot/drop tables only if the review needs it",
+        "AXE loot tables (axe/loot/*) for drop chances"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 14:13 EST and answers",
+        "PR #712 (equipment) under it"
+      ],
+      "lastCheckedUtc": "2026-12-05T20:55:00Z",
+      "checkMarkers": {
+        "latestMainRead": "a54fb1b",
+        "otherClaimsAndReservationsChecked": "active claims read: OWNER-20261205-DUNGEONS-RAIDS holds worlds/raids and dungeon files: not touched; BOW-SPIRIT-COMBO files not touched; no claim holds story/threads code, BowCameraAim, FreeAimCombatTargets or middleClickHandler",
+        "openPRsBranchesHandoffsChecked": "yes",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner answers 2026-12-05; AGENTS.md bow/dagger protection: animation, timing and combo untouched, only target volumes (owner asked for the hitbox change)",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "draft PR #713, commits 6b4b32c 2cdfe1b 5701b90 b4cb5c2",
+        "3 new test files pass; 98 related test files: same 61 failing subtests as main, none new",
+        "monsters rendered in headless Chrome in every mode",
+        "handoff docs/project-record/handoffs/20261205-claude-quest-monsters.md"
+      ]
+    },
+    {
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-1449-fish-deep-water-dive-swim-sprint-cave-dungeon-optimization",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "state": "REVIEW",
+      "stage": "Review. Fish (owner page imported), water 1.5x deeper, dive on rebindable Swim down (Ctrl), sprint swimming with faster stroke, Mossburn cave dungeon (cave mouth at -120,-194; Lycanthrope boss), atlas optimization (grid raycast ~5 ms -> 0.03-0.2 ms a ground probe; sites merged 8,910 -> 2,557 meshes; far sites/trees culled; 10,282 -> 3,277 objects at the start). layoutCorrection.test.mjs (claim OWNER-20261205-ATLAS-LAYOUT-CORRECTION, PR #710 already merged) counts merged parts now. Not Verified: no browser playtest; npm run lint not run (installs off).",
+      "baseMainSha": "7bea288",
+      "branch": "claude/water-cave-perf-20261205 (on claude/quest-monsters-20261205, PR #714)",
+      "prOrIssue": "draft PR #717 (stacked on #714), head d323c0b",
+      "exclusivePaths": [
+        "src/components/game3d/fish/ (new: the owner's fish and their schools)",
+        "src/components/game3d/worlds/caves/ (new: the Mossburn cave dungeon)",
+        "src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasWaterDepth.mjs (new)",
+        "tools/owner-fish/, tools/owner-cave/ (new importers)",
+        "docs/game3d/WATER_CAVE_PERF_20261205.md and its hand-back (new)",
+        "tests/game3d-fish-dive-cave.test.mjs, tests/game3d-performance-20261205.test.mjs (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/player/playerSwimState.mjs: diving below the surface, sprint swim",
+        "src/components/game3d/player/Game3DKeybinds.mjs and PauseMenu.jsx: a 'Swim down' binding (Ctrl by default)",
+        "src/components/game3d/player/LunaDashboardPlayerController.jsx: swim clip speed with sprint (swim only; bow/dagger untouched)",
+        "src/components/game3d/worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs: install the water depth",
+        "src/components/game3d/GameWorld3D.jsx (CRLF, bytes mode): swim input, fish, cave entrance and isolation, performance settings",
+        "atlas landscaping/layout modules for draw distances (performance)"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 14:49 EST and answers",
+        "PR #714 under it"
+      ],
+      "lastCheckedUtc": "2026-12-05T20:55:00Z",
+      "checkMarkers": {
+        "latestMainRead": "7bea288",
+        "otherClaimsAndReservationsChecked": "OWNER-20261205-DUNGEONS-RAIDS (worlds/raids, fallenSky2 dungeon files, the Raids menu): not touched, the cave is its own folder and entrance; no other active claim holds the swim, keybind or water files",
+        "openPRsBranchesHandoffsChecked": "yes",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner answers 2026-12-05",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "tests/game3d-fish-dive-cave.test.mjs 12/12, tests/game3d-performance-20261205.test.mjs 7/7",
+        "atlas, swim, keybind, monster, dragon suites: every remaining failure also fails on the base branch",
+        "import-owner-monsters.mjs --check: fish and cave modules in step"
       ]
     }
   ],
@@ -15850,6 +16163,111 @@
       "taskId": "OWNER-20261205-WEAPON-CHAIN-COMBOS",
       "action": "REVIEW",
       "note": "PR #705 was marked ready for review from the owner's account at 11:09 UTC (GitHub timeline), four minutes after it was opened as a draft. Not merged. This session changed only its description."
+    },
+    {
+      "utc": "2026-12-05T12:20:00Z",
+      "agentSessionId": "claude-weapon-chain-combos-20261205",
+      "taskId": "OWNER-20261205-WEAPON-CHAIN-COMBOS",
+      "action": "HANDED_OFF",
+      "note": "PR #705 was merged by the owner as da0b8ab at 11:33:44Z. The /gameview check and MI-WC-01 to MI-WC-05 stay with the owner."
+    },
+    {
+      "utc": "2026-12-05T12:20:00Z",
+      "agentSessionId": "claude-atlas-layout-correction-20261205",
+      "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
+      "action": "CLAIMED",
+      "note": "Owner request of 2026-12-05 07:03 EST (13 screenshots, 7 studio pages): layout correction of the atlas map (stand-in structures, houses, bushes, bamboo, roads, sky lands). New folders worlds/fallenSkyAtlas/layout and skylands; shared files and the open PRs that touch ownerAtlasRuntime.mjs are declared in the claim."
+    },
+    {
+      "utc": "2026-12-05T17:47:00Z",
+      "agentSessionId": "claude-atlas-layout-correction-20261205",
+      "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
+      "action": "IN_PROGRESS",
+      "note": "Base main 2b65e9a. Shared files now edited are declared: atlasSurfaceReview.mjs (the protection function), atlasLowPolyForest.mjs (one argument), two test files, and one coordinate in threadsStoryRuntime.mjs (the merchant stood in the lake under the bridge railing)."
+    },
+    {
+      "utc": "2026-12-05T17:55:00Z",
+      "agentSessionId": "claude-atlas-layout-correction-20261205",
+      "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
+      "action": "IN_PROGRESS",
+      "note": "Draft PR #710 opened at e77dfb5 with the ground-level part (stand-ins cleared, homesteads, bushes, bamboo, road edges). Sky lands still to come on the same branch."
+    },
+    {
+      "utc": "2026-12-05T18:20:00Z",
+      "agentSessionId": "claude-dungeons-raids-20261205",
+      "taskId": "OWNER-20261205-DUNGEONS-RAIDS",
+      "action": "IN_PROGRESS",
+      "note": "Base main 2b65e9a. Owner's four dungeon pages: atlas sand pit and cave mouth to the Sand-Fall Cavern, the new Whirlpool Grotto with its sea exit, and two menu boss raids (Golden Dragon Sanctum, Abyssal Dungeon). Shared hot files declared in the claim."
+    },
+    {
+      "utc": "2026-12-05T18:20:00Z",
+      "agentSessionId": "claude-magic-skills-20261204",
+      "taskId": "OWNER-20261204-MAGIC-SKILLS",
+      "action": "HANDED_OFF",
+      "note": "PR #706 was merged by the owner as 49849a6 at 11:09:11Z (after #702 and #703). The live check and the reach/assist review stay with the owner."
+    },
+    {
+      "utc": "2026-12-05T18:50:00Z",
+      "agentSessionId": "claude-atlas-layout-correction-20261205",
+      "taskId": "OWNER-20261205-ATLAS-LAYOUT-CORRECTION",
+      "action": "REVIEW",
+      "note": "Sky lands added (a7ee446); vortex/windGlider.mjs rewritten as declared; hand-back record in the PR body. Draft PR #710 for the owner."
+    },
+    {
+      "utc": "2026-12-05T18:55:00Z",
+      "agentSessionId": "claude-equipment-system-20261205",
+      "taskId": "OWNER-20261205-EQUIPMENT-SYSTEM",
+      "action": "CLAIMED",
+      "note": "Equipment system: gear ladder on, every rarity ascends, a 3D-rendered picture for every item and look."
+    },
+    {
+      "utc": "2026-12-05T19:20:00Z",
+      "agentSessionId": "claude-equipment-system-20261205",
+      "taskId": "OWNER-20261205-EQUIPMENT-SYSTEM",
+      "action": "REVIEW",
+      "note": "Draft PR #712 (320593d): gear ladder on, every rarity ascends, a picture for every piece."
+    },
+    {
+      "utc": "2026-12-05T19:30:00Z",
+      "agentSessionId": "claude-quest-monsters-20261205",
+      "taskId": "OWNER-20261205-QUEST-MONSTERS",
+      "action": "IN_PROGRESS",
+      "note": "Dragon hitboxes and lock-on, arena-only loading in dragon fights, equipment/drop review, monster groups and drop-in mini-bosses."
+    },
+    {
+      "utc": "2026-12-05T20:05:00Z",
+      "agentSessionId": "claude-quest-monsters-20261205",
+      "taskId": "OWNER-20261205-QUEST-MONSTERS",
+      "action": "REVIEW",
+      "note": "Draft PR #713: dragon hitbox and arena, drop fixes, owner monsters, mini-bosses."
+    },
+    {
+      "utc": "2026-12-05T20:10:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "IN_PROGRESS",
+      "note": "Fish, deeper water, diving, sprint swim, the Mossburn cave dungeon, optimization."
+    },
+    {
+      "utc": "2026-12-05T20:10:00Z",
+      "agentSessionId": "claude-quest-monsters-20261205",
+      "taskId": "OWNER-20261205-QUEST-MONSTERS",
+      "action": "REVIEW",
+      "note": "Re-opened as PR #714 to main."
+    },
+    {
+      "utc": "2026-12-05T20:55:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "REVIEW",
+      "note": "Draft PR #717 stacked on #714; docs/game3d/WATER_CAVE_PERF_20261205.md."
+    },
+    {
+      "utc": "2026-12-05T20:55:00Z",
+      "agentSessionId": "claude-quest-monsters-20261205",
+      "taskId": "OWNER-20261205-QUEST-MONSTERS",
+      "action": "UPDATE",
+      "note": "d3369da pushed to #714: dragon skill reach and soft lock-on, from the owner's combat video."
     }
   ],
   "requiredChecks": [

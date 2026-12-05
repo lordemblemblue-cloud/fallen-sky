@@ -220,6 +220,8 @@ const computeDerivedWithVanity = (baseStats, bonuses) => {
   // the stages below only add what is not a percentage of the sheet, and the labels the hub shows
   const withPool = {
     ...applyAXEPercentPool(withSpirit, pool),
+    staminaRegenPct: Math.max(-95, Number(em.staminaRegenPct) || 0),
+    movementSpeedPct: Math.max(-95, Number(em.movementSpeedPct) || 0),
     vanityActivation: {
       spiritPct: Number(va.spiritPct || 0), hpPct: Number(va.hpPct || 0), defensePct: Number(va.defensePct || 0),
       damagePct: Number(va.damagePct || 0), activePieces: [...(va.activePieces || [])],
