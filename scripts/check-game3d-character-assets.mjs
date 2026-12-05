@@ -9,6 +9,7 @@ const required = [
  ['Eve creator', 'public/models/characters/fused/Female_Fused_v1.glb'],
  ['Adam world', 'public/models/characters/fused/Male_Fused_v2.glb'],
  ['Eve world', 'public/models/characters/fused/Female_Fused_v2.glb'],
+ ['Eve world low-poly', 'public/models/characters/fused/Female_Fused_v2_low.glb'],
  ['Getsuga v5', 'public/models/characters/Getsuga_Tensho_Character_v5.glb'],
  ['Artemis v5', 'public/models/characters/Artemis_Character_v5.glb'],
 ];

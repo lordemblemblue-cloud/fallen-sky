@@ -1,4 +1,4 @@
-import {useGameAvatar} from './useGameAvatar';
+import {useGameAvatar,useLowPolyKnightAutoEquip} from './useGameAvatar';
 import {loadAvatarModel,applyPlayerAppearance,disposeAvatarModel} from '@/components/onboarding/avatarAssetRuntime';
 import { useRef, useEffect, useState } from 'react';
 import * as THREE from 'three';
@@ -261,6 +261,7 @@ import { TEXT_FIELD_SELECTOR, createGameKeyboardFocus } from './player/gameKeybo
 import { createGame3DWorldEntryCamera } from './player/Game3DWorldEntryCamera.mjs';
 import { createEntryBackdropHold } from './player/game3dEntryBackdropHold.mjs';
 import { nextWorldBuild } from './player/game3dWorldBuildKey.mjs';
+import { isCharacterDetailVariant } from '@/lib/characterModelOverrides';
 import { keepSharedMorphGeometry } from './player/sharedMorphGeometry.mjs';
 import {
   GAME3D_GAME2_CAMERA,applyGame3DGame2MouseLook,
@@ -310,6 +311,7 @@ import { ASTRAL_DUNGEON_REGION, ASTRAL_DUNGEON_ENTRANCE, ASTRAL_MONSTER_SPAWNS }
 import { createAstralDungeon, createAstralMountainGate } from './dungeons/AstralDungeonScene';
 import { clearLunarCaveMapEnemies, publishLunarCaveMapEnemies } from './dungeons/LunarCaveMapStore.mjs';
 import { clearWolfveilLiveMap, publishWolfveilLiveMap } from './hud/WolfveilLiveMapStore.mjs';
+import Game3DLowGraphicsNotice from './performance/Game3DLowGraphicsNotice';
 
 const showCombatNotice = (text) => {
   if (!text || typeof window === 'undefined') return;
@@ -324,14 +326,18 @@ export default function GameWorld3D(props) {
 
 function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worldArea='town',portalLanding=null,initialWorkflowTarget=null,workflowAllowed=false,portalReturn=false,portalSpawnAtGate=false,entryCinematic=false,entryMode=false,entryPreviewMode='start',resumeCheckpoint=null,animationPreview=false} = {}) {
   const avatarConfig=useGameAvatar();
+  useLowPolyKnightAutoEquip(!entryMode);
   const appearanceRef=useRef(avatarConfig);appearanceRef.current=avatarConfig;
   // The world is built once per mount. A new body chosen on the character screens is swapped into the running
   // world (swapPlayerAvatarRef, set by the world effect) instead of rebuilding the whole world around it, which
   // froze WebGPU pages for about 34 s after Create character. A body change during play rebuilds as before.
   const swapPlayerAvatarRef=useRef(null);
   const worldBuildRef=useRef({key:0,url:avatarConfig.model_url});
+  // Graphics Low/Medium <-> High/Ultra, or putting the Knight costume on/off, only trades files on the same rig
+  // (lib/characterModelDetail.mjs): swap the actor, never rebuild the world.
   worldBuildRef.current=nextWorldBuild(worldBuildRef.current,avatarConfig.model_url,
-    {entryMode,canSwap:!!swapPlayerAvatarRef.current});
+    {entryMode,canSwap:!!swapPlayerAvatarRef.current,
+      detailSwap:isCharacterDetailVariant(worldBuildRef.current.url,avatarConfig.model_url)});
   const worldBuildKey=worldBuildRef.current.key;
   // This flag is read by the existing WebGL loop without destroying its scene
   // when character selection gives way to playable world control.
@@ -7454,6 +7460,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         }}
       />
 
+      {!entryMode && !loading && <Game3DLowGraphicsNotice/>}
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm">
           <div className="flex flex-col items-center gap-3">
