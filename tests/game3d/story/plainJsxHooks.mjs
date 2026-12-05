@@ -1,6 +1,6 @@
 // Resolve extensionless relative imports and load .jsx files that hold no JSX syntax as plain modules.
 import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 const EXT = ['.mjs', '.js', '.jsx', '.ts'];
 export async function resolve(specifier, context, next) {
   if (specifier.startsWith('.') && context.parentURL?.startsWith('file:')) {

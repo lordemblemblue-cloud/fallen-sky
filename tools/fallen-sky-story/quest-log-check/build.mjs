@@ -7,6 +7,7 @@
 // `npm install`), --modules names another folder that has esbuild, react, react-dom and react-icons, and
 // two packages are stood in for: lucide-react (the same Lucide icons, from react-icons/lu) and @base44/sdk
 // (a client with no session: the check plays as a guest with no server).
+/* global process, console */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
