@@ -1,5 +1,11 @@
 # Fallen Sky atlas: whole-map biome landscaping (2026-12-04)
 
+> **Superseded the same day.** The owner asked for the landscaping to be redone. The second pass
+> (`claude/atlas-relandscape-20261204`, [LANDSCAPE_REDO_20261204.md](LANDSCAPE_REDO_20261204.md))
+> rewrites `atlasBiomeLandscape.mjs` and the forest placement described below. It keeps the town
+> plateaus, the protection rules, the tree geometry and the rooting. The numbers and pictures on
+> this page describe the first pass only.
+
 Branch `claude/atlas-biome-landscape-20261204`. Workboard claim `OWNER-20261204-ATLAS-BIOME-LANDSCAPE`.
 Not merged; the owner merges.
 
