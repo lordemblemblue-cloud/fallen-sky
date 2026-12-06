@@ -4,11 +4,11 @@ import * as THREE from "three";
 import { atlasCanvasDocument } from "../canvasStub.mjs";
 import { buildOwnerAtlasWorld } from "../../../../../src/components/game3d/worlds/fallenSkyAtlas/ownerAtlasWorld.mjs";
 import {
-  PAGE_DEFAULTS, PAGE_LAYERS, STORM_CLEARING, STORM_PLACEMENT, STORM_PRESETS, STORM_SCHEDULES,
+  PAGE_DEFAULTS, PAGE_LAYERS, SAND_WEATHER, STORM_CLEARING, STORM_PLACEMENT, STORM_PRESETS, STORM_SCHEDULES,
 } from "../../../../../src/components/game3d/worlds/fallenSkyAtlas/storms/atlasStormPresets.mjs";
 import {
-  createBiomeMap, depthInside, isSandGround, isSnowGround, nearCameraThinning, stormCycleSeconds, stormPhaseAt,
-  stormTarget, stormTimeFor,
+  createBiomeMap, depthInside, isSandGround, isSnowGround, nearCameraThinning, nextSandstormIn, sandstormAt,
+  sandstormInSlot, stormCycleSeconds, stormPhaseAt, stormTarget, stormTimeFor,
 } from "../../../../../src/components/game3d/worlds/fallenSkyAtlas/storms/atlasStormLogic.mjs";
 import { STORM_BODY, createAtlasStormRuntime } from "../../../../../src/components/game3d/worlds/fallenSkyAtlas/storms/atlasStormRuntime.mjs";
 
@@ -19,6 +19,10 @@ const sandMap = createBiomeMap("sand", heightAt);
 const snowMap = createBiomeMap("snow", heightAt);
 const MAP = Object.fromEntries(world.MAPS_DATA.map((m) => [m.code, m]));
 const seeded = (seed = 7) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+// The sandstorm runs on real time and the world clock: a fixed moment keeps the tests repeatable.
+const BASE = Date.UTC(2026, 11, 5, 12, 0, 0);
+const firstWhere = (from, wanted, env = {}) => { for (let t = from; ; t += 10000) if (wanted(sandstormAt(t, env))) return t; };
+const CALM_NOW = firstWhere(BASE, (p) => !p.active);
 
 test("the page's four presets, layer counts and sliders are ported as written", () => {
   assert.deepEqual(Object.keys(STORM_PRESETS), ["sahara", "haboob", "blizzard", "frost"]);
@@ -33,16 +37,15 @@ test("the page's four presets, layer counts and sliders are ported as written", 
   assert.deepEqual(STORM_SCHEDULES.snow.presets, ["blizzard", "frost"]);
 });
 
-test("schedule: calm, then the storm rolls in, peaks, blows over, and comes again", () => {
-  const s = STORM_SCHEDULES.sand;
+test("the winter storm keeps its cycle: calm, rolls in, peaks, blows over, and comes again", () => {
+  const s = STORM_SCHEDULES.snow;
   const cycle = stormCycleSeconds(s);
   assert.equal(cycle, s.calm + s.rollIn + s.peak + s.blowOver);
-  // the first sandstorm starts rolling in 90 s after the world loads
   assert.equal(stormPhaseAt(0, s).phase, "calm");
-  assert.equal(stormPhaseAt(89, s).intensity, 0);
-  assert.equal(stormPhaseAt(91, s).phase, "rollIn");
+  assert.equal(stormPhaseAt(239, s).intensity, 0);
+  assert.equal(stormPhaseAt(241, s).phase, "rollIn");
   let last = -1;
-  for (let t = 90; t <= 90 + s.rollIn; t += 1) {
+  for (let t = 240; t <= 240 + s.rollIn; t += 1) {
     const p = stormPhaseAt(t, s);
     assert.ok(p.intensity >= last, "intensity only rises while it rolls in");
     assert.ok(p.travel <= 0 && p.travel >= -1, "still upwind while rolling in");
@@ -53,18 +56,74 @@ test("schedule: calm, then the storm rolls in, peaks, blows over, and comes agai
   const going = stormPhaseAt(stormTimeFor("blowOver", s, { into: s.blowOver / 2 }), s);
   assert.equal(going.phase, "blowOver");
   assert.ok(going.intensity > 0 && going.intensity < 1 && going.travel > 0);
-  const gone = stormPhaseAt(stormTimeFor("calm", s, { cycleIndex: 1, into: 5 }), s);
-  assert.equal(gone.intensity, 0);
-  // presets take turns, one per storm
-  assert.equal(stormPhaseAt(stormTimeFor("peak", s, { cycleIndex: 0 }), s).preset, "sahara");
-  assert.equal(stormPhaseAt(stormTimeFor("peak", s, { cycleIndex: 1 }), s).preset, "haboob");
-  // over an hour a storm blows a share (peak + ramps) of the time, never most of it
-  let stormy = 0;
-  for (let t = 0; t < 3600; t += 1) if (stormPhaseAt(t, s).active) stormy++;
-  assert.ok(stormy > 900 && stormy < 1500, `storm seconds in an hour: ${stormy}`);
-  // the winter storm's first blow is later, so the two never start together
-  assert.equal(stormPhaseAt(239, STORM_SCHEDULES.snow).intensity, 0);
-  assert.equal(stormPhaseAt(241, STORM_SCHEDULES.snow).phase, "rollIn");
+  assert.equal(stormPhaseAt(stormTimeFor("calm", s, { cycleIndex: 1, into: 5 }), s).intensity, 0);
+  assert.equal(stormPhaseAt(stormTimeFor("peak", s, { cycleIndex: 0 }), s).preset, "blizzard");
+  assert.equal(stormPhaseAt(stormTimeFor("peak", s, { cycleIndex: 1 }), s).preset, "frost");
+});
+
+// Owner 2026-12-05: "it shouldn't always be there. It should go away and only appear every so often. It should be
+// rare. Kind of like how we got a time and date and a night cycle and a season cycle. It could rain."
+const DAY = 86400000;
+/** Every sandstorm over `days` days from BASE, with a world clock that runs with real time (hour 0 at BASE). */
+function sandstormsOver(days, seasonId, { hourAtBase = 0 } = {}) {
+  const storms = [];
+  let active = 0, inStorm = null;
+  for (let t = BASE; t < BASE + days * DAY; t += 10000) {
+    const env = { seasonId, time: (hourAtBase + (t - BASE) / 3600000) % 24 };
+    const p = sandstormAt(t, env);
+    if (p.active) { active += 10; if (!inStorm) storms.push(inStorm = { start: t, end: t, hour: env.time }); else inStorm.end = t; }
+    else inStorm = null;
+  }
+  return { storms, activeShare: active / (days * 86400) };
+}
+
+test("the sandstorm is weather: rare, a few minutes long, never back to back, most in the windy seasons and afternoons", () => {
+  assert.equal(STORM_SCHEDULES.sand.weather, "sand");
+  assert.deepEqual(STORM_SCHEDULES.sand.presets, ["sahara", "haboob"]);
+  const year = {};
+  for (const season of ["spring", "summer", "autumn", "winter"]) {
+    const { storms, activeShare } = sandstormsOver(20, season);
+    year[season] = storms.length / 20;
+    // a few percent of the time, not a third of it (the old cycle blew 2 min 10 s of every 6 min 10 s)
+    assert.ok(activeShare > 0.005 && activeShare < 0.06, `${season}: storm ${(activeShare * 100).toFixed(1)} % of the time`);
+    for (let i = 0; i < storms.length; i++) {
+      const length = (storms[i].end - storms[i].start) / 1000;
+      assert.ok(length >= 140 && length <= 250, `${season}: a storm of ${length} s (160-250 s, sampled every 10 s)`);
+      if (i) assert.ok((storms[i].start - storms[i - 1].end) / 60000 > 25, `${season}: storms ${((storms[i].start - storms[i - 1].end) / 60000).toFixed(0)} min apart`);
+    }
+  }
+  assert.ok(year.spring > year.winter * 1.4 && year.summer > year.winter * 1.4, JSON.stringify(year));
+  // every day sees some, but not many: about one every few hours of play
+  for (const [season, perDay] of Object.entries(year)) assert.ok(perDay >= 2 && perDay <= 12, `${season}: ${perDay} storms a day`);
+  // afternoons blow more than nights
+  const { storms } = sandstormsOver(40, "summer");
+  const afternoon = storms.filter((s) => s.hour >= 13 && s.hour < 19).length / 6;
+  const night = storms.filter((s) => s.hour < 6).length / 6;
+  assert.ok(afternoon > night * 2.5, `per hour: afternoon ${afternoon}, night ${night}`);
+});
+
+test("the sandstorm rolls in, peaks and blows over inside its slot, the same for everyone and after a reload", () => {
+  const stormy = firstWhere(BASE, (p) => p.phase === "rollIn", { seasonId: "spring", time: 15 });
+  const p0 = sandstormAt(stormy, { seasonId: "spring", time: 15 });
+  const slotStorm = sandstormInSlot(p0.cycleIndex, 15 - ((stormy / 1000) % (SAND_WEATHER.SLOT_MINUTES * 60)) / 3600, "spring");
+  assert.ok(slotStorm && slotStorm.start + slotStorm.rollIn + slotStorm.peak + slotStorm.blowOver <= SAND_WEATHER.SLOT_MINUTES * 60);
+  let last = -1, t = stormy;
+  for (; sandstormAt(t, { seasonId: "spring", time: 15 + (t - stormy) / 3600000 }).phase === "rollIn"; t += 1000) {
+    const p = sandstormAt(t, { seasonId: "spring", time: 15 + (t - stormy) / 3600000 });
+    assert.ok(p.intensity >= last && p.travel <= 0); last = p.intensity;
+  }
+  const peak = sandstormAt(t + 5000, { seasonId: "spring", time: 15 + (t + 5000 - stormy) / 3600000 });
+  assert.deepEqual([peak.phase, peak.intensity, peak.travel], ["peak", 1, 0]);
+  assert.ok(["sahara", "haboob"].includes(peak.preset));
+  // a clock nudged by a paused tab (or a reload that reads it again) gets the same storm
+  for (const nudge of [-20, 20]) {
+    const p = sandstormAt(t + 5000, { seasonId: "spring", time: 15 + (t + 5000 - stormy + nudge * 1000) / 3600000 });
+    assert.deepEqual([p.phase, p.preset, p.cycleIndex], [peak.phase, peak.preset, peak.cycleIndex]);
+  }
+  // the next storm is announced for the debug hook: 0 while one blows, some minutes away otherwise
+  assert.equal(nextSandstormIn(t + 5000, { seasonId: "spring", time: 15 }), 0);
+  const calmNext = nextSandstormIn(CALM_NOW, {});
+  assert.ok(calmNext > 0 && calmNext < 48 * 3600);
 });
 
 test("biome gating: sand is the atlas's painted desert, snow its painted snow", () => {
@@ -105,9 +164,9 @@ test("near-camera thinning: see-through near the player inside, a whole wall fro
   assert.ok(nearCameraThinning(0, 0.5) > c.FLOOR && nearCameraThinning(0, 0.5) < 1);
 });
 
-function makeRuntime() {
+function makeRuntime({ now = () => CALM_NOW, environment } = {}) {
   const scene = new THREE.Scene();
-  const runtime = createAtlasStormRuntime(THREE, scene, world, { document: atlasCanvasDocument, random: seeded() });
+  const runtime = createAtlasStormRuntime(THREE, scene, world, { document: atlasCanvasDocument, random: seeded(), now, environment });
   const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 2000);
   const at = (x, z) => {
     const player = { x, y: heightAt(x, z), z };
@@ -187,5 +246,36 @@ test("runtime: the winter storm blows on the snow ridge and rolls in from upwind
   for (let i = 0; i < 10; i++) runtime.update(1 / 30, camera, player);
   assert.equal(runtime.state().snow.inside, 1);
   assert.equal(runtime.storms.snow.grainMesh.geometry.type, "OctahedronGeometry");
+  runtime.dispose();
+});
+
+test("runtime: the sandstorm comes and goes with the world clock, and the rain lays it", () => {
+  const env = { seasonId: "summer", time: 14, weather: "clear" };
+  const peakAt = firstWhere(BASE, (p) => p.phase === "peak", env);
+  let nowMs = CALM_NOW;
+  const { runtime, camera, at } = makeRuntime({ now: () => nowMs, environment: { getState: () => env } });
+  const player = at(MAP.MAP37.x, MAP.MAP37.z);
+  for (let i = 0; i < 10; i++) runtime.update(1 / 30, camera, player);
+  assert.equal(runtime.state().sand.visible, false, "calm between storms");
+  assert.ok(runtime.state().sand.nextInSeconds > 0);
+  nowMs = peakAt;
+  for (let i = 0; i < 10; i++) runtime.update(1 / 30, camera, player);
+  assert.deepEqual([runtime.state().sand.phase, runtime.state().sand.visible], ["peak", true]);
+  // rain starts: the storm dies down over WET_FADE seconds (the world's weather is read once a second)
+  env.weather = "rain";
+  const steps = Math.ceil((SAND_WEATHER.WET_FADE + 2) * 10);
+  for (let i = 0; i < steps; i++) runtime.update(0.1, camera, player);
+  assert.equal(runtime.state().sand.visible, false, "no sandstorm in the rain");
+  assert.equal(runtime.state().sand.dry, 0);
+  env.weather = "clear";
+  for (let i = 0; i < 40; i++) runtime.update(0.1, camera, player);
+  assert.ok(runtime.state().sand.dry > 0.2, "the sand dries again");
+  // a forced storm (debug hook) blows once, then the weather has the desert again
+  nowMs = CALM_NOW;
+  runtime.force("sand", { preset: "sahara", phase: "blowOver", into: SAND_WEATHER.BLOW_OVER - 1 });
+  runtime.update(1 / 30, camera, player);
+  assert.equal(runtime.state().sand.phase, "blowOver");
+  for (let i = 0; i < 30; i++) runtime.update(0.1, camera, player);
+  assert.equal(runtime.state().sand.visible, false, "blown over, calm again");
   runtime.dispose();
 });

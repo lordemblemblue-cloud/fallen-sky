@@ -15,11 +15,16 @@
 // Game rules on top (see atlasStormLogic.mjs and docs/game3d/modular-map/STORMS_20261203.md): one storm per biome
 // (desert sand, mountain snow), following the player only on its own ground, rolling in and blowing over on a
 // schedule, thinning near the camera and the player once they are inside it. Nothing in it collides.
+// The sandstorm is weather (owner, 2026-12-05: "it shouldn't always be there ... It should be rare"): it blows when
+// the world's clock and calendar say (atlasStormLogic.mjs sandstormAt, SAND_WEATHER), never in the rain.
 import { attribute, materialOpacity } from "three/tsl";
 import { attachNodes } from "../../../../../lib/webgpuNodeKit.js";
-import { PAGE_DEFAULTS, PAGE_LAYERS, STORM_CLEARING, STORM_PLACEMENT, STORM_PRESETS, STORM_SCHEDULES } from "./atlasStormPresets.mjs";
+import { PAGE_DEFAULTS, PAGE_LAYERS, SAND_WEATHER, STORM_CLEARING, STORM_PLACEMENT, STORM_PRESETS, STORM_SCHEDULES } from "./atlasStormPresets.mjs";
 import { createSandMoteTexture, createSandSmokeTexture } from "./atlasStormTextures.mjs";
-import { createBiomeMap, depthInside, insideFactor, nearCameraThinning, stormPhaseAt, stormTarget, stormTimeFor } from "./atlasStormLogic.mjs";
+import {
+  createBiomeMap, depthInside, insideFactor, isWetWeather, nearCameraThinning, nextSandstormIn, sandstormAt,
+  stormPhaseAt, stormTarget, stormTimeFor, stormWindowPhase,
+} from "./atlasStormLogic.mjs";
 
 const S = STORM_PLACEMENT.SMOKE_SCALE;
 const SV = STORM_PLACEMENT.SMOKE_VERTICAL_SCALE;
@@ -66,9 +71,21 @@ function presetColours(THREE) {
 /**
  * Build both storms under `parent` (the scene) for the owner's atlas `world`.
  * options.document: canvas factory for the page's textures; options.random: Math.random by default.
+ * options.environment: the world's clock and calendar (WorldEnvironmentSystem: getState() gives time, seasonId,
+ *   weather); without it the sandstorm reads noon in summer, dry. options.now: real time in ms (Date.now).
  */
 export function createAtlasStormRuntime(THREE, parent, world, options = {}) {
   const random = options.random || Math.random;
+  const now = options.now || (() => Date.now());
+  // The world's clock and calendar, read once a second (getState builds a fresh object).
+  let envState = null, envAge = Infinity;
+  const environment = () => {
+    if (envAge >= 1 || !envState) {
+      envAge = 0;
+      try { envState = options.environment?.getState?.() || {}; } catch { envState = {}; }
+    }
+    return envState;
+  };
   const doc = options.document || globalThis.document;
   const heightAt = (x, z) => world.getTerrainHeight(x, z);
   const colours = presetColours(THREE);
@@ -207,7 +224,9 @@ export function createAtlasStormRuntime(THREE, parent, world, options = {}) {
       body: { x: 0, y: 0, z: 0 }, // where it is drawn (resting place + roll-in / blow-over travel)
       target: null,
       lastTargetFrom: null,
-      phase: stormPhaseAt(0, schedule),
+      phase: schedule.weather ? stormWindowPhase(-1, { rollIn: 1, peak: 1, blowOver: 1 }) : stormPhaseAt(0, schedule),
+      forced: null, // a storm called up by force() (debug), on this storm's own clock
+      dry: 1, // weather storms: 0 while rain wets the sand (eased over WET_FADE seconds)
       inside: 0,
       depth: -Infinity,
       visible: false,
@@ -389,12 +408,31 @@ export function createAtlasStormRuntime(THREE, parent, world, options = {}) {
    * One frame: dt in seconds, the camera drawing the world, the player's feet position.
    * options.draw false: advance the schedule only (a frame that is not drawn).
    */
+  /** This storm's phase now: a forced storm first, then the weather (sand) or the fixed cycle (snow). */
+  function phaseOf(storm, step) {
+    if (storm.forced) {
+      const p = stormWindowPhase(storm.clock - storm.forced.at, storm.forced, { cycleIndex: storm.forced.cycleIndex, preset: storm.forced.preset });
+      if (p.phase !== "done") return p;
+      storm.forced = null;
+    }
+    if (!storm.schedule.weather) return stormPhaseAt(storm.clock, storm.schedule);
+    const env = environment();
+    // Rain wets the sand: no storm rises, and one that is blowing dies down.
+    const wet = isWetWeather(env.weather);
+    storm.dry = Math.min(1, Math.max(0, storm.dry + (wet ? -1 : 1) * step / SAND_WEATHER.WET_FADE));
+    const p = sandstormAt(now(), env);
+    if (storm.dry >= 1 || !p.active) return p;
+    const intensity = p.intensity * storm.dry;
+    return { ...p, intensity, active: intensity > 0 };
+  }
+
   function update(dt, camera, player, { draw = true } = {}) {
     if (disposed) return;
     const step = Math.min(0.1, Math.max(0, Number(dt) || 0));
+    envAge += step;
     for (const storm of Object.values(storms)) {
       storm.clock += step;
-      storm.phase = stormPhaseAt(storm.clock, storm.schedule);
+      storm.phase = phaseOf(storm, step);
       if (!player || !camera || !Number.isFinite(player.x) || !Number.isFinite(player.z)) { storm.group.visible = storm.visible = false; continue; }
       let show = storm.phase.intensity > 0;
       if (show) {
@@ -423,15 +461,29 @@ export function createAtlasStormRuntime(THREE, parent, world, options = {}) {
           body: s.visible ? { x: +s.body.x.toFixed(1), y: +s.body.y.toFixed(1), z: +s.body.z.toFixed(1) } : null,
           followsPlayer: !!s.target?.followsPlayer, inside: +s.inside.toFixed(3), depth: Number.isFinite(s.depth) ? +s.depth.toFixed(1) : null,
           biomeCells: s.biomeMap.cellCount,
+          ...(s.schedule.weather ? { weather: true, dry: +s.dry.toFixed(2), nextInSeconds: s.forced ? 0 : nextSandstormIn(now(), environment()) } : {}),
         };
       }
       return out;
     },
-    /** Jump a storm's clock to `phase` (default the peak) of the cycle that uses `preset` (debug hook). */
+    /**
+     * Jump a storm to `phase` (default the peak) of a storm with `preset` (debug hook). The winter storm's clock
+     * jumps in its cycle; a sandstorm is called up for one storm (the typical one: peak in the middle of
+     * SAND_WEATHER.PEAK), after which the weather has it again.
+     */
     force(biome, { preset = null, phase = "peak", into = 1 } = {}) {
       const s = storms[biome];
       if (!s) throw new Error(`no storm for ${biome}`);
       const presets = s.schedule.presets;
+      if (s.schedule.weather) {
+        const storm = { rollIn: SAND_WEATHER.ROLL_IN, peak: (SAND_WEATHER.PEAK[0] + SAND_WEATHER.PEAK[1]) / 2, blowOver: SAND_WEATHER.BLOW_OVER };
+        const starts = { rollIn: 0, peak: storm.rollIn, blowOver: storm.rollIn + storm.peak };
+        if (!(phase in starts)) throw new Error(`unknown storm phase ${phase}`);
+        s.forced = { ...storm, at: s.clock - starts[phase] - into, preset: presets.includes(preset) ? preset : presets[0], cycleIndex: -1 };
+        s.dry = 1;
+        s.phase = phaseOf(s, 0);
+        return this.state()[biome];
+      }
       const cycleIndex = preset ? Math.max(0, presets.indexOf(preset)) : 0;
       s.clock = stormTimeFor(phase, s.schedule, { cycleIndex: cycleIndex + presets.length, into });
       s.phase = stormPhaseAt(s.clock, s.schedule);
