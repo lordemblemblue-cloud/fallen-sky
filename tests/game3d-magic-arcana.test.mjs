@@ -111,7 +111,9 @@ test('perks: five per school, each rank needs a school level and one point', () 
 
 test('stored saves are checked against the earned budget and school levels', () => {
   assert.deepEqual(checkMagicArcana({ v: 1, ranks: { magic_fire_firebolt: 2 }, perks: {} }, { heroLevel: 3, masteryXp: {} }), []);
-  assert.ok(checkMagicArcana({ v: 1, ranks: { magic_fire_inferno: 1 }, perks: {} }, { heroLevel: 100, masteryXp: {} }).length);
+  assert.ok(checkMagicArcana({ v: 1, ranks: { magic_fire_inferno: 1 }, perks: {} }, { heroLevel: 40, masteryXp: {} }).length);
+  // the hero level opens a school's gates too (owner 2026-12-05): a level-100 hero may know a master spell
+  assert.deepEqual(checkMagicArcana({ v: 1, ranks: { magic_fire_falling_star: 1 }, perks: {} }, { heroLevel: 100, masteryXp: {} }), []);
   const usedBoth = masteryFor(['magic_fire_firebolt', 'magic_frost_frostbite'], 6_000); // mastery level 10, schools only ~21
   assert.ok(checkMagicArcana({ v: 1, ranks: { magic_fire_firebolt: 5, magic_frost_frostbite: 5 }, perks: {} }, { heroLevel: 1, masteryXp: usedBoth })
     .some((e) => /Arcane Points spent/.test(e)));
@@ -195,7 +197,7 @@ test('the Character Vault rejects an Arcana save the hero has not earned', () =>
   assert.equal(bad.ok, false);
 });
 
-test('casting: refusals come before any spend; PvP, unlearned and beta-off casts cost nothing', () => {
+test('casting: refusals come before any spend; PvP, unlearned and switched-off casts cost nothing', () => {
   const caster = read('src/components/game3d/skills/magic/magicSpellCaster.mjs');
   const order = ['rank < 1', 'isMagicLiveCastingEnabled()', 'ctx.isPvp', 'm.requiresSummon', 'not_enough_health',
     "canSpendCombatResource?.('skill', costed)", "spendCombatResource?.('skill', costed)", 'queueMagicCast('];
@@ -206,7 +208,7 @@ test('casting: refusals come before any spend; PvP, unlearned and beta-off casts
   assert.ok(executor.indexOf('if (skill.magic)') < executor.indexOf('const supportedCast'));
   const world = read('src/components/game3d/GameWorld3D.jsx');
   assert.equal(world.match(/processMagicCasts\(/g)?.length, 1);
-  assert.match(world, /import \{ processMagicCasts \} from '\.\/skills\/magic\/magicWorldRuntime\.mjs';/);
+  assert.match(world, /import \{ processMagicCasts, magicMoveScaleOf \} from '\.\/skills\/magic\/magicWorldRuntime\.mjs';/);
   const runtime = read('src/components/game3d/skills/magic/magicWorldRuntime.mjs');
   assert.match(runtime, /handleEnemyKill\(\{ \.\.\.ctx, en: enemy \}\)/);
   assert.match(runtime, /if \(hp <= 0 \|\| !\(amount > 0\)/, 'heals never revive a defeated hero');
@@ -336,4 +338,43 @@ test('ranged spells reach as far as the bow and go where the player aims (owner 
   assert.match(world, /getAimColliders: otsCameraColliders, getGroundY: sampleGroundY, getPracticeTargets: practiceTargets \}\);/);
   assert.match(world, /enemies\.find\(\(e\) => e\.id === f\.enemyId\) \|\| practiceTargets\(\)\.find\(\(e\) => e\.id === f\.enemyId\)/);
   assert.equal((world.match(/\r\n/g) || []).length, world.split('\n').length - 1, 'GameWorld3D keeps its CRLF line endings');
+});
+
+test('a level-55 hero can learn every tier up to Expert without first practising the school (owner 2026-12-05)', () => {
+  const ctx = { heroLevel: 55, masteryXp: {} };
+  const save = blankMagicArcana();
+  for (const id of ['magic_fire_firebolt', 'magic_fire_flame_cloak', 'magic_fire_fireball', 'magic_fire_inferno']) {
+    assert.equal(checkMagicSpellAdvance(save, id, ctx).ok, true, id);
+  }
+  // master spells (75) wait for hero level 75 or Pyromancy 75
+  assert.equal(checkMagicSpellAdvance(save, 'magic_fire_falling_star', ctx).reason, 'SCHOOL_LEVEL');
+  assert.equal(checkMagicSpellAdvance(save, 'magic_fire_falling_star', { heroLevel: 75, masteryXp: {} }).ok, true);
+  // perks up to school level 50 open at hero level 55
+  assert.equal(checkMagicPerkPurchase(save, 'fire_empower', ctx).ok, true);
+  assert.equal(checkMagicPerkPurchase(save, 'fire_signature', ctx).reason, 'SCHOOL_LEVEL');
+  // the hero level opens gates only: efficiency and Arcane Points still come from practice
+  const state = magicArcanaState(save, ctx);
+  assert.equal(state.schoolLevels.fire, 1);
+  assert.equal(state.gateLevels.fire, 55);
+  assert.equal(state.budget, 3 + 54);
+});
+
+test('casting is on for everyone; the slot cooldown is the live one; control slows; kills use the hero\'s path', () => {
+  const store = read('src/components/game3d/skills/magic/magicArcanaStore.jsx');
+  assert.match(store, /get\('magic'\) === '0'\) return false;/);
+  assert.match(store, /return true;\n\}/);
+  assert.match(store, /registerSkillCooldownResolver\(skill => \(skill\?\.magic \? getSpellStats\(skill\.skill_id\)\?\.cooldown/);
+  const hub = read('src/components/game3d/axe/services/AXEUniversalSkillHub.jsx');
+  assert.doesNotMatch(hub, /beta/i);
+  const loadout = read('src/components/game3d/skills/loadoutStore.jsx');
+  assert.match(loadout, /cooldownResolver \? cooldownResolver\(skill\)/);
+  const runtime = read('src/components/game3d/skills/magic/magicWorldRuntime.mjs');
+  assert.match(runtime, /if \(typeof ctx\.defeatEnemy === 'function'\) ctx\.defeatEnemy\(enemy\);/);
+  assert.match(runtime, /freeze: 0, paralyze: 0, stun: 0, stagger: 0, calm: 0, slow: 0\.45/);
+  const world = read('src/components/game3d/GameWorld3D.jsx');
+  assert.match(world, /profile\.speed \* magicMoveScaleOf\(enemy\)/);
+  assert.match(world, /defeatEnemy: \(enemy\) => defeatEnemyByPlayer\(enemy, \{ killFlowEligible: false, source: 'magic' \}\)/);
+  assert.match(world, /source !== 'magic'\)\r?\n\s*reportWeaponKill/);
+  const catalog = read('src/components/game3d/skills/magic/magicSpellCatalog.mjs');
+  assert.doesNotMatch(catalog, /cleanse/, 'no promise of a cleanse the game has nothing for');
 });

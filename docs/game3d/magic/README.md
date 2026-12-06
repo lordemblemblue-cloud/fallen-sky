@@ -8,8 +8,9 @@ efficiency gains. Later in the same chat: **no 8-bit, 32-bit or 64-bit sound**, 
 owner's Fable × Skyrim "Skill Progression" mockup, with a button that switches the right side between the star tree
 and the 3D view.
 
-Status: **In progress / awaiting approval** on branch `claude/magic-skills-20261204` (not merged). In-world casting is
-new combat code and ships **off** behind a beta toggle (see 6).
+Status: merged (PR #702). **Finished 2026-12-05** (owner: "finish the skill system ... I think it's in beta right
+now. ... I have a character that's actually level 55, and there was some skills I couldn't learn"): casting is on
+for everyone, the hero level opens the school gates, and the beta limits are closed (see 6).
 
 ## 1. What exists
 
@@ -63,7 +64,10 @@ No bow, dagger, combo or animation file is touched.
 - **By points (Fable).** Arcane Points = `3 + (hero level − 1) + Σ floor(school level / 5)`. They buy stars on the
   skill's tree: learning (tier cost 1–5), ranks 2–5 (cost 1, 2, 3, 4) and the school's five perks (1 each).
 - **They depend on each other.** Learning a tier needs the school level (novice 1, apprentice 15, adept 30,
-  expert 50, master 75); ranks 4 and 5 also need the skill's own mastery level 5 and 10 (`MAGIC_RANK_USAGE_LEVEL`);
+  expert 50, master 75) **or the same hero level** (2026-12-05, `magicGateLevel`: a level-55 hero learns up to
+  Expert; master spells at hero level 75). With casting off until then, a high-level hero could not raise a school
+  and so could not learn past Novice. The hero level opens gates only: Arcane Points and school efficiency still come
+  from practice; ranks 4 and 5 also need the skill's own mastery level 5 and 10 (`MAGIC_RANK_USAGE_LEVEL`);
   perks need school levels (Thrift 1/25/50, Empower 20/50, Overcharge 30, Signature 60, Capstone 85).
 - **Efficiency (Skyrim).** School level cuts its spells' cost by up to 25 %; Thrift perks by 15/30/45 %; the capstone
   halves expert and master costs; floor 15 % of the base cost. Ranks add power ×1.12/1.26/1.42/1.6 and unlock each
@@ -101,9 +105,10 @@ No bow, dagger, combo or animation file is touched.
   preloaded when "Cast in world" is switched on or on the first cast; level 0.6, close to the game's hit sounds,
   which have no volume setting yet). Hits and kills keep the game's own hit and death sounds.
 
-## 6. In-world casting (beta, off by default)
+## 6. In-world casting (on for everyone)
 
-On: the "Cast in world" toggle on the page, or `?magic=1`. Equipped spells then cast from their slot keys.
+Since 2026-12-05 equipped spells cast from their slot keys for every player; the page's beta toggle is gone. `?magic=0`
+switches casting off on a developer machine for testing.
 
 - Refusals cost nothing and come first: not learned, beta off, duels (PvP refused), summon command without the
   summon, not enough health for blood costs; then Will/stamina through the world's own ledger.
@@ -134,10 +139,18 @@ On: the "Cast in world" toggle on the page, or `?magic=1`. Equipped spells then 
   (novas, ground slams), `spellSlash` (dashes, flurries, slashes). They layer over whatever the hero is doing, never
   lock input or cancel an attack montage, and the bow, dagger and combo systems are untouched. They are poses on
   the arm, spine and head bones, not new animation clips.
-- Limits: **control only stops new enemy attacks** (and fear/calm drop the target); no movement slow exists for
-  enemies yet. Cleanse is a no-op (no player debuff system found). Summon visuals last at most 24 s while the
-  summon keeps striking for its full time. The executor's per-perk cooldown changes are not applied to the slot
-  cooldown.
+- **Control** stops new attacks and now also the walk (`MAGIC_CONTROL_MOVE`, read by the world's enemy walk):
+  frozen, paralysed, stunned, staggered and calmed enemies stand still, slowed ones walk at 45 %, Slow Time 35 %,
+  fear 60 %, confusion 50 %.
+- **Kills** go through the hero's own kill path (`defeatEnemyByPlayer`, source `magic`): XP, loot, quest credit and
+  the death animation, like a weapon kill, without weapon mastery or a kill-flow chain.
+- **Slot cooldowns** are each spell's live cooldown (rank and perks, e.g. the -20 % perks), through
+  `loadoutStore.registerSkillCooldownResolver`.
+- **Summon visuals** last the summon's full time (up to 120 s).
+- Mending Flesh's rank 5 promised a cleanse the game has nothing for (no player debuffs exist); it now heals 50 % more
+  and its toughened skin absorbs twice as much.
+- Still not in duels: PvP casting is refused before any spend (duels are server-checked; Arcana has no server rules
+  for them yet).
 
 ## 7. Balance proposals (owner approval needed)
 

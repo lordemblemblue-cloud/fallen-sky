@@ -112,7 +112,7 @@ import { SKILL_TYPE } from './skills/skillTypes';
 import { getPlayerHUD as getHUDForSkill } from './playerHUDStore';
 import { tickCompanionCooldowns } from './companionAbilityStore';
 import { processCompanionAbilityPress } from './companionAbilityHandler';
-import { processMagicCasts } from './skills/magic/magicWorldRuntime.mjs'; // Arcana spells (opt-in beta)
+import { processMagicCasts, magicMoveScaleOf } from './skills/magic/magicWorldRuntime.mjs'; // Arcana spells
 import { tickFusion } from './fusionStore';
 import { handleCompanionKey } from './companionKeyHandler';
 import { applyFusionEffects } from './applyFusionEffects';
@@ -4452,7 +4452,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // flow, the peers' kill). Moved unchanged out of the strike (landStrike) so an execution (combat/execution) lands the
     // very same kill. critical: the strike was critical; killFlowEligible: it may open a kill-flow counter (not an AoE
     // skill); bonusXP: an execution's extra experience, added to the enemy's own.
-    const defeatEnemyByPlayer = (closestEnemy, { critical = false, killFlowEligible = true, bonusXP = 0 } = {}) => {
+    const defeatEnemyByPlayer = (closestEnemy, { critical = false, killFlowEligible = true, bonusXP = 0, source = 'weapon' } = {}) => {
       const xpGain = bonusXP > 0 ? closestEnemy.xpReward + bonusXP : closestEnemy.xpReward;
       playActionSound('enemy_death');
       // Artemis cinematic enemies are cosmetic until a trusted server
@@ -4460,7 +4460,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // character XP, gold, titles, mastery or other quests from them.
       const pendingCinematicHunt = closestEnemy.metadata?.questId === 'q_living_bleeding_moon'
         && closestEnemy.metadata?.rewardAuthority === 'server_pending';
-      if (!pendingCinematicHunt && !closestEnemy.wolfveilZombieCampSpawn)
+      // a spell kill is not the weapon's kill (no weapon mastery from it)
+      if (!pendingCinematicHunt && !closestEnemy.wolfveilZombieCampSpawn && source !== 'magic')
         reportWeaponKill(getActiveWeaponId());
       if (!pendingCinematicHunt && !window.__activeDuel && !closestEnemy.isBoss &&
           killFlowEligible) {
@@ -6040,7 +6041,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               flankSide: flank ? enemy.flankSide : 0,
               flankFactor: flank ? 0.85 : 0,
             });
-            const step = Math.min(destinationDistance, profile.speed * Math.max(0, delta));
+            // a frozen, stunned or slowed enemy (Arcana control: magicWorldRuntime.MAGIC_CONTROL_MOVE) walks slower or not at all
+            const step = Math.min(destinationDistance, profile.speed * magicMoveScaleOf(enemy) * Math.max(0, delta));
             const nextX = fromX + direction.x * step;
             const nextZ = fromZ + direction.z * step;
             const nextGround = sampleGroundY(nextX, nextZ);
@@ -6691,7 +6693,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       tickCompanionCooldowns(delta); tickBuffs(); tickFusion();
       applyFusionEffects(model, companionGroupRef.current, isMountedRef.current);
       if (companionAbilityPressed.current) { const abId = companionAbilityPressed.current; companionAbilityPressed.current = null; processCompanionAbilityPress({ abilityId: abId, scene, model, companionGroup: companionGroupRef.current, enemies, cachedDeathClip, companionDefId: companionDefRef.current?.id, playerXPRef, playerLevelRef, setScore, setPlayerXP, setPlayerLevel, spawnXPFloat, spawnDamageFloat, xpForLevel, awardXP, activeEffectsRef: activeEffects }); }
-      processMagicCasts({ delta, scene, camera, model, enemies, cachedDeathClip, companionDefId: companionDefRef.current?.id, playerXPRef, playerLevelRef, setScore, setPlayerXP, setPlayerLevel, spawnDamageFloat, spawnXPFloat, xpForLevel, awardXP, activeEffectsRef: activeEffects, lockedTargetId: lockOnTargetRef.current?.id || null, getAimColliders: otsCameraColliders, getGroundY: sampleGroundY, getPracticeTargets: practiceTargets });
+      processMagicCasts({ defeatEnemy: (enemy) => defeatEnemyByPlayer(enemy, { killFlowEligible: false, source: 'magic' }), delta, scene, camera, model, enemies, cachedDeathClip, companionDefId: companionDefRef.current?.id, playerXPRef, playerLevelRef, setScore, setPlayerXP, setPlayerLevel, spawnDamageFloat, spawnXPFloat, xpForLevel, awardXP, activeEffectsRef: activeEffects, lockedTargetId: lockOnTargetRef.current?.id || null, getAimColliders: otsCameraColliders, getGroundY: sampleGroundY, getPracticeTargets: practiceTargets });
 
       // ─── Companion auto-combat AI ───
       // Auto-attacks the player's target with off-cooldown abilities, and

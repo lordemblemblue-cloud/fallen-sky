@@ -189,6 +189,19 @@ export function magicSchoolLevelsFromMastery(masteryXp = {}) {
   return { xp, levels };
 }
 
+// What a school's gates read (2026-12-05, owner: "I have a character that's actually level 55, and there was some
+// skills I couldn't learn"): the school level from practice, or the hero level (up to 100), whichever is higher. A
+// hero who has fought to level 55 can learn every tier up to Expert (school 50) and the perks up to level 50 without
+// first grinding each school; practice still raises the school past the hero level, adds Arcane Points and makes the
+// school's spells cheaper (school efficiency reads the practised level only).
+export function magicGateLevel(practisedLevel, heroLevel = 1) {
+  const hero = Number.isFinite(Number(heroLevel)) ? Math.floor(Number(heroLevel)) : 1;
+  return Math.max(1, Math.min(MAGIC_SCHOOL_LEVEL.max, Math.max(Math.floor(Number(practisedLevel) || 1), hero)));
+}
+export function magicGateLevels(schoolLevels = {}, heroLevel = 1) {
+  return Object.fromEntries(MAGIC_SCHOOL_IDS.map(id => [id, magicGateLevel(schoolLevels?.[id], heroLevel)]));
+}
+
 // Arcane Points: 3 to start, +1 per hero level after the first, +1 per 5 levels in any school.
 // At the hero cap (155) with no school practice that is 157; every school at 100 adds 220 more.
 export function arcanePointBudget({ heroLevel = 1, schoolLevels = {} } = {}) {
@@ -294,7 +307,9 @@ export function magicArcanaState(save, { heroLevel = 1, masteryXp = {} } = {}) {
   const { xp: schoolXp, levels: schoolLevels } = magicSchoolLevelsFromMastery(masteryXp);
   const budget = arcanePointBudget({ heroLevel, schoolLevels });
   const spent = arcanePointsSpent(save);
-  return { schoolXp, schoolLevels, budget, spent, available: budget - spent, overspent: spent > budget };
+  // schoolLevels: practised (efficiency, points); gateLevels: what learning and perks check
+  const gateLevels = magicGateLevels(schoolLevels, heroLevel);
+  return { schoolXp, schoolLevels, gateLevels, budget, spent, available: budget - spent, overspent: spent > budget };
 }
 
 function fail(reason, extra = {}) { return { ok: false, reason, ...extra }; }
@@ -311,7 +326,7 @@ export function checkMagicSpellAdvance(save, id, ctx = {}) {
   if (rank >= MAGIC_RANK_MAX) return fail('MAX_RANK', { rank });
   const tier = magicTier(identity.tier);
   const cost = rank === 0 ? tier.learnCost : magicRankUpgradeCost(rank);
-  if (rank === 0 && state.schoolLevels[identity.school] < tier.schoolLevel) {
+  if (rank === 0 && state.gateLevels[identity.school] < tier.schoolLevel) {
     return fail('SCHOOL_LEVEL', { needed: tier.schoolLevel, cost, rank });
   }
   const usage = MAGIC_RANK_USAGE_LEVEL[rank + 1] || 0;
@@ -336,7 +351,7 @@ export function checkMagicPerkPurchase(save, id, ctx = {}) {
   if (rank >= perk.ranks) return fail('MAX_RANK', { rank });
   const state = magicArcanaState(save, ctx);
   const needed = perk.levels[rank];
-  if (state.schoolLevels[perk.school] < needed) return fail('SCHOOL_LEVEL', { needed, rank, cost: 1 });
+  if (state.gateLevels[perk.school] < needed) return fail('SCHOOL_LEVEL', { needed, rank, cost: 1 });
   if (state.overspent) return fail('OVERSPENT', { cost: 1, rank });
   if (state.available < 1) return fail('NOT_ENOUGH_POINTS', { cost: 1, rank, available: state.available });
   return { ok: true, cost: 1, rank, nextRank: rank + 1 };
@@ -358,7 +373,7 @@ export function checkMagicArcana(save, { heroLevel = 1, masteryXp = {} } = {}) {
       !save.perks || typeof save.perks !== 'object' || Array.isArray(save.perks)) {
     return ['magic arcana must be { v: 1, ranks: { spellId: rank }, perks: { perkId: rank } }'];
   }
-  const { levels } = magicSchoolLevelsFromMastery(masteryXp);
+  const levels = magicGateLevels(magicSchoolLevelsFromMastery(masteryXp).levels, heroLevel);
   for (const [id, rank] of Object.entries(save.ranks)) {
     const identity = magicSpellIdentity(id);
     if (!identity) { errors.push(`unknown spell ${String(id).slice(0, 40)}`); continue; }
