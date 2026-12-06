@@ -3,6 +3,8 @@
 // the player walks away (the beat's walkAwayChoice) or after a while.
 import { THREADS_INTRO_BEATS, THREADS_LINE_BY_ID, THREADS_INTRO_TEXT, STORY_SPEAKERS } from './threadsIntroScript.mjs';
 
+import { M02_OWNER_BY_ID, m02OwnerBeatLines } from './m02OwnerVoice.mjs';
+
 export const readingSeconds = (text) => 1.1 + String(text || '').length * 0.055;
 const CHOICE_SECONDS = 14;
 
@@ -10,7 +12,7 @@ const CHOICE_SECONDS = 14;
  * `playVoice(line)` returns { duration (s) or null, stop() } or null when there is no recording.
  * `setUi(patch)`, `heroName()`.
  */
-export function createDialoguePlayer({ playVoice = () => null, setUi = () => {}, heroName = () => 'You', onFlag = () => {} } = {}) {
+export function createDialoguePlayer({ playVoice = () => null, setUi = () => {}, heroName = () => 'You', onFlag = () => {}, ownerVoiceReady = () => false } = {}) {
   let queue = []; // line ids
   let current = null; // { id, left, voice }
   let choices = null; // { beatId, list, left, walkAway }
@@ -22,10 +24,10 @@ export function createDialoguePlayer({ playVoice = () => null, setUi = () => {},
   const speakerLabel = (speaker) => (speaker === 'Hero' ? heroName() : STORY_SPEAKERS[speaker]?.label || speaker);
 
   function showLine(id) {
-    const line = THREADS_LINE_BY_ID[id];
+    const line = THREADS_LINE_BY_ID[id] || M02_OWNER_BY_ID[id];
     if (!line) return;
     const voice = playVoice(line);
-    const seconds = Math.max(readingSeconds(line.text), Number(voice?.duration) || 0) + 0.25;
+    const seconds = (line.duration && voice ? Math.max(line.duration, Number(voice.duration) || 0) : Math.max(readingSeconds(line.text), Number(voice?.duration) || 0)) + 0.25;
     current = { id, left: seconds, voice };
     setUi({ line: { id, speaker: line.speaker, label: speakerLabel(line.speaker), text: line.text, combat } });
   }
@@ -48,7 +50,7 @@ export function createDialoguePlayer({ playVoice = () => null, setUi = () => {},
     if (!beat) { onDone?.(); return; }
     played.add(beatId);
     combat = !!beat.combat;
-    queue = [...beat.lines];
+    queue = [...m02OwnerBeatLines(beatId, beat.lines, ownerVoiceReady())];
     doneFns = onDone ? [onDone] : [];
     choices = beat.choices?.length ? { beatId, list: beat.choices, left: CHOICE_SECONDS, walkAway: beat.walkAwayChoice || null } : null;
     if (beat.caption) setUi({ caption: THREADS_INTRO_TEXT[beat.caption] || null });
