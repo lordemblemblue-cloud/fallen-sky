@@ -2424,11 +2424,11 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-typed-egyptian-water-dungeons-boss-raid-four-pages",
       "taskId": "OWNER-20261205-DUNGEONS-RAIDS",
-      "stage": "In progress. Owner request of 2026-12-05 07:14 EST with four pages (the Golden Dragon Sanctum, the Whirlpool Grotto, the Greco-Roman Abyssal Dungeon, the Sand-Fall Cavern) and the owner's answer \"Both as menu raids (Recommended)\". Built and tested on the branch: the desert sand pit in the atlas takes the player to the Sand-Fall Cavern and its exit comes out at a cave mouth beside the pit; the sea whirlpool takes them to the new Whirlpool Grotto (replacing the old one) and its sunlit exit puts them in the sea, under water, away from the whirlpool, to swim up and to the beach; the Golden Dragon Sanctum and the Abyssal Dungeon are boss raids teleported to from a Raids tile in the Escape menu, with Leave raid. Next: docs, commit, draft PR.",
-      "state": "IN_PROGRESS",
-      "baseMainSha": "2b65e9a",
+      "stage": "Review. Draft PR #726, head a15c116, on main 3ec2a2f (moved onto it after the afternoon's 60 commits; two conflicts kept from both sides: the E key tries the dungeon then the Mossburn cave; the swim update keeps main's dive input). Second commit a15c116: the sea exit starts the swim under water with main's diving (playerSwimState.startUnder) and main's swim line is restored, which fixes the PR's one CI failure of its own (the swim wiring contract). The atlas desert sand pit to the Sand-Fall Cavern and back out by a cave mouth; the sea whirlpool to the new Whirlpool Grotto and back out into the sea; the Golden Dragon Sanctum and the Abyssal Dungeon as raids from a Raids tile in the Escape menu. Four decisions MI-DR-01 to 04 with the owner (owner page section 5). Not Verified: the game in /gameview.",
+      "state": "REVIEW",
+      "baseMainSha": "3ec2a2f",
       "branch": "claude/dungeons-20261205",
-      "prOrIssue": "draft PR to follow on claude/dungeons-20261205",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/726 (draft, head a15c116)",
       "exclusivePaths": [
         "src/components/game3d/worlds/raids/ (new folder: raidRegions.mjs, raidDungeons.mjs, raidSceneKit.mjs, goldenDragonSanctum.mjs, abyssalDungeon.mjs)",
         "src/components/game3d/worlds/fallenSkyAtlas/vortex/ownerSandPit.mjs and atlasDungeonExits.mjs (new: the atlas sand pit, its cave mouth, where the two dungeons' exits come out)",
@@ -2439,16 +2439,17 @@
       ],
       "sharedInterfaces": [
         "worlds/fallenSky2/vortexTravel.mjs (shared with the Fallen Sky 2 map): fs2ReturnLanding gives the atlas exits (option atlas, default true; the FS2 portals stay for ?fallenSkyMap=fs2); travel rules unchanged",
-        "GameWorld3D.jsx (shared hot file, CRLF; the owner-protected bow and dagger sections are not touched): imports; fs2DungeonRegion covers the raids; the dungeon factory line and a raid's background and fog; the atlas sand pit (create, blockers, per-frame update, capture step, dispose); the grotto's sea surfacing in place of the old dive pool; the dungeon E hints and zone notices; the exit source; the entry's orbit yaw; the death candidate fallback; update(delta, player position)",
+        "GameWorld3D.jsx (shared hot file, CRLF; the owner-protected bow and dagger sections are not touched): imports; fs2DungeonRegion covers the raids; the dungeon factory line and a raid's background and fog; the atlas sand pit (create, blockers, per-frame update, capture step, dispose); the grotto's sea exit starting the swim under water (in place of the old dive pool); the dungeon E hints and zone notices; the exit source; the entry's orbit yaw; the death candidate fallback; update(delta, player position)",
         "pages/GameView.jsx (shared hot file, CRLF): the raid travel branch and the raid origin ref; the local-only mounts test isLocalDungeonRegion; the PauseMenu raid props; fs2ReturnLanding gets the atlas flag; character select and the entry curtain leave a raid as they leave a vortex dungeon",
         "PauseMenu.jsx (CRLF) and PauseMenuGold.css: a Raids tile and its list (Teleport, Leave raid); the existing tiles and pages unchanged",
         "tests/fallen-sky-2-vortex.test.mjs (the native dungeon test follows the new grotto: canvas stub, the page's lever) and tests/game3d/worlds/fallenSkyAtlas/atlasVortex.test.mjs (the grotto's way back is in the sea now, as the owner asked)",
-        "OVERLAP, declared: OWNER-20261205-ATLAS-LAYOUT-CORRECTION (draft PR #710) works in worlds/fallenSkyAtlas (layout/, skylands/, one line of vortex/windGlider.mjs, ownerAtlasRuntime.mjs); no file is edited by both; the sand pit is at (716.7, -341.7) and its cave mouth at (747.3, -363.6), open desert clear of the map sites and roads. Open PRs #677 and #678 change the Sirocco terrain (siroccoCorrection.mjs): the pit and the cave mouth sample the terrain when they are built"
+        "OVERLAP, declared: OWNER-20261205-ATLAS-LAYOUT-CORRECTION (draft PR #710) works in worlds/fallenSkyAtlas (layout/, skylands/, one line of vortex/windGlider.mjs, ownerAtlasRuntime.mjs); no file is edited by both. OWNER-20261205-WATER-CAVE-PERF: its draft PRs #722 and #724 also edit GameWorld3D.jsx (this work's lines: imports, the dungeon factory and look, the sand pit, the dungeon hints, the exit source, the entry yaw, the sea surfacing and the swim update's allowed flag). The sand pit is at (716.7, -341.7) and its cave mouth at (747.3, -363.6), far from the Mossburn cave (-120, -194). Open PRs #677 and #678 change the Sirocco terrain: the pit and the cave mouth sample the terrain when they are built",
+        "player/playerSwimState.mjs (shared with diving): startUnder({ surfaceY, bedY, depth }), additive; update() and the swim line in GameWorld3D unchanged from main"
       ],
       "dependencies": [
         "Owner request 2026-12-05 07:14 EST (four pages) and the owner's answer to the placement question: \"Both as menu raids (Recommended)\""
       ],
-      "lastCheckedUtc": "2026-12-05T18:20:00Z",
+      "lastCheckedUtc": "2026-12-05T23:14:00Z",
       "checkMarkers": {
         "latestMainRead": true,
         "otherClaimsAndReservationsChecked": true,
@@ -2462,7 +2463,7 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": "Branch checks so far: node --test of the new raid and sand pit tests and the two updated vortex tests pass; headless Chromium renders of all four scenes and the atlas pit; walk and reach checks entry to exit in each dungeon."
+      "evidence": "On main 3ec2a2f: node --test fallen-sky-raids 6/6, atlasSandPit 4/4, fallen-sky-2-vortex 7/7, atlasVortex 8/8; full suite branch 3067 tests 2803 pass 249 fail, main 3057/2793/249, the same failures by name (sandbox, no installs). ESLint (repository rules emulated): no errors in new or changed code. Headless Chromium renders of the four scenes and the atlas pit; entry-to-exit walks and reach searches. Live /gameview NOT RUN. Second commit a15c116: atlasVortex 9/9 (a new test swims out of the sea exit); the swim wiring contract in game3d-swimming passes; node --test tests/*.test.mjs (CI's set, esbuild linked) branch 3288/2836/452, main 3282/2830/452, the same failures by name. CI on abd658d: 11 of 12 failing jobs fail with the same tests on #725 (same base) or #722/#721; the twelfth (the swim contract) was this PR's and is fixed."
     },
     {
       "agentSessionId": "claude-equipment-system-20261205",
@@ -2571,10 +2572,10 @@
       "promptId": "owner-20261205-1449-fish-deep-water-dive-swim-sprint-cave-dungeon-optimization",
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "state": "REVIEW",
-      "stage": "Review. Water/cave/perf merged (#719, #720). Biome trees (owner 16:56) in draft PR #722: 6,019 trees from the owner's Biome Trees Studio with its LOD bands; old tree visuals hidden, trunk colliders kept. Not Verified: in-game browser playtest.",
+      "stage": "Review. #730: physically modelled sword, dagger and bow sounds (draw stops at the release), routed by the held weapon. Awaits owner listening + merge. Not Verified: in-game browser playtest.",
       "baseMainSha": "7bea288",
       "branch": "claude/water-cave-perf-20261205 (on claude/quest-monsters-20261205, PR #714)",
-      "prOrIssue": "#720 merged to main (c40ead9); biome trees: draft PR #722 to main",
+      "prOrIssue": "biome trees #722; monsters + ogres #724; hold-to-block #725; equipment codex #727; weapon sounds #730",
       "exclusivePaths": [
         "src/components/game3d/worlds/fallenSkyAtlas/trees/",
         "src/components/game3d/worlds/fallenSkyAtlas/performance/",
@@ -2593,7 +2594,7 @@
         "Owner request 2026-12-05 14:49 EST and answers",
         "PR #714 under it"
       ],
-      "lastCheckedUtc": "2026-12-05T22:10:00Z",
+      "lastCheckedUtc": "2026-12-06T00:05:00Z",
       "checkMarkers": {
         "latestMainRead": "7bea288",
         "otherClaimsAndReservationsChecked": "OWNER-20261205-DUNGEONS-RAIDS (worlds/raids, fallenSky2 dungeon files, the Raids menu): not touched, the cave is its own folder and entrance; no other active claim holds the swim, keybind or water files",
@@ -2612,6 +2613,97 @@
         "atlas, swim, keybind, monster, dragon suites: every remaining failure also fails on the base branch",
         "import-owner-monsters.mjs --check: fish and cave modules in step"
       ]
+    },
+    {
+      "agentSessionId": "claude-executions-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-1737-executions-bow-daggers-sword-20pct-bonus-xp",
+      "taskId": "OWNER-20261205-EXECUTIONS",
+      "state": "REVIEW",
+      "stage": "Review. Draft PR #728 awaits the owner. Not Verified: in-game browser playtest on both bodies with each weapon (stand-off, dagger blow measured in game, sword holding the dagger move).",
+      "baseMainSha": "3ec2a2f",
+      "branch": "claude/executions-20261205",
+      "prOrIssue": "draft PR #728",
+      "exclusivePaths": [
+        "src/components/game3d/combat/execution/",
+        "tests/game3d-executions.test.mjs",
+        "docs/game3d/EXECUTIONS_20261205.md"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/GameWorld3D.jsx (CRLF): the F key (execute before mount/kick when a prompt shows), the execution prompt, a per-frame execution tick, the enemy-defeat rewards block moved unchanged into one function so the execution can reuse it, player damage skipped during an execution",
+        "src/components/game3d/player/LunaDashboardPlayerController.jsx: one additive setter for the execution clips (kept across bindClips like the pack gaits); bow/dagger combos untouched",
+        "reads only: weapons/unrealComboSegments.mjs buildSegmentClip/hipsParentFrame, player/unrealAnimationPack.mjs"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 17:37 EST (20% HP, bonus XP, each weapon one execution, sword may use a dagger one)"
+      ],
+      "lastCheckedUtc": "2026-12-05T23:23:50Z",
+      "checkMarkers": {
+        "latestMainRead": "3ec2a2f",
+        "otherClaimsAndReservationsChecked": "OWNER-20261201-UNREAL-COMBOS holds unrealComboSegments.mjs: read only here, no edit. Protected bow/dagger systems (AGENTS.md 2026-12-02): no change to their clips, timing or combos; executions are separate states",
+        "openPRsBranchesHandoffsChecked": "#724, #725, #726, #632 GameWorld3D patches checked: none touch the kill rewards block or the F key",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner request in chat 2026-12-05",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "tests/game3d-executions.test.mjs 11/11",
+        "61 three-free suites reading GameWorld3D/controller: identical before and after (28 fail on main already)",
+        "three/esbuild suites NOT RUN (no installs in session); their source assertions on touched code checked by hand",
+        "moved kill block compared line by line with main: identical apart from xpGain/parameters"
+      ]
+    },
+    {
+      "agentSessionId": "claude-duelist-av-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-1825-duelist-no-8bit-sounds-webgpu-skill-effects",
+      "taskId": "OWNER-20261205-DUELIST-AUDIO-VFX",
+      "state": "IN_PROGRESS",
+      "stage": "Claimed. Duelist Adventure: every synthesized sound removed, all sounds re-recorded with ElevenLabs by a GitHub Action (repo secret), WebGPU only (no WebGL fallback), the class abilities' effects animated on the GPU (TSL).",
+      "baseMainSha": "aff2ae3",
+      "branch": "claude/duelist-av-20261205",
+      "prOrIssue": "draft PR to follow",
+      "exclusivePaths": [
+        "src/components/duelist/client/audio.mjs",
+        "src/components/duelist/client/maps/conduitAudioBank.mjs",
+        "src/components/duelist/client/abilityFx.mjs",
+        "src/components/duelist/client/abilityFxNodes.mjs (new)",
+        "tools/duelist/record-ability-sounds.mjs",
+        ".github/workflows/duelist-record-sounds.yml (new)",
+        "public/audio/duelist/sfx/",
+        "tests/duelist-audio-vfx-20261205.test.mjs (new)",
+        "docs/duelist/AUDIO_VFX_20261205.md (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/duelist/client/DuelistGame.jsx: renderer creation (WebGPU only, a message without it)",
+        "src/lib/webgpuSceneRenderer.js / rendererBackendChoice.mjs: an opt-in WebGPU-only option, other games unchanged",
+        "src/components/duelist/client/director.mjs: sound names only"
+      ],
+      "dependencies": [
+        "Owner answers 2026-12-05 18:25-18:55 EST: GitHub Action with ELEVENLABS_API_KEY secret; redo all sounds; WebGPU only"
+      ],
+      "lastCheckedUtc": "2026-12-05T23:56:54Z",
+      "checkMarkers": {
+        "latestMainRead": "aff2ae3",
+        "otherClaimsAndReservationsChecked": "DA-07-Faded-Ones-Intake and OWNER-20261202-FADED-ONES-FINISH (campaign/fadedOnes, voices): not touched",
+        "openPRsBranchesHandoffsChecked": "no open PR touches src/components/duelist, public/audio/duelist or the renderer choice",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner answers in chat",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Recordings need the owner to add ELEVENLABS_API_KEY as a repository secret and run the workflow"
+      ],
+      "evidence": []
     }
   ],
   "history": [
@@ -16294,6 +16386,62 @@
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "action": "UPDATE",
       "note": "#720 merged. Biome trees in draft PR #722."
+    },
+    {
+      "utc": "2026-12-05T22:40:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "Draft PR #724: monster groups of 5-7 over the whole map, ogre camps from the Wolfveil horde."
+    },
+    {
+      "utc": "2026-12-05T22:58:00Z",
+      "agentSessionId": "claude-dungeons-raids-20261205",
+      "taskId": "OWNER-20261205-DUNGEONS-RAIDS",
+      "action": "REVIEW",
+      "note": "Draft PR #726 (abd658d) on main 3ec2a2f. Owner decisions MI-DR-01 to 04 in docs/game3d/fallen-sky-2/DUNGEONS_AND_RAIDS_20261205.md. Not Verified live."
+    },
+    {
+      "utc": "2026-12-05T23:14:00Z",
+      "agentSessionId": "claude-dungeons-raids-20261205",
+      "taskId": "OWNER-20261205-DUNGEONS-RAIDS",
+      "action": "UPDATE",
+      "note": "Draft PR #726 head a15c116: the sea exit starts the swim under water with main's diving (playerSwimState.startUnder); main's swim line restored (the PR's one CI failure of its own, the swim wiring contract). The other failing CI jobs match #725 on the same base."
+    },
+    {
+      "utc": "2026-12-05T23:14:36Z",
+      "agentSessionId": "claude-executions-20261205",
+      "taskId": "OWNER-20261205-EXECUTIONS",
+      "action": "CLAIM",
+      "note": "Executions (owner 2026-12-05): claim, no next reservation."
+    },
+    {
+      "utc": "2026-12-05T23:25:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "Draft PR #727: equipment codex (six rarities, ten versions of every piece, rarity sets, a picture for each)."
+    },
+    {
+      "utc": "2026-12-05T23:23:50Z",
+      "agentSessionId": "claude-executions-20261205",
+      "taskId": "OWNER-20261205-EXECUTIONS",
+      "action": "UPDATE",
+      "note": "Draft PR #728: executions (F, 20% HP, +50% XP; bow and daggers from their packs, sword borrows the daggers'). REVIEW; in-game check not run."
+    },
+    {
+      "utc": "2026-12-05T23:56:54Z",
+      "agentSessionId": "claude-duelist-av-20261205",
+      "taskId": "OWNER-20261205-DUELIST-AUDIO-VFX",
+      "action": "CLAIM",
+      "note": "Duelist audio + WebGPU effects (owner 2026-12-05): claim, no next reservation."
+    },
+    {
+      "utc": "2026-12-06T00:05:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "Draft PR #730: real weapon sounds per weapon (sword, daggers, bow draw/release, arrow hit)."
     }
   ],
   "requiredChecks": [
