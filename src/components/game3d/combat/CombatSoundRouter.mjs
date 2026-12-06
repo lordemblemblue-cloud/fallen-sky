@@ -35,9 +35,11 @@ export function selectComboFinisherSound({
 
 // Called at the actual resolved contact frame. Misses have no contact sound.
 // The held weapon's own cut (a sword, a dagger, an arrow) is the contact sound when it has one; else the generic
-// enemy impacts as before.
+// enemy impacts as before. A critical or lethal blow keeps the owner's heavy impact when there is one (2026-12-05).
 export function selectCombatImpactSound({ kind = 'normal', family = null, hasSound = () => false } = {}) {
   if (kind === 'miss') return null;
+  const heavy = kind === 'lethal' ? 'enemy_lethal_hit' : kind === 'critical' ? 'enemy_critical_hit' : null;
+  if (heavy && hasSound(heavy)) return heavy;
   const cut = CUT_BY_FAMILY[family];
   if (cut && hasSound(cut)) return cut;
   const preferred = kind === 'lethal' ? 'enemy_lethal_hit'
