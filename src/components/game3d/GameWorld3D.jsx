@@ -18,6 +18,7 @@ import { shouldReleaseWorldTarget } from './combat/lockedTargetLifecycle.mjs';
 import BossHeadHPTank from './hud/BossHeadHPTank';
 import ThreadsStoryOverlay from './hud/ThreadsStoryOverlay';
 import { createThreadsStoryRuntime } from './story/threads/threadsStoryRuntime.mjs';
+import { createArenaCollisionRules } from './story/threads/dragonArenaIsolation.mjs';
 import { createOwnerMonsterRuntime } from './monsters/ownerMonsterRuntime.mjs';
 import { planAtlasOgreCamps, ATLAS_OGRE_CAMPS, OGRE_MESH_DETAIL } from './monsters/atlasOgreCamps.mjs';
 import { simplifyModelMeshes } from './monsters/lowPolySkinned.mjs';
@@ -1147,6 +1148,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // The owner's Mossburn cave (worlds/caves/mossburnCave.mjs, atlas only): while the player is in it, its floor is
     // the ground over its square (the boss walks on it; rock is no ground).
     let mossburnCave=null;
+    // A dragon fight that has the map hidden (story/threads/dragonArenaIsolation.mjs): set once the story runtime is up.
+    let arenaCollision=null;
     const sampleGroundY = (x, z, referenceY=null) => {
       if(fs2Dungeon)return fs2Dungeon.groundAt(x,z,referenceY);
       const caveGround=mossburnCave?.groundAt(x,z);if(caveGround!==undefined)return caveGround;
@@ -1155,7 +1158,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // Wolfveil mountains exceed the old 50m ray origin. Cast from above
       // the highest ridge, otherwise walking can find no floor and appear to fall.
       groundRaycaster.set(new THREE.Vector3(x, region === 'wolfveil'||fallenSkyPlayWorld ? 1500 : 50, z), downVec);
-      const hits = groundRaycaster.intersectObjects(terrain, true);
+      let hits = groundRaycaster.intersectObjects(terrain, true);
+      // in a dragon fight's arena the hidden map's decks, roofs and bridges are not floors: only what is drawn is
+      const arenaHere=arenaCollision?.active({x,z});
+      if(arenaHere)hits=hits.filter(hit=>arenaCollision.keepsHit(hit.object));
       if(!hits.length)return null;
       // Select a floor reachable from the current feet, not the highest
       // upstairs floor above the character's head.
@@ -1177,7 +1183,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         floorY=(hits.find(hit=>hit.point.y<=referenceY+WOLFVEIL_FLOOR_STEP_UP)??hits[hits.length-1]).point.y;
       // The old town's analytic floor belongs ONLY to the Classic map; it
       // would otherwise make the new import's roads float above the ground.
-      const skyFloor=windWorld&&Number.isFinite(referenceY)
+      const skyFloor=windWorld&&Number.isFinite(referenceY)&&!arenaHere
         ? windWorld.sampleSkyGround(x,referenceY,z):null;
       return suigenActive?hits[0].point.y:
         Math.max(floorY,skyFloor??-Infinity, importedSpawnTown?.groundY(x, z) ?? -Infinity);
@@ -2200,6 +2206,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       awardStoryXp: ({ xp }) => { payQuestExperience({ xp, showFloat: true }); return true; },
     }) : null;
     if (threadsStory) window.__threadsStory = threadsStory; // QA and the play-through
+    if (threadsStory) arenaCollision = createArenaCollisionRules({ world: fallenSkyRuntime.world, getArena: () => threadsStory.getIsolatedArena() });
     // A SECOND instance of the same real GLB dragon watches the new lake
     // from the eastern mountain rim. It loads only when a player explores
     // nearby; the old quarry encounter, boss HP system and animations stay.
@@ -2707,7 +2714,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const stationGroundOrigin = new THREE.Vector3();
     const isRuntimeFootprintBlocked = (position, radius) => {
         if(fs2Dungeon)return fs2Dungeon.blocked(position,radius);
-        if(fallenSkyPlayWorld&&isFallenSkyPlayFootprintBlocked(position,radius,fallenSkyBlockerBounds))return true;
+        // in a dragon fight's arena the hidden map's houses, rocks and trees do not stand in the way (the altar kept does)
+        if(fallenSkyPlayWorld&&!arenaCollision?.ignoresBlockersAt(position)&&
+          isFallenSkyPlayFootprintBlocked(position,radius,fallenSkyBlockerBounds))return true;
         const offsetZ = region === 'wolfveil' ? 70 : 0;
         if (wolfveilVillage?.colliders.some(b => Math.abs(position.x - b.x) < b.w / 2 + radius + .8 && Math.abs(position.z - (b.z + offsetZ)) < b.d / 2 + radius + .8)) return true;
         const trees = forestBiome?.trees || wolfveilVillage?.vegetation?.trees || [];
@@ -3588,6 +3597,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const bossUse=dungeonBoss?.interact?.(model.position);
         if(bossUse){e.preventDefault();showCombatNotice(bossUse.message||'Done.');return;}
         if(dungeonEntrance?.near(model.position)&&!fs2Dungeon?.nearestUse(model.position)&&leaveDungeon()){e.preventDefault();return;}
+        // E at the dungeon's own exit (its door or opening) leaves too, as walking into it does
+        if(fs2Dungeon?.nearExit?.(model.position)&&!fs2Dungeon.nearestUse(model.position)&&leaveDungeon()){e.preventDefault();return;}
         const dungeonUse=fs2Dungeon?.interact(model.position);
         if(dungeonUse){e.preventDefault();showCombatNotice(dungeonUse.message||'Done.');return;}
         if(mossburnCave?.interact()){e.preventDefault();return;} // a lever, trap plate or hidden rock in the cave (its own notice)
@@ -5287,9 +5298,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           !dedicatedMode&&!window.__activeDuel&&!fs2TravelDispatched&&!tornado.getState().active&&
           !haloWingsFlying()&&(ownerWind||!playerGlide.isGliding())&&!blinkDodge.isActive()&&
           !phantomBlade.isActive()&&!bowSpirit.hopping()&&!playerAnim?.getComboState?.()&&getPlayerHUD().hp>0;
-        if(fs2WindSpent&&!windWorld?.insideWindColumn(model.position,fs2WindSpent))fs2WindSpent=null;
+        // A spent column (ridden to its top) takes the hero again once they leave it, or once they are back on the ground.
+        if(fs2WindSpent&&(!windWorld?.insideWindColumn(model.position,fs2WindSpent)||(!glideJumping()&&!playerGlide.isAirborne())))fs2WindSpent=null;
         const priorWindId=playerGlide.getUpdraftId();
-        const fs2Wind=fs2WindAllowed?windWorld.getWindUpdraft(model.position,priorWindId,fs2WindSpent,glideJumping()||playerGlide.isAirborne()):null;
+        // With the glider open the whole column lifts (centre or rim, any height: vortex/windGlider.mjs selectAtlasWind).
+        const fs2Wind=fs2WindAllowed?windWorld.getWindUpdraft(model.position,priorWindId,fs2WindSpent,glideJumping()||playerGlide.isAirborne(),{gliding:playerGlide.isGliding()}):null;
         if(ownerWind&&fs2Wind&&!priorWindId){clickToMove.cancel('wind-lift');glideSteer.set(0,0,0);}
         if(fs2Wind&&playerSwim.isSwimming()){playerSwim.reset();playerAnim?.setSwimming?.(false);}
         // Glue player feet to terrain, then let the manual controller add jump/roll offsets.
@@ -5355,6 +5368,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             currentY: model.position.y,
             allowed: !mounted && !bossFallActive && !dedicatedMode && !fs2WindFlight && getPlayerHUD().hp > 0,
             dive: swimDownHeld ? -1 : keys.current[' '] ? 1 : 0,
+            // in the air (a jump or air combo, the hover, the glider, the wings): into the water only with the feet under it
+            airborne: glideJumping() || playerGlide.isAirborne() || haloWingsFlying(),
           });
           if (swim.entered || swim.left) playerAnim?.setSwimming?.(swim.swimming);
           if (swim.rootY !== null) model.position.y = swim.rootY;
@@ -5589,7 +5604,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               if(performance.now()>=fs2UseHintAt){
                 fs2UseHintAt=performance.now()+700;
                 const use=dungeonBoss?.useLabel?.(actor)||fs2Dungeon.nearestUse(actor)||
-                  (dungeonEntrance?.near(actor)?dungeonEntrance.label:null);
+                  (dungeonEntrance?.near(actor)?dungeonEntrance.label:null)||
+                  (fs2Dungeon.nearExit?.(actor)?(fs2Dungeon.exit?.label||'Leave the dungeon'):null);
                 const zone=fs2Dungeon.zoneName?.(actor.x,actor.z,actor.y)??null;
                 if(use&&use!==fs2UseHint)showCombatNotice(use==='lever'?'Press E to pull the counterweight lever':
                   use==='chest'?'Press E to open the chest':use==='lore'?'Press E to read the stele':'Press E — '+use);

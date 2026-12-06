@@ -17,6 +17,7 @@
 //  - the boss sanctum has the Spirit Shadow Lycanthrope (monsters/ownerMiniBosses.mjs) until it is beaten.
 import { createOwnerMossburnCave } from './owner/ownerMossburnCave.mjs';
 import { findAnimatedMeshes, mergeStaticParts } from '../../monsters/mergeStaticParts.mjs';
+import { createDungeonExitDoor } from '../../encounters/dungeonExitDoor.mjs';
 
 export const MOSSBURN_CAVE = Object.freeze({
   name: 'Mossburn Cave',
@@ -27,6 +28,9 @@ export const MOSSBURN_CAVE = Object.freeze({
   startPage: Object.freeze({ x: 0, z: 148 }), // the page's own start, in the mouth chamber's skylight
   exitPage: Object.freeze({ x: 0, z: 164, r: 4.2 }), // the way out: the rune ring at the mouth chamber's back
   bossPage: Object.freeze({ x: 0, z: -360 }), // the boss sanctum
+  // an exit door against the boss sanctum's back wall, open once its guardian is beaten (owner 2026-12-06: a dungeon
+  // needs a real exit door at its end), so the player does not have to walk the whole cave back
+  exitDoorPage: Object.freeze({ x: -2, z: -392.5 }),
   triggerRadius: 1.8, // m: walking into the arch
   rearmBeyond: 4, // m: the arch loads the cave again once the player has stepped this far away from it
   mouthDrawDistance: 420, // m
@@ -158,7 +162,7 @@ export function createMossburnCave({
   const origin = { x: cfg.mouth.x, y: cfg.altitude, z: cfg.mouth.z }; // the page's (0, 0, 0)
   let cave = null, group = null, box = null;
   let active = false, armed = true, noticed = false, defeated = false, rootWasVisible = true;
-  let boss = null, elapsed = 0;
+  let boss = null, elapsed = 0, exitDoor = null, lastPage = null;
   const push = { x: 0, z: 0, left: 0 };
   const quiet = { on: false };
   const stats = { buildMs: 0, meshesBefore: 0, meshesAfter: 0 };
@@ -189,6 +193,10 @@ export function createMossburnCave({
     const moved = findAnimatedMeshes(group, (check) => exerciseCave(cave, check, quiet), () => cave.frame(1 / 60, 0));
     const merged = mergeStaticParts(THREE, group, moved);
     stats.meshesBefore = merged.before; stats.meshesAfter = merged.after;
+    const d = cfg.exitDoorPage;
+    exitDoor = createDungeonExitDoor(THREE, group, { x: d.x, y: cave.getPlayerGroundY(d.x, d.z), z: d.z, yaw: 0, scale: 1 / s,
+      label: `Leave ${cfg.name}` });
+    exitDoor.setVisible(defeated);
     group.position.set(origin.x, origin.y, origin.z);
     group.scale.setScalar(s);
     group.visible = false;
@@ -264,12 +272,14 @@ export function createMossburnCave({
       boss.update(dt, { x: p.x, y: p.y, z: p.z });
       if (boss.entry && !boss.entry.alive && !boss.entry.dying) {
         defeated = true;
-        hooks.onNotice?.(`${boss.entry.name || 'The guardian'} is beaten. The way back west is open to you.`);
+        hooks.onNotice?.(`${boss.entry.name || 'The guardian'} is beaten. The exit door behind the dais is open.`);
         boss = null; // the game's own death and loot ran; it is removed from the enemies by its runtime
       }
     }
     const e = cfg.exitPage;
-    if (Math.hypot(pg.x - e.x, pg.z - e.z) <= e.r) leave(true);
+    lastPage = { x: pg.x, y: (p.y - origin.y) / s, z: pg.z };
+    if (exitDoor) { exitDoor.setVisible(defeated); exitDoor.update(dt); }
+    if (Math.hypot(pg.x - e.x, pg.z - e.z) <= e.r || exitDoor?.canExit(lastPage)) leave(true);
   }
 
   const adapter = {
@@ -312,13 +322,17 @@ export function createMossburnCave({
     /** E in the cave: the page's lever, trap or hidden rock in reach. Returns its label, or null. */
     interact() {
       if (!active) return null;
+      // beside the rune ring or the exit door: out
+      const e = cfg.exitPage;
+      if (lastPage && (Math.hypot(lastPage.x - e.x, lastPage.z - e.z) <= e.r + 6 || exitDoor?.near(lastPage))) { leave(true); return `Left ${cfg.name}`; }
       const it = cave.interact();
       return it ? it.label : null;
     },
     update,
     enter, leave,
     get layout() { return layout; },
-    get stats() { return { ...stats, active, defeated, boss: !!boss }; },
+    get stats() { return { ...stats, active, defeated, boss: !!boss, exitDoor: !!exitDoor?.visible }; },
+    get exitDoor() { return exitDoor; },
     get cave() { return cave; },
     dispose() {
       if (active) leave(false);

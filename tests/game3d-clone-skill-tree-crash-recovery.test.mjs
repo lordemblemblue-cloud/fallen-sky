@@ -21,11 +21,11 @@ test('Game 3D isolates the horizontal Skill Tree without hiding other Services o
   assert.match(css,/\.axe-hp-recovery/);
 });
 
-test('both progression rows share one reverse-direction scroll surface and point spending is recoverable',()=>{
+test('the whole tree shares one up-and-down scroll surface and point spending is recoverable',()=>{
   const sourceText=source('AXESkillPathHorizontal.jsx');
   assert.match(sourceText,/useRef\(null\)/);
-  assert.match(sourceText,/viewport\.addEventListener\('wheel',onWheel,\{passive:false\}\)/);
-  assert.match(sourceText,/horizontalSkillWheelOffset\(event\.deltaY,event\.deltaX\)/);
+  assert.match(sourceText,/ref=\{sharedScrollRef\} className="axe-hp-tree-branches axe-hp-tree-vertical"/);
+  assert.doesNotMatch(sourceText,/addEventListener\('wheel'/);
   assert.match(sourceText,/try \{\s*const result=investWeaponSkillPoint\(category,stageIndex,1\)/);
   assert.match(sourceText,/catch\(error\)/);
   assert.match(sourceText,/onFeedback\?\.\('Could not upgrade this stage/);

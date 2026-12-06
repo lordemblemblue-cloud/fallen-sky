@@ -6,30 +6,25 @@ import { WEAPON_SKILL_TIERS } from '../base44/shared/weaponSkillPoints.mjs';
 
 const read = name => readFileSync('src/components/game3d/axe/services/'+name,'utf8');
 
-test('one reverse horizontal wheel drives both skill rows in the requested direction',()=>{
-  assert.equal(horizontalSkillWheelOffset(120,0),-120,'wheel down goes left');
-  assert.equal(horizontalSkillWheelOffset(-80,0),80,'wheel up goes right');
-  assert.equal(horizontalSkillWheelOffset(0,90),-90,'horizontal touchpad delta matches the wheel');
-  assert.equal(horizontalSkillWheelOffset(0,-60),60);
-  assert.equal(horizontalSkillWheelOffset(0,0),0);
+test('the tree scrolls up and down with the mouse wheel, with no visible scrollbar (owner 2026-12-06)',()=>{
   const tree=read('AXESkillPathHorizontal.jsx');
   const css=read('AXESkillPathHorizontal.css');
   assert.match(tree,/const sharedScrollRef=useRef\(null\)/);
-  assert.match(tree,/ref=\{sharedScrollRef\} className="axe-hp-tree-branches"/);
-  assert.match(tree,/viewport\.addEventListener\('wheel',onWheel,\{passive:false\}\)/);
-  assert.match(tree,/viewport\.scrollLeft\+=offset/);
-  assert.match(tree,/viewport\.scrollLeft=Math\.max\(0,\(viewport\.scrollWidth-viewport\.clientWidth\)\/2\)/);
-  assert.doesNotMatch(tree,/lastWheelAt/);
-  assert.match(css,/\.axe-hp-tree-branches::-webkit-scrollbar/);
-  assert.match(css,/\.axe-hp-tree-track \{[\s\S]*?width:max-content/);
-  assert.match(css,/scrollbar-width:none/);
+  assert.match(tree,/ref=\{sharedScrollRef\} className="axe-hp-tree-branches axe-hp-tree-vertical"/);
+  assert.doesNotMatch(tree,/addEventListener\('wheel'/,'the wheel is not turned sideways');
+  assert.doesNotMatch(tree,/scrollLeft/);
+  assert.match(css,/\.axe-hp-tree-branches\.axe-hp-tree-vertical \{[\s\S]*?overflow-x:hidden;overflow-y:auto;[\s\S]*?scrollbar-width:none/);
+  assert.match(css,/\.axe-hp-tree-vertical::-webkit-scrollbar \{display:none/);
+  // cards keep their size and wrap to the next line instead of being squeezed or cut off
+  assert.match(css,/grid-template-columns:repeat\(auto-fill,minmax\(154px,1fr\)\)/);
+  void horizontalSkillWheelOffset;
 });
 
-test('top row shows all active skills; bottom row shows five free staged passives',()=>{
+test('every path shows all its active skills; the passive section shows five free staged passives',()=>{
   const tree=read('AXESkillPathHorizontal.jsx');
-  assert.match(tree,/Skills · \{path\.label\}/);
-  assert.match(tree,/Passives · \{path\.label\} \(automatic\)/);
-  assert.match(tree,/topCards=path\.active\.map/);
+  assert.match(tree,/'Skills · '\+entry\.label/);
+  assert.match(tree,/'Passives · '\+WEAPON_LABELS\[category\]\+' \(automatic\)'/);
+  assert.match(tree,/const cards=entry\.active\.map/);
   assert.doesNotMatch(tree,/\{passive:path\.passives\[0\]/);
   assert.match(tree,/WEAPON_SKILL_TIERS\.map\(\(cost,i\)=>/);
   assert.match(tree,/title=\{'Charge Focus '\+ROMAN\[i\]\}/);

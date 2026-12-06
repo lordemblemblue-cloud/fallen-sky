@@ -236,3 +236,41 @@ test('the game uses the cave as the atlas natural zone, with its walls, interact
   assert.match(world, /def:mossburnGuardianDef\(position,getPlayerHUD\(\)\.level\|\|1\)/);
   assert.equal(world.match(/\|\|!!mossburnCave\?\.isInside\(\)/g)?.length, 2, 'monsters and fish');
 });
+
+test('the guardian beaten, an exit door opens behind its dais; walking into it, or E beside it, leaves the cave (owner 2026-12-06)', () => {
+  const scene = new THREE.Scene(), worldRoot = new THREE.Group(); scene.add(worldRoot);
+  const player = new THREE.Object3D(), notices = [];
+  const bossEntry = { alive: true, dying: false, name: 'Spirit Shadow Lycanthrope' };
+  const cave = createMossburnCave({
+    THREE, scene, worldRoot, groundAt: () => 2, createCanvas: createPixelCanvasStub,
+    hooks: { onNotice: (t) => notices.push(t), teleport: ({ x, y, z }) => player.position.set(x, y, z),
+      spawnBoss: () => ({ entry: bossEntry, update() {}, dispose() {} }) },
+  });
+  const L = cave.layout, s = MOSSBURN_CAVE.scale;
+  const W = (px, pz) => ({ x: MOSSBURN_CAVE.mouth.x + px * s, z: MOSSBURN_CAVE.mouth.z + pz * s });
+  const stand = (px, pz) => { const w = W(px, pz); player.position.set(w.x, MOSSBURN_CAVE.altitude, w.z); player.position.y = cave.playerGroundY(player.position); };
+  player.position.set(L.trigger.x, 2, L.trigger.z);
+  cave.update(1 / 60, { player });
+  assert.equal(cave.isInside(), true);
+  assert.equal(cave.stats.exitDoor, false, 'shut while the guardian lives');
+  const d = MOSSBURN_CAVE.exitDoorPage;
+  stand(d.x, d.z + 6); cave.update(1 / 60, { player });
+  assert.equal(cave.isInside(), true, 'no way out through it yet');
+  bossEntry.alive = false;
+  stand(0, -340); cave.update(1 / 60, { player });
+  assert.equal(cave.stats.exitDoor, true, 'open once it is beaten');
+  assert.match(notices.join('\n'), /exit door/);
+  // E beside it
+  stand(d.x + 4, d.z + 9); cave.update(1 / 60, { player });
+  assert.equal(cave.isInside(), true);
+  assert.ok(cave.interact());
+  assert.equal(cave.isInside(), false);
+  assert.ok(Math.hypot(player.position.x - L.outside.x, player.position.z - L.outside.z) < 1e-6, 'in front of the arch');
+  // and walking into it, on another visit
+  player.position.set(L.trigger.x + 20, 2, L.trigger.z); cave.update(1 / 60, { player });
+  player.position.set(L.trigger.x, 2, L.trigger.z); cave.update(1 / 60, { player });
+  assert.equal(cave.isInside(), true);
+  stand(d.x, d.z + 1.9 / s); cave.update(1 / 60, { player });
+  assert.equal(cave.isInside(), false, 'walked out through the door');
+  cave.dispose();
+});

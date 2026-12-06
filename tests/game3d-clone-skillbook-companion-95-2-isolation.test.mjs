@@ -17,10 +17,10 @@ test('Single, Multi and Aerial show registered attacks only above and actual pas
     assert.deepEqual(paths.map(p=>p.id),['single','three','aerial']);
     assert(paths.every(p=>p.active.length===3&&p.passives.length===2));
   }
-  assert.match(view,/topCards=path\.active\.map/);
+  assert.match(view,/const cards=entry\.active\.map/);
   assert.doesNotMatch(view,/\{passive:path\.passives\[0\],icon/);
-  assert.match(view,/Skills · \{path\.label\}/);
-  assert.match(view,/Passives · \{path\.label\} \(automatic\)/);
+  assert.match(view,/'Skills · '\+entry\.label/);
+  assert.match(view,/'Passives · '\+WEAPON_LABELS\[category\]\+' \(automatic\)'/);
   assert.match(view,/WEAPON_SKILL_TIERS\.map\(\(cost,i\)=>/);
   assert.match(view,/weaponTierUnlocked\(points\.save,category,i\)/);
   assert.match(view,/investWeaponSkillPoint\(category,stageIndex,1\)/);

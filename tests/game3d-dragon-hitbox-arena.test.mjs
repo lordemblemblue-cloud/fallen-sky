@@ -14,7 +14,7 @@ import {
 } from '../src/components/game3d/combat/bodyHitVolumes.mjs';
 import { aimReach } from '../src/components/game3d/skills/magic/magicAim.mjs';
 import { createCanvasStub } from './game3d/story/canvasStub.mjs';
-import { createDragonArenaIsolation, DRAGON_ARENA } from '../src/components/game3d/story/threads/dragonArenaIsolation.mjs';
+import { createDragonArenaIsolation, createArenaCollisionRules, DRAGON_ARENA } from '../src/components/game3d/story/threads/dragonArenaIsolation.mjs';
 
 const STEP = 1 / 60;
 
@@ -172,6 +172,46 @@ test('a fighting dragon\'s arena loads alone, in its shade, with the altar; the 
   assert.equal(root.visible, false);
   iso.dispose();
   assert.equal(root.visible, true);
+});
+
+test('in the hidden map around a dragon fight only what is drawn collides: no invisible walls or floors; the map\'s back once out (owner 2026-12-06)', () => {
+  const { scene, root, world } = fakeAtlas();
+  // a house of the map in the Sand Dragon's arena: its floor and its walls
+  const houseFloor = new THREE.Mesh(new THREE.BoxGeometry(8, 0.4, 8), new THREE.MeshBasicMaterial()); houseFloor.position.set(305, 1, 300); root.add(houseFloor);
+  const iso = createDragonArenaIsolation({ THREE, scene, world });
+  const rules = createArenaCollisionRules({ world, getArena: () => iso.active });
+  const arena = { id: 'sand', center: { x: 300, z: 300 } };
+  const inHouse = { x: 305, z: 300 };
+  // the map shown: the house stands, its floor is a floor
+  assert.equal(rules.active(inHouse), null);
+  assert.equal(rules.ignoresBlockersAt(inHouse), false);
+  assert.equal(rules.keepsHit(houseFloor), true);
+  // the fight hides the map: the house is not there to walk into or stand on; the arena's ground still is
+  iso.update([arena], { x: 300, z: 305 });
+  assert.equal(root.visible, false);
+  assert.ok(rules.active(inHouse));
+  assert.equal(rules.ignoresBlockersAt(inHouse), true, 'no invisible walls');
+  assert.equal(rules.keepsHit(houseFloor), false, 'no invisible floors');
+  assert.equal(rules.keepsHit(world.terrainMesh), true, 'the arena ground is walked on');
+  // the whole hidden part of the world, out to where the map comes back
+  assert.equal(rules.ignoresBlockersAt({ x: 300 + DRAGON_ARENA.leaveBeyond - 1, z: 300 }), true);
+  // walking out: the map comes back and everything in it collides again
+  iso.update([arena], { x: 300 + DRAGON_ARENA.leaveBeyond + 5, z: 300 });
+  assert.equal(root.visible, true);
+  assert.equal(rules.ignoresBlockersAt(inHouse), false);
+  assert.equal(rules.keepsHit(houseFloor), true);
+  // at the Moon Sanctum (M03) the altar is kept, and its own grounds still stand
+  iso.update([{ id: 'm03', center: { x: -75, z: -330 } }], { x: -75, z: -320 });
+  assert.equal(rules.ignoresBlockersAt({ x: -75, z: -330 }), false, 'the altar stands');
+  assert.equal(rules.ignoresBlockersAt({ x: -75 + 45, z: -330 }), true, 'the rest of the hidden map does not');
+  iso.dispose();
+});
+
+test('the game walks and blocks the hero by those rules in a dragon fight', () => {
+  const src = readFileSync(new URL('../src/components/game3d/GameWorld3D.jsx', import.meta.url), 'utf8');
+  assert.match(src, /arenaCollision = createArenaCollisionRules\(\{ world: fallenSkyRuntime\.world, getArena: \(\) => threadsStory\.getIsolatedArena\(\) \}\)/);
+  assert.match(src, /if\(arenaHere\)hits=hits\.filter\(hit=>arenaCollision\.keepsHit\(hit\.object\)\)/);
+  assert.match(src, /if\(fallenSkyPlayWorld&&!arenaCollision\?\.ignoresBlockersAt\(position\)&&/);
 });
 
 test('every story dragon fight uses the arena loading', () => {
