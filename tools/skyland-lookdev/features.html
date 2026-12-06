@@ -1,0 +1,130 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/examples/jsm/":"/node_modules/three/examples/jsm/"}}</script>
+<style>body{margin:0;background:#000;overflow:hidden}</style>
+<!-- Sky-land features stage: a sky land as the game builds it, with skylands/skylandFeatures.mjs on it and a stand-in
+     hero. window.stage.ride({land, track, seconds}) / .at({land, x, y, z, ...}) -> JPEG. Not part of the game build. -->
+</head><body><script type="module">
+import * as THREE from 'three';
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 960, H = +q.get('h') || 540;
+try {
+const { createSkyland } = await import('/src/components/game3d/worlds/fallenSkyAtlas/skylands/atlasSkylands.mjs');
+const { createSkylandFeatures } = await import('/src/components/game3d/worlds/fallenSkyAtlas/skylands/skylandFeatures.mjs');
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x7fb2e0); scene.fog = new THREE.Fog(0x9cc3e6, 260, 1400);
+const camera = new THREE.PerspectiveCamera(62, W / H, 0.1, 4000);
+scene.add(new THREE.HemisphereLight(0xdfeeff, 0x5a5040, 1.5));
+const sun = new THREE.DirectionalLight(0xfff0dc, 3.0); sun.position.set(300, 500, 200); scene.add(sun);
+let exposure = 1;
+// ---------------------------------------------------------------- post: bloom, ACES, grade, vignette, grain
+const rtOpts = { type: THREE.HalfFloatType, depthBuffer: true, samples: 4 };
+const sceneRT = new THREE.WebGLRenderTarget(W, H, rtOpts);
+const mips = []; let mw = W >> 1, mh = H >> 1;
+for (let i = 0; i < 5; i++) { mips.push(new THREE.WebGLRenderTarget(Math.max(2, mw), Math.max(2, mh), { type: THREE.HalfFloatType, depthBuffer: false })); mw >>= 1; mh >>= 1; }
+const ups = mips.map(m => new THREE.WebGLRenderTarget(m.width, m.height, { type: THREE.HalfFloatType, depthBuffer: false }));
+const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); const quadScene = new THREE.Scene(); quadScene.add(quad);
+const vs = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
+const downMat = new THREE.ShaderMaterial({ uniforms: { src: { value: null }, texel: { value: new THREE.Vector2() }, threshold: { value: 0 } }, vertexShader: vs,
+  fragmentShader: `uniform sampler2D src; uniform vec2 texel; uniform float threshold; varying vec2 vUv;
+  vec3 s(vec2 o){ return texture2D(src, vUv + o*texel).rgb; }
+  void main(){ vec3 c = s(vec2(0))*0.5 + (s(vec2(-1,-1))+s(vec2(1,-1))+s(vec2(-1,1))+s(vec2(1,1)))*0.125;
+    if (threshold > 0.) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(threshold, threshold*1.8, l); }
+    gl_FragColor = vec4(min(c, vec3(40.)), 1.); }` });
+const upMat = new THREE.ShaderMaterial({ uniforms: { src: { value: null }, base: { value: null }, texel: { value: new THREE.Vector2() } }, vertexShader: vs,
+  fragmentShader: `uniform sampler2D src, base; uniform vec2 texel; varying vec2 vUv;
+  void main(){ vec3 c = vec3(0.); for (int x=-1;x<=1;x++) for (int y=-1;y<=1;y++) c += texture2D(src, vUv + vec2(x,y)*texel).rgb * (x==0&&y==0?0.25:(x==0||y==0?0.125:0.0625));
+    gl_FragColor = vec4(c + texture2D(base, vUv).rgb, 1.); }` });
+const compMat = new THREE.ShaderMaterial({ uniforms: { hdr: { value: null }, bloom: { value: null }, exposure: { value: 1 }, bloomStrength: { value: 0.06 },
+    seed: { value: 0 }, vignette: { value: 0.35 }, warm: { value: 0.0 }, flash: { value: 0 }, fade: { value: 1 }, aspect: { value: W / H } }, vertexShader: vs,
+  fragmentShader: `uniform sampler2D hdr, bloom; uniform float exposure, bloomStrength, seed, vignette, warm, flash, fade, aspect; varying vec2 vUv;
+  vec3 aces(vec3 x){ const float a=2.51,b=0.03,c=2.43,d=0.59,e=0.14; return clamp((x*(a*x+b))/(x*(c*x+d)+e),0.,1.); }
+  float hash(vec2 p){ return fract(sin(dot(p + seed, vec2(12.9898,78.233)))*43758.5453); }
+  void main(){
+    vec2 dc = vUv - 0.5; float r2 = dot(dc*vec2(aspect,1.), dc*vec2(aspect,1.));
+    // a touch of lens fringe at the edges
+    vec3 c; c.r = texture2D(hdr, vUv - dc*0.0016).r; c.g = texture2D(hdr, vUv).g; c.b = texture2D(hdr, vUv + dc*0.0016).b;
+    c += texture2D(bloom, vUv).rgb * bloomStrength;
+    c *= exposure; c += flash;
+    c = aces(c);
+    // grade: teal shadows, warm highlights, a little extra contrast and saturation
+    float l = dot(c, vec3(0.2126,0.7152,0.0722));
+    c = mix(c, c * vec3(0.92, 1.0, 1.06), (1.-l)*0.35); c = mix(c, c * vec3(1.06, 1.0, 0.92), l*0.3 + warm);
+    c = mix(vec3(l), c, 1.12); c = (c - 0.5) * 1.06 + 0.5;
+    c *= 1. - vignette * smoothstep(0.2, 1.1, r2);
+    c = pow(clamp(c,0.,1.), vec3(1./2.2));
+    c += (hash(vUv*vec2(1920.,1080.)) - 0.5) * 0.035;
+    gl_FragColor = vec4(c * fade, 1.); }` });
+function pass(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); }
+let post = { bloomStrength: 0.06, vignette: 0.35, warm: 0, flash: 0, fade: 1, threshold: 1.1 };
+function draw(seed) {
+  renderer.setRenderTarget(sceneRT); renderer.render(scene, camera);
+  let src = sceneRT.texture;
+  for (let i = 0; i < mips.length; i++) {
+    downMat.uniforms.src.value = src; downMat.uniforms.texel.value.set(1 / (i ? mips[i - 1].width : W), 1 / (i ? mips[i - 1].height : H));
+    downMat.uniforms.threshold.value = i === 0 ? post.threshold : 0; pass(downMat, mips[i]); src = mips[i].texture;
+  }
+  let up = mips[mips.length - 1].texture;
+  for (let i = mips.length - 2; i >= 0; i--) {
+    upMat.uniforms.src.value = up; upMat.uniforms.base.value = mips[i].texture; upMat.uniforms.texel.value.set(1 / mips[i + 1].width, 1 / mips[i + 1].height);
+    pass(upMat, ups[i]); up = ups[i].texture;
+  }
+  Object.assign(compMat.uniforms.hdr, { value: sceneRT.texture }); compMat.uniforms.bloom.value = up;
+  compMat.uniforms.exposure.value = exposure * (post.exposure || 1); compMat.uniforms.bloomStrength.value = post.bloomStrength;
+  compMat.uniforms.seed.value = seed; compMat.uniforms.vignette.value = post.vignette; compMat.uniforms.warm.value = post.warm;
+  compMat.uniforms.flash.value = post.flash; compMat.uniforms.fade.value = post.fade;
+  pass(compMat, null);
+}
+
+
+
+const lands = {};
+const getLand = (id) => lands[id] || null;
+const features = createSkylandFeatures(THREE, { getLand, scene, notice: (t) => console.log('notice', t), storage: null });
+// a stand-in hero: a cloaked figure
+const hero = new THREE.Group();
+const cloth = new THREE.MeshStandardMaterial({ color: 0x2a3550, roughness: 0.8 }), skin = new THREE.MeshStandardMaterial({ color: 0xe8c9a8, roughness: 0.7 });
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 1.25, 10), cloth); body.position.y = 0.95;
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), skin); head.position.y = 1.78;
+const legs = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.25), cloth); legs.position.y = 0.25;
+hero.add(body, head, legs); scene.add(hero);
+function land(id) { if (!lands[id]) { for (const k of Object.keys(lands)) { lands[k].dispose(); delete lands[k]; } lands[id] = createSkyland(THREE, id, { document }); scene.add(lands[id].group); scene.updateMatrixWorld(true); } return lands[id]; }
+const inner = (l) => l.group.children[0];
+window.stage = {
+  async ride({ id, track = 0, start = 0, seconds = 3, input = { forward: true }, back = 9, up = 4.5, side = 0 }) {
+    const l = land(id);
+    for (let i = 0; i < 60; i++) features.update(1 / 30, {}); // past the cooldown of the last ride
+    const st = l.source.coasterStations.filter((s) => s.track === l.source.coasterTracks[track])[start] || l.source.coasterStations[0];
+    const at = st.platPos.clone().applyMatrix4(inner(l).matrixWorld);
+    features.interact(at);
+    let r = null, t = 0;
+    for (let i = 0; i < seconds * 30; i++) { r = features.update(1 / 30, { position: at, input }) || r; t += 1 / 30; l.update(t, 1 / 30, at); }
+    if (r?.riding) { hero.position.copy(r.position); hero.quaternion.copy(r.quaternion); }
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(hero.quaternion), upv = new THREE.Vector3(0, 1, 0).applyQuaternion(hero.quaternion), right = new THREE.Vector3(1, 0, 0).applyQuaternion(hero.quaternion);
+    camera.position.copy(hero.position).addScaledVector(fwd, -back).addScaledVector(upv, up).addScaledVector(right, side);
+    camera.up.set(0, 1, 0); camera.lookAt(hero.position.clone().addScaledVector(fwd, 10).addScaledVector(upv, 1.2));
+    const out = features.requestExit(hero.position); for (let i = 0; i < 3000 && features.riding(); i++) features.update(1 / 30, { position: at, input: {} });
+    draw(1);
+    return { img: renderer.domElement.toDataURL('image/jpeg', 0.9), speed: r?.speed, track: r?.track };
+  },
+  async look({ id, px, pz, dist = 14, height = 6, yaw = 0.6, step = 0 }) {
+    const l = land(id);
+    features.update(1 / 30, {});
+    const w = new THREE.Vector3(px, 0, pz).applyMatrix4(inner(l).matrixWorld);
+    w.y = l.sample(w.x, 1e5, w.z) ?? 0;
+    hero.position.copy(w); hero.quaternion.identity();
+    const r = features.update(1 / 30, { position: w });
+    for (let i = 0; i < step; i++) features.update(1 / 30, {});
+    camera.position.set(w.x + Math.sin(yaw) * dist, w.y + height, w.z + Math.cos(yaw) * dist); camera.lookAt(w.x, w.y + 2, w.z);
+    draw(1);
+    return { img: renderer.domElement.toDataURL('image/jpeg', 0.9), prompt: features.prompt(w) };
+  },
+  info(id) { const l = land(id); features.update(1 / 30, {}); const ws = []; inner(l).traverse((o) => { if (o.name === 'skyland-waystone') ws.push(o.position.toArray().map(Math.round)); });
+    return { relics: (l.source.chronoRelics || []).map((r) => [r.name, Math.round(r.x), Math.round(r.baseY), Math.round(r.z)]), waystones: ws }; },
+};
+window.__ready = true;
+} catch (e) { window.__error = String(e && e.stack || e); }
+</script></body></html>

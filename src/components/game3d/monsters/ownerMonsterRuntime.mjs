@@ -142,7 +142,7 @@ export function createOwnerMonsterRuntime({
           entry.respawnAt = now() + cfg.respawnSeconds * 1000;
         }
         if (!entry.dying) entry.ownerRespawnSet = false;
-        entry.ownerActor.update(step, state);
+        entry.ownerActor.update(step, state, undefined, { hp: entry.hp });
       }
       if (beaten === rec.entries.length && !cleared.has(rec.group.id)) {
         cleared.add(rec.group.id);

@@ -1932,6 +1932,8 @@ export function createOwnerSirocco(THREE, options = {}) {
 
   return {
     group: scene, worldGroup, districts: DESERT_PARTS, solidColliders, walkableDecks,
+    /** The two coasters and their boarding stations (ridden in the game by skylands/skylandFeatures.mjs). */
+    coasterTracks, coasterStations,
     /** Unused in the game (the page's sand-physics pool) and so not drawn: left out of the group by the caller. */
     pools: [grainGroup],
     motes: ambientSandMotes.map((m) => m.mesh),

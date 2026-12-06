@@ -161,6 +161,8 @@ ${indent(dedent(cuts[1].text), 2)}
 
   return {
     group: scene, worldGroup, districts: DISTRICTS, solidColliders, walkableDecks,
+    /** The two coasters and their boarding stations (ridden in the game by skylands/skylandFeatures.mjs). */
+    coasterTracks, coasterStations,
     /** Unused in the game (the page's snow-physics pool) and so not drawn: left out of the group by the caller. */
     pools: [clumpGroup],
     motes: ambientSnowMotes.map((m) => m.mesh),
@@ -212,6 +214,8 @@ ${indent(dedent(cuts[1].text), 2)}
 
   return {
     group: scene, worldGroup, districts: DESERT_PARTS, solidColliders, walkableDecks,
+    /** The two coasters and their boarding stations (ridden in the game by skylands/skylandFeatures.mjs). */
+    coasterTracks, coasterStations,
     /** Unused in the game (the page's sand-physics pool) and so not drawn: left out of the group by the caller. */
     pools: [grainGroup],
     motes: ambientSandMotes.map((m) => m.mesh),
@@ -283,6 +287,8 @@ ${indent(dedent(cuts[3].text), 4)}
 
     return {
       group: scene, islands: ISLANDS, timeStreams, grassUniforms, timeStreamShaderUniforms,
+      /** The seven Chrono-Relics and the rate of time (attuned and turned in the game by skylands/skylandFeatures.mjs). */
+      chronoRelics, chronoState,
       /** Unused in the game (the traveller's footstep slabs on the streams) and so not drawn. */
       pools: footstepSlabs.map((f) => f.mesh),
       animated: [

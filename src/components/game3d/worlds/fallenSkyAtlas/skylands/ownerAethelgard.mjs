@@ -1573,6 +1573,8 @@ export function createOwnerAethelgard(THREE, options = {}) {
 
     return {
       group: scene, islands: ISLANDS, timeStreams, grassUniforms, timeStreamShaderUniforms,
+      /** The seven Chrono-Relics and the rate of time (attuned and turned in the game by skylands/skylandFeatures.mjs). */
+      chronoRelics, chronoState,
       /** Unused in the game (the traveller's footstep slabs on the streams) and so not drawn. */
       pools: footstepSlabs.map((f) => f.mesh),
       animated: [

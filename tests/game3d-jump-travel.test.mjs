@@ -153,7 +153,7 @@ test('GameWorld3D: the keys\' ground velocity to the controller every frame, pau
   assert.ok(world.indexOf('if (canMove) {\n          move.normalize();') < at);
   assert.ok(at < world.indexOf('playerHover.update('));
   assert.ok(at < world.indexOf('playerAnim.updateMotion(model,delta,gy'));
-  assert.match(world, /const travelOwned = airMode==='dash' \|\| blinkDodge\.isActive\(\) \|\| bowSpirit\.hopping\(\) \|\| !!window\.__axeTileInspectionEditing \|\|\s*dedicatedMode \|\| !!tornadoRes\.lockMovement \|\| bossSpecialLock \|\| mounted \|\| glidingNow \|\| swimmingNow;/);
+  assert.match(world, /const travelOwned = airMode==='dash' \|\| blinkDodge\.isActive\(\) \|\| bowSpirit\.hopping\(\) \|\| !!window\.__axeTileInspectionEditing \|\|\s*dedicatedMode \|\| !!tornadoRes\.lockMovement \|\| bossSpecialLock \|\| mounted \|\| glidingNow \|\| swimmingNow \|\| !!skyFeatures\?\.riding\(\);/); // a sky land's coaster owns it too
   assert.match(world, /const keyed = isMoving && !travelOwned \? Math\.hypot\(move\.x, move\.z\) : 0;\s*playerAnim\?\.setJumpTravelWish\?\.\(keyed > 0 \? move\.x \/ keyed \* speed : 0, keyed > 0 \? move\.z \/ keyed \* speed : 0,\s*\{ paused: travelOwned \}\);/);
   // the turn: only while the jump carries the body, the world is not moving it itself, and the body is free to turn
   assert.match(world, /if \(keyed > 0 && !canMove && !holdFacing && playerAnim\?\.getJumpTravel\?\.\(\)\) \{\s*const targetQ = new THREE\.Quaternion\(\)\.setFromAxisAngle\(new THREE\.Vector3\(0, 1, 0\), Math\.atan2\(move\.x, move\.z\)\);\s*model\.quaternion\.slerp\(targetQ, Math\.min\(1, delta \* 12\)\);/);
