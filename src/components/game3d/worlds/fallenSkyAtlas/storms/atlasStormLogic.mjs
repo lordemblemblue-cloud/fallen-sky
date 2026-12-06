@@ -1,6 +1,6 @@
 // Pure storm rules (no three.js): which ground is desert or snow, when a storm blows, where its
 // body sits and how much it thins near the camera. Tested in tests/game3d/worlds/fallenSkyAtlas/storms.
-import { STORM_CLEARING, STORM_PLACEMENT, STORM_SCHEDULES } from "./atlasStormPresets.mjs";
+import { SAND_WEATHER, STORM_CLEARING, STORM_PLACEMENT, STORM_SCHEDULES } from "./atlasStormPresets.mjs";
 
 // ---- biomes, from the owner's atlas page ---------------------------------------------------------------------
 // The atlas colours its terrain by these rules (rebuildTerrainVerticesAndColors in ownerAtlasWorld.mjs, in that
@@ -83,6 +83,96 @@ export function stormPhaseAt(seconds, schedule = STORM_SCHEDULES.sand) {
   s -= schedule.peak;
   const p = Math.min(1, s / schedule.blowOver);
   return out("blowOver", p, 1 - smooth(p), p);
+}
+
+/**
+ * One storm's phase `s` seconds after it starts rolling in (`storm`: { rollIn, peak, blowOver }), in stormPhaseAt's
+ * shape; `phase: "done"` once it has blown over (and before it starts: "calm").
+ */
+export function stormWindowPhase(s, storm, { cycleIndex = 0, preset = null } = {}) {
+  const out = (phase, progress, intensity, travel) => ({ phase, progress, intensity, travel, cycleIndex, preset, active: intensity > 0 });
+  if (!(s >= 0)) return out("calm", 0, 0, -1);
+  if (s < storm.rollIn) { const p = s / storm.rollIn; return out("rollIn", p, smooth(p), p - 1); }
+  s -= storm.rollIn;
+  if (s < storm.peak) return out("peak", s / storm.peak, 1, 0);
+  s -= storm.peak;
+  if (s < storm.blowOver) { const p = s / storm.blowOver; return out("blowOver", p, 1 - smooth(p), p); }
+  return out("done", 1, 0, 1);
+}
+
+// ---- the sandstorm as weather (owner 2026-12-05: rare, on the world's clock and calendar) --------------------
+/** 0-1 from an integer and a salt: the same slot always rolls the same. */
+export function slotHash(n, salt) {
+  let h = Math.imul((n | 0) ^ Math.imul(salt | 0, 0x9e3779b1), 0x85ebca6b);
+  h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+const SEASONS = new Set(["spring", "summer", "autumn", "winter"]);
+const seasonOf = (env) => (SEASONS.has(env?.seasonId) ? env.seasonId : "summer");
+
+/** True when the world's weather (WorldEnvironmentSystem's `weather`) wets the sand. */
+export const isWetWeather = (weather, w = SAND_WEATHER) => w.WET.includes(weather);
+
+/** The chance that slot `slot`, starting at world hour `hour` (0-24), rolls a sandstorm in `season`. */
+export function sandstormChance(hour, season, w = SAND_WEATHER) {
+  const h = ((Math.floor(hour) % 24) + 24) % 24;
+  return Math.min(0.9, (w.SEASON_CHANCE[season] ?? w.SEASON_CHANCE.summer) * (w.HOUR_FACTOR[h] ?? 1));
+}
+
+/**
+ * The sandstorm of slot `slot` (world hour `hour` at its start, `season`), or null for a calm slot:
+ * { slot, start (seconds into the slot it starts rolling in), rollIn, peak, blowOver, preset }.
+ */
+export function sandstormInSlot(slot, hour, season, w = SAND_WEATHER) {
+  const rolls = (k, hr) => slotHash(k, 11) < sandstormChance(hr, season, w);
+  if (!rolls(slot, hour) || rolls(slot - 1, hour - w.SLOT_MINUTES / 60)) return null; // never back to back
+  const peak = w.PEAK[0] + slotHash(slot, 23) * (w.PEAK[1] - w.PEAK[0]);
+  const length = w.ROLL_IN + peak + w.BLOW_OVER;
+  const start = slotHash(slot, 37) * Math.max(0, w.SLOT_MINUTES * 60 - length);
+  const preset = slotHash(slot, 53) < (w.HABOOB_CHANCE[season] ?? 0.35) ? "haboob" : "sahara";
+  return { slot, start, rollIn: w.ROLL_IN, peak, blowOver: w.BLOW_OVER, preset };
+}
+
+/**
+ * Where the clock is: the slot at real time `nowMs`, seconds into it, and the world hour at its start
+ * (`env.time`, the world clock's hour now, wound back; rounded to the half hour so a clock nudged by a
+ * paused tab cannot re-roll the slot). Without a clock, noon.
+ */
+export function sandWeatherClock(nowMs, env = {}, w = SAND_WEATHER) {
+  const slotMs = w.SLOT_MINUTES * 60000;
+  const slot = Math.floor(nowMs / slotMs);
+  const into = (nowMs - slot * slotMs) / 1000;
+  const hour = Number.isFinite(env?.time) ? Math.round((env.time - into / 3600) * 2) / 2 : 12;
+  return { slot, into, hour: ((hour % 24) + 24) % 24, season: seasonOf(env) };
+}
+
+/**
+ * The desert's sandstorm at real time `nowMs` under the world's clock and calendar `env`
+ * (WorldEnvironmentSystem.getState(): time, seasonId), in stormPhaseAt's shape. Wet weather is the
+ * runtime's to apply (it fades a blowing storm out). cycleIndex is the slot.
+ */
+export function sandstormAt(nowMs, env = {}, w = SAND_WEATHER) {
+  const { slot, into, hour, season } = sandWeatherClock(nowMs, env, w);
+  const storm = sandstormInSlot(slot, hour, season, w);
+  if (!storm) return stormWindowPhase(-1, { rollIn: 1, peak: 1, blowOver: 1 }, { cycleIndex: slot, preset: null });
+  const p = stormWindowPhase(into - storm.start, storm, { cycleIndex: slot, preset: storm.preset });
+  return p.phase === "done" ? { ...p, phase: "calm", progress: 0, travel: -1 } : p;
+}
+
+/**
+ * Seconds from `nowMs` until the next sandstorm starts rolling in (0 while one blows), looking up to
+ * `hours` ahead with today's season; null if none is due in that time. For the debug hook and the tests.
+ */
+export function nextSandstormIn(nowMs, env = {}, { hours = 48 } = {}, w = SAND_WEATHER) {
+  const { slot, into, hour, season } = sandWeatherClock(nowMs, env, w);
+  const slotSeconds = w.SLOT_MINUTES * 60;
+  for (let k = 0; k <= (hours * 60) / w.SLOT_MINUTES; k++) {
+    const storm = sandstormInSlot(slot + k, hour + (k * w.SLOT_MINUTES) / 60, season, w);
+    if (!storm) continue;
+    const startIn = k * slotSeconds + storm.start - into;
+    if (startIn + storm.rollIn + storm.peak + storm.blowOver > 0) return Math.max(0, startIn);
+  }
+  return null;
 }
 
 /** Seconds of play at which `phase` of cycle `cycleIndex` begins (+ `into` seconds): for tests and the debug hook. */

@@ -1,9 +1,13 @@
 import * as THREE from 'three';
-import { AXE_WORLD_SCALE } from '../axe/core/axeWorldScaleConfig';
 import {
-  manorGame2Follow,manorGame2CameraPose,
-  manorGame2EaseCameraClip,
+  manorGame2Follow,manorGame2CameraPose,MANOR_GAME2_CAMERA,
 } from '../../dashboard/lakesideManor/manorGame2Controls.mjs';
+// The action camera's math (owner 2026-12-05, Elden Ring / DMC5 feel): stable lock-on framing, capped turning,
+// eased distance and a spring arm that recovers instead of popping. See actionCamera.mjs for the why.
+import {
+  ACTION_CAMERA,damp,dampPoint,dampAngle,lockFocusOf,lockOnFraming,lockOnLookPoint,
+  createSpringArm,stepSpringArm,finitePoint,
+} from './actionCamera.mjs';
 import {GAME3D_GAME2_CAMERA,game3dToGame2Yaw} from './Game3DGame2Camera.mjs';
 // Over the river or a lake the eye stays above the water line (GameWorld3D sets waterSurfaceAt).
 import {keepEyeAboveWater} from '../axe/world/game3dWaterSurface.mjs';
@@ -17,16 +21,34 @@ import {
   isAutoLockEnemyValid,chooseEveAdamAutoTarget,makeEveAdamAutoLockTarget,
 } from './Game3DAutoTargetLock.mjs';
 
-const tmpCamera=new THREE.Vector3();
-const tmpTarget=new THREE.Vector3();
-const tmpToTarget=new THREE.Vector3();
-const tmpFromPlayer=new THREE.Vector3();
 const tmpBoom=new THREE.Vector3();
+const tmpBodyCentre=new THREE.Vector3();
+const tmpBodySize=new THREE.Vector3();
 const tmpRayStart=new THREE.Vector3();
 const tmpRayDirection=new THREE.Vector3();
 
 const smooth01=t=>{const u=Math.max(0,Math.min(1,t));return u*u*(3-2*u);};
 const lerpV=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
+const lengthBetween=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+
+// A lock target without named body volumes (ordinary enemies, world bosses, players): its model's centre height
+// and flat radius, measured once per lock. World bosses are ~12 m tall, so their feet are no place to aim at.
+function measureLockBody(group){
+  const fallback={height:1.1,radius:.6};
+  try{
+    if(!group||typeof THREE.Box3!=='function')return fallback;
+    group.updateMatrixWorld?.(true);
+    const box=new THREE.Box3().setFromObject(group);
+    if(box.isEmpty())return fallback;
+    box.getCenter(tmpBodyCentre);box.getSize(tmpBodySize);
+    const height=tmpBodyCentre.y-group.position.y;
+    const radius=Math.max(tmpBodySize.x,tmpBodySize.z)/2;
+    if(!Number.isFinite(height)||!Number.isFinite(radius))return fallback;
+    return {height:THREE.MathUtils.clamp(height,.4,12),radius:THREE.MathUtils.clamp(radius,.3,14)};
+  }catch{
+    return fallback;
+  }
+}
 
 export class PlayerCameraSystem {
   constructor({camera,orbit,modelRef,lockOnTargetRef,groundMeshes=[],
@@ -53,7 +75,14 @@ export class PlayerCameraSystem {
     this.groundMeshes=groundMeshes;
     this.groundRaycaster=new THREE.Raycaster();
     this.followTarget=null;
-    this.clipDistance=null;
+    // Action camera state: the arm's pulled-in length (null = free), the eased boom distance, and the lock-on's
+    // blend (0 follow .. 1 locked), smoothed focus point and size, and the measured body of the current target.
+    this.arm=createSpringArm();
+    this.distance=null;
+    this.lockBlend=0;
+    this.lockFocus=null;
+    this.lockRadius=1;
+    this.lockBody=null;
     this.autoLockModel=null;
     this.autoLockAge=0;
     this.autoLockScanAge=0;
@@ -62,11 +91,7 @@ export class PlayerCameraSystem {
     this.autoLockSuppressId=null;
     this.autoLockPause=0;
 
-    // Preserve the existing battle-specific target framing and safety caps.
-    this.combatDistance=AXE_WORLD_SCALE.camera.combatDistance;
     this.defaultDistance=GAME3D_GAME2_CAMERA.distance;
-    this.minPlayerDistance=AXE_WORLD_SCALE.camera.minimumDistance;
-    this.targetHeight=AXE_WORLD_SCALE.camera.targetHeight;
   }
 
   clipAgainstTerrain(pose){
@@ -230,6 +255,26 @@ export class PlayerCameraSystem {
     this.camera.updateProjectionMatrix();
   }
 
+  // The lock-on's target, sampled for this frame: a stable point on its body (never the hit-body proxy, which story
+  // dragons move to whichever part is nearest the hero) and its size, both smoothed. Null when it has no position.
+  sampleLock(lock,dt){
+    if(!this.lockBody||this.lockBody.id!==String(lock.id)||this.lockBody.group!==lock.group){
+      this.lockBody={id:String(lock.id),group:lock.group,...measureLockBody(lock.group)};
+    }
+    const sample=lockFocusOf(lock,this.lockBody);
+    if(!sample||!finitePoint(sample.focus))return null;
+    if(!this.lockFocus||this.lockBlend<.02){
+      // engaging from the follow camera: start on the target itself (the blend eases the view over)
+      this.lockFocus=sample.focus;
+      this.lockRadius=sample.radius;
+    }else{
+      // switching targets or a moving body: the focus glides, it never jumps
+      this.lockFocus=dampPoint(this.lockFocus,sample.focus,ACTION_CAMERA.lockFocusRate,dt);
+      this.lockRadius=damp(this.lockRadius,sample.radius,ACTION_CAMERA.lockRadiusRate,dt);
+    }
+    return sample;
+  }
+
   update(delta,movementIntent={}){
     const model=this.modelRef.current;
     if(!model)return;
@@ -238,58 +283,22 @@ export class PlayerCameraSystem {
     const o=this.orbit.current;
     const lockedTarget=this.lockOnTargetRef.current;
     const aimBlend=this.aim?this.aim.update(dt):0;
-    // Mouse-driven bow reticle owns the direction even with a previously
-    // selected/auto-locked enemy. Lock selection must not pull the camera away.
-    if(lockedTarget?.group&&(!lockedTarget.aliveRef||lockedTarget.aliveRef())&&
-       aimBlend<=.0001&&(!this.aim?.bowEquipped||lockedTarget.practiceDummy===true)){
-      const targetPos=lockedTarget.group.position;
-      tmpToTarget.set(targetPos.x-model.position.x,0,
-        targetPos.z-model.position.z);
-      const pairDistance=tmpToTarget.length();
-      if(pairDistance>.001){
-        tmpToTarget.normalize();
-        const lockYaw=Math.atan2(-tmpToTarget.x,-tmpToTarget.z);
-        const yawDelta=Math.atan2(Math.sin(lockYaw-o.yaw),
-          Math.cos(lockYaw-o.yaw));
-        o.yaw+=yawDelta*Math.min(1,6*dt);
-      }
-      const dynamicDistance=THREE.MathUtils.clamp(
-        pairDistance*.45+this.combatDistance,this.combatDistance-.2,12);
-      tmpTarget.addVectors(model.position,targetPos).multiplyScalar(.5);
-      tmpTarget.y+=this.targetHeight*.87;
-      tmpCamera.set(
-        model.position.x-tmpToTarget.x*dynamicDistance,
-        model.position.y+this.targetHeight+1.05,
-        model.position.z-tmpToTarget.z*dynamicDistance);
-      // Preserve lock-on's boss framing, but never put the camera underneath
-      // a real hillside or registered architectural walkable surface.
-      const safe=this.clipAgainstTerrain({
-        target:{x:tmpTarget.x,y:tmpTarget.y,z:tmpTarget.z},
-        eye:{x:tmpCamera.x,y:tmpCamera.y,z:tmpCamera.z}});
-      const dry=keepEyeAboveWater(safe.eye,this.waterSurfaceAt);
-      tmpCamera.set(dry.x,dry.y,dry.z);
-      this.camera.position.lerp(tmpCamera,1-Math.exp(-10*dt));
-      tmpFromPlayer.subVectors(this.camera.position,model.position);
-      if(tmpFromPlayer.lengthSq()<
-          this.minPlayerDistance*this.minPlayerDistance||
-          tmpFromPlayer.dot(tmpToTarget)>-.35){
-        this.camera.position.copy(tmpCamera);
-      }
-      this.camera.lookAt(tmpTarget);
-      this.applyFov(this.baseFov,dt);
-      this.followTarget=null;
-      this.clipDistance=null;
-      return;
-    }
-
-    // An aiming player keeps their selected target; it resumes on release.
-    if(lockedTarget&&aimBlend<=.0001&&!this.aim?.bowEquipped)this.lockOnTargetRef.current=null;
     if(!Number.isFinite(o.yaw))o.yaw=0;
     if(!Number.isFinite(o.pitch))o.pitch=GAME3D_GAME2_CAMERA.pitch;
+    // Mouse-driven bow reticle owns the direction even with a previously
+    // selected/auto-locked enemy. Lock selection must not pull the camera away.
+    const lockLive=!!(lockedTarget?.group&&(!lockedTarget.aliveRef||lockedTarget.aliveRef())&&
+       aimBlend<=.0001&&(!this.aim?.bowEquipped||lockedTarget.practiceDummy===true));
+    // An aiming player keeps their selected target; it resumes on release.
+    if(!lockLive&&lockedTarget&&aimBlend<=.0001&&!this.aim?.bowEquipped)this.lockOnTargetRef.current=null;
+    const locked=lockLive&&!!this.sampleLock(lockedTarget,dt);
+    this.lockBlend=damp(this.lockBlend,locked?1:0,ACTION_CAMERA.lockBlendRate,dt);
+    if(!locked&&this.lockBlend<.001){this.lockBlend=0;this.lockFocus=null;}
+
     // A basic bow sequence: the pivot stays on the player's physical position (leaning a little toward an active
     // manifestation, never while aimed) and the eye eases back by the table's share. The view direction stays the
-    // player's own, so mouse look and the reticle's aim are unchanged.
-    const cinematic=this.bowCinematic?.sample?.()||null;
+    // player's own, so mouse look and the reticle's aim are unchanged. (Lock-on framing, as before, takes no part.)
+    const cinematic=locked?null:(this.bowCinematic?.sample?.()||null);
     const pos=bowCinematicPivot(cinematic,model.position,aimBlend);
     if(!this.followTarget||Math.hypot(
       this.followTarget.x-pos.x,
@@ -297,26 +306,53 @@ export class PlayerCameraSystem {
       this.followTarget.z-pos.z)>18){
       // Respawns, portal transfers and teleports need a fresh follow target.
       this.followTarget={x:pos.x,y:pos.y,z:pos.z};
-      this.clipDistance=null;
+      this.arm=createSpringArm();
     }else{
       this.followTarget=manorGame2Follow(this.followTarget,pos,dt);
     }
     const requested=Number.isFinite(o.distance)?o.distance:this.defaultDistance;
     // Keep sprint responsiveness while retaining a close, shoulder-level shot.
     const pullback=movementIntent?.sprintHeld?.42:0;
-    const distance=Math.min(GAME3D_GAME2_CAMERA.maxDistance,
+    let wanted=Math.min(GAME3D_GAME2_CAMERA.maxDistance,
       Math.max(GAME3D_GAME2_CAMERA.minDistance,requested+pullback));
+    if(locked){
+      // Elden Ring style: the camera swings behind the hero to face the target, at a capped speed, holding still
+      // while the target is overhead or underfoot; it drops and tilts up for a raised target and backs off for a big one.
+      const frame=lockOnFraming({
+        hero:{x:this.followTarget.x,y:this.followTarget.y+MANOR_GAME2_CAMERA.targetHeight,z:this.followTarget.z},
+        focus:this.lockFocus,radius:this.lockRadius,yaw:o.yaw,baseDistance:requested,
+        targetHeight:MANOR_GAME2_CAMERA.targetHeight,
+      });
+      o.yaw=dampAngle(o.yaw,frame.yaw,{rate:ACTION_CAMERA.lockYawRate,dt,weight:frame.yawWeight,
+        maxSpeed:ACTION_CAMERA.lockYawMaxSpeed});
+      o.pitch=damp(o.pitch,frame.pitch,ACTION_CAMERA.lockPitchRate,dt);
+      wanted=frame.distance;
+    }
+    // Zoom, sprint and lock distances ease; they never cut.
+    this.distance=damp(this.distance,wanted,ACTION_CAMERA.distanceRate,dt);
     // The bow pullback moves the eye back along its own view line, before the terrain test below.
     const pose=bowCinematicPullback(manorGame2CameraPose({
       ...this.followTarget,yaw:game3dToGame2Yaw(o.yaw),
-      pitch:o.pitch,distance}),cinematic?.distanceScale||1);
-    // World 3D retains terrain/bridge/indoor *actual geometry* ray tests;
-    // Luna's smooth recovery comes after immediate obstruction contraction.
+      pitch:o.pitch,distance:this.distance}),cinematic?.distanceScale||1);
+    // World 3D retains terrain/bridge/indoor *actual geometry* ray tests. The spring arm pulls in at once (never
+    // shows the inside of a wall), holds a moment, then eases back out, so pillars no longer pop the camera.
     const clipped=this.clipAgainstTerrain(pose);
-    const eased=manorGame2EaseCameraClip(clipped,this.clipDistance,dt,12);
-    this.clipDistance=eased.distance;
-    let eye={x:eased.pose.eye.x,y:eased.pose.eye.y,z:eased.pose.eye.z};
-    let target={x:eased.pose.target.x,y:eased.pose.target.y,z:eased.pose.target.z};
+    const armLength=stepSpringArm(this.arm,{
+      desired:lengthBetween(pose.eye,pose.target),
+      limit:lengthBetween(clipped.eye,clipped.target),dt});
+    let eye={x:pose.eye.x,y:pose.eye.y,z:pose.eye.z};
+    let target={x:pose.target.x,y:pose.target.y,z:pose.target.z};
+    if(armLength!==null){
+      const full=lengthBetween(pose.eye,pose.target)||1;
+      eye=lerpV(target,pose.eye,armLength/full);
+    }
+    if(this.lockBlend>.0001&&this.lockFocus){
+      // The view aims between hero and target, the hero kept on screen (within part of the half field of view).
+      const halfFov=THREE.MathUtils.degToRad((Number.isFinite(this.camera?.fov)?this.camera.fov:this.baseFov)/2);
+      const look=lockOnLookPoint({eye,hero:target,focus:this.lockFocus,
+        share:ACTION_CAMERA.lockLookShare,maxHeroAngle:halfFov*ACTION_CAMERA.lockHeroMargin});
+      target=lerpV(target,look,smooth01(this.lockBlend));
+    }
     let fov=this.baseFov;
     if(aimBlend>.0001&&this.aim){
       // Same follow target the exploration camera uses, so the hand-off into
@@ -336,6 +372,7 @@ export class PlayerCameraSystem {
       target=lerpV(target,aimPose.target,t);
       fov=this.baseFov+(OTS_AIM.fov-this.baseFov)*t;
     }
+    // Lock-on framing and the follow camera share this last step (one eye, kept over the water line).
     eye=keepEyeAboveWater(eye,this.waterSurfaceAt);
     this.camera.position.set(eye.x,eye.y,eye.z);
     this.camera.lookAt(target.x,target.y,target.z);

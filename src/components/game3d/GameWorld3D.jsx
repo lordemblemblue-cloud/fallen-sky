@@ -1073,7 +1073,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const fallenSkyInBounds=(x,z,margin)=>ownerAtlasMap
       ?isInsideOwnerAtlasBounds(x,z,margin):isInsideFallenSkyPlayBounds(x,z,margin);
     // The owner's sandstorm and winter storm in the atlas's desert and snow (worlds/fallenSkyAtlas/storms).
-    const atlasStorms=ownerAtlasMap?createAtlasStormRuntime(THREE,scene,fallenSkyRuntime.world):null;
+    // The sandstorm is weather on the world's clock, season and rain (owner 2026-12-05: rare, not always there).
+    const atlasStorms=ownerAtlasMap?createAtlasStormRuntime(THREE,scene,fallenSkyRuntime.world,{environment:envSystem}):null;
     if(atlasStorms)window.__atlasStorms=atlasStorms;
     const fs2Dungeon=!fs2DungeonRegion?null:raidRegion?createRaidDungeon(THREE,scene,region):createFS2NativeDungeon(THREE,scene,region);
     // A raid page's own background and fog (scaled with its rooms), in place of the vortex dungeons' dark default.

@@ -17,23 +17,25 @@ function packDirectory() {
 export const DEFAULT_SOUND_PACK_DIR = packDirectory();
 
 // Key -> files. Keys with several files pick a random variant per play.
-// The weapon sounds (2026-12-05, owner: "I want them to sound like something you would hear from actual cut from
-// daggers ... a bow was actually charging up and shooting, and something from a sword"): built from physical models
-// by tools/game3d/weapon-sounds/synth_weapon_sounds.py, one set per weapon. The owner's earlier swing recordings
-// (swing-sword-0N, swing-whoosh-0N) stay in the folder, unused.
-const SWORD_SWINGS = Object.freeze(['swing-sword-real-01.mp3', 'swing-sword-real-02.mp3', 'swing-sword-real-03.mp3',
-  'swing-sword-real-04.mp3', 'swing-sword-real-05.mp3']);
+// The weapon sounds, one set per weapon, all cut from the owner's own recordings (2026-12-05: the code-generated
+// set was "horrible"; the owner: use my recordings). tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py cuts
+// the dagger, cut, bow-release and arrow-hit files from the pack's swing, whoosh and impact files; the manifest
+// records each one's source. No recording of a bow being drawn exists yet, so the draw (player_bow_draw) has no
+// built-in sound: an upload in the admin sound manager gives it one.
 export const DEFAULT_SOUND_PACK_FILES = Object.freeze({
-  // any melee weapon without its own set (the fan, bare hands)
-  player_melee_swing: SWORD_SWINGS,
-  player_sword_swing: SWORD_SWINGS,
-  player_dagger_swing: Object.freeze(['swing-dagger-01.mp3', 'swing-dagger-02.mp3', 'swing-dagger-03.mp3',
-    'swing-dagger-04.mp3', 'swing-dagger-05.mp3']),
-  player_sword_cut: Object.freeze(['cut-sword-01.mp3', 'cut-sword-02.mp3', 'cut-sword-03.mp3', 'cut-sword-04.mp3']),
-  player_dagger_cut: Object.freeze(['cut-dagger-01.mp3', 'cut-dagger-02.mp3', 'cut-dagger-03.mp3', 'cut-dagger-04.mp3']),
-  player_bow_draw: Object.freeze(['bow-draw-01.mp3', 'bow-draw-02.mp3', 'bow-draw-03.mp3']),
-  player_ranged_release: Object.freeze(['bow-release-01.mp3', 'bow-release-02.mp3', 'bow-release-03.mp3',
-    'bow-release-04.mp3']),
+  // any melee weapon without its own set (the fan, bare hands): the pack's swing set as before
+  player_melee_swing: Object.freeze([
+    'swing-sword-01.mp3', 'swing-sword-02.mp3',
+    'swing-whoosh-01.mp3', 'swing-whoosh-02.mp3', 'swing-whoosh-03.mp3',
+    'swing-whoosh-04.mp3', 'swing-whoosh-05.mp3',
+  ]),
+  // the sword: the owner's sword swing and the fuller, mid-register whooshes
+  player_sword_swing: Object.freeze(['swing-sword-01.mp3', 'swing-sword-02.mp3', 'swing-whoosh-04.mp3', 'swing-whoosh-05.mp3']),
+  // the daggers: the high, sharp whooshes, quicker and shorter
+  player_dagger_swing: Object.freeze(['swing-dagger-01.mp3', 'swing-dagger-02.mp3', 'swing-dagger-03.mp3', 'swing-dagger-04.mp3']),
+  player_sword_cut: Object.freeze(['cut-sword-01.mp3', 'cut-sword-02.mp3', 'cut-sword-03.mp3']),
+  player_dagger_cut: Object.freeze(['cut-dagger-01.mp3', 'cut-dagger-02.mp3', 'cut-dagger-03.mp3']),
+  player_ranged_release: Object.freeze(['bow-release-01.mp3', 'bow-release-02.mp3', 'bow-release-03.mp3']),
   player_arrow_hit: Object.freeze(['arrow-hit-01.mp3', 'arrow-hit-02.mp3', 'arrow-hit-03.mp3']),
   enemy_hit: Object.freeze([
     'impact-blade-01.mp3', 'impact-blade-02.mp3', 'impact-slash-01.mp3', 'impact-slash-02.mp3',

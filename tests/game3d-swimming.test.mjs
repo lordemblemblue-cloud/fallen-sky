@@ -314,7 +314,8 @@ test('the camera keeps above the water line and the world wires the swim around 
   assert.deepEqual(keepEyeAboveWater({ x: 20, y: 1, z: 0 }, water), { x: 20, y: 1, z: 0 }, 'no water under the eye');
   assert.deepEqual(keepEyeAboveWater({ x: 0, y: 1, z: 0 }, null), { x: 0, y: 1, z: 0 });
   const camera = read('src/components/game3d/player/PlayerCameraSystem.jsx');
-  assert.match(camera, /const dry=keepEyeAboveWater\(safe\.eye,this\.waterSurfaceAt\);/, 'lock-on framing too');
+  // lock-on framing too: since the action camera (2026-12-05) it shares the follow camera's last step
+  assert.match(camera, /Lock-on framing and the follow camera share this last step[^\n]*\n\s*eye=keepEyeAboveWater\(eye,this\.waterSurfaceAt\);/, 'lock-on framing too');
   assert.match(camera, /eye=keepEyeAboveWater\(eye,this\.waterSurfaceAt\);\s*this\.camera\.position\.set\(eye\.x,eye\.y,eye\.z\);/);
 
   const world = read('src/components/game3d/GameWorld3D.jsx');

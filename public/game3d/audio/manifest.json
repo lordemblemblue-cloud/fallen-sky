@@ -6,11 +6,13 @@
   "note": "Played when no admin upload overrides the key. Source files are the owner's recordings; only their file names and hashes are recorded here.",
   "keys": {
     "player_melee_swing": [
-      "swing-sword-real-01.mp3",
-      "swing-sword-real-02.mp3",
-      "swing-sword-real-03.mp3",
-      "swing-sword-real-04.mp3",
-      "swing-sword-real-05.mp3"
+      "swing-sword-01.mp3",
+      "swing-sword-02.mp3",
+      "swing-whoosh-01.mp3",
+      "swing-whoosh-02.mp3",
+      "swing-whoosh-03.mp3",
+      "swing-whoosh-04.mp3",
+      "swing-whoosh-05.mp3"
     ],
     "enemy_hit": [
       "impact-blade-01.mp3",
@@ -50,38 +52,28 @@
       "swing-dagger-01.mp3",
       "swing-dagger-02.mp3",
       "swing-dagger-03.mp3",
-      "swing-dagger-04.mp3",
-      "swing-dagger-05.mp3"
+      "swing-dagger-04.mp3"
     ],
     "player_sword_swing": [
-      "swing-sword-real-01.mp3",
-      "swing-sword-real-02.mp3",
-      "swing-sword-real-03.mp3",
-      "swing-sword-real-04.mp3",
-      "swing-sword-real-05.mp3"
+      "swing-sword-01.mp3",
+      "swing-sword-02.mp3",
+      "swing-whoosh-04.mp3",
+      "swing-whoosh-05.mp3"
     ],
     "player_dagger_cut": [
       "cut-dagger-01.mp3",
       "cut-dagger-02.mp3",
-      "cut-dagger-03.mp3",
-      "cut-dagger-04.mp3"
+      "cut-dagger-03.mp3"
     ],
     "player_sword_cut": [
       "cut-sword-01.mp3",
       "cut-sword-02.mp3",
-      "cut-sword-03.mp3",
-      "cut-sword-04.mp3"
-    ],
-    "player_bow_draw": [
-      "bow-draw-01.mp3",
-      "bow-draw-02.mp3",
-      "bow-draw-03.mp3"
+      "cut-sword-03.mp3"
     ],
     "player_ranged_release": [
       "bow-release-01.mp3",
       "bow-release-02.mp3",
-      "bow-release-03.mp3",
-      "bow-release-04.mp3"
+      "bow-release-03.mp3"
     ],
     "player_arrow_hit": [
       "arrow-hit-01.mp3",
@@ -94,7 +86,8 @@
       "id": "swing-sword-01",
       "file": "swing-sword-01.mp3",
       "keys": [
-        "player_melee_swing"
+        "player_melee_swing",
+        "player_sword_swing"
       ],
       "kind": "oneshot",
       "use": "Sword swing. Source swing at 0.40-0.64 s; cut before the low thud at 0.80 s; LF rumble removed.",
@@ -138,7 +131,8 @@
       "id": "swing-sword-02",
       "file": "swing-sword-02.mp3",
       "keys": [
-        "player_melee_swing"
+        "player_melee_swing",
+        "player_sword_swing"
       ],
       "kind": "oneshot",
       "use": "Sword swing variant: same cut, 12 % faster/higher.",
@@ -312,7 +306,8 @@
       "id": "swing-whoosh-04",
       "file": "swing-whoosh-04.mp3",
       "keys": [
-        "player_melee_swing"
+        "player_melee_swing",
+        "player_sword_swing"
       ],
       "kind": "oneshot",
       "use": "Attack whoosh, mid register (hit 7 of 15).",
@@ -355,7 +350,8 @@
       "id": "swing-whoosh-05",
       "file": "swing-whoosh-05.mp3",
       "keys": [
-        "player_melee_swing"
+        "player_melee_swing",
+        "player_sword_swing"
       ],
       "kind": "oneshot",
       "use": "Attack whoosh, mid register (hit 9 of 15).",
@@ -1007,159 +1003,39 @@
       }
     },
     {
-      "id": "swing-dagger-01",
-      "file": "swing-dagger-01.mp3",
-      "keys": [
-        "player_dagger_swing"
-      ],
-      "kind": "oneshot",
-      "use": "Dagger swing: air torn by a short, fast edge (Doppler rise and fall), the edge whistle.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "swing-dagger-02",
-      "file": "swing-dagger-02.mp3",
-      "keys": [
-        "player_dagger_swing"
-      ],
-      "kind": "oneshot",
-      "use": "Dagger swing: air torn by a short, fast edge (Doppler rise and fall), the edge whistle.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "swing-dagger-03",
-      "file": "swing-dagger-03.mp3",
-      "keys": [
-        "player_dagger_swing"
-      ],
-      "kind": "oneshot",
-      "use": "Dagger swing: air torn by a short, fast edge (Doppler rise and fall), the edge whistle.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "swing-dagger-04",
-      "file": "swing-dagger-04.mp3",
-      "keys": [
-        "player_dagger_swing"
-      ],
-      "kind": "oneshot",
-      "use": "Dagger swing: air torn by a short, fast edge (Doppler rise and fall), the edge whistle.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "swing-dagger-05",
-      "file": "swing-dagger-05.mp3",
-      "keys": [
-        "player_dagger_swing"
-      ],
-      "kind": "oneshot",
-      "use": "Dagger swing: air torn by a short, fast edge (Doppler rise and fall), the edge whistle.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "swing-sword-real-01",
-      "file": "swing-sword-real-01.mp3",
-      "keys": [
-        "player_sword_swing",
-        "player_melee_swing"
-      ],
-      "kind": "oneshot",
-      "use": "Sword swing: heavier, longer whoosh with the displaced-air woof and the edge whistle.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "swing-sword-real-02",
-      "file": "swing-sword-real-02.mp3",
-      "keys": [
-        "player_sword_swing",
-        "player_melee_swing"
-      ],
-      "kind": "oneshot",
-      "use": "Sword swing: heavier, longer whoosh with the displaced-air woof and the edge whistle.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "swing-sword-real-03",
-      "file": "swing-sword-real-03.mp3",
-      "keys": [
-        "player_sword_swing",
-        "player_melee_swing"
-      ],
-      "kind": "oneshot",
-      "use": "Sword swing: heavier, longer whoosh with the displaced-air woof and the edge whistle.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "swing-sword-real-04",
-      "file": "swing-sword-real-04.mp3",
-      "keys": [
-        "player_sword_swing",
-        "player_melee_swing"
-      ],
-      "kind": "oneshot",
-      "use": "Sword swing: heavier, longer whoosh with the displaced-air woof and the edge whistle.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "swing-sword-real-05",
-      "file": "swing-sword-real-05.mp3",
-      "keys": [
-        "player_sword_swing",
-        "player_melee_swing"
-      ],
-      "kind": "oneshot",
-      "use": "Sword swing: heavier, longer whoosh with the displaced-air woof and the edge whistle.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "cut-dagger-01",
-      "file": "cut-dagger-01.mp3",
-      "keys": [
-        "player_dagger_cut"
-      ],
-      "kind": "oneshot",
-      "use": "Dagger cut: contact click, a short slice, a body thump, a wet tail.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "cut-dagger-02",
-      "file": "cut-dagger-02.mp3",
-      "keys": [
-        "player_dagger_cut"
-      ],
-      "kind": "oneshot",
-      "use": "Dagger cut: contact click, a short slice, a body thump, a wet tail.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "cut-dagger-03",
-      "file": "cut-dagger-03.mp3",
-      "keys": [
-        "player_dagger_cut"
-      ],
-      "kind": "oneshot",
-      "use": "Dagger cut: contact click, a short slice, a body thump, a wet tail.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "cut-dagger-04",
-      "file": "cut-dagger-04.mp3",
-      "keys": [
-        "player_dagger_cut"
-      ],
-      "kind": "oneshot",
-      "use": "Dagger cut: contact click, a short slice, a body thump, a wet tail.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
       "id": "cut-sword-01",
       "file": "cut-sword-01.mp3",
       "keys": [
         "player_sword_cut"
       ],
       "kind": "oneshot",
-      "use": "Sword cut: a heavier slice and thump, a falling steel shing, a short damped blade ring.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
+      "use": "Sword cut: the owner's blade impact, lead-in shortened so the hit lands with the blow.",
+      "source": {
+        "packFile": "impact-blade-01.mp3",
+        "packSha256": "120caf2a5a24a5a39caf4bc0a12d65ca8ee3c1c47d70bbcbbbb4fe120910d4e5",
+        "ownerRecording": "Use for sword attack or use to make a new sound.mp3"
+      },
+      "processing": {
+        "rate": 1.0,
+        "leadTrim": true,
+        "maxSeconds": 0.55,
+        "fadeInMs": 3.0,
+        "targetLufs": -18.0,
+        "gainDb": 0.2,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -18.2,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.55,
+        "bytes": 7523,
+        "sha256": "c8740b5fb04ebbfc8be1332c62d356701a6650ecaecd5e1a03b1cb170724de65",
+        "loudnessLufs": -18.0,
+        "peakDbfs": -5.74
+      }
     },
     {
       "id": "cut-sword-02",
@@ -1168,8 +1044,33 @@
         "player_sword_cut"
       ],
       "kind": "oneshot",
-      "use": "Sword cut: a heavier slice and thump, a falling steel shing, a short damped blade ring.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
+      "use": "Sword cut: the owner's lighter blade impact, a touch lower and heavier, lead-in shortened.",
+      "source": {
+        "packFile": "impact-blade-02.mp3",
+        "packSha256": "20005068b3d1c2bb645a5e117aa8282fa847a65417264fda2308c8104928197a",
+        "ownerRecording": "Use for sword attack or use to make a new sound.mp3"
+      },
+      "processing": {
+        "rate": 0.97,
+        "leadTrim": true,
+        "maxSeconds": 0.45,
+        "fadeInMs": 3.0,
+        "targetLufs": -18.0,
+        "gainDb": 0.1,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -18.1,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.45,
+        "bytes": 6269,
+        "sha256": "32ab76e0080e07dba7d6406abe2f80163856a83b5f6141ab3820537bd5a1a8f4",
+        "loudnessLufs": -18.0,
+        "peakDbfs": -4.21
+      }
     },
     {
       "id": "cut-sword-03",
@@ -1178,48 +1079,278 @@
         "player_sword_cut"
       ],
       "kind": "oneshot",
-      "use": "Sword cut: a heavier slice and thump, a falling steel shing, a short damped blade ring.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
+      "use": "Sword cut: hit 1 of the owner's 3-hit combo, lower and heavier, lead-in shortened.",
+      "source": {
+        "packFile": "impact-slash-01.mp3",
+        "packSha256": "819a8b5684de68bacbac03ed4813fa418d95811cd490785a6cb8cd11993d10eb",
+        "ownerRecording": "3 hit combo.mp3"
+      },
+      "processing": {
+        "rate": 0.94,
+        "leadTrim": true,
+        "maxSeconds": 0.45,
+        "fadeInMs": 3.0,
+        "targetLufs": -18.0,
+        "gainDb": 1.7,
+        "limiterDb": -0.93,
+        "measuredLufsBefore": -19.7,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.4205,
+        "bytes": 5955,
+        "sha256": "0917a9c73251d978b038269781af3f582b3da81af870d039763bf75602860b7d",
+        "loudnessLufs": -19.0,
+        "peakDbfs": -1.5
+      }
     },
     {
-      "id": "cut-sword-04",
-      "file": "cut-sword-04.mp3",
+      "id": "swing-dagger-01",
+      "file": "swing-dagger-01.mp3",
       "keys": [
-        "player_sword_cut"
+        "player_dagger_swing"
       ],
       "kind": "oneshot",
-      "use": "Sword cut: a heavier slice and thump, a falling steel shing, a short damped blade ring.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
+      "use": "Dagger swing: the owner's high whoosh (hit 1 of 15), faster and shorter.",
+      "source": {
+        "packFile": "swing-whoosh-01.mp3",
+        "packSha256": "5f0945f0db3513f7a2d99fcc3b95df10a58f80b5bc3e61ca75904623bb808f9a",
+        "ownerRecording": "break up for different sound for attack or reuse to make new ones.mp3"
+      },
+      "processing": {
+        "rate": 1.14,
+        "leadTrim": false,
+        "maxSeconds": 0.24,
+        "fadeInMs": 3.0,
+        "targetLufs": -20.0,
+        "gainDb": -0.4,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -19.6,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.24,
+        "bytes": 3761,
+        "sha256": "4238e6e4711c620852d180afefd18d4614c0957e97844325ac3658fa35ad9281",
+        "loudnessLufs": -20.0,
+        "peakDbfs": -2.84
+      }
     },
     {
-      "id": "bow-draw-01",
-      "file": "bow-draw-01.mp3",
+      "id": "swing-dagger-02",
+      "file": "swing-dagger-02.mp3",
       "keys": [
-        "player_bow_draw"
+        "player_dagger_swing"
       ],
       "kind": "oneshot",
-      "use": "Bow draw: the limbs creaking (stick-slip through the wood resonances), the arrow on the rest, the string tension; stopped at the release.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
+      "use": "Dagger swing: the owner's sharpest whoosh (hit 3 of 15), faster and shorter.",
+      "source": {
+        "packFile": "swing-whoosh-02.mp3",
+        "packSha256": "5a0e3b937b3abfadf2570138651139b643fa6cc39c27861347274d920c35ea13",
+        "ownerRecording": "break up for different sound for attack or reuse to make new ones.mp3"
+      },
+      "processing": {
+        "rate": 1.16,
+        "leadTrim": false,
+        "maxSeconds": 0.22,
+        "fadeInMs": 3.0,
+        "targetLufs": -20.0,
+        "gainDb": -0.4,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -19.6,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.22,
+        "bytes": 3448,
+        "sha256": "540dc63df3579d74dde4c027b4ef670161a5f09fd7ed116230ef617ebc9b4165",
+        "loudnessLufs": -20.0,
+        "peakDbfs": -4.1
+      }
     },
     {
-      "id": "bow-draw-02",
-      "file": "bow-draw-02.mp3",
+      "id": "swing-dagger-03",
+      "file": "swing-dagger-03.mp3",
       "keys": [
-        "player_bow_draw"
+        "player_dagger_swing"
       ],
       "kind": "oneshot",
-      "use": "Bow draw: the limbs creaking (stick-slip through the wood resonances), the arrow on the rest, the string tension; stopped at the release.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
+      "use": "Dagger swing: the owner's high whoosh (hit 5 of 15), faster and shorter.",
+      "source": {
+        "packFile": "swing-whoosh-03.mp3",
+        "packSha256": "e9b42d37fe245a3471aee316529cd7f57604426536b98cdf9b67d71380157a7a",
+        "ownerRecording": "break up for different sound for attack or reuse to make new ones.mp3"
+      },
+      "processing": {
+        "rate": 1.14,
+        "leadTrim": false,
+        "maxSeconds": 0.24,
+        "fadeInMs": 3.0,
+        "targetLufs": -20.0,
+        "gainDb": -0.4,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -19.6,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.24,
+        "bytes": 3761,
+        "sha256": "11cbb4391089a6ba3dd1b6bf237562046c17d079cf09500eafe9d810cf610398",
+        "loudnessLufs": -20.0,
+        "peakDbfs": -4.31
+      }
     },
     {
-      "id": "bow-draw-03",
-      "file": "bow-draw-03.mp3",
+      "id": "swing-dagger-04",
+      "file": "swing-dagger-04.mp3",
       "keys": [
-        "player_bow_draw"
+        "player_dagger_swing"
       ],
       "kind": "oneshot",
-      "use": "Bow draw: the limbs creaking (stick-slip through the wood resonances), the arrow on the rest, the string tension; stopped at the release.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
+      "use": "Dagger swing: the owner's sharpest whoosh, quickest variant.",
+      "source": {
+        "packFile": "swing-whoosh-02.mp3",
+        "packSha256": "5a0e3b937b3abfadf2570138651139b643fa6cc39c27861347274d920c35ea13",
+        "ownerRecording": "break up for different sound for attack or reuse to make new ones.mp3"
+      },
+      "processing": {
+        "rate": 1.24,
+        "leadTrim": false,
+        "maxSeconds": 0.2,
+        "fadeInMs": 3.0,
+        "targetLufs": -20.0,
+        "gainDb": -0.3,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -19.7,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.2,
+        "bytes": 3134,
+        "sha256": "4e52d53b4a02aef08addc66bf4fc3052d1ee4cbbea43575b667ec070826409ed",
+        "loudnessLufs": -20.0,
+        "peakDbfs": -4.15
+      }
+    },
+    {
+      "id": "cut-dagger-01",
+      "file": "cut-dagger-01.mp3",
+      "keys": [
+        "player_dagger_cut"
+      ],
+      "kind": "oneshot",
+      "use": "Dagger cut: hit 2 of the owner's 3-hit combo, quicker, short tail.",
+      "source": {
+        "packFile": "impact-slash-02.mp3",
+        "packSha256": "73f665425f4e6e52ca7169be1ca594963a25132b69fc57c95a54c02dfb40a50a",
+        "ownerRecording": "3 hit combo.mp3"
+      },
+      "processing": {
+        "rate": 1.06,
+        "leadTrim": true,
+        "maxSeconds": 0.3,
+        "fadeInMs": 3.0,
+        "targetLufs": -19.5,
+        "gainDb": 0.0,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -19.5,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.3,
+        "bytes": 4388,
+        "sha256": "9c1e5a8951e7996fcb5ddadef57ff2976a48bbead02ba084c0cf62fa86c30f51",
+        "loudnessLufs": -19.5,
+        "peakDbfs": -1.86
+      }
+    },
+    {
+      "id": "cut-dagger-02",
+      "file": "cut-dagger-02.mp3",
+      "keys": [
+        "player_dagger_cut"
+      ],
+      "kind": "oneshot",
+      "use": "Dagger cut: the owner's lighter blade impact, quicker and higher, short tail.",
+      "source": {
+        "packFile": "impact-blade-02.mp3",
+        "packSha256": "20005068b3d1c2bb645a5e117aa8282fa847a65417264fda2308c8104928197a",
+        "ownerRecording": "Use for sword attack or use to make a new sound.mp3"
+      },
+      "processing": {
+        "rate": 1.12,
+        "leadTrim": true,
+        "maxSeconds": 0.3,
+        "fadeInMs": 3.0,
+        "targetLufs": -19.5,
+        "gainDb": -0.6,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -18.9,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.3,
+        "bytes": 4388,
+        "sha256": "901335c49100491fd9b8810c31a380db6a9cedd89c93fb986160975943b8e432",
+        "loudnessLufs": -19.5,
+        "peakDbfs": -5.94
+      }
+    },
+    {
+      "id": "cut-dagger-03",
+      "file": "cut-dagger-03.mp3",
+      "keys": [
+        "player_dagger_cut"
+      ],
+      "kind": "oneshot",
+      "use": "Dagger cut: hit 1 of the owner's 3-hit combo, quicker and higher, short tail.",
+      "source": {
+        "packFile": "impact-slash-01.mp3",
+        "packSha256": "819a8b5684de68bacbac03ed4813fa418d95811cd490785a6cb8cd11993d10eb",
+        "ownerRecording": "3 hit combo.mp3"
+      },
+      "processing": {
+        "rate": 1.12,
+        "leadTrim": true,
+        "maxSeconds": 0.3,
+        "fadeInMs": 3.0,
+        "targetLufs": -19.5,
+        "gainDb": 0.8,
+        "limiterDb": -0.03,
+        "measuredLufsBefore": -20.3,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.3,
+        "bytes": 4388,
+        "sha256": "a04c9cc40080159e8001c5dd8460a927e14ddb583f9f10b0292e1d7fe21ab02f",
+        "loudnessLufs": -19.6,
+        "peakDbfs": -1.34
+      }
     },
     {
       "id": "bow-release-01",
@@ -1228,8 +1359,33 @@
         "player_ranged_release"
       ],
       "kind": "oneshot",
-      "use": "Bow release: the string snapping (damped plucked-string model), the slap on the arm guard, the limbs thump, the arrow leaving.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
+      "use": "Bow release: the owner's sharpest whoosh, much faster and very short (the arrow leaving the string).",
+      "source": {
+        "packFile": "swing-whoosh-02.mp3",
+        "packSha256": "5a0e3b937b3abfadf2570138651139b643fa6cc39c27861347274d920c35ea13",
+        "ownerRecording": "break up for different sound for attack or reuse to make new ones.mp3"
+      },
+      "processing": {
+        "rate": 1.35,
+        "leadTrim": false,
+        "maxSeconds": 0.15,
+        "fadeInMs": 3.0,
+        "targetLufs": -21.0,
+        "gainDb": -1.0,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -20.0,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.15,
+        "bytes": 2507,
+        "sha256": "2ff86cae283ca23d74c80a76b3022ef66321c9ae3a2d2cf590cc63572e113861",
+        "loudnessLufs": -21.0,
+        "peakDbfs": -4.68
+      }
     },
     {
       "id": "bow-release-02",
@@ -1238,8 +1394,33 @@
         "player_ranged_release"
       ],
       "kind": "oneshot",
-      "use": "Bow release: the string snapping (damped plucked-string model), the slap on the arm guard, the limbs thump, the arrow leaving.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
+      "use": "Bow release: the owner's high whoosh (hit 1 of 15), much faster and very short.",
+      "source": {
+        "packFile": "swing-whoosh-01.mp3",
+        "packSha256": "5f0945f0db3513f7a2d99fcc3b95df10a58f80b5bc3e61ca75904623bb808f9a",
+        "ownerRecording": "break up for different sound for attack or reuse to make new ones.mp3"
+      },
+      "processing": {
+        "rate": 1.4,
+        "leadTrim": false,
+        "maxSeconds": 0.15,
+        "fadeInMs": 3.0,
+        "targetLufs": -21.0,
+        "gainDb": -0.9,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -20.1,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.15,
+        "bytes": 2507,
+        "sha256": "a5ca99714f9eaf6da26578b14661dccd43f077712430a31eb4506ae1c7a736a1",
+        "loudnessLufs": -21.0,
+        "peakDbfs": -3.54
+      }
     },
     {
       "id": "bow-release-03",
@@ -1248,18 +1429,33 @@
         "player_ranged_release"
       ],
       "kind": "oneshot",
-      "use": "Bow release: the string snapping (damped plucked-string model), the slap on the arm guard, the limbs thump, the arrow leaving.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
-    },
-    {
-      "id": "bow-release-04",
-      "file": "bow-release-04.mp3",
-      "keys": [
-        "player_ranged_release"
-      ],
-      "kind": "oneshot",
-      "use": "Bow release: the string snapping (damped plucked-string model), the slap on the arm guard, the limbs thump, the arrow leaving.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
+      "use": "Bow release: the owner's high whoosh (hit 5 of 15), much faster and very short.",
+      "source": {
+        "packFile": "swing-whoosh-03.mp3",
+        "packSha256": "e9b42d37fe245a3471aee316529cd7f57604426536b98cdf9b67d71380157a7a",
+        "ownerRecording": "break up for different sound for attack or reuse to make new ones.mp3"
+      },
+      "processing": {
+        "rate": 1.35,
+        "leadTrim": false,
+        "maxSeconds": 0.15,
+        "fadeInMs": 3.0,
+        "targetLufs": -21.0,
+        "gainDb": -1.1,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -19.9,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.15,
+        "bytes": 2507,
+        "sha256": "653fb01d3dcf85c40db119f9c27df5a60cef476969fd230f9d6ba6ec30e9e32e",
+        "loudnessLufs": -21.0,
+        "peakDbfs": -5.75
+      }
     },
     {
       "id": "arrow-hit-01",
@@ -1268,8 +1464,33 @@
         "player_arrow_hit"
       ],
       "kind": "oneshot",
-      "use": "Arrow hit: a click, a woody thunk, the shaft quivering.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
+      "use": "Arrow hit: hit 1 of the owner's 3-hit combo, slower (a duller thud), short.",
+      "source": {
+        "packFile": "impact-slash-01.mp3",
+        "packSha256": "819a8b5684de68bacbac03ed4813fa418d95811cd490785a6cb8cd11993d10eb",
+        "ownerRecording": "3 hit combo.mp3"
+      },
+      "processing": {
+        "rate": 0.9,
+        "leadTrim": true,
+        "maxSeconds": 0.28,
+        "fadeInMs": 3.0,
+        "targetLufs": -19.5,
+        "gainDb": 0.4,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -19.9,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.28,
+        "bytes": 4075,
+        "sha256": "0627b1b0715e53974f65c80805759fe4ef9780e82fda86d610c0bcc7c3db8a47",
+        "loudnessLufs": -19.5,
+        "peakDbfs": -1.84
+      }
     },
     {
       "id": "arrow-hit-02",
@@ -1278,8 +1499,33 @@
         "player_arrow_hit"
       ],
       "kind": "oneshot",
-      "use": "Arrow hit: a click, a woody thunk, the shaft quivering.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
+      "use": "Arrow hit: hit 2 of the owner's 3-hit combo, slower, short.",
+      "source": {
+        "packFile": "impact-slash-02.mp3",
+        "packSha256": "73f665425f4e6e52ca7169be1ca594963a25132b69fc57c95a54c02dfb40a50a",
+        "ownerRecording": "3 hit combo.mp3"
+      },
+      "processing": {
+        "rate": 0.88,
+        "leadTrim": true,
+        "maxSeconds": 0.26,
+        "fadeInMs": 3.0,
+        "targetLufs": -19.5,
+        "gainDb": -0.4,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -19.1,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.26,
+        "bytes": 3761,
+        "sha256": "a3dc808f4745370903108e8f38bdeccce4b7ee7ea7abebbec51a84025c43fb84",
+        "loudnessLufs": -19.5,
+        "peakDbfs": -2.38
+      }
     },
     {
       "id": "arrow-hit-03",
@@ -1288,11 +1534,37 @@
         "player_arrow_hit"
       ],
       "kind": "oneshot",
-      "use": "Arrow hit: a click, a woody thunk, the shaft quivering.",
-      "source": "synthesized: tools/game3d/weapon-sounds/synth_weapon_sounds.py (physical models, no oscillator tones)"
+      "use": "Arrow hit: the owner's lighter blade impact, slower, short.",
+      "source": {
+        "packFile": "impact-blade-02.mp3",
+        "packSha256": "20005068b3d1c2bb645a5e117aa8282fa847a65417264fda2308c8104928197a",
+        "ownerRecording": "Use for sword attack or use to make a new sound.mp3"
+      },
+      "processing": {
+        "rate": 0.86,
+        "leadTrim": true,
+        "maxSeconds": 0.26,
+        "fadeInMs": 3.0,
+        "targetLufs": -19.5,
+        "gainDb": -0.8,
+        "limiterDb": 0.0,
+        "measuredLufsBefore": -18.7,
+        "tool": "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py"
+      },
+      "output": {
+        "sampleRate": 44100,
+        "channels": 1,
+        "bitrate": 96000,
+        "seconds": 0.26,
+        "bytes": 3761,
+        "sha256": "c3f3bc091fba09f32added7a3a8ee7bc6e28693e1d89c3585fd861f844aeb312",
+        "loudnessLufs": -19.5,
+        "peakDbfs": -6.15
+      }
     }
   ],
   "notes": [
     "2026-12-05: weapon sounds per weapon (sword, daggers, bow) replace the generic swing; the earlier swing recordings stay unused."
-  ]
+  ],
+  "weaponSounds": "2026-12-05: the sword, dagger and bow sounds are cut from the owner's recordings (derive_owner_weapon_sounds.py); no bow-draw recording exists yet, so the draw is silent."
 }

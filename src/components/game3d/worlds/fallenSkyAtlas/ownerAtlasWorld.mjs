@@ -7,6 +7,7 @@
 // controls, sky dome, moon, lights) and sections 7 onward (labels, inspector, avatar, studio UI).
 /* eslint-disable */
 import { createMoonSanctumFoundation, clipMoonSanctumRoadIndices } from "./moonSanctumFoundation.mjs";
+import { GOLDEN_DUNE_VORTEX } from "./vortex/goldenDuneVortexSite.mjs";
 
 /**
  * Build the owner's atlas world. Returns its groups, meshes, data and height sampler, and
@@ -2438,13 +2439,13 @@ export function buildOwnerAtlasWorld(THREE, options = {}) {
 
     // 2. Four Regional Sumi-e Wind Updraft Vortices / Tornadoes:
     //    - Grass Area (MAP24 Meadow [-145, 195])
-    //    - Sand Place (MAP37 Desert Escarpment [645, -265])
+    //    - Sand Place (MAP37 Desert Escarpment [645, -265]; the game stands it west of the town: GOLDEN_DUNE_VORTEX)
     //    - Snow Place (MAP38 Snow Plateau [-514, 705])
     //    - Middle of Eastern Ocean ([915, 165])
     const sharedSumiTex = createSumiBrushTexture();
     const vortexSpecs = [
       { id: 'grass', name: 'Emerald Meadow Vortex (Grass)', x: -145, z: 195, accent: 0x38bdf8, mapCode: 'MAP24' },
-      { id: 'sand',  name: 'Golden Dune Vortex (Sand)',     x: 645,  z: -265, accent: 0xfbbf24, mapCode: 'MAP37' },
+      { id: 'sand',  name: 'Golden Dune Vortex (Sand)',     x: GOLDEN_DUNE_VORTEX.x,  z: GOLDEN_DUNE_VORTEX.z, accent: 0xfbbf24, mapCode: 'MAP37' },
       { id: 'snow',  name: 'Astral Ridge Vortex (Snow)',    x: -514, z: 705,  accent: 0x67e8f9, mapCode: 'MAP38' },
       { id: 'ocean', name: 'Eastern Sea Vortex (Ocean)',    x: 915,  z: 165,  accent: 0x60a5fa, mapCode: 'MAP31' }
     ];

@@ -110,9 +110,29 @@ const foundationPatches = [
     "      geo.setIndex(clipMoonSanctumRoadIndices(positions, indices));\n      geo.computeVertexNormals();\n\n      const mesh = new THREE.Mesh(geo, roadMat);"
   ]
 ];
+// The Golden Dune Vortex stands outside the Sirocco Oasis Citadel, not in it (owner 2026-12-05; where and why:
+// vortex/goldenDuneVortexSite.mjs).
+const vortexPatches = [
+  [
+    "import { createMoonSanctumFoundation, clipMoonSanctumRoadIndices } from \"./moonSanctumFoundation.mjs\";",
+    "import { createMoonSanctumFoundation, clipMoonSanctumRoadIndices } from \"./moonSanctumFoundation.mjs\";\nimport { GOLDEN_DUNE_VORTEX } from \"./vortex/goldenDuneVortexSite.mjs\";"
+  ],
+  [
+    "    //    - Sand Place (MAP37 Desert Escarpment [645, -265])",
+    "    //    - Sand Place (MAP37 Desert Escarpment [645, -265]; the game stands it west of the town: GOLDEN_DUNE_VORTEX)"
+  ],
+  [
+    "      { id: 'sand',  name: 'Golden Dune Vortex (Sand)',     x: 645,  z: -265, accent: 0xfbbf24, mapCode: 'MAP37' },",
+    "      { id: 'sand',  name: 'Golden Dune Vortex (Sand)',     x: GOLDEN_DUNE_VORTEX.x,  z: GOLDEN_DUNE_VORTEX.z, accent: 0xfbbf24, mapCode: 'MAP37' },"
+  ]
+];
 let gradedSource = source;
 for (const [before, after] of foundationPatches) {
   if (gradedSource.split(before).length !== 2) throw new Error("MAP03 foundation importer anchor changed: " + before);
+  gradedSource = gradedSource.replace(before, after);
+}
+for (const [before, after] of vortexPatches) {
+  if (gradedSource.split(before).length !== 2) throw new Error("Golden Dune Vortex importer anchor changed: " + before);
   gradedSource = gradedSource.replace(before, after);
 }
 fs.writeFileSync(out, gradedSource);

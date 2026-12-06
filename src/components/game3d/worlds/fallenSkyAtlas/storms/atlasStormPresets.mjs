@@ -99,11 +99,40 @@ export const STORM_CLEARING = Object.freeze({
 });
 
 /**
- * Storms come every so often: calm, roll in, peak, blow over (seconds of play).
- * `offset` places the first storm: the first sandstorm starts rolling in 90 s after the world
- * loads, the first winter storm 240 s after.
+ * When storms blow.
+ * The winter storm keeps a fixed cycle of play seconds: calm, roll in, peak, blow over; `offset` places
+ * its first blow 240 s after the world loads.
+ * The sandstorm is weather (owner, 2026-12-05: "it shouldn't always be there ... It should be rare.
+ * Kind of like how we got a time and date and a night cycle and a season cycle. It could rain."):
+ * `weather: "sand"` hands it to SAND_WEATHER below, on the world's clock and calendar.
  */
 export const STORM_SCHEDULES = Object.freeze({
-  sand: Object.freeze({ calm: 240, rollIn: 25, peak: 75, blowOver: 30, offset: 150, presets: Object.freeze(["sahara", "haboob"]), windYaw: 0 }),
+  sand: Object.freeze({ weather: "sand", presets: Object.freeze(["sahara", "haboob"]), windYaw: 0 }),
   snow: Object.freeze({ calm: 240, rollIn: 25, peak: 75, blowOver: 30, offset: 0, presets: Object.freeze(["blizzard", "frost"]), windYaw: 0 }),
+});
+
+/**
+ * The desert's sandstorms as weather (atlasStormLogic.mjs sandstormAt). Time is cut into SLOT_MINUTES
+ * slots of real time (the world clock runs with real time, WorldEnvironmentSystem dayLengthSeconds
+ * 86400). Each slot rolls once, from its own number, so a reload, a portal or another player sees the
+ * same sky: a storm in it or not. The chance is the season's (the windy spring and the summer haboob
+ * season most, winter least) times the hour's (still nights, a stirring morning, the afternoon heat
+ * that lifts the sand); a slot after one that rolled a storm stays calm, so storms never come back to
+ * back. A storm fits inside its slot: rolls in, peaks for PEAK seconds (between the two), blows over.
+ * Rain, a thunderstorm, snow or hail wet the sand: no storm rises, and one already blowing dies down
+ * over WET_FADE seconds. On average a storm every 2 to 3 hours on spring and summer afternoons, every
+ * 6 to 11 hours at night, each about 3 to 4 minutes long: a few percent of the time instead of a third.
+ * HABOOB_CHANCE: the share of storms that are the darker haboob (most in summer).
+ */
+export const SAND_WEATHER = Object.freeze({
+  SLOT_MINUTES: 30,
+  SEASON_CHANCE: Object.freeze({ spring: 0.3, summer: 0.3, autumn: 0.22, winter: 0.16 }),
+  // per hour of the world clock, 0-23
+  HOUR_FACTOR: Object.freeze([0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.6, 0.6, 0.6, 0.6, 1, 1, 1, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1, 1, 1, 0.4, 0.4]),
+  ROLL_IN: 30,
+  PEAK: Object.freeze([90, 180]),
+  BLOW_OVER: 40,
+  WET: Object.freeze(["rain", "storm", "snow", "hail"]),
+  WET_FADE: 15,
+  HABOOB_CHANCE: Object.freeze({ spring: 0.35, summer: 0.65, autumn: 0.35, winter: 0.25 }),
 });

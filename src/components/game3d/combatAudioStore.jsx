@@ -16,7 +16,7 @@ export const ACTION_SOUNDS = [
   { key: 'player_dagger_swing', label: 'Dagger Swing', category: 'player', description: 'The daggers cutting the air on each swing (short and quick)' },
   { key: 'player_sword_cut', label: 'Sword Cut (Hit)', category: 'player', description: 'The sword actually cutting an enemy, at the resolved contact' },
   { key: 'player_dagger_cut', label: 'Dagger Cut (Hit)', category: 'player', description: 'The daggers actually cutting an enemy, at the resolved contact' },
-  { key: 'player_bow_draw', label: 'Bow Draw (Charge)', category: 'player', description: 'The bow bending and the string pulled back while the shot charges; stops at the release' },
+  { key: 'player_bow_draw', label: 'Bow Draw (Charge)', category: 'player', description: 'The bow bending and the string pulled back while the shot charges; stops at the release. No built-in sound: upload a recording here' },
   { key: 'player_arrow_hit', label: 'Arrow Hit', category: 'player', description: 'An arrow striking an enemy' },
   { key: 'player_blade_wind', label: 'Blade Wind Whoosh Layer', category: 'player', description: 'Plays simultaneously with each melee swing; rushing air as the blade cuts through the wind' },
   { key: 'player_blade_resonance', label: 'Blade Metal / Resonance Layer', category: 'player', description: 'Optional third swing layer, mixed below the primary swing and wind whoosh' },
