@@ -39,3 +39,24 @@ test('closing or resetting glider clears lift',()=>{
  assert.equal(g.toggle().action,'closed');assert.equal(g.getUpdraftId(),null);assert.equal(g.isWindLifting(),false);
  g.reset();assert.equal(g.mode(),'ground');
 });
+test('with the glider open the whole column lifts: the centre, the rim, high up the funnel (owner 2026-12-06)',()=>{
+ for(const [x,y] of [[0,5],[0,40],[0,90],[13,5],[18,90]]){
+  const w=selectAtlasWind({x,y,z:0},[site],{gliding:true});
+  assert.ok(w&&w.glider,`lifted at x ${x}, y ${y}`);
+  assert.ok(w.startY>=y);
+ }
+ // without the glider a jump still has to start at the foot; outside the funnel nothing
+ assert.equal(selectAtlasWind({x:0,y:40,z:0},[site],{airborne:true}),null);
+ assert.equal(selectAtlasWind({x:20,y:6,z:0},[site],{gliding:true}),null);
+ assert.equal(selectAtlasWind({x:0,y:site.capY+1,z:0},[site],{gliding:true}),null);
+ // a column ridden to its top waits until the hero leaves it
+ assert.equal(selectAtlasWind({x:0,y:40,z:0},[site],{gliding:true,spentId:'grass'}),null);
+ // gliding into the centre from above: the open glider is carried up to the release height
+ const g=createPlayerGlide();let y=60;
+ for(let i=0;i<3000;i++){
+  const w=selectAtlasWind({x:0,y,z:0},[site],{activeId:g.getUpdraftId(),airborne:true,gliding:true});
+  const r=g.update({dt:1/60,x:0,z:0,heroY:y,groundY:4,updraft:w});y=r.y??y;
+  if(i>0&&!g.isWindLifting())break;
+ }
+ assert.ok(Math.abs(y-site.capY)<.001,`released at the top (${y.toFixed(1)} of ${site.capY.toFixed(1)})`);
+});

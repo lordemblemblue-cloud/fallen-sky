@@ -163,7 +163,13 @@ test('the Abyssal Dungeon at human scale: shut doors and hidden walls block, the
     assert.ok(walk(d,[155,78,-8],[[162,78],[166,78],[166,74],[170,70],[182,70]]).ok); // into the Rare Equipment Vault
     const relic=d.interact({x:176,y:-8,z:60});
     assert.equal(relic.kind,'relic');assert.match(relic.message,/^Aegis of the Eclipse/);
-    assert.equal(d.canExit({x:0,y:0,z:-78}),false);assert.equal(d.exit,null); // the menu brings the player back
+    assert.equal(d.canExit({x:0,y:0,z:-78}),false);assert.equal(d.nearExit({x:0,y:0,z:-78}),false);
+    // the exit door at the far end (owner 2026-12-06): in the boss arena's north wall, walked into or used with E
+    assert.ok(d.exit&&d.exitDoor,'an exit door');assert.equal(d.zoneName(d.exit.x,d.exit.z-2),'Open Boss Arena');
+    assert.ok(walk(d,[99.5,179,-8],[[99.5,200],[99.5,d.exitDoor.front.z]]).ok,'walked from the arena to the door');
+    assert.equal(d.canExit({x:99.5,y:-8,z:d.exitDoor.front.z}),true);
+    assert.equal(d.nearExit({x:99.5,y:-8,z:d.exitDoor.front.z-2}),true);
+    assert.equal(d.canExit({x:99.5,y:-8,z:200}),false);
     assert.ok(Math.abs(hitDistance(d.roof,[0,-6.3,112],[0,1,0])-7.3)<.01); // the basement's roof
     assert.ok(Math.abs(d.look.fog.density-.00058/.2)<1e-12);
   }finally{d.dispose();}

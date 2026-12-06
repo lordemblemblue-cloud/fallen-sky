@@ -4177,7 +4177,8 @@ export function createGoldenDragonSanctum(THREE, scene) {
     const entry = { x: app.spawnPoint.x, y: app.spawnPoint.y + 0.05, z: app.spawnPoint.z, vy: 0, orbitYaw: Math.PI }; // facing down the cave
     const exit = { x: 0, z: 235.5, radius: 3.6, minY: 2.5 }; // "Ascend Post-Battle Sanctuary Exit"
     const canExit = (p) => p.y > exit.minY && Math.hypot(p.x - exit.x, p.z - exit.z) <= exit.radius;
-    const nearExit = (p) => Math.hypot(p.x - exit.x, p.z - exit.z) <= exit.radius;
+    // E beside the glowing portal on the dragon's platform leaves too (owner 2026-12-06: exits must let you out)
+    const nearExit = (p) => p.y > exit.minY - 0.5 && Math.hypot(p.x - exit.x, p.z - exit.z) <= exit.radius + 2.5;
 
     // E: the page's nearest interaction (secret door, relic chest, tablet, shrine, checkpoint, boss test); its toast.
     function interact(p) {

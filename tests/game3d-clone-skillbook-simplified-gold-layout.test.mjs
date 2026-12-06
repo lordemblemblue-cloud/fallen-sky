@@ -35,8 +35,8 @@ test('no repeated Single/Bow header or duplicate copy of first skill consumes th
   assert.doesNotMatch(page,/className="axe-hp-feature-selected"/);
   assert.doesNotMatch(page,/className="axe-hp-tree-root"/);
   assert.doesNotMatch(page,/className="axe-hp-fork-lines"/);
-  assert.match(page,/topCards=path\.active\.map/);
-  assert.match(page,/className="axe-hp-tree-track"/);
+  assert.match(page,/const cards=entry\.active\.map/);
+  assert.match(page,/className="axe-hp-tree-track" role="list"/);
   assert.match(page,/className="axe-hp-tree-track axe-hp-track-passive"/);
   assert.match(page,/title=\{skill\?\.skill_name\|\|name\} subtitle=\{subtitle\}/);
   assert.doesNotMatch(page,/subtitle=\{sub\}/);

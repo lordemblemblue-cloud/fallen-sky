@@ -15,18 +15,22 @@ export function requiredLaunchY(v,landing,reach=GLIDE_REACH){
  const distance=Math.hypot(landing.x-v.x,landing.z-v.z)+v.topRadius+ATLAS_WIND.approachReserve;
  return Math.max(v.y+v.height,landing.y+distance/reach+ATLAS_WIND.clearance);
 }
-export function selectAtlasWind(position,sites,{activeId=null,spentId=null,airborne=false}={}){
+// gliding: the glider is open. Then the whole column takes the hero (owner 2026-12-06: "The entire vortex itself needs to
+// propel you in the air when your glider is activated"): anywhere inside its funnel, at any height below the release,
+// the centre as much as the rim. Without the glider a jump still has to start at the column's foot.
+export function selectAtlasWind(position,sites,{activeId=null,spentId=null,airborne=false,gliding=false}={}){
  if(![position?.x,position?.y,position?.z].every(Number.isFinite))return null;
  for(const v of sites){
   if(v.id===spentId||!Number.isFinite(v.capY))continue;
   const active=activeId===v.id;
   if(activeId!==null&&!active)continue;
-  if(!active&&!airborne)continue;
+  if(!active&&!airborne&&!gliding)continue;
   const t=Math.max(0,Math.min(1,(position.y-v.y)/(v.capY-v.y)));
-  const radius=active?v.baseRadius+(v.topRadius-v.baseRadius)*Math.pow(t,1.2):v.baseRadius;
+  const funnel=active||gliding;
+  const radius=funnel?v.baseRadius+(v.topRadius-v.baseRadius)*Math.pow(t,1.2):v.baseRadius;
   if(Math.hypot(position.x-v.x,position.z-v.z)>radius)continue;
   if(position.y<v.y-1.5||position.y>=v.capY-.001)continue;
-  if(!active&&position.y>v.y+ATLAS_WIND.entryHeight)continue;
+  if(!active&&!gliding&&position.y>v.y+ATLAS_WIND.entryHeight)continue;
   return {id:v.id,glider:true,startY:Math.max(position.y,v.y),capY:v.capY,speed:v.speed??ATLAS_WIND.speed,accel:ATLAS_WIND.accel,
    steerSpeed:ATLAS_WIND.steerSpeed,exitHeading:v.landing?Math.atan2(v.landing.x-position.x,v.landing.z-position.z):null};
  }
@@ -84,7 +88,7 @@ export function createAtlasWindGlider(THREE,world,options={}){
   updateFocus:syncSites,
   update(dt){elapsed+=Math.min(.1,Math.max(0,dt||0));for(const s of sites)s.land?.update(elapsed,dt||0,focus);},
   insideWindColumn(p,id){const s=sites.find(v=>v.id===id);return !!s&&Math.hypot(p.x-s.x,p.z-s.z)<=s.topRadius;},
-  getWindUpdraft(p,activeId,spentId,airborne){return selectAtlasWind(p,sites,{activeId,spentId,airborne});},
+  getWindUpdraft(p,activeId,spentId,airborne,{gliding=false}={}){return selectAtlasWind(p,sites,{activeId,spentId,airborne,gliding});},
   /** The floor of a sky land under feet at (x, y, z): the highest one the feet can step onto, or null. */
   sampleSkyGround(x,y,z){
    let best=-Infinity;

@@ -10,7 +10,6 @@ import {
   WEAPON_SKILL_TIERS, weaponSkillTierForId, weaponTierUnlocked,
 } from '../../../../../base44/shared/weaponSkillPoints.mjs';
 import './AXESkillPathHorizontal.css';
-import { horizontalSkillWheelOffset } from './AXESkillWheel.mjs';
 
 const PATH_ORDER = ['single', 'three', 'aerial'];
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
@@ -40,16 +39,17 @@ const skillIcon = (kind,size=34) => <svg viewBox="0 0 64 64" width={size} height
   </svg>;
 
 function BranchCard({ icon, title, subtitle, locked=false, selected=false, equipped=false,
-  onClick, onDoubleClick, onContextMenu, className='' }) {
+  onClick, onDoubleClick, onContextMenu, className='', step=null }) {
+  const status=equipped?'Equipped':locked?'Locked':'Unlocked';
   return <button type="button" className={['axe-hp-node',className,selected?'axe-hp-node--selected':'',
-    locked?'axe-hp-node--locked':''].join(' ')} aria-pressed={selected}
+    locked?'axe-hp-node--locked':'',equipped?'axe-hp-node--equipped':''].join(' ')} aria-pressed={selected}
     aria-label={title+(locked?' — locked':'')} title={title+(onDoubleClick?' — Double-click or right-click to equip':'')}
     onClick={onClick} onDoubleClick={onDoubleClick} onContextMenu={onContextMenu}>
+    {step&&<span className="axe-hp-node-step" aria-hidden="true">{step}</span>}
     <span className="axe-hp-node-glyph">{skillIcon(icon,34)}</span>
     <strong>{title}</strong>
     {subtitle&&<small>{subtitle}</small>}
-    {equipped&&<span className="axe-hp-equipped-tag">Equipped</span>}
-    {locked&&<span className="axe-hp-locked-mark">◇ Locked</span>}
+    <span className={'axe-hp-node-status axe-hp-node-status--'+status.toLowerCase()}>{locked?'◇ ':equipped?'✦ ':'◆ '}{status}</span>
   </button>;
 }
 
@@ -63,27 +63,24 @@ export default function AXESkillPathHorizontal({
   useEffect(()=>subscribeWeaponSkillPoints(setPoints),[]);
   useEffect(()=>subscribeSkillMastery(()=>setMasteryRevision(v=>v+1)),[]);
   const path=paths.find(item=>item.id===activePathId)||paths[0];
-  // A single scroll viewport owns BOTH progression rows. The scrollbar is
-  // invisible, but horizontal dragging/swiping and keyboard access still work.
-  useEffect(()=>{
-    const viewport=sharedScrollRef.current;
-    if(!viewport)return undefined;
-    const onWheel=event=>{
-      const offset=horizontalSkillWheelOffset(event.deltaY,event.deltaX);
-      if(!offset || viewport.scrollWidth<=viewport.clientWidth)return;
-      event.preventDefault();
-      viewport.scrollLeft+=offset;
-    };
-    viewport.addEventListener('wheel',onWheel,{passive:false});
-    return ()=>viewport.removeEventListener('wheel',onWheel);
-  },[path?.id,category]);
-  useEffect(()=>{
-    const viewport=sharedScrollRef.current;
-    if(viewport)viewport.scrollLeft=Math.max(0,(viewport.scrollWidth-viewport.clientWidth)/2);
-  },[path?.id,category]);
+  // The whole tree (every path, then the passive stages) is one viewport that scrolls up and down with the mouse wheel,
+  // with no visible scrollbar (owner 2026-12-06: "an invisible scroll wheel that allows you to scroll up and down so you
+  // can see the rest of the skill tree. That way you don't have to squish everything"). The path chooser jumps to a path.
+  const sectionRefs=useRef({});
+  const showPath=id=>{
+    onChangePath(id);
+    const el=sectionRefs.current[id], viewport=sharedScrollRef.current;
+    if(el&&viewport)viewport.scrollTo?.({top:Math.max(0,el.offsetTop-viewport.offsetTop-6),behavior:'smooth'});
+  };
+  useEffect(()=>{ if(sharedScrollRef.current)sharedScrollRef.current.scrollTop=0; },[category]);
   if(!path)return null;
   const select=(kind,id,tier,stageIndex=null)=>{
     onSelect({kind,id,tier,stageIndex,lane:path.id,category});
+  };
+  // a card in another path: that path becomes the current one, with the card selected
+  const selectIn=(lane,kind,id,tier,stageIndex=null)=>{
+    if(lane!==path.id)onChangePath(lane);
+    onSelect({kind,id,tier,stageIndex,lane,category});
   };
   const node=selected?.lane===path.id?selected:
     {kind:'skill',id:path.active[0],tier:1,lane:path.id,category};
@@ -129,15 +126,11 @@ export default function AXESkillPathHorizontal({
   };
   const choosePath=index=>{
     const id=PATH_ORDER[(index+PATH_ORDER.length)%PATH_ORDER.length];
-    onChangePath(id);
+    showPath(id);
   };
   const currentIndex=PATH_ORDER.indexOf(path.id);
-  // Canonical source is the registered weapon attacks; the paired free
-  // passives belong exclusively to the lower progression row. Never present
-  // a paid progression stage as an independently castable attack.
-  const topCards=path.active.map((skillId,i)=>({
-    skillId,title:path.titles[i],icon:path.icon,tier:i+1,
-  }));
+  // Canonical source is the registered weapon attacks; the paid weapon stages are the passive section, never presented
+  // as castable attacks.
   return <div className="axe-hp-workspace">
     <nav className="axe-hp-wheel" aria-label="Single, Multi and Aerial paths"
       tabIndex={0}
@@ -150,7 +143,7 @@ export default function AXESkillPathHorizontal({
       {paths.map(entry=><button type="button" key={entry.id}
         className={entry.id===path.id?'axe-hp-wheel-current':''}
         aria-pressed={entry.id===path.id}
-        onClick={()=>onChangePath(entry.id)}
+        onClick={()=>showPath(entry.id)}
         aria-label={'Show '+(entry.id==='three'?'Multi':entry.id==='single'?'Single':'Aerial')+' skill path'}>
         {skillIcon(entry.icon,34)}
         <span>{entry.id==='three'?'Multi':entry.id==='single'?'Single':'Aerial'}</span>
@@ -158,54 +151,72 @@ export default function AXESkillPathHorizontal({
     </nav>
     <div className="axe-hp-stage">
       <div className="axe-hp-lanes-layout">
-        <section className="axe-hp-fork-tree" aria-label={path.label+' active and passive skill branches'}>
-          <div ref={sharedScrollRef} className="axe-hp-tree-branches" tabIndex={0}
-            aria-label="Shared horizontal skill progression; scroll down to move left and up to move right"
+        <section className="axe-hp-fork-tree" aria-label={WEAPON_LABELS[category]+' skill tree'}>
+          <div ref={sharedScrollRef} className="axe-hp-tree-branches axe-hp-tree-vertical" tabIndex={0}
+            aria-label="Skill tree; scroll up and down to see all of it"
             onKeyDown={event=>{
-              if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+              if(event.key==='ArrowDown'||event.key==='ArrowUp'||event.key==='PageDown'||event.key==='PageUp'){
                 event.preventDefault();
-                if(sharedScrollRef.current)sharedScrollRef.current.scrollLeft+=
-                  event.key==='ArrowLeft'?-120:120;
+                const step=event.key.startsWith('Page')?360:120;
+                if(sharedScrollRef.current)sharedScrollRef.current.scrollTop+=
+                  (event.key==='ArrowUp'||event.key==='PageUp')?-step:step;
               }
             }}>
-            <div className="axe-hp-tree-track" role="list" aria-label="Active skills for the selected combat path">
-              <span className="axe-hp-track-caption">Skills · {path.label}</span>
-              {topCards.map((card,i)=>{
-                const skill=card.skillId?getSkillById(card.skillId):null;
-                const id=card.skillId;
-                const locked=skill?!isWeaponSkillUnlocked(skill.skill_id):true;
-                const name=card.title||skill?.skill_name||'Unknown skill';
-                // Prominent registered name plus a quiet branch nickname.
-                // Numeric mastery details belong in Skill Information only.
-                const subtitle=skill && name!==skill.skill_name ? name : '';
-                return <div role="listitem" className="axe-hp-track-item" key={id}>
-                  <BranchCard icon={card.icon} title={skill?.skill_name||name} subtitle={subtitle}
-                    locked={locked} selected={node.id===id}
-                    equipped={activeIds.includes(id)}
-                    onClick={()=>select('skill',id,card.tier)}
-                    onDoubleClick={skill?()=>onEquipSkill?.(skill.skill_id):undefined}
-                    onContextMenu={skill?event=>{event.preventDefault();onEquipSkill?.(skill.skill_id);}:undefined}/>
-                  {i<topCards.length-1&&<span className="axe-hp-track-arrow" aria-hidden="true">➜</span>}
-                </div>;
-              })}
-            </div>
-            <div className="axe-hp-tree-track axe-hp-track-passive" role="list"
-              aria-label={path.label+' automatic passive progression'}>
-              <span className="axe-hp-track-caption">Passives · {path.label} (automatic)</span>
-              {WEAPON_SKILL_TIERS.map((cost,i)=>{
-                const unlocked=weaponTierUnlocked(points.save,category,i);
-                const id='stage_'+category+'_'+i;
-                return <div role="listitem" className="axe-hp-track-item" key={id}>
-                  <BranchCard icon={i%2?'precision':'passive'}
-                    title={'Charge Focus '+ROMAN[i]}
-                    subtitle={unlocked?'+1% charged':'Requires previous stage'}
-                    locked={!unlocked} selected={node.id===id}
-                    onClick={()=>select('stage',id,i+1,i)}/>
-                  {i<WEAPON_SKILL_TIERS.length-1&&
-                    <span className="axe-hp-track-arrow" aria-hidden="true">➜</span>}
-                </div>;
-              })}
-            </div>
+            {paths.map(entry=>{
+              const cards=entry.active.map((skillId,i)=>({skillId,title:entry.titles[i],icon:entry.icon,tier:i+1}));
+              const unlockedHere=cards.filter(card=>{const skill=getSkillById(card.skillId);return skill&&isWeaponSkillUnlocked(skill.skill_id);}).length;
+              const label=entry.id==='three'?'Multi':entry.id==='single'?'Single':'Aerial';
+              return <section key={entry.id} ref={el=>{sectionRefs.current[entry.id]=el;}}
+                className={'axe-hp-path-section'+(entry.id===path.id?' axe-hp-path-section--current':'')}
+                aria-label={label+' path: '+entry.label}>
+                <header className="axe-hp-section-head">
+                  <span className="axe-hp-section-icon">{skillIcon(entry.icon,22)}</span>
+                  <h4><span>{label} path</span> · {entry.label}</h4>
+                  <span className="axe-hp-section-count">{unlockedHere} / {cards.length} unlocked</span>
+                </header>
+                <div className="axe-hp-tree-track" role="list" aria-label={'Skills · '+entry.label}>
+                  {cards.map((card,i)=>{
+                    const skill=card.skillId?getSkillById(card.skillId):null;
+                    const id=card.skillId;
+                    const locked=skill?!isWeaponSkillUnlocked(skill.skill_id):true;
+                    const name=card.title||skill?.skill_name||'Unknown skill';
+                    const subtitle=skill && name!==skill.skill_name ? name : '';
+                    return <div role="listitem" className="axe-hp-track-item" key={id||i}>
+                      <BranchCard icon={card.icon} title={skill?.skill_name||name} subtitle={subtitle} step={ROMAN[i]||String(i+1)}
+                        locked={locked} selected={node.id===id&&entry.id===path.id}
+                        equipped={activeIds.includes(id)}
+                        onClick={()=>selectIn(entry.id,'skill',id,card.tier)}
+                        onDoubleClick={skill?()=>onEquipSkill?.(skill.skill_id):undefined}
+                        onContextMenu={skill?event=>{event.preventDefault();onEquipSkill?.(skill.skill_id);}:undefined}/>
+                      {i<cards.length-1&&<span className="axe-hp-track-arrow" aria-hidden="true">›</span>}
+                    </div>;
+                  })}
+                </div>
+              </section>;
+            })}
+            <section className="axe-hp-path-section axe-hp-path-section--passive" aria-label={WEAPON_LABELS[category]+' passive stages'}>
+              <header className="axe-hp-section-head">
+                <span className="axe-hp-section-icon">{skillIcon('passive',22)}</span>
+                <h4><span>Passive stages</span> · automatic, for every path</h4>
+                <span className="axe-hp-section-count">{unlockedStageCount} / {WEAPON_SKILL_TIERS.length} unlocked</span>
+              </header>
+              <div className="axe-hp-tree-track axe-hp-track-passive" role="list"
+                aria-label={'Passives · '+WEAPON_LABELS[category]+' (automatic)'}>
+                {WEAPON_SKILL_TIERS.map((cost,i)=>{
+                  const unlocked=weaponTierUnlocked(points.save,category,i);
+                  const id='stage_'+category+'_'+i;
+                  return <div role="listitem" className="axe-hp-track-item" key={id}>
+                    <BranchCard icon={i%2?'precision':'passive'} step={ROMAN[i]}
+                      title={'Charge Focus '+ROMAN[i]}
+                      subtitle={unlocked?'+1% charged-strike damage':cost+' skill points · after stage '+(ROMAN[i-1]||'—')}
+                      locked={!unlocked} selected={node.id===id}
+                      onClick={()=>select('stage',id,i+1,i)}/>
+                    {i<WEAPON_SKILL_TIERS.length-1&&
+                      <span className="axe-hp-track-arrow" aria-hidden="true">›</span>}
+                  </div>;
+                })}
+              </div>
+            </section>
           </div>
         </section>
         <aside className="axe-hp-info" aria-label="Selected skill information">

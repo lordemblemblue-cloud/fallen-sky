@@ -1,5 +1,9 @@
 /* global document */
 import { createRaidCollisionShell, createRaidLightPool, mergeStaticMeshes } from './raidSceneKit.mjs';
+import { createDungeonExitDoor } from '../../encounters/dungeonExitDoor.mjs';
+
+/** The exit door in the boss arena's north wall (page x 497.5, z 1145; the arena floor is page y -40), game metres. */
+export const ABYSSAL_EXIT_DOOR = Object.freeze({ x: 99.5, z: 227.2, yaw: Math.PI, scale: 1.35, label: 'Leave the dungeon (Sunlit Ascent)' });
 
 // The owner's greco_roman_ruined_complex_3d_viewer.html (2026-12-05 upload, "Greco-Roman Ruined Complex") as the
 // second boss raid reached from the menu, beside the Golden Dragon Sanctum (owner, choosing "Both as menu raids").
@@ -22,7 +26,10 @@ import { createRaidCollisionShell, createRaidLightPool, mergeStaticMeshes } from
 // - the page's point lights become a pool of 10 lights that follow the nearest braziers;
 // - the page's separate boxes are merged by material and 40 m cell into compact meshes;
 // - an invisible shell of its floors, walls and ceilings for the game's camera, aim and ceiling rays;
-// - the page has no way out: the game's menu brings the player back (Leave raid), as does falling in battle.
+// - the page has no way out. The game adds one (owner 2026-12-06: "some of the dungeons don't have an actual exit. Like
+//   an exit door"): an exit door in the boss arena's north wall (encounters/dungeonExitDoor.mjs): walk into its light
+//   or press E beside it. The pillar of light where the player arrives leads out too (dungeonEntranceExit.mjs), as
+//   do the menu (Leave raid) and falling in battle.
 
 /** The page is built five times human size (its eye is 8.5 units up); the game shows it at 0.2 (eye 1.7 m). */
 export const ABYSSAL_SCALE = 0.2;
@@ -1011,6 +1018,10 @@ export function createAbyssalDungeon(THREE, gameScene) {
     });
     raidRoot.add(shell.ground, shell.roof);
 
+    // the way out at the far end: an exit door on the arena floor, against its north wall, facing into the arena
+    const exitDoor = createDungeonExitDoor(THREE, raidRoot, {
+        ...ABYSSAL_EXIT_DOOR, y: groundAt(ABYSSAL_EXIT_DOOR.x, ABYSSAL_EXIT_DOOR.z, 0) ?? -40 * S,
+    });
     gameScene.add(raidRoot);
     raidRoot.updateMatrixWorld(true);
     let elapsed = 0, disposed = false;
@@ -1019,6 +1030,7 @@ export function createAbyssalDungeon(THREE, gameScene) {
         dt = Math.min(0.05, Math.max(0, dt || 0));
         elapsed += dt;
         trapTime += dt;
+        exitDoor.update(dt);
         // The page's animate(): doors and hidden walls, traps, relics (its torches' flicker is the light pool's).
         Object.values(doors).forEach(d => {
             const target = d.open ? 1 : 0;
@@ -1071,8 +1083,8 @@ export function createAbyssalDungeon(THREE, gameScene) {
         raidRoot.clear();
     }
     return {
-        root: raidRoot, entry, exit: null, groundAt, blocked, interact, nearestUse, update, dispose,
-        canExit: () => false, nearExit: () => false,
+        root: raidRoot, entry, exit: { x: exitDoor.at.x, z: exitDoor.at.z, radius: 3.6, label: exitDoor.label }, groundAt, blocked, interact, nearestUse, update, dispose,
+        canExit: (p) => exitDoor.canExit(p), nearExit: (p) => exitDoor.near(p), exitDoor,
         inside: (x, z) => groundAt(x, z, 999) !== null,
         zoneName: (x, z) => getCurrentZone(x / S, z / S).t,
         ground: shell.ground, roof: shell.roof, water: null, waterLevel: null,

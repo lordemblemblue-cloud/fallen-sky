@@ -650,3 +650,12 @@
   .axe-clone-skill-root[data-skillbook-shell="split"] .axe-ct-workspace--details>.axe-ct-equipped {grid-row:3;}
   .axe-clone-skill-root[data-skillbook-layout="simplified"][data-progression-panel][data-skillbook-shell="split"] .axe-ct-equipped {padding:4px;}
 }
+
+/* A bigger Skill Book (owner 2026-12-06: "make the skill panel bigger so you can see everything"): it takes the screen
+   under the services navigation with narrow margins, and the tree gets the room the side columns gave up. */
+.game3d-view .axe-service-workspace--skills {
+  inset:max(70px,calc(var(--axe-service-navigation-actual-bottom,92px) + 6px)) 6px 6px !important;
+}
+.axe-service-workspace--skills .axe-service-progression {width:min(1920px,100%);height:100%;}
+.axe-clone-skill-root .axe-ct-content--horizontal {grid-template-columns:clamp(150px,11.5%,205px) minmax(0,1fr);}
+.axe-clone-skill-root[data-skillbook-layout="simplified"] .axe-hp-lanes-layout {grid-template-columns:minmax(0,1fr) clamp(248px,24%,330px);}

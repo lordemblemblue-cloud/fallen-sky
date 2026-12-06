@@ -154,3 +154,34 @@ export function createDragonArenaIsolation({ THREE, scene, world, groundAt = nul
     dispose: leave,
   };
 }
+
+/**
+ * What still collides while a dragon fight has the map hidden (owner, 2026-12-06: "even though the map is gone, it still
+ * holds the objects that were on the map, making them invisible, but still have a collision ... they get trapped"). In
+ * the hidden map's part of the world (within `leaveBeyond` of the arena: everything the shade hides), only what is drawn
+ * collides: the arena's ground and roads, and the altar when it is kept. The map's houses, rocks, trees, bridges and
+ * decks are not there to walk into or stand on, until the player walks out and the map comes back.
+ * `getArena()`: the isolation's `active` ({ id, center }) or null. Returns { active(p), ignoresBlockersAt(p), keepsHit(object) }.
+ */
+export function createArenaCollisionRules({ world, getArena }) {
+  const ground = new Set([world?.terrainMesh, ...(world?.roadForge?.floors ?? world?.compactedRoadSegments ?? [])].filter(Boolean));
+  const inside = (p, a) => !!a && !!p && Math.hypot(p.x - a.center.x, p.z - a.center.z) <= DRAGON_ARENA.leaveBeyond;
+  const altarKept = (a) => {
+    const site = world?.moonSanctum?.site;
+    return !!site && Math.hypot(site.x - a.center.x, site.z - a.center.z) <= DRAGON_ARENA.altarWithin ? site : null;
+  };
+  const shown = (object) => { for (let o = object; o; o = o.parent) if (o.visible === false) return false; return true; };
+  return {
+    /** The arena that hides the map around p, or null. */
+    active(p) { const a = getArena?.() || null; return inside(p, a) ? a : null; },
+    /** The map's own blockers are hidden here (the kept altar's, within its own grounds, still stand). */
+    ignoresBlockersAt(p) {
+      const a = getArena?.() || null;
+      if (!inside(p, a)) return false;
+      const site = altarKept(a);
+      return !(site && Math.hypot(p.x - site.x, p.z - site.z) <= 36);
+    },
+    /** A ground hit still counts: the arena's ground and roads, or anything that is drawn. */
+    keepsHit(object) { return ground.has(object) || shown(object); },
+  };
+}

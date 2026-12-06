@@ -17,6 +17,11 @@ export const SWIM = Object.freeze({
   speed: 1.9, // m/s swimming forward; Swim_Forward's own 1.32-1.38 m/s cycle plays faster to match (cadence-capped)
   blendSeconds: 0.4, // into and out of the water
   aboveWater: 0.3, // a hero this far above the surface (a bridge deck, the top of a jump) is not in the water
+  // In the air (a jump, an air combo, the hover, the glider, the Halo Wings): into the water only once the feet are
+  // really under the surface, never from skimming over it or from a snap of the ground under the jump (owner 2026-12-06:
+  // "sometimes they can automatically switch you to swimming mode when you don't even enter the water").
+  airborneDip: 0.35, // m: an airborne hero's feet this far under the surface are in the water
+  snapDrop: 1.0, // m: a fall faster than any real fall in one frame (more than this, and more than 2x terminal speed)
   noticeSeconds: 1.6, // "can't do that while swimming" at most this often
   // Diving (owner 2026-12-05: "if the player hits control, this will allow them to dive down"; the Swim down key,
   // player/Game3DKeybinds.mjs). Held: the body goes down; Jump: back up; neither: it drifts slowly up to the surface.
@@ -49,6 +54,7 @@ export function swimDepth(surfaceY, bedY) {
  *   bedY       the ground the feet were glued to this frame (the river or lake bed in the water)
  *   currentY   the hero's height after the glue and the controller's motion (the jump offset included)
  *   allowed    false while riding, dead, flying with the mount, in a cutscene...: the hero is out at once
+ *   airborne   the hero is in the air (a jump or an air combo, the hover, the glider, the Halo Wings): see airborneDip
  * and get { swimming, weight, rootY, depth, entered, left }: rootY is the height to put the hero at, or null to keep
  * what the ground code set; weight is how far the body is into the swim (0 standing, 1 floating).
  */
@@ -58,7 +64,7 @@ export function createPlayerSwimState({ swim = SWIM } = {}) {
   const report = (patch) => Object.assign(state, patch);
   return {
     // dive: -1 Swim down held, +1 Jump held (up), 0 neither (see SWIM.diveSpeed)
-    update({ dt = 0, surfaceY = null, bedY = null, currentY = null, allowed = true, dive = 0 } = {}) {
+    update({ dt = 0, surfaceY = null, bedY = null, currentY = null, allowed = true, dive = 0, airborne = false } = {}) {
       const step = Math.max(0, Math.min(0.1, Number(dt) || 0));
       const depth = swimDepth(surfaceY, bedY);
       const wasSwimming = swimming;
@@ -70,7 +76,11 @@ export function createPlayerSwimState({ swim = SWIM } = {}) {
       const floatY = finite(surfaceY) ? surfaceY - swim.waterline : lastFloatY;
       if (finite(surfaceY)) lastFloatY = floatY;
       // Into the water only from below the surface line: a bridge deck over the river or the top of a jump is dry.
-      const fromAbove = finite(currentY) && finite(surfaceY) && currentY > surfaceY + swim.aboveWater;
+      let fromAbove = finite(currentY) && finite(surfaceY) && currentY > surfaceY + (airborne ? -swim.airborneDip : swim.aboveWater);
+      // in the air, a body that was over the water last frame and is deep under it now has not fallen in: the ground under
+      // the jump changed (a bank to a river bed). It enters only by coming down into the water.
+      if (airborne && !fromAbove && finite(lastY) && finite(surfaceY) && lastY > surfaceY + swim.aboveWater &&
+        lastY - currentY > Math.max(swim.snapDrop, 2 * 26 * step)) fromAbove = true;
       if (!swimming && depth >= swim.enterDepth && !fromAbove) {
         swimming = true;
         // where the body was before the glue moved it to the bed this frame (the bank, a fall): blend from there;

@@ -349,3 +349,24 @@ test('the camera keeps above the water line and the world wires the swim around 
   assert.match(world, /const waterLift = waterY !== null && waterY > gy\s*\? \(waterY - gy\) \* Math\.min\(1, flight\.altitude \/ MOUNT_FLIGHT\.cruiseAltitude\) : 0;/);
   assert.match(world, /if\(window\.__gw3dWater===waterSurface\)window\.__gw3dWater=null;/);
 });
+
+test('in the air over water (a jump, an air combo, the wings) the hero swims only once the feet are under the surface (owner 2026-12-06)', async () => {
+  const { createPlayerSwimState, SWIM } = await import('../src/components/game3d/player/playerSwimState.mjs');
+  const surfaceY = 10, bedY = 7; // 3 m of water
+  // skimming the surface in an air combo: dry
+  let s = createPlayerSwimState();
+  for (let i = 0; i < 30; i++) assert.equal(s.update({ dt: 1 / 60, surfaceY, bedY, currentY: surfaceY + 0.1 - i * 0.01, airborne: true }).swimming, false);
+  // the ground under the jump snaps from a bank to the river bed: the body is suddenly deep under, but it never fell in
+  s = createPlayerSwimState();
+  s.update({ dt: 1 / 60, surfaceY: null, bedY: 10.5, currentY: 12, airborne: true });
+  assert.equal(s.update({ dt: 1 / 60, surfaceY, bedY, currentY: bedY + 1.5, airborne: true }).swimming, false);
+  // coming down into the water: in
+  s = createPlayerSwimState();
+  let y = 12, swam = false;
+  for (let i = 0; i < 120 && !swam; i++) { y -= 0.15; swam = s.update({ dt: 1 / 60, surfaceY, bedY, currentY: y, airborne: true }).swimming; }
+  assert.ok(swam, 'falls into the water');
+  assert.ok(y < surfaceY - SWIM.airborneDip + 0.16, `in only under the surface (feet at ${y.toFixed(2)})`);
+  // on foot, walking in: unchanged
+  s = createPlayerSwimState();
+  assert.equal(s.update({ dt: 1 / 60, surfaceY, bedY, currentY: bedY }).swimming, true);
+});

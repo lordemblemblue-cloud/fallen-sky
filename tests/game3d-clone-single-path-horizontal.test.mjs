@@ -6,7 +6,7 @@ import { WEAPON_SKILL_TIERS, weaponTierUnlocked, blankWeaponSkillPoints } from '
 
 const read = file => readFileSync('src/components/game3d/axe/services/'+file,'utf8');
 
-test('only the selected Single, Multi or Aerial skill path is rendered',()=>{
+test('the whole tree is shown: every Single, Multi and Aerial path, one under another; the chooser jumps to a path (owner 2026-12-06)',()=>{
   const main=read('AXECloneSkillTreeWorkspace.jsx');
   const horizontal=read('AXESkillPathHorizontal.jsx');
   assert.match(main,/useState\('single'\)/);
@@ -15,10 +15,10 @@ test('only the selected Single, Multi or Aerial skill path is rendered',()=>{
   assert.doesNotMatch(main,/paths\.map\(path=><BranchLane/);
   assert.match(horizontal,/const path=paths\.find\(item=>item\.id===activePathId\)\|\|paths\[0\]/);
   assert.match(horizontal,/aria-label="Single, Multi and Aerial paths"/);
-  assert.match(horizontal,/viewport\.addEventListener\('wheel',onWheel,\{passive:false\}\)/);
-  assert.match(horizontal,/horizontalSkillWheelOffset\(event\.deltaY,event\.deltaX\)/);
+  assert.match(horizontal,/\{paths\.map\(entry=>\{/,'every path is drawn');
+  assert.doesNotMatch(horizontal,/addEventListener\('wheel'/,'the wheel scrolls the tree up and down, natively');
   assert.match(horizontal,/event\.key==='ArrowDown'/);
-  assert.match(horizontal,/onClick=\{\(\)=>onChangePath\(entry\.id\)\}/);
+  assert.match(horizontal,/onClick=\{\(\)=>showPath\(entry\.id\)\}/);
   assert.equal(createCloneSkillTreePaths('range').length,3);
 });
 
@@ -27,8 +27,8 @@ test('reference composition uses horizontal root-to-active and root-to-passive f
   const css=read('AXESkillPathHorizontal.css');
   for(const label of [
     'axe-hp-feature','axe-hp-wheel','axe-hp-fork-lines','axe-hp-tree-root',
-    'axe-hp-tree-branches','axe-hp-track-caption','Skills · {path.label}',
-    'Passives · {path.label} (automatic)','axe-hp-info','Skill Information','Passive Gain (Path)',
+    'axe-hp-tree-branches','axe-hp-tree-vertical',"'Skills · '+entry.label",
+    'Passive stages','axe-hp-info','Skill Information','Passive Gain (Path)',
     'Next Level','Upgrade','Equipped',
   ]) assert(horizontal.includes(label)||css.includes(label),'missing feature: '+label);
   assert.match(css,/\.axe-hp-tree-branches\s*\{/);
