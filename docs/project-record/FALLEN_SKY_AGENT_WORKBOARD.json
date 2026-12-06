@@ -2769,6 +2769,47 @@
         "Handoffs: docs/project-record/handoffs/20261205-claude-action-camera.md, 20261205-claude-desert-vortex-sandstorm.md, 20261205-claude-weapon-sounds-owner-recordings.md"
       ],
       "note": "Action camera (Elden Ring / DMC5 lock-on, eased spring arm); Golden Dune Vortex moved to (560,-265) outside the town; sandstorm as rare weather on the world clock and season (1.3-2 % of the time); weapon sounds cut from the owner's recordings."
+    },
+    {
+      "agentSessionId": "claude-bosses-sky-mobs-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-2100-finish-dungeon-bosses-sky-bosses-local-mobs",
+      "taskId": "OWNER-20261205-BOSSES-SKY-MOBS",
+      "state": "IN_PROGRESS",
+      "stage": "Claimed. Finishing the incomplete boss work (MI-DR-01, MI-FS-W2 for these places, mini-bosses unplaced from OWNER-20261205-QUEST-MONSTERS): bosses and themed mobs in the Sand-Fall Cavern, Whirlpool Grotto, Golden Dragon Sanctum and Abyssal Dungeon; one boss and mobs on each sky land; Aetherion (Cloudborne's page sentinel) as a three-phase fight. Owner answers 2026-12-05 21:00-21:20 EST.",
+      "baseMainSha": "eb15ac5",
+      "branch": "claude/bosses-sky-mobs-20261205",
+      "prOrIssue": "draft PR to follow",
+      "exclusivePaths": [
+        "src/components/game3d/encounters/ (new: boss roster, encounter tables, sky encounters, Aetherion fight)",
+        "tests/game3d-encounters-20261205.test.mjs (new)",
+        "docs/game3d/ENCOUNTERS_20261205.md (new)",
+        "docs/project-record/handoffs/20261205-claude-bosses-sky-mobs.md (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/monsters/ownerMiniBosses.mjs and ownerMonsterActors.mjs (from OWNER-20261205-QUEST-MONSTERS, DONE): additive boss kinds and a scale/tier option",
+        "src/components/game3d/worlds/raids/ and worlds/fallenSky2 dungeon modules (OWNER-20261205-DUNGEONS-RAIDS, merged #726): read only unless an anchor is needed",
+        "src/components/game3d/worlds/fallenSkyAtlas/skylands/atlasSkylands.mjs: read only (sky land placement, the sentinel mesh)",
+        "src/components/game3d/GameWorld3D.jsx (CRLF): the encounter runtime per region (create, update, dispose); protected bow/dagger sections untouched"
+      ],
+      "dependencies": [
+        "Owner answers 2026-12-05: themed dungeon/raid bosses (Sand Basilisk giant, Leviathan Wyrm, golden story dragon, Lycanthrope boss); one boss per sky land (Aetherion, Ice Golem giant on Kazehana, Sand Basilisk on Sirocco, Dread Captain on Aethelgard); Aetherion three phases; tiered levels (dungeons 20, raids 30, sky 30-40) with boss loot, no respawn"
+      ],
+      "lastCheckedUtc": "2026-12-06T02:04:32Z",
+      "checkMarkers": {
+        "latestMainRead": "eb15ac5",
+        "otherClaimsAndReservationsChecked": "no active claim on monsters/, worlds/raids, skylands/; OWNER-20261202-MODULAR-MAP docs/game3d/modular-map read only",
+        "openPRsBranchesHandoffsChecked": "#725 and #632 edit GameWorld3D.jsx elsewhere; #722 touches the owner-monsters import tool (not edited here)",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner answers in chat",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": []
     }
   ],
   "history": [
@@ -16535,6 +16576,13 @@
       "taskId": "OWNER-20261205-CAMERA-DESERT-SOUNDS",
       "action": "MERGED",
       "note": "PR #741 merged into main (069da39) at the owner's word: action camera, desert vortex and rare sandstorm, weapon sounds from the owner's recordings. State REVIEW until the owner accepts it in game."
+    },
+    {
+      "utc": "2026-12-06T02:04:32Z",
+      "agentSessionId": "claude-bosses-sky-mobs-20261205",
+      "taskId": "OWNER-20261205-BOSSES-SKY-MOBS",
+      "action": "CLAIM",
+      "note": "Bosses in dungeons, raids and sky lands, local mobs (owner 2026-12-05): claim, no next reservation."
     }
   ],
   "requiredChecks": [
