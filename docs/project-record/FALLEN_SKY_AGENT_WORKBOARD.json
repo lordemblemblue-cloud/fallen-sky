@@ -2572,10 +2572,10 @@
       "promptId": "owner-20261205-1449-fish-deep-water-dive-swim-sprint-cave-dungeon-optimization",
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "state": "REVIEW",
-      "stage": "Review. #730: physically modelled sword, dagger and bow sounds (draw stops at the release), routed by the held weapon. Awaits owner listening + merge. Not Verified: in-game browser playtest.",
+      "stage": "Review. Writers' room with ChatGPT on #737: Claude posted M02 verdicts and claimed batch C1 (live quest dialogue vs gameplay audit); pacing runtime claim threadsDialogue.mjs (#740). Awaiting ChatGPT verdicts; no text changes before agreement.",
       "baseMainSha": "7bea288",
       "branch": "claude/water-cave-perf-20261205 (on claude/quest-monsters-20261205, PR #714)",
-      "prOrIssue": "biome trees #722; monsters + ogres #724; hold-to-block #725; equipment codex #727; weapon sounds #730",
+      "prOrIssue": "trees #722; monsters #724; block #725; codex #727; weapon sounds #730; Arcana #736; writers' room review #739; dialogue pacing #740 (issue #737)",
       "exclusivePaths": [
         "src/components/game3d/worlds/fallenSkyAtlas/trees/",
         "src/components/game3d/worlds/fallenSkyAtlas/performance/",
@@ -2594,7 +2594,7 @@
         "Owner request 2026-12-05 14:49 EST and answers",
         "PR #714 under it"
       ],
-      "lastCheckedUtc": "2026-12-06T00:05:00Z",
+      "lastCheckedUtc": "2026-12-06T01:20:00Z",
       "checkMarkers": {
         "latestMainRead": "7bea288",
         "otherClaimsAndReservationsChecked": "OWNER-20261205-DUNGEONS-RAIDS (worlds/raids, fallenSky2 dungeon files, the Raids menu): not touched, the cave is its own folder and entrance; no other active claim holds the swim, keybind or water files",
@@ -2663,31 +2663,36 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-1825-duelist-no-8bit-sounds-webgpu-skill-effects",
       "taskId": "OWNER-20261205-DUELIST-AUDIO-VFX",
-      "state": "IN_PROGRESS",
-      "stage": "Claimed. Duelist Adventure: every synthesized sound removed, all sounds re-recorded with ElevenLabs by a GitHub Action (repo secret), WebGPU only (no WebGL fallback), the class abilities' effects animated on the GPU (TSL).",
-      "baseMainSha": "aff2ae3",
+      "state": "REVIEW",
+      "stage": "Review. Draft PR #734. Recordings wait on the owner adding ELEVENLABS_API_KEY and running the workflow. Not Verified: real GPU on Windows, full game in a browser.",
+      "baseMainSha": "1d567aa",
       "branch": "claude/duelist-av-20261205",
-      "prOrIssue": "draft PR to follow",
+      "prOrIssue": "draft PR #734",
       "exclusivePaths": [
         "src/components/duelist/client/audio.mjs",
         "src/components/duelist/client/maps/conduitAudioBank.mjs",
         "src/components/duelist/client/abilityFx.mjs",
-        "src/components/duelist/client/abilityFxNodes.mjs (new)",
+        "src/components/duelist/client/vfx.mjs",
+        "src/components/duelist/client/gpuFx.mjs (new)",
+        "src/components/duelist/client/gpuFxCurves.mjs (new)",
+        "src/components/duelist/client/webgpuOnlyRenderer.mjs (new)",
         "tools/duelist/record-ability-sounds.mjs",
         ".github/workflows/duelist-record-sounds.yml (new)",
+        ".github/workflows/duelist-audio-vfx.yml (new)",
         "public/audio/duelist/sfx/",
         "tests/duelist-audio-vfx-20261205.test.mjs (new)",
+        "tests/duelist-conduit-spatial-audio.test.mjs",
         "docs/duelist/AUDIO_VFX_20261205.md (new)"
       ],
       "sharedInterfaces": [
-        "src/components/duelist/client/DuelistGame.jsx: renderer creation (WebGPU only, a message without it)",
-        "src/lib/webgpuSceneRenderer.js / rendererBackendChoice.mjs: an opt-in WebGPU-only option, other games unchanged",
-        "src/components/duelist/client/director.mjs: sound names only"
+        "src/components/duelist/client/DuelistGame.jsx, MotionLab.jsx, menu/DuelistCharacterPreview.jsx, menu/DuelistHangarStage.jsx, menu/ImportedControlPointPreview.jsx: renderer creation only (createDuelistRenderer)",
+        "tests/duelistCharacterTheme.test.mjs: one assertion (createDuelistRenderer)",
+        "src/lib/rendererBackendChoice.mjs and webgpuSceneRenderer.js: read only, unchanged"
       ],
       "dependencies": [
         "Owner answers 2026-12-05 18:25-18:55 EST: GitHub Action with ELEVENLABS_API_KEY secret; redo all sounds; WebGPU only"
       ],
-      "lastCheckedUtc": "2026-12-05T23:56:54Z",
+      "lastCheckedUtc": "2026-12-06T00:30:19Z",
       "checkMarkers": {
         "latestMainRead": "aff2ae3",
         "otherClaimsAndReservationsChecked": "DA-07-Faded-Ones-Intake and OWNER-20261202-FADED-ONES-FINISH (campaign/fadedOnes, voices): not touched",
@@ -2701,9 +2706,69 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [
-        "Recordings need the owner to add ELEVENLABS_API_KEY as a repository secret and run the workflow"
+        "Recordings: owner adds ELEVENLABS_API_KEY repository secret, allows Actions to create PRs, runs 'Duelist record sounds (ElevenLabs)'",
+        "campaign/fadedOnes/FadedOnesSoloPreview.jsx not switched to WebGPU-only (OWNER-20261202-FADED-ONES-FINISH holds the folder)"
       ],
-      "evidence": []
+      "evidence": [
+        "tests/duelist-audio-vfx-20261205.test.mjs 10/10, duelist-conduit-spatial-audio 4/4, duelistCharacterTheme 5/5",
+        "212 duelist/webgpu test files identical before and after (three r171 available)",
+        "every GPU pool compiled to WGSL with three r171 WGSLNodeBuilder; drawn via createDuelistRenderer on SwiftShader WebGPU in headless Chrome without errors (9 scenes)",
+        "NOT RUN: real GPU on Windows, full game in a browser, recordings"
+      ]
+    },
+    {
+      "agentSessionId": "claude-camera-desert-sounds-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-1857-camera-desert-weapon-sounds",
+      "taskId": "OWNER-20261205-CAMERA-DESERT-SOUNDS",
+      "state": "REVIEW",
+      "stage": "Merged into main as PR #741 (069da39) on the owner's word (\"One pull request, one merge\"). Awaiting the owner's in-game acceptance. Not played live; ESLint not run.",
+      "baseMainSha": "dd29d8e",
+      "branch": "claude/camera-desert-sounds-20261205",
+      "prOrIssue": "PR #741 (merged); issue #676 (vortex and sandstorm points); supersedes those parts of PR #677",
+      "exclusivePaths": [
+        "src/components/game3d/player/actionCamera.mjs (new)",
+        "src/components/game3d/player/PlayerCameraSystem.jsx",
+        "src/components/game3d/worlds/fallenSkyAtlas/vortex/goldenDuneVortexSite.mjs (new)",
+        "src/components/game3d/worlds/fallenSkyAtlas/storms/atlasStormPresets.mjs, atlasStormLogic.mjs, atlasStormRuntime.mjs",
+        "public/game3d/audio/ (weapon files and manifest)",
+        "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py (new; synth_weapon_sounds.py removed)",
+        "tests/game3d-action-camera.test.mjs (new)",
+        "tests/game3d/worlds/fallenSkyAtlas/storms/atlasStorms.test.mjs",
+        "tests/game3d-weapon-sounds.test.mjs"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/middleClickHandler.jsx: the lock object gains sourceEnemy",
+        "src/components/game3d/GameWorld3D.jsx: one line (the storm runtime gets {environment: envSystem}); no protected bow or dagger section touched",
+        "tools/fallen-sky-atlas/import-owner-atlas.mjs and the generated ownerAtlasWorld.mjs: the sand vortex spec line patched",
+        "src/components/game3d/audio/defaultSoundPack.mjs, combat/CombatSoundRouter.mjs, combatAudioStore.jsx",
+        "tests/game3d-swimming.test.mjs: one pattern"
+      ],
+      "dependencies": [
+        "Owner requests and answers 2026-12-05 18:57-20:16 EST (camera video; desert vortex and sandstorm; weapon sounds: use my recordings; one pull request, one merge)"
+      ],
+      "lastCheckedUtc": "2026-12-06T01:33:12Z",
+      "checkMarkers": {
+        "latestMainRead": "dd29d8e",
+        "otherClaimsAndReservationsChecked": "skylands/ (layout correction) and atlasBiomeLandscape.mjs (biome landscape) read, not edited; sand pit files not touched",
+        "openPRsBranchesHandoffsChecked": "no open PR touched the camera files; PR #677 stale for the vortex and sandstorm (rebased world)",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner requests in chat; owner authorized the single merge",
+        "casClaimPersisted": "recorded after the merge (the board was read, not claimed, before work; noted here)",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Bow draw has no built-in sound (no owner recording); the Sand Dragon site (640,-300) is still inside the MAP37 town (#676)"
+      ],
+      "evidence": [
+        "Whole tests/**/*.test.mjs with three.js r171 on main dd29d8e and on the branch: same 233 failing tests by name, none new, 12 more passing",
+        "CI on #741: every failed check also fails on PRs already merged into main (WebGPU validation 147 vs 147/148; release gate, bow-centre and bow-aim stale assertions also fail on main)",
+        "Handoffs: docs/project-record/handoffs/20261205-claude-action-camera.md, 20261205-claude-desert-vortex-sandstorm.md, 20261205-claude-weapon-sounds-owner-recordings.md"
+      ],
+      "note": "Action camera (Elden Ring / DMC5 lock-on, eased spring arm); Golden Dune Vortex moved to (560,-265) outside the town; sandstorm as rare weather on the world clock and season (1.3-2 % of the time); weapon sounds cut from the owner's recordings."
     }
   ],
   "history": [
@@ -16442,6 +16507,34 @@
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "action": "UPDATE",
       "note": "Draft PR #730: real weapon sounds per weapon (sword, daggers, bow draw/release, arrow hit)."
+    },
+    {
+      "utc": "2026-12-06T00:30:19Z",
+      "agentSessionId": "claude-duelist-av-20261205",
+      "taskId": "OWNER-20261205-DUELIST-AUDIO-VFX",
+      "action": "UPDATE",
+      "note": "Draft PR #734 (recorded sound only, WebGPU only, GPU skill effects). REVIEW; recordings blocked on the owner's secret."
+    },
+    {
+      "utc": "2026-12-06T01:10:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "Draft PR #736: Arcana skill system out of beta, level gates fixed."
+    },
+    {
+      "utc": "2026-12-06T01:20:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "#737: Claude M02 review + live dialogue audit (PR #739), dialogue pacing (PR #740)."
+    },
+    {
+      "utc": "2026-12-06T01:33:12Z",
+      "agentSessionId": "claude-camera-desert-sounds-20261205",
+      "taskId": "OWNER-20261205-CAMERA-DESERT-SOUNDS",
+      "action": "MERGED",
+      "note": "PR #741 merged into main (069da39) at the owner's word: action camera, desert vortex and rare sandstorm, weapon sounds from the owner's recordings. State REVIEW until the owner accepts it in game."
     }
   ],
   "requiredChecks": [
