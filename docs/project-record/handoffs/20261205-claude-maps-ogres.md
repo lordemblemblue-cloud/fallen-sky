@@ -8,7 +8,7 @@ adds the method, the commands and the counts.
 | Agent | Claude (Anthropic), in a claude.ai cloud session linked to the owner's PC |
 | Model | Claude Opus 5.5, model ID `claude-opus-5-5` |
 | Session | https://claude.ai/code/session_014yTTuPm5TU9Nwjr1YcdNNK |
-| Branch | `claude/maps-ogres-20261205`, on main `eb15ac5` |
+| Branch | `claude/maps-ogres-20261205`, started on main `eb15ac5`, moved onto `1999864` (after #745 dungeon bosses, #747 jump travel; no conflict) |
 | Workboard claim | `OWNER-20261205-MAPS-OGRES` (`claude-maps-ogres-20261205`) on `coordination/fallen-sky-workboard`, claimed at board commit `b4e88f6c`, read back before the first edit |
 | Session tools | Node v22.23.5, esbuild and Playwright with Chrome found on the machine, sharp (a dev dependency of the repository; linked for the render). Package installs are off: three.js 0.171 and three-mesh-bvh were copied from the owner's local checkout (`node_modules`, not committed). ESLint not available |
 
@@ -68,15 +68,18 @@ Run on this branch: 10 maps, 52.8 s; pictures 8–135 KB each (WebP through shar
 
 ## 4. Decisions to preserve
 
+- The atlas ogres carry `ownerMonster: { species: 'crazedOgre', groupId }` (the horde runtime's new `ownerMonster`
+  option). GameWorld3D's three `npcsVisible` gates (draw, AI strike, HP bar) exempt `enemy.ownerMonster`; without it
+  the ogres were spawned hidden and passive on the atlas, where `=` is off by default. This is why the owner saw none.
 - The ogre chief is camp level +2 and `elite`; the others +1, 0, −1, −2 (never below 1); camps of exactly five.
 - The simplifier only folds vertices into neighbours (no new vertex), never a seam, border or material-edge vertex.
 - Live dots skip monsters more than 60 m above or below the player (the ground's monsters do not show on a sky land).
 
 ## 5. Tests
 
-- `node --test tests/game3d-maps-ogres-20261205.test.mjs tests/game3d-owner-monsters.test.mjs`: 19/19.
-- `node --test tests/*.test.mjs`: main `eb15ac5` 3039 tests, 220 fail; branch 3049 tests, 220 fail; the same failures
-  by name (none new; the missing packages and GLB clips cause them on both).
+- `node --test tests/game3d-maps-ogres-20261205.test.mjs tests/game3d-owner-monsters.test.mjs tests/game3d-encounters-20261205.test.mjs`: 38/38.
+- `node --test tests/*.test.mjs`: main `1999864` 3078 tests, 221 fail; branch 3088 tests, 221 fail; the same failures
+  by name (none new; the missing packages and GLB clips cause them on both). Also on `eb15ac5`: 220 and 220, the same.
 - esbuild parses every changed file. A browser harness (esbuild bundle of `AXEWorldMapOverlay` and
   `FallenSkyMinimap`, React 19, headless Chrome) drew the atlas, a sky land, the cave, the grotto and the Golden Dragon
   Sanctum with test monsters; no page error.

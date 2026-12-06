@@ -50,6 +50,10 @@ nothing of the atlas; the round minimap was an empty grid; the compass strip poi
 
 ## The ogre camps ("goblins")
 
+- **Why they could not be seen:** the camps were spawned on the atlas, but the game hides and pacifies every old-style
+  enemy while the `=` toggle is off, and it is off everywhere but Wolfveil and the lunar cave. The ogres came from
+  the first map's horde, so they were hidden with the old stand-in creatures. They are now marked as the owner's
+  monsters, like the BestiaryForge and Phantom Legion groups: always drawn, with health bars, and they fight.
 - **Groups of five**, each a chief and four ogres. Before: five to seven.
 - **Different levels:** no two ogres of a camp share a level. The chief is two levels over the camp and an elite (more
   HP and XP); the others are one over, the camp's level, one under and two under. The camp's level grows with the

@@ -2250,6 +2250,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           planned:planAtlasOgreCamps().spawns,height:ATLAS_OGRE_CAMPS.height,namePrefix:'Crazed Ogre',
           // owner 21:17 "reduce their poly count": the horde's mesh simplified once, before any ogre is cloned
           simplify:root=>simplifyModelMeshes(root,OGRE_MESH_DETAIL),
+          // the owner's monsters: always drawn and fighting, not hidden with the old stand-ins ('=' is off on the atlas)
+          ownerMonster:{species:'crazedOgre'},
           maxActive:14,minGroundY:.6,
           isSuppressed:()=>!!threadsStory?.getIsolatedArena?.()||!!mossburnCave?.isInside(),
         }):null;
@@ -7099,7 +7101,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           enemies:[
             ...enemies.filter(e=>e.alive&&!e.dying).map(e=>dot(e,e.bossName||e.name||'Monster',e.tier||'normal')),
             ...bossEntities.filter(b=>b&&b.alive!==false&&!b.dying).map(b=>dot(b,b.encounterName||b.bossName||'Boss','boss')),
-          ].filter(Boolean),
+          ].filter((e,i,list)=>e&&list.findIndex(o=>o&&o.id===e.id)===i),
           npcs:questNPCs.filter(n=>n.group).map(n=>dot(n,n.name||'Quest NPC','npc')).filter(Boolean),
         });
       }

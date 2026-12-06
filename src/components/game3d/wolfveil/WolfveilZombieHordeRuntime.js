@@ -31,11 +31,14 @@ const clipPromise=(loader,url,label)=>new Promise(resolve=>{
 // records), `height` (m), `namePrefix`, `maxActive`, `minGroundY` (never in water) and `isSuppressed()` (a dragon fight
 // or the cave has the map: nobody is brought in, and those out are released). Wolfveil passes none of them.
 // A planned record may carry its own `name` and `tier` (the ogre chiefs); `simplify(root)` is run once on the loaded
-// mesh before any clone is made (the ogres' lower poly count, monsters/lowPolySkinned.mjs).
+// mesh before any clone is made (the ogres' lower poly count, monsters/lowPolySkinned.mjs). `ownerMonster` marks each
+// one as one of the owner's monsters: GameWorld3D always draws those and lets them fight, where the '=' toggle (off
+// outside Wolfveil and the lunar cave) hides and pacifies the old stand-in creatures. Without it the atlas's ogres were
+// spawned hidden and passive (owner 2026-12-05 21:03: "bring those back so that way they can spawn").
 export function createWolfveilZombieHordeRuntime({
   scene,loader,enemies,sampleGroundY,onCountChange=()=>{},
   planned:plannedSpawns=null,height=1.7,namePrefix='Zombie',maxActive=WOLFVEIL_ZOMBIE_MAX_ACTIVE,
-  minGroundY=-Infinity,isSuppressed=()=>false,simplify=null,
+  minGroundY=-Infinity,isSuppressed=()=>false,simplify=null,ownerMonster=null,
 }={}){
   if(!scene?.add||!loader?.load||!Array.isArray(enemies)||
       typeof sampleGroundY!=='function')throw Error('Missing live Game 3D zombie runtime dependencies');
@@ -141,6 +144,7 @@ export function createWolfveilZombieHordeRuntime({
       derived:getAXEEnemyStats(spawn.level,spawn.tier||'normal'),
       xpReward:spawn.xpReward,
       wolfveilZombieCampSpawn:true,
+      ...(ownerMonster?{ownerMonster:{...ownerMonster,groupId:spawn.campId}}:{}),
       authoritativeServerSpawnVerified:false,
       attackCooldown:.6+(spawn.index%6)*.3,
       aiProfile:'aggressive',attacking:false,attackWindupTimer:0,

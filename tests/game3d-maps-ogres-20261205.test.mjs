@@ -225,11 +225,17 @@ test('the ogres\' mesh: fewer triangles, every vertex kept as the file has it (s
   assert.equal(simplifySkinnedGeometry(new THREE.PlaneGeometry(1, 1), { ratio: 0.5 }).skipped, 'nothing to gain');
 });
 
-test('the game simplifies the ogres\' mesh only (Wolfveil\'s horde as it was)', () => {
+test('the game draws the atlas ogres and simplifies their mesh (Wolfveil\'s horde as it was)', () => {
   const world = read('src/components/game3d/GameWorld3D.jsx');
-  assert.match(world, /planned:planAtlasOgreCamps\(\)\.spawns,height:ATLAS_OGRE_CAMPS\.height,namePrefix:'Crazed Ogre',\r?\n.*\r?\n\s+simplify:root=>simplifyModelMeshes\(root,OGRE_MESH_DETAIL\),/);
-  assert.equal((world.match(/simplify:root=>/g) || []).length, 1);
   const horde = read('src/components/game3d/wolfveil/WolfveilZombieHordeRuntime.js');
+  assert.match(world, /planned:planAtlasOgreCamps\(\)\.spawns,height:ATLAS_OGRE_CAMPS\.height,namePrefix:'Crazed Ogre',\r?\n.*\r?\n\s+simplify:root=>simplifyModelMeshes\(root,OGRE_MESH_DETAIL\),/);
+  // drawn and fighting on the atlas, where '=' is off: the owner's-monster exemption of the enemy loop
+  assert.match(world, /\s+ownerMonster:\{species:'crazedOgre'\},\r?\n/);
+  assert.match(world, /if \(!enemy\.isBoss && !enemy\.ownerMonster\) enemy\.group\.visible = npcsVisible/);
+  assert.match(world, /if \(\(!npcsVisible && !enemy\.ownerMonster\) \|\| !enemy\.group\.visible\) \{/);
+  assert.match(horde, /\.\.\.\(ownerMonster\?\{ownerMonster:\{\.\.\.ownerMonster,groupId:spawn\.campId\}\}:\{\}\),/);
+  assert.equal((world.match(/simplify:root=>/g) || []).length, 1);
+  assert.equal((world.match(/ownerMonster:\{species:'crazedOgre'\}/g) || []).length, 1, 'Wolfveil\'s horde passes none');
   assert.match(horde, /if\(typeof simplify==='function'\)\{/);
   assert.match(horde, /minGroundY=-Infinity,isSuppressed=\(\)=>false,simplify=null,/);
 });
