@@ -92,6 +92,7 @@ import { isChargeableCombatSkill, getSkillChargeStatus, canAcceptFinisherChain, 
 import { createKillFlowCounter, isKillFlowCastEligible } from './combat/KillFlowCounter.mjs';
 import { AXE_AOE_CHANNEL, isAOEChannelUnlocked } from './combat/ContinuousAOERules.mjs';
 import { pickForwardCombatTargets } from './combat/FreeAimCombatTargets';
+import { meleeSwingWeapon, pickMeleeSwingTargets } from './combat/meleeSwingVolume.mjs';
 import { createPhantomBladeRuntime } from './combat/phantomBlade/phantomBladeRuntime.mjs';
 import { createAirJuggle } from './combat/airJuggle.mjs';
 import { packDodgePlan } from './player/packDodgeTiming.mjs';
@@ -6676,10 +6677,19 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // Ranged single shots now resolve against the same small camera
             // dot that is drawn on screen, not the old 150-degree melee fan.
             // AoE skills preserve their original multi-target rules.
+            // A dagger or sword swing (owner 2026-12-06: "they hit everything in that particular radius") hits every
+            // enemy in front of the hero out past an arm's length, from the feet to the head (combat/meleeSwingVolume.mjs).
+            // Its contact frame, the hit roll and the damage are as before; duels keep their own rules.
+            const meleeSwing = activeWeaponPath!=='ranged' && !isRangedClickAttack && aoeRadius===0 && !activeDuel
+              && pendingSkillStrike?.weaponType!=='ranged'
+              ? meleeSwingWeapon(styleFamily, { longBlade: isLongBlade(weaponRuntime?.getCurrent?.()) }) : null;
             const targetChoices = attackConsumedByPriorityTarget ? [] :
               activeWeaponPath==='ranged' && aoeRadius===0
               ?(bowAimTarget?[{target:bowAimTarget.target,
                 distance:bowAimTarget.distance,locked:bowAimTarget.locked}]:[])
+              :meleeSwing?pickMeleeSwingTargets({ enemies, bosses: bossEntities, origin: model.position,
+                yaw: heroFacingYaw(model), heroHeight: window.__gw3dPlayerHeight || 1.7, weapon: meleeSwing,
+                lockedEnemyId: lockOnTargetRef.current?.id || pendingSkillStrike?.targetId || null })
               :pickForwardCombatTargets({
               enemies, bosses: bossEntities, origin: model.position,
               yaw: heroFacingYaw(model), maxRange: attackRange,
@@ -6813,7 +6823,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               });
             }
           }
-            } // each forward target (one for basic/single; many only for AoE)
+            } // each forward target (one for a basic or single strike; many for AoE and for a dagger or sword swing)
             // the spirit along a hop looses its arrow with the hero's: one more basic arrow, from where the hop began
             if (!spirit && bowSpiritShot?.hop && bowSpiritShot.spot) landStrike(1, { origin: bowSpiritShot.spot, spirit: true });
             };
