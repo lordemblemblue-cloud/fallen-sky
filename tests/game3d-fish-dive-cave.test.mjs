@@ -232,6 +232,7 @@ test('the game uses the cave as the atlas natural zone, with its walls, interact
   assert.match(world, /const caveGround=mossburnCave\?\.groundAt\(x,z\);if\(caveGround!==undefined\)return caveGround;/);
   assert.match(world, /if\(!naturalZones\?\.isInside\(\)&&\(!fallenSkyInBounds\(/);
   assert.match(world, /if\(mossburnCave\?\.interact\(\)\)\{e\.preventDefault\(\);return;\}/);
-  assert.match(world, /kind:'lycanthrope'/);
+  // its guardian: the Lycanthrope, fighting with its own moves (encounters/dungeonBossEncounter.mjs, mossburnGuardianDef)
+  assert.match(world, /def:mossburnGuardianDef\(position,getPlayerHUD\(\)\.level\|\|1\)/);
   assert.equal(world.match(/\|\|!!mossburnCave\?\.isInside\(\)/g)?.length, 2, 'monsters and fish');
 });

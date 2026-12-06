@@ -12,6 +12,7 @@
 //   each frame: boss.update(delta, playerPosition);   leaving the dungeon: boss.dispose();
 import { createOwnerMonsterActors, meshVolumeSpecs, volumesFromSpecs, OWNER_MINI_BOSS_LOOKS } from './ownerMonsterActors.mjs';
 import { ownerMonsterState } from './ownerMonsterRuntime.mjs';
+import { OWNER_MONSTER_SPECIES } from './ownerMonsterRoster.mjs';
 
 export const OWNER_MINI_BOSSES = Object.freeze({
   lycanthrope: Object.freeze({ ...OWNER_MINI_BOSS_LOOKS.lycanthrope, title: 'Mini-boss', hpScale: 1.6, ai: 'aggressive',
@@ -20,6 +21,13 @@ export const OWNER_MINI_BOSSES = Object.freeze({
     suits: 'water dungeons (the Whirlpool Grotto)' }),
   golem: Object.freeze({ ...OWNER_MINI_BOSS_LOOKS.golem, title: 'Mini-boss', hpScale: 2.0, ai: 'standard',
     suits: 'ice and stone halls' }),
+});
+
+// Boss-only kinds (encounters/dungeonBossRoster.mjs): the owner's Sand Basilisk as a giant, the Sand-Fall Cavern's boss
+// (owner 2026-12-05). Spawned like a mini-boss, at the size the boss asks for (`scale`).
+export const OWNER_GIANT_BOSSES = Object.freeze({
+  basilisk: Object.freeze({ ...OWNER_MONSTER_SPECIES.basilisk, title: 'Giant', hpScale: 1.6, ai: 'aggressive',
+    suits: 'desert dungeons (the Sand-Fall Cavern)' }),
 });
 
 let sharedActors = null;
@@ -31,19 +39,21 @@ const actorsFor = (THREE, createCanvas) => (sharedActors ||= createOwnerMonsterA
  */
 export function spawnOwnerMiniBoss({
   THREE, scene, enemies, kind, position, level = 10, enemyStatsFor, createCanvas, id = null, onCountChange = () => {},
+  scale = 1, hpScale = null, name = null, title = null,
 } = {}) {
-  const def = OWNER_MINI_BOSSES[kind];
+  const def = OWNER_MINI_BOSSES[kind] || OWNER_GIANT_BOSSES[kind];
   if (!def) throw new Error('owner mini-boss: unknown kind ' + kind);
-  const actor = actorsFor(THREE, createCanvas).makeActor(kind);
+  // `scale`, `hpScale`, `name`, `title`: a dungeon boss's own size, health and name (encounters/dungeonBossEncounter.mjs)
+  const actor = actorsFor(THREE, createCanvas).makeActor(kind, { scale, name });
   const holder = actor.holder;
   holder.position.set(position.x, position.y ?? 0, position.z);
   scene.add(holder);
   const base = enemyStatsFor?.(level, 'miniBoss') || { maxHP: 1000 };
-  const derived = { ...base, level, maxHP: Math.round((base.maxHP || 1000) * def.hpScale) };
+  const derived = { ...base, level, maxHP: Math.round((base.maxHP || 1000) * (Number(hpScale) > 0 ? Number(hpScale) : def.hpScale)) };
   const specs = meshVolumeSpecs(THREE, actor.model.root);
   const entry = {
     id: id || `owner_miniboss_${kind}`,
-    name: def.name, bossName: def.name, title: def.title,
+    name: name || def.name, bossName: name || def.name, title: title || def.title,
     group: holder, mixer: new THREE.AnimationMixer(holder),
     walkAction: null, runAction: null, idleAction: null,
     state: 'idle', stateTimer: 0, target: null, alive: true, dying: false, hitCooldown: 0,
@@ -66,6 +76,7 @@ export function spawnOwnerMiniBoss({
   let disposed = false;
   return {
     entry,
+    actor,
     update(dt, player) {
       if (disposed) return;
       const p = holder.position;

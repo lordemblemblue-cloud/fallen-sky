@@ -22,7 +22,6 @@ import { createFishSchools, atlasWaterAt } from './fish/fishSchools.mjs';
 import { createMossburnCave } from './worlds/caves/mossburnCave.mjs';
 import { createMixerThrottle } from './performance/mixerThrottle.mjs';
 import { capObjectTextures } from './performance/textureCap.mjs';
-import { spawnOwnerMiniBoss } from './monsters/ownerMiniBosses.mjs';
 import { installThreadsStoryQuests } from './story/threads/threadsQuestLog.mjs';
 import { addQuestExperience } from './questXpPayout.mjs';
 import { bindDragonPowerCharacter } from './story/threads/dragonPowerStore.mjs';
@@ -213,6 +212,9 @@ import {createFS2NativeDungeon} from './worlds/fallenSky2/nativeDungeon.mjs';
 import {FS2_WATER,FS2_OVERWORLD,stepFS2Vortex,fs2ReturnLanding} from './worlds/fallenSky2/vortexTravel.mjs';
 import {isLocalDungeonRegion,isRaidRegion,RAID_TRAVEL_SOURCES} from './worlds/raids/raidRegions.mjs';
 import {createRaidDungeon} from './worlds/raids/raidDungeons.mjs';
+import {createDungeonBossEncounter} from './encounters/dungeonBossEncounter.mjs';
+import {createEntranceExitFor} from './encounters/dungeonEntranceExit.mjs';
+import {mossburnGuardianDef} from './encounters/dungeonBossRoster.mjs';
 import {FALLEN_SKY_PLAY_REGION,FALLEN_SKY_PLAY_START,
   FALLEN_SKY_PLAY_CHUNK_METERS,isFallenSkyPlayRegion,isInsideFallenSkyPlayBounds,
   isFallenSkyPlayFootprintBlocked,collectFallenSkyPlayBlockers}
@@ -1088,6 +1090,35 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let fs2UseHint=null,fs2UseHintAt=0; // "Press E" for the dungeon's chests, lever and steles (the raids' doors, relics...)
     let fs2ZoneShown=null; // the page's zone name, shown when the player walks into a new one
     let fs2StartUnder=null; // out of the Whirlpool Grotto: start the swim this deep under the sea (fs2ReturnLanding)
+    // The way out by the entrance (owner 2026-12-05: "The same way you came in, it should be the same way you'll be
+    // able to leave"): a pillar of light where the player arrives. Walking back into it, or E beside it, leaves as the
+    // dungeon's own exit does (encounters/dungeonEntranceExit.mjs); the dungeons' other exits stay.
+    const dungeonEntrance=fs2Dungeon?createEntranceExitFor(THREE,scene,region,fs2Dungeon):null;
+    const leaveDungeon=()=>{
+      if(fs2TravelDispatched||!fs2Dungeon||getPlayerHUD().hp<=0)return false;
+      fs2TravelDispatched=true;keys.current={};clickToMove.cancel('dungeon-exit');
+      window.dispatchEvent(new CustomEvent('game3dPortalTravel',{detail:{target:FS2_OVERWORLD,
+        source:raidRegion?RAID_TRAVEL_SOURCES.exit:'fallen-sky-2-exit'}}));
+      return true;
+    };
+    // A dungeon boss's view of the player and its hits on them (encounters/dungeonBossEncounter.mjs): a blink dodge
+    // passes through, the hero is unhurt while executing, shields absorb first.
+    let dungeonBoss=null;
+    const dungeonBossPlayer=()=>{
+      const actor=modelRef.current;if(!actor)return null;
+      const hud=getPlayerHUD();
+      return {x:actor.position.x,y:actor.position.y,z:actor.position.z,alive:hud.hp>0,maxHp:hud.maxHP||hud.hp||100,level:hud.level||1};
+    };
+    const dungeonBossHitsPlayer=(incoming,info)=>{
+      const hud=getPlayerHUD();
+      if(!hud||hud.hp<=0||dodgeVanish.active||execution.isActive())return;
+      const dmg=Math.max(0,incoming-absorbShield(incoming));
+      if(dmg<=0)return;
+      setHP(Math.max(0,hud.hp-dmg));
+      recordGame3DCombatEvent('taken',dmg,{source:info?.source||'Boss'});
+      playerAnim?.requestHitReact();
+      playActionSound('player_hit');
+    };
     let fallenSkyStreamChunkKey=null;
     // Shape-true blocker index (oriented boxes, step height ignored), rebuilt per streamed chunk.
     let fallenSkyBlockerBounds=null;
@@ -1337,9 +1368,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             movePlayer:(dx,dz)=>{const actor=modelRef.current;if(actor)moveWorldActor(actor,dx,dz,isMountedRef.current);},
             spawnBoss:position=>{
               try{
-                caveBoss.handle=spawnOwnerMiniBoss({THREE,scene,enemies,kind:'lycanthrope',position,
-                  level:Math.max(1,getPlayerHUD().level||1),enemyStatsFor:getAXEEnemyStats,
-                  createCanvas:()=>document.createElement('canvas'),id:'mossburn_lycanthrope',
+                // its own moves, warned on the floor (encounters/dungeonBossEncounter.mjs), in the cave's boss sanctum
+                caveBoss.handle=createDungeonBossEncounter({THREE,scene,enemies,
+                  def:mossburnGuardianDef(position,getPlayerHUD().level||1),
+                  dungeon:{groundAt:(x,z)=>sampleGroundY(x,z),blocked:()=>false},
+                  enemyStatsFor:getAXEEnemyStats,createCanvas:()=>document.createElement('canvas'),
+                  getPlayer:dungeonBossPlayer,applyPlayerDamage:dungeonBossHitsPlayer,
+                  notify:text=>{if(text)showCombatNotice(text);},
                   onCountChange:()=>setEnemyCount(enemies.filter(en=>en.alive&&!en.dying).length)});
                 return caveBoss.handle;
               }catch(error){console.warn('Mossburn cave boss unavailable:',error);return null;}
@@ -2050,6 +2085,21 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Default world boss disabled: this scene is for movement, animation and
     // combat-system experiments. Preserve dungeon-boss APIs for future modes.
     setBosses([]);
+    // The vortex dungeons' and the raids' bosses (owner 2026-12-05: "Each boss should have their own attack patterns
+    // ... They should be able to attack you"): encounters/dungeonBossEncounter.mjs, one per dungeon region.
+    if(fs2Dungeon&&!dedicatedMode){
+      try{
+        dungeonBoss=createDungeonBossEncounter({THREE,scene,region,dungeon:fs2Dungeon,enemies,bossEntities,setBosses,
+          enemyStatsFor:getAXEEnemyStats,createCanvas:()=>document.createElement('canvas'),
+          getPlayer:dungeonBossPlayer,applyPlayerDamage:dungeonBossHitsPlayer,
+          notify:text=>{if(text)showCombatNotice(text);},
+          onCountChange:()=>setEnemyCount(enemies.filter(en=>en.alive&&!en.dying).length),
+          onDefeat:boss=>window.dispatchEvent(new CustomEvent('dungeonBossDefeated',{detail:{
+            bossId:boss?.bossDefinitionId||boss?.id||null,region}})),
+        });
+        if(dungeonBoss&&import.meta.env?.DEV)window.__gw3dDungeonBoss=dungeonBoss;
+      }catch(error){console.warn('Dungeon boss unavailable:',error);dungeonBoss=null;}
+    }
     // Wolfveil's existing quarry site is outside the protected hometown.
     // The hosted GLB is fetched only when the player approaches the quarry.
     // The encounter has exactly one ability: a warned jump-and-ground slam.
@@ -3493,6 +3543,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // E operates its genuine front, balcony sliders and attic door; if no
       // mansion door is nearby, the existing NPC/loot interaction is unchanged.
       if(k==='e'&&!e.repeat&&model){
+        // the dungeon's boss (the sanctum's challenge), then the way out by the entrance, then the dungeon's own uses
+        const bossUse=dungeonBoss?.interact?.(model.position);
+        if(bossUse){e.preventDefault();showCombatNotice(bossUse.message||'Done.');return;}
+        if(dungeonEntrance?.near(model.position)&&!fs2Dungeon?.nearestUse(model.position)&&leaveDungeon()){e.preventDefault();return;}
         const dungeonUse=fs2Dungeon?.interact(model.position);
         if(dungeonUse){e.preventDefault();showCombatNotice(dungeonUse.message||'Done.');return;}
         if(mossburnCave?.interact()){e.preventDefault();return;} // a lever, trap plate or hidden rock in the cave (its own notice)
@@ -5478,18 +5532,16 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               // has no submerged doorway: its exit puts the player in the sea, see fs2ReturnLanding).
               if(performance.now()>=fs2UseHintAt){
                 fs2UseHintAt=performance.now()+700;
-                const use=fs2Dungeon.nearestUse(actor);
+                const use=dungeonBoss?.useLabel?.(actor)||fs2Dungeon.nearestUse(actor)||
+                  (dungeonEntrance?.near(actor)?dungeonEntrance.label:null);
                 const zone=fs2Dungeon.zoneName?.(actor.x,actor.z,actor.y)??null;
                 if(use&&use!==fs2UseHint)showCombatNotice(use==='lever'?'Press E to pull the counterweight lever':
                   use==='chest'?'Press E to open the chest':use==='lore'?'Press E to read the stele':'Press E — '+use);
                 else if(zone&&zone!==fs2ZoneShown&&fs2ZoneShown!==null)showCombatNotice(zone);
                 fs2UseHint=use;if(zone)fs2ZoneShown=zone;
               }
-              if(fs2Dungeon.canExit(actor)){
-                fs2TravelDispatched=true;keys.current={};clickToMove.cancel('dungeon-exit');
-                window.dispatchEvent(new CustomEvent('game3dPortalTravel',{detail:{target:FS2_OVERWORLD,
-                  source:raidRegion?RAID_TRAVEL_SOURCES.exit:'fallen-sky-2-exit'}}));
-              }
+              // the dungeon's own exit, or back into the light where the player came in (dungeonEntrance)
+              if(fs2Dungeon.canExit(actor)||dungeonEntrance?.canExit(actor))leaveDungeon();
             }
           }
         }
@@ -5797,6 +5849,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
 
         zombieCamps?.update(delta,model.position);
         ownerMonsters?.update(delta,model.position);
+        dungeonBoss?.update(delta);
+        dungeonEntrance?.update(delta,model.position);
         fishSchools?.update(delta,model.position);
         // Launched, juggled and slammed bodies (combat/airJuggle.mjs) are placed before the AI, which leaves them alone.
         placeJuggled(airJuggle.update(delta, performance.now() / 1000));
@@ -5887,10 +5941,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             return;
           }
 
+          // A dungeon boss fights by its own runtime (encounters/dungeonBossEncounter.mjs): its moves, walk and warnings.
+          if (enemy.encounterDriven) { if (enemy.hitCooldown > 0) enemy.hitCooldown -= delta; return; }
+
           // ─── Combat Foundation 2.4: live, single-loop PvE enemy intelligence ───
           // Hidden test entities never attack invisibly. Bosses and dungeon
           // enemies with their own brain continue through the earlier path.
-          if (!npcsVisible || !enemy.group.visible) {
+          // (the owner's monsters are always drawn, so they fight whether or not '=' shows the old stand-ins)
+          if ((!npcsVisible && !enemy.ownerMonster) || !enemy.group.visible) {
             enemyTelegraphs.clear(enemy);
             enemy.attacking = false;
             enemy.attackPlan = null;
@@ -7015,7 +7073,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const tmpVec = new THREE.Vector3();
         [...enemies,...practiceTargets()].forEach((enemy) => {
           if (!enemy.alive || enemy.dying || !enemy.group) return;
-          if (!npcsVisible && !enemy.isBoss && !enemy.practiceDummy) return;
+          if (!npcsVisible && !enemy.isBoss && !enemy.practiceDummy && !enemy.ownerMonster) return;
           // Position above head — model height ~1.7, scaled
           tmpVec.set(enemy.group.position.x, enemy.group.position.y + 2.2, enemy.group.position.z);
           tmpVec.project(camera);
@@ -7481,6 +7539,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       quarryDragon?.dispose();
       threadsStory?.dispose();
       if (window.__threadsStory === threadsStory) window.__threadsStory = null;
+      dungeonBoss?.dispose();
+      if (window.__gw3dDungeonBoss === dungeonBoss) window.__gw3dDungeonBoss = null;
+      dungeonEntrance?.dispose();
       lakeStormDragon?.dispose();
       vortexLake?.dispose();
       if(window.__gw3dVortexLake===vortexLake)window.__gw3dVortexLake=null;
