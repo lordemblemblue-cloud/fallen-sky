@@ -119,6 +119,9 @@ export function handleMiddleClick({ event, renderer, camera, enemies, remoteMana
         id:foundEnemy.id,group:foundEnemy.group,
         name:foundEnemy.name||foundEnemy.bossName||'Enemy',
         kind:targetKind,
+        // The camera frames the enemy's body (a story dragon's centre, not its nearest-part hit body), as the
+        // auto-lock's targets already allow (player/actionCamera.mjs).
+        sourceEnemy:foundEnemy,
         aliveRef:()=>!!foundEnemy.alive&&!foundEnemy.dying&&
           foundEnemy.group?.visible!==false,
       };
