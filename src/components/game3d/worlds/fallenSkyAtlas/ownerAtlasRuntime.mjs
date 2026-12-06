@@ -37,6 +37,7 @@ import { installBiomeTerrain, installBiomeSurface, installTerrainFacets, seatTow
 import { installAtlasWaterDepth } from "./landscaping/atlasWaterDepth.mjs";
 import { installAtlasLowPolyForest } from "./landscaping/atlasLowPolyForest.mjs";
 import { installAtlasStudioProps } from "./landscaping/atlasStudioProps.mjs";
+import { createFloraMotion } from "./landscaping/floraMotion.mjs";
 import { correctAtlasSites, releaseAtlasSites } from "./layout/atlasSiteCorrection.mjs";
 import { replacePageScatter } from "./layout/atlasLegacyScatter.mjs";
 import { installRoadEdges } from "./layout/atlasRoadVerges.mjs";
@@ -360,6 +361,14 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   // Stage 02: edit the current atlas in place before scatter collider indexing.
   world.landscapeSurface = installAtlasSurfaceReview(THREE, world);
   world.biomeSurface = installBiomeSurface(THREE, world, { towns: world.biomeTerrain?.towns || [] });
+  // The studio plants' wind and the player's touch (landscaping/floraMotion.mjs, owner 2026-12-06): made before
+  // the plants, which give their materials the motion as they are built.
+  try {
+    world.floraMotion = createFloraMotion(THREE);
+  } catch (error) {
+    console.warn("[Fallen Sky] Plant wind and touch unavailable; the plants stand still.", error);
+    world.floraMotion = null;
+  }
   world.naturalGrass = installNaturalAtlasGrass(THREE, world);
   world.naturalGrass.biomeTrim = trimGrassToBiomes(THREE, world);
   try {
@@ -536,6 +545,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   let nearAt = null;
   function updateNearField(position, force = false) {
     if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.z)) return false;
+    world.floraMotion?.touch(position); // the player's feet, every frame: the plants part round them
     if (!force && nearAt && Math.hypot(position.x - nearAt.x, position.z - nearAt.z) < 2 && Math.abs((position.y ?? 0) - nearAt.y) < 4) return false;
     nearAt = { x: position.x, y: position.y ?? 0, z: position.z };
     world.botanicalReview.update?.(position);
@@ -602,6 +612,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     if (dt <= 0) return;
     lastNow = now;
     world.animate(dt, now * 0.001);
+    world.floraMotion?.update(dt); // the plants' wind and the touch springs
     matrixFreeze.watch();
     world.landscapeSurface.update?.(now * 0.001);
     if (nearMoonSanctum) moonSanctum.update(dt, now * 0.001);
@@ -634,6 +645,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       world.landscapeSurface.dispose?.();
       world.lowPolyForest?.dispose?.();
       world.studioProps?.dispose?.();
+      world.floraMotion?.dispose?.();
       world.pageScatter?.dispose?.();
       world.roadEdges?.dispose?.();
       world.layoutCorrection?.dispose?.();

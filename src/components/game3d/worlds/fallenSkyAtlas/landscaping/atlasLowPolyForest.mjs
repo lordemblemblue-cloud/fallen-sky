@@ -10,8 +10,10 @@
 //   - a lighter far version of each tree (fewer tube sides, no roots or twigs, 20-facet crowns) for
 //     distance, merged into one vertex-coloured mesh;
 //   - a frosted pine (the pine with a snow-dusted palette) for the snowlands.
-// The studio's touch sway and falling leaves are not ported (the game's WebGPU renderer ignores the
-// studio's WebGL shader hook; the trees stand still).
+// The studio's wind and touch sway (a WebGL shader hook the game's WebGPU renderer ignored) run on both
+// renderers through landscaping/floraMotion.mjs (owner 2026-12-06), the same sway on the near and the far
+// version so the switch does not jump; each tree takes its near or far version by its own distance
+// (landscaping/floraDetail.mjs). The studio's falling leaves are not ported.
 //
 // Added 2026-12-04 (second pass), and NOT from the owner's studio: an oasis palm, built with the
 // studio's own trunk tube and vertex shading, for the tropical oasis of issue #680 (which notes that
@@ -25,6 +27,7 @@
 // Each tree is lowered to the lowest ground under its root spread, so every root reaches the ground.
 import { OASIS_POOLS, biomeWeights, snowLine, waterLevelAt } from "./atlasBiomeLandscape.mjs";
 import { atlasLandscapeProtection } from "./atlasSurfaceReview.mjs";
+import { installFloraDetail } from "./floraDetail.mjs";
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -291,7 +294,7 @@ export const FOREST_LAYOUT = Object.freeze({
   sanctumClearing: 180,    // m around the lunar sanctum kept open (the sanctum shows within 180 m)
   vortexClearing: 55,      // m around each wind vortex
   maxSlope: 0.62,          // rise over run under the root spread
-  nearDistance: 70,        // full studio trees within about this distance of a 160 m cell's trees
+  nearDistance: 70,        // full studio trees: within this + 40 m of the viewer (each tree; until + 60 m)
   farDistance: 620,        // simplified trees out to this distance (further when flying)
 });
 const TEMPLATE_SHAPE = {
@@ -405,37 +408,30 @@ export function planForest(world, { layout = FOREST_LAYOUT, sanctum = null, avoi
 }
 
 // ---- install ----------------------------------------------------------------------------------------
-function instanced(THREE, parts, points, root) {
-  const dummy = new THREE.Object3D(), meshes = [];
-  for (const { geo, material } of parts) {
-    const mesh = new THREE.InstancedMesh(geo, material, points.length);
-    points.forEach((p, i) => { dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, p.rot, 0); dummy.scale.setScalar(p.s); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); });
-    mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingBox(); mesh.computeBoundingSphere();
-    mesh.castShadow = false; mesh.receiveShadow = true; mesh.raycast = () => {};
-    mesh.userData.ownerBotanicalVisual = true; root.add(mesh); meshes.push(mesh);
-  }
-  return meshes;
-}
-const visibleWithin = (distance, wasVisible, enter, exit) => Number.isFinite(distance) && distance < (wasVisible ? exit : enter);
 
 /**
  * Plant the forests. Adds a hidden trunk collider batch to world.scatterGroup (the runtime indexes it
  * like the owner's tree trunks) and returns { trees, counts, update(position), dispose() }.
  */
-export function installAtlasLowPolyForest(THREE, world, { document = globalThis.document, sanctum = null, layout = FOREST_LAYOUT } = {}) {
+export function installAtlasLowPolyForest(THREE, world, { document = globalThis.document, sanctum = null, layout = FOREST_LAYOUT, motion = world.floraMotion } = {}) {
   const avoid = (world.botanicalReview?.treePoints || []).map((p) => ({ x: p.x, z: p.z }));
   const trees = planForest(world, { layout, sanctum, avoid, fields: world.surfacePainter?.fieldsAt, towns: world.biomeTerrain?.towns || [] });
   if (!trees.length) return { skipped: "no-forest-sites", trees: [] };
   const templates = createLowPolyTreeTemplates(THREE, document);
+  // The studio's wind and touch (landscaping/floraMotion.mjs): the crowns flutter, the bark and the far version sway alike.
+  for (const t of Object.values(templates)) for (const part of [...t.near, ...t.far]) motion?.apply(part.material, part.material.name === "lowpoly-tree-crown" ? "treeCrown" : "tree");
   const root = new THREE.Group(); root.name = "atlas-lowpoly-forest";
-  // One cell grid for both levels, so a cell is drawn either full (near) or simplified (far), never both.
-  const cell = 160, groups = [], byCell = new Map();
-  for (const t of trees) { const k = Math.floor(t.x / cell) + "," + Math.floor(t.z / cell) + "," + t.species; if (!byCell.has(k)) byCell.set(k, []); byCell.get(k).push(t); }
-  for (const points of byCell.values()) {
-    const near = new THREE.Group(), far = new THREE.Group(); near.visible = false; far.visible = false; root.add(near, far);
-    instanced(THREE, templates[points[0].species].near, points, near); instanced(THREE, templates[points[0].species].far, points, far);
-    groups.push({ near, far, x: points.reduce((s, p) => s + p.x, 0) / points.length, z: points.reduce((s, p) => s + p.z, 0) / points.length, count: points.length });
+  // Each tree in its near or far version by its own distance (160 m cells, a batch per species and version).
+  const detail = {};
+  for (const species of Object.keys(templates)) {
+    const points = trees.filter((t) => t.species === species);
+    if (!points.length) continue;
+    detail[species] = installFloraDetail(THREE, {
+      parent: root, points, near: templates[species].near, far: templates[species].far, cell: 160, name: "lowpoly-tree-" + species,
+      nearRange: layout.nearDistance + 40, nearKeep: layout.nearDistance + 60, farRange: layout.farDistance, farKeep: layout.farDistance + 40,
+    });
   }
+  const groupCount = Object.values(detail).reduce((s, d) => s + d.cells.length, 0);
   // Trunk colliders: the runtime makes CylinderGeometry scatter 4-9 m tall into "atlas-tree-trunk".
   const proxyGeo = new THREE.CylinderGeometry(0.5, 0.5, 4.2, 6);
   const proxy = new THREE.InstancedMesh(proxyGeo, new THREE.MeshBasicMaterial({ visible: false }), trees.length);
@@ -448,23 +444,21 @@ export function installAtlasLowPolyForest(THREE, world, { document = globalThis.
   world.scatterGroup.add(proxy);
   world.root.add(root); root.updateMatrixWorld(true);
   const counts = {}; for (const t of trees) counts[t.species] = (counts[t.species] || 0) + 1;
-  const nearRange = layout.nearDistance, farRange = layout.farDistance;
   return {
-    trees, counts, root, proxy, groupCount: groups.length,
+    trees, counts, root, proxy, groupCount, detail,
+    /** Is this tree drawn in its near (full) version, or its far one? (tests, QA) */
+    versionOf(tree) { const d = detail[tree.species]; return d?.isNear(tree) ? "near" : d?.isFar(tree) ? "far" : null; },
     update(position) {
       if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.z)) return;
       const lift = Number.isFinite(position.y) ? Math.max(0, position.y - world.getTerrainHeight(position.x, position.z)) : 0;
-      for (const g of groups) {
-        const d = Math.hypot(position.x - g.x, position.z - g.z);
-        const near = lift < 90 && visibleWithin(d, g.near.visible, nearRange + 40, nearRange + 60);
-        g.near.visible = near;
-        g.far.visible = !near && visibleWithin(d, g.far.visible, farRange + lift * 2, farRange + lift * 2 + 40);
-      }
+      // high in the air every tree is in its far version, seen further out
+      for (const d of Object.values(detail)) d.update(position, { near: lift < 90, farExtra: lift * 2 });
     },
     dispose() {
       world.root.remove(root); world.scatterGroup.remove(proxy);
       const seen = new Set();
       root.traverse((o) => { if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); } });
+      for (const d of Object.values(detail)) d.dispose();
       for (const t of Object.values(templates)) for (const p of [...t.near, ...t.far]) { p.material.map?.dispose(); p.material.dispose(); }
       proxyGeo.dispose(); proxy.material.dispose(); proxy.dispose?.();
     },

@@ -330,7 +330,9 @@ test("every bush on the map is one of the owner's species, by its ground; the pa
   const sample = field.bushes().find((b) => field.bushes().filter((o) => Math.hypot(o.x - b.x, o.z - b.z) < 12).length >= 3);
   world.updateNearField({ x: sample.x + 1, y: sample.y, z: sample.z + 1 }, true);
   assert.ok(field.heroCount >= 1 && field.heroCount <= BUSH_FIELD.heroMax, `${field.heroCount} full-detail bushes`);
-  const heroDrawn = field.root.children.filter((m) => m.visible && m.name.startsWith("bush-studio-hero-")).reduce((n, m) => n + m.count, 0);
+  // (the hero batches keep a fixed count, landscaping/floraDetail.mjs: a slot not in use holds a zero-scale matrix)
+  const placed = (m) => { let n = 0; for (let i = 0; i < m.count; i++) if ([0, 1, 2, 4, 5, 6, 8, 9, 10].some((k) => m.instanceMatrix.array[i * 16 + k] !== 0)) n++; return n; };
+  const heroDrawn = field.root.children.filter((m) => m.visible && m.name.startsWith("bush-studio-hero-")).reduce((n, m) => n + placed(m), 0);
   assert.equal(heroDrawn, field.heroCount);
   world.updateNearField({ x: sample.x + 1, y: sample.y + 200, z: sample.z + 1 }, true);
   assert.equal(field.heroCount, 0, "none from the air");

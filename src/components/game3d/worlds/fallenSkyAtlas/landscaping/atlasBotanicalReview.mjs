@@ -1,9 +1,15 @@
+/* global console */
 // Botanical asset transfer from the exact Stage 10 review. No map replacement.
+// Owner 2026-12-06: the review's wind and touch (its plants were "wind & touch ready") run on both renderers
+// through floraMotion.mjs; each tree and each flower takes its near or far version by its own distance
+// (floraDetail.mjs; the flowers' far version is the near one thinned by render/decimateGeometry.js).
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { createBotanicalTreeFactory } from "./botanicalReviewFactory.mjs";
 import { createFloraForgeSpeciesFactory } from "./floraReviewFactory.mjs";
 import { atlasLandscapeProtection, sandWeight } from "./atlasSurfaceReview.mjs";
 import { rootedBase } from "./atlasLowPolyForest.mjs";
+import { installFloraDetail } from "./floraDetail.mjs";
+import { decimateGeometry } from "../../../render/decimateGeometry.js";
 
 const hash=(x,z)=>{const n=Math.sin(x*127.1+z*311.7)*43758.5453123;return n-Math.floor(n);};
 function noise(x,z){const a=Math.floor(x),b=Math.floor(z),u=x-a,v=z-b,s=u*u*(3-2*u),t=v*v*(3-2*v);return (hash(a,b)*(1-s)+hash(a+1,b)*s)*(1-t)+(hash(a,b+1)*(1-s)+hash(a+1,b+1)*s)*t;}
@@ -29,7 +35,7 @@ function makeGuard(world,moonSite,clearRadius){
   !world.activeVortices.some(v=>Math.hypot(x-v.x,z-v.z)<45);
 }
 function bake(THREE,root,{tree=false,outline=null,far=false,snow=null}={}){
- root.updateMatrixWorld(true);const grouped=new Map(),size=new THREE.Vector3();let leaves=0;
+ root.updateMatrixWorld(true);const grouped=new Map(),size=new THREE.Vector3(),cards=new Set();let leaves=0;
  root.traverse(o=>{
   if(!o.isMesh||!o.visible)return;
   for(let p=o.parent;p&&p!==root;p=p.parent)if(!p.visible)return;
@@ -38,6 +44,7 @@ function bake(THREE,root,{tree=false,outline=null,far=false,snow=null}={}){
   if(far&&o.material===outline)return;
   if(far&&!leaf){o.geometry.computeBoundingBox();o.geometry.boundingBox.getSize(size);if(Math.max(size.x,size.y,size.z)<.8)return;}
   const material=snow&&o.material.color?.getHex()===0xf8fafc&&!o.material.map?snow:o.material;
+  if(leaf)cards.add(material); // a leaf card's material: the crown's flutter
   const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
   if(leaf)g.scale(far?2.2:1.48,far?2.2:1.48,far?2.2:1.48);
   g.applyMatrix4(o.matrixWorld);
@@ -46,15 +53,14 @@ function bake(THREE,root,{tree=false,outline=null,far=false,snow=null}={}){
   if(!g.attributes.uv)g.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));
   if(!grouped.has(material))grouped.set(material,[]);grouped.get(material).push(g);
  });
- const parts=[];for(const [material,geometries] of grouped){const geo=mergeGeometries(geometries,false);geometries.forEach(g=>g.dispose());if(!geo)throw Error("Botanical geometry merge failed");geo.computeBoundingSphere();geo.computeBoundingBox();parts.push({geo,material});}
+ const parts=[];for(const [material,geometries] of grouped){const geo=mergeGeometries(geometries,false);geometries.forEach(g=>g.dispose());if(!geo)throw Error("Botanical geometry merge failed");geo.computeBoundingSphere();geo.computeBoundingBox();parts.push({geo,material,leaf:cards.has(material)});}
  return parts;
 }
-function batch(THREE,root,parts,points){
- const dummy=new THREE.Object3D();
- for(const {geo,material} of parts){const mesh=new THREE.InstancedMesh(geo,material,points.length);
-  for(let i=0;i<points.length;i++){const p=points[i];dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.rot,0);dummy.scale.setScalar(p.s);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}
-  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=false;mesh.receiveShadow=true;mesh.raycast=()=>{};root.add(mesh);
- }
+// A flower's far version: each part thinned to about a third of its triangles (small pieces dropped evenly, the
+// survivors widened), the same materials.
+function farFlower(parts){
+ return parts.map(({geo,material})=>{const tris=(geo.index?geo.index.count:geo.attributes.position.count)/3;
+  const g=decimateGeometry(geo,Math.max(8,Math.round(tris*.34)));g.computeBoundingSphere();g.computeBoundingBox();return {geo:g,material,thinned:g!==geo};});
 }
 function disposeSource(roots,keep){
  const geometries=new Set(),materials=new Set(),textures=new Set(),retainedTextures=new Set();
@@ -112,9 +118,11 @@ function replaceAuthoredTrees(THREE,world,templates){
  }
  return candidates.length;
 }
-function groupedPoints(points,size){const groups=new Map();for(const p of points){const k=Math.floor(p.x/size)+","+Math.floor(p.z/size)+","+p.sp;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);}return groups;}
 // Small dead band avoids rapid toggles when the player crosses a detail boundary.
 export const TREE_LOD=Object.freeze({near:105,far:760});
+// The review's flowers: full within `near` of the viewer (each plant), the thinned version out to `far` (as the
+// batches were drawn before, to the 96 m batch's centre).
+export const FLOWER_LOD=Object.freeze({near:45,far:140});
 export function vegetationRangeVisible(distance,wasVisible,enter,exit){
  return Number.isFinite(distance)&&distance<(wasVisible?exit:enter);
 }
@@ -122,7 +130,7 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  let safe;try{safe=makeGuard(world,moonSite,clearRadius);}catch{return {skipped:"road-guard-unavailable"};}
  const treeRoot=new THREE.Group();treeRoot.name="Stage01 botanical atlas trees";
  const flowerRoot=new THREE.Group();flowerRoot.name="Stage08 botanical atlas wildflowers";
- const treePoints=[],flowers=[],lod=[],flowerBatches=[];
+ const treePoints=[],flowers=[],lod=[],flowerBatches=[];let highUp=false;
  const treeLegacy=world.scatterGroup.children.filter(m=>m.isInstancedMesh&&(
   m.geometry?.type==="CylinderGeometry"&&m.geometry.parameters.height===4.2&&m.geometry.parameters.radiusTop===.32||
   m.geometry?.type==="DodecahedronGeometry"&&m.geometry.parameters.radius===2.9));
@@ -149,10 +157,13 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
  const factory=createBotanicalTreeFactory(THREE,document),snow=new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:.42});
  const templates=factory.trees.map(t=>({near:bake(THREE,t.group,{tree:true,outline:factory.sumiOutlineMat,snow}),far:bake(THREE,t.group,{tree:true,far:true,outline:factory.sumiOutlineMat,snow})}));
  disposeSource(factory.trees.map(t=>t.group),new Set(templates.flatMap(t=>[...t.near,...t.far].map(p=>p.material))));
- for(const points of groupedPoints(treePoints,190).values()){
-  const g=new THREE.Group(),near=new THREE.Group(),far=new THREE.Group();g.add(near,far);treeRoot.add(g);
-  const t=templates[points[0].sp];batch(THREE,near,t.near,points);batch(THREE,far,t.far,points);near.visible=false;
-  lod.push({near,far,x:points.reduce((s,p)=>s+p.x,0)/points.length,z:points.reduce((s,p)=>s+p.z,0)/points.length});
+ // The review's wind and touch (floraMotion.mjs): leaf cards flutter, wood and snow sway with them.
+ const motion=world.floraMotion;
+ for(const t of templates)for(const p of [...t.near,...t.far])motion?.apply(p.material,p.leaf?"treeCrown":"tree");
+ // Each tree in its near or far version by its own distance (190 m cells per species, as before).
+ for(const sp of [...new Set(treePoints.map(p=>p.sp))]){
+  lod.push(installFloraDetail(THREE,{parent:treeRoot,points:treePoints.filter(p=>p.sp===sp),near:templates[sp].near,far:templates[sp].far,cell:190,
+   name:"botanical-tree-"+sp,nearRange:TREE_LOD.near,nearKeep:TREE_LOD.near+15,farRange:TREE_LOD.far,farKeep:TREE_LOD.far+40}));
  }
  // Preserve the runtime's trunk-only collision classifier using lightweight invisible proxies.
  const trunkProxy=new THREE.InstancedMesh(new THREE.CylinderGeometry(.32,.52,4.2,5),treeLegacy[0].material,treePoints.length);
@@ -342,9 +353,10 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
    desertGardenCount=beds.length;
   }
  }
- for(const points of groupedPoints(flowers,96).values()){
-  const g=new THREE.Group();flowerRoot.add(g);batch(THREE,g,rootBySpecies(points[0].sp),points);
-  flowerBatches.push({g,x:points.reduce((s,p)=>s+p.x,0)/points.length,z:points.reduce((s,p)=>s+p.z,0)/points.length});
+ for(const sp of [...new Set(flowers.map(p=>p.sp))]){
+  const near=rootBySpecies(sp);for(const p of near)world.floraMotion?.apply(p.material,"flower");
+  flowerBatches.push(installFloraDetail(THREE,{parent:flowerRoot,points:flowers.filter(p=>p.sp===sp),near,far:farFlower(near),cell:96,
+   name:"botanical-flower-"+sp,nearRange:FLOWER_LOD.near,nearKeep:FLOWER_LOD.near+14,farRange:FLOWER_LOD.far,farKeep:FLOWER_LOD.far+20}));
  }
  disposeSource(plantRoots,new Set([...plantTemplates.values()].flat().map(p=>p.material)));
  // Only after both candidate layers build successfully do we alter the existing scatter.
@@ -354,14 +366,16 @@ export function installAtlasBotanicalReview(THREE,world,{document,moonSite,clear
   flowerError=String(error);console.warn("[Fallen Sky] Flower review failed; botanical trees remain installed.",error);
  }
 
- return {authoredTrees,trees:treePoints.length,flowerError,flowers:flowerError?0:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,extraWoodland,extraHighland,extraDesert,desertGardenCount,rockGardenCount,gardenLampSites,update(position){
-  if(!position)return;
-  for(const g of lod){
-   const d=Math.hypot(position.x-g.x,position.z-g.z),altitude=position.y-world.getTerrainHeight(g.x,g.z);
-   // draw budget (owner 2026-12-05, speed first): the full model to 105 m (was 135), the far model to 760 m (was the whole map)
-   const close=vegetationRangeVisible(d,g.near.visible,TREE_LOD.near,TREE_LOD.near+15)&&vegetationRangeVisible(altitude,g.near.visible,100,120);
-   g.near.visible=close;g.far.visible=!close&&vegetationRangeVisible(d,g.far.visible,TREE_LOD.far,TREE_LOD.far+40);
-  }
-  for(const b of flowerBatches)b.g.visible=vegetationRangeVisible(Math.hypot(position.x-b.x,position.z-b.z),b.g.visible,140,160);
+ return {authoredTrees,trees:treePoints.length,flowerError,flowers:flowerError?0:flowers.length,treePoints,flowerPoints:flowers,gardenCount:gardens.length,extraWoodland,extraHighland,extraDesert,desertGardenCount,rockGardenCount,gardenLampSites,treeDetail:lod,flowerDetail:flowerBatches,
+ /** Is this tree or flower point drawn in its near (full) version or its far one? (tests, QA) */
+ versionOf(point){for(const d of [...lod,...flowerBatches]){if(d.isNear(point))return "near";if(d.isFar(point))return "far";}return null;},
+ update(position){
+  if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z))return;
+  // draw budget (owner 2026-12-05, speed first): the full model to 105 m (was 135), the far model to 760 m (was the whole map);
+  // high above the ground (100 m) every tree is in its far version
+  const altitude=Number.isFinite(position.y)?position.y-world.getTerrainHeight(position.x,position.z):0;
+  highUp=highUp?altitude>=100:altitude>=120;
+  for(const d of lod)d.update(position,{near:!highUp});
+  for(const d of flowerBatches)d.update(position,{near:altitude<60});
  }};
 }

@@ -6,10 +6,11 @@
 // Bushes (owner, 2026-12-05: "you replace all of them with the one I gave you"): the seven species of
 // the owner's botanical bush studio, by the ground they stand on (layout/atlasBushes.mjs). This file
 // decides where they stand; the studio's own "bush" prop that stood here before is gone.
-// The geometry below is the studio's own (same seeds, proportions, palettes and facet shading). Not
-// ported: the studio's wind and touch sway (a WebGL shader hook the game's WebGPU renderer ignores;
-// the plants stand still), its stone sparks and drifting petals, and its texture maps (the facets
-// carry their own colours).
+// The geometry below is the studio's own (same seeds, proportions, palettes and facet shading). The
+// studio's wind and touch sway (a WebGL shader hook the game's WebGPU renderer ignored) runs on both
+// renderers through landscaping/floraMotion.mjs (owner 2026-12-06), on the flowers, the grass and the
+// bushes; each flower cluster takes its near or far version by its own distance (floraDetail.mjs). Not
+// ported: its stone sparks and drifting petals, and its texture maps (the facets carry their own colours).
 // Grass tufts use the blade of the owner's foliage studio (GrassClusterSystem: tapered, V-folded,
 // leaning at rest, the studio's four blade tints), with two segments in place of five and a tuft of
 // blades baked into one piece: the studio's 9,600 separate blades with a wind shader do not carry
@@ -21,6 +22,7 @@
 // at woodland edges, in glades and round the towns, none on roads, map footprints or water. Every
 // piece is set at the lowest ground under its footprint and sunk a little, as the studio sets its own
 // (rocks by 8 % of their size), so nothing floats.
+import { installFloraDetail, fixedInstanceCount } from "./floraDetail.mjs";
 import { cellHash, gfbm } from "./atlasTerrainForms.mjs";
 import { atlasLandscapeProtection } from "./atlasSurfaceReview.mjs";
 import { createBushKit, installBushField, bushSpeciesAt } from "../layout/atlasBushes.mjs";
@@ -186,6 +188,7 @@ export const PROP_LAYOUT = Object.freeze({
   vortexClearing: 45,
   rockSolidScale: 1.25,   // rocks this size or larger stop the player (smaller ones are stepped through)
   // draw distances (m): full pieces within `near`, the lighter version out to `far`
+  // (flowers: each cluster's own distance, the full version until near + 14 m; the far one to the cell's centre)
   rock: { near: 420 }, pebble: { near: 70 }, flowers: { near: 38, far: 96 }, grass: { near: 62 }, // bushes: BUSH_FIELD in layout/atlasBushes.mjs
   grassCell: 4.6,         // candidate spacing for grass tufts (m)
 });
@@ -296,9 +299,12 @@ export function planStudioProps(world, { fields, sanctum = null, trees = [], tow
 
 // ---- install --------------------------------------------------------------------------------------
 function batch(THREE, geometry, material, points, parent, name) {
-  const mesh = new THREE.InstancedMesh(geometry, material, points.length), dummy = new THREE.Object3D();
+  // at least 2 instances: a batch of one shares its built shader, and its matrices, with another (WebGPU, floraDetail.mjs)
+  const mesh = new THREE.InstancedMesh(geometry, material, fixedInstanceCount(points.length)), dummy = new THREE.Object3D();
   points.forEach((p, i) => { dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, p.rot, 0); dummy.scale.setScalar(p.s); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); });
+  if (points.length < 2) mesh.setMatrixAt(1, dummy.matrix); // the spare slot repeats the plant (bounds), then is emptied
   mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingBox(); mesh.computeBoundingSphere();
+  if (points.length < 2) { mesh.setMatrixAt(1, new THREE.Matrix4().makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; }
   mesh.name = name; mesh.castShadow = false; mesh.receiveShadow = true; mesh.raycast = () => {};
   mesh.userData.ownerBotanicalVisual = true; // scenery, never a floor or a collider by itself
   parent.add(mesh);
@@ -309,12 +315,13 @@ function batch(THREE, geometry, material, points, parent, name) {
  * Plant the studio props. Adds a hidden collider batch for the larger rocks to world.scatterGroup (the
  * runtime indexes it with the tree trunks) and returns { counts, update(position), dispose() }.
  */
-export function installAtlasStudioProps(THREE, world, { fields, sanctum = null, trees = [], towns = [], layout = PROP_LAYOUT, document = globalThis.document, verges = true } = {}) {
+export function installAtlasStudioProps(THREE, world, { fields, sanctum = null, trees = [], towns = [], layout = PROP_LAYOUT, document = globalThis.document, verges = true, motion = world.floraMotion } = {}) {
   if (typeof fields !== "function") return { skipped: "biome-fields-missing" };
   const plan = planStudioProps(world, { fields, sanctum, trees, towns, layout, verges });
   const root = new THREE.Group(); root.name = "atlas-studio-props";
   const stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.03, flatShading: true }); stone.name = "studio-carved-rock";
   const leafy = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, metalness: 0.02, flatShading: true, side: THREE.DoubleSide }); leafy.name = "studio-foliage";
+  motion?.apply(leafy, "flower"); // the flowers and the grass tufts: the studio's wind and the player's touch
   const geometries = { flowersNear: buildWildflowerGeometry(THREE, "near"), flowersFar: buildWildflowerGeometry(THREE, "far"), grass: buildGrassTuftGeometry(THREE) };
   for (const kind of ROCK_KINDS) geometries[kind] = buildCarvedRockGeometry(THREE, kind);
   const cell = 120, groups = [];
@@ -324,12 +331,14 @@ export function installAtlasStudioProps(THREE, world, { fields, sanctum = null, 
     const mesh = batch(THREE, geometries[points[0].kind], stone, points, root, "studio-rock-" + points[0].kind); mesh.visible = false;
     groups.push({ ...centre(points), near: mesh, far: null, range: layout.rock });
   }
-  for (const part of byCell(plan.flowers)) {
-    const a = batch(THREE, geometries.flowersNear, leafy, part, root, "studio-wildflowers"), b = batch(THREE, geometries.flowersFar, leafy, part, root, "studio-wildflowers-far"); a.visible = false; b.visible = false;
-    groups.push({ ...centre(part), near: a, far: b, range: layout.flowers });
-  }
+  // Flowers: each cluster in its full or far version by its own distance (the batches keep their names).
+  const flowerDetail = installFloraDetail(THREE, {
+    parent: root, points: plan.flowers, near: [{ geo: geometries.flowersNear, material: leafy }], far: [{ geo: geometries.flowersFar, material: leafy }],
+    cell, nearRange: layout.flowers.near, nearKeep: layout.flowers.near + 14, farRange: layout.flowers.far + cell * 0.5, farKeep: layout.flowers.far + cell * 0.5 + 14,
+    setup: (mesh, lod) => { mesh.name = lod === "near" ? "studio-wildflowers" : "studio-wildflowers-far"; },
+  });
   // Bushes: the bush studio's species, each bush in the species of its ground (layout/atlasBushes.mjs).
-  const bushKit = createBushKit(THREE, { document }), bushField = installBushField(THREE, world, bushKit, { parent: root });
+  const bushKit = createBushKit(THREE, { document, motion }), bushField = installBushField(THREE, world, bushKit, { parent: root });
   bushField.add(plan.bushes);
   // Grass in smaller cells, so only the patches round the player are drawn.
   const grassCell = 60, grassGroups = new Map();
@@ -355,13 +364,14 @@ export function installAtlasStudioProps(THREE, world, { fields, sanctum = null, 
   world.root.add(root); root.updateMatrixWorld(true);
   const within = (d, was, limit) => d < (was ? limit + 14 : limit);
   return {
-    plan, root, proxy, groupCount: groups.length, bushField, bushKit,
+    plan, root, proxy, groupCount: groups.length + flowerDetail.cells.length, bushField, bushKit, flowerDetail,
     get counts() { return { rocks: plan.rocks.length, solidRocks: solid.length, pebbles: plan.pebbles.length, bushes: bushField.count, flowers: plan.flowers.length, grass: plan.grass.length }; },
     triangles: { ...Object.fromEntries(Object.entries(geometries).map(([k, g]) => [k, g.attributes.position.count / 3])), bushes: bushKit.triangles },
     update(position) {
       if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.z)) return;
       bushField.update(position);
       const lift = Number.isFinite(position.y) ? Math.max(0, position.y - world.getTerrainHeight(position.x, position.z)) : 0;
+      flowerDetail.update(position, { near: lift < 60, farExtra: lift });
       for (const g of groups) {
         const d = Math.hypot(position.x - g.x, position.z - g.z) - (g.half ?? cell * 0.5);
         // From the air (glider, sky islands): grass is dropped above 30 m and plants switch to their far
@@ -376,7 +386,7 @@ export function installAtlasStudioProps(THREE, world, { fields, sanctum = null, 
     dispose() {
       world.root.remove(root); world.scatterGroup.remove(proxy);
       for (const g of Object.values(geometries)) g.dispose();
-      bushField.dispose(); bushKit.dispose();
+      bushField.dispose(); bushKit.dispose(); flowerDetail.dispose();
       root.traverse((o) => o.dispose?.());
       stone.dispose(); leafy.dispose(); proxyGeo.dispose(); proxy.material.dispose(); proxy.dispose?.();
     },
