@@ -2715,6 +2715,60 @@
         "every GPU pool compiled to WGSL with three r171 WGSLNodeBuilder; drawn via createDuelistRenderer on SwiftShader WebGPU in headless Chrome without errors (9 scenes)",
         "NOT RUN: real GPU on Windows, full game in a browser, recordings"
       ]
+    },
+    {
+      "agentSessionId": "claude-camera-desert-sounds-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-1857-camera-desert-weapon-sounds",
+      "taskId": "OWNER-20261205-CAMERA-DESERT-SOUNDS",
+      "state": "REVIEW",
+      "stage": "Merged into main as PR #741 (069da39) on the owner's word (\"One pull request, one merge\"). Awaiting the owner's in-game acceptance. Not played live; ESLint not run.",
+      "baseMainSha": "dd29d8e",
+      "branch": "claude/camera-desert-sounds-20261205",
+      "prOrIssue": "PR #741 (merged); issue #676 (vortex and sandstorm points); supersedes those parts of PR #677",
+      "exclusivePaths": [
+        "src/components/game3d/player/actionCamera.mjs (new)",
+        "src/components/game3d/player/PlayerCameraSystem.jsx",
+        "src/components/game3d/worlds/fallenSkyAtlas/vortex/goldenDuneVortexSite.mjs (new)",
+        "src/components/game3d/worlds/fallenSkyAtlas/storms/atlasStormPresets.mjs, atlasStormLogic.mjs, atlasStormRuntime.mjs",
+        "public/game3d/audio/ (weapon files and manifest)",
+        "tools/game3d/weapon-sounds/derive_owner_weapon_sounds.py (new; synth_weapon_sounds.py removed)",
+        "tests/game3d-action-camera.test.mjs (new)",
+        "tests/game3d/worlds/fallenSkyAtlas/storms/atlasStorms.test.mjs",
+        "tests/game3d-weapon-sounds.test.mjs"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/middleClickHandler.jsx: the lock object gains sourceEnemy",
+        "src/components/game3d/GameWorld3D.jsx: one line (the storm runtime gets {environment: envSystem}); no protected bow or dagger section touched",
+        "tools/fallen-sky-atlas/import-owner-atlas.mjs and the generated ownerAtlasWorld.mjs: the sand vortex spec line patched",
+        "src/components/game3d/audio/defaultSoundPack.mjs, combat/CombatSoundRouter.mjs, combatAudioStore.jsx",
+        "tests/game3d-swimming.test.mjs: one pattern"
+      ],
+      "dependencies": [
+        "Owner requests and answers 2026-12-05 18:57-20:16 EST (camera video; desert vortex and sandstorm; weapon sounds: use my recordings; one pull request, one merge)"
+      ],
+      "lastCheckedUtc": "2026-12-06T01:33:12Z",
+      "checkMarkers": {
+        "latestMainRead": "dd29d8e",
+        "otherClaimsAndReservationsChecked": "skylands/ (layout correction) and atlasBiomeLandscape.mjs (biome landscape) read, not edited; sand pit files not touched",
+        "openPRsBranchesHandoffsChecked": "no open PR touched the camera files; PR #677 stale for the vortex and sandstorm (rebased world)",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner requests in chat; owner authorized the single merge",
+        "casClaimPersisted": "recorded after the merge (the board was read, not claimed, before work; noted here)",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "Bow draw has no built-in sound (no owner recording); the Sand Dragon site (640,-300) is still inside the MAP37 town (#676)"
+      ],
+      "evidence": [
+        "Whole tests/**/*.test.mjs with three.js r171 on main dd29d8e and on the branch: same 233 failing tests by name, none new, 12 more passing",
+        "CI on #741: every failed check also fails on PRs already merged into main (WebGPU validation 147 vs 147/148; release gate, bow-centre and bow-aim stale assertions also fail on main)",
+        "Handoffs: docs/project-record/handoffs/20261205-claude-action-camera.md, 20261205-claude-desert-vortex-sandstorm.md, 20261205-claude-weapon-sounds-owner-recordings.md"
+      ],
+      "note": "Action camera (Elden Ring / DMC5 lock-on, eased spring arm); Golden Dune Vortex moved to (560,-265) outside the town; sandstorm as rare weather on the world clock and season (1.3-2 % of the time); weapon sounds cut from the owner's recordings."
     }
   ],
   "history": [
@@ -16474,6 +16528,13 @@
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "action": "UPDATE",
       "note": "#737: Claude M02 review + live dialogue audit (PR #739), dialogue pacing (PR #740)."
+    },
+    {
+      "utc": "2026-12-06T01:33:12Z",
+      "agentSessionId": "claude-camera-desert-sounds-20261205",
+      "taskId": "OWNER-20261205-CAMERA-DESERT-SOUNDS",
+      "action": "MERGED",
+      "note": "PR #741 merged into main (069da39) at the owner's word: action camera, desert vortex and rare sandstorm, weapon sounds from the owner's recordings. State REVIEW until the owner accepts it in game."
     }
   ],
   "requiredChecks": [
