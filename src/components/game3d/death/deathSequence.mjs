@@ -1,10 +1,5 @@
-// Shared presentation timeline. The fall must be visible before the actor
-// disperses; the respawn UI only opens after the ash completes.
-export const DEATH_FALL_MS = 1350;
-export const DEATH_ASH_MS = 1450;
-export const DEATH_UI_DELAY_MS = DEATH_FALL_MS + DEATH_ASH_MS + 200;
-
-export function deathAshProgress(elapsedMs) {
-  if (!Number.isFinite(elapsedMs)) return 0;
-  return Math.min(1, Math.max(0, (elapsedMs - DEATH_FALL_MS) / DEATH_ASH_MS));
-}
+// Shared presentation timeline (owner, 2026-12-06: the body falls and lies on its side; the world stays in view). The
+// body topples and settles on the ground in about a second (death/playerDeathBody.mjs); the respawn panel slides in at
+// the side once it lies there. No ash: the body stays until the player respawns.
+export const DEATH_FALL_MS = 1100;
+export const DEATH_UI_DELAY_MS = DEATH_FALL_MS + 600;

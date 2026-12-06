@@ -72,3 +72,54 @@ export function createWorldRespawnShrines({ scene, points = [], sampleGroundY, i
     },
   };
 }
+/**
+ * The atlas's respawn shrines (death/atlasRespawnPoints.mjs, owner 2026-12-06): the same stone, pillar, crystal and
+ * ground ring as above, one instanced mesh per part for all of them (four draw calls for the whole map). `points` carry
+ * their own marker spot (planned beside the landing). Each batch keeps a fixed count of at least two (three r171's
+ * WebGPU instancing: landscaping/floraDetail.mjs).
+ */
+export function createInstancedRespawnShrines({ scene, points = [] } = {}) {
+  const markers = points.map(p => p.marker).filter(m => m && [m.x, m.y, m.z].every(Number.isFinite));
+  const root = new THREE.Group();
+  root.name = 'AXE Atlas Respawn Shrines';
+  const stone = new THREE.MeshStandardMaterial({ color: 0x273441, roughness: 0.78, metalness: 0.24 });
+  const trim = new THREE.MeshStandardMaterial({ color: 0x89b8c6, metalness: 0.7, roughness: 0.28 });
+  const glow = new THREE.MeshStandardMaterial({ color: 0x58dcff, emissive: 0x24b8e1, emissiveIntensity: 1.4, metalness: 0.1 });
+  const ringGeo = new THREE.TorusGeometry(0.52, 0.035, 6, 24);
+  ringGeo.rotateX(-Math.PI / 2);
+  const crystalGeo = new THREE.OctahedronGeometry(0.21, 0);
+  crystalGeo.rotateZ(Math.PI / 4);
+  const parts = [
+    [new THREE.CylinderGeometry(0.48, 0.57, 0.24, 8), stone, 0.12],
+    [new THREE.CylinderGeometry(0.11, 0.19, 0.9, 6), trim, 0.65],
+    [crystalGeo, glow, 1.22],
+    [ringGeo, glow, 0.07],
+  ];
+  const count = Math.max(2, markers.length);
+  const m = new THREE.Matrix4(), nothing = new THREE.Matrix4().makeScale(0, 0, 0);
+  const meshes = parts.map(([geo, material, lift], i) => {
+    const mesh = new THREE.InstancedMesh(geo, material, count);
+    mesh.name = 'Respawn Shrines ' + ['base', 'pillar', 'crystal', 'ring'][i];
+    for (let k = 0; k < count; k++) {
+      const marker = markers[k] || markers[0];
+      mesh.setMatrixAt(k, marker ? m.makeTranslation(marker.x, marker.y + lift, marker.z) : nothing);
+    }
+    mesh.computeBoundingSphere();
+    for (let k = markers.length; k < count; k++) mesh.setMatrixAt(k, nothing);
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = i < 2; mesh.receiveShadow = true;
+    mesh.userData.interactionType = 'respawn-marker';
+    mesh.raycast = () => {};
+    root.add(mesh);
+    return mesh;
+  });
+  scene?.add(root);
+  return {
+    group: root, meshes, count: markers.length,
+    dispose() {
+      root.parent?.remove(root);
+      for (const mesh of meshes) { mesh.geometry.dispose(); mesh.dispose?.(); }
+      stone.dispose(); trim.dispose(); glow.dispose();
+    },
+  };
+}

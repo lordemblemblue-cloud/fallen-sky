@@ -1,7 +1,10 @@
 // Character-scoped, portable last-world-location record. This is a browser
 // checkpoint, NOT movement authority. Live servers must still validate a spawn.
+// 'fallen-sky-world' is the owner's atlas (worlds/fallenSkyAssets/playWorld.mjs FALLEN_SKY_PLAY_REGION; owner,
+// 2026-12-06: log back in where you logged out). A vortex dungeon or a raid is not saved: logging out there brings the
+// player back where they last stood on the atlas.
 export const WORLD_CHECKPOINT_REGIONS = Object.freeze([
-  'wolfveil', 'forest',
+  'wolfveil', 'forest', 'fallen-sky-world',
 ]);
 const REGION_SET = new Set(WORLD_CHECKPOINT_REGIONS);
 const MAX_XZ = 20000;
