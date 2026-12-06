@@ -7,8 +7,10 @@
 // each of its seven species in the page's two versions, 'high' (its hero version) and 'low' (its game
 // version). This file takes those two finished shapes per species and nothing else from the class:
 //   - wood and leaves become one piece with one material, so a bush is one draw;
-//   - the plants stand still. The page bends each bush on the CPU, vertex by vertex, every frame
-//     (wind and the touch of a hand); that does not carry to some two thousand bushes on a 2 km map.
+//   - the page bends each bush on the CPU, vertex by vertex, every frame (wind and the touch of a
+//     hand), which does not carry to some two thousand bushes on a 2 km map: the same motion runs on
+//     the GPU instead (landscaping/floraMotion.mjs, owner 2026-12-06), from the page's own sway weights
+//     per vertex (bushSwayAttribute) and its touch spring.
 import { loadOwnerBushStudio, OWNER_BUSH_SPECIES } from "./ownerBushStudio.mjs";
 
 export { OWNER_BUSH_SPECIES };
@@ -54,10 +56,32 @@ export function bushSpeciesAt(x, z, fields = {}, roll = 0.5) {
 }
 
 /**
- * Build the seven species once. Returns per species { hero, game } geometries (position, normal,
- * colour, uv) and its material, the triangle counts, and dispose().
+ * The page's own sway weights per vertex, as the attribute the wind and touch motion reads
+ * (landscaping/floraMotion.mjs): [flex, phase, leaf]. The page turns a wood vertex by 0.038 x flex and
+ * a leaf by 0.055 x flex (flex from its swayMeta), times 0.72 (0.22 for the agave); flex here is that
+ * angle relative to a leaf tip 1 m up, so the motion's sway angle applies at a leaf tip.
  */
-export function createBushKit(THREE, { document } = {}) {
+export function bushSwayAttribute(woodMeta, leafMeta, species) {
+  const stiffness = species === "desert_agave_sage" ? 0.22 : 0.72;
+  const out = new Float32Array((woodMeta.length / 2 + leafMeta.length / 2) * 3);
+  let o = 0;
+  const put = (meta, leaf) => {
+    for (let i = 0; i < meta.length; i += 2) {
+      out[o++] = (leaf ? 1 : 0.038 / 0.055) * meta[i] / 0.34 * stiffness;
+      out[o++] = meta[i + 1];
+      out[o++] = leaf ? 1 : 0;
+    }
+  };
+  put(woodMeta, false); put(leafMeta, true);
+  return out;
+}
+
+/**
+ * Build the seven species once. Returns per species { hero, game } geometries (position, normal,
+ * colour, uv, and the page's sway weights `aFlora`) and its material, the triangle counts, and
+ * dispose(). `motion` (landscaping/floraMotion.mjs) gives the materials the page's wind and touch.
+ */
+export function createBushKit(THREE, { document, motion = null } = {}) {
   const { BotanicalTextures, BotanicalBushSystem } = loadOwnerBushStudio(THREE, { document });
   const maps = BotanicalTextures.createFoliageAndBarkMaps();
   const species = {}, triangles = {};
@@ -68,6 +92,7 @@ export function createBushKit(THREE, { document } = {}) {
       const join = (key, size) => g.setAttribute(key === "positions" ? "position" : key === "normals" ? "normal" : key === "colors" ? "color" : "uv",
         new THREE.Float32BufferAttribute([...woodData[key], ...leafData[key]], size));
       join("positions", 3); join("normals", 3); join("colors", 3); join("uvs", 2);
+      g.setAttribute("aFlora", new THREE.BufferAttribute(bushSwayAttribute(woodData.swayMeta, leafData.swayMeta, id), 3));
       g.computeBoundingBox(); g.computeBoundingSphere();
       return g;
     };
@@ -76,6 +101,7 @@ export function createBushKit(THREE, { document } = {}) {
       roughness: ROUGHNESS[id] ?? 0.64, metalness: 0.02, side: THREE.DoubleSide, flatShading: true,
     });
     material.name = "bush-studio-" + id;
+    motion?.apply(material, id === "desert_agave_sage" ? "bushStiff" : "bush"); // the page's wind and touch
     species[id] = { hero: geometry("high"), game: geometry("low"), material };
     triangles[id] = { hero: species[id].hero.attributes.position.count / 3, game: species[id].game.attributes.position.count / 3 };
     // The class also built meshes and two materials of its own for its viewer: not used here.
@@ -115,8 +141,11 @@ export function installBushField(THREE, world, kit, { parent = world.root, layou
   let pending = [], heroIds = [];
   const heroMeshes = {};
   for (const [id, species] of Object.entries(kit.species)) {
-    const mesh = still(new THREE.InstancedMesh(species.hero, species.material, layout.heroMax));
-    mesh.name = "bush-studio-hero-" + id; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; root.add(mesh); heroMeshes[id] = mesh;
+    // A fixed count for life (WebGPU, three r171: an instance batch whose count grew lost the instances past the count
+    // it was first drawn with, so the bushes beside the player vanished): unused slots hold a zero matrix.
+    const mesh = still(new THREE.InstancedMesh(species.hero, species.material, Math.max(2, layout.heroMax)));
+    for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, nothing);
+    mesh.name = "bush-studio-hero-" + id; mesh.visible = false; mesh.frustumCulled = false; root.add(mesh); heroMeshes[id] = mesh;
   }
   function flush() {
     if (!pending.length) return;
@@ -127,7 +156,8 @@ export function installBushField(THREE, world, kit, { parent = world.root, layou
       if (!groups.has(key)) groups.set(key, []); groups.get(key).push(p);
     }
     for (const points of groups.values()) {
-      const species = points[0].species, mesh = still(new THREE.InstancedMesh(kit.species[species].game, kit.species[species].material, points.length));
+      // (at least 2: a batch of one would share its built shader, and so its matrices, with another; floraDetail.mjs)
+      const species = points[0].species, mesh = still(new THREE.InstancedMesh(kit.species[species].game, kit.species[species].material, Math.max(2, points.length)));
       const batch = { mesh, x: 0, z: 0, half: 0, dirty: false };
       points.forEach((p, i) => {
         const bush = { x: p.x, y: p.y, z: p.z, s: p.s, rot: p.rot, species, batch, index: i, hero: false };
@@ -135,7 +165,9 @@ export function installBushField(THREE, world, kit, { parent = world.root, layou
         const k = Math.floor(p.x / gridCell) + "," + Math.floor(p.z / gridCell); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(bush);
       });
       for (const p of points) batch.half = Math.max(batch.half, Math.hypot(p.x - batch.x, p.z - batch.z));
+      if (points.length < 2) { mesh.getMatrixAt(0, matrix); mesh.setMatrixAt(1, matrix); } // the spare repeats the bush (bounds) ...
       mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingBox(); mesh.computeBoundingSphere();
+      if (points.length < 2) mesh.setMatrixAt(1, nothing); // ... and is then emptied
       mesh.name = "bush-studio-" + species; mesh.visible = false; root.add(mesh); batches.push(batch);
     }
     pending = []; root.updateMatrixWorld(true);
@@ -173,7 +205,11 @@ export function installBushField(THREE, world, kit, { parent = world.root, layou
         heroIds = [...chosen];
         const used = {};
         for (const bush of heroIds) { const mesh = heroMeshes[bush.species], i = used[bush.species] = (used[bush.species] ?? -1) + 1; matrix.copy(place(bush)); mesh.setMatrixAt(i, matrix); }
-        for (const [id, mesh] of Object.entries(heroMeshes)) { mesh.count = (used[id] ?? -1) + 1; mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = true; }
+        for (const [id, mesh] of Object.entries(heroMeshes)) {
+          const n = (used[id] ?? -1) + 1;
+          for (let i = n; i < mesh.count; i++) mesh.setMatrixAt(i, nothing);
+          mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true;
+        }
       }
     },
     dispose() {
