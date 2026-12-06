@@ -3005,6 +3005,45 @@
       "nextDependencies": [],
       "blockers": [],
       "evidence": []
+    },
+    {
+      "agentSessionId": "claude-flora-physics-20261206",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261206-1408-flora-html-physics-wind-touch-near-far-detail",
+      "taskId": "OWNER-20261206-FLORA-PHYSICS",
+      "stage": "Claimed. The owner's studio vegetation on the atlas (trees of the low-poly tree studio and the Stage 10 botanical review, the bush studio's bushes, the environment studio's wildflowers and grass, the FloraForge flowers) moves as the pages did: wind sway and the player's touch (parting and springing back), on WebGPU (TSL) and the classic WebGL fallback; the near/far versions checked in the real runtime and added where a plant has only one (owner 2026-12-06 14:08; owner chose the trees in the game now, not #721/#722, and 'touch' = the player's touch).",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "c1acb6cd",
+      "branch": "claude/flora-physics-20261206",
+      "prOrIssue": "draft PR to follow",
+      "exclusivePaths": [
+        "src/components/game3d/worlds/fallenSkyAtlas/landscaping/floraMotion.mjs (new)",
+        "tests/game3d-flora-motion-20261206.test.mjs (new)",
+        "docs/game3d/FLORA_MOTION_20261206.md, docs/project-record/handoffs/20261206-claude-flora-physics.md (new)"
+      ],
+      "sharedInterfaces": [
+        "worlds/fallenSkyAtlas/landscaping/atlasLowPolyForest.mjs, atlasStudioProps.mjs, atlasBotanicalReview.mjs, layout/atlasBushes.mjs: their materials get the motion (one call each) and the flowers a near/far pair; draw distances unchanged. OVERLAP, declared: OWNER-20261205-WATER-CAVE-PERF (draw distances; trees/ and its #722 untouched), #721 (chatgpt, atlasBotanicalReview.mjs) open",
+        "worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs: install of the motion, its per-frame update and the player's position for touch (a few lines beside updateNearField and world.animate); #722 also adds lines here",
+        "read only: lib/webgpuNodeKit.js, render/liveWindNodes.mjs, layout/ownerBushStudio.mjs (the page's wind and touch numbers)"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-06 14:08 EST and answers 14:2x EST"
+      ],
+      "lastCheckedUtc": "2026-12-06T19:14:16Z",
+      "checkMarkers": {
+        "latestMainRead": "c1acb6cd",
+        "otherClaimsAndReservationsChecked": "OWNER-20261205-WATER-CAVE-PERF (trees/, draw distances): not edited; OWNER-20261205-ATLAS-LAYOUT-CORRECTION and -BIOME-LANDSCAPE in REVIEW, merged",
+        "openPRsBranchesHandoffsChecked": "#722 (trees/, ownerAtlasRuntime +11), #721 (atlasBotanicalReview), #750 (windGlider.mjs, not edited here)",
+        "pathAssetInterfaceOverlapClear": "declared above",
+        "prerequisitesApprovalVerified": "owner request in chat",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": []
     }
   ],
   "history": [
@@ -16848,6 +16887,13 @@
       "taskId": "OWNER-20261206-MELEE-SWING-VOLUME",
       "action": "CLAIM",
       "note": "Dagger and sword swings hit everything in a front volume (arm's length and more, feet to head): owner 2026-12-06 14:07."
+    },
+    {
+      "utc": "2026-12-06T19:14:16Z",
+      "agentSessionId": "claude-flora-physics-20261206",
+      "taskId": "OWNER-20261206-FLORA-PHYSICS",
+      "action": "CLAIM",
+      "note": "Owner request 2026-12-06 14:08 EST: the vegetation's wind and touch physics and near/far detail working in the game."
     }
   ],
   "requiredChecks": [
