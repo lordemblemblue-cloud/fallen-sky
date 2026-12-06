@@ -2771,19 +2771,19 @@
       "note": "Action camera (Elden Ring / DMC5 lock-on, eased spring arm); Golden Dune Vortex moved to (560,-265) outside the town; sandstorm as rare weather on the world clock and season (1.3-2 % of the time); weapon sounds cut from the owner's recordings."
     },
     {
-      "agentSessionId": "claude-bosses-sky-mobs-20261205",
+      "agentSessionId": "claude-dungeon-bosses-20261205",
       "agentLabel": "Claude",
       "promptId": "owner-20261205-2100-finish-dungeon-bosses-sky-bosses-local-mobs",
       "taskId": "OWNER-20261205-BOSSES-SKY-MOBS",
-      "state": "IN_PROGRESS",
-      "stage": "Claimed. Finishing the incomplete boss work (MI-DR-01, MI-FS-W2 for these places, mini-bosses unplaced from OWNER-20261205-QUEST-MONSTERS): bosses and themed mobs in the Sand-Fall Cavern, Whirlpool Grotto, Golden Dragon Sanctum and Abyssal Dungeon; one boss and mobs on each sky land; Aetherion (Cloudborne's page sentinel) as a three-phase fight. Owner answers 2026-12-05 21:00-21:20 EST.",
-      "baseMainSha": "eb15ac5",
-      "branch": "claude/bosses-sky-mobs-20261205",
-      "prOrIssue": "draft PR to follow",
+      "state": "REVIEW",
+      "stage": "Taken over on the owner's word (2026-12-05 21:07 EST, \"pick it back up\"; the claiming session claude-bosses-sky-mobs-20261205 stopped before pushing a branch). Done, draft PR #745: bosses with their own attack patterns in the Sand-Fall Cavern (Sand Basilisk giant), Whirlpool Grotto (Leviathan Wyrm), Golden Dragon Sanctum (golden story dragon) and Abyssal Dungeon (Lycanthrope), warned on the floor, attacking the player, killable with boss rewards, no respawn; the owner's monsters fight with \"=\" off; the Mossburn Lycanthrope on the same runtime; a light at each dungeon's arrival to leave the way the player came in. NOT done from this claim: the sky land bosses (Aetherion three phases, Ice Golem/Kazehana, Sand Basilisk/Sirocco, Dread Captain/Aethelgard) and the themed dungeon mobs. Not played live.",
+      "baseMainSha": "5d16130",
+      "branch": "claude/dungeon-bosses-20261205",
+      "prOrIssue": "draft PR #745 (head 5ac1de1)",
       "exclusivePaths": [
-        "src/components/game3d/encounters/ (new: boss roster, encounter tables, sky encounters, Aetherion fight)",
+        "src/components/game3d/encounters/ (new: bossAttackPatterns, dungeonBossRoster, dungeonBossEncounter, dungeonEntranceExit)",
         "tests/game3d-encounters-20261205.test.mjs (new)",
-        "docs/game3d/ENCOUNTERS_20261205.md (new)",
+        "docs/game3d/ENCOUNTERS_20261205.md and docs/game3d/encounters-20261205/ (new)",
         "docs/project-record/handoffs/20261205-claude-bosses-sky-mobs.md (new)"
       ],
       "sharedInterfaces": [
@@ -2795,21 +2795,27 @@
       "dependencies": [
         "Owner answers 2026-12-05: themed dungeon/raid bosses (Sand Basilisk giant, Leviathan Wyrm, golden story dragon, Lycanthrope boss); one boss per sky land (Aetherion, Ice Golem giant on Kazehana, Sand Basilisk on Sirocco, Dread Captain on Aethelgard); Aetherion three phases; tiered levels (dungeons 20, raids 30, sky 30-40) with boss loot, no respawn"
       ],
-      "lastCheckedUtc": "2026-12-06T02:04:32Z",
+      "lastCheckedUtc": "2026-12-06T02:42:40Z",
       "checkMarkers": {
-        "latestMainRead": "eb15ac5",
+        "latestMainRead": "5d16130",
         "otherClaimsAndReservationsChecked": "no active claim on monsters/, worlds/raids, skylands/; OWNER-20261202-MODULAR-MAP docs/game3d/modular-map read only",
-        "openPRsBranchesHandoffsChecked": "#725 and #632 edit GameWorld3D.jsx elsewhere; #722 touches the owner-monsters import tool (not edited here)",
+        "openPRsBranchesHandoffsChecked": "#744 (merged, GameWorld3D.jsx) rebased onto without conflict; #725 and #632 edit GameWorld3D.jsx elsewhere",
         "pathAssetInterfaceOverlapClear": "yes",
         "prerequisitesApprovalVerified": "owner answers in chat",
-        "casClaimPersisted": "this write",
+        "casClaimPersisted": "this write (owner-authorized transfer)",
         "nextReservationClear": "none"
       },
       "nextTaskId": null,
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "tests/game3d-encounters-20261205.test.mjs 19/19 (the four real dungeons; three.js r171)",
+        "The 124 test files reading GameWorld3D.jsx / the monster modules: same failures by name on main eb15ac5 and the branch; rechecked focused suites after rebasing onto 5d16130",
+        "ESLint (recommended emulated): no new findings; GameWorld3D.jsx 22 messages before and after",
+        "Headless Chromium renders of the four fights and three entrance lights: docs/game3d/ENCOUNTERS_20261205.md",
+        "Hand-back: docs/project-record/handoffs/20261205-claude-bosses-sky-mobs.md"
+      ]
     },
     {
       "agentSessionId": "claude-maps-ogres-20261205",
@@ -16758,6 +16764,20 @@
       "taskId": "OWNER-20261205-JUMP-TRAVEL",
       "action": "REVIEW",
       "note": "Branch claude/jump-travel-20261205 f2c94f9 pushed, not merged; the live three.js suite and a live play are not run yet."
+    },
+    {
+      "utc": "2026-12-06T02:42:40Z",
+      "agentSessionId": "claude-dungeon-bosses-20261205",
+      "taskId": "OWNER-20261205-BOSSES-SKY-MOBS",
+      "action": "TRANSFER",
+      "note": "Owner-authorized takeover (owner in chat 2026-12-05 21:07 EST: pick the boss work back up) from claude-bosses-sky-mobs-20261205, which had claimed and stopped before any branch."
+    },
+    {
+      "utc": "2026-12-06T02:42:40Z",
+      "agentSessionId": "claude-dungeon-bosses-20261205",
+      "taskId": "OWNER-20261205-BOSSES-SKY-MOBS",
+      "action": "REVIEW",
+      "note": "Draft PR #745 (5ac1de1) on main 5d16130: dungeon and raid bosses with their own attack patterns; leave by the entrance. Sky land bosses and dungeon mobs not done. Not Verified live."
     }
   ],
   "requiredChecks": [
