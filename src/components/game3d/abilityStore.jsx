@@ -3,6 +3,7 @@
 // Equipped slots are persisted to localStorage so they survive game exits.
 // ─────────────────────────────────────────────
 import { SKILLS_DATABASE } from './equipment/skillData';
+import { isRetiredSkill } from './skills/retiredSkills.mjs';
 import { getActiveWeaponPath, subscribeWeaponBuffs } from './weaponClassBuffStore';
 
 // v3 — per-weapon-class slot loadouts. Each path (damage/defense/ranged) has
@@ -87,10 +88,8 @@ function buildEditorDefaultSlots() {
   // Lazy import to avoid circular dep — synchronous require not available in Vite,
   // so we use dynamic import on first equip OR import statically at top.
   // Here we use a static import (added at top of file).
-  const picks = [
-    'aegis_shield', 'focus', 'haste', 'power_charge',
-    'decisive_blow', 'gods_deflection', 'lightning_strike', 'frost_tornado',
-  ];
+  // (the old buffs that filled the first six slots are removed, owner 2026-12-05; skills/retiredSkills.mjs)
+  const picks = ['lightning_strike', 'frost_tornado'];
   return picks.map((id) => {
     const sk = SKILLS_DATABASE.find((s) => s.id === id);
     if (sk) {
@@ -114,6 +113,8 @@ function normalizeSlotArray(parsed) {
   if (!Array.isArray(parsed)) return out;
   for (let i = 0; i < Math.min(parsed.length, SLOT_COUNT); i++) {
     const v = parsed[i];
+    // a saved slot holding a removed old buff (skills/retiredSkills.mjs) comes back empty
+    if (isRetiredSkill(v)) continue;
     if (typeof v === 'string' || (v && typeof v === 'object' && v.id)) out[i] = v;
   }
   return out;

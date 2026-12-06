@@ -161,85 +161,8 @@ const SKILLS = [
     vfx_ref: 'arrow_barrage',
   },
 
-  // ════════ ACTIVE BUFFS (universal — usable with any weapon) ════════
-  {
-    skill_id: 'heavens_riposte',
-    skill_name: "Heaven's Riposte",
-    skill_type: SKILL_TYPE.ACTIVE_BUFF,
-    weapon_type: null,
-    cast_type: CAST_TYPE.SELF_CAST,
-    hit_count: 0,
-    hit_delay: 0,
-    cooldown: 60,
-    duration: 180,
-    max_level: 30,
-    scaling: { reflect_chance: { min: 0.03, max: 0.07 } },  // 3% → 7%
-    icon: '🪞',
-    description: 'For 180s, reflects a chance of incoming damage back to attacker.',
-  },
-  {
-    skill_id: 'aegis_shield',
-    skill_name: 'AEGIS Shield',
-    skill_type: SKILL_TYPE.ACTIVE_BUFF,
-    weapon_type: null,
-    cast_type: CAST_TYPE.SELF_CAST,
-    hit_count: 0,
-    hit_delay: 0,
-    cooldown: 60,
-    duration: 180,
-    max_level: 30,
-    scaling: { shield_pct_max_hp: { min: 0.05, max: 0.15 } }, // 5% → 15% of max HP
-    icon: '🛡️',
-    description: 'Conjures a temporary HP shield up to 15% of max HP for 180s.',
-  },
-  {
-    skill_id: 'decisive_blow',
-    skill_name: 'Decisive Blow',
-    skill_type: SKILL_TYPE.ACTIVE_BUFF,
-    weapon_type: null,
-    cast_type: CAST_TYPE.SELF_CAST,
-    hit_count: 0,
-    hit_delay: 0,
-    cooldown: 60,
-    duration: 180,
-    max_level: 30,
-    scaling: { crit_chance_flat: { min: 1, max: 25 } }, // +1 → +25 flat crit chance
-    icon: '🎯',
-    description: 'Increases critical strike chance for 180s.',
-  },
-  {
-    skill_id: 'focus',
-    skill_name: 'Focus',
-    skill_type: SKILL_TYPE.ACTIVE_BUFF,
-    weapon_type: null,
-    cast_type: CAST_TYPE.SELF_CAST,
-    hit_count: 5,                       // empowers next 5 attacks (consumed per hit)
-    hit_delay: 0,
-    cooldown: 90,
-    duration: 180,                      // or until 5 attacks consumed
-    max_level: 30,
-    scaling: { damage_bonus_pct: { min: 0.30, max: 1.00 } }, // +30% → +100%
-    icon: '🧠',
-    description: 'Empowers your next 5 successful attacks. Buff expires after 5 hits or 180s.',
-  },
-  {
-    skill_id: 'gods_deflection',
-    skill_name: "God's Deflection",
-    skill_type: SKILL_TYPE.ACTIVE_BUFF,
-    weapon_type: null,
-    cast_type: CAST_TYPE.SELF_CAST,
-    hit_count: 0,
-    hit_delay: 0,
-    cooldown: 90,
-    duration: 180,
-    max_level: 30,
-    scaling: {
-      crit_damage_reduction_pct: { min: 0.20, max: 0.60 }, // mitigates 20% → 60% of crit dmg
-      crit_resist_pct:           { min: 0.05, max: 0.25 }, // chance to fully negate a crit
-    },
-    icon: '✨',
-    description: 'Reduces and partially negates incoming critical damage for 180s.',
-  },
+  // The universal active buffs (Heaven's Riposte, AEGIS Shield, Decisive Blow, Focus, God's Deflection) are removed
+  // (owner 2026-12-05; skills/retiredSkills.mjs).
 ];
 
 // AXE Prompt 014 — extend the existing registry without replacing legacy skills.

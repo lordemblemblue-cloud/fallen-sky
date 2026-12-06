@@ -87,11 +87,9 @@ import {
 import Game3DCompetitionInbox from '../components/game3d/social/Game3DCompetitionInbox';
 import { useAuth } from '@/components/auth/AuthContext';
 import { toast, Toaster } from 'react-hot-toast';
-import PassiveSkillAuraEffects from '../components/game3d/PassiveSkillAuraEffects';
 import PlayerHaloAura from '../components/game3d/PlayerHaloAura';
 import PlayerAngelWings from '../components/game3d/PlayerAngelWings';
 import PlayerBlueEnergyWings from '../components/game3d/PlayerBlueEnergyWings';
-import { getLearnedSkillIds, subscribeLearnedSkills } from '../components/game3d/lootStore';
 import { runOneTimeProgressionReset } from '../components/game3d/progression/oneTimeReset';
 import SlashEffectLayer from '../components/game3d/SlashEffect';
 import PauseMenu from '../components/game3d/PauseMenu';
@@ -156,7 +154,6 @@ export default function GameView({ animationPreview = false } = {}) {
   const [requestedCharacterTab, setRequestedCharacterTab] = useState(null);
   const [friendsListOpen, setFriendsListOpen] = useState(false);
   const [clanOverlayOpen, setClanOverlayOpen] = useState(false);
-  const [learnedSkillIds, setLearnedSkillIds] = useState(() => getLearnedSkillIds());
   const [pauseMenuOpen, setPauseMenuOpen] = useState(false);
   const [factionOpen,setFactionOpen]=useState(false);
   const [hudEditing,setHudEditing]=useState(false);
@@ -192,7 +189,6 @@ export default function GameView({ animationPreview = false } = {}) {
   });
   const entryAudioRef=useRef(null);
 
-  useEffect(() => subscribeLearnedSkills(setLearnedSkillIds), []);
   // World creation reports readiness only after its player asset has loaded.
   // Never fade the entry screen based on a source-only scene-ready event.
   useEffect(()=>{
@@ -1024,9 +1020,6 @@ export default function GameView({ animationPreview = false } = {}) {
 
       {/* Shop consumable effects — applies buffs/heals when items are used from the shop */}
       <ShopEffectsBridge />
-
-      {/* Passive skill aura visual effects rendered over the player */}
-      <PassiveSkillAuraEffects activeSkillIds={[...learnedSkillIds]} />
 
       {/* 3D angelic halo above the player's head — scales with Halo level */}
       <PlayerHaloAura />

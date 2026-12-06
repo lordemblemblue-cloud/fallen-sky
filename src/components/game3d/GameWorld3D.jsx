@@ -676,6 +676,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // WebGPU builds the area's shaders in slices of about this many ms, with the browser getting a turn between them
     // (webgpuSceneRenderer.js precompileSceneObjects sliceMs): one synchronous build froze cold loads for 22 s.
     const WORLD_PRECOMPILE_SLICE_MS = 40;
+    // The longest the loading screen waits for the hero's final animation set before letting the player in anyway.
+    const AVATAR_FINAL_CLIPS_TIMEOUT_MS = 25000;
     // GameView's entry timers count 30 s without progress, not 30 s in all, while the shaders build.
     const reportCompileProgress = (progress) => window.dispatchEvent(new CustomEvent('game3dWorldCompileProgress', { detail: progress }));
     // Draws the frame again after a resize (assigned next to handleResize below; until then a no-op)
@@ -3058,18 +3060,23 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       window.__gw3dSpawnQuestEnemies = spawnQuestEnemiesRef.current;
 
       // Load player animation clips once — bind to player AND reuse for quest NPC idle
-      let avatarReadyReported = false;
-      const markAvatarReady = () => {
-        if (avatarLoadDisposed || modelRef.current !== fbx || avatarReadyReported) return;
+      // The world is shown when both are done: the scene is prepared (WebGPU shaders compiled) and the hero's final
+      // clip set is bound (avatarClipsFinal, below). The preparation starts as soon as the body can stand, as before.
+      let avatarReadyReported = false, avatarPrepStarted = false, avatarPrepared = false;
+      const announce = () => {
+        if (avatarReadyReported || !avatarPrepared || !avatarClipsFinal) return;
+        if (avatarLoadDisposed || modelRef.current !== fbx || loadedModelUrl !== appearanceRef.current.model_url) return;
         avatarReadyReported = true;
-        const announce = () => {
-          if (avatarLoadDisposed || modelRef.current !== fbx || loadedModelUrl !== appearanceRef.current.model_url) return;
-          setLoading(false);
-          entryCameraReleased = true;
-          window.dispatchEvent(new CustomEvent('game3dWorldAvatarReady', {
-            detail: { modelUrl: loadedModelUrl, characterId: getActiveCharacter()?.id || null },
-          }));
-        };
+        setLoading(false);
+        entryCameraReleased = true;
+        window.dispatchEvent(new CustomEvent('game3dWorldAvatarReady', {
+          detail: { modelUrl: loadedModelUrl, characterId: getActiveCharacter()?.id || null },
+        }));
+      };
+      const prepareAvatarScene = () => {
+        if (avatarLoadDisposed || modelRef.current !== fbx || avatarPrepStarted) return;
+        avatarPrepStarted = true;
+        const prepared = () => { avatarPrepared = true; announce(); };
         // WebGPU: compile the area's shaders in the background while the loading screen is still up, instead of
         // one by one at each object's first draw (webgpuSceneRenderer.js precompileSceneObjects); then draw a few
         // frames behind it (the shadow map and the ink pass compile there) before the world is shown
@@ -3078,18 +3085,28 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             sliceMs: WORLD_PRECOMPILE_SLICE_MS, onProgress: reportCompileProgress })
             .then((result) => { window.__gw3dPrecompile = result; }, () => {})
             .then(() => waitForSceneRenders(renderer, 6))
-            .then(announce, announce);
-        } else announce();
+            .then(prepared, prepared);
+        } else prepared();
       };
-      if (playerAnim.has('idle')) markAvatarReady();
-      loadPlayerAnimationClips(loader,fbx, { onMontageReady: clips => {
-        if (avatarLoadDisposed || modelRef.current !== fbx) return;
-        playerAnim.bindClips(clips);
+      const markAvatarReady = () => { prepareAvatarScene(); announce(); };
+      // Owner 2026-12-05: the old moves (the code-made placeholders and the old uploads) must not play while the game
+      // loads. The body is shown, and the loading screen lifts, only once its final clip set (the new packs) is bound:
+      // no early "ready" on the placeholder idle and no interim montage set (the final set includes the montage).
+      // A load that takes longer than AVATAR_FINAL_CLIPS_TIMEOUT_MS still lets the player in with what is bound.
+      avatarClipsFinal = false;
+      if (playerAnim.has('idle')) prepareAvatarScene();
+      const finalClipsTimer = setTimeout(() => {
+        if (avatarLoadDisposed || modelRef.current !== fbx || avatarClipsFinal) return;
+        console.warn('[Game3D] The player animation packs are slow; showing the hero with the clips loaded so far.');
+        avatarClipsFinal = true;
         markAvatarReady();
-      } })
+      }, AVATAR_FINAL_CLIPS_TIMEOUT_MS);
+      loadPlayerAnimationClips(loader,fbx)
         .then(({clipsByKey,sourceClips}) => {
           if (avatarLoadDisposed || modelRef.current !== fbx) return;
           playerAnim.bindClips(clipsByKey);
+          clearTimeout(finalClipsTimer);
+          avatarClipsFinal = true;
           // Bind idle to the quest NPC using the already-loaded clip (no extra fetch)
           const idleClip = sourceClips['idle'];
           questNpcSharedIdle=idleClip||null;
@@ -3115,6 +3132,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         .catch((err) => {
           console.error('Player AnimationFBX library load error:', err);
           // Missing optional animation clips must not strand a rendered actor.
+          if (avatarLoadDisposed || modelRef.current !== fbx) return;
+          clearTimeout(finalClipsTimer);
+          avatarClipsFinal = true;
           markAvatarReady();
         });
       // A body chosen while this one was loading is swapped in now.
@@ -3125,6 +3145,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let avatarUrl = shownAvatarUrl;
     let avatarSwapSeq = 0;
     let avatarSwapPending = false; // the old actor stays hidden in the select backdrop while the new body loads
+    let avatarClipsFinal = false; // the shown body has its final clip set bound (setupPlayerAvatar), not the placeholders
     loadAvatarModel(appearanceRef.current,1.7,appearanceRef.current.model_url).then((fbx) => setupPlayerAvatar(fbx)).catch((err) => {
       console.error('Player model load error:', err);
       setLoading(false);
@@ -4613,7 +4634,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           // The loaded world is the backdrop throughout the entry flow. Hide its
           // old actor under Start/Faction and while the creator studio draws the
           // unsaved candidate; show only the selected playable actor in Select.
-          model.visible=entryPreviewModeRef.current==='select'&&!avatarSwapPending;
+          model.visible=entryPreviewModeRef.current==='select'&&!avatarSwapPending&&avatarClipsFinal;
           playerAnim?.updateActionState({moving:false,running:false,direction:'forward',aiming:false});
           charLights.update(delta,envSystem.getState,modelRef.current,camera);
           entryCamera.preview(delta,{camera,model,mode:entryPreviewModeRef.current,

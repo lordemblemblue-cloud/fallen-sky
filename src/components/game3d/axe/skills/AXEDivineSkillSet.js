@@ -29,22 +29,7 @@ export const AXE_DIVINE_SKILLS = Object.freeze([
   aerial('offensive', WEAPON_TYPE.SWORD, '⚔️'),
   aerial('defensive', WEAPON_TYPE.GUARDIAN, '🛡️'),
   aerial('ranged', WEAPON_TYPE.RANGED, '🏹'),
-  Object.freeze({
-    skill_id: 'axe_power_charge',
-    skill_name: 'Power Charge',
-    skill_type: SKILL_TYPE.ACTIVE_BUFF,
-    weapon_type: null,
-    cast_type: CAST_TYPE.SELF_CAST,
-    hit_count: 1,
-    hit_delay: 0,
-    cooldown: 45,
-    duration: 20,
-    max_level: 30,
-    scaling: { next_hit_multiplier: { min: 1.50, max: 2.00 } },
-    icon: '⚡',
-    description: 'Empowers the next eligible attack. The charge multiplier is applied before normal critical resolution.',
-    axe_effect: 'next_hit_charge',
-  }),
+  // Power Charge is removed with the other old buffs (owner 2026-12-05; skills/retiredSkills.mjs).
   Object.freeze({
     skill_id: 'axe_anti_reflection',
     skill_name: 'Divine Reflection Guard',
@@ -78,9 +63,3 @@ export const AXE_DIVINE_SKILLS = Object.freeze([
     axe_effect: 'control_protection',
   }),
 ]);
-
-export const AXE_DIVINE_EXISTING_SKILL_BRIDGES = Object.freeze({
-  shield: 'aegis_shield',
-  reflection: 'heavens_riposte',
-  criticalProtection: 'gods_deflection',
-});

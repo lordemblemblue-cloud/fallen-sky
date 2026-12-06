@@ -9,7 +9,6 @@
 // hits, none of them capped together.
 import { axeStrikeOutcomes, rollAXEStrike, AXE_COMBAT_RULES } from '../balance/AXEPowerBudget';
 import { consumeForcedCriticalHit } from '../../combat/forcedCriticalBridge';
-import { consumeAXEPowerCharge, consumeFocusHit, getBuffs, isBuffActive } from '../../skills/buffEngine';
 import { consumeShopCritBuff, consumeShopDamageBuff, getShopBuffSnapshot } from '../../shop/shopEffectsBridge';
 import { getEquippedAXEItems,getActiveEquippedAXEWeapon } from '../equipment/AXEEquipmentInventoryStore';
 import {getAXEWeaponSkillPerkBonus} from '../equipment/AXEFarmingItemPerks.mjs';
@@ -32,28 +31,23 @@ const markCombat = () => { lastCombatAt = Date.now(); };
 const n = (v) => Number(v) || 0;
 const momentum = { count: 0, lastAt: 0 };
 
+// The old Focus, Power Charge and Decisive Blow buffs are removed (owner 2026-12-05; skills/retiredSkills.mjs).
 function peekTemporaryBonus(hero) {
-  const buffs = getBuffs() || {};
-  const focus = isBuffActive('focus') && n(buffs.focus?.hitsRemaining) > 0 ? 1 + n(buffs.focus?.values?.damage_bonus_pct) : 1;
-  const charge = isBuffActive('axe_power_charge') ? Math.max(1, n(buffs.axe_power_charge?.values?.next_hit_multiplier) || 1) : 1;
   const shop = getShopBuffSnapshot();
   const elixir = n(shop?.damage?.stacks) > 0 ? Math.max(1, n(shop.damage.mult) || 1) : 1;
   const now = Date.now();
   const chain = now - momentum.lastAt <= MOMENTUM_WINDOW_MS ? momentum.count : 0;
   const combo = 1 + Math.min(MOMENTUM_MAX_PCT, n(hero.comboPctPerHit) * chain) / 100;
-  // temporary crit chance: Decisive Blow and a shop crit elixir, inside the crit cap
-  const critBonus = (isBuffActive('decisive_blow') ? n(buffs.decisive_blow?.values?.crit_chance_flat) : 0)
-    + (n(shop?.crit?.stacks) > 0 ? n(shop.crit.pct) : 0);
+  // temporary crit chance: a shop crit elixir, inside the crit cap
+  const critBonus = n(shop?.crit?.stacks) > 0 ? n(shop.crit.pct) : 0;
   return {
-    multiplier: Math.min(AXE_TEMPORARY_BONUS_CAP, focus * charge * elixir * combo),
+    multiplier: Math.min(AXE_TEMPORARY_BONUS_CAP, elixir * combo),
     critBonus,
     consume: () => {
-      if (focus > 1) consumeFocusHit();
-      if (charge > 1) consumeAXEPowerCharge();
       if (elixir > 1) consumeShopDamageBuff();
       if (n(shop?.crit?.stacks) > 0) consumeShopCritBuff();
     },
-    charged: charge > 1,
+    charged: false,
   };
 }
 
@@ -118,17 +112,11 @@ export function resolveAXEHeroStrike(hero, target, {
   return { ...strike, damage: lethal ? Math.max(strike.damage, Math.ceil(n(targetHp))) : strike.damage, lethal, charged: temp.charged };
 }
 
-// A swing at the hero. God's Deflection makes crits rarer and softer and Heaven's Riposte
-// turns hits back, inside the same crit-defense and deflect caps as every other source.
+// A swing at the hero, inside the same crit-defense and deflect caps as every other source. (The old God's
+// Deflection and Heaven's Riposte buffs are removed, owner 2026-12-05.)
 export function resolveAXEStrikeOnHero(enemy, hero, { fromBoss = false, bossReductionPct = 0, roll = Math.random() } = {}) {
-  const buffs = getBuffs() || {};
-  const deflection = isBuffActive('gods_deflection') ? buffs.gods_deflection?.values || {} : {};
-  const riposte = isBuffActive('heavens_riposte') ? n(buffs.heavens_riposte?.values?.reflect_chance) * 100 : 0;
   const defender = {
     ...hero,
-    critChanceReductionPct: n(hero.critChanceReductionPct) + n(deflection.crit_resist_pct) * 100,
-    criticalDefense: n(hero.criticalDefense) + n(deflection.crit_damage_reduction_pct),
-    deflectPct: n(hero.deflectPct) + riposte,
     damageReductionPct: n(hero.damageReductionPct) + (fromBoss ? n(bossReductionPct) : 0),
   };
   markCombat();
