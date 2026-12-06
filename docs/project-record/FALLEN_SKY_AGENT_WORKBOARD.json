@@ -3015,39 +3015,47 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261206-1408-flora-html-physics-wind-touch-near-far-detail",
       "taskId": "OWNER-20261206-FLORA-PHYSICS",
-      "stage": "Claimed. The owner's studio vegetation on the atlas (trees of the low-poly tree studio and the Stage 10 botanical review, the bush studio's bushes, the environment studio's wildflowers and grass, the FloraForge flowers) moves as the pages did: wind sway and the player's touch (parting and springing back), on WebGPU (TSL) and the classic WebGL fallback; the near/far versions checked in the real runtime and added where a plant has only one (owner 2026-12-06 14:08; owner chose the trees in the game now, not #721/#722, and 'touch' = the player's touch).",
-      "state": "IN_PROGRESS",
+      "stage": "Review. Draft PR #754: every studio tree, bush, wildflower, grass tuft and botanical flower on the atlas sways in the shared wind and parts for the player (springs back in about 1 s), on WebGPU (TSL) and the WebGL fallback; trees and flowers pick near/far per plant (botanical flowers gain a far version); vegetation InstancedMeshes keep fixed counts (three r171: count changes dropped the WebGPU hero bushes). Finding for another claim: webgpuNodeKit offsetBeforeInstancing assumes the wrong instancing order (positionNode runs before the instance matrix in r171). Not Verified: live /gameview.",
+      "state": "REVIEW",
       "baseMainSha": "c1acb6cd",
       "branch": "claude/flora-physics-20261206",
-      "prOrIssue": "draft PR to follow",
+      "prOrIssue": "#754 (draft)",
       "exclusivePaths": [
-        "src/components/game3d/worlds/fallenSkyAtlas/landscaping/floraMotion.mjs (new)",
+        "src/components/game3d/worlds/fallenSkyAtlas/landscaping/floraMotion.mjs, floraDetail.mjs (new)",
         "tests/game3d-flora-motion-20261206.test.mjs (new)",
-        "docs/game3d/FLORA_MOTION_20261206.md, docs/project-record/handoffs/20261206-claude-flora-physics.md (new)"
+        "docs/game3d/FLORA_MOTION_20261206.md, docs/game3d/flora-motion-20261206/, docs/project-record/handoffs/20261206-claude-flora-physics.md (new)"
       ],
       "sharedInterfaces": [
         "worlds/fallenSkyAtlas/landscaping/atlasLowPolyForest.mjs, atlasStudioProps.mjs, atlasBotanicalReview.mjs, layout/atlasBushes.mjs: their materials get the motion (one call each) and the flowers a near/far pair; draw distances unchanged. OVERLAP, declared: OWNER-20261205-WATER-CAVE-PERF (draw distances; trees/ and its #722 untouched), #721 (chatgpt, atlasBotanicalReview.mjs) open",
         "worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs: install of the motion, its per-frame update and the player's position for touch (a few lines beside updateNearField and world.animate); #722 also adds lines here",
-        "read only: lib/webgpuNodeKit.js, render/liveWindNodes.mjs, layout/ownerBushStudio.mjs (the page's wind and touch numbers)"
+        "read only: lib/webgpuNodeKit.js, render/liveWindNodes.mjs, layout/ownerBushStudio.mjs (the page's wind and touch numbers)",
+        "tests/game3d/worlds/fallenSkyAtlas/layoutCorrection.test.mjs (OWNER-20261205-ATLAS-LAYOUT-CORRECTION, REVIEW): one assertion counts placed hero bushes instead of the now-fixed batch count",
+        "docs/project-record/FALLEN_SKY_RECORD.md: one row"
       ],
       "dependencies": [
         "Owner request 2026-12-06 14:08 EST and answers 14:2x EST"
       ],
-      "lastCheckedUtc": "2026-12-06T19:14:16Z",
+      "lastCheckedUtc": "2026-12-06T19:55:11Z",
       "checkMarkers": {
         "latestMainRead": "c1acb6cd",
         "otherClaimsAndReservationsChecked": "OWNER-20261205-WATER-CAVE-PERF (trees/, draw distances): not edited; OWNER-20261205-ATLAS-LAYOUT-CORRECTION and -BIOME-LANDSCAPE in REVIEW, merged",
-        "openPRsBranchesHandoffsChecked": "#722 (trees/, ownerAtlasRuntime +11), #721 (atlasBotanicalReview), #750 (windGlider.mjs, not edited here)",
+        "openPRsBranchesHandoffsChecked": "#722 (ownerAtlasRuntime), #721 (atlasBotanicalReview), #753 (atlasBiomeLandscape only), #750 (windGlider.mjs, not edited), #752 (none)",
         "pathAssetInterfaceOverlapClear": "declared above",
         "prerequisitesApprovalVerified": "owner request in chat",
-        "casClaimPersisted": "this write",
+        "casClaimPersisted": "this write (REVIEW)",
         "nextReservationClear": "none"
       },
       "nextTaskId": null,
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "tests/game3d-flora-motion-20261206.test.mjs 12/12 (incl. WGSL instancing-order guard)",
+        "19 test files touching the changed modules: 131/135; the same 4 fail on base c1acb6c (fish-dive-cave natural zone, landscapeGeometry mounds/oasis, ownerAtlasRuntime x2)",
+        "headless Chromium: WebGPURenderer(forceWebGL) and WebGLRenderer each match a CPU deformation of the real plants within 0-23 px (wind and touch)",
+        "built atlas: near version beside 1,139 forest trees, 294 botanical trees, 512 flowers, 364 wildflower clusters, 0 failures",
+        "ESLint clean on changed files; live /gameview NOT RUN"
+      ]
     }
   ],
   "history": [
@@ -16912,6 +16920,13 @@
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "action": "UPDATE",
       "note": "Draft PR #753: monster HP diamond with viewing range; terrain without octagon patches or cylinder cut-outs."
+    },
+    {
+      "utc": "2026-12-06T19:55:11Z",
+      "agentSessionId": "claude-flora-physics-20261206",
+      "taskId": "OWNER-20261206-FLORA-PHYSICS",
+      "action": "REVIEW",
+      "note": "Draft PR #754: atlas plants sway in the wind, part for the player and pick near/far per plant, on WebGPU and WebGL. Not merged: owner live check."
     }
   ],
   "requiredChecks": [
