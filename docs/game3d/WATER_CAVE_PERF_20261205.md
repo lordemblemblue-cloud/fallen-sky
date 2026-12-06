@@ -115,6 +115,18 @@ The owner's 15:23 video showed 12 fps: an 83 ms frame, of which 18.8 ms was CPU 
   - the 16 large see-through vortex ribbons (meant to be seen);
   - the render resolution (a player setting).
 
+## Biome trees (owner 16:56: "replace all the trees on the map with these")
+
+The owner's Biome Trees Studio (`docs/game3d/monsters/source/biome_trees_studio.html.txt`) is imported as written (importer job `trees`, output `worlds/fallenSkyAtlas/trees/owner/ownerBiomeTrees.mjs`). It has nine trees: three dead desert trees, three forest trees and three winter trees, each with LOD0 (≤ 1,000 triangles), LOD1 (≤ 344) and LOD2 (≤ 156).
+
+`worlds/fallenSkyAtlas/trees/atlasBiomeTrees.mjs` puts one at each of the map's 6,019 tree places: the low-poly forest's 5,701, the botanical review's 294 and the 24 at map sites.
+- **Kind:** chosen by the biome under each place. Desert and steppe get the dead trees, snow ground the winter trees, and everywhere else (green alpine slopes included) the forest trees. The forest's version (oak, birch, maple…) is set by place.
+- **Size:** each old tree's size is kept relative to its kind.
+- **Distances:** the page's own bands and hysteresis. LOD0 to 40 m, LOD1 to 155 m, LOD2 to 305 m, not drawn beyond.
+- **Drawing:** instanced batches, at most 62 draw calls for every tree on the map. About 35,000–160,000 tree triangles are drawn at once; the old trees drew 1.3 million at the start. Sorting the levels costs 0.4–0.7 ms each 5 m the player moves.
+- **Unchanged:** the old tree models are hidden and their trunk colliders stay. The page's wind sway runs on the WebGL renderer.
+- **Tests:** `tests/game3d-biome-trees.test.mjs` (5).
+
 ## Tests
 
 - New: `tests/game3d-fish-dive-cave.test.mjs` (12 tests), `tests/game3d-performance-20261205.test.mjs` (13 tests).
