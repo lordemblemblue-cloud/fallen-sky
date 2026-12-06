@@ -2,9 +2,13 @@
 // healing mist on the ground whose light clings to the allies standing in it, light under a levitated body, a violet
 // crown over a dominated one, smoke where the Assassin steps through the veil, the Execution's seizing tether and
 // the Warrior's crashing landings.
-// Built from sprites and floor decals with textures drawn on canvases, the shared particle pool and the bodies' own
-// glow (emissive): nothing here has a shader of its own, so it draws the same with WebGPU and WebGL.
+// Animated on the GPU (owner, 2026-12-05: WebGPU, DirectX 12 on Windows): the flames, glows, mist, smoke and the eye
+// are billboards and the rings, cracks, glyphs and floor mist are decals from client/gpuFx.mjs, whose WebGPU shaders
+// move, grow, fade and draw them (flickering tongues of fire, churning mist, shimmering rings, pulsing runes) from
+// one clock; the sparks and embers go through the duel's GPU spark pool. The CPU only spawns them, plus the bodies'
+// own glow (emissive).
 import * as THREE from 'three';
+import { createGpuSprites, createGpuDecals } from './gpuFx.mjs';
 
 const rand = (s = 1) => (Math.random() * 2 - 1) * s;
 // bones a body's aura comes off (the fused bodies' Mixamo names)
@@ -17,214 +21,21 @@ export const FX_COLORS = Object.freeze({
   seize: 0xffcf6a, dust: 0x8a9bb0, slam: 0xffe2b0,
 });
 
-// ---- textures, drawn once on first use (the module loads in the browser only)
-let TEX = null;
-function textures() {
-  if (TEX) return TEX;
-  const make = (size, draw) => {
-    const c = globalThis.document.createElement('canvas');
-    c.width = size; c.height = size;
-    draw(c.getContext('2d'), size);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  };
-  const blob = (g, x, y, r, inner, outer = 'rgba(255,255,255,0)') => {
-    const gr = g.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, inner); gr.addColorStop(1, outer);
-    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-  };
-  let seed = 11;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  TEX = {
-    glow: make(128, (g, s) => blob(g, s / 2, s / 2, s / 2, 'rgba(255,255,255,1)')),
-    // a tongue of flame: wide and bright at its foot, ragged and thin at its tip
-    flame: make(128, (g, s) => {
-      g.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 16; i++) {
-        const t = i / 15;
-        blob(g, s / 2 + Math.sin(i * 2.3) * s * 0.07 * t, s * (0.8 - 0.6 * t), s * (0.27 - 0.17 * t), `rgba(255,255,255,${0.55 - 0.35 * t})`);
-      }
-    }),
-    // soft cloud: many faint overlapping puffs
-    mist: make(256, (g, s) => {
-      g.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 52; i++) {
-        const a = rnd() * Math.PI * 2;
-        const d = Math.pow(rnd(), 0.7) * s * 0.3;
-        blob(g, s / 2 + Math.cos(a) * d, s / 2 + Math.sin(a) * d, s * (0.07 + rnd() * 0.15), 'rgba(255,255,255,0.15)');
-      }
-    }),
-    // a shock ring with a soft edge
-    ring: make(256, (g, s) => {
-      for (let i = 0; i < 8; i++) {
-        g.strokeStyle = `rgba(255,255,255,${0.08 + i * 0.06})`;
-        g.lineWidth = s * 0.06 * (1 - i / 8);
-        g.beginPath(); g.arc(s / 2, s / 2, s * 0.43, 0, Math.PI * 2); g.stroke();
-      }
-    }),
-    // a cracked crater: jagged rays from the middle and a scorched centre
-    crack: make(256, (g, s) => {
-      blob(g, s / 2, s / 2, s * 0.22, 'rgba(255,255,255,0.55)');
-      g.strokeStyle = 'rgba(255,255,255,0.9)';
-      g.lineCap = 'round';
-      for (let i = 0; i < 13; i++) {
-        let x = s / 2; let y = s / 2;
-        let a = (i / 13) * Math.PI * 2 + rnd() * 0.3;
-        g.lineWidth = s * 0.012;
-        g.beginPath(); g.moveTo(x, y);
-        for (let k = 0; k < 6; k++) {
-          a += (rnd() - 0.5) * 0.6;
-          const step = s * (0.035 + rnd() * 0.04);
-          x += Math.cos(a) * step; y += Math.sin(a) * step;
-          g.lineTo(x, y);
-          g.lineWidth *= 0.8;
-        }
-        g.stroke();
-      }
-    }),
-    // a circle of light with rune marks (under a levitated body, over a dominated one)
-    glyph: make(256, (g, s) => {
-      g.strokeStyle = 'rgba(255,255,255,0.95)';
-      g.lineWidth = s * 0.014;
-      for (const r of [0.44, 0.36]) { g.beginPath(); g.arc(s / 2, s / 2, s * r, 0, Math.PI * 2); g.stroke(); }
-      g.lineWidth = s * 0.02;
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2;
-        const r0 = s * 0.37; const r1 = s * (i % 3 ? 0.42 : 0.47);
-        g.beginPath(); g.moveTo(s / 2 + Math.cos(a) * r0, s / 2 + Math.sin(a) * r0);
-        g.lineTo(s / 2 + Math.cos(a + 0.12) * r1, s / 2 + Math.sin(a + 0.12) * r1); g.stroke();
-      }
-      g.lineWidth = s * 0.01;
-      g.beginPath();
-      for (let i = 0; i <= 3; i++) {
-        const a = (i / 3) * Math.PI * 2 - Math.PI / 2;
-        const x = s / 2 + Math.cos(a) * s * 0.33; const y = s / 2 + Math.sin(a) * s * 0.33;
-        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
-      }
-      g.stroke();
-      blob(g, s / 2, s / 2, s * 0.2, 'rgba(255,255,255,0.35)');
-    }),
-    // an eye of violet light over a dominated mind
-    eye: make(128, (g, s) => {
-      g.fillStyle = 'rgba(255,255,255,0.85)';
-      g.beginPath();
-      g.moveTo(s * 0.06, s / 2);
-      g.quadraticCurveTo(s / 2, s * 0.12, s * 0.94, s / 2);
-      g.quadraticCurveTo(s / 2, s * 0.88, s * 0.06, s / 2);
-      g.fill();
-      g.globalCompositeOperation = 'destination-out';
-      blob(g, s / 2, s / 2, s * 0.17, 'rgba(0,0,0,1)', 'rgba(0,0,0,0.9)');
-      g.globalCompositeOperation = 'lighter';
-      blob(g, s / 2, s / 2, s * 0.09, 'rgba(255,255,255,1)');
-    }),
-  };
-  return TEX;
-}
-
-// ---- pools: sprites (camera-facing) and decals (flat on the floor), one texture and blending each
-function createSprites(scene, map, { size = 120, additive = true } = {}) {
-  const items = [];
-  for (let i = 0; i < size; i++) {
-    const material = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, opacity: 0,
-      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
-    const sprite = new THREE.Sprite(material);
-    sprite.visible = false;
-    sprite.frustumCulled = false;
-    sprite.renderOrder = 3;
-    scene.add(sprite);
-    items.push({ sprite, material, life: 0, ttl: 0, v: new THREE.Vector3(), s0: 1, s1: 1, o: 1, fadeIn: 0.1, stretch: 1, spin: 0, rise: 0 });
-  }
-  let cursor = 0;
-  return {
-    spawn(at, { velocity = null, scale = [0.4, 0.4], ttl = 0.5, hex = 0xffffff, opacity = 1, fadeIn = 0.1, stretch = 1, spin = 0, rotation = Math.random() * Math.PI * 2 } = {}) {
-      const it = items[cursor];
-      cursor = (cursor + 1) % size;
-      it.sprite.position.copy(at);
-      it.v.set(velocity?.x || 0, velocity?.y || 0, velocity?.z || 0);
-      it.life = 0; it.ttl = ttl; it.s0 = scale[0]; it.s1 = scale[1]; it.o = opacity; it.fadeIn = fadeIn; it.stretch = stretch; it.spin = spin;
-      it.material.color.setHex(hex);
-      it.material.rotation = rotation;
-      it.material.opacity = 0;
-      it.sprite.visible = true;
-    },
-    update(dt) {
-      for (const it of items) {
-        if (!it.sprite.visible) continue;
-        it.life += dt;
-        if (it.life >= it.ttl) { it.sprite.visible = false; continue; }
-        const k = it.life / it.ttl;
-        it.sprite.position.addScaledVector(it.v, dt);
-        const s = it.s0 + (it.s1 - it.s0) * k;
-        it.sprite.scale.set(s, s * it.stretch, 1);
-        it.material.rotation += it.spin * dt;
-        it.material.opacity = it.o * Math.min(1, it.life / Math.max(1e-3, it.fadeIn)) * (1 - k) * (1 - k * 0.3);
-      }
-    },
-    dispose() { for (const it of items) { it.material.dispose(); it.sprite.removeFromParent(); } },
-  };
-}
-
-const PLANE = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-function createDecals(scene, map, { size = 14, additive = true } = {}) {
-  const items = [];
-  for (let i = 0; i < size; i++) {
-    const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0,
-      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2 });
-    const mesh = new THREE.Mesh(PLANE, material);
-    mesh.visible = false;
-    mesh.renderOrder = 2;
-    scene.add(mesh);
-    items.push({ mesh, material, life: 0, ttl: 0, r0: 1, r1: 1, o: 1, spin: 0, follow: null, hold: 0 });
-  }
-  let cursor = 0;
-  return {
-    // hold: seconds at full strength before it fades; follow: an Object3D whose x/z it keeps under
-    spawn(x, y, z, { from = 0.5, to = 2, ttl = 0.6, hex = 0xffffff, opacity = 1, spin = 0, hold = 0, follow = null } = {}) {
-      const it = items[cursor];
-      cursor = (cursor + 1) % size;
-      it.mesh.position.set(x, y, z);
-      it.mesh.rotation.y = Math.random() * Math.PI * 2;
-      it.life = 0; it.ttl = ttl; it.r0 = from; it.r1 = to; it.o = opacity; it.spin = spin; it.hold = hold; it.follow = follow;
-      it.material.color.setHex(hex);
-      it.material.opacity = 0;
-      it.mesh.visible = true;
-      return it;
-    },
-    update(dt) {
-      for (const it of items) {
-        if (!it.mesh.visible) continue;
-        it.life += dt;
-        if (it.life >= it.ttl) { it.mesh.visible = false; it.follow = null; continue; }
-        const k = it.life / it.ttl;
-        const grow = 1 - Math.pow(1 - Math.min(1, it.life / Math.max(1e-3, it.ttl - it.hold)), 3);
-        const r = it.r0 + (it.r1 - it.r0) * grow;
-        it.mesh.scale.set(r * 2, 1, r * 2);
-        it.mesh.rotation.y += it.spin * dt;
-        if (it.follow) { it.mesh.position.x = it.follow.position.x; it.mesh.position.z = it.follow.position.z; }
-        const fade = it.life < it.hold ? 1 : 1 - (it.life - it.hold) / Math.max(1e-3, it.ttl - it.hold);
-        it.material.opacity = it.o * Math.min(1, it.life / 0.06) * Math.max(0, fade) * (1 - 0.2 * k);
-      }
-    },
-    dispose() { for (const it of items) { it.material.dispose(); it.mesh.removeFromParent(); } },
-  };
-}
-
 /**
  * The ability effects. particles: the duel's particle pool ({ spawn }); warp / arena: the picture-warp rings and the
  * floor's light (optional), as vfx.mjs has them.
  */
 export function createAbilityFx(scene, { particles, warp = null, arena = null } = {}) {
-  const tex = textures();
-  const flames = createSprites(scene, tex.flame, { size: 260 });
-  const glows = createSprites(scene, tex.glow, { size: 90 });
-  const mists = createSprites(scene, tex.mist, { size: 200 });
-  const smoke = createSprites(scene, tex.mist, { size: 40, additive: false });
-  const eyes = createSprites(scene, tex.eye, { size: 6 });
-  const rings = createDecals(scene, tex.ring, { size: 16 });
-  const cracks = createDecals(scene, tex.crack, { size: 8, additive: false });
-  const glyphs = createDecals(scene, tex.glyph, { size: 10 });
-  const mistFloor = createDecals(scene, tex.mist, { size: 12 });
+  // GPU pools (client/gpuFx.mjs): one instanced draw each, animated in their shaders
+  const flames = createGpuSprites(scene, 'flame', { size: 260 });
+  const glows = createGpuSprites(scene, 'glow', { size: 90 });
+  const mists = createGpuSprites(scene, 'mist', { size: 200 });
+  const smoke = createGpuSprites(scene, 'mist', { size: 40, additive: false });
+  const eyes = createGpuSprites(scene, 'eye', { size: 6 });
+  const rings = createGpuDecals(scene, 'ring', { size: 16 });
+  const cracks = createGpuDecals(scene, 'crack', { size: 8, additive: false });
+  const glyphs = createGpuDecals(scene, 'glyph', { size: 10 });
+  const mistFloor = createGpuDecals(scene, 'mist', { size: 12 });
   const at = new THREE.Vector3();
   const tmp = new THREE.Vector3();
   const delayed = []; // { at: seconds, run }

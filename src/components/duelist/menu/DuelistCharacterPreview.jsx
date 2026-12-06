@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { createSceneRenderer } from '../../../lib/webgpuSceneRenderer.js';
+import { createDuelistRenderer } from '../client/webgpuOnlyRenderer.mjs';
 import { loadFighterBody } from '../client/assets.mjs';
 import { prepareIdlePreview } from './idlePreview.mjs';
 
@@ -19,9 +19,10 @@ export default function DuelistCharacterPreview({ fighter = 'maskedWarrior', cla
     let renderer, observer, idlePose = null, model = null, frame = null;
     setUnavailable(false);
     try {
-      renderer = createSceneRenderer('duelist-adventure', {
-        alpha: true, antialias: true, powerPreference: 'low-power',
-      }).renderer;
+      // WebGPU only (client/webgpuOnlyRenderer.mjs): no WebGPU, no preview
+      const created = createDuelistRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+      renderer = created.renderer;
+      created.ready.catch(() => { if (active) setUnavailable(true); });
     } catch {
       setUnavailable(true);
       return undefined;

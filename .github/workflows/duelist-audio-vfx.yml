@@ -1,0 +1,51 @@
+name: Duelist recorded sound, WebGPU only, GPU skill effects
+
+on:
+  pull_request:
+    paths:
+      - 'src/components/duelist/client/audio.mjs'
+      - 'src/components/duelist/client/maps/conduitAudioBank.mjs'
+      - 'src/components/duelist/client/abilityFx.mjs'
+      - 'src/components/duelist/client/vfx.mjs'
+      - 'src/components/duelist/client/gpuFx.mjs'
+      - 'src/components/duelist/client/gpuFxCurves.mjs'
+      - 'src/components/duelist/client/webgpuOnlyRenderer.mjs'
+      - 'src/components/duelist/client/DuelistGame.jsx'
+      - 'src/components/duelist/client/MotionLab.jsx'
+      - 'src/components/duelist/menu/DuelistCharacterPreview.jsx'
+      - 'src/components/duelist/menu/DuelistHangarStage.jsx'
+      - 'src/components/duelist/menu/ImportedControlPointPreview.jsx'
+      - 'tools/duelist/record-ability-sounds.mjs'
+      - 'public/audio/duelist/sfx/**'
+      - 'tests/duelist-audio-vfx-20261205.test.mjs'
+      - 'tests/duelist-conduit-spatial-audio.test.mjs'
+      - 'tests/duelistCharacterTheme.test.mjs'
+      - '.github/workflows/duelist-audio-vfx.yml'
+      - '.github/workflows/duelist-record-sounds.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: duelist-audio-vfx-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Sound, WebGPU-only and GPU effect tests
+        run: node --test tests/duelist-audio-vfx-20261205.test.mjs tests/duelist-conduit-spatial-audio.test.mjs tests/duelistCharacterTheme.test.mjs
+      - name: Recorder dry run (no key, nothing sent)
+        run: node tools/duelist/record-ability-sounds.mjs --dry --force | head -n 3
+      - name: Lint the changed modules
+        run: npx eslint src/components/duelist/client/audio.mjs src/components/duelist/client/maps/conduitAudioBank.mjs src/components/duelist/client/abilityFx.mjs src/components/duelist/client/vfx.mjs src/components/duelist/client/gpuFx.mjs src/components/duelist/client/gpuFxCurves.mjs src/components/duelist/client/webgpuOnlyRenderer.mjs tools/duelist/record-ability-sounds.mjs tests/duelist-audio-vfx-20261205.test.mjs

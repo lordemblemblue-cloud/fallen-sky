@@ -25,7 +25,7 @@ test('Character opens the new single-frame menu rather than the old screenshot-o
 
 test('The 3D preview paints a transparent fighter, never the home cyan hangar backdrop', () => {
   assert.match(character, /<DuelistCharacterPreview fighter=\{prefs\.fighter\}/);
-  assert.match(preview, /createSceneRenderer\('duelist-adventure',/);
+  assert.match(preview, /createDuelistRenderer\(\{ alpha: true/); // WebGPU only (owner 2026-12-05)
   assert.match(preview, /alpha: true/);
   assert.match(preview, /renderer\.setClearColor\(0x08162d, 0\)/);
   assert.match(preview, /scene\.background = null/);

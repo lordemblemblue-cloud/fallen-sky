@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createSceneRenderer, destroySceneRenderer, sceneRendererApi } from '../../../lib/webgpuSceneRenderer.js';
+import { destroySceneRenderer, sceneRendererApi } from '../../../lib/webgpuSceneRenderer.js';
+import { createDuelistRenderer } from '../client/webgpuOnlyRenderer.mjs';
 import { applyControlPointDaylight } from '../client/maps/controlPointDaylight.mjs';
 import { createSceneLighting } from '../client/arena.mjs';
 import { createDuelistControlPointArena } from '../client/maps/controlPointArena.mjs';
@@ -26,7 +27,7 @@ export default function ImportedControlPointPreview() {
       // Same default low preset as the supplied preview; no architecture redesign.
       map.setLayerVisibility('trusses',false);
       scene.add(map.root);
-      const created=createSceneRenderer('duelist-adventure',{antialias:false,powerPreference:'high-performance'});
+      const created=createDuelistRenderer({antialias:false,powerPreference:'high-performance'}); // WebGPU only
       renderer=created.renderer;
       renderer.toneMapping=THREE.ACESFilmicToneMapping;
       daylight=applyControlPointDaylight({scene,camera,renderer,lights,materials:map.materials});
