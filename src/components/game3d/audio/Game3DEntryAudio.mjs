@@ -2,6 +2,8 @@
 // The intro theme plays only in the login / character-selection menus.
 // On Play / world entry, stop that theme immediately; outdoor ambience and
 // combat SFX/music are separate and remain available in gameplay.
+import { adaptiveWorldMusic } from './adaptiveWorldMusic.mjs';
+
 export const GAME3D_LOGIN_THEME_URL=
   'https://media.base44.com/files/public/6876751a602125f45f1861b9/547573d26_character_login_theme.mp3';
 export const GAME3D_NATURE_AMBIENCE_URL=
@@ -55,6 +57,7 @@ export function createGame3DEntryAudio({
   inCombat=()=>false,
   initialVolume=.5,
   initialRegion='wolfveil',
+  worldMusic=typeof Audio==='undefined'?null:adaptiveWorldMusic,
 }={}){
   // A previous transport must go silent before this one starts.
   try{liveTransport?.dispose();}catch{}
@@ -143,6 +146,7 @@ export function createGame3DEntryAudio({
 
   function start(){
     if(disposed)return;
+    worldMusic?.setVolume(volume);
     fade({duration:900});
     heartbeat=setTick(observeCombat,200);
   }
@@ -150,6 +154,7 @@ export function createGame3DEntryAudio({
     if(disposed||!['login','world'].includes(next)||phase===next)return;
     phase=next;
     if(phase==='login'){
+      worldMusic?.setWorldActive(false);
       intro.loop=false;
       introFinished=false;
       stopNatureImmediately();  // never bleed outdoor sound into the menu
@@ -158,9 +163,11 @@ export function createGame3DEntryAudio({
     }else{
       // Playing the character's intro theme in the live world was accidental.
       // Stop synchronously at the Play transition, not after a long crossfade.
-      // The world keeps only its own gentle wind/birds sound bed.
+      // The world has a separate adaptive soundtrack and wind/birds bed.
       clearFade();
       stopIntroImmediately();
+      worldMusic?.setVolume(volume);
+      worldMusic?.setWorldActive(true);
       natureWasSuppressed=false;
       fade({duration:900,introChannel:false});
     }
@@ -177,6 +184,7 @@ export function createGame3DEntryAudio({
     const v=clamp(next);
     if(volume===v)return;
     volume=v;
+    worldMusic?.setVolume(v);
     if(phase==='world'&&inCombat()){
       // Caller updates combatMusicController's desired world-volume separately.
       stopNatureImmediately();
@@ -188,6 +196,7 @@ export function createGame3DEntryAudio({
     if(disposed)return;
     if(targets().intro>0&&!introFinished&&!(phase==='world'&&inCombat()))play(intro);
     if(targets().nature>0)play(nature);
+    if(phase==='world')worldMusic?.unlock();
   }
   function dispose(){
     if(disposed)return;
@@ -199,6 +208,7 @@ export function createGame3DEntryAudio({
     intro.removeEventListener?.('ended',onIntroEnded);
     // A stale transport must never silence the track a newer one now owns.
     if(!owner)return;
+    worldMusic?.setWorldActive(false);
     stopNatureImmediately();
     releaseSharedMedia();
   }
