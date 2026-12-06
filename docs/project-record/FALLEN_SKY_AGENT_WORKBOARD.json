@@ -2572,10 +2572,10 @@
       "promptId": "owner-20261205-1449-fish-deep-water-dive-swim-sprint-cave-dungeon-optimization",
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "state": "REVIEW",
-      "stage": "Review. #749: every owner mob dressed and animated by an upgrade layer (owner code unchanged); Kazehana/Sirocco coasters rideable, Aethelgard time rewind/freeze/surge + chrono-relics, Cloudborne sky-relics, waystones. Not Verified: live /gameview.",
+      "stage": "Review. #750: vortex lifts gliding hero anywhere in the column; no swim from air combos; Abyssal/Mossburn exit doors, E at exits; bigger vertical-scrolling skill tree; no invisible collisions in dragon arenas. Not Verified: live /gameview.",
       "baseMainSha": "7bea288",
       "branch": "claude/water-cave-perf-20261205 (on claude/quest-monsters-20261205, PR #714)",
-      "prOrIssue": "trees #722; monsters #724; block #725; equipment codex #727; weapon sounds #730; Arcana finish #736; Gemini mob upgrade + sky-land features #749",
+      "prOrIssue": "trees #722; monsters #724; block #725; equipment codex #727; weapon sounds #730; Arcana finish #736; Gemini mob upgrade + sky-land features #749; owner fixes (vortex, swim, dungeon exits, skill tree, dragon collisions) #750",
       "exclusivePaths": [
         "src/components/game3d/worlds/fallenSkyAtlas/trees/",
         "src/components/game3d/worlds/fallenSkyAtlas/performance/",
@@ -2594,7 +2594,7 @@
         "Owner request 2026-12-05 14:49 EST and answers",
         "PR #714 under it"
       ],
-      "lastCheckedUtc": "2026-12-06T18:40:00Z",
+      "lastCheckedUtc": "2026-12-06T19:05:00Z",
       "checkMarkers": {
         "latestMainRead": "7bea288",
         "otherClaimsAndReservationsChecked": "OWNER-20261205-DUNGEONS-RAIDS (worlds/raids, fallenSky2 dungeon files, the Raids menu): not touched, the cave is its own folder and entrance; no other active claim holds the swim, keybind or water files",
@@ -16796,6 +16796,13 @@
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "action": "UPDATE",
       "note": "Draft PR #749: Gemini mob upgrade layer and the sky-land page features in game."
+    },
+    {
+      "utc": "2026-12-06T19:05:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "Draft PR: owner's five fixes (vortex, swim, dungeon exits, skill tree, dragon-fight collisions)."
     }
   ],
   "requiredChecks": [
