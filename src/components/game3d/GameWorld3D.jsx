@@ -11,6 +11,8 @@ import { describeWolfveilTile } from '../worldTileEditor/wolfveilTileCatalogue.m
 const WOLFVEIL_TILE_BOUNDS = Object.freeze({ minX: -550, maxX: 550, minZ: -480, maxZ: 620 });
 const ARENA_TILE_BOUNDS = Object.freeze({ minX: -37.5, maxX: 37.5, minZ: -37.5, maxZ: 37.5 });
 import EnemyHealthBar from './EnemyHealthBar';
+import { enemyHpMarkerVisibility, enemyHeadHeight } from './enemyHpPresentation.mjs';
+const hpHeadBox = new THREE.Box3(); // measures a monster's height once, for its overhead marker
 import { staminaOverlapsEnemy } from './hud/staminaHudPlacement.mjs';
 import { shouldReleaseWorldTarget } from './combat/lockedTargetLifecycle.mjs';
 import BossHeadHPTank from './hud/BossHeadHPTank';
@@ -7160,11 +7162,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const h = container.clientHeight;
         const ui = [];
         const tmpVec = new THREE.Vector3();
+        // the overhead marker only near the hero (owner 2026-12-06), over the top of each body (measured once)
+        const viewer = modelRef.current?.position || camera.position;
+        const measureHead = (e) => { hpHeadBox.setFromObject(e.group); return hpHeadBox.isEmpty() ? NaN : hpHeadBox.max.y - e.group.position.y; };
         [...enemies,...practiceTargets()].forEach((enemy) => {
           if (!enemy.alive || enemy.dying || !enemy.group) return;
           if (!npcsVisible && !enemy.isBoss && !enemy.practiceDummy && !enemy.ownerMonster) return;
-          // Position above head — model height ~1.7, scaled
-          tmpVec.set(enemy.group.position.x, enemy.group.position.y + 2.2, enemy.group.position.z);
+          const boss = !!enemy.isBoss || enemy.tier === 'miniBoss' || enemy.tier === 'boss';
+          const shown = enemyHpMarkerVisibility(Math.hypot(enemy.group.position.x - viewer.x, enemy.group.position.y - viewer.y,
+            enemy.group.position.z - viewer.z), { boss, engaged: !!enemy.target || enemy.hp < enemy.maxHp });
+          if (!shown) return;
+          tmpVec.set(enemy.group.position.x, enemy.group.position.y + enemyHeadHeight(enemy, measureHead), enemy.group.position.z);
           tmpVec.project(camera);
           const inView = tmpVec.z > -1 && tmpVec.z < 1 && Math.abs(tmpVec.x) < 1.2 && Math.abs(tmpVec.y) < 1.2;
           if (!inView) return;
@@ -7176,6 +7184,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             maxHp: enemy.maxHp,
             level: enemy.level,
             name: enemy.practiceDummy ? enemy.name : enemy.bossName || (enemy.tier ? `${enemy.tier.charAt(0).toUpperCase() + enemy.tier.slice(1)} Enemy` : 'Enemy'),
+            tier: enemy.tier || null, opacity: shown.opacity, scale: shown.scale,
           });
         });
         setEnemiesUI(ui);
@@ -7776,7 +7785,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       {!loading && (
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
           {enemiesUI.map((e) => (
-            <EnemyHealthBar key={e.id} x={e.x} y={e.y} hp={e.hp} maxHp={e.maxHp} level={e.level} name={e.name} visible />
+            <EnemyHealthBar key={e.id} x={e.x} y={e.y} hp={e.hp} maxHp={e.maxHp} level={e.level} name={e.name} tier={e.tier}
+              opacity={e.opacity} scale={e.scale} visible />
           ))}
           <ThreadsStoryOverlay />
           {/* World boss HP tank — projected above the boss's head */}
