@@ -4224,8 +4224,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     window.addEventListener('axeDuelDefenseResolved', onDuelDefenseResolved);
     const weaponTrails = createCombatWeaponTrails({ scene });
     const hasCombatSound = (key) => !!getActionSound(key);
+    // the held weapon's family for its own swing and cut sounds (2026-12-05: sword, daggers, bow)
+    const heldWeaponSoundFamily = () => getActiveWeaponPath() === 'ranged' ? 'bow' : inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon());
+    const bowDrawSound = { drawing: false, audio: null };
     const playSynchronizedSwing = (weaponPath, skillId) => {
-      mountedAttackSeconds = 0.9; const sound = selectCombatSwingSound({ weaponPath, skillId, hasSound: hasCombatSound });
+      mountedAttackSeconds = 0.9; const sound = selectCombatSwingSound({ weaponPath, family: heldWeaponSoundFamily(), skillId, hasSound: hasCombatSound });
       // Authored skill tracks retain their own swing. Standard melee swings
       // combine original swing, cutting wind and optional metallic resonance.
       if(sound||(weaponPath!=='ranged'&&!AUTHORED_SKILL_SOUNDS.has(skillId)))
@@ -4746,6 +4749,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         drawing: playerAnim?.getBowDrawing?.() ?? null, aiming: !!playerAnim?.getIsAiming?.(),
         moving: weaponPlayerMoving && !isMountedRef.current, inCombat: isInCombat(),
         externalRoot: weaponSummon?.getVisual()?.type === 'external' ? model?.getObjectByName?.('AXE_Equipped_Training_Bow') || null : null });
+      // The bow's draw sound (2026-12-05): starts when the string is pulled, stops at the release. It only reads the
+      // controller's drawing state; the draw, hold and release themselves are unchanged.
+      const bowDrawingNow = playerAnim?.getBowDrawing?.() === true;
+      if (bowDrawingNow && !bowDrawSound.drawing) bowDrawSound.audio = playActionSound('player_bow_draw', { volume: 0.5 });
+      else if (!bowDrawingNow && bowDrawSound.drawing && bowDrawSound.audio) { try { bowDrawSound.audio.pause(); } catch { /* already stopped */ } bowDrawSound.audio = null; }
+      bowDrawSound.drawing = bowDrawingNow;
       // The held weapon's enchantment light: internal glow, tight aura and anchored sparks (visual only).
       weaponEnchantVfx?.update(delta, { roots: weaponRuntime?.getRoots() || [], item: equippedForAnimation,
         kind: equippedFamily === 'bow' ? 'bow' : 'blade' });
@@ -6596,7 +6605,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
 
             const appliedDamage=combatSystem.applyDamage(closestEnemy, dmg, {
               sourceId: closestEnemy.id,
-              sound: selectCombatImpactSound({ kind: feedbackKind, hasSound: hasCombatSound }),
+              sound: selectCombatImpactSound({ kind: feedbackKind, family: heldWeaponSoundFamily(), hasSound: hasCombatSound }),
               crit: !!strike.critical, lethal: !!strike.lethal,
             });
             // the launcher sends it up, the slam down; any other hit keeps a body that is up in the air (combat/airJuggle.mjs)

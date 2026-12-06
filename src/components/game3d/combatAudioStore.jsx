@@ -12,6 +12,12 @@ export const ACTION_SOUNDS = [
   { key: 'player_walk',   label: 'Player Walk / Run',     category: 'player',  description: 'Plays in loop while the player moves' },
   { key: 'player_attack', label: 'Player Attack (Legacy Fallback)', category: 'player', description: 'Fallback for melee and ranged release when dedicated audio is not uploaded' },
   { key: 'player_melee_swing', label: 'Melee Weapon Swing', category: 'player', description: 'Optional sword/fist swing on the resolved strike frame' },
+  { key: 'player_sword_swing', label: 'Sword Swing', category: 'player', description: 'The sword cutting the air on each swing' },
+  { key: 'player_dagger_swing', label: 'Dagger Swing', category: 'player', description: 'The daggers cutting the air on each swing (short and quick)' },
+  { key: 'player_sword_cut', label: 'Sword Cut (Hit)', category: 'player', description: 'The sword actually cutting an enemy, at the resolved contact' },
+  { key: 'player_dagger_cut', label: 'Dagger Cut (Hit)', category: 'player', description: 'The daggers actually cutting an enemy, at the resolved contact' },
+  { key: 'player_bow_draw', label: 'Bow Draw (Charge)', category: 'player', description: 'The bow bending and the string pulled back while the shot charges; stops at the release' },
+  { key: 'player_arrow_hit', label: 'Arrow Hit', category: 'player', description: 'An arrow striking an enemy' },
   { key: 'player_blade_wind', label: 'Blade Wind Whoosh Layer', category: 'player', description: 'Plays simultaneously with each melee swing; rushing air as the blade cuts through the wind' },
   { key: 'player_blade_resonance', label: 'Blade Metal / Resonance Layer', category: 'player', description: 'Optional third swing layer, mixed below the primary swing and wind whoosh' },
   { key: 'player_blade_cut', label: 'Blade Cutting Enemy Layer', category: 'player', description: 'Plays only when a melee strike actually hits; layers over the existing enemy impact' },
@@ -120,11 +126,13 @@ function pooledAudio(url) {
 
 export function playActionSound(key, { volume = 0.7 } = {}) {
   const url = pickVariant(key, resolveSoundVariants(key, map));
-  if (!url) return;
+  if (!url) return null;
   const audio = pooledAudio(url);
   audio.volume = Math.min(1, Math.max(0, Number(volume) || 0));
   audio.currentTime = 0;
   audio.play().catch(() => {});
+  // the caller may stop it early (the bow draw stops at the release)
+  return audio;
 }
 
 // Fetch the built-in one-shots ahead of the first swing/hit so the first
