@@ -17,7 +17,8 @@ import BossHeadHPTank from './hud/BossHeadHPTank';
 import ThreadsStoryOverlay from './hud/ThreadsStoryOverlay';
 import { createThreadsStoryRuntime } from './story/threads/threadsStoryRuntime.mjs';
 import { createOwnerMonsterRuntime } from './monsters/ownerMonsterRuntime.mjs';
-import { planAtlasOgreCamps, ATLAS_OGRE_CAMPS } from './monsters/atlasOgreCamps.mjs';
+import { planAtlasOgreCamps, ATLAS_OGRE_CAMPS, OGRE_MESH_DETAIL } from './monsters/atlasOgreCamps.mjs';
+import { simplifyModelMeshes } from './monsters/lowPolySkinned.mjs';
 import { createFishSchools, atlasWaterAt } from './fish/fishSchools.mjs';
 import { createMossburnCave } from './worlds/caves/mossburnCave.mjs';
 import { createMixerThrottle } from './performance/mixerThrottle.mjs';
@@ -329,6 +330,7 @@ import { ASTRAL_DUNGEON_REGION, ASTRAL_DUNGEON_ENTRANCE, ASTRAL_MONSTER_SPAWNS }
 import { createAstralDungeon, createAstralMountainGate } from './dungeons/AstralDungeonScene';
 import { clearLunarCaveMapEnemies, publishLunarCaveMapEnemies } from './dungeons/LunarCaveMapStore.mjs';
 import { clearWolfveilLiveMap, publishWolfveilLiveMap } from './hud/WolfveilLiveMapStore.mjs';
+import { clearFallenSkyLiveMap, publishFallenSkyLiveMap } from './hud/fallenSkyLiveMapStore.mjs';
 import Game3DLowGraphicsNotice from './performance/Game3DLowGraphicsNotice';
 
 const showCombatNotice = (text) => {
@@ -1899,8 +1901,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const enemies = [];
     let lastDungeonMapSync=0;
     let lastWolfveilMapSync=0;
+    let lastFallenSkyMapSync=0;
     if(region===LUNAR_CAVE_REGION||region===ASTRAL_DUNGEON_REGION) clearLunarCaveMapEnemies();
     if(region==='wolfveil') clearWolfveilLiveMap();
+    if(fallenSkyPlayWorld||fs2DungeonRegion) clearFallenSkyLiveMap();
     // Keep all ordinary enemy AI in the existing GameWorld3D loop. Do not
     // update the separate legacy EnemyAISystem as a second, competing AI.
     const enemyTelegraphs = createEnemyAttackTelegraphs(scene);
@@ -2244,6 +2248,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       :ownerAtlasMap&&!dedicatedMode?createWolfveilZombieHordeRuntime({
           scene,loader,enemies,sampleGroundY,onCountChange:setEnemyCount,
           planned:planAtlasOgreCamps().spawns,height:ATLAS_OGRE_CAMPS.height,namePrefix:'Crazed Ogre',
+          // owner 21:17 "reduce their poly count": the horde's mesh simplified once, before any ogre is cloned
+          simplify:root=>simplifyModelMeshes(root,OGRE_MESH_DETAIL),
           maxActive:14,minGroundY:.6,
           isSuppressed:()=>!!threadsStory?.getIsolatedArena?.()||!!mossburnCave?.isInside(),
         }):null;
@@ -7081,6 +7087,22 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           npcs: questNPCs.filter(n => n.group).map(n => liveOf(n, { name: n.name || 'Quest NPC', tier: 'npc' })),
         });
       }
+      // The Fallen Sky map (hud/fallenSkyMapLayouts.mjs): every living monster of the atlas, its sky lands and cave, the
+      // vortex dungeons and the raids, wherever it was spawned from, and the player's height (which map is shown).
+      if((fallenSkyPlayWorld||fs2DungeonRegion) && performance.now()-lastFallenSkyMapSync>=250){
+        lastFallenSkyMapSync=performance.now();
+        const at=modelRef.current?.position;
+        const dot=(e,name,tier)=>e?.group?{id:e.id,name,x:e.group.position.x,y:e.group.position.y,z:e.group.position.z,
+          level:e.level??null,tier}:null;
+        publishFallenSkyLiveMap({
+          region,player:at?{x:at.x,y:at.y,z:at.z}:null,
+          enemies:[
+            ...enemies.filter(e=>e.alive&&!e.dying).map(e=>dot(e,e.bossName||e.name||'Monster',e.tier||'normal')),
+            ...bossEntities.filter(b=>b&&b.alive!==false&&!b.dying).map(b=>dot(b,b.encounterName||b.bossName||'Boss','boss')),
+          ].filter(Boolean),
+          npcs:questNPCs.filter(n=>n.group).map(n=>dot(n,n.name||'Quest NPC','npc')).filter(Boolean),
+        });
+      }
       if (uiFrameCounter % 3 === 0) {
         const w = container.clientWidth;
         const h = container.clientHeight;
@@ -7426,6 +7448,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       gameEventSounds?.dispose?.();
       if(region===LUNAR_CAVE_REGION||region===ASTRAL_DUNGEON_REGION) clearLunarCaveMapEnemies();
       clearWolfveilLiveMap();
+      clearFallenSkyLiveMap();
       window.removeEventListener('echoGestureObserved', onEchoGestureObserved);
       window.removeEventListener('axeChargedFinisherWindow', onChargedFinisherWindow);
       chargedKeys.clear();

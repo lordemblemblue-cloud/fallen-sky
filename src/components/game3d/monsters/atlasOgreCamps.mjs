@@ -4,9 +4,15 @@
 //
 // The first map's mob is Wolfveil's crazed horde (wolfveil/WolfveilZombieOwnerAssets.mjs: the owner's mesh, rig and
 // six clips: idle, idle variant, run, attack, dying, death), run by its own runtime (WolfveilZombieHordeRuntime.js) and
-// the game's own enemy AI. Here they are planned as ogre camps of five to seven on the atlas, drawn larger (OGRE_HEIGHT),
-// spread over the map apart from the owner's monster groups (monsters/ownerMonsterRoster.mjs) and kept out of towns,
-// the Moon Sanctum, the start, the dragon arena and the cave mouth, as those groups are.
+// the game's own enemy AI. Here they are planned as ogre camps on the atlas, drawn larger (OGRE_HEIGHT), spread over
+// the map apart from the owner's monster groups (monsters/ownerMonsterRoster.mjs) and kept out of towns, the Moon
+// Sanctum, the start, the dragon arena and the cave mouth, as those groups are.
+//
+// Owner, 2026-12-05 21:03: "bring those back so that way they can spawn. I say groups of 5 should be enough. Different
+// levels, etc." Every camp is five ogres, and no two ogres of a camp are the same level: a chief two levels over the
+// camp (one tier up, an elite) and four around the camp's level (LEVEL_SPREAD). Camps are spaced closer than before,
+// so there are more of them over the green country. 21:17: "reduce their poly count": the horde's mesh is simplified
+// once on load (monsters/lowPolySkinned.mjs, OGRE_MESH_DETAIL).
 import {
   planOwnerMonsterGroups, monsterBiomeAt, monsterLevelAt, OWNER_MONSTER_PLACEMENT,
 } from './ownerMonsterRoster.mjs';
@@ -15,14 +21,20 @@ import { ATLAS_ISOLATED_ZONES } from '../worlds/fallenSkyAtlas/isolatedZones/zon
 
 export const ATLAS_OGRE_CAMPS = Object.freeze({
   seed: 0x0613e5,
-  camps: 10,
-  sizeMin: 5, sizeMax: 7,
+  camps: 16,
+  sizeMin: 5, sizeMax: 5, // owner 21:03: "groups of 5 should be enough"
+  // each ogre's level against its camp's: the chief (first) is two over and one tier up, the others around it
+  levelSpread: Object.freeze([2, 1, 0, -1, -2]),
+  chiefTier: 'elite',
   height: 2.35, // m: an ogre, not a man (the horde's own figure is drawn 1.7 m on its first map)
-  awayFromGroups: 110, // m from any of the owner's monster groups
-  spacing: 220, // m between two ogre camps
-  step: 60,
+  awayFromGroups: 100, // m from any of the owner's monster groups
+  spacing: 165, // m between two ogre camps
+  step: 50,
   biomes: Object.freeze(['meadow', 'forest']), // green country: the horde's own home
 });
+
+/** How much of the horde mesh's triangles the ogres keep (owner 21:17: "reduce their poly count"). */
+export const OGRE_MESH_DETAIL = Object.freeze({ ratio: 0.4, minTriangles: 2500 });
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -42,8 +54,8 @@ const inZone = (x, z, margin) => ATLAS_ISOLATED_ZONES.some((zone) => (zone.kind 
 const GOLDEN_ANGLE = 2.399963229728653;
 
 /**
- * The ogre camps, the same on every client: { camps: [{ id, label, x, z, level, size }], spawns } where spawns are the
- * horde runtime's spawn records (one per ogre).
+ * The ogre camps, the same on every client: { camps: [{ id, label, x, z, level, levels:[min,max], size }], spawns }
+ * where spawns are the horde runtime's spawn records (one per ogre, each with its own level, tier and name).
  */
 export function planAtlasOgreCamps({ groups = planOwnerMonsterGroups(), cfg = ATLAS_OGRE_CAMPS, placement = OWNER_MONSTER_PLACEMENT } = {}) {
   const rand = rng(cfg.seed);
@@ -73,21 +85,31 @@ export function planAtlasOgreCamps({ groups = planOwnerMonsterGroups(), cfg = AT
     if (!best || (picked.length && bestD < cfg.spacing)) break;
     picked.push(best);
   }
-  const camps = picked.map((c, i) => Object.freeze({
-    id: `atlas_ogres_${String(i + 1).padStart(2, '0')}`, label: `Ogre Camp ${i + 1}`, number: i + 1,
-    x: Math.round(c.x * 10) / 10, z: Math.round(c.z * 10) / 10,
-    level: monsterLevelAt(c.x, c.z, p),
-    size: cfg.sizeMin + Math.floor(rand() * (cfg.sizeMax - cfg.sizeMin + 1)),
-  }));
+  const spread = cfg.levelSpread;
+  const camps = picked.map((c, i) => {
+    const level = monsterLevelAt(c.x, c.z, p);
+    const size = cfg.sizeMin + Math.floor(rand() * (cfg.sizeMax - cfg.sizeMin + 1));
+    const levels = Array.from({ length: size }, (_, k) => Math.max(1, level + (spread[k] ?? 0)));
+    return Object.freeze({
+      id: `atlas_ogres_${String(i + 1).padStart(2, '0')}`, label: `Ogre Camp ${i + 1}`, number: i + 1,
+      x: Math.round(c.x * 10) / 10, z: Math.round(c.z * 10) / 10,
+      level, levels: Object.freeze([Math.min(...levels), Math.max(...levels)]), size,
+      memberLevels: Object.freeze(levels),
+    });
+  });
   const spawns = camps.flatMap((camp) => Array.from({ length: camp.size }, (_, i) => {
-    // the horde's own Fibonacci layout, a little wider for bigger bodies
-    const radius = 5.2 + 7.5 * Math.sqrt((i + 0.5) / camp.size);
+    // the horde's own Fibonacci layout, a little wider for bigger bodies; the chief stands in the middle
+    const radius = i === 0 ? 0 : 5.2 + 7.5 * Math.sqrt((i + 0.5) / camp.size);
     const theta = GOLDEN_ANGLE * i + camp.number * 0.31;
     const x = camp.x + Math.cos(theta) * radius, z = camp.z + Math.sin(theta) * radius;
+    const chief = i === 0;
+    const level = camp.memberLevels[i];
     return Object.freeze({
       id: `${camp.id}_${String(i + 1).padStart(2, '0')}`,
       campId: camp.id, campLabel: camp.label, campNumber: camp.number,
-      index: i, groupSize: camp.size, level: camp.level, xpReward: zombieXPForKill(camp.level),
+      index: i, groupSize: camp.size, level, xpReward: zombieXPForKill(level) + (chief ? zombieXPForKill(level) >> 1 : 0),
+      tier: chief ? cfg.chiefTier : 'normal',
+      name: `${chief ? 'Crazed Ogre Chief' : 'Crazed Ogre'} · ${camp.label}`,
       x, z, viewerZ: z, sourceXZ: [x, z], zoneCenter: [camp.x, 0, camp.z], zoneRadius: 22,
       isSafeSource: true,
     });

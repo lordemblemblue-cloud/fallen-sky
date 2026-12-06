@@ -7,8 +7,10 @@ import { LUNAR_CAVE_CHAMBERS,LUNAR_CAVE_PASSAGES,LUNAR_CAVE_WATER_END,LUNAR_CAVE
 import { ASTRAL_PADS,ASTRAL_BRIDGES,ASTRAL_PAD_RADIUS,ASTRAL_BRIDGE_HALF_WIDTH } from '../dungeons/AstralDungeonLayout.mjs';
 import { getQuestState, subscribeQuests } from '../useQuestStore';
 import { AXE_FIRST_REGION } from '../axe/world/AXEFirstRegionLayout';
-import { getMapMarkers, getMapScale, getMapZone, getQuestNavigationTarget, projectMapPosition } from './worldMapData';
+import { getMapMarkers, getMapScale, getMapZone, getQuestNavigationTarget, projectOnScale } from './worldMapData';
 import WolfveilWorldMapLayers from './WolfveilWorldMapLayers';
+import { getFallenSkyLiveMap, subscribeFallenSkyLiveMap } from './fallenSkyLiveMapStore.mjs';
+import { fallenSkyMapFor, fallenSkyMapInfo, fallenSkyMapLabels, fallenSkyMapSubtitle, isFallenSkyMapRegion } from './fallenSkyMapLayouts.mjs';
 import './AXEWorldMapOverlay.css';
 
 const FILTERS = [
@@ -32,6 +34,8 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
   const [flags,setFlags]=useState({quest:true,mob:true,cave:true,portal:true,npc:true});
   const [selected,setSelected]=useState(null);
   const [zoneDetail,setZoneDetail]=useState(null); // Wolfveil field / mob area chosen on the map
+  const [fsLive,setFsLive]=useState(getFallenSkyLiveMap); // Fallen Sky places: live monsters and the player's height
+  useEffect(()=>subscribeFallenSkyLiveMap(setFsLive),[]);
   useEffect(()=>subscribeQuests(setQuests),[]);
   useEffect(()=>subscribeLunarCaveMapEnemies(setDungeonEnemies),[]);
   useEffect(()=>subscribeWolfveilLiveMap(setLiveMap),[]);
@@ -53,8 +57,13 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
   },[onClose]);
   const isAstral=region==='astral-dungeon';
   const isDungeon=region==='lunar-cave'||isAstral;
-  const scale=getMapScale(region);
-  const charted=getMapMarkers(region);
+  // Fallen Sky: the atlas, a sky land, the cave, a vortex dungeon or a raid, whichever the player is in.
+  const fsRegion=isFallenSkyMapRegion(region);
+  const fsPlayerY=fsLive.region===region?fsLive.player?.y:undefined;
+  const fsMap=fsRegion?fallenSkyMapFor(region,{x:position.x,z:position.z,y:fsPlayerY}):null;
+  const scale=getMapScale(region,{x:position.x,z:position.z,y:fsPlayerY});
+  const project=(x,z)=>projectOnScale(scale,x,z);
+  const charted=getMapMarkers(region,{x:position.x,z:position.z,y:fsPlayerY});
   const liveNpcIds=new Set((region==='wolfveil'?liveMap.npcs:[]).map(npc=>'npc:'+npc.id));
   const target=getQuestNavigationTarget(region,quests,position);
   const markers=[
@@ -73,9 +82,19 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
       id:'npc:'+npc.id,name:npc.name,type:'npc',x:npc.x,z:npc.z,live:true,
       description:'Quest NPC · live position',
     })):[]),
+    // every living monster of the place (a sky land's or the cave's own, not the ground's far below)
+    ...(fsMap&&fsLive.region===region?fsLive.enemies.filter(e=>!Number.isFinite(fsPlayerY)||!Number.isFinite(e.y)||
+      Math.abs(e.y-fsPlayerY)<60).map(e=>({
+      id:'live-mob:'+e.id,name:e.name,type:'mob',x:e.x,z:e.z,live:true,radius:0,liveDot:true,boss:e.tier==='boss'||e.tier==='miniBoss',
+      levelRange:e.level===null?null:[e.level,e.level],
+      description:'Living monster · '+(e.level===null?'unknown level':'Level '+e.level)+(e.tier&&e.tier!=='normal'?' · '+e.tier:''),
+    })):[]),
+    ...(fsMap&&fsLive.region===region?fsLive.npcs.map(npc=>({
+      id:'npc:'+npc.id,name:npc.name,type:'npc',x:npc.x,z:npc.z,live:true,description:'Quest NPC · live position',
+    })):[]),
     ...(target?[{...target,id:'objective:'+target.questId,type:'objective',name:target.navLabel,
       description:target.live?'Tracked quest objective':'Tracked objective — charted only'}]:[])];
-  const playerPoint=projectMapPosition(region,position.x,position.z);
+  const playerPoint=project(position.x,position.z);
   const center=follow?playerPoint:focus;
   const viewSize=1000/zoom;
   const half=viewSize/2;
@@ -93,9 +112,9 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
       setFocus({x:viewX+x*viewSize,y:viewY+y*viewSize});setFollow(false);
     }
   };
-  const coords=pos=>projectMapPosition(region,pos[0],pos[2]);
-  const regionText=region==='temporary-platform'?'Temporary Platform':isAstral?'Moonfall Expanse':isDungeon?'Lunar Cave Dungeon':region==='forest'?'First Territory':'Wolfveil Valley';
-  const chartInfo=region==='temporary-platform'?'A small empty staging platform. The overworld is temporarily unloaded.':isAstral?'Four central metal platforms with eight interconnected side rings and flowing energy boundaries. All bridges and live high-level monsters appear here; loot requires server verification.':
+  const coords=pos=>project(pos[0],pos[2]);
+  const regionText=fsMap?fsMap.title:region==='temporary-platform'?'Temporary Platform':isAstral?'Moonfall Expanse':isDungeon?'Lunar Cave Dungeon':region==='forest'?'First Territory':'Wolfveil Valley';
+  const chartInfo=fsMap?fallenSkyMapInfo(fsMap):region==='temporary-platform'?'A small empty staging platform. The overworld is temporarily unloaded.':isAstral?'Four central metal platforms with eight interconnected side rings and flowing energy boundaries. All bridges and live high-level monsters appear here; loot requires server verification.':
     isDungeon?'The stone corridors, five battle halls and monster dots reflect this dungeon instance. Red markers show living enemies from Game 3D.':
     region==='forest'?'Travel portals marked “charted” are mapped reserves, not active transport.':
     'Gold rings are open fighting grounds (level, no monsters). Red rings are mob areas. Smaller red dots are living enemies, and quest NPCs use their real positions. Mountains ring the valley.';
@@ -103,7 +122,7 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
     <section className="axe-world-map-dialog" role="dialog" aria-modal="true" aria-label="World map"
       onKeyDown={e=>e.stopPropagation()}>
       <header className="axe-world-map-heading">
-        <div><Map size={25}/><span><strong>WORLD MAP</strong><small>{regionText+' · '+getMapZone(region,position)}</small></span></div>
+        <div><Map size={25}/><span><strong>{fsMap&&fsMap.kind!=='atlas'?fallenSkyMapSubtitle(fsMap).split(' · ')[0].toUpperCase()+' MAP':'WORLD MAP'}</strong><small>{regionText+' · '+getMapZone(region,{...position,y:fsPlayerY})}</small></span></div>
         <span className="axe-world-map-coordinates">X {Math.round(position.x)} · Z {Math.round(position.z)}</span>
         <button type="button" onClick={onClose} aria-label="Close world map"><X size={23}/></button>
       </header>
@@ -137,24 +156,37 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
             {Array.from({length:9},(_,i)=><g key={i} stroke="#b7d3dd" strokeOpacity=".08">
               <path d={'M '+(i+1)*100+' 0 V 1000'}/><path d={'M 0 '+(i+1)*100+' H 1000'}/>
             </g>)}
+            {fsMap&&(()=>{
+              const a=project(fsMap.bounds.minX,fsMap.bounds.maxZ),c=project(fsMap.bounds.maxX,fsMap.bounds.minZ);
+              return <g aria-label={fsMap.title+' from above'} data-fallen-sky-map={fsMap.id}>
+                <rect x="0" y="0" width="1000" height="1000" fill={fsMap.kind==='skyland'?'#30435e':fsMap.kind==='atlas'?'#123049':'#0b0d10'}/>
+                <image href={fsMap.url} x={a.x} y={a.y} width={c.x-a.x} height={c.y-a.y} preserveAspectRatio="none"/>
+                {fallenSkyMapLabels(fsMap).map(l=>{
+                  const p=project(l.x,l.z);
+                  return <text key={'zone:'+l.name} x={p.x} y={p.y} fontSize={Math.max(10,15/Math.sqrt(zoom))} textAnchor="middle"
+                    fill="#f4ead8" fillOpacity=".92" stroke="#10161d" strokeWidth="4" paintOrder="stroke"
+                    style={{pointerEvents:'none',letterSpacing:'.04em'}}>{l.name}</text>;
+                })}
+              </g>;
+            })()}
             {region==='lunar-cave'&&<g aria-label="Dungeon walls, corridors and chambers">
               {[...LUNAR_CAVE_CHAMBERS,LUNAR_CAVE_WATER_END].map((c,i)=>{
-                const p=projectMapPosition(region,c.x,c.z);
+                const p=project(c.x,c.z);
                 return <circle key={'dungeon-wall-'+i} cx={p.x} cy={p.y}
                   r={(LUNAR_CAVE_ROOM_RADIUS+2.5)*1000/(scale.maxX-scale.minX)} fill="#7793a5"/>;
               })}
               {LUNAR_CAVE_PASSAGES.map((p,i)=>{
-                const a=projectMapPosition(region,p.ax,p.az),b=projectMapPosition(region,p.bx,p.bz);
+                const a=project(p.ax,p.az),b=project(p.bx,p.bz);
                 return <line key={'dungeon-pass-wall-'+i} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
                   stroke="#7793a5" strokeWidth={(LUNAR_CAVE_PASSAGE_HALF_WIDTH+2.5)*2000/(scale.maxX-scale.minX)} strokeLinecap="round"/>;
               })}
               {[...LUNAR_CAVE_CHAMBERS,LUNAR_CAVE_WATER_END].map((c,i)=>{
-                const p=projectMapPosition(region,c.x,c.z);
+                const p=project(c.x,c.z);
                 return <circle key={'dungeon-room-'+i} cx={p.x} cy={p.y}
                   r={LUNAR_CAVE_ROOM_RADIUS*1000/(scale.maxX-scale.minX)} fill="#1c3544"/>;
               })}
               {LUNAR_CAVE_PASSAGES.map((p,i)=>{
-                const a=projectMapPosition(region,p.ax,p.az),b=projectMapPosition(region,p.bx,p.bz);
+                const a=project(p.ax,p.az),b=project(p.bx,p.bz);
                 return <line key={'dungeon-pass-'+i} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
                   stroke="#1c3544" strokeWidth={LUNAR_CAVE_PASSAGE_HALF_WIDTH*2000/(scale.maxX-scale.minX)} strokeLinecap="round"/>;
               })}
@@ -164,13 +196,13 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
               onSelect={m=>{setZoneDetail(m);setSelected(m.id);}}/>}
             {isAstral&&<g aria-label="Moonfall platforms and connected bridges">
               {ASTRAL_BRIDGES.map(b=>{
-                const a=projectMapPosition(region,b.ax,b.az),c=projectMapPosition(region,b.bx,b.bz);
+                const a=project(b.ax,b.az),c=project(b.bx,b.bz);
                 return <line key={b.id} x1={a.x} y1={a.y} x2={c.x} y2={c.y}
                   stroke="#8399ba" strokeWidth={ASTRAL_BRIDGE_HALF_WIDTH*2000/(scale.maxX-scale.minX)}
                   strokeLinecap="round"/>;
               })}
               {ASTRAL_PADS.map(p=>{
-                const a=projectMapPosition(region,p.x,p.z);
+                const a=project(p.x,p.z);
                 return <g key={p.id}>
                   <circle cx={a.x} cy={a.y} r={ASTRAL_PAD_RADIUS*1000/(scale.maxX-scale.minX)}
                     fill="#374e68" stroke="#edcc8d" strokeWidth="4"/>
@@ -199,8 +231,10 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
               points={river.points.map(p=>{const t=coords(p);return t.x+','+t.y}).join(' ')}
               fill="none" stroke="#7fb9d7" strokeOpacity=".7" strokeWidth={river.width/4}
               strokeLinejoin="round"/>}
-            {markers.filter(m=>visibleCategory(m,flags) && (m.type!=='objective'||flags.quest!==false)).map(m=>{
-              const pt=projectMapPosition(region,m.x,m.z);
+            {markers.filter(m=>visibleCategory(m,flags) && (m.type!=='objective'||flags.quest!==false) &&
+              // the atlas's 40-odd named places come in from 140 % zoom; towns, ways in and monster groups always show
+              !(fsMap?.kind==='atlas'&&m.id.startsWith('place:')&&!m.town&&zoom<1.4)).map(m=>{
+              const pt=project(m.x,m.z);
               const isSelected=m.id===selected;
               const isObjective=m.type==='objective';
               const fill=isObjective?'#e1f7ff':m.type==='mob'?'#d5a2a2':m.type==='portal'?'#d8d4f3':
@@ -214,11 +248,14 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
                   fill="#db9290" fillOpacity=".13" stroke="#d3a7a0" strokeOpacity=".5" strokeDasharray="4 4"/>}
                 {(isSelected||isObjective)&&<circle cx={pt.x} cy={pt.y} r="19" stroke="#e7f6fc"
                   strokeWidth="3" strokeOpacity=".6" fill="none"/>}
+                {m.liveDot?<circle cx={pt.x} cy={pt.y} r={(m.boss?9:5.5)/Math.sqrt(zoom)} fill={m.boss?'#ff3d3d':'#ff6969'}
+                  stroke="#3d1324" strokeWidth="2"/>:<>
                 <circle cx={pt.x} cy={pt.y} r={isObjective?13:11}
                   fill="#12334a" stroke={fill} strokeWidth="3"/>
-                <text x={pt.x} y={pt.y+5} fill={fill} fontSize={isObjective?17:15}
-                  fontWeight="bold" textAnchor="middle">{MARKER_SHORT[m.type]||'•'}</text>
-                {(zoom>=1.4&&!isDungeon||zoom>=2.5&&isDungeon||isSelected||isObjective||m.type==='mob'&&!isDungeon)&&<text x={pt.x} y={pt.y-21}
+                <text x={pt.x} y={pt.y+5} fill={fill} fontSize={m.planned?13:isObjective?17:15}
+                  fontWeight="bold" textAnchor="middle">{m.planned&&m.levelRange?m.levelRange[0]:MARKER_SHORT[m.type]||'•'}</text></>}
+                {(zoom>=1.4&&!isDungeon&&!m.liveDot||zoom>=2.5&&isDungeon||isSelected||isObjective||m.town||
+                  m.type==='mob'&&!isDungeon&&!fsMap||m.type==='mob'&&fsMap&&!m.liveDot&&zoom>=1.4)&&<text x={pt.x} y={pt.y-21}
                   fontSize="15" textAnchor="middle" fill="#f5ede3" stroke="#142c40"
                   strokeWidth="4" paintOrder="stroke">{m.name}{m.levelRange?' (Lv '+m.levelRange.join('–')+')':''}</text>}
               </g>;
@@ -243,14 +280,15 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
             {marker.levelRange&&<span>Enemy levels: {marker.levelRange.join('–')}</span>}
             <span>World position: {Math.round(marker.x)}, {Math.round(marker.z)}</span>
             {!marker.live&&<em>Charted reserve — unavailable in the current build.</em>}
-          </div>:<div><strong>{getMapZone(region,position)}</strong>
+          </div>:<div><strong>{getMapZone(region,{...position,y:fsPlayerY})}</strong>
+            {fsMap&&<span>{fallenSkyMapSubtitle(fsMap)}</span>}
             <span>Select an icon on the map for local information.</span>
             {target&&<span>Tracked quest: {target.navLabel}</span>}</div>}
           <p className="axe-world-map-chart-info">{chartInfo}</p>
           <div className="axe-world-map-legend">
             <span><i className="axe-map-dot-player"/> Player</span>
             <span><i className="axe-map-dot-quest"/> Objective</span>
-            <span><i className="axe-map-dot-mob"/> {isDungeon?'Living monsters':region==='wolfveil'?'Mob areas and live enemies':'Enemy level zones'}</span>
+            <span><i className="axe-map-dot-mob"/> {fsMap?(fsMap.kind==='atlas'?'Monster groups, ogre camps, living monsters':'Living monsters'):isDungeon?'Living monsters':region==='wolfveil'?'Mob areas and live enemies':'Enemy level zones'}</span>
             {region==='wolfveil'&&<span><i className="axe-map-dot-quest" style={{background:'#f2c46b'}}/> Open fighting grounds</span>}
             <span><i className="axe-map-dot-point"/> Landmarks / travel</span>
           </div>

@@ -16,6 +16,8 @@ import { isPledge } from '../pledges/pledgeModel.mjs';
 import { getPledgeNavigationTarget } from '../threeroads/pledgeworld/pledgeNavigation.mjs';
 
 import {PLATFORM_REGION,PLATFORM_SIZE,isPlatformRegion} from '../worlds/temporaryPlatform.mjs';
+import {fallenSkyMapFor,fallenSkyMapMarkers,fallenSkyMapSquare,fallenSkyZoneAt,isFallenSkyMapRegion} from './fallenSkyMapLayouts.mjs';
+import {getFallenSkyLiveMap} from './fallenSkyLiveMapStore.mjs';
 const FUTURE_WORLD = createAXEInitialWorldManifest();
 const normalize = value => String(value || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
 const isForest = region => region === 'forest';
@@ -27,19 +29,37 @@ export const MAP_SCALE = Object.freeze({
   'lunar-cave': Object.freeze({ name: 'Lunar Cave Dungeon', minX: -390, maxX: 390, minZ: -40, maxZ: 740 }),
   'astral-dungeon': Object.freeze({ name: ASTRAL_DUNGEON_TITLE, minX: -200, maxX: 200, minZ: -60, maxZ: 340 }),
 });
-export function getMapScale(region) { return MAP_SCALE[region] || MAP_SCALE.wolfveil; }
-export function projectMapPosition(region, x, z) {
-  const m = getMapScale(region);
+// A Fallen Sky place (the atlas, a sky land, the cave, a vortex dungeon, a raid) has its own map, chosen by where the
+// player is (hud/fallenSkyMapLayouts.mjs): `position` picks it; the player's height comes from the live map store.
+const fallenSkyPlace = (region, position) => {
+  const live = getFallenSkyLiveMap();
+  const y = Number.isFinite(position?.y) ? position.y : live.region === region ? live.player?.y : undefined;
+  return fallenSkyMapFor(region, { x: position?.x, z: position?.z, y });
+};
+export function getMapScale(region, position = null) {
+  if (isFallenSkyMapRegion(region)) {
+    const map = fallenSkyPlace(region, position || getFallenSkyLiveMap().player);
+    if (map) return Object.freeze({ ...fallenSkyMapSquare(map), map });
+  }
+  return MAP_SCALE[region] || MAP_SCALE.wolfveil;
+}
+/** World (x, z) on a map's 1000 x 1000 square, north up. `scale` (getMapScale's answer) may be given directly. */
+export function projectOnScale(m, x, z) {
   return { x: (Number(x) - m.minX) / (m.maxX - m.minX) * 1000,
     y: (m.maxZ - Number(z)) / (m.maxZ - m.minZ) * 1000 };
+}
+export function projectMapPosition(region, x, z, position = null) {
+  return projectOnScale(getMapScale(region, position), x, z);
 }
 export const mapDistance = (a,b) => Math.hypot((a?.x || 0)-(b?.x || 0),(a?.z || 0)-(b?.z || 0));
 export const mapBearing = (origin,target) =>
   (Math.atan2((target?.x || 0)-(origin?.x || 0),(target?.z || 0)-(origin?.z || 0)) * 180/Math.PI + 360) % 360;
 
 // All quest NPCs are loaded in GameWorld3D in both regions.
-export function getMapMarkers(region) {
+export function getMapMarkers(region, position = null) {
   if(isPlatformRegion(region))return [];
+  // Fallen Sky places chart their own towns, ways in and out and monster groups; their quest NPCs are live dots.
+  if(isFallenSkyMapRegion(region))return fallenSkyMapMarkers(fallenSkyPlace(region, position || getFallenSkyLiveMap().player));
   if(region==='astral-dungeon'||region==='lunar-cave'||region==='wolfveil-caves')return [];
   // Wolfveil's quest givers stand at their own places around the town.
   const townSpots = region === 'wolfveil' ? WOLFVEIL_TOWN_QUEST_NPC_SPOTS : {};
@@ -101,7 +121,7 @@ export function getQuestNavigationTarget(region, questState, player={x:0,z:0}) {
     return at?{id:'pledge:'+quest.id,name:at.label||quest.title,type:'objective',x:at.x,z:at.z,
       live:true,description:'Pledge',questId:quest.id,navLabel:quest.title}:null;
   }
-  const markers=getMapMarkers(region);
+  const markers=getMapMarkers(region,player);
   const giver=markers.find(m=>m.id==='npc:'+quest.npcId);
   if(questReady(quest,questState)) return giver && {...giver,questId:quest.id,navLabel:'Turn in: '+quest.title};
   const objective=getAXEQuestObjectives(quest).find((o,i)=>{
@@ -132,6 +152,7 @@ export function getQuestNavigationTarget(region, questState, player={x:0,z:0}) {
   return null;
 }
 export function getMapZone(region,position) {
+  if(isFallenSkyMapRegion(region))return fallenSkyZoneAt(fallenSkyPlace(region,position),position);
   if(region==='astral-dungeon'){
     const near=ASTRAL_PADS.find(p=>Math.hypot((position?.x||0)-p.x,(position?.z||0)-p.z)<32);
     return near?near.name:'Moonfall · Star Bridge';

@@ -34,7 +34,7 @@ export default function HUDCompassStrip({ region='wolfveil' }) {
   },[]);
   const yaw=((Number(pos.yaw)||0)*180/Math.PI+360)%360;
   const tracked=getQuestNavigationTarget(region,quests,pos);
-  const markers=getMapMarkers(region).filter(m=>m.type==='npc'||
+  const markers=getMapMarkers(region,pos).filter(m=>m.type==='npc'||
     ((m.type==='cave'||m.type==='portal')&&m.live));
   const compassMarkers=[
     ...markers.map(m=>({...m,tracked:false})),
