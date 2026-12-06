@@ -60,6 +60,40 @@ export const jumpLaunchSpeed = (rise, jump = JUMP) => Math.sqrt(2 * jump.gravity
 // The bow's hops: each rises this far above where the body is when it launches (a full high jump).
 export const HOP = Object.freeze({ riseMeters: JUMP.apexMeters });
 
+// The jump carries the body the way it was going (owner 2026-12-05): "If somebody is holding W while they jump, then they
+// should jump towards that direction as well. That way they can continue moving." Before, the jump's own poses held the
+// body still on the ground plane, so a jump out of a run stopped dead and went straight up.
+//
+// A jump taken while a direction is held leaves with the ground speed and heading the keys give (walk 4 m/s, run 9 m/s:
+// a running jump covers about 11 m in its 1.2 s). In the air the keys steer it, quickly but not instantly; with no key
+// held the take-off's momentum carries on and fades slowly, so the jump never stops dead in the air. With a direction
+// still held when the feet come down, the jump lands into the run instead of the standing landing. A jump with no key
+// held goes straight up, as before. Only the plain jump: the bow's hops and the combat jumps out of a swing keep their
+// own movement (AGENTS.md, owner-protected bow and dagger systems).
+//
+// GameWorld3D hands the keys' ground velocity to the controller every frame (setJumpTravelWish); the controller moves the
+// body by it through the world's own collision and the jump's reach rule (jumpMoveBlocked), and only while nothing else
+// moves the body: a swing, a shot or the hover let the world's keys move it as before, a dodge or a dash own it.
+export const JUMP_TRAVEL = Object.freeze({
+  steerSeconds: 0.2, // a direction held in the air: the travel turns and speeds toward it over about this long
+  coastSeconds: 1.5, // nothing held: the momentum fades over about this long (a whole jump keeps about half of it)
+  stopSpeed: 0.05, // m/s: slower than this is no travel
+});
+
+/**
+ * The jump's travel after dt (m/s on the ground plane, world x/z): eased toward the keys' velocity `wish` while one is
+ * held, else coasting toward a stop. Frame-rate independent (an exponential ease).
+ */
+export function stepJumpTravel(travel, wish, dt, config = JUMP_TRAVEL) {
+  const vx = finiteNumber(travel?.x) ? travel.x : 0, vz = finiteNumber(travel?.z) ? travel.z : 0;
+  const wx = finiteNumber(wish?.x) ? wish.x : 0, wz = finiteNumber(wish?.z) ? wish.z : 0;
+  const held = Math.hypot(wx, wz) > config.stopSpeed;
+  const step = Math.max(0, finiteNumber(dt) ? dt : 0);
+  const k = 1 - Math.exp(-step / Math.max(1e-3, held ? config.steerSeconds : config.coastSeconds));
+  const x = vx + ((held ? wx : 0) - vx) * k, z = vz + ((held ? wz : 0) - vz) * k;
+  return Math.hypot(x, z) < config.stopSpeed ? { x: 0, z: 0 } : { x, z };
+}
+
 export const HOVER = Object.freeze({
   fallSpeedScale: 0.2, // "80% slower"
   descentSpeed: 0.2 * jumpAverageFallSpeed(JUMP), // m/s: 1.08

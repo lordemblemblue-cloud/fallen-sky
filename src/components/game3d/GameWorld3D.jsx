@@ -5213,6 +5213,21 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             model.quaternion.slerp(targetQ, Math.min(1, delta * 12));
           }
         }
+        // The jump carries the body the way the keys send it (player/jumpHover.mjs JUMP_TRAVEL; owner 2026-12-05: "If
+        // somebody is holding W while they jump, then they should jump towards that direction as well"). The keys' ground
+        // velocity goes to the controller every frame: a plain jump leaves with it and steers by it in the air, where the
+        // body turns toward the keys as on the ground. Whatever owns the body's travel this frame pauses it.
+        {
+          const travelOwned = airMode==='dash' || blinkDodge.isActive() || bowSpirit.hopping() || !!window.__axeTileInspectionEditing ||
+            dedicatedMode || !!tornadoRes.lockMovement || bossSpecialLock || mounted || glidingNow || swimmingNow;
+          const keyed = isMoving && !travelOwned ? Math.hypot(move.x, move.z) : 0;
+          playerAnim?.setJumpTravelWish?.(keyed > 0 ? move.x / keyed * speed : 0, keyed > 0 ? move.z / keyed * speed : 0,
+            { paused: travelOwned });
+          if (keyed > 0 && !canMove && !holdFacing && playerAnim?.getJumpTravel?.()) {
+            const targetQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(move.x, move.z));
+            model.quaternion.slerp(targetQ, Math.min(1, delta * 12));
+          }
+        }
         // The hover (player/jumpHover.mjs): in the air (the jump, or a fall from a ledge) with the right button held. An
         // open glider, the Halo Wings, water, a mount or death own the air instead.
         {
