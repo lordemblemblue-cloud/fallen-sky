@@ -3062,41 +3062,46 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261206-1601-death-body-respawn-panel-points-stamina-logout-position",
       "taskId": "OWNER-20261206-DEATH-RESPAWN",
-      "stage": "In progress. Owner 2026-12-06 16:01 EST: on death the body falls and lies on its side (no ash); the respawn choice becomes a small translucent panel on the right with the world visible; respawn points across the atlas, the nearest chosen; weapon stamina costs -30%; log back in where you logged out (atlas).",
-      "state": "IN_PROGRESS",
+      "stage": "Review. Draft PR #755: the body topples sideways and lies on its side until respawn (no ash); a 340 px translucent respawn panel at the right with a mini-map and the 4 nearest points (nearest chosen), world visible; 74 atlas respawn points with shrines (town gate, 37 places, 36 wayshrines; open land within 200 m), landing retested; weapon stamina x0.7 (basic 4.2, skill 3.5, guard 8.4); atlas position saved and resumed on Play. Not Verified: live /gameview.",
+      "state": "REVIEW",
       "baseMainSha": "9c4b86e",
       "branch": "claude/death-respawn-20261206",
-      "prOrIssue": null,
+      "prOrIssue": "#755 (draft)",
       "exclusivePaths": [
-        "src/components/game3d/death/ (RespawnMapOverlay.jsx, DeathFlowController.jsx, deathSequence.mjs; new deathBodyPose.mjs, atlasRespawnPoints.mjs, respawnChoices.mjs)",
+        "src/components/game3d/death/ (RespawnMapOverlay.jsx, deathSequence.mjs, WorldRespawnShrines.js; new playerDeathBody.mjs, atlasRespawnPoints.mjs (generated), respawnChoices.mjs; playerDeathAsh.js removed)",
         "src/components/game3d/worldCheckpoint.mjs (allow the atlas region)",
-        "src/components/game3d/combat/CombatResourceLedger.mjs (basic, weapon skill and guard stamina x0.7; dodge, air walk, glide and spells unchanged)",
+        "src/components/game3d/combat/CombatResourceLedger.mjs (basic, weapon skill and guard stamina x0.7)",
         "scripts/plan-atlas-respawn-points.mjs (new), tests/game3d-death-respawn-20261206.test.mjs (new)",
-        "docs/game3d/DEATH_RESPAWN_20261206.md, docs/project-record/handoffs/20261206-claude-death-respawn.md (new)"
+        "docs/game3d/DEATH_RESPAWN_20261206.md, docs/game3d/death-respawn-20261206/, docs/project-record/handoffs/20261206-claude-death-respawn.md (new)"
       ],
       "sharedInterfaces": [
-        "GameWorld3D.jsx (shared hot file): the death frame (pose instead of ash), the respawn handler's atlas candidates, the nearby/options queries, atlas shrines, and the atlas resume (stream sync before the ground check). No bow/dagger/combo/locomotion change (AGENTS.md protected systems untouched).",
-        "existing death tests (tests/game3d-death-sequence*.test.mjs and kin) if they pin the ash timeline",
+        "GameWorld3D.jsx (shared hot file): the death frame (body pose after lateUpdate, deathFallSide), atlas respawn candidates and atlasRespawnLanding, axeRespawnOptionsQuery, atlas shrines, the atlas branch of tryResumeCheckpoint, no pointer lock / hover look while hp 0. No bow/dagger/combo/locomotion change.",
+        "tests/game3d-death-sequence.test.mjs and tests/game3d-avatar-swap-no-rebuild.test.mjs: ash expectations replaced by the body",
         "docs/project-record/FALLEN_SKY_RECORD.md: one row"
       ],
       "dependencies": [
         "Owner request 2026-12-06 16:01 EST (screenshot of the full-screen respawn map)"
       ],
-      "lastCheckedUtc": "2026-12-06T21:07:17Z",
+      "lastCheckedUtc": "2026-12-06T21:26:27Z",
       "checkMarkers": {
-        "latestMainRead": "9c4b86e (2026-12-06T21:07:17Z)",
+        "latestMainRead": "9c4b86e (2026-12-06T21:26:27Z, unchanged since the claim)",
         "otherClaimsAndReservationsChecked": "true: no active claim on death/, worldCheckpoint.mjs or CombatResourceLedger.mjs; MAP01 (IN_PROGRESS, stale 11-30) lists worldCheckpoint.mjs as NOT touched; OWNER-20261204-MAGIC-SKILLS (HANDED_OFF) changed the ledger only for spell costs, which stay unchanged",
         "openPRsBranchesHandoffsChecked": "true: open PRs #740 #739 #725 #722 #721 #678 #677 #675 #673 #658 #632 #622 and docs drafts; none edits death/, the ledger or the checkpoint store",
         "pathAssetInterfaceOverlapClear": "true, GameWorld3D.jsx shared as declared",
         "prerequisitesApprovalVerified": "true: owner request in chat; stamina change explicitly requested (weapon costs only)",
-        "casClaimPersisted": "this write",
+        "casClaimPersisted": "claim 2026-12-06T21:07:17Z; this write (REVIEW)",
         "nextReservationClear": "none"
       },
       "nextTaskId": null,
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "tests/game3d-death-respawn-20261206.test.mjs 10/10 (incl. the built atlas accepting every landing and open land within ~200 m of a point)",
+        "12 related test files: 96/100; the same 4 fail on main 9c4b86e (avatar-swap spawn guard, air-walk existing-code, bow centre, dodge distance)",
+        "headless Chromium: Adam and Eve fall on flat ground and a slope; built atlas with the body and the panel (owner page images)",
+        "ESLint clean on new files; live /gameview NOT RUN"
+      ]
     }
   ],
   "history": [
@@ -16975,6 +16980,13 @@
       "taskId": "OWNER-20261206-DEATH-RESPAWN",
       "action": "CLAIM",
       "note": "Death body on its side, a small respawn panel on the right, atlas respawn points (nearest), weapon stamina -30%, resume at logout position."
+    },
+    {
+      "utc": "2026-12-06T21:26:27Z",
+      "agentSessionId": "claude-death-respawn-20261206",
+      "taskId": "OWNER-20261206-DEATH-RESPAWN",
+      "action": "REVIEW",
+      "note": "Draft PR #755: the body lies on its side, a small side respawn panel, 74 atlas respawn points, weapon stamina -30%, resume on login. Not merged: owner live check."
     }
   ],
   "requiredChecks": [
