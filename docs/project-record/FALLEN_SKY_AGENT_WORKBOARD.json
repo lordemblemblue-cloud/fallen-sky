@@ -2572,10 +2572,10 @@
       "promptId": "owner-20261205-1449-fish-deep-water-dive-swim-sprint-cave-dungeon-optimization",
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "state": "REVIEW",
-      "stage": "Review. #730: physically modelled sword, dagger and bow sounds (draw stops at the release), routed by the held weapon. Awaits owner listening + merge. Not Verified: in-game browser playtest.",
+      "stage": "Review. #736: Arcana casting on for everyone, hero level opens school gates (level-55 hero learns up to Expert), spell kills give loot/quests, control slows movement, live slot cooldowns. Not Verified: live /gameview.",
       "baseMainSha": "7bea288",
       "branch": "claude/water-cave-perf-20261205 (on claude/quest-monsters-20261205, PR #714)",
-      "prOrIssue": "biome trees #722; monsters + ogres #724; hold-to-block #725; equipment codex #727; weapon sounds #730",
+      "prOrIssue": "trees #722; monsters #724; block #725; equipment codex #727; weapon sounds #730; Arcana finish #736",
       "exclusivePaths": [
         "src/components/game3d/worlds/fallenSkyAtlas/trees/",
         "src/components/game3d/worlds/fallenSkyAtlas/performance/",
@@ -2594,7 +2594,7 @@
         "Owner request 2026-12-05 14:49 EST and answers",
         "PR #714 under it"
       ],
-      "lastCheckedUtc": "2026-12-06T00:05:00Z",
+      "lastCheckedUtc": "2026-12-06T01:10:00Z",
       "checkMarkers": {
         "latestMainRead": "7bea288",
         "otherClaimsAndReservationsChecked": "OWNER-20261205-DUNGEONS-RAIDS (worlds/raids, fallenSky2 dungeon files, the Raids menu): not touched, the cave is its own folder and entrance; no other active claim holds the swim, keybind or water files",
@@ -16460,6 +16460,13 @@
       "taskId": "OWNER-20261205-DUELIST-AUDIO-VFX",
       "action": "UPDATE",
       "note": "Draft PR #734 (recorded sound only, WebGPU only, GPU skill effects). REVIEW; recordings blocked on the owner's secret."
+    },
+    {
+      "utc": "2026-12-06T01:10:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "Draft PR #736: Arcana skill system out of beta, level gates fixed."
     }
   ],
   "requiredChecks": [
