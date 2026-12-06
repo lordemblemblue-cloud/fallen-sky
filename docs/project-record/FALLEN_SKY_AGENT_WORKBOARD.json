@@ -2973,11 +2973,11 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261206-1407-melee-swing-radius-arm-length-feet-to-head-hit-everything",
       "taskId": "OWNER-20261206-MELEE-SWING-VOLUME",
-      "stage": "Claimed. Dagger and sword swings hit every living enemy in a volume in front of the hero: out to more than an arm's length (body + arm + weapon + a forgiving margin), the whole front half, from the soles of the feet to the top of the head (owner 2026-12-06 14:07). Owner-authorized change to the protected dagger system's TARGET choice only: its timing, choreography, passage pick and clips untouched.",
-      "state": "IN_PROGRESS",
+      "stage": "Review. Draft PR #752: dagger and sword strikes (not ranged, not AoE, not duels) hit every living enemy in front of the hero within 2.45 m (dagger) / 3.05 m (sword) / 3.3 m (long blade) at standard height (arm 0.44 of height), feet -0.35 m to head +0.25 m, locked then nearest, up to 12 (combat/meleeSwingVolume.mjs). Contact timing, combos, Phantom Blade moves and passage pick unchanged. Protected dagger system: do not auto-merge; owner live check of both rigs.",
+      "state": "REVIEW",
       "baseMainSha": "c1acb6cd",
       "branch": "claude/melee-swing-volume-20261206",
-      "prOrIssue": "draft PR to follow",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/752 (draft)",
       "exclusivePaths": [
         "src/components/game3d/combat/meleeSwingVolume.mjs (new)",
         "tests/game3d-melee-swing-volume.test.mjs (new)",
@@ -2990,7 +2990,7 @@
       "dependencies": [
         "Owner request 2026-12-06 14:07 EST (explicit owner request for this change to dagger and sword hits, AGENTS.md protected-system rule)"
       ],
-      "lastCheckedUtc": "2026-12-06T19:10:11Z",
+      "lastCheckedUtc": "2026-12-06T19:20:59Z",
       "checkMarkers": {
         "latestMainRead": "c1acb6cd",
         "otherClaimsAndReservationsChecked": "OWNER-20261201-UNREAL-COMBOS (weapons/unreal*), OWNER-20261205-EXECUTIONS (combat/execution/): not edited",
@@ -3004,7 +3004,11 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "tests/game3d-melee-swing-volume.test.mjs 5/5",
+        "phantom-blade + storyDragon: 45 pass, 1 fail (test 31) as on main c1acb6cd",
+        "node --test tests/*.test.mjs: main 3521/224 fail, branch 3526/224, same failures by name"
+      ]
     },
     {
       "agentSessionId": "claude-flora-physics-20261206",
@@ -16894,6 +16898,13 @@
       "taskId": "OWNER-20261206-FLORA-PHYSICS",
       "action": "CLAIM",
       "note": "Owner request 2026-12-06 14:08 EST: the vegetation's wind and touch physics and near/far detail working in the game."
+    },
+    {
+      "utc": "2026-12-06T19:20:59Z",
+      "agentSessionId": "claude-melee-swing-volume-20261206",
+      "taskId": "OWNER-20261206-MELEE-SWING-VOLUME",
+      "action": "REVIEW",
+      "note": "Draft PR #752: dagger and sword swings hit everything in front, past arm's length, feet to head. Not merged: protected dagger system, owner live check."
     }
   ],
   "requiredChecks": [
