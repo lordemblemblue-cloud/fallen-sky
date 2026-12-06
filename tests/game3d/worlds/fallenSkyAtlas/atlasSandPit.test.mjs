@@ -36,7 +36,9 @@ const groundY = (x, z) => {
 };
 
 test("the pit is a funnel in open desert, flush with the terrain around it", () => {
-  assert.equal(terrainIndex, null, "the atlas terrain is non-indexed facets");
+  // since 2026-12-06 the atlas ground is the sculpted, indexed mesh (atlasTerrainSculpt.mjs); the facets before it
+  // were unindexed. Either way the pit takes the ground's own triangles out over its square.
+  assert.ok(terrainIndex === null || !!world.terrainMesh.geometry.userData.sculpt, "the atlas terrain is the facets or the sculpted ground");
   assert.ok(pit.removedTriangles > 0, "the terrain's own triangles over the pit are folded away");
   const eye = groundY(P.x, P.z), rim = groundY(P.x + P.radius, P.z), out = world.getTerrainHeight(P.x + P.patchHalf + 1, P.z);
   assert.ok(eye < rim - 4, `a deep funnel (eye ${eye.toFixed(2)}, rim ${rim.toFixed(2)})`);
@@ -104,6 +106,7 @@ test("dispose gives the atlas its terrain and sea back", () => {
   pit.dispose();
   const now = world.terrainMesh.geometry.attributes.position.array;
   assert.equal(now.length, terrainBefore.length);
+  assert.equal(world.terrainMesh.geometry.index?.count ?? null, terrainIndex?.count ?? null, "every triangle is back");
   let maxDiff = 0;
   for (let i = 0; i < now.length; i++) maxDiff = Math.max(maxDiff, Math.abs(now[i] - terrainBefore[i]));
   assert.equal(maxDiff, 0);

@@ -17,6 +17,7 @@
 //   2. Planting (planRoadVerges, used by atlasStudioProps): grass right up to the edge and thinning
 //      out, wildflowers, pebbles at the edge, and bushes in loose runs a few metres back; in the sand
 //      and the snow, stones and that ground's own bush. Nothing here stops the player.
+import { sculptedColourAt } from "../landscaping/atlasTerrainSculpt.mjs";
 import { drapeRoadTriangles, atlasTerrainSampler, roadForgeTerritory } from "../roadForge/roadForgeTerrain.mjs";
 import { atlasLandscapeProtection } from "../landscaping/atlasSurfaceReview.mjs";
 import { cellHash, gfbm } from "../landscaping/atlasTerrainForms.mjs";
@@ -69,6 +70,7 @@ function along(run, at, cursor) {
 
 /** The colour of the ground facet under (x, z), from the facet mesh the landscaping drew. */
 export function facetColourAt(world, x, z, out) {
+  if (sculptedColourAt(world, x, z, out)) return out; // the sculpted ground (atlasTerrainSculpt.mjs)
   const geometry = world.terrainMesh.geometry, n = geometry.userData?.facets?.cellsPerSide, colour = geometry.attributes.color;
   if (!n || !colour) { out.r = out.g = out.b = 0.3; return out; }
   const size = world.WORLD_SIZE, gx = clamp(((x + size / 2) * n) / size, 0, n - 1e-6), gz = clamp(((z + size / 2) * n) / size, 0, n - 1e-6);

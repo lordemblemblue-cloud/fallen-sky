@@ -1,0 +1,73 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{
+"three":"/node_modules/three/build/three.module.js",
+"three/webgpu":"/node_modules/three/build/three.webgpu.js",
+"three/tsl":"/node_modules/three/build/three.tsl.js",
+"three/examples/jsm/":"/node_modules/three/examples/jsm/"}}</script>
+<style>body{margin:0;background:#000}</style>
+<!-- Weather review renderer (2026-12-06): the atlas with weather/weatherSystem.mjs, a stand-in sky that darkens and
+     fogs for the weather, and window.shot(spec): spec = { name, pos, look, ground, sky, force, seconds, season }.
+     The weather is simulated for `seconds` at 30 fps before the picture is taken. Use with shoot.py's page option. -->
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+const q = new URLSearchParams(location.search);
+const W = +q.get('w')||1600, H = +q.get('h')||1000;
+try {
+const { createOwnerAtlasRuntime } = await import('/src/components/game3d/worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs');
+const { createWeatherSystem } = await import('/src/components/game3d/weather/weatherSystem.mjs');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+window.__renderer = 'WebGLRenderer';
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const hemi = new THREE.HemisphereLight(0xdbeafe, 0x4a5a3a, 1.1); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3dd, 2.4); sun.position.set(400, 700, 300); scene.add(sun);
+const t0 = performance.now();
+const runtime = createOwnerAtlasRuntime(THREE, scene, {});
+window.__buildMs = performance.now() - t0;
+const world = runtime.world;
+const camera = new THREE.PerspectiveCamera(55, W/H, 0.3, 6000);
+scene.add(camera);
+// a stand-in sky: what WorldEnvironmentSystem does for each weather, roughly
+const SKY = { clear: [0x9fc6e8, 1, 1, 2.4, 1.1, 900], cloudy: [0x9aa6b2, 0.85, 0.8, 1.2, 0.95, 600], rain: [0x7d8894, 0.7, 0.6, 0.6, 0.8, 260],
+  storm: [0x4e5660, 0.5, 0.45, 0.32, 0.62, 170], snow: [0xc7d0da, 0.9, 0.9, 0.8, 1.0, 180], fog: [0xb9c0c6, 0.8, 0.8, 0.7, 0.9, 90] };
+let severe = null, flashNow = 0, base = 'clear';
+const env = { setSevereSky(k) { severe = k; }, triggerLightningFlash(f) { flashNow = Math.max(flashNow, f || 0); } };
+const weather = createWeatherSystem(THREE, { scene, camera, env, groundAt: (x, z) => world.getTerrainHeight(x, z), terrainMaterial: world.terrainMat, audio: false, seed: 4242 });
+window.weather = weather;
+function applySky() {
+  const k = severe || base, [col, , , si, hi, far] = SKY[k] || SKY.clear;
+  const c = new THREE.Color(col).lerp(new THREE.Color(0xdfe8ff), Math.min(1, flashNow * 0.8));
+  scene.background = c; scene.fog = new THREE.Fog(c, 20, far);
+  sun.intensity = si + flashNow * 2; hemi.intensity = hi + flashNow * 1.5;
+}
+window.shot = (spec) => {
+  base = spec.sky || 'clear';
+  const [x, y, z] = spec.pos, [lx, ly, lz] = spec.look;
+  const gy = spec.ground ? world.getTerrainHeight(x, z) : 0;
+  camera.position.set(x, y + gy, z); camera.lookAt(lx, ly + (spec.ground ? world.getTerrainHeight(lx, lz) : 0), lz); camera.updateMatrixWorld();
+  runtime.updateFocus({ x, z });
+  weather.force('clear');
+  if (spec.force) weather.force(spec.force, { x, z });
+  const envState = { weather: base, intensity: spec.intensity ?? 1, seasonId: spec.season || 'summer', windMph: spec.windMph ?? null, windDir: spec.windDir ?? null };
+  const frames = Math.round((spec.seconds ?? 2) * 30);
+  for (let i = 0; i < frames; i++) {
+    const st = weather.update(1 / 30, envState, { x, z });
+    world.floraMotion?.setWeather?.(weather.floraWeather());
+    world.floraMotion?.update?.(1 / 30);
+    flashNow *= 0.8;
+    if (spec.until && spec.until(st)) break;
+  }
+  if (spec.aimTornado && weather.state.tornado) { const t = weather.state.tornado; camera.lookAt(t.x, world.getTerrainHeight(t.x, t.z) + (spec.aimHeight ?? 60), t.z); camera.updateMatrixWorld(); }
+  if (spec.flash) flashNow = spec.flash;
+  applySky();
+  renderer.render(scene, camera);
+  const st = weather.state;
+  window.__last = { wind: st.wind, episode: st.episode, tornado: st.tornado && { x: st.tornado.x, z: st.tornado.z, ef: st.tornado.ef, strength: st.tornado.strength }, quake: st.quake, wet: weather.wetness };
+  return renderer.domElement.toDataURL('image/jpeg', 0.88);
+};
+window.__ready = true;
+} catch (e) { window.__error = String(e && e.stack || e); console.error(e); }
+</script></body></html>

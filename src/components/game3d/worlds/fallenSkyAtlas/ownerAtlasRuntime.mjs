@@ -34,6 +34,9 @@ import { installAtlasReliefReview } from "./landscaping/atlasReliefReview.mjs";
 import { installAtlasGardenLighting } from "./landscaping/atlasGardenLighting.mjs";
 import { auditAtlasEnvironment } from "./landscaping/atlasEnvironmentAudit.mjs";
 import { installBiomeTerrain, installBiomeSurface, installTerrainFacets, seatTownsOnTerrain, trimGrassToBiomes } from "./landscaping/atlasBiomeLandscape.mjs";
+import { buildSculptedGround, installTerrainSculpt } from "./landscaping/atlasTerrainSculpt.mjs";
+import { buildTrailProps } from "./landscaping/atlasMountainTrail.mjs";
+import { installForestFloor } from "./landscaping/atlasForestFloor.mjs";
 import { installAtlasWaterDepth } from "./landscaping/atlasWaterDepth.mjs";
 import { installAtlasLowPolyForest } from "./landscaping/atlasLowPolyForest.mjs";
 import { installAtlasStudioProps } from "./landscaping/atlasStudioProps.mjs";
@@ -221,6 +224,12 @@ function installTerritoryTowns(THREE, world, options) {
   return { townGrounds, roadTrianglesRemoved, towns };
 }
 
+/** The sculpted ground is on unless the page says ?sculpt=0 or the caller passes { sculpt: false }. */
+function sculptEnabled(options) {
+  if (options.sculpt === false) return false;
+  try { return new URLSearchParams(globalThis.location?.search || "").get("sculpt") !== "0"; } catch { return true; }
+}
+
 function mapCodeOf(object) {
   for (let o = object; o; o = o.parent) if (o.userData?.kind === "map" && o.userData.data?.code) return o.userData.data.code;
   return null;
@@ -361,6 +370,18 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   // Stage 02: edit the current atlas in place before scatter collider indexing.
   world.landscapeSurface = installAtlasSurfaceReview(THREE, world);
   world.biomeSurface = installBiomeSurface(THREE, world, { towns: world.biomeTerrain?.towns || [] });
+  // The sculpted ground (owner 2026-12-06: "no flat surfaces ... No poly type of sculpture ... real realistic
+  // landscaping"): finer, smooth, eroded; the heights are final here, and everything planted from now on takes root
+  // on it (landscaping/atlasTerrainSculpt.mjs). Off with ?sculpt=0.
+  world.terrainSculpt = null;
+  if (sculptEnabled(options)) {
+    try {
+      world.terrainSculpt = installTerrainSculpt(THREE, world, options.sculpt || {});
+    } catch (error) {
+      console.warn("[Fallen Sky] Terrain sculpting failed; the ground keeps its facets.", error);
+      world.terrainSculpt = { skipped: "sculpt-failed" };
+    }
+  }
   // The studio plants' wind and the player's touch (landscaping/floraMotion.mjs, owner 2026-12-06): made before
   // the plants, which give their materials the motion as they are built.
   try {
@@ -396,9 +417,19 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     console.warn("[Fallen Sky] Studio props failed; the map keeps its other scenery.", error);
     world.studioProps = { skipped: "props-build-failed" };
   }
+  // The forest floor: fallen logs, stumps, mushrooms and ferns among the trees (landscaping/atlasForestFloor.mjs).
+  try {
+    world.forestFloor = installForestFloor(THREE, world, {
+      fields: world.surfacePainter?.fieldsAt, trees: [...(world.lowPolyForest?.trees || []), ...(world.botanicalReview?.treePoints || [])],
+    });
+  } catch (error) {
+    console.warn("[Fallen Sky] Forest floor failed; the woods keep their other plants.", error);
+    world.forestFloor = { skipped: "forest-floor-failed" };
+  }
   // Last landscaping step: the ground redrawn as low-poly facets. Every pass that reads the terrain
   // grid has run; from here the grid lives on world.terrainGrid and the height sampler keeps reading it.
-  world.terrainFacets = installTerrainFacets(THREE, world);
+  world.terrainFacets = world.terrainFine ? buildSculptedGround(THREE, world) : null;
+  if (!world.terrainFacets || world.terrainFacets.skipped) world.terrainFacets = installTerrainFacets(THREE, world);
   // Irregular road edges, in the colours of the facets just drawn (layout correction, 2026-12-05).
   try {
     world.roadEdges = installRoadEdges(THREE, world, { towns: world.biomeTerrain?.towns || [], sanctum: moonSite });
@@ -407,6 +438,17 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     world.roadEdges = { skipped: "road-edges-failed" };
   }
 
+  // The mountain trail's markers and summit (landscaping/atlasMountainTrail.mjs), solid like the other landmarks.
+  world.mountainTrail = null;
+  if (world.terrainSculpt?.trail?.points) {
+    try {
+      world.mountainTrail = buildTrailProps(THREE, world.terrainSculpt.trail, world.getTerrainHeight);
+      world.landmarksGroup.add(world.mountainTrail.group);
+      world.root.updateMatrixWorld(true);
+    } catch (error) {
+      console.warn("[Fallen Sky] Mountain trail markers failed.", error);
+    }
+  }
   classify(world.landmarksGroup, "atlas");
   for (const floor of waterCrossings.floors) {
     floor.userData.role = "walkable-surface";
@@ -613,6 +655,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     lastNow = now;
     world.animate(dt, now * 0.001);
     world.floraMotion?.update(dt); // the plants' wind and the touch springs
+    if (world.mountainTrail) { const w = world.floraMotion?.wind; world.mountainTrail.update(dt, w ? { dirX: w.dirX, dirZ: w.dirZ, mph: w.mph } : {}); }
     matrixFreeze.watch();
     world.landscapeSurface.update?.(now * 0.001);
     if (nearMoonSanctum) moonSanctum.update(dt, now * 0.001);
@@ -646,6 +689,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
       world.lowPolyForest?.dispose?.();
       world.studioProps?.dispose?.();
       world.floraMotion?.dispose?.();
+      world.mountainTrail?.dispose?.();
+      world.forestFloor?.dispose?.();
       world.pageScatter?.dispose?.();
       world.roadEdges?.dispose?.();
       world.layoutCorrection?.dispose?.();

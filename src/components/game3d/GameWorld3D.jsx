@@ -291,6 +291,7 @@ import {
 } from './player/Game3DGame2Camera.mjs';
 import { createAvatarDrawCalls } from './player/avatarDrawCalls';
 import { createWorldEnvironmentSystem } from './WorldEnvironmentSystem';
+import { createWeatherSystem } from './weather/weatherSystem.mjs';
 import { createCharacterReadabilityLights } from './CharacterReadabilityLights';
 import { getCharacterDodge, getCharacterPlanarVectors, getInputDodge, getPlanarBasisFromYaw } from './player/characterDodgeVector';
 import { getEightWayDodgeMove } from './player/game3dEightWayDodge.mjs';
@@ -1021,8 +1022,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Tornado weather/boss effect is temporarily removed from the playable
     // Game Viewer. Keep an inert compatibility object so older movement/camera
     // code can run without spawning visuals, physics, lift, or camera shake.
+    // The weather (weather/weatherSystem.mjs, owner 2026-12-06) brings tornadoes back as weather: its winds push the
+    // hero about and lift them at the core, and an earthquake shakes the camera, through this same hook. It never
+    // reports itself active, so jumping, air-walk and gliding stay as they are.
+    let worldWeather = null;
     const tornado = {
-      update: () => ({ allowLookUp: false, lockMovement: false, liftY: 0, shake: 0 }),
+      update: (dt, ctx = {}) => worldWeather
+        ? worldWeather.playerEffect(dt, ctx.player, ctx.groundY)
+        : ({ allowLookUp: false, lockMovement: false, liftY: 0, shake: 0 }),
       getState: () => ({ active: false }),
       spawn: () => false,
       stop: () => {},
@@ -1098,6 +1105,16 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // The sandstorm is weather on the world's clock, season and rain (owner 2026-12-05: rare, not always there).
     const atlasStorms=ownerAtlasMap?createAtlasStormRuntime(THREE,scene,fallenSkyRuntime.world,{environment:envSystem}):null;
     if(atlasStorms)window.__atlasStorms=atlasStorms;
+    // The weather on the atlas (weather/weatherSystem.mjs, owner 2026-12-06): realistic rain and snow, thunderstorms
+    // with lightning and thunder, wind that bends the trees by its speed and direction, windstorms, hurricanes,
+    // tornadoes and earthquakes. It draws the rain, snow and lightning in place of the sky system's own.
+    if(ownerAtlasMap){
+      try{
+        worldWeather=createWeatherSystem(THREE,{scene,camera,env:envSystem,groundAt:(x,z)=>fallenSkyRuntime.world.getTerrainHeight(x,z),terrainMaterial:fallenSkyRuntime.world.terrainMat});
+        envSystem.setExternalWeather?.(true);
+        window.__weatherSystem=worldWeather;
+      }catch(error){console.warn('[Fallen Sky] Weather system unavailable; the sky keeps its own rain and snow.',error);worldWeather=null;}
+    }
     const fs2Dungeon=!fs2DungeonRegion?null:raidRegion?createRaidDungeon(THREE,scene,region):createFS2NativeDungeon(THREE,scene,region);
     // A raid page's own background and fog (scaled with its rooms), in place of the vortex dungeons' dark default.
     if(fs2Dungeon?.look){
@@ -4770,6 +4787,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       impactFeedback.preUpdate(); // restore additive bone recoil before enemy Mixers pose
       const npcsVisible = npcsVisibleRef.current; // '=' toggles all non-boss entities (NPCs/enemies/companion)
       if(!flatPlatform&&!fs2DungeonRegion&&region!==ASTRAL_DUNGEON_REGION)envSystem.update(delta);
+      if(worldWeather){
+        // Outdoors on the atlas only: in a dungeon or another region the weather stands still and out of sight.
+        const outdoors=!flatPlatform&&!fs2DungeonRegion&&region!==ASTRAL_DUNGEON_REGION;
+        worldWeather.root.visible=outdoors;
+        if(outdoors){
+          const hero=modelRef.current?.position||camera.position;
+          const weatherNow=worldWeather.update(delta,envSystem.getState(),{x:hero.x,z:hero.z});
+          for(const alert of weatherNow.alerts)showCombatNotice(alert.text); // warnings: a tornado, a hurricane, an earthquake ...
+          fallenSkyRuntime?.world?.floraMotion?.setWeather?.(worldWeather.floraWeather());
+        }
+      }
       forestBiome?.update(delta, envSystem.getState(), modelRef.current?.position);
       regionStream?.update(loaderPosition(),
           {paused:entryModeRef.current});
@@ -7689,6 +7717,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       window.removeEventListener('game3dWorldRegionChange',onAreaMist);
       regionStream?.dispose();
       atlasStorms?.dispose();if(window.__atlasStorms===atlasStorms)window.__atlasStorms=null;
+      worldWeather?.dispose();if(window.__weatherSystem===worldWeather)window.__weatherSystem=null;worldWeather=null;
       atlasWhirlpool?.dispose();
       atlasSandPit?.dispose();
       skyFeatures?.dispose();

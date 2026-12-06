@@ -51,6 +51,12 @@ export const FLORA_PROFILES = Object.freeze({
   grass: Object.freeze({ params: [0.55, 0.18, 0.01, 1], params2: [0, 0.8, 0.14, 1.3] }),
 });
 
+/**
+ * The steady downwind lean (a multiple of each profile's gust lean) for a wind speed in mph: nothing in a breeze,
+ * plainly bent in a gale (~2 at 40 mph), laid over in a hurricane (~8 at 90 mph).
+ */
+export function floraSteadyLean(mph) { return Math.pow(Math.max(0, (Number(mph) || 0) - 8) / 22, 1.6); }
+
 // ---- the contact springs (pure) ---------------------------------------------------------------------------------
 /** A fresh set of contacts: { x, y, z, dirX, dirZ, angle, vel, target, live, active } each. */
 export function createFloraContacts(count = FLORA_CONTACTS) {
@@ -131,7 +137,7 @@ export function floraOffset(W, R, { wind, contacts = [], profile, aFlora = null 
   const t = wind.time;
   const osc = Math.sin(t * 1.65 + phase) * 0.65 + Math.sin(t * 2.83 + phase * 1.31) * 0.35;
   const front = sheetCPU(R.x, R.z, dx, dz, wind.sheet) * (0.35 + 0.65 * wind.gust);
-  const windAngle = (osc * sway * (0.55 + 0.45 * wind.gust) + front * lean) * wind.strength * flex;
+  const windAngle = (osc * sway * (0.55 + 0.45 * wind.gust) + front * lean) * wind.strength * flex + lean * (wind.lean || 0) * (0.8 + 0.2 * osc) * flex;
   let bx = dx * windAngle, bz = dz * windAngle, shake = 0;
   for (const c of contacts) {
     if (!c.active) continue;
@@ -163,6 +169,7 @@ const FLORA_GLSL_PARS = `
 uniform float uFloraTime;
 uniform vec4 uFloraWind;
 uniform float uFloraSheet;
+uniform float uFloraLean;
 uniform vec4 uFloraA[${FLORA_CONTACTS}];
 uniform vec4 uFloraB[${FLORA_CONTACTS}];
 uniform vec4 uFloraParams;
@@ -179,7 +186,8 @@ vec3 floraOffset(vec3 W, vec3 R, vec3 aF) {
   float t = uFloraTime;
   float osc = sin(t * 1.65 + phase) * 0.65 + sin(t * 2.83 + phase * 1.31) * 0.35;
   float front = liveWindSheet(R.xz, dir, uFloraSheet) * (0.35 + 0.65 * uFloraWind.w);
-  float windAngle = (osc * uFloraParams.y * (0.55 + 0.45 * uFloraWind.w) + front * uFloraParams2.z) * uFloraWind.z * flex;
+  float windAngle = (osc * uFloraParams.y * (0.55 + 0.45 * uFloraWind.w) + front * uFloraParams2.z) * uFloraWind.z * flex
+    + uFloraParams2.z * uFloraLean * (0.8 + 0.2 * osc) * flex; // the steady downwind lean of a strong wind
   vec2 bend = dir * windAngle;
   float shake = 0.0;
   for (int k = 0; k < ${FLORA_CONTACTS}; k++) {
@@ -248,7 +256,7 @@ function patchGLSL(material, uniforms, useAttribute) {
       .replace("#include <project_vertex>", FLORA_GLSL_PROJECT);
   };
   material.customProgramCacheKey = function floraMotionKey() {
-    return (previousKey ? previousKey.call(this) : previousSource) + "|flora-motion-1" + (useAttribute ? "a" : "");
+    return (previousKey ? previousKey.call(this) : previousSource) + "|flora-motion-2" + (useAttribute ? "a" : "");
   };
 }
 
@@ -286,7 +294,8 @@ function buildPositionNode(u, useAttribute, fallback) {
     const gust = wind.w;
     const osc = sin(t.mul(1.65).add(phase)).mul(0.65).add(sin(t.mul(2.83).add(phase.mul(1.31))).mul(0.35));
     const front = liveWindSheetNode(R.xz, dir, uniformOf(u.uFloraSheet, "float")).mul(gust.mul(0.65).add(0.35));
-    const windAngle = osc.mul(P.y).mul(gust.mul(0.45).add(0.55)).add(front.mul(Q.z)).mul(wind.z).mul(flex);
+    const windAngle = osc.mul(P.y).mul(gust.mul(0.45).add(0.55)).add(front.mul(Q.z)).mul(wind.z).mul(flex)
+      .add(Q.z.mul(uniformOf(u.uFloraLean, "float")).mul(osc.mul(0.2).add(0.8)).mul(flex)); // the steady downwind lean
     const bend = dir.mul(windAngle).toVar();
     const shake = float(0).toVar();
     for (let k = 0; k < FLORA_CONTACTS; k++) {
@@ -339,11 +348,12 @@ export function createFloraMotion(THREE, { wind: windOptions = {} } = {}) {
     uFloraTime: { value: 0 },
     uFloraWind: { value: new THREE.Vector4(0.7, 0.7, 0.8, 0.3) },
     uFloraSheet: { value: 0 },
+    uFloraLean: { value: 0 },
     uFloraA: { value: contactA },
     uFloraB: { value: contactB },
   };
   const nodeUniforms = {
-    uFloraTime: uniforms.uFloraTime, uFloraWind: uniforms.uFloraWind, uFloraSheet: uniforms.uFloraSheet,
+    uFloraTime: uniforms.uFloraTime, uFloraWind: uniforms.uFloraWind, uFloraSheet: uniforms.uFloraSheet, uFloraLean: uniforms.uFloraLean,
     contactA: contactA.map((v) => ({ value: v })), contactB: contactB.map((v) => ({ value: v })),
   };
   const still = { params: new THREE.Vector4(1, 0, 0, 0), params2: new THREE.Vector4(0, 1, 0, 1) };
@@ -375,12 +385,19 @@ export function createFloraMotion(THREE, { wind: windOptions = {} } = {}) {
       ? { x: position.x, y: Number.isFinite(position.y) ? position.y : 0, z: position.z } : null;
   }
 
-  function update(dt, weather = {}) {
+  let weatherNow = null;
+  /** The world's weather (weather/weatherSystem.mjs): { windMph, windDirectionDeg (from), shake (0-1, an earthquake) }. */
+  function setWeather(weather) { weatherNow = weather || null; }
+  function update(dt, weather = weatherNow || {}) {
     const step = Math.max(0, Math.min(0.1, Number(dt) || 0));
     time += step;
     const w = liveWind.update(step, weather);
     uniforms.uFloraTime.value = time;
-    uniforms.uFloraWind.value.set(w.dir[0], w.dir[1], w.strength, w.gust);
+    // Stronger than a breeze: the sway grows past the breeze's cap and the plants lean downwind and stay leaning,
+    // more the harder it blows (a gale bends the trees, a hurricane lays the grass down). An earthquake shakes them.
+    const quake = Math.max(0, Math.min(1, Number(weather?.shake) || 0));
+    uniforms.uFloraWind.value.set(w.dir[0], w.dir[1], w.strength + Math.max(0, w.mph - 25) / 30 + quake * 2.5, Math.min(1, w.gust + quake));
+    uniforms.uFloraLean.value = floraSteadyLean(w.mph);
     uniforms.uFloraSheet.value = w.sheet;
     stepFloraContacts(contacts, step, player, contactState);
     contacts.forEach((c, i) => {
@@ -390,8 +407,8 @@ export function createFloraMotion(THREE, { wind: windOptions = {} } = {}) {
   }
 
   return {
-    apply, touch, update, uniforms, contacts,
-    get wind() { return { time, dirX: uniforms.uFloraWind.value.x, dirZ: uniforms.uFloraWind.value.y,
+    apply, touch, update, setWeather, uniforms, contacts,
+    get wind() { return { time, mph: liveWind.state.mph, lean: uniforms.uFloraLean.value, dirX: uniforms.uFloraWind.value.x, dirZ: uniforms.uFloraWind.value.y,
       strength: uniforms.uFloraWind.value.z, gust: uniforms.uFloraWind.value.w, sheet: uniforms.uFloraSheet.value }; },
     get materials() { return [...applied]; },
     dispose() { applied.clear(); graphs.clear(); },

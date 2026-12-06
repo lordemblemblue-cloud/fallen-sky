@@ -46,7 +46,7 @@ export function installNaturalAtlasGrass(THREE, world) {
   let guard;
   try {
     guard = createLandscapeGuard({
-      roadSections: readAtlasRoadSections(world.compactedRoadSegments),
+      roadSections: [...readAtlasRoadSections(world.compactedRoadSegments), ...(world.trailSections || [])], // and the mountain trail
       terrainCellSize: world.WORLD_SIZE / 240, roadClearance: 2
     });
   } catch {

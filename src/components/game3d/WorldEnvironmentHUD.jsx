@@ -31,6 +31,17 @@ function MoonGlyph({ illum, eclipse }) {
   return <Moon className="w-3.5 h-3.5 text-indigo-300" style={{ opacity: 0.35 + 0.65 * illum }} />;
 }
 
+/** One line for the HUD from the weather system's state: wind, and any severe episode, tornado or earthquake. */
+export function summarizeSevereWeather(st) {
+  if (!st?.wind) return null;
+  const w = st.wind, parts = [];
+  if (st.tornado) parts.push(`Tornado EF${st.tornado.ef}${st.tornado.local ? ` · ${Math.round(st.tornado.local.r)} m` : ''}`);
+  if (st.quake) parts.push(`Earthquake M${st.quake.mag.toFixed(1)}`);
+  if (st.episode) parts.push(st.episode.label);
+  if (w.beaufort >= 7 && !st.episode) parts.push(w.name);
+  return { mph: Math.round(w.mph), compass: w.compass, force: w.name, alert: parts.length ? `${parts.join(' · ')} · wind ${Math.round(w.mph)} mph ${w.compass}` : null };
+}
+
 export default function WorldEnvironmentHUD({ system, adminTools = false }) {
   const [snap, setSnap] = useState(null);
   const [weatherEditorOpen, setWeatherEditorOpen] = useState(false);
@@ -54,7 +65,7 @@ export default function WorldEnvironmentHUD({ system, adminTools = false }) {
   useEffect(() => {
     if (!system) return;
     let alive = true;
-    const tick = () => { if (alive) setSnap(system.getState()); };
+    const tick = () => { if (alive) setSnap({ ...system.getState(), severe: summarizeSevereWeather(window.__weatherSystem?.state) }); };
     tick();
     const id = setInterval(tick, 500);
     return () => { alive = false; clearInterval(id); };
@@ -81,6 +92,13 @@ export default function WorldEnvironmentHUD({ system, adminTools = false }) {
         boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
       }}
     >
+      {/* Severe weather (weather/weatherSystem.mjs): the episode, a tornado, an earthquake, the wind's force. */}
+      {snap.severe?.alert && (
+        <div className="game3d-weather-alert flex items-center gap-1.5 text-[10px] font-bold text-amber-200">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse flex-shrink-0" />
+          <span className="truncate">{snap.severe.alert}</span>
+        </div>
+      )}
       {/* Row 1 — clock · season · weather */}
       <div className="game3d-weather-main flex items-center gap-2">
         {isNight ? <Moon className="w-4 h-4 text-indigo-300" /> : <Sun className="w-4 h-4 text-yellow-300" />}
@@ -111,7 +129,7 @@ export default function WorldEnvironmentHUD({ system, adminTools = false }) {
         <span className="flex items-center gap-1">
           <Wind className="w-3 h-3 text-teal-300" />
           <span className="tabular-nums font-bold text-white/90">
-            {snap.windMph != null ? `${snap.windMph}mph` : '—'}{snap.windDir ? ` ${snap.windDir}` : ''}
+            {snap.severe ? `${snap.severe.mph}mph ${snap.severe.compass}` : snap.windMph != null ? `${snap.windMph}mph` : '—'}{!snap.severe && snap.windDir ? ` ${snap.windDir}` : ''}
           </span>
         </span>
         <span className="flex items-center gap-1">

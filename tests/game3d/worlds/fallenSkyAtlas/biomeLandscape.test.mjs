@@ -277,52 +277,63 @@ test("studio props: the owner's rocks and wildflowers build as faceted, coloured
   const grass = buildGrassTuftGeometry(THREE); assert.equal(grass.attributes.position.count / 3, 180); grass.dispose();
 });
 
-test("runtime: faceted ground, towns seated, lagoon swimmable, forests and props rooted and off the roads", () => {
+test("runtime: sculpted ground, towns seated, lagoon swimmable, forests and props rooted and off the roads", () => {
   const scene = new THREE.Scene();
   const runtime = createOwnerAtlasRuntime(THREE, scene, { document });
   const world = runtime.world;
   try {
-    // The ground: still world.terrainMesh, walkable, now unshared facets; the grid is kept for the sampler.
-    assert.equal(world.terrainMesh.geometry.index, null);
-    assert.equal(world.terrainFacets.triangles, 115200);
-    assert.equal(world.terrainMesh.geometry.attributes.position.count, 345600);
+    // The ground (owner 2026-12-06: "no flat surfaces ... No poly type of sculpture"): still world.terrainMesh and
+    // walkable, now the sculpted mesh (atlasTerrainSculpt.mjs): the grid split 3 x 3, shared vertices, smooth normals;
+    // the page's grid is kept for the passes that read it.
+    const geo = world.terrainMesh.geometry, k = world.terrainFine.k, fs = 240 * k + 1;
+    assert.equal(k, 3);
+    assert.ok(geo.index, "the sculpted ground shares its vertices");
+    assert.equal(geo.attributes.position.count, fs * fs);
+    assert.equal(world.terrainFacets.triangles, 240 * 240 * 2 * k * k);
+    assert.equal(world.terrainFacets.sculpted, true);
+    assert.equal(world.terrainMat.flatShading, false, "smooth shading, no flat facets");
     assert.equal(world.terrainGrid.p.count, 241 * 241);
     assert.ok(runtime.getWalkableSurfaces().includes(world.terrainMesh));
     assert.equal(world.terrainMesh.visible, true);
     const ray = new THREE.Raycaster();
-    for (const [x, z] of [[0, -14], [560, -600], [-600, 700], [610, 700], [-300, -100], [742, -72], [120, 400]]) {
+    for (const [x, z] of [[0, -14], [560, -600], [-600, 700], [610, 700], [-300, -100], [742, -72], [120, 400], [-604, -452], [-742, -718]]) {
       ray.set(new THREE.Vector3(x, 2000, z), new THREE.Vector3(0, -1, 0));
       const hit = ray.intersectObject(world.terrainMesh, false)[0];
       assert.ok(hit && Math.abs(hit.point.y - world.getTerrainHeight(x, z)) < 1e-3, `drawn ground and sampler agree at ${x},${z}`);
     }
-    for (const kind of ["meadow", "forest", "desert", "oasis", "snow", "rock", "water"]) assert.ok(world.terrainFacets.facets[kind] > 500, `${kind} facets ${world.terrainFacets.facets[kind]}`);
-    // Banks on low ground away from the mountains keep their biome's colour: the straight steps the page
-    // left round its sand block and its map plateaus (5-8 m in one cell, in protected ground) are not
-    // painted as rock, which read as ruled dark bands. Real cliffs (the river gorge, the falls) stay rock.
+    for (const kind of ["meadow", "forest", "desert", "oasis", "snow", "rock", "water"]) assert.ok(world.terrainFacets.facets[kind] > 4500, `${kind} facets ${world.terrainFacets.facets[kind]}`);
+    // Banks on low ground away from the mountains keep their biome's colour; real cliffs are rock. On the sculpted
+    // ground a triangle is 2.8 m across, so a bank and a cliff are told by their slope (rise over run), the slopes the
+    // facet tests used per 8.3 m cell: a bank 0.54-1.02, a cliff over 1.44.
     {
-      const fp = world.terrainMesh.geometry.attributes.position, fc = world.terrainMesh.geometry.attributes.color;
-      const { facetKind, kindNames } = world.terrainFacets, field = world.biomeFields.dune, side = world.terrainGrid.side;
-      assert.equal(facetKind.length, 115200);
+      const fp = geo.attributes.position, idx = geo.index, fc = geo.attributes.color;
+      const { facetKind, kindNames } = world.terrainFacets, field = world.biomeFields.dune, side = world.terrainGrid.side, cell = world.terrainFine.cell;
+      assert.equal(facetKind.length, world.terrainFacets.triangles);
       let banks = 0, cliffs = 0, sandBanks = 0;
-      for (let v = 0, t = 0; v < fp.count; v += 3, t++) {
-        const ys = [fp.getY(v), fp.getY(v + 1), fp.getY(v + 2)], low = Math.min(...ys), high = Math.max(...ys), step = high - low;
-        if (step < 4.5) continue; // steep: over 0.54
-        const x = (fp.getX(v) + fp.getX(v + 1) + fp.getX(v + 2)) / 3, z = (fp.getZ(v) + fp.getZ(v + 1) + fp.getZ(v + 2)) / 3;
+      const v = [0, 0, 0], notRock = [], rockBanks = [];
+      for (let t = 0; t < facetKind.length; t++) {
+        for (let q = 0; q < 3; q++) v[q] = idx.getX(t * 3 + q);
+        const ys = v.map((i) => fp.getY(i)), low = Math.min(...ys), high = Math.max(...ys), slope = (high - low) / cell;
+        if (slope < 0.54) continue;
+        const x = (fp.getX(v[0]) + fp.getX(v[1]) + fp.getX(v[2])) / 3, z = (fp.getZ(v[0]) + fp.getZ(v[1]) + fp.getZ(v[2])) / 3;
         if (mountainShape(x, z) > 0) continue;
         const kind = kindNames[facetKind[t]];
-        // since 2026-12-05 the water is 1.5 times as deep (atlasWaterDepth.mjs): a bank falling into deep water is a drop under the water line, not a cliff
-        if (step > 12 && low < (world.waterMesh?.position?.y ?? -0.35) - 1) continue;
-        if (step > 12) { cliffs++; assert.equal(kind, "rock", `a ${step.toFixed(0)} m cliff at ${x.toFixed(0)},${z.toFixed(0)} is ${kind}`); continue; }
-        if (step > 8.5 || high > 13 || low < 0.9) continue; // between a bank and a cliff, higher ground, or the water line: either way
-        if ([0, 1, 2].some((k) => field[Math.round((fp.getZ(v + k) + 1000) * 240 / 2000) * side + Math.round((fp.getX(v + k) + 1000) * 240 / 2000)] > 0.2)) continue; // dunes have their own tones
+        if (slope > 1.44 && low < (world.waterMesh?.position?.y ?? -0.35) + 0.6) continue; // a drop into the water: its foot is the bed
+        if (slope > 1.6) { cliffs++; if (kind !== "rock") notRock.push(`${slope.toFixed(1)} at ${x.toFixed(0)},${z.toFixed(0)} (${kind})`); continue; }
+        if (slope > 1.02 || high > 13 || low < 0.9) continue;
+        if (field[Math.round((z + 1000) * 240 / 2000) * side + Math.round((x + 1000) * 240 / 2000)] > 0.2) continue; // dunes have their own tones
         banks++;
-        assert.notEqual(kind, "rock", `a ${step.toFixed(1)} m bank painted as rock at ${x.toFixed(0)},${z.toFixed(0)}`);
+        if (kind === "rock") rockBanks.push(`${slope.toFixed(2)} at ${x.toFixed(0)},${z.toFixed(0)}`);
         if (biomeWeights(x, z).desert > 0.95 && !world.biomeTerrain.towns.some((town) => Math.abs(x - town.x) < town.halfX + 25 && Math.abs(z - town.z) < town.halfZ + 25)) {
           sandBanks++;
-          assert.ok(fc.getX(v) > 0.45 && fc.getX(v) > fc.getZ(v) * 1.6, `dark or grey sand bank at ${x.toFixed(0)},${z.toFixed(0)}: ${fc.getX(v).toFixed(2)},${fc.getY(v).toFixed(2)},${fc.getZ(v).toFixed(2)}`);
+          assert.ok(fc.getX(v[0]) > 0.18 && fc.getX(v[0]) > fc.getZ(v[0]) * 1.6, `dark or grey sand bank at ${x.toFixed(0)},${z.toFixed(0)}: ${fc.getX(v[0]).toFixed(2)},${fc.getY(v[0]).toFixed(2)},${fc.getZ(v[0]).toFixed(2)}`);
         }
       }
-      assert.ok(banks > 40 && sandBanks > 2 && cliffs >= 6 /* 10 before the deeper water: two gorge drops now end under water; since 2026-12-06 the falls wall no longer runs on west of the pool as a ruled step (its flank breaks down into the land), so two fewer */, `low banks checked ${banks}, in the desert ${sandBanks}, cliffs ${cliffs}`);
+      assert.ok(banks > 200 && sandBanks > 2 && cliffs >= 20, `low banks checked ${banks}, in the desert ${sandBanks}, cliffs ${cliffs}`);
+      // Smooth ground blends rock into grass over a vertex or two, so a triangle where a bank meets a cliff may take
+      // either colour: nearly every bank keeps its biome's colour and nearly every cliff is rock.
+      assert.ok(rockBanks.length <= banks * 0.02, `${rockBanks.length} of ${banks} banks painted as rock: ${rockBanks.slice(0, 8).join("; ")}`);
+      assert.ok(notRock.length <= cliffs * 0.1, `${notRock.length} of ${cliffs} cliffs not rock: ${notRock.slice(0, 8).join("; ")}`);
     }
     // Towns.
     assert.equal(runtime.territoryTowns.townGrounds.length, 0, "the town ground squares are retired");

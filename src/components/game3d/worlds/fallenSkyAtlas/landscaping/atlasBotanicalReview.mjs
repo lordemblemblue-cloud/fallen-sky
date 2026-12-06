@@ -19,7 +19,7 @@ function surface(world,x,z){
  if(gx<0||gz<0||gx>=n||gz>=n)return null;
  const ix=Math.floor(gx),iz=Math.floor(gz),u=gx-ix,v=gz-iz,a=iz*(n+1)+ix,b=a+n+1;
  const ids=u+v<=1?[a,b,a+1]:[b+1,a+1,b],weights=u+v<=1?[1-u-v,v,u]:[u+v-1,1-v,1-u];
- const heights=ids.map(i=>p.getY(i)),y=heights.reduce((sum,h,i)=>sum+h*weights[i],0);
+ const heights=ids.map(i=>p.getY(i)),y=world.terrainFine?world.getTerrainHeight(x,z):heights.reduce((sum,h,i)=>sum+h*weights[i],0); // the sculpted ground once it is there
  if(y<1.1||(Math.max(...heights)-Math.min(...heights))/(size/n)>.68)return null;
  // The whole-map biome landscaping (atlasBiomeLandscape.mjs) decides snow and sand when installed.
  const land=world.landscapeBiome?.(x,z,y);

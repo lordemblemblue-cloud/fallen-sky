@@ -540,6 +540,11 @@ export function createWorldEnvironmentSystem({
   };
   // Drop a setWeather() override and go back to the forecast-driven weather.
   const clearWeatherOverride = () => { state.manualWeather = null; };
+  // The weather system (weather/weatherSystem.mjs): it draws rain, snow and lightning itself, darkens the sky for a
+  // severe episode and lights it for each lightning flash.
+  const setExternalWeather = (on) => { state.externalWeather = !!on; };
+  const setSevereSky = (id) => { state.severeSky = id && WEATHER_LABELS[id] ? id : null; };
+  const triggerLightningFlash = (strength) => { if (Number.isFinite(strength) && strength > state.lightningFlash) state.lightningFlash = Math.min(1, strength); };
   const setTime = (h) => { if (Number.isFinite(h)) { state.time = ((h % 24) + 24) % 24; state.manualTime = true; } };
   const clearTimeOverride = () => { state.manualTime = false; state.time = detroitClock().hourFraction; };
   const setClimate = (id) => {
@@ -679,7 +684,8 @@ export function createWorldEnvironmentSystem({
       state.currentWeather = resolveWeather(state.time, state.forecast, state.manualWeather);
       state.intensity = 1;
     }
-    const weather = state.currentWeather;
+    // A severe episode (weather/weatherSystem.mjs) darkens the sky without changing the forecast or the player's pick.
+    const weather = state.severeSky || state.currentWeather;
     const mod = WEATHER_MOD[weather] || WEATHER_MOD.clear;
     const cloudCover = state.currentHour?.cloudCover ?? (CLOUD_COVER[weather] ?? 0.1);
 
@@ -843,7 +849,7 @@ export function createWorldEnvironmentSystem({
     }
 
     // Lightning during storms
-    if (weather === 'storm' && state.intensity > 0.4) {
+    if (weather === 'storm' && state.intensity > 0.4 && !state.externalWeather) {
       state.lightningTimer -= dt;
       if (state.lightningTimer <= 0) {
         state.lightningTimer = 4 + Math.random() * 9;
@@ -856,6 +862,7 @@ export function createWorldEnvironmentSystem({
       }
     }
     if (state.lightningFlash > 0) {
+      if (state.externalWeather) lightning.position.set(camera.position.x, camera.position.y + 50, camera.position.z);
       state.lightningFlash -= dt * 4;
       lightning.intensity = Math.max(0, state.lightningFlash) * 3.5;
       const f = Math.max(0, state.lightningFlash) * 0.6;
@@ -866,8 +873,9 @@ export function createWorldEnvironmentSystem({
     }
 
     // Particle systems
-    const showRain = (weather === 'rain' || weather === 'storm') ? state.intensity : 0;
-    const showSnow = weather === 'snow' ? state.intensity : 0;
+    // With the weather system on (weather/weatherSystem.mjs) it draws the rain, snow and lightning itself.
+    const showRain = !state.externalWeather && (weather === 'rain' || weather === 'storm') ? state.intensity : 0;
+    const showSnow = !state.externalWeather && weather === 'snow' ? state.intensity : 0;
     hail.update(dt, { camera, intensity: weather === 'hail' ? state.intensity : 0 });
     rainMat.opacity = showRain * 0.6;
     snowMat.opacity = showSnow * 0.85;
@@ -934,6 +942,6 @@ export function createWorldEnvironmentSystem({
     if (window.__worldEnv === api) window.__worldEnv = null;
   };
 
-  const api = { update, getState, setSkyEnabled, setSeason, setWeather, clearWeatherOverride, setTime, clearTimeOverride, setClimate, cycleClimate, loadForecast, dispose };
+  const api = { update, getState, setSkyEnabled, setSeason, setWeather, clearWeatherOverride, setExternalWeather, setSevereSky, triggerLightningFlash, setTime, clearTimeOverride, setClimate, cycleClimate, loadForecast, dispose };
   return api;
 }

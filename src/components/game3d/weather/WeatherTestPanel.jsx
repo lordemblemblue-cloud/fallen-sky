@@ -16,6 +16,17 @@ const WEATHERS = [
   { id: 'fog', label: 'Fog' },
 ];
 
+// The weather system's severe episodes and events (weather/severeWeather.mjs), started now for a look.
+const SEVERE = [
+  { id: 'thunderstorm', label: 'Thunderstorm' },
+  { id: 'windstorm', label: 'Windstorm' },
+  { id: 'hurricane', label: 'Hurricane' },
+  { id: 'blizzard', label: 'Blizzard' },
+  { id: 'tornado', label: 'Tornado' },
+  { id: 'earthquake', label: 'Earthquake' },
+  { id: 'clear', label: 'Calm' },
+];
+
 const TIMES = [
   { label: 'Morning', hour: 7 },
   { label: 'Day', hour: 12 },
@@ -96,6 +107,20 @@ export default function WeatherTestPanel({ system, open: controlledOpen, onClose
         ))}
         <button className={btn(!forced)} onClick={() => system.clearWeatherOverride()}>Auto</button>
       </div>
+
+      {typeof window !== 'undefined' && window.__weatherSystem && (<>
+        <p className="text-[9px] font-bold tracking-widest text-white/35 mb-1.5">SEVERE WEATHER</p>
+        <div className="flex flex-wrap gap-1.5 mb-3">
+          {SEVERE.map((w) => (
+            <button key={w.id} className={btn(false)} onClick={() => {
+              const p = window.__localPlayerPos;
+              window.__weatherSystem?.force(w.id, p ? { x: p.x, z: p.z } : { x: 0, z: 0 });
+            }}>
+              {w.label}
+            </button>
+          ))}
+        </div>
+      </>)}
 
       <p className="text-[9px] font-bold tracking-widest text-white/35 mb-1.5">TIME OF DAY</p>
       <div className="flex flex-wrap gap-1.5 mb-3">
