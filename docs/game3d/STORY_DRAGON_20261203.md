@@ -99,3 +99,31 @@ layout, progress per character, tuning, live fixes).
   This was not checked in a normal browser.
 - Progress is browser-local (`localStorage`); it isn't on the server.
 - `window.__threadsStory` (teleport, jumpTo, state) is a test hook and is on in all builds.
+
+## 2026-12-05: the owner's seamless dragon, an easier first dragon, level scaling halfway
+
+Owner, 2026-12-05: "reduce the dragon's HP by at least 50% and give players increased damage by 15% against the
+dragon" (the first dragon, M03), "the other ones would be scaled off the player's level, but not directly ... 50-50"
+(a level-15 dragon fought at level 35 is level 25), and "I had to do an upgraded version of the dragon because the
+animations were very choppy ... replace the dragon with this one", for every fight that uses it.
+
+- **Dragon.** `docs/game3d/story/source/sumi_e_energy_dragon_seamless_animation_3d_viewer.html.txt` (the owner's
+  page, as sent) replaces the 2026-12-03 page; `ownerSumieDragon.mjs` is regenerated from it by the importer. All four
+  story dragons use it (M03, Sand, White, Ink). The page's own spline moves and flight-bridge carry the dragon from
+  where it is into each move, so a move no longer starts with a jump: over a whole three-stage fight the head never
+  moves more than 1 m in one frame (the 2026-12-03 page jumped up to 4 m). The new Normal Attack is three hits
+  (talon swipe, wing-buffet sweep, jaw-snap bite); Grab & Fireblast stays out. The move lengths and the stage-2
+  charge window now come from the page (`MOVE_SPECS`).
+- **Fixed with it:** the wingtip trails, the fire beam's mouth and the nostril vapour were placed with world positions
+  inside the dragon's scaled frame, so they were drawn away from the dragon. Four listed substitutions in the importer
+  take those points in the dragon's frame.
+- **M03, The Fractured Beast:** HP x 0.25 (half of the 2026-12-03 half), and the player's hits on it count 15 % more
+  (`playerDamageBonusPct`, `combat/targetDamageBonus.mjs`: the strike path, bow shots at bosses, spells, companion
+  abilities and the legacy targeted spells; the number shown is the number taken).
+- **Level halfway:** a dragon with a level of its own fights at `own + (player - own) x 0.5`
+  (`storyDragonLevel`). That level sets its HP and defence, the player's hits on it (the game's level-gap rule) and
+  its hits on the player (the same rule, x0.5 to x1.5). Levels chosen here, to confirm: **M03 = 3** (a new
+  character's level when M03 begins), **Sand Dragon = 29** (MAP37's monster level 27, plus the 2 it had over the
+  player). The island dragons have no site, so no level yet: they keep the player's level + 4 until they do.
+- Tests: `tests/game3d/story/storyDragon.test.mjs` (seamless moves, trails on the wingtips, the halfway level, the
+  +15 %), and the M03 HP assertions in `tests/game3d/worlds/fallenSkyAtlas/moonSanctum.test.mjs`.

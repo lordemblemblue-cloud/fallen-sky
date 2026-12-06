@@ -17,6 +17,7 @@ import { playActionSound } from './combatAudioStore';
 import { reportEnemyKill } from './useQuestStore';
 import { QUESTS } from './questData';
 import { pickForwardCombatTargets } from './combat/FreeAimCombatTargets';
+import { withPlayerDamageBonus } from './combat/targetDamageBonus.mjs';
 
 /**
  * Kill an enemy + award XP/quest progress. Mirrors the logic used by
@@ -80,7 +81,7 @@ function fireCompanionAbility({
 
   const hitCompanionTarget = (enemy, damage) => {
     if (!enemy?.alive || enemy.dying || !enemy.group?.parent) return;
-    const amount = Math.max(1, Math.round(damage));
+    const amount = Math.max(1, Math.round(withPlayerDamageBonus(enemy, damage))); // a story dragon takes more
     enemy.hp = Math.max(0, enemy.hp - amount);
     enemy.hitCooldown = 0.2;
     spawnDamageFloat(enemy.id, amount);
@@ -162,7 +163,7 @@ function fireCompanionAbility({
     }
 
     if (ab.id === 'bite') {
-      const dmg = ab.damage;
+      const dmg = Math.round(withPlayerDamageBonus(targetEnemy, ab.damage));
       targetEnemy.hp -= dmg;
       targetEnemy.hitCooldown = 0.2;
       spawnDamageFloat(targetEnemy.id, dmg);
@@ -179,7 +180,7 @@ function fireCompanionAbility({
     }
 
     if (ab.id === 'life_drain') {
-      const dmg = ab.damage;
+      const dmg = Math.round(withPlayerDamageBonus(targetEnemy, ab.damage));
       targetEnemy.hp -= dmg;
       targetEnemy.hitCooldown = 0.2;
       spawnDamageFloat(targetEnemy.id, dmg);
@@ -205,7 +206,7 @@ function fireCompanionAbility({
     }
 
     if (ab.id === 'teleport_dash') {
-      const dmg = ab.damage;
+      const dmg = Math.round(withPlayerDamageBonus(targetEnemy, ab.damage));
       targetEnemy.hp -= dmg;
       targetEnemy.hitCooldown = 0.2;
       spawnDamageFloat(targetEnemy.id, dmg);

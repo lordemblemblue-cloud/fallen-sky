@@ -10,6 +10,7 @@ import { createLightningStrike } from './LightningStrikeEffect';
 import { createShadowTeleport } from './ShadowTeleportEffect';
 import { createFrostTornado } from './FrostTornadoEffect';
 import { computeAXESwing } from './axe/balance/AXEPowerBudget';
+import { withPlayerDamageBonus } from './combat/targetDamageBonus.mjs';
 
 // The two damage spells are skill hits on the same swing maths as every other hit (the target's
 // defense and level count; docs/game3d/BUILD_BALANCE.md), raised by Spirit's skill power (skill damage). They
@@ -18,8 +19,10 @@ import { computeAXESwing } from './axe/balance/AXEPowerBudget';
 const LIGHTNING_MULT = 1.6; // one strike
 const FROST_TICK_MULT = 0.6; // three ticks, every enemy in the radius
 function spellDamage(hero, enemy, mult) {
-  // a skill hit: Spirit's skill power is in the hero's skill damage, applied once
-  return computeAXESwing(hero || {}, enemy?.derived || { level: hero?.level || 1 }, { skillMultiplier: mult, isSkill: true });
+  // a skill hit: Spirit's skill power is in the hero's skill damage, applied once; a story dragon takes more
+  // (combat/targetDamageBonus.mjs)
+  return Math.round(withPlayerDamageBonus(enemy,
+    computeAXESwing(hero || {}, enemy?.derived || { level: hero?.level || 1 }, { skillMultiplier: mult, isSkill: true })));
 }
 
 /**

@@ -65,12 +65,20 @@ export const STORY_NPC_MODELS = Object.freeze({
   wolf: { url: 'https://media.base44.com/files/public/6876751a602125f45f1861b9/238bac526_fantasy_armored_wolf_3d_model__1_.glb', height: 1.05 },
 });
 
-/** The story dragons. Sites marked null wait for the map session's floating islands. */
+/**
+ * The story dragons. Sites marked null wait for the map session's floating islands.
+ * Owner, 2026-12-05: the first dragon (M03) has half its HP again (0.5 -> 0.25) and takes 15 % more damage from the
+ * player; the dragons scale with the player's level only halfway ("50-50") from a level of their own
+ * (storyDragonEncounter.mjs storyDragonLevel). Their own levels: M03 is 3, the level a new character has when M03
+ * begins (threadsQuestLog.mjs: M01 is the 1 -> 2 step, M02 the 2 -> 3 step); the Sand Dragon is 29, MAP37's monster
+ * level (ownerMonsterRoster.mjs monsterLevelAt(640, -300) = 27) plus the 2 it had over the player before. The island
+ * dragons have no site yet, so no level: until they do, they keep the player's level + levelOffset.
+ */
 export const STORY_DRAGONS = Object.freeze([
-  { def: { id: 'm03_fractured_beast', name: 'Fractured Beast', palette: 'black', barrier: true, hpScale: 0.5, damageScale: 1, levelOffset: 0, story: 'M03' }, site: 'clearing' },
-  { def: { id: 'sand_dragon_map37', name: 'Sand Dragon', palette: 'sand', barrier: false, hpScale: 1.6, damageScale: 1.25, levelOffset: 2, story: null }, site: { x: 640, z: -300 }, after: 'done' },
-  { def: { id: 'white_dragon_island', name: 'White Dragon', palette: 'white', barrier: false, hpScale: 2.2, damageScale: 1.5, levelOffset: 4, story: null }, site: null, after: 'done' },
-  { def: { id: 'sumie_dragon_island', name: 'Ink Dragon', palette: 'sumie', barrier: false, hpScale: 2.2, damageScale: 1.5, levelOffset: 4, story: null }, site: null, after: 'done' },
+  { def: { id: 'm03_fractured_beast', name: 'Fractured Beast', palette: 'black', barrier: true, hpScale: 0.25, damageScale: 1, playerDamageBonusPct: 15, level: 3, levelOffset: 0, story: 'M03' }, site: 'clearing' },
+  { def: { id: 'sand_dragon_map37', name: 'Sand Dragon', palette: 'sand', barrier: false, hpScale: 1.6, damageScale: 1.25, level: 29, levelOffset: 2, story: null }, site: { x: 640, z: -300 }, after: 'done' },
+  { def: { id: 'white_dragon_island', name: 'White Dragon', palette: 'white', barrier: false, hpScale: 2.2, damageScale: 1.5, level: null, levelOffset: 4, story: null }, site: null, after: 'done' },
+  { def: { id: 'sumie_dragon_island', name: 'Ink Dragon', palette: 'sumie', barrier: false, hpScale: 2.2, damageScale: 1.5, level: null, levelOffset: 4, story: null }, site: null, after: 'done' },
 ]);
 
 const STORAGE_KEY = 'fallenSky.threadsStory.v1';

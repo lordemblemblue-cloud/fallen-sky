@@ -325,7 +325,7 @@ test('M03 stage 2: the blast at the light is announced, and the notice says what
   let struck = false;
   const saved = watch(story, 80, (ui) => {
     const state = fight.getState();
-    if (!struck && state.move === 'groundblast' && state.moveTime > 2.2 && state.moveTime < 3.2) { boss.hp -= boss.maxHp * 0.04; struck = true; }
+    if (!struck && state.move === 'groundblast' && state.moveTime > 3.5 && state.moveTime < 4.4) { boss.hp -= boss.maxHp * 0.04; struck = true; }
     return ui.notice === THREADS_FIGHT_TEXT.interrupted;
   });
   assert.ok(struck, 'a second blast at the light came');

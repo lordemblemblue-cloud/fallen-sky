@@ -1,15 +1,20 @@
-// A story dragon fight: the owner's Sumi-e Energy Dragon (ownerSumieDragon.mjs, owner 2026-12-03: "use this as
-// the dragon") with the game's boss HP, a three-stage fight and the owner's move set.
+// A story dragon fight: the owner's Sumi-e Energy Dragon (ownerSumieDragon.mjs; owner 2026-12-05: the upgraded
+// "seamless animation" page replaces the 2026-12-03 one, "the animations were very choppy") with the game's boss HP,
+// a three-stage fight and the owner's move set.
 //
 // - HP: a boss entry in GameWorld3D's boss list, so every attack, skill, spell and combo that targets bosses
 //   (melee, bow, skills, magic) hits it; the floating BossHeadHPTank shows it with its stage.
+// - Level (owner 2026-12-05): a dragon with a level of its own meets the player halfway ("scale it 50-50": a level-15
+//   dragon fought at level 35 is level 25), so its HP and defence, the player's hits on it and its hits on the player
+//   all keep rewarding the player's levels (the game's level-gap rule, AXEPowerBudget). See storyDragonLevel.
 // - Stages follow The Threads of Our Pain M03 "The Fractured Beast" (A 100-70 %, B 70-35 %, C below 35 %):
-//   1 = the owner's Normal Attack (3-hit claw/bite/tail combo), 2 adds Fly & Ground Blast and Dash-Two,
-//   3 adds the Charge ram and plays faster with shorter rests. The owner's Grab & Fireblast stays out: it
+//   1 = the owner's Normal Attack (talon swipe, wing-buffet sweep, jaw-snap bite), 2 adds Fly & Ground Blast and
+//   Dash-Two, 3 adds the Charge ram and plays faster with shorter rests. The owner's Grab & Fireblast stays out: it
 //   carries its target into the air, and the game cannot lift the player.
 // - Between moves the dragon flies the owner's patrol figure-8 over the arena: the opening to strike back.
 // - Each move is re-aimed at its target (the player, or in M03's stage 2 the fragment the woman holds) by
-//   moving the dragon's own frame, never the dragon: rebaseOwnerDragon keeps every point where it is.
+//   moving the dragon's own frame, never the dragon: rebaseOwnerDragon keeps every point where it is. The page then
+//   flies the dragon into the move along its own bridge curve (no jump), and the move's clock starts when it arrives.
 // - The owner's hit moments (the page's target-dummy hits) are the damage moments; the hit volumes match
 //   what the page draws (slash arcs, the ground seal, the dash and ram lines).
 // - The player's hits land on the WHOLE dragon (owner 2026-12-05): getBodyVolumes() covers the head, neck, back,
@@ -17,11 +22,13 @@
 /* global performance */
 import { buildOwnerSumieDragon } from './ownerSumieDragon.mjs';
 import { nearestBodyVolume, volumesAlong } from '../../combat/bodyHitVolumes.mjs';
+import { getAXELevelGapMultiplier } from '../../axe/balance/AXEPowerBudget.js';
 
 export const STORY_DRAGON = Object.freeze({
-  scale: 0.45, // the owner's dragon is 46 units across the wings; 0.45 = about 21 m in the game
-  hpPerNormalEnemy: 15, // the fight's HP = 15 ordinary enemies of the player's level (the game's own curve)
+  scale: 0.45, // the owner's dragon is about 62 units across the wings; 0.45 = about 28 m in the game
+  hpPerNormalEnemy: 15, // the fight's HP = 15 ordinary enemies of the dragon's level (the game's own curve)
   hpTanks: 10,
+  levelBlend: 0.5, // owner 2026-12-05: halfway between the dragon's own level and the player's
   arenaLeashMeters: 40, // farther than this from the arena centre for leashSeconds and the fight resets
   leashSeconds: 5,
   stages: Object.freeze([
@@ -29,22 +36,18 @@ export const STORY_DRAGON = Object.freeze({
     Object.freeze({ stage: 2, above: 0.35, moves: Object.freeze(['groundblast', 'normal', 'dashtwo']), rest: 2.6, speed: 1 }),
     Object.freeze({ stage: 3, above: 0, moves: Object.freeze(['charge', 'dashtwo', 'normal', 'groundblast']), rest: 1.8, speed: 1.12 }),
   ]),
-  // the page's cycle lengths (one cycle per move)
-  moveSeconds: Object.freeze({ normal: 6.2, groundblast: 7.4, dashtwo: 5.0, charge: 5.4 }),
-  // where each move starts, in its own frame (target at 0,0): the frame turns so the dragon comes from its side
-  moveStart: Object.freeze({ normal: [4, 11], groundblast: [0, 22], dashtwo: [-25, -20], charge: [0, -30] }),
-  // M03 stage 2: Fly & Ground Blast aimed at the fragment can be interrupted in its charge (page 1.9-3.4 s)
-  barrier: Object.freeze({ segments: 3, interruptWindow: [1.9, 3.4], interruptHpFraction: 0.03 }),
+  // M03 stage 2: Fly & Ground Blast aimed at the fragment can be interrupted in its charge: the page's "Seal Lock &
+  // Throat Charge", u 0.44-0.60 of the move's cycle (the move's length comes from the page, MOVE_SPECS)
+  barrier: Object.freeze({ segments: 3, interruptWindowU: Object.freeze([0.44, 0.60]), interruptHpFraction: 0.03 }),
   beamTickSeconds: 0.4,
   // hit volumes, in the page's units for places and in metres for sizes; damage = share of the player's max HP
   hits: Object.freeze({
-    norm_b1: Object.freeze({ kind: 'circle', at: [0, 0.4], radius: 3.0, damage: 0.05 }),
-    norm_b2: Object.freeze({ kind: 'circle', at: [0, 0.4], radius: 3.0, damage: 0.05 }),
+    norm_r: Object.freeze({ kind: 'circle', at: [0, 0], radius: 3.0, damage: 0.05 }), // talon swipe
+    norm_l: Object.freeze({ kind: 'circle', at: [0, 0], radius: 3.0, damage: 0.05 }), // wing-buffet sweep
     norm_bite: Object.freeze({ kind: 'circle', at: [0, 0], radius: 2.6, damage: 0.06 }),
-    norm_tail: Object.freeze({ kind: 'circle', at: [0, 0], radius: 4.0, damage: 0.07 }),
     beam: Object.freeze({ kind: 'circle', at: [0, 0], radiusUnits: 0.45 * 22 * 1.05, damage: 0.025 }),
-    d2_1: Object.freeze({ kind: 'segment', a: [-24, -19], b: [24, 19], width: 2.0, damage: 0.06 }),
-    d2_2: Object.freeze({ kind: 'segment', a: [24, -20], b: [-24, 20], width: 2.0, damage: 0.06 }),
+    d2_1: Object.freeze({ kind: 'segment', a: [-22, -17], b: [22, 17], width: 2.0, damage: 0.06 }),
+    d2_2: Object.freeze({ kind: 'segment', a: [22, -17], b: [-22, 17], width: 2.0, damage: 0.06 }),
     charge_ram: Object.freeze({ kind: 'box', halfX: 2.2, halfZ: 4.0, damage: 0.09 }),
   }),
 });
@@ -62,6 +65,18 @@ export function stageDefinition(stage) {
 /** The fight's HP from the game's enemy curve: hpPerNormalEnemy ordinary enemies of that level. */
 export function storyDragonMaxHp(normalEnemyMaxHp, hpScale = 1) {
   return Math.max(1, Math.round((Number(normalEnemyMaxHp) || 100) * STORY_DRAGON.hpPerNormalEnemy * (Number(hpScale) || 1)));
+}
+
+/**
+ * The level a dragon fights at. With a level of its own (`def.level`) it meets the player halfway (owner 2026-12-05:
+ * "if it was a level 15 boss ... and they're level 35", not level 35: 15 + (35 - 15) x 0.5 = 25), so a player above it
+ * still gains from every level, and one below it is not crushed. Without one, the player's level + `def.levelOffset`.
+ */
+export function storyDragonLevel(def, playerLevel) {
+  const player = Math.max(1, Math.round(Number(playerLevel) || 1));
+  const own = Number(def?.level);
+  if (!(own > 0)) return Math.max(1, player + (Math.round(Number(def?.levelOffset)) || 0));
+  return Math.max(1, Math.round(own + (player - own) * STORY_DRAGON.levelBlend));
 }
 
 /** The frame's yaw that puts a move's start (in its own frame) on the dragon's side of the target. */
@@ -113,13 +128,19 @@ export function rebaseOwnerDragon(THREE, handle, container, position, yaw) {
   const toNew = container.matrixWorld.clone().invert().multiply(oldWorld);
   const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), oldYaw - yaw);
   const d = handle.dragon;
-  d.spinePos.forEach((p) => p.applyMatrix4(toNew));
+  // the follow chain the page drags, and the drawn chain with its wave
+  [d.spineBasePos, d.spinePos].forEach((list) => list?.forEach((p) => p.applyMatrix4(toNew)));
   d.headPos.applyMatrix4(toNew);
   d.headDir.applyQuaternion(turn);
   [d.spineTan, d.spineUp, d.spineRight].forEach((list) => list.forEach((v) => v.applyQuaternion(turn)));
-  [...d.wingTrails, d.tailTrail].forEach((trail) => trail.points.forEach((p) => {
+  [...d.wingTrails, d.tailTrail].filter(Boolean).forEach((trail) => trail.points.forEach((p) => {
     if (p.y > -900) p.applyMatrix4(toNew);
   }));
+  // a flight-bridge under way keeps its curve where it was drawn
+  const anim = handle.animState;
+  if (anim?.transCurve) anim.transCurve.points.forEach((p) => p.applyMatrix4(toNew));
+  anim?.transLookStart?.applyMatrix4(toNew);
+  anim?.transLookEnd?.applyMatrix4(toNew);
   const vfx = handle.vfx;
   vfx.effects.forEach((ef) => {
     ef.mesh.position.applyMatrix4(toNew);
@@ -129,14 +150,15 @@ export function rebaseOwnerDragon(THREE, handle, container, position, yaw) {
   vfx.fData.forEach((f) => {
     if (f.life > 0) { f.pos.applyMatrix4(toNew); f.vel.applyQuaternion(turn); }
   });
-  [vfx.targetSeal, vfx.telegraphLine, vfx.beamGroup, vfx.chargeVortex].forEach((o) => {
+  [vfx.targetSeal, vfx.telegraphLine, vfx.beamGroup, vfx.chargeVortex].filter(Boolean).forEach((o) => {
     o.position.applyMatrix4(toNew);
     o.quaternion.premultiply(turn);
   });
 }
 
 /**
- * One story dragon. `def`: { id, name, title, palette, hpScale, damageScale, barrier }.
+ * One story dragon. `def`: { id, name, title, palette, hpScale, damageScale, playerDamageBonusPct, level,
+ * levelOffset, barrier }. `playerDamageBonusPct`: extra damage the player deals it (combat/targetDamageBonus.mjs).
  * `arenaCenter`: {x,z}. `getPlayer()`: { x, y, z, alive, maxHp, level }.
  * `applyPlayerDamage(amount, info)`. `getBarrierTarget()`: {x,z} of what stage 2's blast aims at, or null.
  */
@@ -182,7 +204,8 @@ export function createStoryDragonEncounter({
   let state = 'dormant'; // dormant | fight | dying | defeated
   let stage = 1;
   let move = 'flight';
-  let moveTime = 0;
+  let moveTime = 0; // the page's clock in the move (0 while it flies the bridge into it)
+  let moveWall = 0; // time since the move was asked for, bridge included (a guard only)
   let rest = 0;
   let moveIndex = 0;
   let elapsed = 0;
@@ -253,7 +276,7 @@ export function createStoryDragonEncounter({
 
   function makeBoss() {
     const player = getPlayer?.() || {};
-    const level = Math.max(1, Math.round(Number(player.level) || 1) + (Number(def.levelOffset) || 0));
+    const level = storyDragonLevel(def, player.level);
     const normal = enemyStatsFor?.(level, 'normal') || { maxHP: 100 };
     const derived = { ...(enemyStatsFor?.(level, 'elite') || {}), level };
     const maxHp = storyDragonMaxHp(normal.maxHP, def.hpScale);
@@ -282,6 +305,8 @@ export function createStoryDragonEncounter({
       deathAction: null, deathDuration: 2.6, deathTimer: 0, deathStarted: false,
       hp: maxHp, maxHp, hpTanks: STORY_DRAGON.hpTanks, hpTankSize: Math.ceil(maxHp / STORY_DRAGON.hpTanks),
       derived, level, xpReward: 0, speed: 0,
+      // the player's hits on it count this much more (owner 2026-12-05: +15 % on the first dragon)
+      playerDamageBonusPct: Math.max(0, Number(def.playerDamageBonusPct) || 0),
       tintMaterials: fadeMaterials, fadeMaterials,
       hitRadius: 2, hudAnchor, hudLift: 3.5,
       // every attack measures to the whole body (combat/bodyHitVolumes.mjs)
@@ -298,13 +323,16 @@ export function createStoryDragonEncounter({
     const playerWorld = target;
     tmp.set(d.headPos.x, d.headPos.y, d.headPos.z);
     container.localToWorld(tmp); // the dragon's head in the world
-    const yaw = moveFrameYaw(STORY_DRAGON.moveStart[name], { x: tmp.x - playerWorld.x, z: tmp.z - playerWorld.z });
+    // where the page's move begins (its spline at u = 0, target at 0,0): the frame turns so that is on the dragon's side
+    const entry = handle.MOVE_SPECS[name].curve.getPointAt(0, tmp2);
+    const yaw = moveFrameYaw([entry.x, entry.z], { x: tmp.x - playerWorld.x, z: tmp.z - playerWorld.z });
     tmp2.set(playerWorld.x, groundAt(playerWorld.x, playerWorld.z), playerWorld.z);
     rebaseOwnerDragon(THREE, handle, container, tmp2, yaw);
     volumeCache = null;
-    handle.setMode(name);
+    handle.setMode(name); // the page flies its bridge from here into the move
     move = name;
     moveTime = 0;
+    moveWall = 0;
     beamTick = 0;
     barrierStruck = false;
     interruptHp = null;
@@ -316,6 +344,7 @@ export function createStoryDragonEncounter({
     volumeCache = null;
     handle.setMode('flight');
     move = 'flight';
+    moveTime = 0;
     rest = stageDefinition(stage).rest;
   }
 
@@ -336,7 +365,10 @@ export function createStoryDragonEncounter({
     tmp.set(player.x, player.y, player.z);
     container.worldToLocal(tmp);
     if (!hitVolumeContains(shape, tmp.x, tmp.z)) return false;
-    const amount = Math.max(1, Math.round((Number(player.maxHp) || 100) * shape.damage * (Number(def.damageScale) || 1)));
+    // a share of the player's max HP, times the game's level-gap rule between the dragon and the player: a player
+    // above the dragon's level takes less, one below takes more (x0.5 to x1.5)
+    const gap = boss ? getAXELevelGapMultiplier(boss.level, Math.max(1, Math.round(Number(player.level) || 1))) : 1;
+    const amount = Math.max(1, Math.round((Number(player.maxHp) || 100) * shape.damage * (Number(def.damageScale) || 1) * gap));
     applyPlayerDamage?.(amount, { bossId: def.id, ...info });
     onPlayerHit?.(amount, info);
     return true;
@@ -402,10 +434,14 @@ export function createStoryDragonEncounter({
       rest -= dt;
       if (rest <= 0 && player && player.alive !== false && away <= STORY_DRAGON.arenaLeashMeters) nextMove(player);
     } else {
-      moveTime += dt * speed;
+      // the page's own clock in the move: it starts when the bridge has brought the dragon in
+      const clock = handle.moveClock();
+      moveTime = clock.mode === move && !clock.bridging ? clock.time : 0;
+      moveWall += dt * speed;
+      const moveSeconds = handle.MOVE_SPECS[move].duration;
       // M03 stage 2: ordinary damage during the blast's charge interrupts it
       if (blastAtBarrier && move === 'groundblast') {
-        const [a, b] = STORY_DRAGON.barrier.interruptWindow;
+        const [a, b] = STORY_DRAGON.barrier.interruptWindowU.map((u) => u * moveSeconds);
         if (moveTime >= a && interruptHp == null) interruptHp = boss.hp;
         if (interruptHp != null && moveTime < b && interruptHp - boss.hp >= boss.maxHp * STORY_DRAGON.barrier.interruptHpFraction) {
           onInterrupt?.(boss);
@@ -420,7 +456,8 @@ export function createStoryDragonEncounter({
           if (integrity <= 0) { onBarrierBroken?.(boss); reset('barrier'); return 0; }
         }
       }
-      if (moveTime >= STORY_DRAGON.moveSeconds[move]) startRest();
+      // one cycle of the move, then back to the patrol (the guard: a bridge never takes more than about 2 s)
+      if (moveTime >= moveSeconds || moveWall > moveSeconds + 4) startRest();
     }
     return speed;
   }
@@ -445,10 +482,20 @@ export function createStoryDragonEncounter({
       }
     }
     if (state === 'dying') {
-      // the owner's rig settles to the ground (the page has no death move): wings fold, the head comes down
-      handle.dragon.wingTuck = 1;
+      // the owner's rig settles to the ground (the page has no death move): wings fold, the head comes down, the
+      // fire goes out; the page's own damping eases every part there
+      d.targetWingTuck = 1;
+      d.targetJawAngle = 0.1;
+      d.flareTarget = 0;
+      d.targetMawOpacity = 0;
+      d.targetClawSwipeL = d.targetClawSwipeR = d.targetGrabOpen = 0;
+      const fullTurn = Math.PI * 2; // a corkscrew cut short comes back upright
+      d.barrelRollAccum += (Math.round(d.barrelRollAccum / fullTurn) * fullTurn - d.barrelRollAccum) * (1 - Math.exp(-5 * dt));
+      handle.vfx.beamGroup.visible = false;
+      handle.vfx.chargeVortex.visible = false;
+      handle.vfx.targetSeal.material.opacity = Math.max(0, handle.vfx.targetSeal.material.opacity - dt * 2.5);
       tmp.set(0, 1.5, 6);
-      handle.steerDragon(tmp, tmp2.set(0, 0, 14), 0, 0.04, 0.05);
+      handle.steerDragon(tmp, tmp2.set(0, 0, 14), 0, dt, 2.5, 3.0);
       handle.step(dt, elapsed, { choreograph: false });
       if (boss.defeated && !defeatSent) {
         defeatSent = true;
@@ -493,7 +540,7 @@ export function createStoryDragonEncounter({
   return {
     start, reset, update, dispose, handle, container,
     getBoss: () => boss,
-    getState: () => ({ state, stage, move, moveTime, integrity, hp: boss?.hp ?? null, maxHp: boss?.maxHp ?? null }),
+    getState: () => ({ state, stage, move, moveTime, integrity, hp: boss?.hp ?? null, maxHp: boss?.maxHp ?? null, level: boss?.level ?? null }),
     /** Tests and the play-through: show the dragon resting over the arena without starting the fight. */
     showIdle() { container.visible = true; },
   };
