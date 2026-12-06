@@ -22,6 +22,7 @@ import { cameraBowImpactPoint, selectCameraBowTarget } from '../../combat/BowCam
 import { handleEnemyKill } from '../../companionAbilityHandler';
 import { playWorldSpellSound } from './magicWorldAudio.mjs';
 import { aimReach, magicAimDistance, pickMagicPrimary, withinAimCone } from './magicAim.mjs';
+import { withPlayerDamageBonus } from '../../combat/targetDamageBonus.mjs';
 
 /** The world's hero is about 1.7 m tall; the effects were authored around a 2.8 m dummy. */
 export const MAGIC_WORLD_VFX_SCALE = 0.62;
@@ -63,7 +64,7 @@ function healPlayer(ctx, amount) {
 
 function damageEnemy(ctx, enemy, amount, stats, { lifesteal = true } = {}) {
   if (!alive(enemy) || !(amount > 0)) return 0;
-  let dmg = Math.max(1, Math.round(amount));
+  let dmg = Math.max(1, Math.round(withPlayerDamageBonus(enemy, amount))); // a story dragon takes more (combat/targetDamageBonus.mjs)
   if (ambush && ambush.until > now()) { dmg = Math.round(dmg * (1 + ambush.pct / 100)); ambush = null; }
   enemy.hp = Math.max(0, (Number(enemy.hp) || 0) - dmg);
   ctx.spawnDamageFloat?.(enemy.id, dmg);

@@ -1,3 +1,5 @@
+import { withPlayerDamageBonus } from './targetDamageBonus.mjs';
+
 export class CombatSystem {
   constructor({ calculateHit, getPlayerHUD, setHP, spawnDamageFloat, playActionSound } = {}) {
     this.calculateHit = calculateHit;
@@ -25,7 +27,8 @@ export class CombatSystem {
     sourceId = target?.id, sound = 'enemy_hit', crit = false, lethal = false,
   } = {}) {
     if (!target || target.dying || target.alive === false) return 0;
-    const damage = Math.max(1, Math.round(amount));
+    // a target that takes extra damage from the player (a story dragon: combat/targetDamageBonus.mjs)
+    const damage = Math.max(1, Math.round(withPlayerDamageBonus(target, amount)));
     target.hp = Math.max(0, target.hp - damage);
     target.hitCooldown = 0.25;
     // The combat resolver already decides critical/lethal status; presentation

@@ -16,6 +16,7 @@ import { getAbilityState, updateTargetHP } from './abilityStore';
 import { updateBoss } from './bossStore';
 import { BOW_PVE_RANGE, selectCameraBowTarget } from './combat/BowCameraAim.mjs';
 import { applyBowImpactDamage } from './combat/ArcheryChargeRules.mjs';
+import { withPlayerDamageBonus } from './combat/targetDamageBonus.mjs';
 
 const BRIDGE_VERSION = 'world-boss-release-charge-headshot-v7';
 const bossShotRaycaster = new THREE.Raycaster();
@@ -63,7 +64,8 @@ function applyBossDamage(targetId, amount, source = 'player') {
   const boss = findLiveBoss(targetId);
   if (!boss) return 0;
 
-  const rounded = Math.round(Number(amount));
+  // a boss that takes extra damage from the player (a story dragon: combat/targetDamageBonus.mjs)
+  const rounded = Math.round(withPlayerDamageBonus(boss, Number(amount)));
   const damage = Number.isFinite(rounded) ? Math.max(1, rounded) : 1;
   const previousHp = Number.isFinite(Number(boss.hp)) ? Number(boss.hp) : Number(boss.maxHp) || 1;
   boss.hp = Math.max(0, previousHp - damage);

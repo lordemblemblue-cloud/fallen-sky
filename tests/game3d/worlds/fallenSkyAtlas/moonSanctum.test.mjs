@@ -5,12 +5,13 @@ import { buildOwnerMoonSanctum, MOON_SANCTUM_SITE } from '../../../../src/compon
 import { STORY_DRAGONS, STORY_NPC_MODELS } from '../../../../src/components/game3d/story/threads/threadsStoryRuntime.mjs';
 import { storyDragonMaxHp } from '../../../../src/components/game3d/story/threads/storyDragonEncounter.mjs';
 
-test('intro boss HP is halved without changing damage or regional dragon HP', () => {
+test('intro boss HP is halved again (owner 2026-12-05) without changing damage or regional dragon HP', () => {
   const intro = STORY_DRAGONS.find(({ def }) => def.id === 'm03_fractured_beast').def;
-  assert.equal(intro.hpScale, 0.5);
+  assert.equal(intro.hpScale, 0.25, 'half of the 2026-12-03 half');
   assert.equal(intro.damageScale, 1);
-  assert.equal(storyDragonMaxHp(100, intro.hpScale), 750);
-  assert.equal(storyDragonMaxHp(200, intro.hpScale), 1500);
+  assert.equal(intro.playerDamageBonusPct, 15, 'the player deals it 15 % more');
+  assert.equal(storyDragonMaxHp(100, intro.hpScale), 375);
+  assert.equal(storyDragonMaxHp(200, intro.hpScale), 750);
   assert.deepEqual(STORY_DRAGONS.slice(1).map(({ def }) => def.hpScale), [1.6, 2.2, 2.2]);
   assert.match(STORY_NPC_MODELS.goddess.url, /moon_goddess_walk\.glb$/);
 });
