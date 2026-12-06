@@ -227,6 +227,7 @@ import {createOwnerLagoonVortex} from './worlds/fallenSkyAtlas/vortex/ownerLagoo
 import {stepAtlasWhirlpool} from './worlds/fallenSkyAtlas/vortex/atlasVortexTravel.mjs';
 import {createOwnerSandPit} from './worlds/fallenSkyAtlas/vortex/ownerSandPit.mjs'; // the desert's way down into the Sand-Fall Cavern
 import {createAtlasWindGlider,ATLAS_WIND} from './worlds/fallenSkyAtlas/vortex/windGlider.mjs';
+import {createSkylandFeatures} from './worlds/fallenSkyAtlas/skylands/skylandFeatures.mjs';
 import {createWolfveilVillage,createWolfveilCaveDestination} from './wolfveil/WolfveilScene';
 import {WOLFVEIL_CAVES_REGION,createWolfveilDungeonPortals} from './wolfveil/WolfveilDungeonPortals.js';
 import {createWolfveilAreaLoader} from './wolfveil/streaming/WolfveilAreaLoader.mjs';
@@ -1069,6 +1070,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Fallen Sky 2's own hooks (sky islands, wind columns, vortex travel) only when it is the map.
     const fs2World=fallenSkyRuntime&&!ownerAtlasMap?fallenSkyRuntime:null;
     const ownerWind=ownerAtlasMap?createAtlasWindGlider(THREE,fallenSkyRuntime.world):null;
+    // What the owner's sky-land pages let you do (skylands/skylandFeatures.mjs, owner 2026-12-06): ride Kazehana's and
+    // Sirocco's coasters, turn Aethelgard's time and attune its relics, find Cloudborne's, travel by waystone.
+    const skyFeatures=ownerWind?createSkylandFeatures(THREE,{getLand:id=>ownerWind.getSkyland(id),scene,notice:t=>showCombatNotice(t)}):null;
+    let skyRideHeading=null;
+    // Off a coaster: on the ground it left the hero at, upright, facing the way the run went.
+    const applySkyRideExit=(off)=>{
+      const m=modelRef.current;if(!m)return;
+      if(off.landed)m.position.set(off.landed.x,off.landed.y,off.landed.z);
+      if(Number.isFinite(skyRideHeading))m.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),skyRideHeading);
+      skyRideHeading=null;playerAnim?.resetAirWalkMotion?.();
+    };
     const windWorld=ownerWind||fs2World;
     const fallenSkyStart=ownerAtlasMap?ownerAtlasStart(fallenSkyRuntime.world):FALLEN_SKY_PLAY_START;
     // The owner's lagoon whirlpool in the atlas sea under its Eastern Sea Vortex: down to the Whirlpool Grotto.
@@ -3535,6 +3547,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (window.__axeUiModalOpen || window.__axeServiceModeOpen || window.__axeWorldMapOpen || window.__axePauseMenuOpen || window.__axeDialogueOpen) return;
       if(e.isComposing || e.target?.matches?.(TEXT_FIELD_SELECTOR)) return;
       const k = game3dInputKey(e); if (k === 'v' && !e.repeat && otsAim.current.aiming) otsAim.current.toggleShoulder(); // shoulder swap
+      // On a sky land's coaster Space gets off (onto the ground under the board, or at the next station over open sky);
+      // it never jumps, glides or flies from the board.
+      if (skyFeatures?.riding() && e.code === 'Space') {
+        e.preventDefault();
+        if (!e.repeat) { const off = skyFeatures.requestExit(modelRef.current?.position); if (off?.exited) applySkyRideExit(off); }
+        return;
+      }
       if (e.code === swimDownCode()) { swimDownHeld = true; if (playerSwim.isSwimming()) e.preventDefault(); }
       // Ctrl held to dive: Ctrl+S/D/A (save, bookmark, select all) stay with the swim. Ctrl+W cannot be held back by a page
       // (the leave-page prompt above guards it).
@@ -3551,6 +3570,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // E operates its genuine front, balcony sliders and attic door; if no
       // mansion door is nearby, the existing NPC/loot interaction is unchanged.
       if(k==='e'&&!e.repeat&&model){
+        // a sky land's coaster station, Aethelgard's flow of time, a waystone (skylands/skylandFeatures.mjs)
+        const skyUse=skyFeatures?.interact(model.position);
+        if(skyUse){
+          e.preventDefault();
+          if(skyUse.teleport){
+            model.position.set(skyUse.teleport.x,skyUse.teleport.y,skyUse.teleport.z);
+            playerAnim?.resetAirWalkMotion?.();clickToMove.cancel('waystone');
+          }
+          if(skyUse.message)showCombatNotice(skyUse.message);
+          return;
+        }
         // the dungeon's boss (the sanctum's challenge), then the way out by the entrance, then the dungeon's own uses
         const bossUse=dungeonBoss?.interact?.(model.position);
         if(bossUse){e.preventDefault();showCombatNotice(bossUse.message||'Done.');return;}
@@ -5192,7 +5222,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           ((!mounted&&!swimmingNow&&!airTravel) ? Math.max(.05,1+(Number(getPlayerHUD().derived?.movementSpeedPct)||0)/100) : 1) *
           (swordStanceActive ? SWORD_STANCE.moveSpeedMultiplier : 1) *
           (skillApproaching ? 2.2 : 1);
-        const canMove = isMoving && airMode!=='dash' && !blinkDodge.isActive() && !bowSpirit.hopping() &&
+        const canMove = isMoving && airMode!=='dash' && !blinkDodge.isActive() && !bowSpirit.hopping() && !skyFeatures?.riding() &&
           !window.__axeTileInspectionEditing && !dedicatedMode && !movementOverridden &&
           !tornadoRes.lockMovement && !bossSpecialLock;
         if(dedicatedMode)clickToMove.cancel('dedicated');
@@ -5227,7 +5257,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // body turns toward the keys as on the ground. Whatever owns the body's travel this frame pauses it.
         {
           const travelOwned = airMode==='dash' || blinkDodge.isActive() || bowSpirit.hopping() || !!window.__axeTileInspectionEditing ||
-            dedicatedMode || !!tornadoRes.lockMovement || bossSpecialLock || mounted || glidingNow || swimmingNow;
+            dedicatedMode || !!tornadoRes.lockMovement || bossSpecialLock || mounted || glidingNow || swimmingNow || !!skyFeatures?.riding();
           const keyed = isMoving && !travelOwned ? Math.hypot(move.x, move.z) : 0;
           playerAnim?.setJumpTravelWish?.(keyed > 0 ? move.x / keyed * speed : 0, keyed > 0 ? move.z / keyed * speed : 0,
             { paused: travelOwned });
@@ -5568,6 +5598,19 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             }
           }
         }
+        // The sky lands' features (skylands/skylandFeatures.mjs): on a coaster the run owns the hero (after everything
+        // else that moved it this frame), W/S push and brake, A/D lean, and the camera swings round behind the run.
+        if(skyFeatures){
+          const ride=skyFeatures.update(delta,{position:model.position,input:{forward:!!keys.current['w'],back:!!keys.current['s'],left:!!keys.current['a'],right:!!keys.current['d']}});
+          if(ride?.riding){
+            model.position.copy(ride.position);model.quaternion.copy(ride.quaternion);
+            playerAnim?.resetAirWalkMotion?.();clickToMove.cancel('coaster');
+            skyRideHeading=ride.heading;
+            // the camera's yaw toward the run's heading (orbit yaw = heading - PI: player/Game3DGame2Camera.mjs)
+            let d=(ride.heading-Math.PI)-orbit.current.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));
+            orbit.current.yaw+=d*Math.min(1,delta*2.2);
+          }else if(ride?.exited)applySkyRideExit(ride);
+        }
         // Position projection is published just after the camera updates below.
         window.__localPlayerPos = { x: model.position.x, y: model.position.y, z: model.position.z };
         // Activate the shrine when the actor walks within its safe landing.
@@ -5706,6 +5749,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             ||suigenRuntime.mountains?.nearestInteraction(model.position);
           const text=near&&!window.__axeUiModalOpen&&!window.__axePauseMenuOpen
             ?'E · '+near.label:'';
+          if(text!==previousTownPrompt){
+            previousTownPrompt=text;townPrompt.textContent=text;
+            townPrompt.style.display=text?'':'none';
+          }
+        }else if(skyFeatures){
+          // the sky lands: a coaster station, the flow of time, a waystone, or how to get off a coaster
+          const text=!window.__axeUiModalOpen&&!window.__axePauseMenuOpen?(skyFeatures.prompt(model.position)||''):'';
           if(text!==previousTownPrompt){
             previousTownPrompt=text;townPrompt.textContent=text;
             townPrompt.style.display=text?'':'none';
@@ -7606,6 +7656,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       atlasStorms?.dispose();if(window.__atlasStorms===atlasStorms)window.__atlasStorms=null;
       atlasWhirlpool?.dispose();
       atlasSandPit?.dispose();
+      skyFeatures?.dispose();
       ownerWind?.dispose();
       fallenSkyRuntime?.dispose();
       fs2Dungeon?.dispose();

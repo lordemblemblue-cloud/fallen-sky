@@ -224,16 +224,18 @@ export function assembleCloudborne(THREE) {
   const lake = piece("water", page.builders.water, water); lake.renderOrder = 2; lake.receiveShadow = false;
   const drift = new THREE.Group(); drift.name = "cloudborne-cloud-bank"; group.add(drift);
   const bank = piece("clouds", page.builders.clouds, cloud, drift); bank.frustumCulled = false; bank.receiveShadow = false;
-  // The sentinel over the northern arena and the six sky-relics: drawn and moved as the page moves them, not fought or collected.
+  // The sentinel over the northern arena and the six sky-relics: drawn and moved as the page moves them (the relics are
+  // found in the game by skylands/skylandFeatures.mjs; the sentinel is not fought).
   const sentinel = piece("sentinel", page.builders.boss, rock); sentinel.frustumCulled = false;
   const sentinelBase = page.getTerrainHeight(page.BOSS_ARENA.x, page.BOSS_ARENA.z);
   const relics = new THREE.InstancedMesh(geometryOf(page.builders.relic), rock, page.skyRelics.length);
   relics.name = "cloudborne-relics"; relics.frustumCulled = false; relics.castShadow = false; relics.raycast = () => {}; group.add(relics);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3();
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), zero = new THREE.Vector3(0, 0, 0), at = new THREE.Vector3();
   const update = (elapsed) => {
     // Page lines 1836-1858 (its frame loop), with the player's part left out: the sentinel as when no one is in its arena.
     sentinel.position.set(page.BOSS_ARENA.x, sentinelBase + 8.0 + Math.sin(elapsed * 2.2) * 1.2, page.BOSS_ARENA.z); sentinel.rotation.y = elapsed * 0.45;
-    page.skyRelics.forEach((r, i) => { m.compose(at.set(r.x, r.y + Math.sin(elapsed * 2.4 + i) * 0.65, r.z), q.setFromAxisAngle(up, elapsed * 1.3 + i), one); relics.setMatrixAt(i, m); });
+    // a relic found (skylandFeatures.mjs) is no longer drawn, as on the page
+    page.skyRelics.forEach((r, i) => { m.compose(at.set(r.x, r.y + Math.sin(elapsed * 2.4 + i) * 0.65, r.z), q.setFromAxisAngle(up, elapsed * 1.3 + i), r.found ? zero : one); relics.setMatrixAt(i, m); });
     relics.instanceMatrix.needsUpdate = true;
     drift.position.set(Math.sin(elapsed * 0.06) * 14.0, 0, Math.cos(elapsed * 0.05) * 12.0); drift.rotation.y = elapsed * 0.005;
   };
@@ -324,7 +326,8 @@ export function createSkyland(THREE, id, options = {}) {
   const arriveY = land.sample(place.arrive.x, place.arrive.z, 1e6);
   if (!Number.isFinite(arriveY)) throw new Error(`${place.name}: no floor at its landing (${place.arrive.x}, ${place.arrive.z})`);
   const at = skylandToMap(place, place.arrive.x, place.arrive.z), focus = { x: 0, y: 0, z: 0 };
-  let disposed = false;
+  // The land's own clock: it runs at `timeScale` (Aethelgard's flow of time, turned by skylandFeatures.mjs: back, still, fast).
+  let disposed = false, clock = null, timeScale = 1;
   return {
     id, key: place.key, name: place.name, place, group: holder, districts: land.districts, source: land.source,
     landing: { x: at.x, y: place.y + arriveY, z: at.z },
@@ -335,9 +338,14 @@ export function createSkyland(THREE, id, options = {}) {
       const h = land.sample(p.x, p.z, y - place.y);
       return Number.isFinite(h) && h + place.y <= y + STEP ? h + place.y : null;
     },
+    get timeScale() { return timeScale; },
+    set timeScale(v) { timeScale = Number.isFinite(v) ? v : 1; },
     update(elapsed, dt, position) {
       if (position) { const p = mapToSkyland(place, position.x, position.z); focus.x = p.x; focus.y = (position.y ?? place.y) - place.y; focus.z = p.z; }
-      land.update(elapsed, dt, focus);
+      if (clock === null) clock = elapsed;
+      const step = (dt || 0) * timeScale;
+      clock += step;
+      land.update(clock, step, focus);
     },
     stats: () => skylandStats(holder),
     dispose() {
