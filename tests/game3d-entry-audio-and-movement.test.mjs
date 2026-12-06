@@ -131,3 +131,22 @@ test('an active handoff finishes even with no actor to frame', () => {
   for (let i = 0; i < 8; i++) camera.update(0.1, {});
   assert.equal(camera.isActive(), false, 'an unframeable handoff cannot lock input forever');
 });
+
+test('world soundtrack follows world entry, slider, unlock and logout without restarting title', () => {
+  const calls=[];
+  const worldMusic=Object.fromEntries(['setVolume','setWorldActive','unlock'].map(k=>[k,(...args)=>calls.push([k,...args])]));
+  const audio=createGame3DEntryAudio({worldMusic,createAudio:url=>new FakeAudio(url),
+    clock:()=>0,setTick:()=>1,clearTick:()=>{}});
+  audio.start();
+  assert.equal(calls.some(c=>c[0]==='setWorldActive'&&c[1]===true),false);
+  audio.setPhase('world');
+  audio.setVolume(.7);
+  audio.unlock();
+  assert.equal(audio.getWorldAudio().paused,true);
+  assert.deepEqual(calls.filter(c=>c[0]==='setWorldActive'),[['setWorldActive',true]]);
+  assert.ok(calls.some(c=>c[0]==='setVolume'&&c[1]===.7));
+  assert.ok(calls.some(c=>c[0]==='unlock'));
+  audio.setPhase('login');
+  assert.deepEqual(calls.filter(c=>c[0]==='setWorldActive'),[['setWorldActive',true],['setWorldActive',false]]);
+  audio.dispose();
+});
