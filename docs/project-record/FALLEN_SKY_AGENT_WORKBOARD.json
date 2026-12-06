@@ -2663,31 +2663,36 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-1825-duelist-no-8bit-sounds-webgpu-skill-effects",
       "taskId": "OWNER-20261205-DUELIST-AUDIO-VFX",
-      "state": "IN_PROGRESS",
-      "stage": "Claimed. Duelist Adventure: every synthesized sound removed, all sounds re-recorded with ElevenLabs by a GitHub Action (repo secret), WebGPU only (no WebGL fallback), the class abilities' effects animated on the GPU (TSL).",
-      "baseMainSha": "aff2ae3",
+      "state": "REVIEW",
+      "stage": "Review. Draft PR #734. Recordings wait on the owner adding ELEVENLABS_API_KEY and running the workflow. Not Verified: real GPU on Windows, full game in a browser.",
+      "baseMainSha": "1d567aa",
       "branch": "claude/duelist-av-20261205",
-      "prOrIssue": "draft PR to follow",
+      "prOrIssue": "draft PR #734",
       "exclusivePaths": [
         "src/components/duelist/client/audio.mjs",
         "src/components/duelist/client/maps/conduitAudioBank.mjs",
         "src/components/duelist/client/abilityFx.mjs",
-        "src/components/duelist/client/abilityFxNodes.mjs (new)",
+        "src/components/duelist/client/vfx.mjs",
+        "src/components/duelist/client/gpuFx.mjs (new)",
+        "src/components/duelist/client/gpuFxCurves.mjs (new)",
+        "src/components/duelist/client/webgpuOnlyRenderer.mjs (new)",
         "tools/duelist/record-ability-sounds.mjs",
         ".github/workflows/duelist-record-sounds.yml (new)",
+        ".github/workflows/duelist-audio-vfx.yml (new)",
         "public/audio/duelist/sfx/",
         "tests/duelist-audio-vfx-20261205.test.mjs (new)",
+        "tests/duelist-conduit-spatial-audio.test.mjs",
         "docs/duelist/AUDIO_VFX_20261205.md (new)"
       ],
       "sharedInterfaces": [
-        "src/components/duelist/client/DuelistGame.jsx: renderer creation (WebGPU only, a message without it)",
-        "src/lib/webgpuSceneRenderer.js / rendererBackendChoice.mjs: an opt-in WebGPU-only option, other games unchanged",
-        "src/components/duelist/client/director.mjs: sound names only"
+        "src/components/duelist/client/DuelistGame.jsx, MotionLab.jsx, menu/DuelistCharacterPreview.jsx, menu/DuelistHangarStage.jsx, menu/ImportedControlPointPreview.jsx: renderer creation only (createDuelistRenderer)",
+        "tests/duelistCharacterTheme.test.mjs: one assertion (createDuelistRenderer)",
+        "src/lib/rendererBackendChoice.mjs and webgpuSceneRenderer.js: read only, unchanged"
       ],
       "dependencies": [
         "Owner answers 2026-12-05 18:25-18:55 EST: GitHub Action with ELEVENLABS_API_KEY secret; redo all sounds; WebGPU only"
       ],
-      "lastCheckedUtc": "2026-12-05T23:56:54Z",
+      "lastCheckedUtc": "2026-12-06T00:30:19Z",
       "checkMarkers": {
         "latestMainRead": "aff2ae3",
         "otherClaimsAndReservationsChecked": "DA-07-Faded-Ones-Intake and OWNER-20261202-FADED-ONES-FINISH (campaign/fadedOnes, voices): not touched",
@@ -2701,9 +2706,15 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [
-        "Recordings need the owner to add ELEVENLABS_API_KEY as a repository secret and run the workflow"
+        "Recordings: owner adds ELEVENLABS_API_KEY repository secret, allows Actions to create PRs, runs 'Duelist record sounds (ElevenLabs)'",
+        "campaign/fadedOnes/FadedOnesSoloPreview.jsx not switched to WebGPU-only (OWNER-20261202-FADED-ONES-FINISH holds the folder)"
       ],
-      "evidence": []
+      "evidence": [
+        "tests/duelist-audio-vfx-20261205.test.mjs 10/10, duelist-conduit-spatial-audio 4/4, duelistCharacterTheme 5/5",
+        "212 duelist/webgpu test files identical before and after (three r171 available)",
+        "every GPU pool compiled to WGSL with three r171 WGSLNodeBuilder; drawn via createDuelistRenderer on SwiftShader WebGPU in headless Chrome without errors (9 scenes)",
+        "NOT RUN: real GPU on Windows, full game in a browser, recordings"
+      ]
     }
   ],
   "history": [
@@ -16442,6 +16453,13 @@
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "action": "UPDATE",
       "note": "Draft PR #730: real weapon sounds per weapon (sword, daggers, bow draw/release, arrow hit)."
+    },
+    {
+      "utc": "2026-12-06T00:30:19Z",
+      "agentSessionId": "claude-duelist-av-20261205",
+      "taskId": "OWNER-20261205-DUELIST-AUDIO-VFX",
+      "action": "UPDATE",
+      "note": "Draft PR #734 (recorded sound only, WebGPU only, GPU skill effects). REVIEW; recordings blocked on the owner's secret."
     }
   ],
   "requiredChecks": [
