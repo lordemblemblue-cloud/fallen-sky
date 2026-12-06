@@ -31,6 +31,8 @@ import AXEWorldMapOverlay from './AXEWorldMapOverlay';
 import LunarCaveMinimap from './LunarCaveMinimap';
 import AstralMinimap from './AstralMinimap';
 import WolfveilMinimap from './WolfveilMinimap';
+import FallenSkyMinimap from './FallenSkyMinimap';
+import { isFallenSkyMapRegion } from './fallenSkyMapLayouts.mjs';
 import { createPortal } from 'react-dom';
 
 // Purpose-built UI, not a screenshot painted over the 3D world.
@@ -277,7 +279,8 @@ function Compass({region='wolfveil',hideTarget=false}) {
       <button type="button" className="jade-compass" aria-label="Open world map"
         title="Open full world map" onClick={() => window.dispatchEvent(new CustomEvent('axeOpenWorldMap'))}>
         {region==='lunar-cave'?<LunarCaveMinimap />:region==='astral-dungeon'?<AstralMinimap />:
-          region==='wolfveil'?<WolfveilMinimap />:<div className="jade-compass-grid" aria-hidden="true" />}
+          region==='wolfveil'?<WolfveilMinimap />:isFallenSkyMapRegion(region)?<FallenSkyMinimap region={region} />:
+          <div className="jade-compass-grid" aria-hidden="true" />}
         {['N', 'E', 'S', 'W'].map(d => <span key={d} className={`jade-compass-point jade-compass-point--${d.toLowerCase()}`}>{d}</span>)}
         <span className="jade-compass-needle" ref={arrowRef} aria-hidden="true">
           <svg viewBox="0 0 28 40" width="23" height="34" fill="none" aria-hidden="true">

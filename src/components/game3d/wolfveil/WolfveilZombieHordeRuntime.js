@@ -30,10 +30,15 @@ const clipPromise=(loader,url,label)=>new Promise(resolve=>{
 // The same horde elsewhere (owner 2026-12-05: the atlas's ogre camps, monsters/atlasOgreCamps.mjs): `planned` (spawn
 // records), `height` (m), `namePrefix`, `maxActive`, `minGroundY` (never in water) and `isSuppressed()` (a dragon fight
 // or the cave has the map: nobody is brought in, and those out are released). Wolfveil passes none of them.
+// A planned record may carry its own `name` and `tier` (the ogre chiefs); `simplify(root)` is run once on the loaded
+// mesh before any clone is made (the ogres' lower poly count, monsters/lowPolySkinned.mjs). `ownerMonster` marks each
+// one as one of the owner's monsters: GameWorld3D always draws those and lets them fight, where the '=' toggle (off
+// outside Wolfveil and the lunar cave) hides and pacifies the old stand-in creatures. Without it the atlas's ogres were
+// spawned hidden and passive (owner 2026-12-05 21:03: "bring those back so that way they can spawn").
 export function createWolfveilZombieHordeRuntime({
   scene,loader,enemies,sampleGroundY,onCountChange=()=>{},
   planned:plannedSpawns=null,height=1.7,namePrefix='Zombie',maxActive=WOLFVEIL_ZOMBIE_MAX_ACTIVE,
-  minGroundY=-Infinity,isSuppressed=()=>false,
+  minGroundY=-Infinity,isSuppressed=()=>false,simplify=null,ownerMonster=null,
 }={}){
   if(!scene?.add||!loader?.load||!Array.isArray(enemies)||
       typeof sampleGroundY!=='function')throw Error('Missing live Game 3D zombie runtime dependencies');
@@ -68,6 +73,10 @@ export function createWolfveilZombieHordeRuntime({
       if(!game3dHiPolyRequested()){
         state.drawGroups=consolidateModelMaterialGroups(root);
         state.texturesShrunk=shrinkModelTextures(root,1024);
+      }
+      if(typeof simplify==='function'){
+        try{state.simplified=simplify(root);}
+        catch(error){console.warn('Horde mesh simplification skipped',error);state.simplified={error:String(error?.message||error)};}
       }
       // The uploaded 16MB Attack file includes the actual mesh, rig and its
       // default attack motion; smaller FBXs are motions only.
@@ -117,8 +126,8 @@ export function createWolfveilZombieHordeRuntime({
 
     const mixer=new THREE.AnimationMixer(model);
     const entry={
-      id:spawn.id,name:namePrefix+' · '+spawn.campLabel,
-      bossName:namePrefix+' · '+spawn.campLabel,
+      id:spawn.id,name:spawn.name||namePrefix+' · '+spawn.campLabel,
+      bossName:spawn.name||namePrefix+' · '+spawn.campLabel,
       group:model,mixer,alive:true,dying:false,
       walkAction:null,runAction:null,idleAction:null,
       attackClip:clips.attack,dyingClip:clips.dying,deathClip:clips.death,
@@ -129,12 +138,13 @@ export function createWolfveilZombieHordeRuntime({
       campId:spawn.campId,campNumber:spawn.campNumber,
       zoneCenter:spawn.zoneCenter,zoneRadius:spawn.zoneRadius,
       home:[spawn.x,y,spawn.viewerZ],respawnAt:null,
-      tier:'normal',level:spawn.level,
+      tier:spawn.tier||'normal',level:spawn.level,
       // Retain the source camp's HP and XP as fixed progress goals.
       // Adjust only ATTACK pressure to player level in GameWorld3D.
-      derived:getAXEEnemyStats(spawn.level,'normal'),
+      derived:getAXEEnemyStats(spawn.level,spawn.tier||'normal'),
       xpReward:spawn.xpReward,
       wolfveilZombieCampSpawn:true,
+      ...(ownerMonster?{ownerMonster:{...ownerMonster,groupId:spawn.campId}}:{}),
       authoritativeServerSpawnVerified:false,
       attackCooldown:.6+(spawn.index%6)*.3,
       aiProfile:'aggressive',attacking:false,attackWindupTimer:0,
