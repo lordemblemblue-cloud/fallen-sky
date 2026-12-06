@@ -197,7 +197,7 @@ export function computeSpellStats(spell, ctx = {}) {
     power, powerPct, cooldown, duration, radius, range, hits, chain,
     pierce: m.pierce || anyBonus('pierce'),
     pctPerHit, damagePerHit, splashPerTarget, dot, heal, hot, shield, aura: auraTick, summon, lifesteal,
-    control: m.control, cleanse: anyBonus('cleanse'), ambushPct: sumBonus('ambushPct') + (m.control === 'invisible' ? 50 : 0),
+    control: m.control, ambushPct: sumBonus('ambushPct') + (m.control === 'invisible' ? 50 : 0),
     chargeMult: 1 + sumBonus('chargePct') / 100,
     overchargeEvery: perks.overchargeEvery || 0,
   };

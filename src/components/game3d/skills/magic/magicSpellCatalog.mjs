@@ -327,7 +327,7 @@ export const MAGIC_SPELLS = Object.freeze([
     cooldown: 20, duration: 10, element: 'nature', heal: { hot: true, pctMaxHp: 0.03, interval: 1, maxPctMaxHp: 0.048 },
     shield: { pctMaxHp: 0.05 },
     r3: { text: 'Heals 30% more each second.', healPct: 30 },
-    r5: { text: 'Also cleanses burning and bleeding.', cleanse: true, healPct: 50 },
+    r5: { text: 'Heals 50% more, and the toughened skin absorbs twice as much.', healPct: 50, shieldPct: 100 },
     vfx: { recipe: 'heal', element: 'nature', hot: true },
   }),
   spell('magic_alt_stoneskin', 'Stoneskin', '🪨', {

@@ -20,7 +20,7 @@ import { getSkillMastery, subscribeSkillMastery } from '../../skills/skillMaster
 import { isWeaponSkillUnlocked } from '../../skills/weaponSkillPointsStore';
 import {
   advanceSpell, buyPerk, checkPerkPurchase, checkSpellAdvance, getPerkRanks, getSpellRank, getSpellStats,
-  isMagicLiveCastingEnabled, setMagicLiveCastingEnabled, subscribeMagicArcana,
+  subscribeMagicArcana,
 } from '../../skills/magic/magicArcanaStore';
 import { describeSpellStats } from '../../skills/magic/magicSpellMath.mjs';
 import { buildSkillConstellation } from '../../skills/magic/magicSkillTreeModel.mjs';
@@ -56,7 +56,7 @@ const xpPerUse = skill => Math.max(1, Number(skill?.cooldown) || 0); // skillMas
 function failText(check, schoolName) {
   if (!check || check.ok) return '';
   if (check.reason === 'MAX_RANK') return 'Fully upgraded.';
-  if (check.reason === 'SCHOOL_LEVEL') return 'Requires ' + schoolName + ' ' + check.needed + '.';
+  if (check.reason === 'SCHOOL_LEVEL') return 'Requires ' + schoolName + ' ' + check.needed + ' or hero level ' + check.needed + '.';
   if (check.reason === 'USAGE_LEVEL') return 'Use in battle: needs mastery ' + check.needed + ' (now ' + check.level + ').';
   if (check.reason === 'NOT_ENOUGH_POINTS') return 'Requires ' + check.cost + ' Arcane Point' + (check.cost === 1 ? '' : 's') + '.';
   if (check.reason === 'OVERSPENT') return 'More Arcane Points are spent than this character has earned.';
@@ -72,7 +72,7 @@ function SkillCard({ skill, index, selected, equipped, arcana, evolution, onSele
   const mastery = getSkillMastery(skill.skill_id);
   const rank = magic ? getSpellRank(skill.skill_id) : 0;
   const tier = magic ? magicTier(magic.tier) : null;
-  const locked = magic && rank === 0 && (arcana?.schoolLevels?.[magic.school] || 1) < (tier?.schoolLevel || 1);
+  const locked = magic && rank === 0 && (arcana?.gateLevels?.[magic.school] || 1) < (tier?.schoolLevel || 1);
   const progress = Math.round((mastery?.progress ?? 0) * 100);
   const maxed = (mastery?.level || 1) >= (mastery?.maxLevel || 30);
   return <div role="listitem" className={'arcana-card' + (selected ? ' is-selected' : '') + (locked ? ' is-locked' : '')}
@@ -182,9 +182,8 @@ export default function AXEUniversalSkillHub({
   const advance = magic ? checkSpellAdvance(selected.skill_id) : null;
   const schoolName = magic ? SCHOOL_LABEL[magic.school] : '';
   const available = arcana ? Math.max(0, arcana.available) : 0;
-  const live = arcana ? isMagicLiveCastingEnabled() : false;
   const tree = buildSkillConstellation({
-    spell: selected, rank, masteryLevel: mastery?.level || 1, schoolLevel: magic ? arcana?.schoolLevels?.[magic.school] || 1 : 1,
+    spell: selected, rank, masteryLevel: mastery?.level || 1, schoolLevel: magic ? arcana?.gateLevels?.[magic.school] || 1 : 1,
     schoolLabel: schoolName, perkRanks: arcana ? getPerkRanks() : {}, available, advance, perkCheck: checkPerkPurchase,
   });
   const defaultNode = !magic ? 'base' : rank === 0 ? 'base' : rank < 3 ? 'potency' : rank < MAGIC_RANK_MAX ? 'mastery' : 'base';
@@ -267,8 +266,6 @@ export default function AXEUniversalSkillHub({
             </select>
             <label className="arcana-check"><input type="checkbox" checked={learnedOnly}
               onChange={event => setLearnedOnly(event.target.checked)}/>Learned</label>
-            <label className="arcana-check arcana-live" title="Equipped spells cast in the world with their slot keys. New combat code: off by default.">
-              <input type="checkbox" checked={live} onChange={event => setMagicLiveCastingEnabled(event.target.checked)}/>Cast in world <em>beta</em></label>
           </div>
           <div className="arcana-cards" role="list" aria-label={list.length + ' universal skills'} key={category + '|' + school + '|' + learnedOnly}>
             {list.map((skill, index) => <SkillCard key={skill.skill_id} skill={skill} index={index} arcana={arcana}

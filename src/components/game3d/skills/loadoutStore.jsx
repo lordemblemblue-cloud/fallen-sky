@@ -127,11 +127,17 @@ export function getActiveSkillAt(slotIndex) {
   return id ? getSkillById(id) : null;
 }
 
+// A skill family whose cooldown is live (the Arcana spells: ranks and perks change it) registers a resolver;
+// null from it means "use the registry's number".
+let cooldownResolver = null;
+export function registerSkillCooldownResolver(fn) { cooldownResolver = typeof fn === 'function' ? fn : null; }
+
 export function startCooldown(slotIndex) {
   const skill = getActiveSkillAt(slotIndex);
   if (!skill) return;
   const cooldowns = [...state.cooldowns];
-  const baseCooldown = Math.max(0, Number(skill.cooldown || 0));
+  const live = (() => { try { return cooldownResolver ? cooldownResolver(skill) : null; } catch { return null; } })();
+  const baseCooldown = Math.max(0, Number(live !== null && Number.isFinite(Number(live)) ? live : skill.cooldown || 0));
   const cdr = Math.max(0, Math.min(0.35, Number(getMasteryCDR() || 0)));
   cooldowns[slotIndex] = baseCooldown * (1 - cdr);
   state = { ...state, cooldowns };

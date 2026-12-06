@@ -26,7 +26,7 @@ export function castMagicSkill(skill, ctx = {}, { toast = defaultToast, markCast
   const rank = getSpellRank(spell.skill_id);
   if (rank < 1) { toast(`Learn ${spell.skill_name} on the Universal Skills page first`); return { ok: false, reason: 'spell_not_learned' }; }
   if (!isMagicLiveCastingEnabled()) {
-    toast('Arcana casting is in beta: turn on “Cast in world” on the Universal Skills page');
+    toast('Spell casting is switched off on this machine (?magic=0)');
     return { ok: false, reason: 'magic_live_casting_off' };
   }
   if (ctx.isPvp) { toast('Arcana spells are not available in duels yet'); return { ok: false, reason: 'magic_pvp_unsupported' }; }

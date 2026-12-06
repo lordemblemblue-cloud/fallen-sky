@@ -5,14 +5,13 @@
 import { characterScopedStorage, subscribeCharacterChange } from '../../characterStorage';
 import { getPlayerHUD, subscribePlayerHUD } from '../../playerHUDStore';
 import { getAllSkillMastery, getSkillMasteryLevel, subscribeSkillMastery } from '../skillMasteryStore';
-import { getLoadout, subscribeLoadout } from '../loadoutStore';
+import { getLoadout, registerSkillCooldownResolver, subscribeLoadout } from '../loadoutStore';
 import {
   MAGIC_ARCANA_KEY, blankMagicArcana, checkMagicArcana, magicArcanaState, magicSpellRank, magicPerkRank,
   advanceMagicSpell, checkMagicSpellAdvance, buyMagicPerk, checkMagicPerkPurchase, MAGIC_PERKS,
 } from '../../../../../base44/shared/magicArcana.mjs';
 import { getMagicSpell, MAGIC_SPELLS } from './magicSpellCatalog.mjs';
 import { computeSpellStats } from './magicSpellMath.mjs';
-import { preloadWorldSpellSounds } from './magicWorldAudio.mjs';
 
 const storage = characterScopedStorage(MAGIC_ARCANA_KEY);
 const listeners = new Set();
@@ -141,22 +140,19 @@ export function noteSchoolCast(id) {
   return every > 0 && count % every === 0;
 }
 
-// ─── Live casting flag ──────────────────────────────────────────────────
-// In-world spellcasting is new combat code that has not had a live /gameview check yet, so it
-// is opt-in: the toggle on the Universal Skills page, or ?magic=1 for QA. Off: equipped spells
-// explain how to turn it on and spend nothing.
-const LIVE_KEY = 'fs_magic_live_casting_v1';
+// ─── Casting in the world ───────────────────────────────────────────────
+// On for everyone (owner, 2026-12-05: "finish the skill system ... it's in beta right now"): equipped spells cast
+// with their slot keys. ?magic=0 turns it off on a developer machine for testing; nothing else switches it off.
 export function isMagicLiveCastingEnabled() {
   try {
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('magic') === '1') return true;
-    return window.localStorage.getItem(LIVE_KEY) === '1';
-  } catch { return false; }
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('magic') === '0') return false;
+  } catch { /* no address to read */ }
+  return true;
 }
-export function setMagicLiveCastingEnabled(on) {
-  try { window.localStorage.setItem(LIVE_KEY, on ? '1' : '0'); } catch { /* storage unavailable */ }
-  if (on) preloadWorldSpellSounds(); // a click: the browser lets the spell sounds' audio start now
-  notify();
-}
+
+// The slot cooldown of an Arcana skill is its live cooldown (rank, perks: the school's -20% perks),
+// not the catalog's base number (loadoutStore.startCooldown asks here).
+registerSkillCooldownResolver(skill => (skill?.magic ? getSpellStats(skill.skill_id)?.cooldown ?? null : null));
 
 subscribeCharacterChange(() => { save = read(); schoolCasts.clear(); rageBuff = null; notify(); });
 subscribePlayerHUD((() => {

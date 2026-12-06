@@ -1,12 +1,13 @@
 /* global performance */ // browser global, checked before use
-// Arcana spells in the world (opt-in beta, see magicArcanaStore.isMagicLiveCastingEnabled).
+// Arcana spells in the world (on for everyone since 2026-12-05; ?magic=0 switches it off for testing).
 // skillExecutor.castSkill → magicSpellCaster.castMagicSkill checks, pays and queues a cast; GameWorld3D calls
 // processMagicCasts() once per frame (next to the companion abilities), which plays the spell's effect in the
 // scene and resolves it:
 //   • direct hits land when the effect says they do (its onImpact), so damage matches what the player sees;
 //     an attack whose effect never reports a hit falls back to hitting its primary target once per hit;
 //   • burns, heals over time, damage auras, summons and control are timed here, independent of the visuals;
-//   • kills go through the companion abilities' existing kill path (XP, score, quests, death animation);
+//   • kills go through the hero's own kill path when the world gives it (ctx.defeatEnemy: XP, loot, quest credit,
+//     death animation), else the companion abilities' kill path;
 //   • the effect's sound cues play through the recordings-only world mixer (magicWorldAudio.mjs).
 // PvE only: castMagicSkill refuses duels before anything is spent.
 // The immortal training dummy (combat/bowPractice.mjs, ctx.getPracticeTargets) can be aimed at like the bow's practice
@@ -47,7 +48,10 @@ export function queueMagicCast(request) {
   return true;
 }
 export function isMagicSummonActive(spellId) { return (summons.get(spellId) || 0) > now(); }
-export function resetMagicWorld() { pending.length = 0; timed.length = 0; summons.clear(); ambush = null; }
+export function resetMagicWorld() {
+  for (const fx of timed) if (fx.kind === 'control' && fx.enemy) delete fx.enemy.magicMoveScale;
+  pending.length = 0; timed.length = 0; summons.clear(); ambush = null;
+}
 export function magicWorldState() {
   return { pending: pending.length, timed: timed.map(t => t.kind), summons: [...summons.keys()].filter(isMagicSummonActive) };
 }
@@ -73,7 +77,11 @@ function damageEnemy(ctx, enemy, amount, stats, { lifesteal = true } = {}) {
   const t = now();
   if (t - lastHitSound > 90) { lastHitSound = t; playActionSound('enemy_hit'); }
   if (lifesteal && stats?.lifesteal > 0) healPlayer(ctx, dmg * stats.lifesteal);
-  if (enemy.hp <= 0) handleEnemyKill({ ...ctx, en: enemy }); // the companion abilities' kill path, once
+  if (enemy.hp <= 0) {
+    // the hero's kill path (loot, quests, XP) when the world provides it, else the companion abilities' path; once
+    if (typeof ctx.defeatEnemy === 'function') ctx.defeatEnemy(enemy);
+    else handleEnemyKill({ ...ctx, en: enemy });
+  }
   return dmg;
 }
 
@@ -87,16 +95,26 @@ function practiceHit(ctx, dummy, amount) {
   return dmg;
 }
 
-// Control without new enemy AI: a controlled enemy starts no new attack until it wears off; fear and calm also
-// make it drop its target. Movement is not slowed (no such enemy field exists yet).
+// Control: a controlled enemy starts no new attack until it wears off; fear, calm and confusion also make it drop
+// its target. Its movement is scaled by MAGIC_CONTROL_MOVE (enemy.magicMoveScale, read by the world's enemy walk):
+// frozen, paralysed, stunned and staggered enemies stand still, slowed ones walk at 45 %.
+export const MAGIC_CONTROL_MOVE = Object.freeze({ freeze: 0, paralyze: 0, stun: 0, stagger: 0, calm: 0, slow: 0.45,
+  slow_time: 0.35, fear: 0.6, confuse: 0.5 });
+export function magicMoveScaleOf(enemy) {
+  const v = Number(enemy?.magicMoveScale);
+  return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1;
+}
 function applyControl(enemy, control, seconds) {
   if (!alive(enemy) || enemy.practiceDummy || !control || !(seconds > 0)) return;
   const existing = timed.find(t => t.kind === 'control' && t.enemy === enemy);
   const until = now() + seconds * 1000;
-  if (existing) existing.until = Math.max(existing.until, until);
+  if (existing) { existing.until = Math.max(existing.until, until); existing.control = slower(existing.control, control); }
   else timed.push({ kind: 'control', enemy, control, until });
+  enemy.magicMoveScale = MAGIC_CONTROL_MOVE[slower(existing?.control, control)] ?? 0.5;
   if (control === 'fear' || control === 'calm' || control === 'confuse') enemy.target = null;
 }
+
+const slower = (a, b) => (a == null ? b : (MAGIC_CONTROL_MOVE[a] ?? 0.5) <= (MAGIC_CONTROL_MOVE[b] ?? 0.5) ? a : b);
 
 function addDot(enemy, stats, spellId) {
   const dot = stats.dot;
@@ -275,7 +293,7 @@ function spawnEffect(ctx, spell, stats, targets, onImpact, onFinished, aim) {
     const params = spellVfxParams(spell, stats, {
       radius: (Number(stats.radius) || 0) / scale,
       range: (Number(stats.range) || 20) / scale,
-      ...(stats.summon ? { loopSeconds: clamp(Number(stats.summon.seconds) || 8, 4, 24) } : {}),
+      ...(stats.summon ? { loopSeconds: clamp(Number(stats.summon.seconds) || 8, 4, 120) } : {}),
     });
     const quiet = () => {};
     const effect = createSpellEffect(spell.magic.vfx.recipe, {
@@ -339,7 +357,7 @@ function tickTimed(ctx) {
         if (prey && fx.perStrike > 0) damageEnemy(ctx, prey.e, fx.perStrike, fx.stats, { lifesteal: false });
       }
     } else if (fx.kind === 'control') {
-      if (t >= fx.until || !alive(fx.enemy)) done = true;
+      if (t >= fx.until || !alive(fx.enemy)) { done = true; if (fx.enemy) delete fx.enemy.magicMoveScale; }
       else fx.enemy.attackCooldown = Math.max(Number(fx.enemy.attackCooldown) || 0, (fx.until - t) / 1000);
     }
     if (done) timed.splice(i, 1);

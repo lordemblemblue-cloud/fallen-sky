@@ -78,7 +78,7 @@ export function buildSkillConstellation({
       statusTone: learned ? 'good' : 'bad',
       description: spell.description,
       action: learned ? null : 'spell',
-      requirement: learned ? '' : blocked ? 'Raise ' + schoolLabel + ' to ' + advance.needed + ' by casting its spells.' : pointsText(cost) + '.',
+      requirement: learned ? '' : blocked ? 'Reach hero level ' + advance.needed + ', or raise ' + schoolLabel + ' to ' + advance.needed + ' by casting its spells.' : pointsText(cost) + '.',
       cost,
     });
   }
@@ -144,7 +144,7 @@ export function buildSkillConstellation({
       statusTone: level > 0 ? 'good' : 'bad',
       description: perk.text + ' Shared by every ' + schoolLabel + ' skill.',
       action: level < perk.ranks ? 'perk' : null,
-      requirement: level >= perk.ranks ? '' : !met ? 'Raise ' + schoolLabel + ' to ' + needed + ' (now ' + schoolLevel + ').' : pointsText(1) + '.',
+      requirement: level >= perk.ranks ? '' : !met ? 'Reach hero level ' + needed + ', or raise ' + schoolLabel + ' to ' + needed + ' (now ' + schoolLevel + ').' : pointsText(1) + '.',
       cost: 1,
     });
   }
