@@ -2769,6 +2769,200 @@
         "Handoffs: docs/project-record/handoffs/20261205-claude-action-camera.md, 20261205-claude-desert-vortex-sandstorm.md, 20261205-claude-weapon-sounds-owner-recordings.md"
       ],
       "note": "Action camera (Elden Ring / DMC5 lock-on, eased spring arm); Golden Dune Vortex moved to (560,-265) outside the town; sandstorm as rare weather on the world clock and season (1.3-2 % of the time); weapon sounds cut from the owner's recordings."
+    },
+    {
+      "agentSessionId": "claude-dungeon-bosses-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-2100-finish-dungeon-bosses-sky-bosses-local-mobs",
+      "taskId": "OWNER-20261205-BOSSES-SKY-MOBS",
+      "state": "REVIEW",
+      "stage": "Taken over on the owner's word (2026-12-05 21:07 EST, \"pick it back up\"; the claiming session claude-bosses-sky-mobs-20261205 stopped before pushing a branch). Done, draft PR #745: bosses with their own attack patterns in the Sand-Fall Cavern (Sand Basilisk giant), Whirlpool Grotto (Leviathan Wyrm), Golden Dragon Sanctum (golden story dragon) and Abyssal Dungeon (Lycanthrope), warned on the floor, attacking the player, killable with boss rewards, no respawn; the owner's monsters fight with \"=\" off; the Mossburn Lycanthrope on the same runtime; a light at each dungeon's arrival to leave the way the player came in. NOT done from this claim: the sky land bosses (Aetherion three phases, Ice Golem/Kazehana, Sand Basilisk/Sirocco, Dread Captain/Aethelgard) and the themed dungeon mobs. Not played live.",
+      "baseMainSha": "5d16130",
+      "branch": "claude/dungeon-bosses-20261205",
+      "prOrIssue": "draft PR #745 (head 5ac1de1)",
+      "exclusivePaths": [
+        "src/components/game3d/encounters/ (new: bossAttackPatterns, dungeonBossRoster, dungeonBossEncounter, dungeonEntranceExit)",
+        "tests/game3d-encounters-20261205.test.mjs (new)",
+        "docs/game3d/ENCOUNTERS_20261205.md and docs/game3d/encounters-20261205/ (new)",
+        "docs/project-record/handoffs/20261205-claude-bosses-sky-mobs.md (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/monsters/ownerMiniBosses.mjs and ownerMonsterActors.mjs (from OWNER-20261205-QUEST-MONSTERS, DONE): additive boss kinds and a scale/tier option",
+        "src/components/game3d/worlds/raids/ and worlds/fallenSky2 dungeon modules (OWNER-20261205-DUNGEONS-RAIDS, merged #726): read only unless an anchor is needed",
+        "src/components/game3d/worlds/fallenSkyAtlas/skylands/atlasSkylands.mjs: read only (sky land placement, the sentinel mesh)",
+        "src/components/game3d/GameWorld3D.jsx (CRLF): the encounter runtime per region (create, update, dispose); protected bow/dagger sections untouched"
+      ],
+      "dependencies": [
+        "Owner answers 2026-12-05: themed dungeon/raid bosses (Sand Basilisk giant, Leviathan Wyrm, golden story dragon, Lycanthrope boss); one boss per sky land (Aetherion, Ice Golem giant on Kazehana, Sand Basilisk on Sirocco, Dread Captain on Aethelgard); Aetherion three phases; tiered levels (dungeons 20, raids 30, sky 30-40) with boss loot, no respawn"
+      ],
+      "lastCheckedUtc": "2026-12-06T02:42:40Z",
+      "checkMarkers": {
+        "latestMainRead": "5d16130",
+        "otherClaimsAndReservationsChecked": "no active claim on monsters/, worlds/raids, skylands/; OWNER-20261202-MODULAR-MAP docs/game3d/modular-map read only",
+        "openPRsBranchesHandoffsChecked": "#744 (merged, GameWorld3D.jsx) rebased onto without conflict; #725 and #632 edit GameWorld3D.jsx elsewhere",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner answers in chat",
+        "casClaimPersisted": "this write (owner-authorized transfer)",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "tests/game3d-encounters-20261205.test.mjs 19/19 (the four real dungeons; three.js r171)",
+        "The 124 test files reading GameWorld3D.jsx / the monster modules: same failures by name on main eb15ac5 and the branch; rechecked focused suites after rebasing onto 5d16130",
+        "ESLint (recommended emulated): no new findings; GameWorld3D.jsx 22 messages before and after",
+        "Headless Chromium renders of the four fights and three entrance lights: docs/game3d/ENCOUNTERS_20261205.md",
+        "Hand-back: docs/project-record/handoffs/20261205-claude-bosses-sky-mobs.md"
+      ]
+    },
+    {
+      "agentSessionId": "claude-maps-ogres-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-2103-map-layouts-dungeons-skylands-ogre-camps-of-5",
+      "taskId": "OWNER-20261205-MAPS-OGRES",
+      "stage": "Claimed. In-game map (minimap and full map) for every Fallen Sky place: the atlas open world, the four sky lands, the Sand-Fall Cavern, the Whirlpool Grotto, the Mossburn cave and the two raids (today each falls back to the old Wolfveil map or a blank grid); live monster dots plus planned groups and ogre camps on the map; the Crazed Ogre camps (owner's 'goblins') as groups of 5 with mixed levels and more camps; lower ogre poly count (owner 21:17).",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "eb15ac5",
+      "branch": "claude/maps-ogres-20261205",
+      "prOrIssue": "draft PR to follow",
+      "exclusivePaths": [
+        "src/components/game3d/hud/fallenSkyMap*.mjs and hud/FallenSky*Map*.jsx (new: map layouts, live map store, minimap, map layers)",
+        "src/components/game3d/monsters/atlasOgreCamps.mjs",
+        "src/components/game3d/monsters/lowPolySkinned.mjs (new: skinned-mesh simplifier for the ogres)",
+        "scripts/render-fallen-sky-maps.mjs (new) and public/game3d/maps/fallen-sky-*.png (new)",
+        "tests/game3d-fallen-sky-maps.test.mjs and tests/game3d-atlas-ogres.test.mjs (new)",
+        "docs/game3d/MAPS_AND_OGRES_20261205.md, docs/project-record/handoffs/20261205-claude-maps-ogres.md (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/hud/AXEWorldMapOverlay.jsx, JadeSoulHUD.jsx, worldMapData.js, HUDCompassStrip.jsx: Fallen Sky regions get their own map; Wolfveil, Lunar Cave and Astral maps unchanged",
+        "src/components/game3d/GameWorld3D.jsx (CRLF; protected bow/dagger sections untouched): a throttled live-map publish for the Fallen Sky regions next to the Wolfveil one; the ogre horde gets the low-poly option. OVERLAP declared with OWNER-20261205-BOSSES-SKY-MOBS (claude-bosses-sky-mobs-20261205), which adds an encounter runtime to GameWorld3D.jsx: different lines; its bosses and mobs appear on these maps through the live enemy list, no file of its encounters/ folder is edited here",
+        "src/components/game3d/wolfveil/WolfveilZombieHordeRuntime.js: an additive option (simplify the shared source); Wolfveil passes none and is unchanged",
+        "tests/game3d-owner-monsters.test.mjs (from OWNER-20261205-QUEST-MONSTERS, DONE): ogre camp size assertions follow the owner's new 5",
+        "read only: worlds/fallenSkyAtlas (atlas data, skylands), worlds/fallenSky2 dungeon data, worlds/raids, worlds/caves (OWNER-20261205-WATER-CAVE-PERF), monsters/ownerMonsterRoster.mjs"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 21:03 EST (map layouts; ogre camps of 5, different levels), answer 21:10 (the goblins are monsters/atlasOgreCamps.mjs), 21:17 (reduce their poly count)"
+      ],
+      "lastCheckedUtc": "2026-12-06T02:18:07Z",
+      "checkMarkers": {
+        "latestMainRead": "eb15ac5",
+        "otherClaimsAndReservationsChecked": "OWNER-20261205-BOSSES-SKY-MOBS (encounters/, ownerMiniBosses.mjs, ownerMonsterActors.mjs, GameWorld3D encounter runtime): not edited here, dungeon and sky monsters left to it; OWNER-20261205-DUNGEONS-RAIDS, WATER-CAVE-PERF, ATLAS-LAYOUT-CORRECTION: their folders read only",
+        "openPRsBranchesHandoffsChecked": "#725 and #632 edit GameWorld3D.jsx elsewhere; #722/#721 trees; #739/#740/#743 dialogue; no open PR touches hud/ map files or atlasOgreCamps.mjs",
+        "pathAssetInterfaceOverlapClear": "yes, except the declared GameWorld3D.jsx hot file",
+        "prerequisitesApprovalVerified": "owner requests in chat",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": []
+    },
+    {
+      "agentSessionId": "claude-old-animations-buffs-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-2058-old-animations-old-buffs",
+      "taskId": "OWNER-20261205-OLD-ANIMATIONS-BUFFS",
+      "state": "REVIEW",
+      "stage": "Merged into main as PR #744 (5d16130e), as the owner merges this session's work (one PR, one merge). Awaiting in-game acceptance. Not played live; ESLint not run.",
+      "baseMainSha": "eb15ac55",
+      "branch": "claude/old-animations-buffs-20261205",
+      "prOrIssue": "PR #744 (merged)",
+      "exclusivePaths": [
+        "src/components/game3d/skills/retiredSkills.mjs (new)",
+        "src/components/game3d/skills/skillRegistry.jsx",
+        "src/components/game3d/skills/buffEngine.jsx",
+        "src/components/game3d/skills/buffCompat.jsx",
+        "src/components/game3d/axe/skills/AXEDivineSkillSet.js",
+        "src/components/game3d/axe/combat/AXEStrikeRuntime.js",
+        "src/components/game3d/equipment/skillData.jsx",
+        "src/components/game3d/lootStore.jsx",
+        "src/components/game3d/abilityStore.jsx",
+        "src/components/game3d/PassiveSkillAuraEffects.jsx (deleted)",
+        "tests/game3d-load-final-animations.test.mjs (new)",
+        "tests/game3d-retired-buff-skills.test.mjs (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/GameWorld3D.jsx: avatar ready announcement and select-mode visibility wait for the final clip set (no protected bow or dagger section)",
+        "src/pages/GameView.jsx: the aura overlay and its learned-skill state removed",
+        "tests/game3d-avatar-swap-no-rebuild.test.mjs: one pattern"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 20:58 EST and answers: remove the old buffs; load shows placeholders and old uploads until the new packs load"
+      ],
+      "lastCheckedUtc": "2026-12-06T02:19:30Z",
+      "checkMarkers": {
+        "latestMainRead": "eb15ac55",
+        "otherClaimsAndReservationsChecked": "no active claim holds the skill, buff, loot or avatar-load files",
+        "openPRsBranchesHandoffsChecked": "checked open PRs at #741; none on these files",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner answers in chat",
+        "casClaimPersisted": "recorded after the merge",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "AEGIS Shield was also the PvP duel shield: duels no longer have one (server code untouched, unused)"
+      ],
+      "evidence": [
+        "Whole tests/**/*.test.mjs (three.js r171): same 233 failing as main eb15ac55, none new; 7 new tests pass",
+        "CI on #744: every failed check also fails on main or on PRs already merged into it",
+        "Handoff: docs/project-record/handoffs/20261205-claude-old-animations-buffs.md"
+      ],
+      "note": "Hero shown and loading screen lifted only with the final clip set (25 s cap); old buff skills (Heaven's Riposte, AEGIS Shield, Decisive Blow, Focus, God's Deflection, Power Charge + catalogue/loot Repulsion, Barrier, Heaven's Destruction, Haste) and the 2D aura overlay removed."
+    },
+    {
+      "agentSessionId": "claude-studio-jump-travel-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-2111-jump-carries-held-direction",
+      "taskId": "OWNER-20261205-JUMP-TRAVEL",
+      "state": "REVIEW",
+      "stage": "Review. Branch claude/jump-travel-20261205 at f2c94f9 (code ba5f91e), not merged, no PR (no gh auth): a plain jump taken with a direction held carries on at the keys' speed (about 10.8 m running), steered in the air, coasting when let go, and lands into the run; a standing jump is unchanged; bow hops and combat jumps carry nothing. Not Verified: the three.js live suite and a live play on both bodies were not run (no installs, no browser on the game from the sandbox).",
+      "baseMainSha": "5d16130",
+      "branch": "claude/jump-travel-20261205",
+      "prOrIssue": "branch only (no gh auth in this session); PR to be opened by the owner or the hub",
+      "exclusivePaths": [
+        "src/components/game3d/player/jumpHover.mjs (the jump's values: JUMP_TRAVEL and stepJumpTravel, additive)",
+        "tests/game3d-jump-travel.test.mjs (new)",
+        "docs/game3d/JUMP_TRAVEL_20261205.md (new)",
+        "docs/project-record/handoffs/20261205-claude-jump-travel.md (new)",
+        "tests/game3d-jump-travel-live.test.mjs (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/player/LunaDashboardPlayerController.jsx (shared hot file): only the jump lines that the studio's OWNER-20261129-HIGH-JUMP-HOVER claim already covers: requestJump's plain take-off, the jump branch of updateMotion (travel in the air, landing into the run with a direction held), launchBowHop and flushCombatJump each zero the travel (bow hops and combat jumps stay as they are), one additive setter and one getter. Bow and dagger attack states, shot montage, Phantom Blade, combos, dodge and TURN_LEAN lines are not touched",
+        "src/components/game3d/GameWorld3D.jsx (shared hot file, CRLF): one block after the key movement: the keys' travel handed to the controller each frame and the body turned toward it in the jump's air. Protected bow and dagger sections untouched",
+        "Owner-protected bow and dagger systems (AGENTS.md 2026-12-02): bow hops stay stationary, combat jumps keep no carry, air shots and air combos keep the world's own key movement while they play",
+        "docs/project-record/FALLEN_SKY_RECORD.md: one row in B1 (the jump carries the held direction)"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 21:11 EST in the Animation Studio session: \"If somebody is holding W while they jump, then they should jump towards that direction as well. That way they can continue moving.\""
+      ],
+      "lastCheckedUtc": "2026-12-06T02:58:00Z",
+      "checkMarkers": {
+        "latestMainRead": "5d16130 (AGENTS.md, project-record README read)",
+        "otherClaimsAndReservationsChecked": "board 1454eb66: 55 claims; jump/fall/hover lines of the shared files are the studio's (OWNER-20261129-HIGH-JUMP-HOVER); OWNER-20261201-UNREAL-COMBOS (combo selection), OWNER-20261201-ANIMATION-PRESENTATION (TURN_LEAN), OWNER-20261205-WATER-CAVE-PERF (swim), OWNER-20261205-BOSSES-SKY-MOBS (encounter runtime) are other regions",
+        "openPRsBranchesHandoffsChecked": "no gh auth: remote branches listed by git ls-remote; jump-related branches (claude/high-jump-hover-20261129, claude/air-dodge-20261129, chatgpt/combat-jump-montage-20261203) are already in main",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner request in chat 2026-12-05",
+        "casClaimPersisted": "verified at d9d056a8",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "node --test tests/game3d-jump-travel.test.mjs: 12/12 (sandbox, Node 22)",
+        "63 existing three-free test files reading GameWorld3D/controller/jumpHover: identical before and after (274 pass, 38 fail on main already)",
+        "Controller logic driven with a three.js stand-in and fake mixer (not committed): running jump 10.80 m, top 3.24 m, jumpStart > jumpLoop > fallLoop > run; standing jump 0 m and standing landing; let go at the top 5.40 + 4.43 m, standing landing; bow hop out of a running jump stationary; hover: controller does not move the body, picks up after; paused: no move",
+        "NOT RUN: tests/game3d-jump-travel-live.test.mjs and the other three.js/esbuild suites; ESLint; live play on Adam and Eve",
+        "Hand-back docs/project-record/handoffs/20261205-claude-jump-travel.md; design docs/game3d/JUMP_TRAVEL_20261205.md"
+      ]
     }
   ],
   "history": [
@@ -16535,6 +16729,55 @@
       "taskId": "OWNER-20261205-CAMERA-DESERT-SOUNDS",
       "action": "MERGED",
       "note": "PR #741 merged into main (069da39) at the owner's word: action camera, desert vortex and rare sandstorm, weapon sounds from the owner's recordings. State REVIEW until the owner accepts it in game."
+    },
+    {
+      "utc": "2026-12-06T02:04:32Z",
+      "agentSessionId": "claude-bosses-sky-mobs-20261205",
+      "taskId": "OWNER-20261205-BOSSES-SKY-MOBS",
+      "action": "CLAIM",
+      "note": "Bosses in dungeons, raids and sky lands, local mobs (owner 2026-12-05): claim, no next reservation."
+    },
+    {
+      "utc": "2026-12-06T02:18:07Z",
+      "agentSessionId": "claude-maps-ogres-20261205",
+      "taskId": "OWNER-20261205-MAPS-OGRES",
+      "action": "CLAIM",
+      "note": "Map layouts for the atlas, sky lands, dungeons and raids; ogre camps of 5 with mixed levels and lower poly count (owner 2026-12-05 21:03-21:17): claim, no next reservation. Dungeon and sky-land monsters stay with OWNER-20261205-BOSSES-SKY-MOBS."
+    },
+    {
+      "utc": "2026-12-06T02:19:30Z",
+      "agentSessionId": "claude-old-animations-buffs-20261205",
+      "taskId": "OWNER-20261205-OLD-ANIMATIONS-BUFFS",
+      "action": "MERGED",
+      "note": "PR #744 merged into main (5d16130e): no old moves at load; old buff skills and their 2D overlays removed. REVIEW until the owner accepts it in game."
+    },
+    {
+      "utc": "2026-12-06T02:22:00Z",
+      "agentSessionId": "claude-studio-jump-travel-20261205",
+      "taskId": "OWNER-20261205-JUMP-TRAVEL",
+      "action": "CLAIM",
+      "note": "The jump carries the held direction (owner 2026-12-05): claim, no next reservation."
+    },
+    {
+      "utc": "2026-12-06T02:58:00Z",
+      "agentSessionId": "claude-studio-jump-travel-20261205",
+      "taskId": "OWNER-20261205-JUMP-TRAVEL",
+      "action": "REVIEW",
+      "note": "Branch claude/jump-travel-20261205 f2c94f9 pushed, not merged; the live three.js suite and a live play are not run yet."
+    },
+    {
+      "utc": "2026-12-06T02:42:40Z",
+      "agentSessionId": "claude-dungeon-bosses-20261205",
+      "taskId": "OWNER-20261205-BOSSES-SKY-MOBS",
+      "action": "TRANSFER",
+      "note": "Owner-authorized takeover (owner in chat 2026-12-05 21:07 EST: pick the boss work back up) from claude-bosses-sky-mobs-20261205, which had claimed and stopped before any branch."
+    },
+    {
+      "utc": "2026-12-06T02:42:40Z",
+      "agentSessionId": "claude-dungeon-bosses-20261205",
+      "taskId": "OWNER-20261205-BOSSES-SKY-MOBS",
+      "action": "REVIEW",
+      "note": "Draft PR #745 (5ac1de1) on main 5d16130: dungeon and raid bosses with their own attack patterns; leave by the entrance. Sky land bosses and dungeon mobs not done. Not Verified live."
     }
   ],
   "requiredChecks": [
