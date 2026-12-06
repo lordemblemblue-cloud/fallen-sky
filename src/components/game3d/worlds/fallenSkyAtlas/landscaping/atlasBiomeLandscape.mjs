@@ -152,6 +152,20 @@ function segDistance(x, z, a, b) {
 }
 
 // One protection builder for both feathers. Returns (x, z) -> 0 where nothing may change, 1 in open land.
+// Organic edges (owner, 2026-12-06: "Some parts of the landscaping is really kind of out of place. It looks like square
+// octagon pieces ... We do not need terrain that looks like it's cylinder"). A protected footprint (a map, a vortex,
+// the falls, the updraft site) kept its ground inside `near` and let the land forms rise again over a perfect circle
+// or rectangle out to `far`: mountains then stood round a site as a round or square wall. Here the distance past
+// `near` is stretched and shrunk by broad noise (and its direction wobbles), so the land comes back in bays, spurs and
+// uneven slopes, the way hills meet a clearing; inside `near` nothing changes.
+function organicSmooth(d, near, far, x, z, seed, amount = 0.42) {
+  if (d <= near) return 0;
+  const n = gfbm(x * 0.011 + seed * 0.37, z * 0.011 - seed * 0.21, 3, 5101 + seed) * 2 - 1; // about -1..1, ~90 m bays
+  const fine = gfbm(x * 0.034 - seed, z * 0.034 + seed, 2, 5207 + seed) * 2 - 1; // spurs and notches
+  const k = Math.max(0.45, 1 + amount * n + amount * 0.35 * fine);
+  return smooth(near + (d - near) * k, near, far);
+}
+
 function buildProtection(world, o) {
   const bins = new Map(), unit = 100, key = (x, z) => Math.floor(x / unit) + "," + Math.floor(z / unit);
   const add = (x0, z0, x1, z1, f) => {
@@ -163,7 +177,10 @@ function buildProtection(world, o) {
   for (const m of world.MAPS_DATA) {
     if (m.code === "MAP01" || m.code === "MAP45") continue;
     const hw = m.w / 2, hd = m.d / 2;
-    add(m.x - hw - o.mapFar, m.z - hd - o.mapFar, m.x + hw + o.mapFar, m.z + hd + o.mapFar, (x, z) => smooth(rectDistance(x, z, m.x, m.z, hw, hd), o.mapNear, o.mapFar));
+    const seed = Math.round(m.x * 0.37 + m.z * 0.11) % 97;
+    const reach = o.mapNear + (o.mapFar - o.mapNear) / 0.45; // the farthest the warped falloff can run
+    add(m.x - hw - reach, m.z - hd - reach, m.x + hw + reach, m.z + hd + reach,
+      (x, z) => organicSmooth(rectDistance(x, z, m.x, m.z, hw, hd), o.mapNear, o.mapFar, x, z, seed));
   }
   for (const { a, b, halfWidth } of readAtlasRoadSections(world.compactedRoadSegments)) {
     const far = halfWidth + o.roadFar;
@@ -175,11 +192,11 @@ function buildProtection(world, o) {
   return (x, z) => {
     let w = 1;
     if (z < 500) w = Math.min(w, smooth(Math.abs(x - world.getRiverCenterX(z)), o.river[0], o.river[1]));
-    w = Math.min(w, smooth(Math.hypot((x - 330) / 75, (z + 310) / 58), o.lake[0], o.lake[1]));
-    w = Math.min(w, smooth(Math.hypot(x + 215, z + 245), o.falls[0], o.falls[1]));
-    w = Math.min(w, smooth(Math.hypot(x - 256, z - 943), o.updraft[0], o.updraft[1])); // snow updraft site
-    if (sanctum) w = Math.min(w, smooth(Math.hypot(x - sanctum.x, z - sanctum.z), o.sanctum[0], o.sanctum[1]));
-    for (const v of vortices) w = Math.min(w, smooth(Math.hypot(x - v.x, z - v.z), o.vortex[0], o.vortex[1]));
+    w = Math.min(w, organicSmooth(Math.hypot((x - 330) / 75, (z + 310) / 58), o.lake[0], o.lake[1], x, z, 11, 0.3));
+    w = Math.min(w, organicSmooth(Math.hypot(x + 215, z + 245), o.falls[0], o.falls[1], x, z, 23));
+    w = Math.min(w, organicSmooth(Math.hypot(x - 256, z - 943), o.updraft[0], o.updraft[1], x, z, 37)); // snow updraft site
+    if (sanctum) w = Math.min(w, organicSmooth(Math.hypot(x - sanctum.x, z - sanctum.z), o.sanctum[0], o.sanctum[1], x, z, 41));
+    for (let vi = 0; vi < vortices.length; vi++) { const v = vortices[vi]; w = Math.min(w, organicSmooth(Math.hypot(x - v.x, z - v.z), o.vortex[0], o.vortex[1], x, z, 53 + vi * 7)); }
     if (o.coast) w = Math.min(w, 1 - smooth(x, o.coast[0], o.coast[1]));
     if (o.edge) w = Math.min(w, smooth(Math.min(1000 - Math.abs(x), 1000 - Math.abs(z)), o.edge[0], o.edge[1]));
     if (!w) return 0;
@@ -189,7 +206,7 @@ function buildProtection(world, o) {
 }
 /** Mountains: 0 within 30 m of a map footprint or 22 m of a road, 1 beyond 120-130 m; water, vortices, the sanctum and the coast kept. */
 export function buildMountainProtection(world) {
-  return buildProtection(world, { mapNear: 30, mapFar: 120, roadNear: 22, roadFar: 130, river: [55, 160], lake: [1.7, 2.8], falls: [105, 180], updraft: [45, 120], sanctum: [150, 250], vortex: [60, 150], coast: [700, 790] });
+  return buildProtection(world, { mapNear: 30, mapFar: 150, roadNear: 22, roadFar: 130, river: [55, 160], lake: [1.7, 2.8], falls: [105, 200], updraft: [45, 175], sanctum: [150, 260], vortex: [60, 185], coast: [700, 790] });
 }
 /** Low land forms (dunes, drifts, the oasis hollow): 0 within 10 m of a map footprint or 9 m of a road edge, 1 beyond 46 m. */
 export function buildLandformProtection(world) {
@@ -277,7 +294,8 @@ export function installBiomeTerrain(THREE, world) {
   let mountainCells = 0;
   for (let i = 0; i < count; i++) {
     const x = p.getX(i), z = p.getZ(i);
-    const w = protectMountain(x, z) * smooth(base[i], 0.6, 3);
+    // eased: the land climbs from a protected edge over foothills, not up a wall (owner 2026-12-06)
+    const w = Math.pow(protectMountain(x, z), 1.6) * smooth(base[i], 0.6, 3);
     if (!w) continue;
     let add = mountainShape(x, z) * w;
     if (!(add > 0)) continue;
@@ -306,6 +324,42 @@ export function installBiomeTerrain(THREE, world) {
       if (height[i] < pool.level - 0.3) wet++;
     }
     pools.push({ ...pool, wetVertices: wet, weakestProtection: weakest });
+  }
+
+  // 4b. The Silent Waterfall's escarpment (MAP22). The page cuts a perfect half-disc out of the land there: inside 85 m
+  //     of the falls everything south of a ruled line (z -245) is pulled up to an 18 m shelf and everything north of
+  //     it down to a -2.5 m pool, so the shelf stood as half a cylinder with a ruler-straight face (owner 2026-12-06:
+  //     "terrain that looks like it's cylinder"). Here the same shelf and pool keep their heights, but the cliff line
+  //     wanders in bays and buttresses, the face is a steep slope rather than a wall, and the shelf's outer rim melts
+  //     into the land over uneven ground instead of a circle. The pool bed and the map's anchor points keep the page's ground.
+  const falls = { x: -215, z: -245, r: 85, reach: 118 };
+  const fallsAt = (d) => Math.pow(Math.max(0, 1 - d / falls.r), 1.5);
+  let fallsVertices = 0;
+  for (let i = 0; i < count; i++) {
+    const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x - falls.x, z - falls.z);
+    if (d > falls.reach) continue;
+    const f = fallsAt(d);
+    // the ground there without the page's shelf: read just outside its disc, along the same bearing
+    const ox = falls.x + (x - falls.x) * (falls.r + 6) / Math.max(d, 1e-3), oz = falls.z + (z - falls.z) * (falls.r + 6) / Math.max(d, 1e-3);
+    const outside = base[vertexAt(ox, oz)];
+    const plain = f < 0.92 ? (base[i] - (z < falls.z ? 18 : -2.5) * f) / (1 - f) : outside;
+    const h0 = lerp(plain, outside, smooth(f, 0.6, 0.92));
+    // the cliff line: bays and buttresses, about +-9 m off the page's line; the face about 7 m deep
+    const edge = falls.z + (gfbm(x * 0.028 + 7, 3.1, 3, 6101) - 0.5) * 18 + Math.sin((x - falls.x) * 0.05) * 3;
+    const up = edge - z;
+    // a broken face: a lower ledge, then the upper cliff, both slanting; the shelf top rolls (no flat lid)
+    let shelf = lerp(-2.5, 7, smooth(up, -1.5, 1.5)) + 11 * smooth(up, 3.5, 7.5);
+    shelf += (gfbm(x * 0.045 + 2, z * 0.045 - 3, 3, 6127) - 0.5) * 7 * smooth(up, 8, 22);
+    // the shelf's outer rim: a warped radius, so it meets the land in spurs and hollows
+    const warp = 1 + (gfbm(x * 0.014 - 4, z * 0.014 + 9, 3, 6113) - 0.5) * 0.55;
+    const g = Math.pow(Math.max(0, 1 - (d * warp) / (falls.r * 1.12)), 1.35);
+    // The map's anchor points (its centre and edge midpoints, which every map keeps) and the pool bed keep the
+    // page's ground; the reshaping fades in from one grid cell away from each anchor.
+    if (base[i] < waterY) continue; // the water bed is never moved
+    const keep = Math.min(...[[0, 0], [32, 0], [0, -32]].map(([ax, az]) => smooth(Math.hypot(x - falls.x - ax, z - falls.z - az), 8.5, 15)));
+    const shaped = Math.max(lerp(h0, shelf, g), Math.min(base[i], waterY + 0.3)); // and dry land is never sunk under it
+    height[i] += (shaped - base[i]) * keep; // in place of the page's shelf; other passes keep their part
+    fallsVertices++;
   }
 
   // 5. Town plateaus (last, so each feather blends into the final ground).
@@ -363,7 +417,7 @@ export function installBiomeTerrain(THREE, world) {
   return {
     changed, mountainVertices, townVertices, maxRaise, regrounded, towns, deltaAt,
     dunes: dunes.map((d) => ({ x: Math.round(d.x), z: Math.round(d.z), halfWidth: Math.round(d.halfWidth), height: +d.height.toFixed(1) })),
-    duneVertices, valleys: carved, pools,
+    duneVertices, valleys: carved, pools, fallsVertices,
   };
 }
 
@@ -415,16 +469,23 @@ function createSurfacePainter(THREE, world, towns) {
 
   // Per-vertex fields, computed once: biome weights, three noise scales, dirt spots, snow line, water level, town.
   const F = {};
-  for (const k of ["desert", "oasis", "steppe", "snow", "forest", "n1", "n2", "n3", "dirt", "line", "water", "town", "mount"]) F[k] = new Float32Array(count);
+  for (const k of ["desert", "oasis", "steppe", "snow", "forest", "n1", "n2", "n3", "dirt", "line", "water", "town", "mount", "cliff"]) F[k] = new Float32Array(count);
   const townColor = new Int8Array(count).fill(-1);
   for (let i = 0; i < count; i++) {
     const x = p.getX(i), z = p.getZ(i), w = biomeWeights(x, z);
     F.desert[i] = w.desert; F.oasis[i] = w.oasis; F.steppe[i] = w.steppe; F.snow[i] = w.snow; F.forest[i] = w.forest;
     F.n1[i] = fbm(x * 0.018, z * 0.018, 3, 61); F.n2[i] = fbm(x * 0.055 + 9, z * 0.055 - 4, 2, 73); F.n3[i] = fbm(x * 0.006, z * 0.006, 2, 97);
-    // The rolling-mound studio's tan dirt spots, kept as small natural patches (a few facets each).
-    F.dirt[i] = smooth(fbm(x * 0.045 + 5, z * 0.045 - 7, 3, 4041) * 0.75 + fbm(x * 0.012, z * 0.012, 2, 4043) * 0.25, 0.675, 0.72);
+    // Worn ground (owner 2026-12-06: no "octagon pieces"): the rolling-mound studio's tan dirt, now in irregular,
+    // drawn-out patches that fade into the grass through part-worn facets, instead of clean islands of 4-6 facets,
+    // which the flat facets drew as hexagons and octagons. The field is domain-warped and stretched along a drift.
+    {
+      const wx = x + (fbm(x * 0.009 + 3, z * 0.009 - 2, 2, 4051) - 0.5) * 70, wz = z + (fbm(x * 0.009 - 6, z * 0.009 + 5, 2, 4053) - 0.5) * 70;
+      const u = wx * 0.83 + wz * 0.56, v = -wx * 0.56 + wz * 0.83; // the drift: patches run along it
+      F.dirt[i] = smooth(fbm(u * 0.03 + 5, v * 0.07 - 7, 3, 4041) * 0.7 + fbm(x * 0.012, z * 0.012, 2, 4043) * 0.3, 0.62, 0.8);
+    }
     F.line[i] = lerp(66, 24, w.snow) + (fbm(x * 0.012, z * 0.012, 2, 911) - 0.5) * 18 + w.desert * 300;
     F.water[i] = waterLevelAt(x, z, waterY);
+    F.cliff[i] = 1 - smooth(Math.hypot(x + 215, z + 245), 80, 115); // the Silent Waterfall escarpment: its faces are real cliffs
     F.mount[i] = raised ? raised[i] : smooth(mountainShape(x, z), 1, 6); // where a mountain was raised (inside a massif or a rim, clear of protected ground)
     for (let t = 0; t < townAreas.length; t++) {
       const d = rectDistance(x, z, townAreas[t].x, townAreas[t].z, townAreas[t].halfX, townAreas[t].halfZ);
@@ -432,6 +493,12 @@ function createSurfacePainter(THREE, world, towns) {
     }
   }
   const mix = (target, color, t) => { if (t > 0) target.lerp(color, clamp(t)); };
+  const wornTone = new THREE.Color();
+  /** Worn ground over a colour: light tan at the fringe, darker where it is most worn. */
+  function wear(target, dirt) {
+    wornTone.copy(C.dirtLight).lerp(C.dirtMid, clamp(dirt * 1.15)); if (dirt > 0.65) wornTone.lerp(C.dirtDark, (dirt - 0.65) * 1.4);
+    mix(target, wornTone, Math.pow(dirt, 1.35) * 0.68);
+  }
   const s = {}; // the sample being shaded
 
   /** Colour for one sample (a vertex or the mean of a facet). Leaves the colour in `col`; returns the surface kind. */
@@ -454,8 +521,9 @@ function createSurfacePainter(THREE, world, towns) {
     mix(col, tmp, s.oasis); if (s.oasis > 0.5) kind = SURFACE.oasis;
     // Tan dirt spots on grassy, gentle ground.
     const grassy = (1 - s.desert) * (1 - s.snow) * (1 - s.steppe * 0.8) * (1 - smooth(y, 30, 40)) * (1 - smooth(rise, 0.22, 0.4)) * smooth(y - s.water, 1.2, 2);
-    const dirt = s.dirt * grassy * (1 - s.town);
-    if (dirt > 0) { tmp.copy(C.dirtLight).lerp(C.dirtMid, clamp(dirt * 1.15)); if (dirt > 0.65) tmp.lerp(C.dirtDark, (dirt - 0.65) * 1.4); mix(col, tmp, dirt * 0.8); }
+    s.dirtWeight = grassy * (1 - s.town);
+    const dirt = s.dirt * s.dirtWeight;
+    if (dirt > 0) wear(col, dirt);
     s.dirtMask = dirt;
     // Desert (sand studio): damp ochre troughs, golden flats, sunlit crests; slip faces fall into shade.
     const desertW = s.desert * (1 - smooth(y, 56, 66));
@@ -475,7 +543,8 @@ function createSurfacePainter(THREE, world, towns) {
     // that keeps them), and painted as rock they read as ruled dark bands. Real cliffs there (the river
     // gorge, the falls) are steeper and stay bare rock.
     const bank = (1 - s.mount) * (1 - smooth(y, 14, 26));
-    const rockW = Math.max(smooth(rise, 0.6 + 0.5 * bank, 0.92 + 0.6 * bank), smooth(y, 96, 120) * 0.35) * (1 - smooth(s.dune, 1, 5));
+    // At the Silent Waterfall a facet that drops over ~11 m is the escarpment's face: bare rock, however it slants.
+    const rockW = Math.max(smooth(rise, 0.6 + 0.5 * bank, 0.92 + 0.6 * bank), smooth(y, 96, 120) * 0.35, smooth(s.step, 9.5, 11) * s.cliff) * (1 - smooth(s.dune, 1, 5));
     if (rockW > 0) {
       const dry = Math.max(desertW, s.steppe * 0.7), strata = smooth(Math.sin(y * 0.52 + n2 * 5), 0.1, 0.6);
       tmp.copy(C.rockDeep).lerp(C.rockMid, 0.35 + 0.5 * smooth(n2, 0.25, 0.7)).lerp(C.rockRidge, strata * 0.55);
@@ -512,9 +581,10 @@ function createSurfacePainter(THREE, world, towns) {
   function load(i) {
     s.y = p.getY(i); s.desert = F.desert[i]; s.oasis = F.oasis[i]; s.steppe = F.steppe[i]; s.snow = F.snow[i]; s.forest = F.forest[i];
     s.n1 = F.n1[i]; s.n2 = F.n2[i]; s.n3 = F.n3[i]; s.dirt = F.dirt[i]; s.line = F.line[i]; s.water = F.water[i]; s.dune = dune[i];
-    s.town = F.town[i]; s.townColor = townColor[i]; s.mount = F.mount[i];
+    s.town = F.town[i]; s.townColor = townColor[i]; s.mount = F.mount[i]; s.cliff = F.cliff[i];
   }
-  const KEYS = ["desert", "oasis", "steppe", "snow", "forest", "n1", "n2", "n3", "dirt", "line", "dune", "town", "mount"];
+  const KEYS = ["desert", "oasis", "steppe", "snow", "forest", "n1", "n2", "n3", "dirt", "line", "dune", "town", "mount", "cliff"];
+  const cornerCol = new THREE.Color();
   const at = {};
   return {
     waterY, SURFACE_NAMES,
@@ -532,12 +602,17 @@ function createSurfacePainter(THREE, world, towns) {
       return at;
     },
     /** Colour of a grid vertex with its smooth normal (the grid's own colours, and the counts). */
-    vertex(i, nx, ny, nz, target) { load(i); s.up = ny; s.nx = nx; s.nz = nz; const kind = shade(); target.copy(col); return { kind, sand: s.sandMask, dirt: s.dirtMask }; },
+    vertex(i, nx, ny, nz, target) { load(i); s.step = 0; s.up = ny; s.nx = nx; s.nz = nz; const kind = shade(); target.copy(col); return { kind, sand: s.sandMask, dirt: s.dirtMask }; },
     /** One facet: flat colour from the mean of its corners and its own normal, a slight tone of its own. */
     face(ia, ib, ic, normal, out) {
       const ya = p.getY(ia), yb = p.getY(ib), yc = p.getY(ic), mean = (ya + yb + yc) / 3;
-      s.y = mean; s.up = normal.y; s.nx = normal.x; s.nz = normal.z;
+      s.y = mean; s.up = normal.y; s.nx = normal.x; s.nz = normal.z; s.step = Math.max(ya, yb, yc) - Math.min(ya, yb, yc);
       for (const k of KEYS) { const a = k === "dune" ? dune : F[k]; s[k] = (a[ia] + a[ib] + a[ic]) / 3; }
+      // Worn ground is laid on by corner, not by facet (owner 2026-12-06: no "octagon pieces"): the facet is shaded
+      // without it, and each corner takes the wear of its own grid point, so a patch's edge runs smoothly across the
+      // facets instead of following their outlines.
+      const wearAt = [F.dirt[ia], F.dirt[ib], F.dirt[ic]], meanDirt = s.dirt;
+      s.dirt = 0;
       // Water level and town tone are not averaged across a border: the lowest corner decides the water.
       s.water = Math.min(F.water[ia], F.water[ib], F.water[ic]);
       s.townColor = townColor[ia] >= 0 ? townColor[ia] : townColor[ib] >= 0 ? townColor[ib] : townColor[ic];
@@ -548,12 +623,19 @@ function createSurfacePainter(THREE, world, towns) {
       // Each facet gets its own tone (the studios' faceted look); snow and water stay cleaner.
       const spread = kind === SURFACE.snow ? 0.035 : kind === SURFACE.water ? 0.05 : kind === SURFACE.desert ? 0.075 : 0.13;
       const tone = 1 + (cellHash(ia, ic, 7741) - 0.5) * spread;
-      const r = col.r * tone, g = col.g * tone, b = col.b * tone;
       // Within the facet the higher corners catch a little more light.
       const corner = (yv) => 1 + clamp((yv - mean) * 0.012, -0.035, 0.035);
-      const ka = corner(ya), kb = corner(yb), kc = corner(yc);
-      out[0] = r * ka; out[1] = g * ka; out[2] = b * ka; out[3] = r * kb; out[4] = g * kb; out[5] = b * kb; out[6] = r * kc; out[7] = g * kc; out[8] = b * kc;
-      out[9] = s.sandMask; out[10] = s.dirtMask;
+      const ys = [ya, yb, yc], weight = s.dirtWeight || 0;
+      let worn = 0;
+      for (let c = 0; c < 3; c++) {
+        cornerCol.copy(col);
+        const d = wearAt[c] * weight;
+        if (d > 0) { wear(cornerCol, d); worn += d; }
+        const k = tone * corner(ys[c]);
+        out[c * 3] = cornerCol.r * k; out[c * 3 + 1] = cornerCol.g * k; out[c * 3 + 2] = cornerCol.b * k;
+      }
+      s.dirt = meanDirt;
+      out[9] = s.sandMask; out[10] = worn / 3;
       return kind;
     },
   };

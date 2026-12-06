@@ -7,6 +7,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import EnemyHealthBar from './EnemyHealthBar';
+import { enemyHpMarkerVisibility } from './enemyHpPresentation.mjs';
 
 export default function RogueAIHPBarLayer() {
   const [bars, setBars] = useState([]);
@@ -32,6 +33,11 @@ export default function RogueAIHPBarLayer() {
       const next = [];
       rogues.forEach((r) => {
         if (!r.group || !r.alive || r.dying || !r.group.visible) return;
+        // only near the hero, as the monsters' markers (enemyHpPresentation.mjs ENEMY_HP_MARKER)
+        const me = window.__localPlayerPos || camera.position;
+        const shown = enemyHpMarkerVisibility(Math.hypot(r.group.position.x - me.x, r.group.position.y - me.y, r.group.position.z - me.z),
+          { engaged: r.hp < r.maxHp });
+        if (!shown) return;
         tmpVec.current.set(r.group.position.x, r.group.position.y + 2.2, r.group.position.z);
         tmpVec.current.project(camera);
         const inView =
@@ -46,6 +52,8 @@ export default function RogueAIHPBarLayer() {
           maxHp: r.maxHp,
           level: r.level,
           name: r.name,
+          opacity: shown.opacity,
+          scale: shown.scale,
         });
       });
       setBars(next);
@@ -65,6 +73,8 @@ export default function RogueAIHPBarLayer() {
           maxHp={b.maxHp}
           level={b.level}
           name={b.name}
+          opacity={b.opacity}
+          scale={b.scale}
           visible
         />
       ))}

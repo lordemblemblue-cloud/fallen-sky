@@ -322,7 +322,7 @@ test("runtime: faceted ground, towns seated, lagoon swimmable, forests and props
           assert.ok(fc.getX(v) > 0.45 && fc.getX(v) > fc.getZ(v) * 1.6, `dark or grey sand bank at ${x.toFixed(0)},${z.toFixed(0)}: ${fc.getX(v).toFixed(2)},${fc.getY(v).toFixed(2)},${fc.getZ(v).toFixed(2)}`);
         }
       }
-      assert.ok(banks > 40 && sandBanks > 2 && cliffs >= 8 /* 10 before the deeper water: two gorge drops now end under water */, `low banks checked ${banks}, in the desert ${sandBanks}, cliffs ${cliffs}`);
+      assert.ok(banks > 40 && sandBanks > 2 && cliffs >= 6 /* 10 before the deeper water: two gorge drops now end under water; since 2026-12-06 the falls wall no longer runs on west of the pool as a ruled step (its flank breaks down into the land), so two fewer */, `low banks checked ${banks}, in the desert ${sandBanks}, cliffs ${cliffs}`);
     }
     // Towns.
     assert.equal(runtime.territoryTowns.townGrounds.length, 0, "the town ground squares are retired");

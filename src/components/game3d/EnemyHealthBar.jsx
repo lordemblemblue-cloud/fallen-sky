@@ -1,69 +1,78 @@
-import { enemyHpPresentation } from './enemyHpPresentation.mjs';
+import { enemyHpPresentation, enemyHpCount } from './enemyHpPresentation.mjs';
 
 /**
- * Readable enemy health tank projected above the actor's head in screen space.
- * Shared by regular hostile creatures and rogue-AI players. The head projection
- * is supplied by the existing world renderer; this is presentation only.
+ * A monster's overhead marker (owner, 2026-12-06): a small diamond with its HP inside, filling from the bottom with what
+ * it has left, and its level above. Shown only near the hero (GameWorld3D / RogueAIHPBarLayer pass `opacity` and
+ * `scale` from enemyHpMarkerVisibility). Shared by regular hostile creatures and rogue-AI players. Presentation only.
  */
-export default function EnemyHealthBar({ x, y, hp, maxHp, level, name, visible }) {
-  if (!visible || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+const DIAMOND = 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)';
+
+export default function EnemyHealthBar({ x, y, hp, maxHp, level, name, visible, opacity = 1, scale = 1, tier = null }) {
+  if (!visible || !Number.isFinite(x) || !Number.isFinite(y) || !(opacity > 0.01)) return null;
 
   const { current, maximum, percent, readout } = enemyHpPresentation(hp, maxHp);
+  const count = enemyHpCount(hp, maxHp);
+  const elite = tier === 'elite' || tier === 'miniBoss' || tier === 'boss';
+  const rim = elite ? 'linear-gradient(135deg,#ffe7a3,#c9973f 55%,#7a5520)' : 'linear-gradient(135deg,#ffd1cc,#d9534f 55%,#6e1a1f)';
+  const fill = percent > 50 ? 'linear-gradient(180deg,#ff8a7a,#e0403a 60%,#9e1626)'
+    : percent > 25 ? 'linear-gradient(180deg,#ffb36b,#e9762c 60%,#a1420f)'
+      : 'linear-gradient(180deg,#ffd36b,#e9b62c 55%,#a1720f)';
+  const label = `${name || 'Enemy'}${Number.isFinite(level) ? `, level ${level}` : ''}: ${readout}`;
 
   return (
     <div
       data-testid="enemy-overhead-hp"
       className="pointer-events-none absolute z-20 select-none"
+      title={label}
       style={{
+        position: 'absolute', zIndex: 20, pointerEvents: 'none',
         left: x,
         top: y,
-        transform: 'translate(-50%, -100%)',
-        width: 'clamp(148px, 13vw, 180px)',
-        maxWidth: 'min(180px, 46vw)',
-        filter: 'drop-shadow(0 3px 7px rgba(0,0,0,0.75))',
+        transform: `translate(-50%, -100%) scale(${scale})`,
+        transformOrigin: '50% 100%',
+        opacity,
+        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+        filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
       }}
     >
-      {/* Larger, high-contrast name and level label without an oversized panel. */}
-      <div className="mb-1 flex items-center justify-center gap-1.5 text-center">
-        {Number.isFinite(level) && (
-          <span
-            className="shrink-0 rounded border border-red-200/35 bg-slate-950/85 px-1.5 py-0.5 text-[11px] font-bold leading-tight text-red-100"
-          >
-            LV {level}
-          </span>
-        )}
+      {Number.isFinite(level) && (
         <span
-          className="max-w-full truncate rounded border border-white/15 bg-slate-950/85 px-2 py-0.5 text-[12px] font-bold leading-tight text-white"
-          title={name || 'Enemy'}
+          style={{
+            font: '700 10px/1 system-ui, sans-serif', letterSpacing: '.06em', color: elite ? '#ffe6a8' : '#ffe3df',
+            padding: '2px 5px', borderRadius: 6, background: 'rgba(8,12,22,.82)',
+            border: `1px solid ${elite ? 'rgba(255,214,140,.55)' : 'rgba(255,190,180,.4)'}`,
+          }}
         >
-          {name || 'Enemy'}
+          Lv {level}
         </span>
-      </div>
-      {/* 16px high instead of the old 10px bar; current HP stays legible during fights. */}
+      )}
+      {/* the diamond: a rim, a dark well, the HP left filling it from the bottom, the count inside */}
       <div
         role="progressbar"
-        aria-label={`${name || 'Enemy'} health`}
+        aria-label={label}
         aria-valuemin={0}
         aria-valuemax={Math.ceil(maximum)}
         aria-valuenow={Math.ceil(current)}
         aria-valuetext={readout}
-        className="relative h-4 overflow-hidden rounded-md border border-red-200/45 bg-slate-950/90"
-        style={{
-          boxShadow: '0 2px 10px rgba(0,0,0,0.6), inset 0 1px 2px rgba(0,0,0,0.8)',
-        }}
+        style={{ position: 'relative', width: 36, height: 36, clipPath: DIAMOND, background: rim }}
       >
-        <div
-          className="absolute inset-y-0 left-0 transition-[width] duration-150"
+        <div style={{ position: 'absolute', inset: 2, clipPath: DIAMOND, background: 'rgba(8,12,22,.9)', overflow: 'hidden' }}>
+          <div
+            style={{
+              position: 'absolute', left: 0, right: 0, bottom: 0, height: `${percent}%`,
+              background: fill, transition: 'height 150ms linear',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,.35)',
+            }}
+          />
+        </div>
+        <span
           style={{
-            width: `${percent}%`,
-            background: 'linear-gradient(180deg, #ff8e8e 0%, #ee4343 47%, #a61124 100%)',
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,.33), 0 0 8px rgba(239,68,68,.45)',
+            position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            font: `800 ${count.length > 3 ? 9 : 11}px/1 system-ui, sans-serif`, color: '#fff',
+            textShadow: '0 1px 2px #000, 0 0 3px #000',
           }}
-        />
-        <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold leading-none tracking-wide text-white"
-          style={{ textShadow: '0 1px 3px #000, 0 0 3px #000' }}
         >
-          {readout}
+          {count}
         </span>
       </div>
     </div>
