@@ -89,5 +89,5 @@ test('a swap is cancelled by the world teardown and announced like the first bod
   assert.match(swap, /setupPlayerAvatar\(fbx, swap\);/);
   assert.match(swap, /game3dWorldAvatarLoadError/, 'a failed body reports like a failed first load');
   assert.match(world, /avatarLoadDisposed=true;\n {6}avatarSwapSeq\+\+;\n {6}if \(swapPlayerAvatarRef\.current === swapPlayerAvatar\) swapPlayerAvatarRef\.current = null;/);
-  assert.match(world, /model\.visible=entryPreviewModeRef\.current==='select'&&!avatarSwapPending;/, 'the old body hides while the new one loads');
+  assert.match(world, /model\.visible=entryPreviewModeRef\.current==='select'&&!avatarSwapPending&&avatarClipsFinal;/, 'the old body hides while the new one loads (and any body until its final clips are bound)');
 });

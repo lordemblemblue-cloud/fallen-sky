@@ -1,5 +1,6 @@
 // ─── Loot Store — Drop definitions, RNG, and inventory state ─────────────────
 import { SKILLS_DATABASE } from './equipment/skillData';
+import { isRetiredSkill } from './skills/retiredSkills.mjs';
 import { finalizeAXEDrop } from './axe/loot/AXELootQuality';
 import { characterScopedStorage, subscribeCharacterChange } from './characterStorage';
 import { tryStoreOverflowLoot } from './storage/game3dStorageStore';
@@ -27,10 +28,6 @@ export const LOOT_TABLE = [
   { id: 'skill_phantom_shot',    name: 'Phantom Shot',     category: 'skill',     rarity: 'epic',      icon: '👻',  weight: 7  },
   { id: 'skill_counter_pulse',       name: 'Counter Pulse',        category: 'skill',     rarity: 'epic',      icon: '🔄',  weight: 6  },
   { id: 'skill_storm_rounds',        name: 'Storm Rounds',         category: 'skill',     rarity: 'legendary', icon: '⛈️',  weight: 2  },
-  { id: 'repulsion',                 name: 'Repulsion',            category: 'skill',     rarity: 'legendary', icon: '⚡',  weight: 3  },
-  { id: 'barrier_aura',              name: 'Barrier',              category: 'skill',     rarity: 'epic',      icon: '🛡️', weight: 5  },
-  { id: 'heavens_destruction',       name: "Heaven's Destruction", category: 'skill',     rarity: 'mythic',    icon: '🌑',  weight: 2  },
-  { id: 'power_charge',              name: 'Power Charge',         category: 'skill',     rarity: 'epic',      icon: '🔥',  weight: 6  },
   // ── Active Ability Scrolls (must be learned to equip in Q/E/R/F slots) ─
   { id: 'lightning_strike',          name: 'Lightning Strike',     category: 'skill',     rarity: 'rare',      icon: '⚡',  weight: 6  },
   { id: 'shadow_teleport',           name: 'Shadow Teleport',      category: 'skill',     rarity: 'epic',      icon: '🌀',  weight: 4  },
@@ -140,7 +137,10 @@ const learnedStorage = characterScopedStorage('game_learned_skills_v2');
 function loadLootInventory() {
   try {
     const raw = lootStorage.get();
-    return raw ? JSON.parse(raw) : {};
+    const bag = raw ? JSON.parse(raw) : {};
+    // the removed old buff skills (skills/retiredSkills.mjs) leave the bag
+    if (Array.isArray(bag?.skill)) bag.skill = bag.skill.filter((unit) => !isRetiredSkill(unit));
+    return bag;
   } catch {
     return {};
   }
@@ -268,7 +268,8 @@ export function subscribeLootInventory(fn) {
 function loadLearned() {
   try {
     const raw = learnedStorage.get();
-    return raw ? new Set(JSON.parse(raw)) : new Set();
+    // the removed old buff skills (skills/retiredSkills.mjs) are no longer learned
+    return raw ? new Set(JSON.parse(raw).filter((id) => !isRetiredSkill(id))) : new Set();
   } catch { return new Set(); }
 }
 
