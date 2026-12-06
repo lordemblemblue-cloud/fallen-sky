@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { createSceneRenderer, destroySceneRenderer, isSceneRendererReady, sceneRendererApi, onSceneDeviceLost } from '../../../lib/webgpuSceneRenderer.js';
+import { destroySceneRenderer, isSceneRendererReady, sceneRendererApi, onSceneDeviceLost } from '../../../lib/webgpuSceneRenderer.js';
+import { createDuelistRenderer } from '../client/webgpuOnlyRenderer.mjs';
 import { loadFighterBody } from '../client/assets.mjs';
 import { prepareIdlePreview } from './idlePreview.mjs';
 import { createHQIdleGuests } from './hqIdleGuests.js';
@@ -18,7 +19,7 @@ export default function DuelistHangarStage({ fighter = 'maskedWarrior', classId 
     if (!mount || typeof window === 'undefined') return undefined;
     let renderer, ready;
     try {
-      ({ renderer, ready } = createSceneRenderer('duelist-adventure', { alpha: true, antialias: true, powerPreference: 'low-power' }));
+      ({ renderer, ready } = createDuelistRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })); // WebGPU only
     } catch (error) {
       if (headquarters) onHqStatus?.({ state: 'fallback', message: String(error?.message || error).slice(0, 200) });
       return undefined;

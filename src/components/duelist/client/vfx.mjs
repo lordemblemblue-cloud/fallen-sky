@@ -7,10 +7,12 @@
 // - Veil Breach: a violet tear in space at the struck body; Resist: a burst that rings out across the floor.
 // Hits: the Veil ripples where a blow lands (cyan stable, amber unstable) and sheds crystal shards, shields
 // flash their hexes, wounds spark red, blocks and parries spark white; a collapsing Veil shatters.
-// Pooled; nothing is allocated per frame except short-lived vectors.
+// Pooled; nothing is allocated per frame except short-lived vectors. The sparks and the abilities' flames, mist, rings
+// and glyphs are animated on the GPU (client/gpuFx.mjs); shells, cones and ribbons are node-material shaders too.
 import * as THREE from 'three';
 import { setNodeTwin } from '../../../lib/webgpuMaterialTwins.js';
-import { particlesTwin, vfxShellTwin, coneTwin, ribbonTwin } from './duelistNodes.mjs';
+import { vfxShellTwin, coneTwin, ribbonTwin } from './duelistNodes.mjs';
+import { createGpuSparks, createGpuTears } from './gpuFx.mjs';
 import { moveById } from '../core/moves.mjs';
 import { CLASSES, SPECIAL_BALANCE } from '../core/classes.mjs';
 import { createAbilityFx } from './abilityFx.mjs';
@@ -21,77 +23,10 @@ export const EFFECT_COLORS = Object.freeze({ quick: 0xfff0a8, rage: 0xff5238, cl
 export const COLORS = Object.freeze({ stable: 0x9ff4ff, unstable: 0xffb05a, collapsed: 0xffffff, shield: 0x4f8cff, breach: 0xb06bff,
   wound: 0xff4a3a, parry: 0xfff6d6, telekinesis: 0x9fd8ff, core: 0xe9fbff, dust: 0x6f8aa8, wind: 0x4a5866, round: 0xff9a70 });
 
-// ---------- particles
-const P_VERTEX = /* glsl */`
-  attribute float aSize; attribute float aAlpha; attribute vec3 aColor;
-  varying float vAlpha; varying vec3 vColor;
-  void main() {
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = aSize * (300.0 / max(0.1, -mv.z));
-    vAlpha = aAlpha; vColor = aColor;
-    gl_Position = projectionMatrix * mv;
-  }`;
-const P_FRAGMENT = /* glsl */`
-  varying float vAlpha; varying vec3 vColor;
-  void main() {
-    vec2 d = gl_PointCoord - 0.5;
-    float r = dot(d, d);
-    if (r > 0.25) discard;
-    float a = vAlpha * (1.0 - r * 4.0);
-    gl_FragColor = vec4(vColor * a * 1.8, a);
-  }`;
-
-function createParticles(scene, capacity = 2600) {
-  const positions = new Float32Array(capacity * 3);
-  const colors = new Float32Array(capacity * 3);
-  const sizes = new Float32Array(capacity);
-  const alphas = new Float32Array(capacity);
-  const velocity = new Float32Array(capacity * 3);
-  const life = new Float32Array(capacity);
-  const maxLife = new Float32Array(capacity);
-  const drag = new Float32Array(capacity);
-  const gravity = new Float32Array(capacity);
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
-  geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
-  geometry.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
-  const material = new THREE.ShaderMaterial({ vertexShader: P_VERTEX, fragmentShader: P_FRAGMENT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  setNodeTwin(material, particlesTwin);
-  const points = new THREE.Points(geometry, material);
-  points.frustumCulled = false;
-  scene.add(points);
-  let cursor = 0;
-  const color = new THREE.Color();
-  return {
-    spawn(x, y, z, vx, vy, vz, { size = 0.06, ttl = 0.5, hex = 0xffffff, damping = 2, fall = 0 } = {}) {
-      const i = cursor;
-      cursor = (cursor + 1) % capacity;
-      positions[i * 3] = x; positions[i * 3 + 1] = y; positions[i * 3 + 2] = z;
-      velocity[i * 3] = vx; velocity[i * 3 + 1] = vy; velocity[i * 3 + 2] = vz;
-      color.setHex(hex);
-      colors[i * 3] = color.r; colors[i * 3 + 1] = color.g; colors[i * 3 + 2] = color.b;
-      sizes[i] = size; life[i] = ttl; maxLife[i] = ttl; drag[i] = damping; gravity[i] = fall; alphas[i] = 1;
-    },
-    update(dt) {
-      for (let i = 0; i < capacity; i++) {
-        if (life[i] <= 0) { alphas[i] = 0; continue; }
-        life[i] -= dt;
-        const k = Math.exp(-drag[i] * dt);
-        velocity[i * 3] *= k; velocity[i * 3 + 1] = velocity[i * 3 + 1] * k - gravity[i] * dt; velocity[i * 3 + 2] *= k;
-        positions[i * 3] += velocity[i * 3] * dt;
-        positions[i * 3 + 1] = Math.max(0.02, positions[i * 3 + 1] + velocity[i * 3 + 1] * dt);
-        positions[i * 3 + 2] += velocity[i * 3 + 2] * dt;
-        alphas[i] = Math.max(0, life[i] / maxLife[i]);
-      }
-      geometry.attributes.position.needsUpdate = true;
-      geometry.attributes.aAlpha.needsUpdate = true;
-      geometry.attributes.aColor.needsUpdate = true;
-      geometry.attributes.aSize.needsUpdate = true;
-    },
-    dispose() { geometry.dispose(); material.dispose(); points.removeFromParent(); },
-  };
-}
+// ---------- particles: the GPU spark pool (client/gpuFx.mjs; owner 2026-12-05, every skill effect animated on the GPU).
+// Same spawn(x, y, z, vx, vy, vz, { size, ttl, hex, damping, fall }) as the CPU pool it replaces; the drag, the fall and
+// the fade are worked out in its WebGPU shader, nothing per particle per frame on the CPU.
+const createParticles = (scene, capacity = 2600) => createGpuSparks(scene, capacity);
 
 // ---------- shells (the Veil ripple, shield hexes, glows that follow a hand)
 const SHELL_VERTEX = /* glsl */`
@@ -379,63 +314,9 @@ function createShards(scene, capacity = 220) {
   };
 }
 
-// ---------- a tear in space (Veil Breach): jagged violet cracks that open and close
-function createTears(scene, size = 3) {
-  const tears = [];
-  for (let i = 0; i < size; i++) {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(64 * 6), 3));
-    const material = new THREE.LineBasicMaterial({ color: COLORS.breach, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-    const lines = new THREE.LineSegments(geometry, material);
-    lines.frustumCulled = false;
-    lines.visible = false;
-    scene.add(lines);
-    tears.push({ lines, geometry, material, age: 1, ttl: 0.6 });
-  }
-  let cursor = 0;
-  return {
-    // at: centre; facing: unit vector the tear faces (towards the attacker)
-    open(at, facing) {
-      const t = tears[cursor];
-      cursor = (cursor + 1) % tears.length;
-      const right = new THREE.Vector3().crossVectors(facing, new THREE.Vector3(0, 1, 0)).normalize();
-      const up = new THREE.Vector3().crossVectors(right, facing).normalize();
-      const arr = t.geometry.attributes.position.array;
-      let n = 0;
-      for (let branch = 0; branch < 7; branch++) {
-        const ang = (branch / 7) * Math.PI * 2 + Math.random() * 0.5;
-        let x = 0;
-        let y = 0;
-        const steps = 4 + Math.floor(Math.random() * 4);
-        for (let k = 0; k < steps && n < 64; k++) {
-          const len = 0.06 + Math.random() * 0.08;
-          const a = ang + (Math.random() - 0.5) * 1.1;
-          const nx = x + Math.cos(a) * len;
-          const ny = y + Math.sin(a) * len;
-          const p0 = at.clone().addScaledVector(right, x).addScaledVector(up, y);
-          const p1 = at.clone().addScaledVector(right, nx).addScaledVector(up, ny);
-          arr.set([p0.x, p0.y, p0.z, p1.x, p1.y, p1.z], n * 6);
-          n += 1;
-          x = nx;
-          y = ny;
-        }
-      }
-      t.geometry.setDrawRange(0, n * 2);
-      t.geometry.attributes.position.needsUpdate = true;
-      t.age = 0;
-      t.lines.visible = true;
-    },
-    update(dt) {
-      for (const t of tears) {
-        if (!t.lines.visible) continue;
-        t.age += dt / t.ttl;
-        if (t.age >= 1) { t.lines.visible = false; continue; }
-        t.material.opacity = t.age < 0.15 ? t.age / 0.15 : Math.pow(1 - (t.age - 0.15) / 0.85, 1.5);
-      }
-    },
-    dispose() { for (const t of tears) { t.geometry.dispose(); t.material.dispose(); t.lines.removeFromParent(); } },
-  };
-}
+// ---------- a tear in space (Veil Breach): jagged violet cracks that run out from the struck point and close (GPU:
+// client/gpuFx.mjs createGpuTears draws them with a WebGPU line shader that opens them along their branches and crackles)
+const createTears = (scene, size = 3) => createGpuTears(scene, size, COLORS.breach);
 
 // ---------- flashes of light (two pooled point lights)
 function createFlashes(scene) {

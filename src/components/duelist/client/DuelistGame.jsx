@@ -6,7 +6,7 @@ import {createIndustrialCtfArena,applyIndustrialCtfLighting} from './maps/indust
 // with the same shape; this view draws whichever it is given.
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { createSceneRenderer } from '../../../lib/webgpuSceneRenderer.js';
+import { createDuelistRenderer, isWebGPUUnavailable, WEBGPU_REQUIRED_MESSAGE } from './webgpuOnlyRenderer.mjs';
 import { MOVES, FLOW, CLASS_MODE, modeOf, fighterVeil, isStunned } from '../core/index.mjs';
 import { bodyOf, hostile, forwardOf, PROJECTILE_HEIGHT, shelterOf } from '../sim/world.mjs';
 import { MODES, CTF } from '../sim/match.mjs';
@@ -260,7 +260,16 @@ function DuelistMatch({ entryClassConfirmed = false, mode = 'practice', botLevel
     setChoiceSeconds(CLASS_CHOICE_PROMPT_SECONDS);
     setHud(null);
     setNet(null);
-    const selectedRenderer = createSceneRenderer('duelist-adventure', { gameplay: true, antialias: true, powerPreference: 'high-performance' });
+    // WebGPU only (owner 2026-12-05; client/webgpuOnlyRenderer.mjs): DirectX 12 on Windows, no WebGL stand-in. Without
+    // WebGPU the game shows why instead of starting.
+    let selectedRenderer;
+    try { selectedRenderer = createDuelistRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+    catch (error) {
+      if (!isWebGPUUnavailable(error)) throw error;
+      setStatus('webgpu');
+      return undefined;
+    }
+    selectedRenderer.ready.catch((error) => { if (!disposed && isWebGPUUnavailable(error)) setStatus('webgpu'); });
     const renderer = selectedRenderer.renderer;
     window.__duelistGameRenderer = renderer;
     window.__duelistGameRendererChoice = { kind: selectedRenderer.kind, reason: selectedRenderer.reason };
@@ -1067,6 +1076,7 @@ function DuelistMatch({ entryClassConfirmed = false, mode = 'practice', botLevel
         <MatchLoadingScreen mode={mode} message={mode === 'story' ? 'Breaking into the depot…' : 'Forging the arena…'} />
       )}
       {status === 'error' && <MatchLoadingScreen mode={mode} variant="error" message="The fighters could not be loaded." />}
+      {status === 'webgpu' && <MatchLoadingScreen mode={mode} variant="error" message={WEBGPU_REQUIRED_MESSAGE} />}
       {showPicker && (
         <ClassPicker current={current} pending={classAnswer?.ok ? classAnswer.pending : null} fighter={youBody} keys={classKeys} progress={match.me?.progress || progressRef.current} matchBoost={match.me?.matchBoost || 0}
           live={match.phase === 'live' && !hud?.dead} onPick={pickClass}

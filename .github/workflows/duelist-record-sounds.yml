@@ -1,0 +1,90 @@
+name: Duelist record sounds (ElevenLabs)
+# Owner, 2026-12-05: every Duelist Adventure sound is a recording (no synthesized sounds). This records them with
+# tools/duelist/record-ability-sounds.mjs using the ELEVENLABS_API_KEY repository secret (Settings → Secrets and
+# variables → Actions → New repository secret), then opens a pull request with the new files for the owner to listen to.
+# Run it from the Actions tab: "Duelist record sounds (ElevenLabs)" → Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'all = re-record every sound and taunt; effects = every sound effect, not the taunts; missing = only sounds that have no recording yet'
+        type: choice
+        options: [all, effects, missing]
+        default: all
+      only:
+        description: 'Optional: just these names, comma-separated (e.g. victory,bell,door). Empty = every name in scope.'
+        type: string
+        required: false
+        default: ''
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: duelist-record-sounds
+  cancel-in-progress: false
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check the secret
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          if [ -z "$ELEVENLABS_API_KEY" ]; then
+            echo "::error::Add the ELEVENLABS_API_KEY repository secret (Settings → Secrets and variables → Actions) and run again."
+            exit 1
+          fi
+      - name: Record
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          SCOPE: ${{ inputs.scope }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          set +e
+          args=()
+          case "$SCOPE" in
+            all) args+=(--force) ;;
+            effects) args+=(--force --effects) ;;
+            missing) ;;
+          esac
+          if [ -n "$ONLY" ]; then
+            if ! printf '%s' "$ONLY" | grep -Eq '^[A-Za-z0-9_,]+$'; then echo "::error::'only' takes names and commas"; exit 1; fi
+            args+=(--only "$ONLY")
+          fi
+          node tools/duelist/record-ability-sounds.mjs "${args[@]}" 2>&1 | tee record.log
+          status=${PIPESTATUS[0]}
+          # 2: some recordings failed (the log says which); the rest are still worth a pull request
+          if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then exit "$status"; fi
+          echo "PARTIAL=$([ "$status" -eq 2 ] && echo yes || echo no)" >> "$GITHUB_ENV"
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SCOPE: ${{ inputs.scope }}
+        run: |
+          if git diff --quiet -- public/audio/duelist/sfx && [ -z "$(git ls-files --others --exclude-standard public/audio/duelist/sfx)" ]; then
+            echo "Nothing new was recorded."; exit 0
+          fi
+          branch="duelist-sounds/${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add public/audio/duelist/sfx
+          git commit -m "Duelist sounds: ElevenLabs recordings (${SCOPE})"
+          git push origin "$branch"
+          {
+            echo "Recorded by the **Duelist record sounds (ElevenLabs)** workflow, run ${GITHUB_RUN_ID} (scope: ${SCOPE})."
+            echo
+            if [ "$PARTIAL" = yes ]; then echo "⚠️ Some recordings failed; see the log below. Run the workflow again with scope **missing** to retry them."; echo; fi
+            echo "Listen before merging: the game plays these instead of nothing (it no longer synthesizes any sound)."
+            echo
+            echo '```'
+            tail -n 40 record.log
+            echo '```'
+          } > body.md
+          gh pr create --base "${GITHUB_REF_NAME}" --head "$branch" --title "Duelist sounds: ElevenLabs recordings (${SCOPE})" --body-file body.md \
+            || echo "::warning::The branch $branch was pushed, but this repository does not let Actions open pull requests (Settings → Actions → General → Allow GitHub Actions to create and approve pull requests). Open it from the branch."
