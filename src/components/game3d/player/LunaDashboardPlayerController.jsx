@@ -19,7 +19,7 @@ import {
   advanceAirWalk,releaseAirWalkGlide,isAirWalkInFlight,
 } from './AirWalkTraversal.mjs';
 import {HALO_FLIGHT_RULES,paidGlideSeconds} from './haloWingFlightRules.mjs';
-import { JUMP, HOVER, HOP, jumpTakeoffSpeed, jumpLaunchSpeed } from './jumpHover.mjs';
+import { JUMP, HOVER, HOP, jumpTakeoffSpeed, jumpLaunchSpeed, stepJumpTravel } from './jumpHover.mjs';
 
 // 3-hit weapon combos (weapons/weaponComboClips.js, baked per held weapon). A press inside the chain window
 // continues the chain; a press during a swing is buffered and starts the next hit at that swing's cancel point.
@@ -268,6 +268,11 @@ export function createLunaDashboardPlayerController({
   const JUMP_SPEED=jumpTakeoffSpeed();
   let jumpTakeoffY=null; // the ground the jump left (the world's reach rule measures from it)
   let jumpLandedAt=-Infinity; // when the jump last landed (the world's landing report then is about that landing)
+  // The jump carries the body the way the keys send it (owner 2026-12-05, player/jumpHover.mjs JUMP_TRAVEL): GameWorld3D
+  // hands over the keys' ground velocity every frame (setJumpTravelWish); a plain jump leaves with it and steers by it.
+  let jumpTravel=null; // {x,z} m/s while a plain jump carries the body; null: the jump moves only up and down
+  let jumpTravelWish={x:0,z:0}; // this frame's keys as a ground velocity (m/s, world x/z)
+  let jumpTravelPaused=false; // something else moves the body this frame (the world's blink, a dash, a lock)
   // The hover (player/jumpHover.mjs): GameWorld3D runs one for the jump and for a fall from a ledge (setHover); while it
   // holds, the weapon's own upper body plays over the hover's legs.
   let hover=null;
@@ -1196,6 +1201,8 @@ export function createLunaDashboardPlayerController({
     jumpVelocity=JUMP_SPEED;
     jumpTakeoffY=Number.isFinite(lastAirGroundY)?lastAirGroundY:null;
     jumpPhase='takeoff';
+    // taken moving, the jump leaves with the keys' own speed and heading (JUMP_TRAVEL); standing, straight up
+    jumpTravel={x:jumpTravelWish.x,z:jumpTravelWish.z};
     // the take-off lasts as long as its clip (never held on its last pose before the airborne loop takes over)
     jumpPhaseSeconds=Math.min(ONE_SHOT_DURATION[STATES.JUMP_START],actions[STATES.JUMP_START]?.getClip()?.duration||Infinity);
     isBusy=true;
@@ -1207,6 +1214,7 @@ export function createLunaDashboardPlayerController({
       if(hasAction('airJump'))playState('airJump',{force:true,fade:.08});
       // Air Jump launches diagonally upward and forward. Its X/Z impulse
       // uses the same swept world collision as roll/dodge, never rig root motion.
+      jumpTravel=null; // (its own impulse, not the jump's travel)
       specialMoveVelocity=directionVector.clone().setY(0).normalize()
         .multiplyScalar(HALO_FLIGHT_RULES.initialAirJumpForwardSpeed);
       specialMoveTimer=HALO_FLIGHT_RULES.initialAirJumpSeconds;
@@ -1237,6 +1245,7 @@ export function createLunaDashboardPlayerController({
     combatJumpRequest = null; activeCombo = null; queuedCombo = null; hold = null; pendingShots = 0;
     combatJumpAscent=true;
     jumpOffset = 0; jumpVelocity = JUMP_SPEED; jumpPhase = 'takeoff';
+    jumpTravel = null; // a combat jump keeps its own movement (no carry)
     jumpTakeoffY = Number.isFinite(lastAirGroundY) ? lastAirGroundY : null;
     jumpPhaseSeconds = Math.min(ONE_SHOT_DURATION[STATES.JUMP_START], actions[STATES.JUMP_START].getClip().duration);
     isBusy = true; busyResetAt = 0; bowAttackAllowsMovement = false;
@@ -1271,6 +1280,7 @@ export function createLunaDashboardPlayerController({
     jumpPhase = 'airborne';
     jumpPhaseSeconds = 0;
     jumpVelocity = jumpLaunchSpeed(rise);
+    jumpTravel = null; // the bow's hops keep their own (stationary) movement: no carry from a jump before them
     if (hover?.isHovering()) hover.end?.();
     wasHovering = false;
     if (!UPPER_BODY_STATES.has(currentState)) {
@@ -1480,6 +1490,9 @@ export function createLunaDashboardPlayerController({
     return true;
   };
 
+  // The world does not move the body by its keys while this holds (a jump's own poses, a dodge, a strike's busy): the
+  // bow's attacks and every swing let the keys move it (BowMovementRules.mjs)
+  const movementOverridden = () => blocksBowMovement({busy:isBusy,dead:isDead,bowAttackActive:bowAttackAllowsMovement || (isBusy && !!comboAction())});
   // Motion requests never move directly through unvalidated terrain. The
   // world owns the swept boundary/building/tree/rail collision checks; this
   // callback hands them the requested planar displacement only.
@@ -1588,6 +1601,16 @@ export function createLunaDashboardPlayerController({
       return;
     }
     if(jumpPhase==='takeoff' || jumpPhase==='airborne'){
+      // The jump's travel (JUMP_TRAVEL): steered by the keys, carried on by its momentum. It moves the body only while
+      // nothing else does: a swing, a shot or the hover let the world's keys move it (the travel follows the keys
+      // meanwhile, so it hands back without a jolt); a dodge, a dash or a lock own the travel and pause it.
+      if(jumpTravel&&!jumpTravelPaused&&!travelMove&&!(specialMoveTimer>0&&specialMoveVelocity)){
+        jumpTravel=stepJumpTravel(jumpTravel,jumpTravelWish,dt);
+        if((jumpTravel.x||jumpTravel.z)&&movementOverridden()&&typeof moveWithCollision==='function'&&dt>0){
+          const corrected=moveWithCollision(jumpTravel.x*dt,jumpTravel.z*dt);
+          if(Number.isFinite(corrected))correctedGroundY=corrected;
+        }
+      }
       // Ground rising under the body in the air (a step, a slope, a box it moves over) does not lift it: it keeps its
       // height and lands when its feet meet that ground (GameWorld3D takes back a move into ground out of reach).
       if(Number.isFinite(lastAirGroundY) && correctedGroundY>lastAirGroundY)jumpOffset-=correctedGroundY-lastAirGroundY;
@@ -1636,6 +1659,11 @@ export function createLunaDashboardPlayerController({
       if(jumpVelocity<=0 && jumpOffset===0){
         airChainCarry=null; combatJumpAscent=false;
         if(queuedCombo?.jumpFollowup)queuedCombo=null;
+        // a plain jump coming down with a direction still held runs on (owner 2026-12-05: "That way they can continue
+        // moving"); on the ground the world's keys move the body again
+        // (from the jump's own poses, or the hover's stance; not out of a dodge's or another move's busy)
+        const runsOn=!!jumpTravel&&!!(jumpTravel.x||jumpTravel.z)&&!!lastMovement.moving&&(JUMP_POSES.has(currentState)||!isBusy);
+        jumpTravel=null;
         jumpPhase='landing';
         jumpLandedAt=now();
         wasHovering=false;
@@ -1643,6 +1671,10 @@ export function createLunaDashboardPlayerController({
         if(UPPER_BODY_STATES.has(currentState)){
           // landing under a draw, a shot or a swing: it plays on (its own feet are standing ones)
           jumpPhase=null;jumpPhaseSeconds=0;
+        }else if(runsOn){
+          // no standing landing: the jump's pose blends straight into the walk / run the keys ask for
+          jumpPhase=null;jumpPhaseSeconds=0;
+          resetBusy();
         }else{
           isBusy=true;
           if(hasAction(STATES.JUMP_LAND))playState(STATES.JUMP_LAND,{force:true,fade:.07});
@@ -2212,7 +2244,15 @@ export function createLunaDashboardPlayerController({
       });
     },
     // a swing or a shot is a montage over locomotion: the player keeps moving through it
-    isMovementOverridden: () => blocksBowMovement({busy:isBusy,dead:isDead,bowAttackActive:bowAttackAllowsMovement || (isBusy && !!comboAction())}),
+    isMovementOverridden: movementOverridden,
+    // The keys' ground velocity this frame (m/s, world x/z), from GameWorld3D every frame: a plain jump leaves with it and
+    // steers by it in the air (player/jumpHover.mjs JUMP_TRAVEL). paused: something else moves the body this frame.
+    setJumpTravelWish: (x = 0, z = 0, { paused = false } = {}) => {
+      jumpTravelWish = { x: Number.isFinite(x) ? x : 0, z: Number.isFinite(z) ? z : 0 };
+      jumpTravelPaused = !!paused;
+    },
+    // The plain jump's travel now (m/s, world x/z) while it carries the body, else null (read-only: the world's facing, QA)
+    getJumpTravel: () => (jumpTravel && jumpAir() ? { ...jumpTravel } : null),
     has: hasAction,
     getDebugState: () => ({ currentState, ...lastMovement, isBusy, bowAttackAllowsMovement, isAiming, isBlocking, equipment: { ...equipment }, isMounted, isDead, specialMoveTimer,jumpPhase,jumpOffset,airWalk:{...airWalk} }),
   };
