@@ -133,6 +133,8 @@ export function createOwnerMonsterActors(THREE, { createCanvas } = {}) {
     return {
       species, info, holder, model, materials, fadeMaterials, drawCalls,
       get mode() { return mode; },
+      /** Play this mode now (a boss picks the attack animation for its move; encounters/dungeonBossEncounter.mjs). */
+      setMode,
       /** idle | move | attack | dying (the game's AI state); plays the owner's animation for it. */
       update(dt, state, onContact = () => {}) {
         if (state === 'dying') {
