@@ -48,9 +48,10 @@ import { faceMoodsFor } from '@/components/onboarding/faceMoods';
 import { setPlayerPosition } from './playerPositionStore';
 import { MAP_SPAWN_POINTS, getRespawnPoint, getDefaultSpawnPoint, getSpawnPointById, activateCheckpointId } from './mapSpawnPoints';
 import { findSafeNearbyRespawn, NEARBY_RESPAWN_ID } from './death/nearbyRespawnRules.mjs';
-import { createWorldRespawnShrines } from './death/WorldRespawnShrines';
-import { createPlayerDeathAsh } from './death/playerDeathAsh';
-import { DEATH_FALL_MS, deathAshProgress } from './death/deathSequence.mjs';
+import { createWorldRespawnShrines, createInstancedRespawnShrines } from './death/WorldRespawnShrines';
+import { ATLAS_RESPAWN_POINTS } from './death/atlasRespawnPoints.mjs';
+import { nearestRespawnPoint, rankRespawnPoints } from './death/respawnChoices.mjs';
+import { createPlayerDeathBody } from './death/playerDeathBody.mjs';
 import { worldCheckpointStore } from './worldCheckpointStore';
 import { getActiveId, getStorageUser } from './characterStorage';
 import { CREATURE_MODEL_URL, CREATURE_ANIMATION_URLS } from './creatureAssets';
@@ -2438,7 +2439,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let mixer;
     let model;
     let playerAnim;
-    let playerDeathAsh = null;
+    let playerDeathBody = null; // the body falls and lies on its side until the respawn (death/playerDeathBody.mjs)
     let playerDeathElapsed = null;
     let playerDeathRequested = false;
     let nextRespawnCheckpointProbeAt = 0;
@@ -2757,6 +2758,49 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         isBlocked: ({x,y,z},radius) => respawnSpotBlocked(x,y,z,radius),
       });
     };
+    // Which way a dying body falls (death/playerDeathBody.mjs): its right or its left, away from the nearest enemy,
+    // not into a wall and not up a steeper slope than the other side.
+    const deathFallSide = actor => {
+      const facing = new THREE.Vector3(0, 0, 1).applyQuaternion(actor.getWorldQuaternion(new THREE.Quaternion())).setY(0);
+      if (facing.lengthSq() < 1e-6) facing.set(0, 0, 1);
+      const right = new THREE.Vector3().crossVectors(facing.normalize(), new THREE.Vector3(0, 1, 0)).normalize();
+      const at = actor.position;
+      const feet = sampleGroundY(at.x, at.z, at.y);
+      const foe = [...enemies, ...bossEntities, ...(window.__gw3dRogues || [])]
+        .filter(enemy => enemy?.alive !== false && !enemy?.dying && enemy?.group?.position)
+        .map(enemy => enemy.group.position)
+        .sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0];
+      const score = side => {
+        const x = at.x + side.x * 1.4, z = at.z + side.z * 1.4;
+        const ground = sampleGroundY(x, z, at.y + .5);
+        if (!Number.isFinite(ground)) return 10;
+        let cost = Number.isFinite(feet) ? Math.abs(ground - feet) * 2 : 0;
+        if (isRuntimeFootprintBlocked({ x, y: ground, z }, .3)) cost += 10;
+        if (foe && Math.hypot(foe.x - at.x, foe.z - at.z) < 12 && (foe.x - at.x) * side.x + (foe.z - at.z) * side.z > 0) cost += 1;
+        return cost;
+      };
+      const left = right.clone().negate();
+      return score(left) < score(right) ? left : right;
+    };
+    // The atlas's respawn points (death/atlasRespawnPoints.mjs, owner 2026-12-06: "respawn points throughout the
+    // actual map"): a shrine beside each landing.
+    const atlasRespawnShrines = fallenSkyPlayWorld && ownerAtlasMap
+      ? createInstancedRespawnShrines({ scene, points: ATLAS_RESPAWN_POINTS }) : null;
+    // A landing at an atlas respawn point, or the nearest open ground beside it when something stands there now
+    // (a monster, a cart): the game's own ground and footprint tests, around that point's area.
+    const atlasRespawnLanding = point => {
+      syncFallenSkyStream(point);
+      const dangerous = ({x,z}) => [...enemies, ...bossEntities].some(enemy => enemy?.alive && !enemy?.dying &&
+        enemy?.group && Math.hypot(enemy.group.position.x-x, enemy.group.position.z-z) < 6);
+      const ground = sampleGroundY(point.x, point.z, Number.isFinite(point.y) ? point.y : null);
+      if (Number.isFinite(ground) && !isRuntimeFootprintBlocked({ x:point.x, y:ground, z:point.z }, .62) && !dangerous(point))
+        return { x:point.x, y:ground, z:point.z };
+      const beside = findSafeNearbyRespawn(point, {
+        sampleGroundY, isInBounds: (x,z) => fallenSkyInBounds(x,z,.65), isDangerous: dangerous,
+        isBlocked: ({x,y,z},radius) => isRuntimeFootprintBlocked({x,y,z},radius),
+      });
+      return beside ? { x:beside.x, y:beside.y, z:beside.z } : null;
+    };
     const respawnShrines = region === 'wolfveil'
       ? createWorldRespawnShrines({ scene, points: MAP_SPAWN_POINTS, sampleGroundY,
           isInBounds: (x,z) => insideWolfveilClientGround(x,z,.7) && !importedSpawnTown?.isSolid(x,z) }) : null;
@@ -2793,6 +2837,22 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const actor = modelRef.current;
       if (!actor || !point || point.region !== region || dedicatedMode ||
           portalReturn || initialWorkflowTarget) return false;
+      // The atlas (owner 2026-12-06: "if a player logs out, they should log back in the spot they actually logged
+      // out at"): its area is streamed in first, then the same landing test as a respawn; somewhere taken now, the
+      // open ground beside it. Logged out on a sky land or in the cave (far above the ground, not loaded yet), or no
+      // ground there: the respawn point nearest that spot.
+      if (fallenSkyPlayWorld && ownerAtlasMap) {
+        const terrain = fallenSkyRuntime.groundHeightAt(point.x, point.z);
+        const aloft = !Number.isFinite(terrain) || point.y > terrain + 40;
+        const spot = aloft ? null : atlasRespawnLanding({ x:point.x, y:point.y, z:point.z });
+        const landing = spot || atlasRespawnLanding(nearestRespawnPoint(point, ATLAS_RESPAWN_POINTS));
+        if (!landing) return false;
+        actor.position.set(landing.x, spot && Math.abs(point.y-landing.y) <= .6 ? point.y : landing.y, landing.z);
+        orbit.current.yaw = point.yaw;
+        window.__localPlayerPos = { x:actor.position.x, y:actor.position.y, z:actor.position.z };
+        setPlayerPosition({ x:actor.position.x, z:actor.position.z, yaw:orbit.current.yaw });
+        return true;
+      }
       const ground = sampleGroundY(point.x, point.z);
       if (!Number.isFinite(ground) ||
           (region === 'wolfveil' && !insideWolfveilClientGround(point.x, point.z, .65)) ||
@@ -2873,9 +2933,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       avatarDrawCalls = createAvatarDrawCalls(fbx);
       window.__gw3dAvatarDrawCalls = avatarDrawCalls;
       scene.add(fbx);
-      // Use the live player model, not a cloned actor or second skeleton.
-      playerDeathAsh?.dispose();
-      playerDeathAsh = createPlayerDeathAsh({ scene, model: fbx });
+      // Use the live player model, not a cloned actor or second skeleton: it is the body that falls on death.
+      playerDeathBody?.dispose();
+      playerDeathBody = createPlayerDeathBody({ THREE, model: fbx, sampleGroundY });
       // The skipped effect meshes are never drawn at load, so compile their shaders now, as the first frame did.
       // (WebGPURenderer compiles asynchronously: its promise must not reject unhandled.)
       try { renderer.compile(fbx, camera, scene)?.catch?.(() => {}); } catch { /* a lost context: they compile on first draw */ }
@@ -3258,7 +3318,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       avatarDrawCalls?.dispose();
       if (window.__gw3dAvatarDrawCalls === avatarDrawCalls) window.__gw3dAvatarDrawCalls = null;
       avatarDrawCalls = null;
-      playerDeathAsh?.dispose(); playerDeathAsh = null;
+      playerDeathBody?.dispose(); playerDeathBody = null;
       coreAnimationController?.stopUnrealMontage(0);
       if (mixer) { mixer.stopAllAction(); if (old) mixer.uncacheRoot(old); }
       mixer = null; playerAnim = null; coreAnimationController = null;
@@ -4005,7 +4065,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Like Luna's Game 2 exploration: a click in the 3D viewport locks
         // free-look. Keep left attack and optional click-to-move intact.
         // Embedded previews can refuse pointer lock; right-drag still works.
-        if (!isAXEClickToMoveEnabled() &&
+        // Dead, the pointer stays free for the respawn panel at the side (death/RespawnMapOverlay.jsx).
+        if (!isAXEClickToMoveEnabled() && getPlayerHUD().hp > 0 &&
             document.pointerLockElement !== renderer.domElement) {
           try {
             const capture = renderer.domElement.requestPointerLock?.();
@@ -4055,7 +4116,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // A browser cannot move its OS cursor programmatically. Pointer lock
         // uses relative mouse deltas and hides the cursor so the reticle stays
         // at the exact centre while the camera follows the mouse.
-        if (getActiveWeaponPath()==='ranged' && !altCursorHeld.current &&
+        if (getActiveWeaponPath()==='ranged' && !altCursorHeld.current && getPlayerHUD().hp > 0 &&
             document.pointerLockElement!==renderer.domElement) {
           try { renderer.domElement.requestPointerLock?.()?.catch?.(()=>{}); }
           catch { /* Right-drag remains available in restricted previews. */ }
@@ -4133,7 +4194,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         drag.current.x = e.clientX;
         drag.current.y = e.clientY;
         if (Math.abs(dx) > 1 || Math.abs(dy) > 1) rightDragMoved.current = true;
-      } else if (e.target === renderer.domElement && !isAXEClickToMoveEnabled()) {
+      } else if (e.target === renderer.domElement && !isAXEClickToMoveEnabled() && getPlayerHUD().hp > 0) {
+        // (dead: no hover look, so reaching for the respawn panel does not swing the camera; a right-drag still turns it)
         // Some browsers report one large jump when the cursor re-enters the page.
         dx = Math.max(-120, Math.min(120, e.movementX || 0));
         dy = Math.max(-120, Math.min(120, e.movementY || 0));
@@ -4167,6 +4229,20 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       event.detail.respond(resolveSafeNearbyRespawn(event.detail.deathPosition));
     };
     window.addEventListener('axeNearbyRespawnQuery', onNearbyRespawnQuery);
+    // What the death panel offers here (death/RespawnMapOverlay.jsx): on the atlas its respawn points, nearest first;
+    // in a vortex dungeon or a raid, the way back out. Classic Wolfveil does not answer (its checkpoints, as before).
+    const onRespawnOptionsQuery = event => {
+      const respond = event.detail?.respond;
+      if (typeof respond !== 'function') return;
+      const at = event.detail.deathPosition || modelRef.current?.position;
+      if (fs2DungeonRegion) {
+        respond({ kind: raidRegion ? 'raid' : 'dungeon', points: [{ id: 'fs2-vortex-return', label: 'Leave the way you came in',
+          detail: 'Back out onto the open world, by this place\'s way out' }] });
+      } else if (fallenSkyPlayWorld && ownerAtlasMap) {
+        respond({ kind: 'atlas', points: rankRespawnPoints(at, ATLAS_RESPAWN_POINTS, { limit: 4 }) });
+      }
+    };
+    window.addEventListener('axeRespawnOptionsQuery', onRespawnOptionsQuery);
     const onPlayerDeathAnimation = () => { playerDeathRequested = true; };
     window.addEventListener('playerDeathAnimation', onPlayerDeathAnimation);
     // Named permanent spawns are resolved from the trusted registry. Do not
@@ -4191,7 +4267,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const returningToFS2=fs2DungeonRegion;
       const returningToWolfveil = !flatPlatform && !fallenSkyPlayWorld && !fs2DungeonRegion && region !== 'wolfveil' &&
         request.source !== 'axe-dungeon-checkpoint';
-      const candidates = returningToFS2?[{...(fs2ReturnLanding(region)||{x:0,z:0}),id:'fs2-vortex-return'}]:fallenSkyPlayWorld?[{...fallenSkyStart,id:'fs2-start'}]:flatPlatform?[{id:'temporary-platform-center',x:0,z:0}]:request.source === NEARBY_RESPAWN_ID && region === 'wolfveil'
+      const candidates = returningToFS2?[{...(fs2ReturnLanding(region)||{x:0,z:0}),id:'fs2-vortex-return'}]:fallenSkyPlayWorld?(ownerAtlasMap
+        // the point chosen, else the nearest to where the player fell, else the town gate (death/atlasRespawnPoints.mjs)
+        ?[...new Set([ATLAS_RESPAWN_POINTS.find(point=>point.id===request.spawnId),
+          nearestRespawnPoint(request.deathPosition||actor.position),ATLAS_RESPAWN_POINTS.find(point=>point.default)])].filter(Boolean)
+        :[{...fallenSkyStart,id:'fs2-start'}]):flatPlatform?[{id:'temporary-platform-center',x:0,z:0}]:request.source === NEARBY_RESPAWN_ID && region === 'wolfveil'
         ? [resolveSafeNearbyRespawn(request.deathPosition), getRespawnPoint(), getDefaultSpawnPoint()]
         : request.source === 'axe-dungeon-checkpoint'
           ? [dungeonPoint]
@@ -4203,6 +4283,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const candidateArea = (region === 'wolfveil' || returningToWolfveil)
           ? wolfveilAreaAtWorld(candidate) : null;
         if(returningToFS2){landing=candidate;break;}
+        if(fallenSkyPlayWorld&&ownerAtlasMap){
+          const spot=atlasRespawnLanding(candidate);
+          if(!spot)continue;
+          landing={...candidate,...spot};
+          break;
+        }
         if (returningToWolfveil) {
           // The current cave/dungeon scene contains no Wolfveil geometry.
           // Ask GameView to remount the correct world area; its avatar entry
@@ -4230,8 +4316,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         respond({ ok: false, reason: 'No safe spawn was found. Choose Town Plaza or another checkpoint.' });
         return;
       }
-      playerDeathAsh?.reset();
-      // Rebuild the equipped hand weapon after the ash sequence is cleared.
+      playerDeathBody?.reset(); // up from where the body lay, in the rig's own pose (the animations take it on)
+      // Rebuild the equipped hand weapon now that the body is alive again.
       // On a cross-area transfer the new world will create its own runtime.
       weaponSummon?.summon?.();
       playerDeathElapsed = null;
@@ -4848,6 +4934,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         blinkDodge.cancel();
         model.visible = true;
         playerAnim?.HandleDeath?.();
+        // The body falls and lies on its side (owner 2026-12-06): toward the side away from the nearest enemy,
+        // never into a wall or up a steeper slope (death/playerDeathBody.mjs).
+        playerDeathBody?.begin({ side: deathFallSide(model) });
         playerDeathElapsed = 0;
         playerDeathRequested = false;
         keys.current = {};
@@ -4862,8 +4951,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (mixer) mixer.update(delta);
       if (playerDeathElapsed !== null) {
         playerDeathElapsed += Math.max(0, delta) * 1000;
-        if (playerDeathElapsed >= DEATH_FALL_MS) playerDeathAsh?.begin();
-        playerDeathAsh?.update(delta, deathAshProgress(playerDeathElapsed));
         keys.current = {};
         attackPressed.current = false;
         rangedClickAttackPressed.current = false;
@@ -4871,6 +4958,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // Montages over locomotion: the legs keep walking / running under a swing or a shot, and the bow is
       // carried low and out while running (player/locomotionUnderlay.js).
       playerAnim?.lateUpdate?.(delta);
+      // Dead: the body's own pose, last (after the mixer and the late pose), so it lies where it fell.
+      if (playerDeathElapsed !== null) playerDeathBody?.update(delta);
       // After the base pose: the summon gesture, the closed hand and the forming / melting weapon. `drawing`
       // nocks an arrow and pulls the string while the bow is drawn; the arrow in flight stays the clone's
       // bowVisuals arrow (fired with the shot), so the nocked one only disappears at the release.
@@ -7599,11 +7688,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       inkLook?.dispose?.(); if (window.__gw3dInkLook === inkLook) window.__gw3dInkLook = null;
       clearInterval(weatherInterval);
       window.removeEventListener('axeNearbyRespawnQuery', onNearbyRespawnQuery);
+      window.removeEventListener('axeRespawnOptionsQuery', onRespawnOptionsQuery);
       window.removeEventListener('playerRespawn', onPlayerRespawn);
       window.removeEventListener('playerDeathAnimation', onPlayerDeathAnimation);
-      playerDeathAsh?.dispose();
-      playerDeathAsh = null;
+      playerDeathBody?.dispose();
+      playerDeathBody = null;
       respawnShrines?.dispose();
+      atlasRespawnShrines?.dispose();
       window.removeEventListener('axeWorldMapOpened', clearWorldMapMovement);
       window.removeEventListener('axeDialogueOpened', clearWorldMapMovement);
       window.removeEventListener('axePauseMenuOpened', clearWorldMapMovement);

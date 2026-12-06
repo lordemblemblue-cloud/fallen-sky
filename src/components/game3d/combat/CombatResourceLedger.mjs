@@ -1,15 +1,20 @@
 // Combat Foundation 2.3. Deliberately tunable beta combat resource rules.
 // Character stat-derived Chi is the capacity for Will, never the live balance.
+// Owner, 2026-12-06: weapons "kind of use too much stamina": reduce their cost "like 30%". The weapon actions (a basic
+// attack or shot, a weapon skill, a quick guard) cost 70% of what they did (6, 5 and 12 before). Dodging, Air Walk,
+// gliding and spells are not weapon costs and are unchanged.
+export const WEAPON_STAMINA_FACTOR = 0.7;
+const weaponCost = (before) => Math.round(before * WEAPON_STAMINA_FACTOR * 100) / 100;
 export const COMBAT_RESOURCE_RULES = Object.freeze({
   maxStamina: 100,
-  basicStamina: 6,
+  basicStamina: weaponCost(6),
   dodgeStamina: 22,
   airWalkBoostStamina: 24,
   airWalkGlideStaminaPerSecond: 6.5,
   airWalkRunStaminaPerSecond: 12,
   airWalkFinisherStamina: 28,
-  guardStamina: 12,
-  skillStamina: 5,
+  guardStamina: weaponCost(12),
+  skillStamina: weaponCost(5),
   skillWillBase: 7,
   skillWillExtraHit: 2,
   buffWill: 9,

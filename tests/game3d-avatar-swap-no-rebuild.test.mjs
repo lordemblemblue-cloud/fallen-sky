@@ -61,7 +61,7 @@ test('the old body releases everything the world teardown releases for the actor
   const release = between('const releasePlayerAvatar = (old) => {', '    const swapPlayerAvatar = (url) => {');
   for (const name of ['heldBowPresentation', 'weaponEnchantVfx', 'enchantPercentCache', 'weaponSummon', 'weaponRuntime',
     'haloVisualRuntime', 'fusionVisualRuntime', 'ascensionVisualRuntime', 'ascendedGearVisualRuntime', 'armorEquipSync',
-    'avatarDrawCalls', 'playerDeathAsh']) {
+    'avatarDrawCalls', 'playerDeathBody']) {
     assert.match(release, new RegExp(name + '\\?\\.dispose'), name + ' disposed');
     assert.ok(world.includes('      ' + name + '?.dispose') || world.includes(name + '?.dispose?.();'), name + ' is also in the teardown');
   }
