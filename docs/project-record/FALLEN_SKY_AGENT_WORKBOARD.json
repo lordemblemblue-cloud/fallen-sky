@@ -2810,6 +2810,50 @@
       "nextDependencies": [],
       "blockers": [],
       "evidence": []
+    },
+    {
+      "agentSessionId": "claude-maps-ogres-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-2103-map-layouts-dungeons-skylands-ogre-camps-of-5",
+      "taskId": "OWNER-20261205-MAPS-OGRES",
+      "stage": "Claimed. In-game map (minimap and full map) for every Fallen Sky place: the atlas open world, the four sky lands, the Sand-Fall Cavern, the Whirlpool Grotto, the Mossburn cave and the two raids (today each falls back to the old Wolfveil map or a blank grid); live monster dots plus planned groups and ogre camps on the map; the Crazed Ogre camps (owner's 'goblins') as groups of 5 with mixed levels and more camps; lower ogre poly count (owner 21:17).",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "eb15ac5",
+      "branch": "claude/maps-ogres-20261205",
+      "prOrIssue": "draft PR to follow",
+      "exclusivePaths": [
+        "src/components/game3d/hud/fallenSkyMap*.mjs and hud/FallenSky*Map*.jsx (new: map layouts, live map store, minimap, map layers)",
+        "src/components/game3d/monsters/atlasOgreCamps.mjs",
+        "src/components/game3d/monsters/lowPolySkinned.mjs (new: skinned-mesh simplifier for the ogres)",
+        "scripts/render-fallen-sky-maps.mjs (new) and public/game3d/maps/fallen-sky-*.png (new)",
+        "tests/game3d-fallen-sky-maps.test.mjs and tests/game3d-atlas-ogres.test.mjs (new)",
+        "docs/game3d/MAPS_AND_OGRES_20261205.md, docs/project-record/handoffs/20261205-claude-maps-ogres.md (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/hud/AXEWorldMapOverlay.jsx, JadeSoulHUD.jsx, worldMapData.js, HUDCompassStrip.jsx: Fallen Sky regions get their own map; Wolfveil, Lunar Cave and Astral maps unchanged",
+        "src/components/game3d/GameWorld3D.jsx (CRLF; protected bow/dagger sections untouched): a throttled live-map publish for the Fallen Sky regions next to the Wolfveil one; the ogre horde gets the low-poly option. OVERLAP declared with OWNER-20261205-BOSSES-SKY-MOBS (claude-bosses-sky-mobs-20261205), which adds an encounter runtime to GameWorld3D.jsx: different lines; its bosses and mobs appear on these maps through the live enemy list, no file of its encounters/ folder is edited here",
+        "src/components/game3d/wolfveil/WolfveilZombieHordeRuntime.js: an additive option (simplify the shared source); Wolfveil passes none and is unchanged",
+        "tests/game3d-owner-monsters.test.mjs (from OWNER-20261205-QUEST-MONSTERS, DONE): ogre camp size assertions follow the owner's new 5",
+        "read only: worlds/fallenSkyAtlas (atlas data, skylands), worlds/fallenSky2 dungeon data, worlds/raids, worlds/caves (OWNER-20261205-WATER-CAVE-PERF), monsters/ownerMonsterRoster.mjs"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 21:03 EST (map layouts; ogre camps of 5, different levels), answer 21:10 (the goblins are monsters/atlasOgreCamps.mjs), 21:17 (reduce their poly count)"
+      ],
+      "lastCheckedUtc": "2026-12-06T02:18:07Z",
+      "checkMarkers": {
+        "latestMainRead": "eb15ac5",
+        "otherClaimsAndReservationsChecked": "OWNER-20261205-BOSSES-SKY-MOBS (encounters/, ownerMiniBosses.mjs, ownerMonsterActors.mjs, GameWorld3D encounter runtime): not edited here, dungeon and sky monsters left to it; OWNER-20261205-DUNGEONS-RAIDS, WATER-CAVE-PERF, ATLAS-LAYOUT-CORRECTION: their folders read only",
+        "openPRsBranchesHandoffsChecked": "#725 and #632 edit GameWorld3D.jsx elsewhere; #722/#721 trees; #739/#740/#743 dialogue; no open PR touches hud/ map files or atlasOgreCamps.mjs",
+        "pathAssetInterfaceOverlapClear": "yes, except the declared GameWorld3D.jsx hot file",
+        "prerequisitesApprovalVerified": "owner requests in chat",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": []
     }
   ],
   "history": [
@@ -16583,6 +16627,13 @@
       "taskId": "OWNER-20261205-BOSSES-SKY-MOBS",
       "action": "CLAIM",
       "note": "Bosses in dungeons, raids and sky lands, local mobs (owner 2026-12-05): claim, no next reservation."
+    },
+    {
+      "utc": "2026-12-06T02:18:07Z",
+      "agentSessionId": "claude-maps-ogres-20261205",
+      "taskId": "OWNER-20261205-MAPS-OGRES",
+      "action": "CLAIM",
+      "note": "Map layouts for the atlas, sky lands, dungeons and raids; ogre camps of 5 with mixed levels and lower poly count (owner 2026-12-05 21:03-21:17): claim, no next reservation. Dungeon and sky-land monsters stay with OWNER-20261205-BOSSES-SKY-MOBS."
     }
   ],
   "requiredChecks": [
