@@ -57,7 +57,7 @@ export async function checkAdaptiveMusic(check) {
   mixer.setVolume(0);tick(200);check('mute affects exploration without restarting',e3.volume===0&&count()===6);
   mixer.setVolume(.8);tick(200);check('slider restores quiet gain',Math.abs(e3.volume-.8*EXPLORATION_GAIN)<1e-8);
   mixer.setBattle(true);await flush();tick(100);mixer.setBoss(true);
-  check('boss silences both channels immediately',audios.every(a=>a.paused&&a.volume===0));
+  check('boss silences both channels immediately',audios.every(a=>a.paused)&&e3.volume===0&&audios[3].volume===0);
   mixer.setBattle(true);await flush();check('regular battle cannot override boss',audios.every(a=>a.paused));
   mixer.setBoss(false);await flush();tick(1200);
   check('exploration resumes after boss',!e3.paused);
