@@ -2909,6 +2909,45 @@
         "Handoff: docs/project-record/handoffs/20261205-claude-old-animations-buffs.md"
       ],
       "note": "Hero shown and loading screen lifted only with the final clip set (25 s cap); old buff skills (Heaven's Riposte, AEGIS Shield, Decisive Blow, Focus, God's Deflection, Power Charge + catalogue/loot Repulsion, Barrier, Heaven's Destruction, Haste) and the 2D aura overlay removed."
+    },
+    {
+      "agentSessionId": "claude-studio-jump-travel-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-2111-jump-carries-held-direction",
+      "taskId": "OWNER-20261205-JUMP-TRAVEL",
+      "state": "IN_PROGRESS",
+      "stage": "Claimed. A jump taken while W (or any direction) is held carries the hero that way, steerable in the air, and lands into the run; a standing jump stays straight up.",
+      "baseMainSha": "5d16130",
+      "branch": "claude/jump-travel-20261205",
+      "prOrIssue": "branch only (no gh auth in this session); PR to be opened by the owner or the hub",
+      "exclusivePaths": [
+        "src/components/game3d/player/jumpHover.mjs (the jump's values: JUMP_TRAVEL and stepJumpTravel, additive)",
+        "tests/game3d-jump-travel.test.mjs (new)",
+        "docs/game3d/JUMP_TRAVEL_20261205.md (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/player/LunaDashboardPlayerController.jsx (shared hot file): only the jump lines that the studio's OWNER-20261129-HIGH-JUMP-HOVER claim already covers: requestJump's plain take-off, the jump branch of updateMotion (travel in the air, landing into the run with a direction held), launchBowHop and flushCombatJump each zero the travel (bow hops and combat jumps stay as they are), one additive setter and one getter. Bow and dagger attack states, shot montage, Phantom Blade, combos, dodge and TURN_LEAN lines are not touched",
+        "src/components/game3d/GameWorld3D.jsx (shared hot file, CRLF): one block after the key movement: the keys' travel handed to the controller each frame and the body turned toward it in the jump's air. Protected bow and dagger sections untouched",
+        "Owner-protected bow and dagger systems (AGENTS.md 2026-12-02): bow hops stay stationary, combat jumps keep no carry, air shots and air combos keep the world's own key movement while they play"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 21:11 EST in the Animation Studio session: \"If somebody is holding W while they jump, then they should jump towards that direction as well. That way they can continue moving.\""
+      ],
+      "lastCheckedUtc": "2026-12-06T02:22:00Z",
+      "checkMarkers": {
+        "latestMainRead": "5d16130 (AGENTS.md, project-record README read)",
+        "otherClaimsAndReservationsChecked": "board 1454eb66: 55 claims; jump/fall/hover lines of the shared files are the studio's (OWNER-20261129-HIGH-JUMP-HOVER); OWNER-20261201-UNREAL-COMBOS (combo selection), OWNER-20261201-ANIMATION-PRESENTATION (TURN_LEAN), OWNER-20261205-WATER-CAVE-PERF (swim), OWNER-20261205-BOSSES-SKY-MOBS (encounter runtime) are other regions",
+        "openPRsBranchesHandoffsChecked": "no gh auth: remote branches listed by git ls-remote; jump-related branches (claude/high-jump-hover-20261129, claude/air-dodge-20261129, chatgpt/combat-jump-montage-20261203) are already in main",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner request in chat 2026-12-05",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": []
     }
   ],
   "history": [
@@ -16696,6 +16735,13 @@
       "taskId": "OWNER-20261205-OLD-ANIMATIONS-BUFFS",
       "action": "MERGED",
       "note": "PR #744 merged into main (5d16130e): no old moves at load; old buff skills and their 2D overlays removed. REVIEW until the owner accepts it in game."
+    },
+    {
+      "utc": "2026-12-06T02:22:00Z",
+      "agentSessionId": "claude-studio-jump-travel-20261205",
+      "taskId": "OWNER-20261205-JUMP-TRAVEL",
+      "action": "CLAIM",
+      "note": "The jump carries the held direction (owner 2026-12-05): claim, no next reservation."
     }
   ],
   "requiredChecks": [
