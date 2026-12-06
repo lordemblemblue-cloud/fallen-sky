@@ -2967,6 +2967,44 @@
         "NOT RUN: tests/game3d-jump-travel-live.test.mjs and the other three.js/esbuild suites; ESLint; live play on Adam and Eve",
         "Hand-back docs/project-record/handoffs/20261205-claude-jump-travel.md; design docs/game3d/JUMP_TRAVEL_20261205.md"
       ]
+    },
+    {
+      "agentSessionId": "claude-melee-swing-volume-20261206",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261206-1407-melee-swing-radius-arm-length-feet-to-head-hit-everything",
+      "taskId": "OWNER-20261206-MELEE-SWING-VOLUME",
+      "stage": "Claimed. Dagger and sword swings hit every living enemy in a volume in front of the hero: out to more than an arm's length (body + arm + weapon + a forgiving margin), the whole front half, from the soles of the feet to the top of the head (owner 2026-12-06 14:07). Owner-authorized change to the protected dagger system's TARGET choice only: its timing, choreography, passage pick and clips untouched.",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "c1acb6cd",
+      "branch": "claude/melee-swing-volume-20261206",
+      "prOrIssue": "draft PR to follow",
+      "exclusivePaths": [
+        "src/components/game3d/combat/meleeSwingVolume.mjs (new)",
+        "tests/game3d-melee-swing-volume.test.mjs (new)",
+        "docs/game3d/MELEE_SWING_VOLUME_20261206.md, docs/project-record/handoffs/20261206-claude-melee-swing-volume.md (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/GameWorld3D.jsx (CRLF): landStrike's target choice for dagger/sword swings only (one import, the targetChoices expression); protected dagger timing/choreography and pickForwardCombatTargets callers (Phantom Blade passage pick, practice dummy, companions) unchanged. Open PRs #750, #725, #658, #632 edit GameWorld3D.jsx elsewhere",
+        "read only: combat/FreeAimCombatTargets.mjs, combat/bodyHitVolumes.mjs, player/weaponRightClick.mjs"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-06 14:07 EST (explicit owner request for this change to dagger and sword hits, AGENTS.md protected-system rule)"
+      ],
+      "lastCheckedUtc": "2026-12-06T19:10:11Z",
+      "checkMarkers": {
+        "latestMainRead": "c1acb6cd",
+        "otherClaimsAndReservationsChecked": "OWNER-20261201-UNREAL-COMBOS (weapons/unreal*), OWNER-20261205-EXECUTIONS (combat/execution/): not edited",
+        "openPRsBranchesHandoffsChecked": "#750 #725 #658 #632 touch GameWorld3D.jsx, none the strike's target choice",
+        "pathAssetInterfaceOverlapClear": "yes, except the GameWorld3D.jsx hot file",
+        "prerequisitesApprovalVerified": "owner request in chat; no auto-merge (protected dagger system)",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": []
     }
   ],
   "history": [
@@ -16803,6 +16841,13 @@
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "action": "UPDATE",
       "note": "Draft PR: owner's five fixes (vortex, swim, dungeon exits, skill tree, dragon-fight collisions)."
+    },
+    {
+      "utc": "2026-12-06T19:10:11Z",
+      "agentSessionId": "claude-melee-swing-volume-20261206",
+      "taskId": "OWNER-20261206-MELEE-SWING-VOLUME",
+      "action": "CLAIM",
+      "note": "Dagger and sword swings hit everything in a front volume (arm's length and more, feet to head): owner 2026-12-06 14:07."
     }
   ],
   "requiredChecks": [
