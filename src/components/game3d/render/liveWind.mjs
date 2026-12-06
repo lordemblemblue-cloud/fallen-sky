@@ -26,7 +26,7 @@ export function parseLiveWind(weather={}){
     const nums=s.match(/\d+(\.\d+)?/g);
     if(nums)mph=Math.max(...nums.map(Number));
   }
-  return {fromDeg:fromDeg==null?null:((fromDeg%360)+360)%360,mph:mph==null?null:clamp(mph,0,80)};
+  return {fromDeg:fromDeg==null?null:((fromDeg%360)+360)%360,mph:mph==null?null:clamp(mph,0,160)};
 }
 
 /** Unit vector (world x, z) the wind blows TOWARD; north is +z. */

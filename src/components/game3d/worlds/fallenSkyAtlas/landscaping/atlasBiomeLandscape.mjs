@@ -27,6 +27,7 @@ import {
   DUNE_WIND, blurGrid, carveAndSettle, cellHash, createDuneField, gfbm, gnoise, lagoonBasin, layoutDunes, mountainRelief, snowDrift,
 } from "./atlasTerrainForms.mjs";
 import { buildFacetGeometry, createGroundGritMaps } from "./atlasTerrainFacets.mjs";
+import { vnoise } from "./atlasTerrainNoise.mjs";
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -71,7 +72,15 @@ export function biomeWeights(x, z) {
  */
 export function snowLine(x, z) {
   const w = biomeWeights(x, z);
-  return lerp(66, 24, w.snow) + (fbm(x * 0.012, z * 0.012, 2, 911) - 0.5) * 18 + w.desert * 300;
+  return lerp(66, 24, w.snow) + (fbm(x * 0.012, z * 0.012, 2, 911) - 0.5) * 18 + w.desert * 300 + peakLift(x, z);
+}
+/**
+ * On Southwood Peak the zones climb with the mountain (a tall peak keeps forest on its lower slopes, then alpine
+ * turf, rock and a snow cap): metres added to the tree line, alpine line and snow line there.
+ */
+export function peakLift(x, z, P = EXPLORABLE_PEAK) {
+  const r = Math.hypot(x - P.x, z - P.z);
+  return r >= P.radius * 1.15 ? 0 : 78 * smooth(1 - r / (P.radius * 1.15), 0, 0.6);
 }
 
 function poolSpace(x, z, pool) {
@@ -90,7 +99,7 @@ export function biomeAt(x, z, y = 0) {
   const w = biomeWeights(x, z);
   if (w.desert > 0.5 && y < 62) return "desert";
   if (w.snow > 0.5 || y > snowLine(x, z)) return "snow";
-  if (y > 34) return "alpine";
+  if (y > 34 + peakLift(x, z)) return "alpine";
   if (w.oasis > 0.5) return "oasis";
   if (w.steppe > 0.5) return "steppe";
   if (w.forest > 0.5) return "forest";
@@ -126,10 +135,30 @@ function mountainEnvelope(x, z) {
   }
   return { mask, amp };
 }
+/**
+ * The explorable mountain (owner, 2026-12-06: "There should be a mountain area that you should be able to explore,
+ * like how you have on Skyrim"): one dominant peak in the south-west forest, rising out of the woods through alpine
+ * turf and bare rock to a snow cap, with spurs radiating from the summit and the valleys between them. A trail
+ * climbs it from the woods south of the Public Village (MAP44) to the summit (atlasMountainTrail.mjs).
+ */
+export const EXPLORABLE_PEAK = Object.freeze({ name: "Southwood Peak", x: -742, z: -718, radius: 300, height: 205, spurs: 5, seed: 6301 });
+/** The peak's own lift (metres) at a point: a concave cone with radial spurs and a sharpened summit. */
+export function peakShape(x, z, P = EXPLORABLE_PEAK) {
+  const dx = x - P.x, dz = z - P.z, r = Math.hypot(dx, dz);
+  if (r >= P.radius) return 0;
+  const t = r / P.radius, theta = Math.atan2(dz, dx);
+  const wobble = gnoise(r * 0.009 + 3.1, theta * 1.3, P.seed) * 1.6 + r * 0.0035;
+  const spur = Math.pow(0.5 + 0.5 * Math.cos(P.spurs * theta + wobble), 1.6) * smooth(t, 0.04, 0.2);
+  const shoulder = gfbm(x * 0.006 + 2, z * 0.006 - 1, 3, P.seed + 11);
+  const profile = Math.pow(1 - t, 1.55) * (0.62 + 0.38 * spur) * (0.85 + 0.3 * shoulder);
+  const summit = Math.pow(Math.max(0, 1 - t / 0.2), 1.8) * 0.08;
+  return P.height * (profile + summit) * smooth(1 - t, 0, 0.12);
+}
 /** Mountain lift at a point before protection and before the valleys are carved (metres). */
 export function mountainShape(x, z) {
   const { mask, amp } = mountainEnvelope(x, z);
-  return mask <= 0 ? 0 : Math.pow(mask, 0.6) * amp * (0.07 + 0.93 * mountainRelief(x, z));
+  const range = mask <= 0 ? 0 : Math.pow(mask, 0.6) * amp * (0.07 + 0.93 * mountainRelief(x, z));
+  return Math.max(range, peakShape(x, z));
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -469,7 +498,7 @@ function createSurfacePainter(THREE, world, towns) {
 
   // Per-vertex fields, computed once: biome weights, three noise scales, dirt spots, snow line, water level, town.
   const F = {};
-  for (const k of ["desert", "oasis", "steppe", "snow", "forest", "n1", "n2", "n3", "dirt", "line", "water", "town", "mount", "cliff"]) F[k] = new Float32Array(count);
+  for (const k of ["desert", "oasis", "steppe", "snow", "forest", "n1", "n2", "n3", "dirt", "line", "water", "town", "mount", "cliff", "lift"]) F[k] = new Float32Array(count);
   const townColor = new Int8Array(count).fill(-1);
   for (let i = 0; i < count; i++) {
     const x = p.getX(i), z = p.getZ(i), w = biomeWeights(x, z);
@@ -483,7 +512,8 @@ function createSurfacePainter(THREE, world, towns) {
       const u = wx * 0.83 + wz * 0.56, v = -wx * 0.56 + wz * 0.83; // the drift: patches run along it
       F.dirt[i] = smooth(fbm(u * 0.03 + 5, v * 0.07 - 7, 3, 4041) * 0.7 + fbm(x * 0.012, z * 0.012, 2, 4043) * 0.3, 0.62, 0.8);
     }
-    F.line[i] = lerp(66, 24, w.snow) + (fbm(x * 0.012, z * 0.012, 2, 911) - 0.5) * 18 + w.desert * 300;
+    F.lift[i] = peakLift(x, z);
+    F.line[i] = lerp(66, 24, w.snow) + (fbm(x * 0.012, z * 0.012, 2, 911) - 0.5) * 18 + w.desert * 300 + F.lift[i];
     F.water[i] = waterLevelAt(x, z, waterY);
     F.cliff[i] = 1 - smooth(Math.hypot(x + 215, z + 245), 80, 115); // the Silent Waterfall escarpment: its faces are real cliffs
     F.mount[i] = raised ? raised[i] : smooth(mountainShape(x, z), 1, 6); // where a mountain was raised (inside a massif or a rim, clear of protected ground)
@@ -537,17 +567,23 @@ function createSurfacePainter(THREE, world, towns) {
     s.sandMask = desertW * smooth(y - s.water, 0.5, 1.5);
     // Highland: alpine turf above ~30 m, bare rock on steep faces and high ground (carved-rock tones,
     // sandstone in the dry east), lighter strata bands so cliffs read as layered stone.
-    mix(col, C.alpineTurf, smooth(y, 28, 42) * (1 - desertW) * (1 - s.oasis) * 0.65);
+    const ye = y - (s.lift || 0); // the zones climb with Southwood Peak
+    mix(col, C.alpineTurf, smooth(ye, 28, 42) * (1 - desertW) * (1 - s.oasis) * 0.65);
     // No rock on the dunes. Away from the mountains, low ground also keeps its own colour on banks under
     // about 9 m: the page's biome blocks and map plateaus end in such straight steps (protected ground
     // that keeps them), and painted as rock they read as ruled dark bands. Real cliffs there (the river
     // gorge, the falls) are steeper and stay bare rock.
     const bank = (1 - s.mount) * (1 - smooth(y, 14, 26));
     // At the Silent Waterfall a facet that drops over ~11 m is the escarpment's face: bare rock, however it slants.
-    const rockW = Math.max(smooth(rise, 0.6 + 0.5 * bank, 0.92 + 0.6 * bank), smooth(y, 96, 120) * 0.35, smooth(s.step, 9.5, 11) * s.cliff) * (1 - smooth(s.dune, 1, 5));
+    // On Southwood Peak the lower slopes keep their soil (forest and turf); bare rock takes over higher up.
+    const soil = s.lift > 0 ? (1 - smooth(ye, 22, 75)) * smooth(s.lift, 4, 30) * 0.85 : 0;
+    const rockW = Math.max(smooth(rise, 0.6 + 0.5 * bank + soil * 0.5, 0.92 + 0.6 * bank + soil * 0.6), smooth(ye, 96, 120) * 0.35, smooth(s.step, 9.5, 11) * s.cliff) * (1 - smooth(s.dune, 1, 5));
     if (rockW > 0) {
-      const dry = Math.max(desertW, s.steppe * 0.7), strata = smooth(Math.sin(y * 0.52 + n2 * 5), 0.1, 0.6);
-      tmp.copy(C.rockDeep).lerp(C.rockMid, 0.35 + 0.5 * smooth(n2, 0.25, 0.7)).lerp(C.rockRidge, strata * 0.55);
+      // Strata: on the sculpted ground (s.fine) the bands are bent and broken by noise and fainter, so smooth slopes do
+      // not read as contour lines; the facets keep the page's bands.
+      const bend = s.fine ? (vnoise(s.x * 0.045, s.z * 0.045, 8807) - 0.5) * 9 + (vnoise(s.x * 0.16, s.z * 0.16, 8809) - 0.5) * 2.4 : 0;
+      const dry = Math.max(desertW, s.steppe * 0.7), strata = smooth(Math.sin(y * 0.52 + n2 * 5 + bend), 0.1, 0.6) * (s.fine ? 0.25 + 0.75 * smooth(vnoise(s.x * 0.02, s.z * 0.02, 8811), 0.35, 0.8) : 1);
+      tmp.copy(C.rockDeep).lerp(C.rockMid, 0.35 + 0.5 * smooth(n2, 0.25, 0.7)).lerp(C.rockRidge, strata * (s.fine ? 0.38 : 0.55));
       if (dry > 0) tmp.lerp(strata > 0.5 ? C.sandstone : C.sandstoneDark, dry * 0.9);
       mix(tmp, C.rockMoss, (1 - dry) * smooth(up, 0.6, 0.8) * (1 - smooth(y, 40, 60)) * 0.4);
       mix(col, tmp, rockW); if (rockW > 0.5) kind = SURFACE.rock;
@@ -581,9 +617,9 @@ function createSurfacePainter(THREE, world, towns) {
   function load(i) {
     s.y = p.getY(i); s.desert = F.desert[i]; s.oasis = F.oasis[i]; s.steppe = F.steppe[i]; s.snow = F.snow[i]; s.forest = F.forest[i];
     s.n1 = F.n1[i]; s.n2 = F.n2[i]; s.n3 = F.n3[i]; s.dirt = F.dirt[i]; s.line = F.line[i]; s.water = F.water[i]; s.dune = dune[i];
-    s.town = F.town[i]; s.townColor = townColor[i]; s.mount = F.mount[i]; s.cliff = F.cliff[i];
+    s.town = F.town[i]; s.townColor = townColor[i]; s.mount = F.mount[i]; s.cliff = F.cliff[i]; s.lift = F.lift[i];
   }
-  const KEYS = ["desert", "oasis", "steppe", "snow", "forest", "n1", "n2", "n3", "dirt", "line", "dune", "town", "mount", "cliff"];
+  const KEYS = ["desert", "oasis", "steppe", "snow", "forest", "n1", "n2", "n3", "dirt", "line", "dune", "town", "mount", "cliff", "lift"];
   const cornerCol = new THREE.Color();
   const at = {};
   return {
@@ -600,6 +636,36 @@ function createSurfacePainter(THREE, world, towns) {
       at.y = world.getTerrainHeight(x, z); at.water = waterLevelAt(x, z, waterY); at.desert = F.desert[i]; at.oasis = F.oasis[i]; at.steppe = F.steppe[i];
       at.snow = F.snow[i]; at.forest = F.forest[i]; at.line = F.line[i]; at.dune = dune[i]; at.town = F.town[i];
       return at;
+    },
+    /**
+     * Colour of any ground point (the sculpted ground's vertices, atlasTerrainSculpt.mjs): the grid's fields
+     * interpolated to (x, z), shaded with the point's own height and smooth normal. The rock test reads the slope as
+     * the step it would make across one grid cell. Leaves the colour in `target`; returns { kind, sand, dirt }.
+     */
+    sample(x, z, y, nx, ny, nz, target, cavity = 0) {
+      const n = side - 1, gx = clamp((x + size / 2) * n / size, 0, n - 1e-6), gz = clamp((z + size / 2) * n / size, 0, n - 1e-6);
+      const ix = Math.floor(gx), iz = Math.floor(gz), u = gx - ix, v = gz - iz, a = iz * side + ix, b = a + side;
+      const w00 = (1 - u) * (1 - v), w10 = u * (1 - v), w01 = (1 - u) * v, w11 = u * v;
+      for (const key of KEYS) { const q = key === "dune" ? dune : F[key]; s[key] = q[a] * w00 + q[a + 1] * w10 + q[b] * w01 + q[b + 1] * w11; }
+      s.water = F.water[a] * w00 + F.water[a + 1] * w10 + F.water[b] * w01 + F.water[b + 1] * w11;
+      const near = w00 >= w10 && w00 >= w01 && w00 >= w11 ? a : w10 >= w01 && w10 >= w11 ? a + 1 : w01 >= w11 ? b : b + 1;
+      s.townColor = townColor[near];
+      const up = clamp(ny, 0.02, 1), rise = Math.sqrt(Math.max(0, 1 - up * up)) / up;
+      s.y = y; s.up = ny; s.nx = nx; s.nz = nz; s.step = rise * (size / n); s.x = x; s.z = z; s.fine = true;
+      const kind = shade(); s.fine = false;
+      // Fine ground tones the grid cannot carry: hollows hold shade and damp, crests catch light (cavity, metres of
+      // the point below the mean of its neighbours), and the forest floor is patched with leaf litter and moss.
+      if (kind !== SURFACE.water) {
+        const c = clamp(cavity, -1.5, 1.5);
+        col.multiplyScalar(1 - clamp(c * 0.55, -0.1, 0.22));
+        const patch = vnoise(x / 4.3, z / 4.3, 8821), patch2 = vnoise(x / 11, z / 11, 8823);
+        if (s.forest > 0.05 && kind !== SURFACE.snow && kind !== SURFACE.rock) {
+          tmp.copy(C.forestLitter); mix(col, tmp, s.forest * smooth(patch, 0.55, 0.85) * 0.45);
+          tmp.copy(C.forestMoss); mix(col, tmp, s.forest * smooth(patch2, 0.6, 0.9) * 0.35);
+        }
+        col.multiplyScalar(0.94 + 0.12 * vnoise(x / 2.1, z / 2.1, 8825));
+      }
+      target.copy(col); return { kind, sand: s.sandMask, dirt: s.dirtMask };
     },
     /** Colour of a grid vertex with its smooth normal (the grid's own colours, and the counts). */
     vertex(i, nx, ny, nz, target) { load(i); s.step = 0; s.up = ny; s.nx = nx; s.nz = nz; const kind = shade(); target.copy(col); return { kind, sand: s.sandMask, dirt: s.dirtMask }; },
