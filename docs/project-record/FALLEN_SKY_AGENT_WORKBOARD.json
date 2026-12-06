@@ -2915,39 +2915,48 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-2111-jump-carries-held-direction",
       "taskId": "OWNER-20261205-JUMP-TRAVEL",
-      "state": "IN_PROGRESS",
-      "stage": "Claimed. A jump taken while W (or any direction) is held carries the hero that way, steerable in the air, and lands into the run; a standing jump stays straight up.",
+      "state": "REVIEW",
+      "stage": "Review. Branch claude/jump-travel-20261205 at f2c94f9 (code ba5f91e), not merged, no PR (no gh auth): a plain jump taken with a direction held carries on at the keys' speed (about 10.8 m running), steered in the air, coasting when let go, and lands into the run; a standing jump is unchanged; bow hops and combat jumps carry nothing. Not Verified: the three.js live suite and a live play on both bodies were not run (no installs, no browser on the game from the sandbox).",
       "baseMainSha": "5d16130",
       "branch": "claude/jump-travel-20261205",
       "prOrIssue": "branch only (no gh auth in this session); PR to be opened by the owner or the hub",
       "exclusivePaths": [
         "src/components/game3d/player/jumpHover.mjs (the jump's values: JUMP_TRAVEL and stepJumpTravel, additive)",
         "tests/game3d-jump-travel.test.mjs (new)",
-        "docs/game3d/JUMP_TRAVEL_20261205.md (new)"
+        "docs/game3d/JUMP_TRAVEL_20261205.md (new)",
+        "docs/project-record/handoffs/20261205-claude-jump-travel.md (new)",
+        "tests/game3d-jump-travel-live.test.mjs (new)"
       ],
       "sharedInterfaces": [
         "src/components/game3d/player/LunaDashboardPlayerController.jsx (shared hot file): only the jump lines that the studio's OWNER-20261129-HIGH-JUMP-HOVER claim already covers: requestJump's plain take-off, the jump branch of updateMotion (travel in the air, landing into the run with a direction held), launchBowHop and flushCombatJump each zero the travel (bow hops and combat jumps stay as they are), one additive setter and one getter. Bow and dagger attack states, shot montage, Phantom Blade, combos, dodge and TURN_LEAN lines are not touched",
         "src/components/game3d/GameWorld3D.jsx (shared hot file, CRLF): one block after the key movement: the keys' travel handed to the controller each frame and the body turned toward it in the jump's air. Protected bow and dagger sections untouched",
-        "Owner-protected bow and dagger systems (AGENTS.md 2026-12-02): bow hops stay stationary, combat jumps keep no carry, air shots and air combos keep the world's own key movement while they play"
+        "Owner-protected bow and dagger systems (AGENTS.md 2026-12-02): bow hops stay stationary, combat jumps keep no carry, air shots and air combos keep the world's own key movement while they play",
+        "docs/project-record/FALLEN_SKY_RECORD.md: one row in B1 (the jump carries the held direction)"
       ],
       "dependencies": [
         "Owner request 2026-12-05 21:11 EST in the Animation Studio session: \"If somebody is holding W while they jump, then they should jump towards that direction as well. That way they can continue moving.\""
       ],
-      "lastCheckedUtc": "2026-12-06T02:22:00Z",
+      "lastCheckedUtc": "2026-12-06T02:58:00Z",
       "checkMarkers": {
         "latestMainRead": "5d16130 (AGENTS.md, project-record README read)",
         "otherClaimsAndReservationsChecked": "board 1454eb66: 55 claims; jump/fall/hover lines of the shared files are the studio's (OWNER-20261129-HIGH-JUMP-HOVER); OWNER-20261201-UNREAL-COMBOS (combo selection), OWNER-20261201-ANIMATION-PRESENTATION (TURN_LEAN), OWNER-20261205-WATER-CAVE-PERF (swim), OWNER-20261205-BOSSES-SKY-MOBS (encounter runtime) are other regions",
         "openPRsBranchesHandoffsChecked": "no gh auth: remote branches listed by git ls-remote; jump-related branches (claude/high-jump-hover-20261129, claude/air-dodge-20261129, chatgpt/combat-jump-montage-20261203) are already in main",
         "pathAssetInterfaceOverlapClear": "yes",
         "prerequisitesApprovalVerified": "owner request in chat 2026-12-05",
-        "casClaimPersisted": "this write",
+        "casClaimPersisted": "verified at d9d056a8",
         "nextReservationClear": "none"
       },
       "nextTaskId": null,
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "node --test tests/game3d-jump-travel.test.mjs: 12/12 (sandbox, Node 22)",
+        "63 existing three-free test files reading GameWorld3D/controller/jumpHover: identical before and after (274 pass, 38 fail on main already)",
+        "Controller logic driven with a three.js stand-in and fake mixer (not committed): running jump 10.80 m, top 3.24 m, jumpStart > jumpLoop > fallLoop > run; standing jump 0 m and standing landing; let go at the top 5.40 + 4.43 m, standing landing; bow hop out of a running jump stationary; hover: controller does not move the body, picks up after; paused: no move",
+        "NOT RUN: tests/game3d-jump-travel-live.test.mjs and the other three.js/esbuild suites; ESLint; live play on Adam and Eve",
+        "Hand-back docs/project-record/handoffs/20261205-claude-jump-travel.md; design docs/game3d/JUMP_TRAVEL_20261205.md"
+      ]
     }
   ],
   "history": [
@@ -16742,6 +16751,13 @@
       "taskId": "OWNER-20261205-JUMP-TRAVEL",
       "action": "CLAIM",
       "note": "The jump carries the held direction (owner 2026-12-05): claim, no next reservation."
+    },
+    {
+      "utc": "2026-12-06T02:58:00Z",
+      "agentSessionId": "claude-studio-jump-travel-20261205",
+      "taskId": "OWNER-20261205-JUMP-TRAVEL",
+      "action": "REVIEW",
+      "note": "Branch claude/jump-travel-20261205 f2c94f9 pushed, not merged; the live three.js suite and a live play are not run yet."
     }
   ],
   "requiredChecks": [
