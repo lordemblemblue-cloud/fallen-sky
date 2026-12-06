@@ -132,7 +132,9 @@ test('the dragon meets the player halfway in level (owner: a level-15 dragon fou
   assert.equal(storyDragonLevel({ level: null, levelOffset: 0 }, 0), 1);
   const byId = Object.fromEntries(STORY_DRAGONS.map(({ def }) => [def.id, def]));
   assert.equal(byId.m03_fractured_beast.level, 3, 'M03: a new character is level 3 when it begins');
-  assert.equal(byId.sand_dragon_map37.level, monsterLevelAt(640, -300) + 2, 'MAP37\'s monsters + its old 2');
+  // MAP37's monster level at the dragon's site + the 2 it had over the player: a moved site needs a new level
+  const sand = STORY_DRAGONS.find(({ def }) => def.id === 'sand_dragon_map37');
+  assert.equal(sand.def.level, monsterLevelAt(sand.site.x, sand.site.z) + 2, 'the Sand Dragon\'s level follows its site');
   assert.equal(byId.white_dragon_island.level, null);
   assert.equal(byId.sumie_dragon_island.level, null);
 
