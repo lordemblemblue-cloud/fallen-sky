@@ -2822,11 +2822,11 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261205-2103-map-layouts-dungeons-skylands-ogre-camps-of-5",
       "taskId": "OWNER-20261205-MAPS-OGRES",
-      "stage": "Claimed. In-game map (minimap and full map) for every Fallen Sky place: the atlas open world, the four sky lands, the Sand-Fall Cavern, the Whirlpool Grotto, the Mossburn cave and the two raids (today each falls back to the old Wolfveil map or a blank grid); live monster dots plus planned groups and ogre camps on the map; the Crazed Ogre camps (owner's 'goblins') as groups of 5 with mixed levels and more camps; lower ogre poly count (owner 21:17).",
-      "state": "IN_PROGRESS",
-      "baseMainSha": "eb15ac5",
+      "stage": "Review. Draft PR #748 (branch claude/maps-ogres-20261205 on main 1999864): in-game map (minimap and M) for the atlas, the four sky lands, the Sand-Fall Cavern, the Whirlpool Grotto, the Mossburn cave and both raids, chosen by where the player is; pictures rendered from the game's own scenes (scripts/render-fallen-sky-maps.mjs); monster groups and ogre camps with levels on the atlas; every living monster as a dot on every map. Ogre camps: 16 of 5 (chief +2 elite, others +1..-2); they were spawned hidden and passive with '=' off and are now marked as the owner's monsters (drawn, fighting); horde mesh simplified to 40% on load. Not played live in /gameview; ESLint not available.",
+      "state": "REVIEW",
+      "baseMainSha": "1999864",
       "branch": "claude/maps-ogres-20261205",
-      "prOrIssue": "draft PR to follow",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/748 (draft)",
       "exclusivePaths": [
         "src/components/game3d/hud/fallenSkyMap*.mjs and hud/FallenSky*Map*.jsx (new: map layouts, live map store, minimap, map layers)",
         "src/components/game3d/monsters/atlasOgreCamps.mjs",
@@ -2845,9 +2845,9 @@
       "dependencies": [
         "Owner request 2026-12-05 21:03 EST (map layouts; ogre camps of 5, different levels), answer 21:10 (the goblins are monsters/atlasOgreCamps.mjs), 21:17 (reduce their poly count)"
       ],
-      "lastCheckedUtc": "2026-12-06T02:18:07Z",
+      "lastCheckedUtc": "2026-12-06T03:07:23Z",
       "checkMarkers": {
-        "latestMainRead": "eb15ac5",
+        "latestMainRead": "1999864 (after #745 dungeon bosses and #747; rebased, no conflict)",
         "otherClaimsAndReservationsChecked": "OWNER-20261205-BOSSES-SKY-MOBS (encounters/, ownerMiniBosses.mjs, ownerMonsterActors.mjs, GameWorld3D encounter runtime): not edited here, dungeon and sky monsters left to it; OWNER-20261205-DUNGEONS-RAIDS, WATER-CAVE-PERF, ATLAS-LAYOUT-CORRECTION: their folders read only",
         "openPRsBranchesHandoffsChecked": "#725 and #632 edit GameWorld3D.jsx elsewhere; #722/#721 trees; #739/#740/#743 dialogue; no open PR touches hud/ map files or atlasOgreCamps.mjs",
         "pathAssetInterfaceOverlapClear": "yes, except the declared GameWorld3D.jsx hot file",
@@ -2859,7 +2859,11 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "tests/game3d-maps-ogres-20261205.test.mjs + game3d-owner-monsters + game3d-encounters-20261205: 38/38",
+        "node --test tests/*.test.mjs: main 1999864 3078 tests/221 fail, branch 3088/221, same failures by name",
+        "headless Chrome harness of the map dialog and minimap: five places drawn, no page error (screenshots in docs/game3d/maps-ogres-20261205/)"
+      ]
     },
     {
       "agentSessionId": "claude-old-animations-buffs-20261205",
@@ -16778,6 +16782,13 @@
       "taskId": "OWNER-20261205-BOSSES-SKY-MOBS",
       "action": "REVIEW",
       "note": "Draft PR #745 (5ac1de1) on main 5d16130: dungeon and raid bosses with their own attack patterns; leave by the entrance. Sky land bosses and dungeon mobs not done. Not Verified live."
+    },
+    {
+      "utc": "2026-12-06T03:07:23Z",
+      "agentSessionId": "claude-maps-ogres-20261205",
+      "taskId": "OWNER-20261205-MAPS-OGRES",
+      "action": "REVIEW",
+      "note": "Draft PR #748: Fallen Sky maps for every place, ogre camps of five with mixed levels, drawn and fighting, lighter mesh. Sky-land and themed dungeon mobs remain with OWNER-20261205-BOSSES-SKY-MOBS (not done there either)."
     }
   ],
   "requiredChecks": [
