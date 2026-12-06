@@ -76,7 +76,7 @@ export function mergeStaticParts(THREE, root, animated = new Set()) {
   for (const parent of parents) {
     const buckets = new Map();
     for (const c of parent.children) {
-      if (!c.isMesh || c.isInstancedMesh || c.isSkinnedMesh || keep.has(c) || !c.visible) continue;
+      if (!c.isMesh || c.isInstancedMesh || c.isSkinnedMesh || keep.has(c) || !c.visible || c.userData?.keepUnmerged) continue;
       if (c.children.length || Array.isArray(c.material) || !c.geometry?.attributes?.position) continue;
       if (Object.keys(c.geometry.morphAttributes || {}).length) continue;
       if (c.onBeforeRender && c.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) continue;
@@ -97,6 +97,7 @@ export function mergeStaticParts(THREE, root, animated = new Set()) {
       merged.receiveShadow = list[0].receiveShadow;
       merged.renderOrder = list[0].renderOrder;
       merged.userData.mergedParts = list.length;
+      if (list[0].userData?.ownerUpgrade) merged.userData.ownerUpgrade = true;
       geos.forEach((g) => g.dispose());
       for (const c of list) parent.remove(c); // their geometry may be shared with other monsters: kept
       parent.add(merged);

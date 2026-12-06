@@ -6,6 +6,7 @@ import { createOwnerLycanthrope } from './owner/ownerLycanthrope.mjs';
 import { createOwnerLeviathanWyrm } from './owner/ownerLeviathanWyrm.mjs';
 import { findAnimatedMeshes, mergeStaticParts, ownMaterials, meshesInOrder } from './mergeStaticParts.mjs';
 import { OWNER_MONSTER_SPECIES } from './ownerMonsterRoster.mjs';
+import { upgradeOwnerMonster } from './upgrade/ownerMonsterUpgrade.mjs';
 
 /** The mini-bosses' looks (their fights: ownerMiniBosses.mjs). */
 export const OWNER_MINI_BOSS_LOOKS = Object.freeze({
@@ -26,7 +27,7 @@ export function meshVolumeSpecs(THREE, root, { minRadius = 0.12, part = 'body' }
   const specs = [];
   const box = new THREE.Box3(), size = new THREE.Vector3(), c = new THREE.Vector3();
   for (const m of meshesInOrder(root)) {
-    if (!m.visible || m.isInstancedMesh || !m.geometry?.attributes?.position) continue;
+    if (!m.visible || m.isInstancedMesh || !m.geometry?.attributes?.position || m.userData?.ownerUpgrade) continue; // the upgrade's dressing is not body
     if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
     box.copy(m.geometry.boundingBox);
     box.getSize(size); box.getCenter(c);
@@ -61,7 +62,7 @@ export function volumesFromSpecs(THREE, specs) {
  * The actor factory. One per world: the BestiaryForge textures and materials are made once and shared (each actor
  * gets its own copies of the materials, so a death fade is its own); the meshes each species never moves are merged.
  */
-export function createOwnerMonsterActors(THREE, { createCanvas } = {}) {
+export function createOwnerMonsterActors(THREE, { createCanvas, upgrade: upgradeAll = true } = {}) {
   let bestiary = null;
   const getBestiary = () => (bestiary ||= createOwnerBestiary(THREE, { createCanvas }));
   const animatedBySpecies = new Map();
@@ -100,23 +101,26 @@ export function createOwnerMonsterActors(THREE, { createCanvas } = {}) {
    * A new actor of `species` (a roster species or a mini-boss look). Returns { holder, model, materials, setMode, update,
    * die, revive, volumes() }: the holder is what the game moves and turns (the enemy's group).
    */
-  function makeActor(species, { scale = 1, name = null } = {}) {
+  function makeActor(species, { scale = 1, name = null, upgrade = upgradeAll } = {}) {
     const info = look(species);
     const holder = new THREE.Group();
     holder.name = `Owner monster ${name || info?.name || species}`;
     const model = buildModel(species, holder);
+    // the upgrade (upgrade/ownerMonsterUpgrade.mjs): its dressing goes on before the static parts are merged
+    const up = upgrade ? upgradeOwnerMonster(THREE, species, model, info) : null;
     const s = (info?.scale || 1) * scale;
     if (s !== 1) model.root.scale.multiplyScalar(s);
-    // merge what never moves (found once per species by playing every mode)
-    if (!animatedBySpecies.has(species)) {
-      animatedBySpecies.set(species, findAnimatedMeshes(holder, (check) => {
+    // merge what never moves (found once per species, and per look, by playing every mode)
+    const key = `${species}|${up ? 1 : 0}`;
+    if (!animatedBySpecies.has(key)) {
+      animatedBySpecies.set(key, findAnimatedMeshes(holder, (check) => {
         let t = 0;
         for (const mode of modeList(info.modes)) {
           for (let k = 0; k < EXERCISE.seconds / EXERCISE.step; k++) { t += EXERCISE.step; model.play(mode, t, () => {}, EXERCISE.step); if (k % 4 === 0) check(); }
         }
       }, () => model.play(info.modes.idle, EXERCISE.step, () => {}, EXERCISE.step)));
     }
-    const drawCalls = mergeStaticParts(THREE, holder, animatedBySpecies.get(species));
+    const drawCalls = mergeStaticParts(THREE, holder, animatedBySpecies.get(key));
     const materials = info.source === 'bestiary' ? ownMaterials(holder) : [...new Set(meshesInOrder(holder).flatMap((m) => [].concat(m.material)))];
     // a death fade must not touch what is see-through by design (ice crystal, glow, effects)
     const fadeMaterials = materials.filter((m) => !m.transparent);
@@ -131,16 +135,21 @@ export function createOwnerMonsterActors(THREE, { createCanvas } = {}) {
       return true;
     }
     return {
-      species, info, holder, model, materials, fadeMaterials, drawCalls,
+      species, info, holder, model, materials, fadeMaterials, drawCalls, upgrade: up,
       get mode() { return mode; },
       /** Play this mode now (a boss picks the attack animation for its move; encounters/dungeonBossEncounter.mjs). */
       setMode,
-      /** idle | move | attack | dying (the game's AI state); plays the owner's animation for it. */
-      update(dt, state, onContact = () => {}) {
+      /**
+       * idle | move | attack | dying (the game's AI state); plays the owner's animation for it. `extra.hp`: the
+       * enemy's health now (a drop is a hit the upgrade shows).
+       */
+      update(dt, state, onContact = () => {}, extra = null) {
+        up?.pre();
         if (state === 'dying') {
           deathT = Math.min(1, deathT + dt / 0.9);
           model.root.rotation.z = deathT * 1.35;
           model.root.position.y = baseY - deathT * 0.35;
+          up?.update(dt, state, extra);
           return;
         }
         if (state === 'attack' && mode !== null && !attackModes.includes(mode)) {
@@ -149,11 +158,15 @@ export function createOwnerMonsterActors(THREE, { createCanvas } = {}) {
           setMode(info.modes[state] || info.modes.idle);
         } else if (mode === null) setMode(attackModes[0]);
         clock += dt;
-        model.play(mode, clock, onContact, dt);
+        model.play(mode, clock, up ? () => { onContact(); up.onContact(); } : onContact, dt);
+        up?.update(dt, state, extra);
       },
+      /** Struck (shown by the upgrade: a recoil, sparks, its lights flare). */
+      hit() { up?.hit(); },
       /** Back to life (a respawn): standing again. */
-      revive() { deathT = 0; model.root.rotation.z = 0; model.root.position.y = baseY; mode = null; },
+      revive() { up?.pre(); deathT = 0; model.root.rotation.z = 0; model.root.position.y = baseY; mode = null; up?.revive(); },
       dispose() {
+        up?.dispose();
         holder.removeFromParent();
         // BestiaryForge shares some geometry and every texture between monsters: only this actor's own pieces go
         const own = info.source !== 'bestiary';

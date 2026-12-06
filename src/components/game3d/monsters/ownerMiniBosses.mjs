@@ -88,7 +88,7 @@ export function spawnOwnerMiniBoss({
         holder.updateWorldMatrix(true, false);
         holder.worldToLocal(actor.model.target); // the swords fly in the wyrm's own space (its holder)
       }
-      actor.update(Math.max(0, Math.min(0.1, Number(dt) || 0)), ownerMonsterState(entry, moved));
+      actor.update(Math.max(0, Math.min(0.1, Number(dt) || 0)), ownerMonsterState(entry, moved), undefined, { hp: entry.hp });
     },
     dispose() {
       if (disposed) return;
