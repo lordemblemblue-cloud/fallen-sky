@@ -2854,6 +2854,61 @@
       "nextDependencies": [],
       "blockers": [],
       "evidence": []
+    },
+    {
+      "agentSessionId": "claude-old-animations-buffs-20261205",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261205-2058-old-animations-old-buffs",
+      "taskId": "OWNER-20261205-OLD-ANIMATIONS-BUFFS",
+      "state": "REVIEW",
+      "stage": "Merged into main as PR #744 (5d16130e), as the owner merges this session's work (one PR, one merge). Awaiting in-game acceptance. Not played live; ESLint not run.",
+      "baseMainSha": "eb15ac55",
+      "branch": "claude/old-animations-buffs-20261205",
+      "prOrIssue": "PR #744 (merged)",
+      "exclusivePaths": [
+        "src/components/game3d/skills/retiredSkills.mjs (new)",
+        "src/components/game3d/skills/skillRegistry.jsx",
+        "src/components/game3d/skills/buffEngine.jsx",
+        "src/components/game3d/skills/buffCompat.jsx",
+        "src/components/game3d/axe/skills/AXEDivineSkillSet.js",
+        "src/components/game3d/axe/combat/AXEStrikeRuntime.js",
+        "src/components/game3d/equipment/skillData.jsx",
+        "src/components/game3d/lootStore.jsx",
+        "src/components/game3d/abilityStore.jsx",
+        "src/components/game3d/PassiveSkillAuraEffects.jsx (deleted)",
+        "tests/game3d-load-final-animations.test.mjs (new)",
+        "tests/game3d-retired-buff-skills.test.mjs (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/GameWorld3D.jsx: avatar ready announcement and select-mode visibility wait for the final clip set (no protected bow or dagger section)",
+        "src/pages/GameView.jsx: the aura overlay and its learned-skill state removed",
+        "tests/game3d-avatar-swap-no-rebuild.test.mjs: one pattern"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-05 20:58 EST and answers: remove the old buffs; load shows placeholders and old uploads until the new packs load"
+      ],
+      "lastCheckedUtc": "2026-12-06T02:19:30Z",
+      "checkMarkers": {
+        "latestMainRead": "eb15ac55",
+        "otherClaimsAndReservationsChecked": "no active claim holds the skill, buff, loot or avatar-load files",
+        "openPRsBranchesHandoffsChecked": "checked open PRs at #741; none on these files",
+        "pathAssetInterfaceOverlapClear": "yes",
+        "prerequisitesApprovalVerified": "owner answers in chat",
+        "casClaimPersisted": "recorded after the merge",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [
+        "AEGIS Shield was also the PvP duel shield: duels no longer have one (server code untouched, unused)"
+      ],
+      "evidence": [
+        "Whole tests/**/*.test.mjs (three.js r171): same 233 failing as main eb15ac55, none new; 7 new tests pass",
+        "CI on #744: every failed check also fails on main or on PRs already merged into it",
+        "Handoff: docs/project-record/handoffs/20261205-claude-old-animations-buffs.md"
+      ],
+      "note": "Hero shown and loading screen lifted only with the final clip set (25 s cap); old buff skills (Heaven's Riposte, AEGIS Shield, Decisive Blow, Focus, God's Deflection, Power Charge + catalogue/loot Repulsion, Barrier, Heaven's Destruction, Haste) and the 2D aura overlay removed."
     }
   ],
   "history": [
@@ -16634,6 +16689,13 @@
       "taskId": "OWNER-20261205-MAPS-OGRES",
       "action": "CLAIM",
       "note": "Map layouts for the atlas, sky lands, dungeons and raids; ogre camps of 5 with mixed levels and lower poly count (owner 2026-12-05 21:03-21:17): claim, no next reservation. Dungeon and sky-land monsters stay with OWNER-20261205-BOSSES-SKY-MOBS."
+    },
+    {
+      "utc": "2026-12-06T02:19:30Z",
+      "agentSessionId": "claude-old-animations-buffs-20261205",
+      "taskId": "OWNER-20261205-OLD-ANIMATIONS-BUFFS",
+      "action": "MERGED",
+      "note": "PR #744 merged into main (5d16130e): no old moves at load; old buff skills and their 2D overlays removed. REVIEW until the owner accepts it in game."
     }
   ],
   "requiredChecks": [
