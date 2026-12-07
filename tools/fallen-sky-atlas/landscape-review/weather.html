@@ -16,8 +16,16 @@ const W = +q.get('w')||1600, H = +q.get('h')||1000;
 try {
 const { createOwnerAtlasRuntime } = await import('/src/components/game3d/worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs');
 const { createWeatherSystem } = await import('/src/components/game3d/weather/weatherSystem.mjs');
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-window.__renderer = 'WebGLRenderer';
+// ?renderer=webgpu: the game's WebGPU path (its compatibility layer, so node twins of GLSL materials are drawn),
+// on the WebGL2 backend (headless Chrome has no WebGPU adapter).
+const nodeRenderer = q.get('renderer') === 'webgpu';
+let renderer;
+if (nodeRenderer) {
+  const { createWebGPUSceneRenderer } = await import('/src/lib/webgpuSceneRenderer.js');
+  const made = createWebGPUSceneRenderer({ antialias: true, forceWebGL: true });
+  renderer = made.renderer; await made.ready;
+} else renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+window.__renderer = nodeRenderer ? 'WebGPURenderer (WebGL2 backend, scene layer)' : 'WebGLRenderer';
 renderer.setSize(W, H); renderer.setPixelRatio(1);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
@@ -35,7 +43,9 @@ const SKY = { clear: [0x9fc6e8, 1, 1, 2.4, 1.1, 900], cloudy: [0x9aa6b2, 0.85, 0
   storm: [0x4e5660, 0.5, 0.45, 0.32, 0.62, 170], snow: [0xc7d0da, 0.9, 0.9, 0.8, 1.0, 180], fog: [0xb9c0c6, 0.8, 0.8, 0.7, 0.9, 90] };
 let severe = null, flashNow = 0, base = 'clear';
 const env = { setSevereSky(k) { severe = k; }, triggerLightningFlash(f) { flashNow = Math.max(flashNow, f || 0); } };
-const weather = createWeatherSystem(THREE, { scene, camera, env, groundAt: (x, z) => world.getTerrainHeight(x, z), terrainMaterial: world.terrainMat, audio: false, seed: 4242 });
+const weather = createWeatherSystem(THREE, { scene, camera, env, groundAt: (x, z) => world.getTerrainHeight(x, z), terrainMaterial: world.terrainMat, audio: false, seed: 4242, clouds: true, sunLight: sun });
+// the volumetric clouds replace the atlas's low-poly ones, as in the game
+for (const c of world.skyClouds || []) c.mesh.visible = false;
 window.weather = weather;
 function applySky() {
   const k = severe || base, [col, , , si, hi, far] = SKY[k] || SKY.clear;
@@ -60,13 +70,22 @@ window.shot = (spec) => {
     flashNow *= 0.8;
     if (spec.until && spec.until(st)) break;
   }
+  if (spec.onCloud) { // stand on a fair-weather cloud: the camera at eye height on its walkable top
+    const c = weather.clouds.clouds.find((k) => k.kind === 'cumulus' && k.shown > 0.9);
+    const top = weather.cloudFloorAt(c.x, c.z, c.baseY + c.top + 5);
+    camera.position.set(c.x - 9, top + 4.5, c.z - 3); camera.lookAt(c.x + 60, top - 4, c.z + 20); // over the shoulder of someone standing on it camera.updateMatrixWorld();
+    weather.update(1 / 30, envState, { x, z });
+    window.__cloudTop = { x: c.x, z: c.z, top };
+  }
   if (spec.aimTornado && weather.state.tornado) { const t = weather.state.tornado; camera.lookAt(t.x, world.getTerrainHeight(t.x, t.z) + (spec.aimHeight ?? 60), t.z); camera.updateMatrixWorld(); }
   if (spec.flash) flashNow = spec.flash;
   applySky();
+  // a last frame with the camera where it is (billboards face it) and the sky applied
+  weather.update(1 / 30, envState, { x, z });
   renderer.render(scene, camera);
   const st = weather.state;
-  window.__last = { wind: st.wind, episode: st.episode, tornado: st.tornado && { x: st.tornado.x, z: st.tornado.z, ef: st.tornado.ef, strength: st.tornado.strength }, quake: st.quake, wet: weather.wetness };
-  return renderer.domElement.toDataURL('image/jpeg', 0.88);
+  window.__last = { cloudTop: window.__cloudTop || null, wind: st.wind, episode: st.episode, tornado: st.tornado && { x: st.tornado.x, z: st.tornado.z, ef: st.tornado.ef, strength: st.tornado.strength }, quake: st.quake, wet: weather.wetness };
+  return nodeRenderer ? null : renderer.domElement.toDataURL('image/jpeg', 0.88);
 };
 window.__ready = true;
 } catch (e) { window.__error = String(e && e.stack || e); console.error(e); }

@@ -39,7 +39,8 @@ import { getAXEEnemyStats } from './axe/balance/AXEPowerBudget';
 import { QUEST_NPCS, QUESTS } from './questData';
 import { getAXENPCQuestHandoff } from './axe/quests/AXENPCQuestHandoff';
 import { acceptQuest, completeQuest, reportEnemyKill, reportQuestEvent, subscribeQuests, getQuestState } from './useQuestStore';
-import { playActionSound, getActionSound, startLoopSound, stopLoopSound } from './combatAudioStore';
+import { playActionSound, getActionSound, startLoopSound, stopLoopSound, getAllActionSounds } from './combatAudioStore';
+import { createWaterSoundDirector, createWaterSoundPlayer } from './audio/waterSounds.mjs';
 import { createLayeredWorldSoundscape } from './audio/LayeredWorldSoundscape.mjs';
 import { createGameEventSoundBridge, setOutdoorNatureBed } from './audio/GameEventSoundBridge.mjs';
 import { preloadActionSounds } from './combatAudioStore';
@@ -1111,7 +1112,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // tornadoes and earthquakes. It draws the rain, snow and lightning in place of the sky system's own.
     if(ownerAtlasMap){
       try{
-        worldWeather=createWeatherSystem(THREE,{scene,camera,env:envSystem,groundAt:(x,z)=>fallenSkyRuntime.world.getTerrainHeight(x,z),terrainMaterial:fallenSkyRuntime.world.terrainMat});
+        worldWeather=createWeatherSystem(THREE,{scene,camera,env:envSystem,groundAt:(x,z)=>fallenSkyRuntime.world.getTerrainHeight(x,z),terrainMaterial:fallenSkyRuntime.world.terrainMat,
+          clouds:true,sunLight:sun});
+        // The owner's volumetric clouds (weather/volumetricClouds.mjs) take the low-poly sky clouds' place.
+        if(worldWeather.clouds)for(const c of fallenSkyRuntime.world.skyClouds||[])c.mesh.visible=false;
         envSystem.setExternalWeather?.(true);
         window.__weatherSystem=worldWeather;
       }catch(error){console.warn('[Fallen Sky] Weather system unavailable; the sky keeps its own rain and snow.',error);worldWeather=null;}
@@ -1203,8 +1207,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // would otherwise make the new import's roads float above the ground.
       const skyFloor=windWorld&&Number.isFinite(referenceY)&&!arenaHere
         ? windWorld.sampleSkyGround(x,referenceY,z):null;
+      // The volumetric clouds' tops are floors for feet that come down onto them (weather/volumetricClouds.mjs).
+      const cloudFloor=worldWeather?.root.visible&&Number.isFinite(referenceY)&&!arenaHere
+        ? worldWeather.cloudFloorAt(x,z,referenceY):null;
       return suigenActive?hits[0].point.y:
-        Math.max(floorY,skyFloor??-Infinity, importedSpawnTown?.groundY(x, z) ?? -Infinity);
+        Math.max(floorY,skyFloor??-Infinity,cloudFloor??-Infinity, importedSpawnTown?.groundY(x, z) ?? -Infinity);
     };
     // Aerial reports sample from above the highest peaks rather than the
     // regular player-foot 50m ray origin; this preserves mountain elevations.
@@ -2599,6 +2606,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     if(fs2Dungeon?.water)waterSurface.addMesh(fs2Dungeon.water);
     window.__gw3dWater = waterSurface;
     const playerSwim = createPlayerSwimState();
+    // Water sounds (audio/waterSounds.mjs, owner 2026-12-06): splashing footsteps in shallow water, strokes, kicks and
+    // lapping while swimming, the hush under water, splashes in and out. ElevenLabs recordings; an upload replaces one.
+    const waterSoundPlayer = createWaterSoundPlayer({ uploaded: (key) => getAllActionSounds()[key] || null });
+    const waterSoundDirector = createWaterSoundDirector(waterSoundPlayer);
     const mixerThrottle = createMixerThrottle();
     const swimNotice = createSwimNotice((text) => showCombatNotice(text));
     // Diving (owner 2026-12-05): the Swim down key (Ctrl by default, Esc > Keybinds) held takes the swimmer down, Jump
@@ -5478,9 +5489,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Deep water (player/playerSwimState.mjs): the glue above put the feet on the bed; water up to the neck
         // floats the hero with the neck at the surface and the controller swims. The ground code is unchanged.
         {
+          const waterTopY = waterSurface.surfaceAt(model.position.x, model.position.z, model.position.y);
+          const inAir = glideJumping() || playerGlide.isAirborne() || haloWingsFlying();
           const swim = playerSwim.update({
             dt: delta,
-            surfaceY: waterSurface.surfaceAt(model.position.x, model.position.z, model.position.y),
+            surfaceY: waterTopY,
             bedY: feetGroundY,
             currentY: model.position.y,
             allowed: !mounted && !bossFallActive && !dedicatedMode && !fs2WindFlight && getPlayerHUD().hp > 0,
@@ -5491,6 +5504,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           if (swim.entered || swim.left) playerAnim?.setSwimming?.(swim.swimming);
           if (swim.rootY !== null) model.position.y = swim.rootY;
           window.__localSwimming = swim.swimming;
+          {
+            const prev = waterSoundDirector.__last || model.position, moved = Math.hypot(model.position.x - prev.x, model.position.z - prev.z);
+            waterSoundDirector.__last = { x: model.position.x, z: model.position.z };
+            const moving = delta > 0 && moved / delta > 0.6;
+            waterSoundDirector.update({ dt: delta, x: model.position.x, z: model.position.z, footY: model.position.y,
+              surfaceY: Number.isFinite(waterTopY) ? waterTopY : null, swimming: swim.swimming, underwater: swim.underwater,
+              entered: swim.entered, left: swim.left, airborne: inAir, moving, running: moving && !!keys.current['shift'] });
+          }
         }
         // The world physics remains the single source of truth for grounded
         // status; no new rigid body or secondary jump/gravity loop is created.
@@ -5641,7 +5662,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (canMove && !mounted) syncFusedLocomotion(playerAnim, model, speed);
 
         // Walk/run SFX loop — start/stop based on movement
-        if (isMoving) {
+        // (in water the splashing steps and strokes play instead: audio/waterSounds.mjs)
+        if (isMoving && !waterSoundDirector.wading && !playerSwim.isSwimming()) {
           startLoopSound('player_walk', { volume: isRunning ? 0.6 : 0.4 });
         } else {
           stopLoopSound('player_walk');
@@ -7840,6 +7862,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // browser refused to make another WebGL context. A device destroyed on purpose is not reported as lost.
       destroySceneRenderer(renderer);
       stopLoopSound('player_walk');
+      waterSoundDirector.stop(); waterSoundPlayer.dispose();
       if (remoteManagerRef.current) { remoteManagerRef.current?.dispose?.(); remoteManagerRef.current = null; }
       remoteCompanionManager?.dispose?.();
       // Slice C — clear scene refs

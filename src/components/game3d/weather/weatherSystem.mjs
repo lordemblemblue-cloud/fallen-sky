@@ -19,6 +19,7 @@
 import { createWeatherDirector, tornadoWindAt } from "./severeWeather.mjs";
 import { createCurtainTexture, createFlakeTexture, createFunnelTexture, createPuffTexture, createSplashTexture, createStreakTexture } from "./weatherTextures.mjs";
 import { createWeatherAudio } from "./weatherAudio.mjs";
+import { createVolumetricClouds } from "./volumetricClouds.mjs";
 
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -42,11 +43,14 @@ function seeded(seed) { let s = seed >>> 0 || 1; return () => { s = (Math.imul(s
  * createWeatherSystem(THREE, { scene, camera, env, groundAt, terrainMaterial, budget }) ->
  *   { update(dt, envState, player), playerEffect(dt, player, groundY), floraWeather(), force(kind), state, dispose() }
  */
-export function createWeatherSystem(THREE, { scene, camera, env = null, groundAt = () => 0, terrainMaterial = null, budget = globalThis.__gw3dGraphicsBudget, audio = true, seed } = {}) {
+export function createWeatherSystem(THREE, { scene, camera, env = null, groundAt = () => 0, terrainMaterial = null, budget = globalThis.__gw3dGraphicsBudget, audio = true, seed, clouds: withClouds = false, sunLight = null } = {}) {
   const V = WEATHER_VISUALS, scale = clamp(Number(budget?.particleScale) || 1, 0.2, 1);
   const director = createWeatherDirector(seed ? { seed } : {});
   const sound = audio ? createWeatherAudio() : null;
   const root = new THREE.Group(); root.name = "weather"; scene.add(root);
+  // The owner's volumetric clouds (volumetricClouds.mjs), driven by this weather: cover, darkness, drift, lightning.
+  const clouds = withClouds ? createVolumetricClouds(THREE, { scene: root, budget }) : null;
+  const sunDir = new THREE.Vector3();
   const rand = seeded(9917);
   const disposables = [];
   const keep = (...things) => { disposables.push(...things); return things[0]; };
@@ -146,9 +150,12 @@ export function createWeatherSystem(THREE, { scene, camera, env = null, groundAt
   function strike(s) {
     camera.getWorldPosition(camPos);
     const rnd = seeded(s.seed), gy = s.ground ? groundAt(s.x, s.z) : 0;
-    const top = 230 + rnd() * 60;
+    // the bolt leaves the base of the cloud overhead (the storm cloud nearest the strike) and lights it from inside
+    const over = clouds?.cloudOver(s.x, s.z);
+    const top = over ? over.baseY + 4 : 230 + rnd() * 60;
+    if (over) clouds.flash(s.x + (over.x - s.x) * 0.3, top + 30, s.z + (over.z - s.z) * 0.3, (s.ground ? 3.4 : 2.6) * (0.6 + s.loudness * 0.6), rnd() < 0.55 ? 0xc4b5fd : 0xbae6fd);
     if (s.ground && bolts.length < V.bolts) {
-      const segs = boltPath(s.x + (rnd() - 0.5) * 80, top, s.z + (rnd() - 0.5) * 80, s.x, gy, s.z, rnd);
+      const segs = boltPath(over ? lerp(s.x, over.x, 0.3) + (rnd() - 0.5) * 30 : s.x + (rnd() - 0.5) * 80, top, over ? lerp(s.z, over.z, 0.3) + (rnd() - 0.5) * 30 : s.z + (rnd() - 0.5) * 80, s.x, gy, s.z, rnd);
       const w = 0.9 + s.distance / 320;
       const core = boltMesh(segs, camPos, w, boltCore), glow = boltMesh(segs, camPos, w * 7, boltGlow);
       root.add(core, glow);
@@ -299,6 +306,11 @@ export function createWeatherSystem(THREE, { scene, camera, env = null, groundAt
     updateWind(step, state, wx, wz);
     updateTornado(step, state.tornado, w);
     updateDust(step, state, player);
+    if (clouds) {
+      if (sunLight) sunDir.copy(sunLight.position).sub(sunLight.target?.position || v3.set(0, 0, 0)).normalize();
+      const t = Number(envState?.time), daylight = Number.isFinite(t) ? smooth(t, 5.2, 7.4) * (1 - smooth(t, 17.4, 19.6)) : 1;
+      clouds.update(step, { camera, weather: state, sunDirection: sunLight ? sunDir : null, fog: scene.fog, daylight: Math.max(0.08, daylight) });
+    }
     // the ground darkens and turns glossy in the rain, and dries over a few minutes
     const raining = state.precip === "rain" ? state.intensity : 0;
     wet = clamp(wet + (raining > 0.05 ? raining * step / 30 : -step / 200));
@@ -470,6 +482,11 @@ export function createWeatherSystem(THREE, { scene, camera, env = null, groundAt
    */
   function playerEffect(dt, player, groundY = 0) {
     const out = { allowLookUp: false, lockMovement: false, liftY: 0, shake: state?.shake || 0 };
+    // standing on a cloud: it carries you along with the wind
+    if (clouds && player?.position) {
+      const carry = clouds.carryAt(player.position.x, player.position.z, player.position.y), step = clamp(Number(dt) || 0, 0, 0.1);
+      if (carry) { player.position.x += carry.x * step; player.position.z += carry.z * step; out.onCloud = true; }
+    }
     const t = state?.tornado;
     if (!t || !player?.position || !(t.strength > 0)) return out;
     const p = player.position, wind = tornadoWindAt(t, p.x, p.z), step = clamp(Number(dt) || 0, 0, 0.1);
@@ -495,7 +512,9 @@ export function createWeatherSystem(THREE, { scene, camera, env = null, groundAt
     for (const b of bolts) for (const m of [b.core, b.glow]) if (m) { m.geometry.dispose(); m.material.dispose(); }
     root.traverse((o) => { if (o.isInstancedMesh) o.dispose?.(); });
     for (const d of disposables) d?.dispose?.();
-    sound?.dispose(); root.removeFromParent();
+    clouds?.dispose(); sound?.dispose(); root.removeFromParent();
   }
-  return { update, playerEffect, floraWeather, force, dispose, root, get state() { return state; }, get wetness() { return wet; } };
+  /** The cloud floor under feet (volumetricClouds.mjs walkHeightAt), or null. */
+  const cloudFloorAt = (x, z, feetY) => clouds ? clouds.walkHeightAt(x, z, feetY) : null;
+  return { update, playerEffect, floraWeather, force, dispose, root, clouds, cloudFloorAt, get state() { return state; }, get wetness() { return wet; } };
 }
