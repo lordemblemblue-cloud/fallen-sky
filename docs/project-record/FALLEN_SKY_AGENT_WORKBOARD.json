@@ -2572,10 +2572,10 @@
       "promptId": "owner-20261205-1449-fish-deep-water-dive-swim-sprint-cave-dungeon-optimization",
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "state": "REVIEW",
-      "stage": "Review. #750: vortex lifts gliding hero anywhere in the column; no swim from air combos; Abyssal/Mossburn exit doors, E at exits; bigger vertical-scrolling skill tree; no invisible collisions in dragon arenas. Not Verified: live /gameview.",
+      "stage": "Review. #757: owner's volumetric clouds (GLSL + TSL twin) driven by the weather, walkable tops; water sounds via ElevenLabs recorder + workflow (blocked: ELEVENLABS_API_KEY secret not set). Not Verified: live /gameview.",
       "baseMainSha": "7bea288",
       "branch": "claude/water-cave-perf-20261205 (on claude/quest-monsters-20261205, PR #714)",
-      "prOrIssue": "trees #722; monsters #724; block #725; equipment codex #727; weapon sounds #730; Arcana finish #736; Gemini mob upgrade + sky-land features #749; owner fixes (vortex, swim, dungeon exits, skill tree, dragon collisions) #750",
+      "prOrIssue": "trees #722; monsters #724; block #725; equipment codex #727; weapon sounds #730; Arcana finish #736; Gemini mob upgrade + sky-land features #749; owner fixes #750; HP diamond + natural terrain #753; sculpted terrain + weather #756; volumetric clouds + water sounds #757",
       "exclusivePaths": [
         "src/components/game3d/worlds/fallenSkyAtlas/trees/",
         "src/components/game3d/worlds/fallenSkyAtlas/performance/",
@@ -2594,7 +2594,7 @@
         "Owner request 2026-12-05 14:49 EST and answers",
         "PR #714 under it"
       ],
-      "lastCheckedUtc": "2026-12-06T19:05:00Z",
+      "lastCheckedUtc": "2026-12-07T03:30:00Z",
       "checkMarkers": {
         "latestMainRead": "7bea288",
         "otherClaimsAndReservationsChecked": "OWNER-20261205-DUNGEONS-RAIDS (worlds/raids, fallenSky2 dungeon files, the Raids menu): not touched, the cave is its own folder and entrance; no other active claim holds the swim, keybind or water files",
@@ -2966,6 +2966,192 @@
         "Controller logic driven with a three.js stand-in and fake mixer (not committed): running jump 10.80 m, top 3.24 m, jumpStart > jumpLoop > fallLoop > run; standing jump 0 m and standing landing; let go at the top 5.40 + 4.43 m, standing landing; bow hop out of a running jump stationary; hover: controller does not move the body, picks up after; paused: no move",
         "NOT RUN: tests/game3d-jump-travel-live.test.mjs and the other three.js/esbuild suites; ESLint; live play on Adam and Eve",
         "Hand-back docs/project-record/handoffs/20261205-claude-jump-travel.md; design docs/game3d/JUMP_TRAVEL_20261205.md"
+      ]
+    },
+    {
+      "agentSessionId": "claude-melee-swing-volume-20261206",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261206-1407-melee-swing-radius-arm-length-feet-to-head-hit-everything",
+      "taskId": "OWNER-20261206-MELEE-SWING-VOLUME",
+      "stage": "Review. Draft PR #752: dagger and sword strikes (not ranged, not AoE, not duels) hit every living enemy in front of the hero within 2.45 m (dagger) / 3.05 m (sword) / 3.3 m (long blade) at standard height (arm 0.44 of height), feet -0.35 m to head +0.25 m, locked then nearest, up to 12 (combat/meleeSwingVolume.mjs). Contact timing, combos, Phantom Blade moves and passage pick unchanged. Protected dagger system: do not auto-merge; owner live check of both rigs.",
+      "state": "REVIEW",
+      "baseMainSha": "c1acb6cd",
+      "branch": "claude/melee-swing-volume-20261206",
+      "prOrIssue": "https://github.com/lordemblemblue-cloud/fallen-sky/pull/752 (draft)",
+      "exclusivePaths": [
+        "src/components/game3d/combat/meleeSwingVolume.mjs (new)",
+        "tests/game3d-melee-swing-volume.test.mjs (new)",
+        "docs/game3d/MELEE_SWING_VOLUME_20261206.md, docs/project-record/handoffs/20261206-claude-melee-swing-volume.md (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/GameWorld3D.jsx (CRLF): landStrike's target choice for dagger/sword swings only (one import, the targetChoices expression); protected dagger timing/choreography and pickForwardCombatTargets callers (Phantom Blade passage pick, practice dummy, companions) unchanged. Open PRs #750, #725, #658, #632 edit GameWorld3D.jsx elsewhere",
+        "read only: combat/FreeAimCombatTargets.mjs, combat/bodyHitVolumes.mjs, player/weaponRightClick.mjs"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-06 14:07 EST (explicit owner request for this change to dagger and sword hits, AGENTS.md protected-system rule)"
+      ],
+      "lastCheckedUtc": "2026-12-06T19:20:59Z",
+      "checkMarkers": {
+        "latestMainRead": "c1acb6cd",
+        "otherClaimsAndReservationsChecked": "OWNER-20261201-UNREAL-COMBOS (weapons/unreal*), OWNER-20261205-EXECUTIONS (combat/execution/): not edited",
+        "openPRsBranchesHandoffsChecked": "#750 #725 #658 #632 touch GameWorld3D.jsx, none the strike's target choice",
+        "pathAssetInterfaceOverlapClear": "yes, except the GameWorld3D.jsx hot file",
+        "prerequisitesApprovalVerified": "owner request in chat; no auto-merge (protected dagger system)",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "tests/game3d-melee-swing-volume.test.mjs 5/5",
+        "phantom-blade + storyDragon: 45 pass, 1 fail (test 31) as on main c1acb6cd",
+        "node --test tests/*.test.mjs: main 3521/224 fail, branch 3526/224, same failures by name"
+      ]
+    },
+    {
+      "agentSessionId": "claude-flora-physics-20261206",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261206-1408-flora-html-physics-wind-touch-near-far-detail",
+      "taskId": "OWNER-20261206-FLORA-PHYSICS",
+      "stage": "Review. Draft PR #754: every studio tree, bush, wildflower, grass tuft and botanical flower on the atlas sways in the shared wind and parts for the player (springs back in about 1 s), on WebGPU (TSL) and the WebGL fallback; trees and flowers pick near/far per plant (botanical flowers gain a far version); vegetation InstancedMeshes keep fixed counts (three r171: count changes dropped the WebGPU hero bushes). Finding for another claim: webgpuNodeKit offsetBeforeInstancing assumes the wrong instancing order (positionNode runs before the instance matrix in r171). Not Verified: live /gameview.",
+      "state": "REVIEW",
+      "baseMainSha": "c1acb6cd",
+      "branch": "claude/flora-physics-20261206",
+      "prOrIssue": "#754 (draft)",
+      "exclusivePaths": [
+        "src/components/game3d/worlds/fallenSkyAtlas/landscaping/floraMotion.mjs, floraDetail.mjs (new)",
+        "tests/game3d-flora-motion-20261206.test.mjs (new)",
+        "docs/game3d/FLORA_MOTION_20261206.md, docs/game3d/flora-motion-20261206/, docs/project-record/handoffs/20261206-claude-flora-physics.md (new)"
+      ],
+      "sharedInterfaces": [
+        "worlds/fallenSkyAtlas/landscaping/atlasLowPolyForest.mjs, atlasStudioProps.mjs, atlasBotanicalReview.mjs, layout/atlasBushes.mjs: their materials get the motion (one call each) and the flowers a near/far pair; draw distances unchanged. OVERLAP, declared: OWNER-20261205-WATER-CAVE-PERF (draw distances; trees/ and its #722 untouched), #721 (chatgpt, atlasBotanicalReview.mjs) open",
+        "worlds/fallenSkyAtlas/ownerAtlasRuntime.mjs: install of the motion, its per-frame update and the player's position for touch (a few lines beside updateNearField and world.animate); #722 also adds lines here",
+        "read only: lib/webgpuNodeKit.js, render/liveWindNodes.mjs, layout/ownerBushStudio.mjs (the page's wind and touch numbers)",
+        "tests/game3d/worlds/fallenSkyAtlas/layoutCorrection.test.mjs (OWNER-20261205-ATLAS-LAYOUT-CORRECTION, REVIEW): one assertion counts placed hero bushes instead of the now-fixed batch count",
+        "docs/project-record/FALLEN_SKY_RECORD.md: one row"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-06 14:08 EST and answers 14:2x EST"
+      ],
+      "lastCheckedUtc": "2026-12-06T19:55:11Z",
+      "checkMarkers": {
+        "latestMainRead": "c1acb6cd",
+        "otherClaimsAndReservationsChecked": "OWNER-20261205-WATER-CAVE-PERF (trees/, draw distances): not edited; OWNER-20261205-ATLAS-LAYOUT-CORRECTION and -BIOME-LANDSCAPE in REVIEW, merged",
+        "openPRsBranchesHandoffsChecked": "#722 (ownerAtlasRuntime), #721 (atlasBotanicalReview), #753 (atlasBiomeLandscape only), #750 (windGlider.mjs, not edited), #752 (none)",
+        "pathAssetInterfaceOverlapClear": "declared above",
+        "prerequisitesApprovalVerified": "owner request in chat",
+        "casClaimPersisted": "this write (REVIEW)",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "tests/game3d-flora-motion-20261206.test.mjs 12/12 (incl. WGSL instancing-order guard)",
+        "19 test files touching the changed modules: 131/135; the same 4 fail on base c1acb6c (fish-dive-cave natural zone, landscapeGeometry mounds/oasis, ownerAtlasRuntime x2)",
+        "headless Chromium: WebGPURenderer(forceWebGL) and WebGLRenderer each match a CPU deformation of the real plants within 0-23 px (wind and touch)",
+        "built atlas: near version beside 1,139 forest trees, 294 botanical trees, 512 flowers, 364 wildflower clusters, 0 failures",
+        "ESLint clean on changed files; live /gameview NOT RUN"
+      ]
+    },
+    {
+      "agentSessionId": "claude-death-respawn-20261206",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261206-1601-death-body-respawn-panel-points-stamina-logout-position",
+      "taskId": "OWNER-20261206-DEATH-RESPAWN",
+      "stage": "Review. Draft PR #755: the body topples sideways and lies on its side until respawn (no ash); a 340 px translucent respawn panel at the right with a mini-map and the 4 nearest points (nearest chosen), world visible; 74 atlas respawn points with shrines (town gate, 37 places, 36 wayshrines; open land within 200 m), landing retested; weapon stamina x0.7 (basic 4.2, skill 3.5, guard 8.4); atlas position saved and resumed on Play. Not Verified: live /gameview.",
+      "state": "REVIEW",
+      "baseMainSha": "9c4b86e",
+      "branch": "claude/death-respawn-20261206",
+      "prOrIssue": "#755 (draft)",
+      "exclusivePaths": [
+        "src/components/game3d/death/ (RespawnMapOverlay.jsx, deathSequence.mjs, WorldRespawnShrines.js; new playerDeathBody.mjs, atlasRespawnPoints.mjs (generated), respawnChoices.mjs; playerDeathAsh.js removed)",
+        "src/components/game3d/worldCheckpoint.mjs (allow the atlas region)",
+        "src/components/game3d/combat/CombatResourceLedger.mjs (basic, weapon skill and guard stamina x0.7)",
+        "scripts/plan-atlas-respawn-points.mjs (new), tests/game3d-death-respawn-20261206.test.mjs (new)",
+        "docs/game3d/DEATH_RESPAWN_20261206.md, docs/game3d/death-respawn-20261206/, docs/project-record/handoffs/20261206-claude-death-respawn.md (new)"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx (shared hot file): the death frame (body pose after lateUpdate, deathFallSide), atlas respawn candidates and atlasRespawnLanding, axeRespawnOptionsQuery, atlas shrines, the atlas branch of tryResumeCheckpoint, no pointer lock / hover look while hp 0. No bow/dagger/combo/locomotion change.",
+        "tests/game3d-death-sequence.test.mjs and tests/game3d-avatar-swap-no-rebuild.test.mjs: ash expectations replaced by the body",
+        "docs/project-record/FALLEN_SKY_RECORD.md: one row"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-06 16:01 EST (screenshot of the full-screen respawn map)"
+      ],
+      "lastCheckedUtc": "2026-12-06T21:26:27Z",
+      "checkMarkers": {
+        "latestMainRead": "9c4b86e (2026-12-06T21:26:27Z, unchanged since the claim)",
+        "otherClaimsAndReservationsChecked": "true: no active claim on death/, worldCheckpoint.mjs or CombatResourceLedger.mjs; MAP01 (IN_PROGRESS, stale 11-30) lists worldCheckpoint.mjs as NOT touched; OWNER-20261204-MAGIC-SKILLS (HANDED_OFF) changed the ledger only for spell costs, which stay unchanged",
+        "openPRsBranchesHandoffsChecked": "true: open PRs #740 #739 #725 #722 #721 #678 #677 #675 #673 #658 #632 #622 and docs drafts; none edits death/, the ledger or the checkpoint store",
+        "pathAssetInterfaceOverlapClear": "true, GameWorld3D.jsx shared as declared",
+        "prerequisitesApprovalVerified": "true: owner request in chat; stamina change explicitly requested (weapon costs only)",
+        "casClaimPersisted": "claim 2026-12-06T21:07:17Z; this write (REVIEW)",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "tests/game3d-death-respawn-20261206.test.mjs 10/10 (incl. the built atlas accepting every landing and open land within ~200 m of a point)",
+        "12 related test files: 96/100; the same 4 fail on main 9c4b86e (avatar-swap spawn guard, air-walk existing-code, bow centre, dodge distance)",
+        "headless Chromium: Adam and Eve fall on flat ground and a slope; built atlas with the body and the panel (owner page images)",
+        "ESLint clean on new files; live /gameview NOT RUN"
+      ]
+    },
+    {
+      "agentSessionId": "claude-nature-audio-20261206",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261206-2119-music-footsteps-plants-trees-altitude-wind",
+      "taskId": "OWNER-20261206-NATURE-AUDIO",
+      "stage": "Review. Draft PR #758 (head 16dc487): the exploration and battle MP3s added (the cause of 'the music doesn't play'); after the owner's 22:29 feedback every step, plant, tree, stream and thunder sound is cut from the owner's 29 Epidemic Sound recordings by tools/game3d/nature-sounds/build_nature_sounds.py (a shoe's heel plus the ground, 9 surfaces walk/run/land; dirt the quietest), step loudness = speed / 9 m/s, streams by the river and falls, recorded thunder near/far, swim clips in #757's water.json (no wading keys); wading and wind stay synthesised (owner: fine); the wind by altitude silent from 285 m. Weapon recordings await the owner. Not Verified: live /gameview with sound.",
+      "state": "REVIEW",
+      "baseMainSha": "7dd31f1",
+      "branch": "claude/nature-audio-20261206",
+      "prOrIssue": "#758 (draft)",
+      "exclusivePaths": [
+        "public/audio/fallen-sky/exploration/ and battle/ (the four owner music MP3s)",
+        "public/audio/fallen-sky/nature/ and public/audio/fallen-sky/weather/ (new: cut clips from the owner's recordings)",
+        "src/components/game3d/audio/ new: natureSynth.mjs, atlasNatureSounds.mjs, natureSoundscape.mjs",
+        "tools/game3d/nature-sounds/build_nature_sounds.py (new)",
+        "tests/game3d-nature-audio-20261206.test.mjs (new)",
+        "docs/game3d/NATURE_AUDIO_20261206.md, docs/game3d/nature-audio-20261206/ (demo MP3), docs/project-record/handoffs/20261206-claude-nature-audio.md (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/weather/weatherAudio.mjs and weatherSystem.mjs (OWNER-20261205-WATER-CAVE-PERF, REVIEW): the wind bed takes an altitude exposure (stronger high up, silent above the cloud layer); nothing else",
+        "GameWorld3D.jsx (shared hot file): creates the atlas nature soundscape, one per-frame update, the atlas nature bed, and passes the altitude hearing to the weather update. No bow/dagger/combo/locomotion change.",
+        "docs/project-record/FALLEN_SKY_RECORD.md: one row",
+        "public/game3d/audio/water/ (PR #757's folder, empty on main and on #757): the owner's swim/splash/underwater clips + water.json under #757's keys, no water_step* keys"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-06 21:19 EST",
+        "the owner's MP3s from their Downloads (staged through the desktop bridge with their folder grant)",
+        "PR #757 (OWNER-20261205-WATER-CAVE-PERF, open): trial merge clean, nature+clouds-water+weather tests 26/26 together; after both merge, skip the nature 'water' step while waterSoundDirector.wading (one line)"
+      ],
+      "lastCheckedUtc": "2026-12-07T04:12:00Z",
+      "checkMarkers": {
+        "latestMainRead": "7dd31f1 (2026-12-07T04:12Z, unchanged)",
+        "otherClaimsAndReservationsChecked": "true: no active claim on audio/ new files or public/audio/fallen-sky/; weather/weatherSystem.mjs and GameWorld3D.jsx also edited by #757 (open), merge clean",
+        "openPRsBranchesHandoffsChecked": "true: open PRs #740 #739 #725 #722 #721 #678 #677 #675 #673 #658 #632 #622 and docs drafts: none edits audio/ or weather/; chatgpt/fallen-sky-adaptive-music-20261205 hand-off asked for these four MP3s",
+        "pathAssetInterfaceOverlapClear": "true, shared files declared",
+        "prerequisitesApprovalVerified": "true: owner request in chat; the owner's own music files",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": [
+        "game3d-nature-audio-20261206 15/15",
+        "related suites 176/180; the same 4 fail on main 7dd31f1 (incl. death-respawn: #756 moved atlas-wayshrine-1's ground)",
+        "trial merge with #757: clean, nature+clouds-water+weather 29/29",
+        "Chromium: real modules and files over the music at 0.35: walk steps -25..-29 dB, run -19..-22, music median -26; no clipping, no console errors",
+        "ESLint (emulated repo rules) clean on the audio files; GameWorld3D 22 findings before / 22 after"
       ]
     }
   ],
@@ -16803,6 +16989,90 @@
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "action": "UPDATE",
       "note": "Draft PR: owner's five fixes (vortex, swim, dungeon exits, skill tree, dragon-fight collisions)."
+    },
+    {
+      "utc": "2026-12-06T19:10:11Z",
+      "agentSessionId": "claude-melee-swing-volume-20261206",
+      "taskId": "OWNER-20261206-MELEE-SWING-VOLUME",
+      "action": "CLAIM",
+      "note": "Dagger and sword swings hit everything in a front volume (arm's length and more, feet to head): owner 2026-12-06 14:07."
+    },
+    {
+      "utc": "2026-12-06T19:14:16Z",
+      "agentSessionId": "claude-flora-physics-20261206",
+      "taskId": "OWNER-20261206-FLORA-PHYSICS",
+      "action": "CLAIM",
+      "note": "Owner request 2026-12-06 14:08 EST: the vegetation's wind and touch physics and near/far detail working in the game."
+    },
+    {
+      "utc": "2026-12-06T19:20:59Z",
+      "agentSessionId": "claude-melee-swing-volume-20261206",
+      "taskId": "OWNER-20261206-MELEE-SWING-VOLUME",
+      "action": "REVIEW",
+      "note": "Draft PR #752: dagger and sword swings hit everything in front, past arm's length, feet to head. Not merged: protected dagger system, owner live check."
+    },
+    {
+      "utc": "2026-12-06T19:40:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "Draft PR #753: monster HP diamond with viewing range; terrain without octagon patches or cylinder cut-outs."
+    },
+    {
+      "utc": "2026-12-06T19:55:11Z",
+      "agentSessionId": "claude-flora-physics-20261206",
+      "taskId": "OWNER-20261206-FLORA-PHYSICS",
+      "action": "REVIEW",
+      "note": "Draft PR #754: atlas plants sway in the wind, part for the player and pick near/far per plant, on WebGPU and WebGL. Not merged: owner live check."
+    },
+    {
+      "utc": "2026-12-06T21:07:17Z",
+      "agentSessionId": "claude-death-respawn-20261206",
+      "taskId": "OWNER-20261206-DEATH-RESPAWN",
+      "action": "CLAIM",
+      "note": "Death body on its side, a small respawn panel on the right, atlas respawn points (nearest), weapon stamina -30%, resume at logout position."
+    },
+    {
+      "utc": "2026-12-06T21:26:27Z",
+      "agentSessionId": "claude-death-respawn-20261206",
+      "taskId": "OWNER-20261206-DEATH-RESPAWN",
+      "action": "REVIEW",
+      "note": "Draft PR #755: the body lies on its side, a small side respawn panel, 74 atlas respawn points, weapon stamina -30%, resume on login. Not merged: owner live check."
+    },
+    {
+      "utc": "2026-12-06T23:30:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "Draft PR #756: sculpted realistic terrain, explorable mountain, forest floor, full weather system."
+    },
+    {
+      "utc": "2026-12-07T02:26:29Z",
+      "agentSessionId": "claude-nature-audio-20261206",
+      "taskId": "OWNER-20261206-NATURE-AUDIO",
+      "action": "CLAIM",
+      "note": "World audio: the missing exploration/battle MP3s, footsteps by surface, plant rustle, trees in the wind, altitude wind (silent above the clouds)."
+    },
+    {
+      "utc": "2026-12-07T03:30:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "Draft PR #757: volumetric clouds with weather + walkable tops; ElevenLabs water sound pipeline awaiting the API key secret."
+    },
+    {
+      "utc": "2026-12-07T03:02:00Z",
+      "agentSessionId": "claude-nature-audio-20261206",
+      "taskId": "OWNER-20261206-NATURE-AUDIO",
+      "action": "REVIEW",
+      "note": "Draft PR #758: music files added, footsteps by surface, plants, trees in the wind, wind by altitude (silent above the clouds). Merges cleanly with #757. Not merged: owner live check."
+    },
+    {
+      "utc": "2026-12-07T04:12:00Z",
+      "agentSessionId": "claude-nature-audio-20261206",
+      "taskId": "OWNER-20261206-NATURE-AUDIO",
+      "action": "UPDATE",
+      "note": "PR #758 updated after the owner's 22:29 feedback: footsteps, plants, trees, streams, thunder and swim clips from the owner's Epidemic Sound recordings; step loudness by speed. Still REVIEW."
     }
   ],
   "requiredChecks": [
