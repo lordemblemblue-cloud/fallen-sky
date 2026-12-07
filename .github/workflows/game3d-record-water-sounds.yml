@@ -1,0 +1,75 @@
+name: Game 3D record water sounds (ElevenLabs)
+# Owner, 2026-12-06: the water needs sound when you swim in it or walk through it, recorded with ElevenLabs (no 8-bit
+# or 32-bit sounds). This records them with tools/game3d/water-sounds/record-water-sounds.mjs using the
+# ELEVENLABS_API_KEY repository secret (Settings → Secrets and variables → Actions), then commits the files.
+#   - Run it from the Actions tab ("Run workflow"): it opens a pull request with the recordings.
+#   - It also runs when the recorder changes on a claude/*water* branch, and commits the recordings to that branch,
+#     so the pull request that adds the water sounds arrives with them.
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'missing = only sounds without a recording yet; all = record every sound again'
+        type: choice
+        options: [missing, all]
+        default: missing
+  push:
+    branches: ['claude/**water**']
+    paths: ['tools/game3d/water-sounds/record-water-sounds.mjs', '.github/workflows/game3d-record-water-sounds.yml']
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: game3d-record-water-sounds-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check the secret
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          if [ -z "$ELEVENLABS_API_KEY" ]; then
+            echo "::error::Add the ELEVENLABS_API_KEY repository secret (Settings → Secrets and variables → Actions) and run again."
+            exit 1
+          fi
+      - name: Record
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          SCOPE: ${{ inputs.scope || 'missing' }}
+        run: |
+          set +e
+          args=()
+          if [ "$SCOPE" = all ]; then args+=(--force); fi
+          node tools/game3d/water-sounds/record-water-sounds.mjs "${args[@]}" 2>&1 | tee record.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then exit "$status"; fi
+      - name: Commit the recordings
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet -- public/game3d/audio/water && [ -z "$(git ls-files --others --exclude-standard public/game3d/audio/water)" ]; then
+            echo "Nothing new was recorded."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          if [ "${{ github.event_name }}" = push ]; then
+            git add public/game3d/audio/water
+            git commit -m "Water sounds: ElevenLabs recordings"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            branch="game3d-water-sounds/${GITHUB_RUN_ID}"
+            git checkout -b "$branch"
+            git add public/game3d/audio/water
+            git commit -m "Water sounds: ElevenLabs recordings"
+            git push origin "$branch"
+            { echo "Recorded by **Game 3D record water sounds (ElevenLabs)**, run ${GITHUB_RUN_ID}. Listen before merging."; echo; echo '```'; tail -n 40 record.log; echo '```'; } > body.md
+            gh pr create --base "${GITHUB_REF_NAME}" --head "$branch" --title "Water sounds: ElevenLabs recordings" --body-file body.md \
+              || echo "::warning::Pushed $branch; open the pull request from it."
+          fi
