@@ -300,6 +300,9 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
       return m;
     }
 
+    // A storey's floor: ground to stand on, never a wall (a head going up the stairs passes its edge).
+    function floorOnly(mesh) { mesh.userData.floorOnly = true; return mesh; }
+
     function addCyl(parent, r, h, mat, x, y, z, rx = 0, ry = 0, rz = 0, seg8 = false, shadow = false) {
       const m = new THREE.Mesh(seg8 ? UNIT_CYL8 : UNIT_CYL6, mat);
       m.scale.set(r, h, r);
@@ -358,6 +361,10 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
       addBox(pivot, 1.06, 0.80, 0.09, trimWoodMat,  0.69, 0.60, 0);
       addBox(pivot, 0.07, 0.07, 0.18, brassMat,     1.24, 1.10, 0);
       allDoorPivots.push(pivot);
+      // In the game the doorway is a way in (owner 2026-12-07: "you can't go inside the houses"): the frame's
+      // trim and the open leaf are drawn but never stop the player (the wall either side does).
+      dg.userData.townDoor = true;
+      dg.traverse((o) => { if (o.isMesh) o.userData.walkThrough = true; });
     }
 
     // Center-Metal-Spine Staircase (ZERO Side Supports!)
@@ -378,10 +385,17 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
       for (let i = 0; i < numSteps; i++) {
         const sy = startY + (i + 1) * stepRise;
         const sz = startZ - (i + 0.5) * stepRun;
-        addBox(sg, treadW, 0.085, 0.36, treadMat, x, sy - 0.04, sz, 0, 0, 0, true);
+        Object.assign(addBox(sg, treadW, 0.085, 0.36, treadMat, x, sy - 0.04, sz, 0, 0, 0, true).userData, { stepTread: true, floorOnly: true });
         addBox(sg, 0.30, 0.045, 0.22, darkSteelMat, x, sy - 0.10, sz);
         addBox(sg, 0.16, 0.14, 0.16, darkSteelMat, x, sy - 0.16, sz);
       }
+      // A landing plate from the top tread to the loft floor: the gap between them (0.1-0.2 m) let a foot drop
+      // through to the ground floor. Its far half lies just under the loft's own floor.
+      const lastZ = startZ - (numSteps - 0.5) * stepRun, dirZ = Math.sign(stepRun) || 1;
+      Object.assign(addBox(sg, treadW, 0.06, 0.46, treadMat, x, endY - 0.04, lastZ - dirZ * (0.18 + 0.23)).userData, { floorOnly: true });
+      // In the game the treads are steps to climb (floors), and the stringer and brackets under them never stop the
+      // player on the way up (owner 2026-12-07: enter and explore the houses).
+      sg.traverse((o) => { if (o.isMesh && !o.userData.floorOnly) o.userData.walkThrough = true; });
     }
 
     // =========================================================================
@@ -401,12 +415,13 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
       addBox(parent, 0.03, 0.88, d, wallMat,      hw - 0.02, yFloor + 0.52, 0);
       addBox(parent, 0.06, 0.06, d, trimWoodMat,  hw - 0.03, yFloor + 0.98, 0);
       // Crown Molding along Ceiling Edges
-      addBox(parent, w, 0.12, 0.08, trimWoodMat, 0, yFloor + hWall - 0.06, -hd + 0.04);
-      addBox(parent, 0.08, 0.12, d, trimWoodMat, -hw + 0.04, yFloor + hWall - 0.06, 0);
-      addBox(parent, 0.08, 0.12, d, trimWoodMat,  hw - 0.04, yFloor + hWall - 0.06, 0);
+      // (In the game the ceiling trim and joists are overhead only: a head going up the stairs passes them.)
+      addBox(parent, w, 0.12, 0.08, trimWoodMat, 0, yFloor + hWall - 0.06, -hd + 0.04).userData.walkThrough = true;
+      addBox(parent, 0.08, 0.12, d, trimWoodMat, -hw + 0.04, yFloor + hWall - 0.06, 0).userData.walkThrough = true;
+      addBox(parent, 0.08, 0.12, d, trimWoodMat,  hw - 0.04, yFloor + hWall - 0.06, 0).userData.walkThrough = true;
       // Exposed Structural Timber Ceiling Joists
       for (let x = -hw + 1.0; x <= hw - 1.0; x += 1.55) {
-        addBox(parent, 0.14, 0.16, d - 0.1, trimWoodMat, x, yFloor + hWall - 0.08, 0);
+        addBox(parent, 0.14, 0.16, d - 0.1, trimWoodMat, x, yFloor + hWall - 0.08, 0).userData.walkThrough = true;
       }
     }
 
@@ -652,6 +667,38 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
     // =========================================================================
 
     // --- HOUSE A: SQUARE LOG CABIN (WINTER) ---
+    // The pieces the game reads (towns/townHouses.mjs): the cutaway groups and the doorway.
+    function houseRefs(root, groundGroup, upperGroup, roofGroup, themeIdx) {
+      let door = null;
+      const treads = [];
+      root.updateMatrixWorld(true); // the root is still unplaced: world positions here are the house's own
+      root.traverse((o) => {
+        if (!door && o.userData?.townDoor) door = o;
+        if (o.userData?.stepTread) treads.push(o.getWorldPosition(new THREE.Vector3()));
+      });
+      treads.sort((a, b) => a.y - b.y);
+      const stairs = treads.length ? { bottom: treads[0].toArray(), top: treads[treads.length - 1].toArray(), steps: treads.length } : null;
+      const doorAt = door ? door.getWorldPosition(new THREE.Vector3()).toArray() : null;
+      const doorDir = door ? door.getWorldDirection(new THREE.Vector3()).setY(0).normalize().toArray() : null;
+      const fp = new THREE.Box3().setFromObject(groundGroup);
+      // The storey walls (the camera's arm stops at them indoors): tall pieces and the long wall logs.
+      const box = new THREE.Box3(), size = new THREE.Vector3();
+      const shell = { ground: [], upper: [] };
+      for (const [level, group] of [['ground', groundGroup], ['upper', upperGroup]]) {
+        group.traverse((o) => {
+          if (!o.isMesh || o.userData.walkThrough || o.userData.floorOnly || o.material?.transparent) return;
+          box.setFromObject(o).getSize(size);
+          if (size.y >= 2.0 || (o.material === logBarkMat && Math.max(size.x, size.z) >= 3)) shell[level].push(o);
+        });
+      }
+      root.userData.townHouse = { themeIdx, name: HOUSE_THEMES[themeIdx]?.name || 'House' };
+      return {
+        root, groundGroup, upperGroup, roofGroup, door, doorAt, doorDir, stairs, themeIdx, shell,
+        name: HOUSE_THEMES[themeIdx]?.name || 'House',
+        footprint: { minX: fp.min.x, maxX: fp.max.x, minZ: fp.min.z, maxZ: fp.max.z }, floorY: 0.62, upperY: 3.70,
+      };
+    }
+
     function createWinterLogCabin(themeIdx) {
       const root = new THREE.Group();
       const groundGroup = new THREE.Group();
@@ -724,10 +771,10 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
 
       // High-Gloss Hardwood Floors (Ground + Upper Loft with Stairwell Cutout)
       addBox(groundGroup, 8.24, 0.08, 8.24, floorMat, 0, 0.58, 0);
-      addBox(upperGroup, 5.55, 0.16, 8.24, floorMat, -1.34, 3.62, 0);
-      addBox(upperGroup, 0.90, 0.16, 8.24, floorMat,  3.67, 3.62, 0);
-      addBox(upperGroup, 1.80, 0.16, 2.05, floorMat,  2.32, 3.62,  3.10);
-      addBox(upperGroup, 1.80, 0.16, 2.05, floorMat,  2.32, 3.62, -3.10);
+      floorOnly(addBox(upperGroup, 5.55, 0.16, 8.24, floorMat, -1.34, 3.62, 0));
+      floorOnly(addBox(upperGroup, 0.90, 0.16, 8.24, floorMat,  3.67, 3.62, 0));
+      floorOnly(addBox(upperGroup, 1.80, 0.16, 2.05, floorMat,  2.32, 3.62,  3.10));
+      floorOnly(addBox(upperGroup, 1.80, 0.16, 2.05, floorMat,  2.32, 3.62, -3.10));
 
       // Center-Metal-Spine Staircase (Zero Side Supports)
       buildCenterSpineStairs(groundGroup, 2.32, 0.62, 3.70, 1.85, -1.95, floorMat);
@@ -742,7 +789,7 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
         warmPointLights.push({ light: pl, day: 8, sunset: 16, night: 24 });
       }
 
-      return { root, groundGroup, upperGroup, roofGroup };
+      return houseRefs(root, groundGroup, upperGroup, roofGroup, themeIdx);
     }
 
     // --- HOUSE B: OCTAGONAL SAND-BRICK VILLA (DESERT) ---
@@ -815,9 +862,9 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
 
       // High-Gloss Hardwood Octagonal Floors + Upper Mezzanine
       addCyl(groundGroup, R - 0.34, 0.08, floorMat, 0, 0.58, 0, 0, Math.PI / 8, 0, true);
-      addBox(upperGroup, 4.45, 0.16, 6.95, floorMat, -1.52, 3.62, 0);
-      addBox(upperGroup, 2.35, 0.16, 2.15, floorMat,  1.80, 3.62, -2.45);
-      addBox(upperGroup, 2.05, 0.16, 2.00, floorMat,  1.70, 3.62,  2.55);
+      floorOnly(addBox(upperGroup, 4.45, 0.16, 6.95, floorMat, -1.52, 3.62, 0));
+      floorOnly(addBox(upperGroup, 2.35, 0.16, 2.15, floorMat,  1.80, 3.62, -2.45));
+      floorOnly(addBox(upperGroup, 2.05, 0.16, 2.00, floorMat,  1.70, 3.62,  2.55));
 
       // Center-Metal-Spine Staircase (Zero Side Supports)
       buildCenterSpineStairs(groundGroup, 1.92, 0.62, 3.70, 1.55, -1.75, floorMat, 11, 1.32);
@@ -832,7 +879,7 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
         warmPointLights.push({ light: pl, day: 8, sunset: 16, night: 24 });
       }
 
-      return { root, groundGroup, upperGroup, roofGroup };
+      return houseRefs(root, groundGroup, upperGroup, roofGroup, themeIdx);
     }
 
     // --- HOUSE C: SQUARE-INTO-RECTANGLE SPLIT-WING MANOR (FOREST) ---
@@ -914,9 +961,9 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
       // High-Gloss Hardwood Floors + Upper Loft
       addBox(gIn, 7.28, 0.08, 7.28, floorMat, -1.0, 0.58, 0.0);
       addBox(gIn, 4.56, 0.08, 4.48, floorMat,  4.9, 0.58, 1.2);
-      addBox(uIn, 5.38, 0.16, 7.28, floorMat, -1.94, 3.62, 0.0);
-      addBox(uIn, 1.78, 0.16, 1.60, floorMat,  1.64, 3.62,  2.84);
-      addBox(uIn, 1.78, 0.16, 1.50, floorMat,  1.64, 3.62, -2.89);
+      floorOnly(addBox(uIn, 5.38, 0.16, 7.28, floorMat, -1.94, 3.62, 0.0));
+      floorOnly(addBox(uIn, 1.78, 0.16, 1.60, floorMat,  1.64, 3.62,  2.84));
+      floorOnly(addBox(uIn, 1.78, 0.16, 1.50, floorMat,  1.64, 3.62, -2.89));
 
       // Center-Metal-Spine Staircase (Zero Side Supports)
       buildCenterSpineStairs(gIn, 1.64, 0.62, 3.70, 1.80, -1.95, floorMat, 11, 1.38);
@@ -945,7 +992,7 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
         warmPointLights.push({ light: pl, day: 8, sunset: 16, night: 24 });
       }
 
-      return { root, groundGroup, upperGroup, roofGroup };
+      return houseRefs(root, groundGroup, upperGroup, roofGroup, themeIdx);
     }
 
     // =========================================================================
@@ -1177,5 +1224,23 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
   // The standalone showcase animates the house doors open on its first frame.
   // Apply that same initial pose in the game, which has no showcase animation loop.
   allDoorPivots.forEach((pivot) => { pivot.rotation.y = 1.85; });
+  // Not enumerable (the towns are iterated by theme): each town's six houses, and a builder for a house of the
+  // town's own design on a plot a player has bought (towns/townPlots.mjs).
+  Object.defineProperty(towns, 'houses', { value: allHouseRefs });
+  Object.defineProperty(towns, 'houseThemes', { value: HOUSE_THEMES.map((t) => ({ id: t.id, name: t.name, stain: t.stain })) });
+  Object.defineProperty(towns, 'buildHouse', {
+    value(theme, themeIdx) {
+      const make = theme === 'winter' ? createWinterLogCabin : theme === 'desert' ? createDesertOctagonVilla : createForestSplitWingManor;
+      const before = warmPointLights.length;
+      const h = make(((themeIdx % 6) + 6) % 6);
+      // A house built in play adds no light: the atlas keeps a fixed pool of lights (no shader recompiles).
+      warmPointLights.splice(before);
+      const lights = [];
+      h.root.traverse((o) => { if (o.isLight) lights.push(o); });
+      lights.forEach((l) => l.parent.remove(l));
+      h.root.traverse((o) => { if (o.userData?.townDoor) o.children.forEach((c) => { if (c.isGroup) c.rotation.y = 1.85; }); });
+      return h;
+    },
+  });
   return towns;
 }

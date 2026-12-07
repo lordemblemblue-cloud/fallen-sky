@@ -262,6 +262,10 @@ import {saveWolfveilWorldVariant,WORLD_VARIANT_CLASSIC,
 import {VORTEX_LAKE} from './wolfveil/VortexLakeLayout.mjs';
 import {installWolfveilArtisanTown} from './wolfveil/WolfveilArtisanTownScene.mjs';
 import WolfveilArtisanShopPanel from './wolfveil/WolfveilArtisanShopPanel';
+// The gated towns' life (owner 2026-12-07): houses to walk into, homes and land to buy, townspeople's days.
+import { installTownLife } from './worlds/fallenSkyAtlas/towns/townLife.mjs';
+import { townPropertyStore } from './worlds/fallenSkyAtlas/towns/townPropertyStore';
+import TownPropertyPanel from './worlds/fallenSkyAtlas/towns/TownPropertyPanel';
 import {WOLFVEIL_PLAYER_TOWN_SPAWN,wolfveilQuestNpcSpot,insideWolfveilImportedTown} from './wolfveil/WolfveilImportedTownLayout.mjs';
 import {createWolfveilLivingMeadow} from './wolfveil/WolfveilLivingMeadow';
 import {createWolfveilLivingSumiEMaterials} from './wolfveil/WolfveilLivingSumiEMaterials.mjs';
@@ -430,6 +434,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
   const [nearbyArtisanShop, setNearbyArtisanShop] = useState(null);
   const [activeArtisanShop, setActiveArtisanShop] = useState(null);
   const nearbyArtisanShopRef = useRef(null);
+  // A town house or building plot's deed (towns/TownPropertyPanel.jsx), opened with E at its door or on its ground.
+  const [townPropertyId, setTownPropertyId] = useState(null);
+  const townLifeRef = useRef(null);
+  useEffect(() => {
+    const open = event => { if (event.detail?.id) setTownPropertyId(event.detail.id); };
+    window.addEventListener('game3dTownPropertyOpen', open);
+    return () => window.removeEventListener('game3dTownPropertyOpen', open);
+  }, []);
   useEffect(() => {
     const open = event => {
       const id = event.detail?.shopId;
@@ -1090,6 +1102,20 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // What the owner's sky-land pages let you do (skylands/skylandFeatures.mjs, owner 2026-12-06): ride Kazehana's and
     // Sirocco's coasters, turn Aethelgard's time and attune its relics, find Cloudborne's, travel by waystone.
     const skyFeatures=ownerWind?createSkylandFeatures(THREE,{getLand:id=>ownerWind.getSkyland(id),scene,notice:t=>showCombatNotice(t)}):null;
+    // The gated towns' life (worlds/fallenSkyAtlas/towns/townLife.mjs, owner 2026-12-07): the houses are walked into
+    // (a smaller body indoors, the loft and roof cut away), two empty houses in each town and six plots outside its
+    // walls are for sale, and ten townspeople in each town keep the world clock's hours.
+    let townLife=null;
+    if(ownerAtlasMap){
+      try{
+        townLife=installTownLife(THREE,{runtime:fallenSkyRuntime,parent:scene,store:townPropertyStore,
+          getHour:()=>envSystem.getState().time,
+          // a house finished on a plot: the next stream sync rebuilds the player's blockers with it
+          onCollisionChanged:()=>{fallenSkyStreamChunkKey=null;},
+          onEnterHouse:text=>showCombatNotice(text)});
+      }catch(error){console.warn('[Fallen Sky] Town life unavailable; the towns stay as built.',error);}
+    }
+    townLifeRef.current=townLife;
     let skyRideHeading=null;
     // Off a coaster: on the ground it left the hero at, upright, facing the way the run went.
     const applySkyRideExit=(off)=>{
@@ -2510,7 +2536,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let avatarDrawCalls = null; // skips the avatar's parked skill-effect meshes (docs/game3d/AVATAR_DRAW_CALLS.md)
     const playerStateMachine = new CorePlayerStateMachine();
     let coreAnimationController = null;
-    const otsCameraColliders = createOTSCameraColliders({ groundMeshes, roots: () => [wolfveilVillage?.world?.group, importedSpawnTown?.root, naturalZones?.cameraRoot, fs2Dungeon?.roof, fallenSkyRuntime?.world?.moonSanctum?.cameraRoot] }); const playerCameraSystem = new PlayerCameraSystem({ camera, orbit, modelRef, lockOnTargetRef, groundMeshes, aim: otsAim.current, cameraColliders: otsCameraColliders });
+    const otsCameraColliders = createOTSCameraColliders({ groundMeshes, roots: () => [wolfveilVillage?.world?.group, importedSpawnTown?.root, naturalZones?.cameraRoot, fs2Dungeon?.roof, fallenSkyRuntime?.world?.moonSanctum?.cameraRoot, townLife?.cameraRoot] }); const playerCameraSystem = new PlayerCameraSystem({ camera, orbit, modelRef, lockOnTargetRef, groundMeshes, aim: otsAim.current, cameraColliders: otsCameraColliders });
     const hudProjection = new THREE.Vector3(); // reuse: no per-frame vector allocations for stamina anchor
     // Clone already owns the tiny OTS aim dot. Add only the confirmed-hit
     // brackets and original spirit-bird animation, not a second crosshair.
@@ -2821,8 +2847,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const isRuntimeFootprintBlocked = (position, radius) => {
         if(fs2Dungeon)return fs2Dungeon.blocked(position,radius);
         // in a dragon fight's arena the hidden map's houses, rocks and trees do not stand in the way (the altar kept does)
+        // indoors and in a town house's doorway a body is smaller (towns/townHouses.mjs INDOOR_BODY_RADIUS)
         if(fallenSkyPlayWorld&&!arenaCollision?.ignoresBlockersAt(position)&&
-          isFallenSkyPlayFootprintBlocked(position,radius,fallenSkyBlockerBounds))return true;
+          isFallenSkyPlayFootprintBlocked(position,Math.min(radius,townLife?.bodyRadiusAt(position)??radius),fallenSkyBlockerBounds))return true;
         const offsetZ = region === 'wolfveil' ? 70 : 0;
         if (wolfveilVillage?.colliders.some(b => Math.abs(position.x - b.x) < b.w / 2 + radius + .8 && Math.abs(position.z - (b.z + offsetZ)) < b.d / 2 + radius + .8)) return true;
         const trees = forestBiome?.trees || wolfveilVillage?.vegetation?.trees || [];
@@ -3756,6 +3783,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             playerAnim?.resetAirWalkMotion?.();clickToMove.cancel('waystone');
           }
           if(skyUse.message)showCombatNotice(skyUse.message);
+          return;
+        }
+        // a townsperson to talk to, a house or plot to buy or build on, or rest in your own home (towns/townLife.mjs)
+        const townUse=townLife&&!bossEncounter.isNPCSuppressed()&&!window.__axeUiModalOpen?townLife.interact(model.position):null;
+        if(townUse){
+          e.preventDefault();
+          if(townUse.open==='property')window.dispatchEvent(new CustomEvent('game3dTownPropertyOpen',{detail:{id:townUse.id}}));
+          if(townUse.rest){const hud=getPlayerHUD();if(hud.hp>0)setHP(hud.maxHP||hud.hp);}
+          if(townUse.message)showCombatNotice(townUse.message);
           return;
         }
         // the dungeon's boss (the sanctum's challenge), then the way out by the entrance, then the dungeon's own uses
@@ -5839,6 +5875,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         }
         // The sky lands' features (skylands/skylandFeatures.mjs): on a coaster the run owns the hero (after everything
         // else that moved it this frame), W/S push and brake, A/D lean, and the camera swings round behind the run.
+        // the towns' people, the cutaway of the house the player is in, and the builders' progress
+        townLife?.update(delta,model.position);
         if(skyFeatures){
           const ride=skyFeatures.update(delta,{position:model.position,input:{forward:!!keys.current['w'],back:!!keys.current['s'],left:!!keys.current['a'],right:!!keys.current['d']}});
           if(ride?.riding){
@@ -5994,7 +6032,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           }
         }else if(skyFeatures){
           // the sky lands: a coaster station, the flow of time, a waystone, or how to get off a coaster
-          const text=!window.__axeUiModalOpen&&!window.__axePauseMenuOpen?(skyFeatures.prompt(model.position)||''):'';
+          const townHint=townLife&&!skyFeatures.riding()?townLife.prompt(model.position):null;
+          const text=!window.__axeUiModalOpen&&!window.__axePauseMenuOpen?(skyFeatures.prompt(model.position)||(townHint?'E · '+townHint.label:'')):'';
           if(text!==previousTownPrompt){
             previousTownPrompt=text;townPrompt.textContent=text;
             townPrompt.style.display=text?'':'none';
@@ -7924,6 +7963,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       atlasWhirlpool?.dispose();
       atlasSandPit?.dispose();
       skyFeatures?.dispose();
+      townLife?.dispose();townLifeRef.current=null;
       ownerWind?.dispose();
       fallenSkyRuntime?.dispose();
       fs2Dungeon?.dispose();
@@ -8228,6 +8268,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       )}
       {activeArtisanShop && <WolfveilArtisanShopPanel
         shopId={activeArtisanShop} onClose={() => setActiveArtisanShop(null)} />}
+      {townPropertyId && <TownPropertyPanel key={townPropertyId}
+        getInfo={() => townLifeRef.current?.describeProperty(townPropertyId) ?? null}
+        onClose={() => setTownPropertyId(null)} />}
       <PlayerInteractionMenu
         open={!!playerMenu}
         x={playerMenu?.x || 0}

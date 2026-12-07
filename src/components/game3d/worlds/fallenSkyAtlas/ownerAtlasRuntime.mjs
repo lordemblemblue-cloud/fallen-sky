@@ -346,6 +346,7 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
   };
   const classify = (group, prefix) => group.traverse((object) => {
     if (!object.isMesh || object.isInstancedMesh || roads.has(object) || object.userData.ownerBotanicalVisual) return;
+    if (object.userData.walkThrough) return; // a town house's door frame and open leaf: the doorway is a way in
     if (isMovingOrHidden(object) && !(object.userData.ownerBotanicalTrunk && !isMovingOrHidden(object.parent))) return;
     const type = object.geometry?.type;
     if (!type || FLAT_TYPES.has(type) || isSeeThrough(object.material)) return;
@@ -359,7 +360,8 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     // lowest ground around it, and wide enough to stand on (1 m both ways, so fence rails and
     // thin beams stay solid), is ground only, the way the modular map treats floors and decks:
     // the feet step onto it instead of the body column stopping at its edge.
-    if (box.max.y - lowestGroundUnder(box) <= OWNER_ATLAS_STEP_UP_METERS && standableWidth(object) >= 1) {
+    // A stair tread or a storey's floor (a town house) is ground at any height, never a wall.
+    if (object.userData.floorOnly || (box.max.y - lowestGroundUnder(box) <= OWNER_ATLAS_STEP_UP_METERS && standableWidth(object) >= 1)) {
       insert({ solid: null, floor: object }, box);
       lowCount++;
       return;
@@ -678,6 +680,29 @@ export function createOwnerAtlasRuntime(THREE, parent, options = {}) {
     updateFocus,
     getWalkableSurfaces: () => walkables.slice(),
     getBlockingColliders: () => blockers.slice(),
+    /** The solid and floor pieces within `radius` metres of a point, whatever the player's focus (the towns' life). */
+    piecesNear(x, z, radius) {
+      const floors = new Set(), solids = new Set();
+      const r = Math.ceil(radius / OWNER_ATLAS_CELL_METERS);
+      const cx = Math.floor(x / OWNER_ATLAS_CELL_METERS), cz = Math.floor(z / OWNER_ATLAS_CELL_METERS);
+      for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
+        const cell = cells.get(cellKey(cx + dx, cz + dz));
+        if (!cell) continue;
+        cell.floors.forEach((f) => floors.add(f));
+        cell.solids.forEach((o) => solids.add(o));
+      }
+      return { floors: [world.terrainMesh, ...floors], solids: [...solids] };
+    },
+    /**
+     * Something built in play (a house on a town plot): its pieces become floors and solids like the map's own.
+     * The next updateFocus picks them up (call it, then rebuild the blocker index).
+     */
+    addSite(group, prefix = "built") {
+      group.updateMatrixWorld(true);
+      classify(group, prefix);
+      focusKey = null;
+      return true;
+    },
     groundHeightAt: (x, z) => world.getTerrainHeight(x, z),
     auditEnvironment: (auditOptions) => auditAtlasEnvironment(THREE, world, auditOptions),
     dispose() {
