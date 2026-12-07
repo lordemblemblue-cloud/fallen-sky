@@ -1,0 +1,80 @@
+{
+  "source": "the owner's Epidemic Sound recordings, cut by Claude (PR #758); no wading steps (the game's own play)",
+  "sounds": {
+    "water_enter": {
+      "files": [
+        "water_enter.mp3",
+        "water_enter-2.mp3",
+        "water_enter-3.mp3"
+      ],
+      "gain": 0.9
+    },
+    "water_enter_soft": {
+      "files": [
+        "water_enter_soft.mp3",
+        "water_enter_soft-2.mp3"
+      ],
+      "gain": 0.7
+    },
+    "water_land": {
+      "files": [
+        "water_land.mp3",
+        "water_land-2.mp3"
+      ],
+      "gain": 0.85
+    },
+    "water_exit": {
+      "files": [
+        "water_exit.mp3",
+        "water_exit-2.mp3"
+      ],
+      "gain": 0.7
+    },
+    "water_swim_stroke": {
+      "files": [
+        "water_swim_stroke.mp3",
+        "water_swim_stroke-2.mp3",
+        "water_swim_stroke-3.mp3",
+        "water_swim_stroke-4.mp3",
+        "water_swim_stroke-5.mp3"
+      ],
+      "gain": 0.7
+    },
+    "water_swim_kick": {
+      "files": [
+        "water_swim_kick.mp3",
+        "water_swim_kick-2.mp3",
+        "water_swim_kick-3.mp3"
+      ],
+      "gain": 0.55
+    },
+    "water_surface": {
+      "files": [
+        "water_surface.mp3",
+        "water_surface-2.mp3"
+      ],
+      "gain": 0.75
+    },
+    "water_dive": {
+      "files": [
+        "water_dive.mp3",
+        "water_dive-2.mp3"
+      ],
+      "gain": 0.7
+    },
+    "water_underwater": {
+      "files": [
+        "water_underwater.mp3"
+      ],
+      "gain": 0.55,
+      "loop": true
+    },
+    "water_tread": {
+      "files": [
+        "water_tread.mp3"
+      ],
+      "gain": 0.45,
+      "loop": true
+    }
+  }
+}

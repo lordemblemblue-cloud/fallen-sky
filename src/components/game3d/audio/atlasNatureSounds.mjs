@@ -151,6 +151,29 @@ export function createFootPlantDetector({ lift = 0.06, plant = 0.025 } = {}) {
   };
 }
 
+/** The player's speeds (AXEPlayerTraversalConfig: walk 4 m/s, run 9 m/s): above `run` the steps are running ones. */
+export const STEP_SPEED = Object.freeze({ walk: 4, run: 6, full: 9 });
+/** A step's loudness from the speed: the share of a full run, 0-1 (never quite silent while the feet move). */
+export function stepIntensity(speed) { return clamp((Number(speed) || 0) / STEP_SPEED.full, 0.12, 1); }
+
+/**
+ * The stream: near and far levels (0-1) at a point from the atlas river (its centre line, south of z 460) and the
+ * falls west of the hub. riverX(z) is the world's getRiverCenterX.
+ */
+export const ATLAS_FALLS = Object.freeze({ x: -215, z: -245 });
+export function atlasStreamLevels(x, z, riverX = null) {
+  let near = 0, far = 0;
+  if (typeof riverX === 'function' && z < 480) {
+    const d = Math.abs(x - riverX(z)), south = 1 - smooth(z, 440, 480);
+    near = (1 - smooth(d, 8, 30)) * south;
+    far = (1 - smooth(d, 22, 110)) * south;
+  }
+  const df = Math.hypot(x - ATLAS_FALLS.x, z - ATLAS_FALLS.z);
+  near = Math.max(near, 1 - smooth(df, 25, 75));
+  far = Math.max(far, 1 - smooth(df, 50, 230));
+  return { near, far };
+}
+
 /** Surfaces with no footfall sound: a cloud top (PR #757's walkable volumetric clouds) is soft fluff. */
 export const SILENT_SURFACES = Object.freeze(new Set(['cloud']));
 
@@ -159,7 +182,8 @@ export const SILENT_SURFACES = Object.freeze(new Set(['cloud']));
  *   position {x, y, z}; feet: { left, right } bone heights over the feet, or null (then the steps follow the distance
  *   walked); footAt(foot): that foot's world {x, z} (or the body's); grounded; mode: 'walk' | 'swim' | 'glide' |
  *   'ride' | 'dead' | 'menu'; surfaceAt(x, z): the surface under that point; plants(x, z): 0-1 in a plant;
- *   trees(x, z): 0-1 tree density around; wind: { mph, gust }; hearing: altitudeHearing(...).
+ *   trees(x, z): 0-1 tree density around; wind: { mph, gust }; hearing: altitudeHearing(...); stream: { near, far }
+ *   (atlasStreamLevels).
  */
 export function createNatureDirector(sound, { random = Math.random } = {}) {
   const detector = createFootPlantDetector();
@@ -186,7 +210,8 @@ export function createNatureDirector(sound, { random = Math.random } = {}) {
       last = { x: p.x, y: p.y, z: p.z };
       sinceStep += t;
       const mode = frame.mode || 'walk', grounded = !!frame.grounded, walking = mode === 'walk' && grounded;
-      const running = speed > 4.2, intensity = clamp(0.55 + speed / 9, 0.55, 1.1);
+      // the owner: a step's loudness follows the speed, 0-100% (a slow walk quiet, a full run at full)
+      const running = speed > STEP_SPEED.run, intensity = stepIntensity(speed);
       const out = { steps: [], landing: null };
       // footsteps: with the feet when the rig shows them, else every stride
       if (walking && speed > 0.55) {
@@ -231,6 +256,9 @@ export function createNatureDirector(sound, { random = Math.random } = {}) {
         rush: Math.pow(clamp((air - 7) / 32), 1.4),
         rushSpeed: air,
         gust,
+        // the stream by the river and the falls (fading as you leave the ground)
+        streamNear: (frame.stream?.near ?? 0) * (1 - smooth(hearing.aboveGround ?? 0, 8, 40)),
+        streamFar: (frame.stream?.far ?? 0) * (1 - smooth(hearing.aboveGround ?? 0, 15, 70)),
       };
       sound.setBeds(beds, t);
       return { ...out, beds, speed, grounded, mode };

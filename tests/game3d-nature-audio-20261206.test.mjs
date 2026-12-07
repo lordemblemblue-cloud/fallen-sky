@@ -1,10 +1,15 @@
-/* global URL */
+/* global URL, setImmediate */
 // Owner, 2026-12-06 21:19 EST: "The music still doesn't play on top of the actual natural music from the background.
 // When you walk on the plant, there should be a sound effect as well ... The trees, when they blow, they should have
 // a sound effect too. When you walk on the ground, to grass, to sand, that should have a sound effect as well. And
 // also the music ... should be playing in the background as well, alongside the wind blowing from natural weather ...
 // When you're high up in the air, you should hear wind. When you're above the clouds, you should really hear no wind
 // at all because you're above the clouds."
+// Owner, 22:29 EST, with 29 Epidemic Sound recordings: the wading and the wind are fine, "the rest of them, they're
+// horrible. Walking on dirt sound. Should be low. You should also hear the person's boots or shoes ... It should be
+// based off the person's speed, 0 to 100% ... for the grass, desert, and even the water sound ... cut up and mix up
+// together to make different sounds ... if I'm walking near a tree or ... on dirt near a tree ... you will also hear
+// my footsteps."
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
@@ -13,9 +18,9 @@ import { EXPLORATION_TRACKS } from '../src/components/game3d/audio/adaptiveWorld
 import { BATTLE_TRACKS } from '../src/components/game3d/audio/regularBattleMusic.mjs';
 import { synthFootstep, synthLeafBrush, synthNoise, SURFACES, spectralCentroid } from '../src/components/game3d/audio/natureSynth.mjs';
 import { ATLAS_CLOUD_LAYER, altitudeHearing, atlasSurfaceAt, createPointIndex, createFootPlantDetector, createNatureDirector,
-  buildAtlasNatureIndex, skyLandKeyAt } from '../src/components/game3d/audio/atlasNatureSounds.mjs';
-import { createNatureSoundscape } from '../src/components/game3d/audio/natureSoundscape.mjs';
-import { createWeatherAudio } from '../src/components/game3d/weather/weatherAudio.mjs';
+  buildAtlasNatureIndex, skyLandKeyAt, stepIntensity, STEP_SPEED, atlasStreamLevels } from '../src/components/game3d/audio/atlasNatureSounds.mjs';
+import { createNatureSoundscape, RECORDED_SURFACES, NATURE_BEDS, NATURE_SOUND_BASE } from '../src/components/game3d/audio/natureSoundscape.mjs';
+import { createWeatherAudio, THUNDER_FILES, THUNDER_BASE } from '../src/components/game3d/weather/weatherAudio.mjs';
 import { biomeAt, biomeWeights } from '../src/components/game3d/worlds/fallenSkyAtlas/landscaping/atlasBiomeLandscape.mjs';
 import { SKYLAND_PLACES } from '../src/components/game3d/worlds/fallenSkyAtlas/skylands/atlasSkylands.mjs';
 
@@ -221,35 +226,134 @@ test('through plants a rustle and brushes of leaves; the trees in the wind; the 
 
 // ------------------------------------------------------------------------------------------------- the browser side
 
-test('the soundscape is silent until a key or click, then plays steps, landings and brushes (Web Audio)', () => {
-  let started = 0, played = 0;
-  const param = () => ({ value: 0, setTargetAtTime() {} });
-  const node = () => ({ connect() {}, frequency: param(), Q: param(), gain: param(), pan: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() });
+// a Web Audio stand-in that records what is played, and loads the real files from public/
+const publicBytes = (url) => Promise.resolve(read('public' + url)).then((b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+function fakeAudio() {
+  const played = [], curves = [];
+  const param = (v = 0) => ({ value: v, setTargetAtTime(x) { this.value = x; }, setValueCurveAtTime() { curves.push(1); }, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const node = () => ({ connect() {}, frequency: param(), Q: param(), gain: param(1), pan: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), type: '' });
   class Ctx {
-    constructor() { started++; this.state = 'running'; this.currentTime = 0; this.sampleRate = 22050; this.destination = {}; }
+    constructor() { this.state = 'running'; this.currentTime = 1; this.sampleRate = 22050; this.destination = {}; Ctx.made++; }
     createGain() { return node(); } createBiquadFilter() { return node(); } createStereoPanner() { return node(); } createDynamicsCompressor() { return node(); }
-    createBuffer(c, n) { return { length: n, copyToChannel() {} }; }
-    createBufferSource() { return { connect() {}, start() { played++; }, stop() {}, playbackRate: param() }; }
+    createBuffer(c, n) { return { length: n, duration: n / 22050, copyToChannel() {}, getChannelData: () => new Float32Array(n), synth: true }; }
+    createBufferSource() {
+      const src = { connect(g) { src.out = g; }, stop() {}, playbackRate: param(1), start(...args) { played.push({ buffer: src.buffer, args, gain: src.out?.gain?.value }); } };
+      return src;
+    }
+    decodeAudioData(bytes) { return Promise.resolve({ duration: Math.max(8, bytes.byteLength * 8 / 112000), bytes: bytes.byteLength }); }
   }
+  Ctx.made = 0;
   const listeners = {};
   const target = { AudioContext: Ctx, addEventListener: (t, fn) => { listeners[t] = fn; }, removeEventListener() {} };
-  const queue = [];
-  const sound = createNatureSoundscape({ target, schedule: (fn) => queue.push(fn) });
+  return { Ctx, target, listeners, played, curves };
+}
+
+test('the recordings: steps for every ground (walk, run, landing), leaf brushes, beds, thunder and swim clips, all in place', () => {
+  const index = JSON.parse(read('public' + NATURE_SOUND_BASE + 'footsteps.json')).clips;
+  const spriteSeconds = statSync(new URL('../public' + NATURE_SOUND_BASE + 'footsteps.mp3', import.meta.url)).size * 8 / 112000;
+  let end = 0;
+  for (const s of RECORDED_SURFACES) {
+    assert.ok(index[`${s}:walk`].length >= 5 && index[`${s}:run`].length >= 5 && index[`${s}:land`].length >= 3, s);
+  }
+  assert.ok(index['brush:leaves'].length >= 8, 'leaf brushes');
+  for (const list of Object.values(index)) for (const [at, length] of list) {
+    assert.ok(at >= end && length > 0.05 && length < 0.7, `${at} ${length}`);
+    end = at + length;
+  }
+  assert.ok(end < spriteSeconds + 0.5, `the clips fit the file (${end} of ${spriteSeconds} s)`);
+  const beds = JSON.parse(read('public' + NATURE_SOUND_BASE + 'beds.json')).beds;
+  for (const file of Object.values(NATURE_BEDS)) {
+    assert.ok(statSync(new URL('../public' + NATURE_SOUND_BASE + file, import.meta.url)).size > 100_000, file);
+    assert.ok(Number.isFinite(beds[file.replace('.mp3', '')].rmsDb), file + ' levelled');
+  }
+  for (const file of [...THUNDER_FILES.near, ...THUNDER_FILES.far]) assert.ok(statSync(new URL('../public' + THUNDER_BASE + file, import.meta.url)).size > 50_000, file);
+  // the swim clips for PR #757's water sounds: its keys, no wading steps (the game's own wading stays), every file there
+  const water = JSON.parse(read('public/game3d/audio/water/water.json')).sounds;
+  const keys = ['water_swim_stroke', 'water_swim_kick', 'water_tread', 'water_underwater', 'water_enter', 'water_enter_soft', 'water_exit', 'water_surface', 'water_dive', 'water_land'];
+  assert.deepEqual(Object.keys(water).sort(), keys.sort());
+  for (const [key, { files }] of Object.entries(water)) for (const f of files) assert.ok(statSync(new URL('../public/game3d/audio/water/' + f, import.meta.url)).size > 4000, key + ' ' + f);
+  // the cut is reproducible from the owner's files, which themselves stay out of the (public) repository
+  assert.match(read('tools/game3d/nature-sounds/build_nature_sounds.py').toString(), /def find_onsets/);
+});
+
+test('the soundscape plays the recordings: by ground and pace, louder with speed, never the same clip twice running', async () => {
+  const { target, listeners, played, curves, Ctx } = fakeAudio();
+  const sound = createNatureSoundscape({ target, load: publicBytes, schedule: (fn) => fn() });
   sound.footstep('grass', {});
-  assert.equal(started, 0, 'nothing before a gesture');
+  assert.equal(Ctx.made, 0, 'nothing before a key or click');
   listeners.pointerdown();
-  assert.equal(started, 1);
-  const loops = played;
-  assert.equal(loops, 4, 'four beds');
-  sound.footstep('grass', { running: true });
-  sound.landing('sand', { intensity: 1.2 });
+  assert.equal(await sound.ready, true);
+  assert.equal(sound.loaded, true);
+  const index = JSON.parse(read('public' + NATURE_SOUND_BASE + 'footsteps.json')).clips;
+  const clipOf = (p) => Object.entries(index).find(([, list]) => list.some(([at, len]) => Math.abs(at - p.args[1]) < 1e-6 && Math.abs(len + 0.03 - p.args[2]) < 1e-6))?.[0];
+  const before = played.length;
+  sound.footstep('sand', { intensity: 0.44 });
+  sound.footstep('sand', { running: true, intensity: 1 });
+  sound.landing('rock', { intensity: 1 });
   sound.leafBrush({ intensity: 0.8 });
-  assert.equal(played - loops, 3);
+  assert.deepEqual(played.slice(before).map(clipOf), ['sand:walk', 'sand:run', 'rock:land', 'brush:leaves']);
+  // the wading splash stays synthesised
+  sound.footstep('water', { intensity: 0.4 });
+  assert.equal(played.at(-1).buffer.synth, true);
+  // speed: a slow walk is quiet, a full run is at full
+  const gainAt = (intensity) => { let g = 0; for (let i = 0; i < 40; i++) { sound.footstep('dirt', { intensity }); g += played.at(-1).gain; } return g / 40; };
+  const slow = gainAt(stepIntensity(2)), walk = gainAt(stepIntensity(STEP_SPEED.walk)), run = gainAt(stepIntensity(STEP_SPEED.full));
+  assert.ok(slow < walk * 0.6 && walk < run * 0.55, `${slow} ${walk} ${run}`);
+  // never the same clip twice running
+  const offsets = [];
+  for (let i = 0; i < 30; i++) { sound.footstep('grass', { intensity: 0.5 }); offsets.push(played.at(-1).args[1]); }
+  for (let i = 1; i < offsets.length; i++) assert.notEqual(offsets[i], offsets[i - 1]);
+  assert.ok(new Set(offsets).size >= 4, 'variety');
+  // the beds start crossfaded only when heard
+  const sources = played.length;
+  sound.setBeds({ leaves: 0, boughs: 0 }, 0.1);
+  assert.equal(played.length, sources, 'silent beds play nothing');
+  sound.setBeds({ leaves: 0.8, boughs: 0.3, streamNear: 1 }, 0.1);
+  assert.ok(played.length - sources >= 3 && curves.length >= 6, 'leaves, boughs and the stream, faded in and out');
   sound.setMuted(true);
-  sound.footstep('grass', {});
-  assert.equal(played - loops, 3, 'muted in the menus');
-  for (let i = 0; i < 200 && queue.length; i++) queue.shift()(); // the idle-time variants
+  const muted = played.length;
+  sound.footstep('grass', { intensity: 1 });
+  assert.equal(played.length, muted, 'muted in the menus');
   sound.dispose();
+});
+
+test('the director: the step loudness follows the speed, 0-100%; streams by the river and the falls', () => {
+  assert.ok(Math.abs(stepIntensity(STEP_SPEED.walk) - 4 / 9) < 1e-9 && stepIntensity(STEP_SPEED.full) === 1 && stepIntensity(14) === 1);
+  assert.ok(stepIntensity(0.2) > 0 && stepIntensity(2) < 0.25);
+  const sound = fakeSound(), director = createNatureDirector(sound, { random: () => 0.5 });
+  const pos = { x: 0, y: 0, z: 0 };
+  const move = (seconds, speed) => { for (let t = 0; t < seconds; t += 1 / 60) { pos.x += speed / 60; director.update(1 / 60, { position: { ...pos }, grounded: true, mode: 'walk', surfaceAt: () => 'sand' }); } };
+  move(3, 2); const slow = sound.log.steps.splice(0);
+  move(3, 4); const walk = sound.log.steps.splice(0);
+  move(3, 9); const run = sound.log.steps.splice(0);
+  const mean = (l) => l.slice(2).reduce((a, [, o]) => a + o.intensity, 0) / (l.length - 2);
+  assert.ok(mean(slow) < 0.3 && Math.abs(mean(walk) - 0.44) < 0.05 && mean(run) > 0.95, `${mean(slow)} ${mean(walk)} ${mean(run)}`);
+  assert.ok(walk.every(([, o]) => !o.running) && run.slice(2).every(([, o]) => o.running), 'walking steps at 4 m/s, running ones at 9');
+  const river = (z) => 74 + Math.sin(z * 0.006) * 45;
+  assert.ok(atlasStreamLevels(river(0) + 3, 0, river).near > 0.95, 'on the bank');
+  const away = atlasStreamLevels(river(0) + 60, 0, river);
+  assert.ok(away.near === 0 && away.far > 0.3, 'heard from 60 m');
+  assert.deepEqual(atlasStreamLevels(river(0) + 300, 0, river), { near: 0, far: 0 });
+  assert.equal(atlasStreamLevels(river(600) + 3, 600, river).near, 0, 'no river north of z 480');
+  assert.ok(atlasStreamLevels(-215, -230, river).near > 0.9, 'the falls');
+  director.update(1 / 60, { position: { ...pos }, grounded: true, mode: 'walk', stream: { near: 1, far: 1 }, hearing: { aboveGround: 0 } });
+  assert.ok(sound.log.beds.streamNear === 1 && sound.log.beds.streamFar === 1);
+  director.update(1 / 60, { position: { ...pos, y: 80 }, grounded: false, mode: 'glide', stream: { near: 1, far: 1 }, hearing: { aboveGround: 80 } });
+  assert.ok(sound.log.beds.streamNear === 0 && sound.log.beds.streamFar === 0, 'not from high above');
+});
+
+test('thunder: the recordings, a crack close by and a muffled roll far away', async () => {
+  const { target, listeners, played } = fakeAudio();
+  const audio = createWeatherAudio({ target, load: publicBytes });
+  listeners.keydown();
+  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+  const sizeOf = (f) => statSync(new URL('../public' + THUNDER_BASE + f, import.meta.url)).size;
+  const near = new Set(THUNDER_FILES.near.map(sizeOf)), far = new Set(THUNDER_FILES.far.map(sizeOf));
+  audio.thunder(0.9, 80);
+  assert.ok(near.has(played.at(-1).buffer.bytes), 'a strike 80 m away cracks');
+  audio.thunder(0.7, 1200);
+  assert.ok(far.has(played.at(-1).buffer.bytes), 'one 1.2 km away rolls');
+  audio.dispose();
 });
 
 test('the world plays it all on the atlas', () => {
@@ -259,6 +363,7 @@ test('the world plays it all on the atlas', () => {
   assert.match(world, /if\(natureDirector\)updateNatureAudio\(delta\);\s*worldSoundscape\.update/);
   assert.match(world, /worldSoundscape\.setBed\('ambience_nature',\{volume:\.05\*\(BIOME_BIRDS\[/);
   assert.match(world, /natureAudio\?\.dispose\(\);/);
+  assert.match(world, /stream:atlasStreamLevels\(p\.x,p\.z,world\.getRiverCenterX\),/);
   assert.match(world, /const grounded=\(mode==='walk'\|\|mode==='dead'\)&&!air\?\.jumping&&!playerGlide\.isAirborne\(\);/);
   assert.match(world, /const cloudTop=worldWeather\?\.cloudFloorAt\?\.\(x,z,p\.y\);\s*if\(Number\.isFinite\(cloudTop\)&&Math\.abs\(p\.y-cloudTop\)<1\.2\)return 'cloud';/);
 });
@@ -287,5 +392,7 @@ test('the built atlas: woods, meadows, desert, snow and roads sound as they look
     const tree = w.lowPolyForest.trees[200];
     assert.ok(index.trees(tree.x + 4, tree.z + 3) > 0.15, 'among trees');
     assert.equal(index.trees(640, -300), 0, 'no trees in the open desert');
+    assert.equal(typeof w.getRiverCenterX, 'function', 'the river the stream follows');
+    assert.ok(atlasStreamLevels(w.getRiverCenterX(-100), -100, w.getRiverCenterX).near > 0.95);
   } finally { probe.dispose(); }
 });

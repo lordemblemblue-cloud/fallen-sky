@@ -1,15 +1,32 @@
-// Weather sound, synthesised with the Web Audio API (no sound files): rain on the ground, wind that rises and falls
-// with the gusts and whistles in a gale, thunder that arrives after the flash (a crack for a near strike, a long
-// rolling rumble for a far one), a tornado's roar and an earthquake's low rumble.
+// Weather sound with the Web Audio API: rain on the ground, wind that rises and falls with the gusts and whistles in a
+// gale, thunder that arrives after the flash (a crack for a near strike, a long rolling rumble for a far one), a
+// tornado's roar and an earthquake's low rumble. All synthesised except the thunder recordings below.
 // The audio context starts on the player's first key or click (browsers allow sound only after a gesture).
+// Thunder plays the owner's recordings (Epidemic Sound, 2026-12-06) once they are loaded: a crack for a strike close
+// by, a long muffled roll for a far one, duller the further away; until then (or if they fail) it is synthesised.
+/* global fetch */
 
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+export const THUNDER_BASE = '/audio/fallen-sky/weather/';
+export const THUNDER_FILES = Object.freeze({ near: ['thunder-near-1.mp3', 'thunder-near-2.mp3'], far: ['thunder-far-1.mp3', 'thunder-far-2.mp3'] });
 
-export function createWeatherAudio({ volume = 0.55, target = globalThis } = {}) {
+export function createWeatherAudio({ volume = 0.55, target = globalThis, thunderBase = THUNDER_BASE,
+  load = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer(); }) } = {}) {
   const AC = target.AudioContext || target.webkitAudioContext;
   if (!AC) return { update() {}, thunder() {}, dispose() {}, available: false };
   let ctx = null, master = null, noise = null, brown = null;
-  const beds = {};
+  const beds = {}, recorded = { near: [], far: [] }, lastThunder = { near: null, far: null };
+  async function loadThunder() {
+    for (const kind of ["near", "far"]) {
+      for (const file of THUNDER_FILES[kind]) {
+        try {
+          const bytes = await load(thunderBase + file);
+          const buf = await new Promise((ok, fail) => { const p = ctx.decodeAudioData(bytes, ok, fail); if (p?.then) p.then(ok, fail); });
+          if (ctx) recorded[kind].push(buf);
+        } catch { /* that one stays out; the synthesised thunder covers */ }
+      }
+    }
+  }
   function noiseBuffer(kind) {
     const len = ctx.sampleRate * 3, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
     let last = 0;
@@ -34,6 +51,7 @@ export function createWeatherAudio({ volume = 0.55, target = globalThis } = {}) 
     bed("whistle", noise, [{ type: "bandpass", freq: 900, q: 9 }]);
     bed("roar", brown, [{ type: "lowpass", freq: 260 }]);
     bed("rumble", brown, [{ type: "lowpass", freq: 80 }]);
+    loadThunder();
   }
   const gesture = () => start();
   target.addEventListener?.("pointerdown", gesture, { passive: true });
@@ -61,6 +79,7 @@ export function createWeatherAudio({ volume = 0.55, target = globalThis } = {}) 
   function thunder(loudness = 0.6, distance = 500) {
     if (!ctx || ctx.state !== "running") return;
     const t = ctx.currentTime, near = clamp(1 - distance / 400);
+    if (recordedThunder(loudness, near, t)) return;
     // the crack: only close strikes have one
     if (near > 0.05) {
       const s = ctx.createBufferSource(); s.buffer = noise;
@@ -77,6 +96,19 @@ export function createWeatherAudio({ volume = 0.55, target = globalThis } = {}) 
     for (let k = 1; k < 6; k++) g.gain.linearRampToValueAtTime(loudness * (0.3 + Math.random() * 0.6) * (1 - k / 7), t + dur * k / 6); // rolls
     g.gain.linearRampToValueAtTime(0, t + dur);
     r.connect(lp); lp.connect(g); g.connect(master); r.start(t, Math.random() * 2); r.stop(t + dur + 0.1);
+  }
+  /** The recordings: the crack within about 200 m, the roll beyond; the further, the duller and the softer. */
+  function recordedThunder(loudness, near, t) {
+    const kind = near > 0.5 && recorded.near.length ? "near" : "far", list = recorded[kind];
+    if (!list.length) return false;
+    const fresh = list.length > 1 ? list.filter((b) => b !== lastThunder[kind]) : list;
+    const buf = fresh[Math.floor(Math.random() * fresh.length)]; lastThunder[kind] = buf;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = 0.94 + Math.random() * 0.1;
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass";
+    lp.frequency.value = kind === "near" ? 5000 + 15000 * near * near : 900 + 5000 * near;
+    const g = ctx.createGain(); g.gain.value = clamp(loudness, 0, 1.2) * (kind === "near" ? 0.8 + 0.5 * near : 0.95 + 0.6 * near);
+    src.connect(lp); lp.connect(g); g.connect(master); src.start(t);
+    return true;
   }
   function dispose() {
     target.removeEventListener?.("pointerdown", gesture); target.removeEventListener?.("keydown", gesture);

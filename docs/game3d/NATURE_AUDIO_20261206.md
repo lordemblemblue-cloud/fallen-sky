@@ -1,77 +1,116 @@
-# Nature sounds: the exploration music back, footsteps, plants, trees in the wind, and wind by altitude (2026-12-06)
+# Nature sounds: the exploration music back, footsteps from your recordings, plants, trees, streams, thunder and wind by altitude (2026-12-06)
 
-Your request (21:19 EST): "The music still doesn't play on top of the actual natural music from the background. When
-you walk on the plant, there should be a sound effect as well. ... The trees, when they blow, they should have a sound
-effect too. When you walk on the ground, to grass, to sand, that should have a sound effect as well. And also the music
-that's supposed to be playing, which is the [exploration] music, should be playing in the background as well,
-alongside the wind blowing from natural weather, etc. When you're high up in the air, you should hear wind. When you're
-above the clouds, you should really hear no wind at all because you're above the clouds. Please make it more natural
-and fix this."
+Your first request (21:19 EST): "The music still doesn't play on top of the actual natural music from the background.
+When you walk on the plant, there should be a sound effect as well. ... The trees, when they blow, they should have a
+sound effect too. When you walk on the ground, to grass, to sand, that should have a sound effect as well. And also
+the music that's supposed to be playing, which is the [exploration] music, should be playing in the background as
+well, alongside the wind blowing from natural weather, etc. When you're high up in the air, you should hear wind.
+When you're above the clouds, you should really hear no wind at all because you're above the clouds."
+
+Your follow-up (22:29 EST), with 29 Epidemic Sound recordings: "The water sound is fine. The walking on water sound
+is fine. The wind sound is fine. The rest of them, they're horrible. Walking on dirt sound. Should be low. You should
+also hear the person's boots or shoes. ... It should be based off the person's speed, 0 to 100%. That would be for the
+grass, desert, and even the water sound. ... you can cut up and mix up together to make different sounds ... So if
+I'm walking near a tree or we're walking on dirt near a tree and play that sound, and you will also hear my
+footsteps."
 
 Hand-back record: [`docs/project-record/handoffs/20261206-claude-nature-audio.md`](../project-record/handoffs/20261206-claude-nature-audio.md).
 Tests: `tests/game3d-nature-audio-20261206.test.mjs`.
 
-**Listen:** [`nature-audio-20261206/nature-sounds-demo.mp3`](nature-audio-20261206/nature-sounds-demo.mp3) (57 s,
-recorded from the game's own sound code in Chromium). In order:
+**Listen:** [`nature-audio-20261206/nature-sounds-demo.mp3`](nature-audio-20261206/nature-sounds-demo.mp3) (90 s,
+recorded in Chromium from the game's own sound code, the files in the game and your exploration music at its in-game
+level). In order:
 
 | Time | What you hear |
 |---|---|
-| 0:00 | Walking on grass, forest floor, dirt, gravel, sand, snow, rock, stone, wood, then shallow water (about 3 s each) |
-| 0:32 | Running on grass |
-| 0:35 | Jumping and landing on gravel |
-| 0:37 | Pushing through bushes |
-| 0:40 | In a wood in a gentle breeze |
-| 0:44 | In a wood in a strong wind (the deep sound of the boughs comes in) |
-| 0:51 | Gliding, then diving fast |
+| 0:01 | Grass at a slow walk (2 m/s), a walk (4 m/s), then a full run (9 m/s) |
+| 0:13 | Dirt, walking then running |
+| 0:20 | Sand, walking then running |
+| 0:27 | Walking on gravel, snow, rock, stone, then wood (3 s each) |
+| 0:42 | Walking on the forest floor under trees, in a light breeze |
+| 0:47 | Pushing through bushes |
+| 0:51 | Standing by trees in a strong wind (30 mph) |
+| 0:59 | Walking along the river, then away from it |
+| 1:08 | Wading in shallow water |
+| 1:12 | A jump, landing on gravel |
+| 1:14 | Thunder close by, then (1:21) far away |
 
 ## 1. The music was missing from the game
 
 The exploration music (Moonlit Valleys, two versions) and the battle music (Moon Goddess Lullaby, two versions) were
-wired into the game but their files had never been added, so nothing played. I found your originals in your Downloads
-folder and added them:
+wired into the game, but their files had never been added, so nothing played. I found your originals in your
+Downloads folder and added them:
 
 - `public/audio/fallen-sky/exploration/moonlit-valleys-01.mp3` and `-02.mp3`;
-- `public/audio/fallen-sky/battle/moon-goddess-lullaby-01.mp3` and `-02.mp3` (these match the checksums in the earlier
-  hand-off).
+- `public/audio/fallen-sky/battle/moon-goddess-lullaby-01.mp3` and `-02.mp3` (these match the earlier hand-off's
+  checksums).
 
-The exploration music now plays out in the world, under the nature sounds and the weather. All four files were checked
-to load and play in Chromium. "Moonlit Valhalla.mp3" in your Downloads was not added; nothing in the game asks for it.
+The exploration music plays out in the world, under the nature sounds and the weather.
 
-## 2. Footsteps by ground
+## 2. Footsteps, from your recordings
 
-Each step is a heel then a toe, and sounds like what is under your feet. Ten grounds:
+Every step is now cut from your recordings, not synthesised:
 
-- **grass** (meadows, most open land);
-- **forest** (leaf litter and twigs in the forests);
-- **dirt** (the steppe);
-- **gravel** (the roads, and the alpine scree);
-- **sand** (the deserts, the desert roads, beaches near the sea, oases);
-- **snow**;
-- **rock** (steep slopes, Mossburn cave);
-- **stone** (buildings, walls, plinths);
-- **wood** (floors, steps, decks);
-- **water** (wading in the shallows).
+- **Your shoe:** the heel comes from your shoe-on-sand recording, so a shoe is heard on every ground.
+- **The ground:** on top of the heel, the ground adds its own sound.
 
-How it decides:
+| Ground | What it is made of |
+|---|---|
+| Grass | the heel, soft, with a light swish of leaves (cut from your tree recording) |
+| Forest floor | the heel, a dirt step and a crunch of leaf litter |
+| Dirt | your slipper-on-dirt steps, pitched a little lower and kept soft: the quietest ground |
+| Sand | the crunch of your shoe-on-sand steps with your barefoot-sand steps; running uses your sneaker sprint |
+| Gravel | the heel with grains from your sand-slide recording |
+| Snow | your sand steps, slowed and muffled into a soft crunch |
+| Rock and stone | the heel and the sole's tap; stone has a short hard ring |
+| Wood | the heel with the hollow ring of a board |
 
-- **When a foot lands:** the steps follow the avatar's feet. When the feet can't be read, they follow the distance walked.
-- **Pace:** running is quicker, louder and brighter than walking. A jump or fall ends with a landing thud.
-- **Variety:** every ground has six versions of each step, and the same one is never played twice running.
-- **Sky lands:** grass, snow, sand or stone, by island.
-- **Silence:** no steps while swimming, riding, gliding or flying.
+- **Loudness by speed:** the share of a full run (9 m/s), from 0 to 100%.
+  - A slow walk (2 m/s) is about 22%.
+  - A walk (4 m/s) is about 44%.
+  - A full run is 100%.
+  - The same applies to grass, sand, dirt, every other ground, and the wading in water.
+- **Step type:** above 6 m/s the steps change to running ones.
+- **Variety:** each ground has six walking and six running steps, plus three landings. The same one never plays
+  twice running.
+- **Wading:** kept as it was, since you said it's fine. It now follows your speed too.
 
-## 3. Plants and trees
+Against the music:
 
-- **Plants:** walking through bushes, ferns, flowers or tall grass gives a rustle that keeps pace with you. Pushing into
-  a plant gives a brush of leaves.
-- **Trees:** under trees, the canopy's leaves can be heard, and they swell with the gusts. In a strong wind (above about
-  16 mph) the deeper sound of the boughs joins in. Out in the open the trees fall quiet.
-- **Birds:** the outdoor nature bed (the birds and calm ambience you already had in Wolfveil) now plays across the
-  atlas too. It is loudest in the forests and meadows, faint in the desert and snow, and silent above the clouds.
+| Where | Level |
+|---|---|
+| Walking | just under the music |
+| Dirt | the quietest |
+| A full run | a little over the music |
 
-## 4. Wind by altitude
+## 3. Plants, trees and streams
 
-The weather's wind is now heard according to where you are:
+- **Plants:** walking through bushes, ferns, flowers or tall grass plays a rustle from your tree-shaking recording.
+  It keeps pace with you, with a brush of leaves as you push in. Both are kept soft.
+- **Trees:**
+  - Under trees you hear your tree recording, which swells with the gusts.
+  - In a strong wind (above about 16 mph) a heavier, lower version joins in for the boughs.
+  - The sound plays alongside your footsteps, so walking on dirt near a tree gives you both.
+- **Streams:**
+  - Your mountain-stream recordings play near the river and the waterfall west of the town.
+  - Close up (within about 30 m) you hear the "very close" recording, and the distant one carries out to about 110 m.
+  - They fade as you climb or fly away.
+- **Birds:** the outdoor nature bed (birds and calm ambience) plays across the atlas. It is loudest in forests and
+  meadows, and silent high up and above the clouds.
+
+## 4. Thunder
+
+Thunder now uses your recordings:
+
+| Strike | What you hear |
+|---|---|
+| Within about 200 m | a sharp crack: your "Thunder Clap, Heavy Impact" and "Loud Clap" |
+| Further off | a long muffled roll: your two "Interior Perspective" strikes |
+| The further away | the duller and softer |
+
+It still arrives after the flash, as before.
+
+## 5. Wind by altitude (unchanged; you said the wind is fine)
 
 | Where | Wind heard |
 |---|---|
@@ -81,36 +120,36 @@ The weather's wind is now heard according to where you are:
 | Up at the cloud tops (about 240 m) | about 3.4×, the loudest |
 | Above the clouds (285 m and up) | **none**: no wind, no rain and no birds |
 
-- **Sky lands:** Cloudborne (about 590 m) is above the clouds, so it is still. Kazehana (about 270 m) sits where the
-  wind is fading out. Aethelgard and Sirocco (about 125–130 m) are just under the clouds and get the full wind.
-- **Peaks:** a summit high above the plains is windier than a valley.
-- **Leaving the ground:** the birds fade once you are more than about 10–60 m up, and the trees' sound fades by about
-  45 m.
-- **Rain:** the clouds sit at about 135–225 m, so rain fades away as you climb into and above them.
-- **Moving fast:** gliding or falling fast adds the rush of air past your ears. It grows with speed and fades as you
-  slow.
+- **Sky lands:** Cloudborne (about 590 m) is above the clouds and still.
+- **Moving fast:** gliding or falling fast adds the rush of air.
 
-## 5. Where the sounds come from
+## 6. Swimming: clips for the other change in progress (PR #757)
 
-No recordings were used: every sound is synthesised in the game, the same way the weather's sounds are. The sound-effect
-packs in your Downloads were not used. They are cut from a gameplay video, with the music under them, and the one woods
-clip is 3.5 s long at low quality.
+PR #757 adds swimming sounds: strokes, kicks, splashes in and out, and the hush underwater. It has no recordings yet
+(they wait on an ElevenLabs key).
 
-## With the volumetric clouds and water sounds (PR #757, open)
+- **The clips:** I cut your butterfly-stroke, paddling-splash and underwater recordings into the clips it asks for, in
+  the folder and list it reads (`public/game3d/audio/water/`).
+- **When they play:** once #757 is merged, the swimming plays them.
+- **Wading:** I left out its wading steps, so the wading you liked stays, and you won't hear two at once.
+- **Tested together:** the two changes merge cleanly, and their tests pass together.
 
-Another change in progress, PR #757, adds walkable volumetric clouds and recorded water sounds. The two merge cleanly,
-and their tests pass together.
+## Where the sounds come from
 
-- **Clouds:** its cloud bases sit at 150–215 m, with the tallest storm tops near 283 m. That matches the "above the
-  clouds" line here (silent from 285 m). Standing on a cloud top makes no footstep sound.
-- **Wading:** #757 also plays recorded splashes when wading. Its recordings are not made yet; that needs the ElevenLabs
-  key. Once both changes are in, the synthesised water steps here should give way to those splashes. That is a one-line
-  follow-up.
+- **Your recordings:** footsteps, plants, trees, streams, thunder and swimming, cut and mixed by
+  `tools/game3d/nature-sounds/build_nature_sounds.py`. Running it again on your folder rebuilds the same clips.
+- **Still synthesised:** the wind, the rush of air and the wading, which you said were fine.
+- **What's in the repository:**
+  - Only the short cut clips the game plays (3.5 MB) are in it, not your original files: the repository is public.
+  - Epidemic Sound's personal plans cover videos and social media, so check that your plan covers a game.
+- **Weapon sounds:** the bow, crossbow, knife, sword and fireball recordings are not used yet. That waits on your
+  answer.
 
 ## Not covered
 
 - **Other worlds:** the classic Wolfveil map and the vortex dungeons get no footsteps. Everything here is on the owner
   atlas.
 - **Mounts:** riding has no hoof sounds yet.
-- **Live check:** I have not walked through the game in a browser with sound. The sound code was recorded in Chromium
-  (the demo above), and the rest is checked by tests.
+- **Lake:** the lake has no lapping.
+- **Live check:** I have not walked through the full game with sound. The demo uses the game's own sound code and the
+  real files in Chromium, and the rest is checked by tests.

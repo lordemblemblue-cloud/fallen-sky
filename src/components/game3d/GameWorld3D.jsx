@@ -294,7 +294,7 @@ import { createAvatarDrawCalls } from './player/avatarDrawCalls';
 import { createWorldEnvironmentSystem } from './WorldEnvironmentSystem';
 import { createWeatherSystem } from './weather/weatherSystem.mjs';
 import { createNatureSoundscape } from './audio/natureSoundscape.mjs';
-import { altitudeHearing, atlasSurfaceAt, buildAtlasNatureIndex, createNatureDirector, skyLandKeyAt, BIOME_BIRDS } from './audio/atlasNatureSounds.mjs';
+import { altitudeHearing, atlasSurfaceAt, atlasStreamLevels, buildAtlasNatureIndex, createNatureDirector, skyLandKeyAt, BIOME_BIRDS } from './audio/atlasNatureSounds.mjs';
 import { biomeAt as atlasBiomeAt, biomeWeights as atlasBiomeWeights } from './worlds/fallenSkyAtlas/landscaping/atlasBiomeLandscape.mjs';
 import { SKYLAND_PLACES } from './worlds/fallenSkyAtlas/skylands/atlasSkylands.mjs';
 import { createCharacterReadabilityLights } from './CharacterReadabilityLights';
@@ -2703,6 +2703,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         plants:natureIndex.plants,trees:natureIndex.trees,
         wind:lastWeatherWind||{mph:8,gust:.3},
         hearing:atlasHearing,
+        stream:atlasStreamLevels(p.x,p.z,world.getRiverCenterX),
       });
     };
     // Space on foot in the air; true when the glider took the press (on the ground it goes on to the jump chain).
