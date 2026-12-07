@@ -1,8 +1,31 @@
-import { useEffect, useRef, useState } from 'react';
+import { Component, useEffect, useRef, useState } from 'react';
 import PlayerAvatarPreview from '@/components/onboarding/PlayerAvatarPreview';
 import CreatorStage from '@/components/onboarding/CreatorStage';
 import { creatorBody } from '@/components/onboarding/avatarCustomization';
 import { useGameAvatar } from '../useGameAvatar';
+
+// The 3D viewer fails on its own (a renderer the browser will not give yet, a model that cannot load): the Character,
+// Equipment and Appearance pages around it stay usable, and the viewer offers a retry. Before (owner 2026-12-07), a
+// viewer that could not start took the whole page down with it ("doesn't load up").
+export class PreviewBoundary extends Component {
+  state = { failed: false, attempt: 0 };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error) { console.warn('[Game3D] character preview failed:', error?.message || error); }
+  render() {
+    if (!this.state.failed) return <PreviewAttempt key={this.state.attempt}>{this.props.children}</PreviewAttempt>;
+    return <div role="status" data-preview-failed style={{
+      position:'absolute',inset:0,display:'grid',placeItems:'center',alignContent:'center',gap:8,
+      color:'rgba(255,255,255,.72)',fontSize:12,textAlign:'center',padding:12,
+    }}>
+      <span>Character model unavailable</span>
+      <button type="button" onClick={() => this.setState(({ attempt }) => ({ failed: false, attempt: attempt + 1 }))}
+        style={{padding:'5px 12px',borderRadius:6,border:'1px solid rgba(255,226,163,.6)',
+          background:'rgba(20,27,36,.8)',color:'#ffe2a3',cursor:'pointer'}}>Retry</button>
+    </div>;
+  }
+}
+// a fresh mount per retry
+const PreviewAttempt = ({ children }) => children;
 
 // Appearance and Character Services use the same inventory-owned appearance
 // and the SAME fused-body renderer as the avatar creator. An offscreen service
@@ -34,11 +57,11 @@ export default function EquipmentPreview3D() {
   return (
     <div ref={mount} data-game3d-armor-preview
       style={{position:'relative',width:'100%',height:'100%',minHeight:0}}>
-      {visible && (body
+      {visible && <PreviewBoundary>{body
         ? <CreatorStage key={body.id} config={config} shot="body" livingIdle={false}
             onCustomizationState={(state) => setLoadError(state?.error || '')} />
         : <PlayerAvatarPreview config={config}
-            modelUrlOverride={config.model_url} orbit controls="compact" />)}
+            modelUrlOverride={config.model_url} orbit controls="compact" />}</PreviewBoundary>}
       {visible && visualError && (
         <div role="status" style={{
           position:'absolute',bottom:8,left:8,right:8,padding:7,

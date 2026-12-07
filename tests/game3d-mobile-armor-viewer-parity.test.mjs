@@ -70,7 +70,8 @@ test('phone service previews lazy mount to prevent invisible WebGL contexts',()=
   assert.match(source,/const \[visible, setVisible\] = useState/);
   assert.match(source,/observer\.observe\(host\)/);
   assert.match(source,/observer\.disconnect\(\)/);
-  assert.match(source,/visible && \(body/);
+  // (2026-12-07: inside its own guard, tests/game3d-character-page-load-20261207.test.mjs)
+  assert.match(source,/visible && (\(body|<PreviewBoundary>\{body)/);
 });
 
 test('roster preview uses selected character inventory without switching accounts or characters',()=>{

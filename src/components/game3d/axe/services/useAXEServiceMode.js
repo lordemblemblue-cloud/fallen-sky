@@ -8,6 +8,11 @@ import { subscribeDeath, isDead } from '../../death/deathStore';
 import { subscribeCharacterChange } from '../../characterStorage';
 import { canSwitchAdvancedClass } from '../../talents/advancedClassStore';
 import { getAXEDungeonState } from '../dungeons/AXEDungeonStore';
+import { prefetchServicePages, SERVICE_PAGE_PREFETCH } from './servicePagePrefetch.mjs';
+
+// The pages' code is fetched once per page load, in the background after the world first reports its avatar ready
+// (servicePagePrefetch.mjs; owner 2026-12-07: the Character page did not load on the first C or I).
+let servicePagesPrefetched = false;
 
 export function getAXEServiceModeRestriction(groupId = null) {
   if (isDead() || getPlayerHUD().hp <= 0) return 'Services are unavailable while you are dead.';
@@ -27,6 +32,26 @@ export default function useAXEServiceMode() {
     canOpen: getAXEServiceModeRestriction,
   }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+
+  useEffect(() => {
+    if (servicePagesPrefetched) return undefined;
+    let timer = null, prefetch = null;
+    const onWorldReady = () => {
+      if (servicePagesPrefetched || timer) return;
+      timer = setTimeout(() => {
+        servicePagesPrefetched = true;
+        prefetch = prefetchServicePages({
+          onError: (name, error) => console.warn('[Game3D Services] could not preload', name, error?.message || error),
+        });
+      }, SERVICE_PAGE_PREFETCH.startAfterMs);
+    };
+    window.addEventListener('game3dWorldAvatarReady', onWorldReady);
+    return () => {
+      window.removeEventListener('game3dWorldAvatarReady', onWorldReady);
+      if (timer && !prefetch) clearTimeout(timer);
+      prefetch?.cancel();
+    };
+  }, []);
 
   useEffect(() => {
     const syncInput = () => {
