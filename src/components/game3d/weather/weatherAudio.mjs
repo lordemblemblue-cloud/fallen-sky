@@ -40,15 +40,19 @@ export function createWeatherAudio({ volume = 0.55, target = globalThis } = {}) 
   target.addEventListener?.("keydown", gesture, { passive: true });
 
   const set = (name, value, ramp = 0.25) => { const b = beds[name]; if (b) b.gain.gain.setTargetAtTime(value, ctx.currentTime, ramp); };
-  /** Each frame: precip { kind, intensity }, wind { mph, gust }, tornado proximity 0-1, quake shake 0-1. */
-  function update({ precip = null, intensity = 0, mph = 0, gust = 0, tornado = 0, shake = 0, sheltered = 0 } = {}) {
+  /**
+   * Each frame: precip { kind, intensity }, wind { mph, gust }, tornado proximity 0-1, quake shake 0-1.
+   * exposure: how loud the open wind is where the player is (audio/atlasNatureSounds.mjs altitudeHearing, owner
+   * 2026-12-06: louder high up in the air, nothing above the clouds); precipHeard 0-1: no rain above the clouds.
+   */
+  function update({ precip = null, intensity = 0, mph = 0, gust = 0, tornado = 0, shake = 0, sheltered = 0, exposure = 1, precipHeard = 1 } = {}) {
     if (!ctx || ctx.state !== "running") return;
-    const open = 1 - clamp(sheltered);
-    set("rain", (precip === "rain" ? 0.08 + intensity * 0.32 : precip === "hail" ? 0.25 * intensity : 0) * open);
+    const open = 1 - clamp(sheltered), heard = clamp(exposure, 0, 3.5);
+    set("rain", (precip === "rain" ? 0.08 + intensity * 0.32 : precip === "hail" ? 0.25 * intensity : 0) * open * clamp(precipHeard), 0.6);
     const w = clamp((mph - 4) / 70);
-    set("wind", (0.04 + Math.pow(w, 1.3) * 0.55) * (0.6 + 0.4 * gust) * open, 0.4);
+    set("wind", (0.04 + Math.pow(w, 1.3) * 0.55) * (0.6 + 0.4 * gust) * open * heard, 0.6);
     beds.wind?.filters[0].node.frequency.setTargetAtTime(220 + mph * 9 + gust * 160, ctx.currentTime, 0.5);
-    set("whistle", clamp((mph - 32) / 50) * 0.07 * (0.4 + 0.6 * gust) * open, 0.3);
+    set("whistle", clamp((mph - 32) / 50) * 0.07 * (0.4 + 0.6 * gust) * open * Math.min(1.5, heard), 0.4);
     beds.whistle?.filters[0].node.frequency.setTargetAtTime(700 + mph * 6 + gust * 300, ctx.currentTime, 0.3);
     set("roar", clamp(tornado) * 0.9, 0.5);
     set("rumble", clamp(shake) * 1.1, 0.15);

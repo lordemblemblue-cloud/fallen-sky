@@ -293,6 +293,10 @@ import {
 import { createAvatarDrawCalls } from './player/avatarDrawCalls';
 import { createWorldEnvironmentSystem } from './WorldEnvironmentSystem';
 import { createWeatherSystem } from './weather/weatherSystem.mjs';
+import { createNatureSoundscape } from './audio/natureSoundscape.mjs';
+import { altitudeHearing, atlasSurfaceAt, buildAtlasNatureIndex, createNatureDirector, skyLandKeyAt, BIOME_BIRDS } from './audio/atlasNatureSounds.mjs';
+import { biomeAt as atlasBiomeAt, biomeWeights as atlasBiomeWeights } from './worlds/fallenSkyAtlas/landscaping/atlasBiomeLandscape.mjs';
+import { SKYLAND_PLACES } from './worlds/fallenSkyAtlas/skylands/atlasSkylands.mjs';
 import { createCharacterReadabilityLights } from './CharacterReadabilityLights';
 import { getCharacterDodge, getCharacterPlanarVectors, getInputDodge, getPlanarBasisFromYaw } from './player/characterDodgeVector';
 import { getEightWayDodgeMove } from './player/game3dEightWayDodge.mjs';
@@ -1116,6 +1120,18 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         window.__weatherSystem=worldWeather;
       }catch(error){console.warn('[Fallen Sky] Weather system unavailable; the sky keeps its own rain and snow.',error);worldWeather=null;}
     }
+    // The atlas's nature sounds (audio/natureSoundscape.mjs and atlasNatureSounds.mjs, owner 2026-12-06): footsteps
+    // by what is underfoot (grass, forest floor, earth, gravel roads, sand, snow, rock, stone, boards, shallow water),
+    // landings, plants rustling as the player pushes through them, the trees' leaves in the wind, the air rushing past
+    // in a fast glide or fall; and the open wind heard by height (louder high up, gone above the cloud layer).
+    let natureAudio=null,natureDirector=null,natureIndex=null,atlasHearing=null,lastWeatherWind=null;
+    if(ownerAtlasMap){
+      try{
+        natureAudio=createNatureSoundscape();
+        natureDirector=createNatureDirector(natureAudio);
+        natureIndex=buildAtlasNatureIndex(fallenSkyRuntime.world);
+      }catch(error){console.warn('[Fallen Sky] Nature sounds unavailable.',error);natureAudio?.dispose?.();natureAudio=natureDirector=natureIndex=null;}
+    }
     const fs2Dungeon=!fs2DungeonRegion?null:raidRegion?createRaidDungeon(THREE,scene,region):createFS2NativeDungeon(THREE,scene,region);
     // A raid page's own background and fog (scaled with its rooms), in place of the vortex dungeons' dark default.
     if(fs2Dungeon?.look){
@@ -1205,6 +1221,16 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         ? windWorld.sampleSkyGround(x,referenceY,z):null;
       return suigenActive?hits[0].point.y:
         Math.max(floorY,skyFloor??-Infinity, importedSpawnTown?.groundY(x, z) ?? -Infinity);
+    };
+    // The floor the ground probe stands the feet on, with what it is (the nature sounds' footsteps ask what is
+    // underfoot): the same floor rule as sampleGroundY.
+    const groundHitAt=(x,z,referenceY)=>{
+      const terrain=activeGroundMeshes();
+      if(!terrain.length)return null;
+      groundRaycaster.set(new THREE.Vector3(x,1500,z),downVec);
+      const hits=groundRaycaster.intersectObjects(terrain,true);
+      if(!hits.length)return null;
+      return (Number.isFinite(referenceY)?hits.find(hit=>hit.point.y<=referenceY+WOLFVEIL_FLOOR_STEP_UP):null)??hits[0];
     };
     // Aerial reports sample from above the highest peaks rather than the
     // regular player-foot 50m ray origin; this preserves mountain elevations.
@@ -2629,6 +2655,53 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     };
     const glideJumping = () => ['takeoff','airborne'].includes(playerAnim?.getDebugState?.().jumpPhase);
     const haloWingsFlying = () => (playerAnim?.getAirWalkState?.().mode || 'idle') !== 'idle';
+    // Each frame on the atlas: the nature sounds from the hero's motion (audio/atlasNatureSounds.mjs). The feet's
+    // bones keep the steps in time with the animation; what is underfoot is asked of the ground probe per step only.
+    const natureFeet={model:null,left:null,right:null},natureVec=new THREE.Vector3();
+    const natureFootBones=actor=>{
+      if(natureFeet.model===actor)return natureFeet;
+      natureFeet.model=actor;natureFeet.left=natureFeet.right=null;
+      actor?.traverse?.(node=>{
+        if(!node.isBone)return;
+        const name=String(node.name).replace(/^mixamorig\d*:?/i,'');
+        if(!natureFeet.left&&(name==='LeftFoot'||name==='foot_l'))natureFeet.left=node;
+        if(!natureFeet.right&&(name==='RightFoot'||name==='foot_r'))natureFeet.right=node;
+      });
+      return natureFeet;
+    };
+    const updateNatureAudio=dt=>{
+      const actor=modelRef.current;
+      natureAudio.setMuted(!!entryModeRef.current);
+      if(!actor||entryModeRef.current)return;
+      const p=actor.position,world=fallenSkyRuntime.world;
+      const air=playerAnim?.getAirState?.();
+      const mode=getPlayerHUD().hp<=0?'dead':isMountedRef.current?'ride':playerSwim.isSwimming()?'swim':
+        (playerGlide.isGliding()||haloWingsFlying())?'glide':'walk';
+      const grounded=(mode==='walk'||mode==='dead')&&!air?.jumping&&!playerGlide.isAirborne();
+      const feet=natureFootBones(actor);
+      const footY=bone=>bone.getWorldPosition(natureVec).y-p.y;
+      const terrainY=world.getTerrainHeight(p.x,p.z);
+      natureDirector.update(dt,{
+        position:p,grounded,mode,
+        feet:feet.left&&feet.right?{left:footY(feet.left),right:footY(feet.right)}:null,
+        footAt:foot=>{
+          const bone=foot==='left'?feet.left:foot==='right'?feet.right:null;
+          if(!bone)return p;
+          bone.getWorldPosition(natureVec);
+          return {x:natureVec.x,z:natureVec.z};
+        },
+        surfaceAt:(x,z)=>{
+          if(mossburnCave?.groundAt(x,z)!==undefined)return 'rock';
+          const skyLand=Number.isFinite(terrainY)&&p.y-terrainY>20?skyLandKeyAt(p,SKYLAND_PLACES):null;
+          return atlasSurfaceAt({x,z,y:p.y,hit:skyLand?null:groundHitAt(x,z,p.y),skyLand,
+            biomeAt:atlasBiomeAt,biomeWeights:atlasBiomeWeights,terrainHeight:(px,pz)=>world.getTerrainHeight(px,pz),
+            water:waterSurface.surfaceAt?.(x,z,p.y+1)});
+        },
+        plants:natureIndex.plants,trees:natureIndex.trees,
+        wind:lastWeatherWind||{mph:8,gust:.3},
+        hearing:atlasHearing,
+      });
+    };
     // Space on foot in the air; true when the glider took the press (on the ground it goes on to the jump chain).
     const glideSpace = () => {
       if (!model || isMountedRef.current || playerSwim.isSwimming() || haloWingsFlying()) return false;
@@ -4879,7 +4952,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         worldWeather.root.visible=outdoors;
         if(outdoors){
           const hero=modelRef.current?.position||camera.position;
-          const weatherNow=worldWeather.update(delta,envSystem.getState(),{x:hero.x,z:hero.z});
+          // the wind as heard at the hero's height: louder high up, gone above the clouds (audio/atlasNatureSounds.mjs)
+          atlasHearing=altitudeHearing({y:hero.y,terrainY:fallenSkyRuntime.world.getTerrainHeight(hero.x,hero.z),
+            forest:atlasBiomeWeights(hero.x,hero.z).forest});
+          const weatherNow=worldWeather.update(delta,envSystem.getState(),{x:hero.x,z:hero.z,hearing:atlasHearing});
+          lastWeatherWind=weatherNow?.wind||null;
           for(const alert of weatherNow.alerts)showCombatNotice(alert.text); // warnings: a tornado, a hurricane, an earthquake ...
           fallenSkyRuntime?.world?.floraMotion?.setWeather?.(worldWeather.floraWeather());
         }
@@ -7569,7 +7646,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           });
         }
         setOutdoorNatureBed(worldSoundscape,region); // Wolfveil + forest: calm nature bed
+        // The atlas: the same calm nature bed (birds), by the land (woods and meadows full, desert and snow sparse),
+        // near the ground only and never above the clouds.
+        if(natureIndex&&atlasHearing){
+          const groundHere=fallenSkyRuntime.world.getTerrainHeight(soundPos.x,soundPos.z);
+          worldSoundscape.setBed('ambience_nature',{volume:.05*(BIOME_BIRDS[atlasBiomeAt(soundPos.x,soundPos.z,groundHere)]??.6)*atlasHearing.birds,
+            policy:'pause',fadeSeconds:1.6});
+        }
       }
+      if(natureDirector)updateNatureAudio(delta);
       worldSoundscape.update(delta,{inCombat:isInCombat(),muted:entryModeRef.current});
       // Fused characters' faces follow the moment: fierce in combat, relaxed (still blinking) otherwise.
       const playerFace=faceMoodsFor(modelRef.current);
@@ -7809,6 +7894,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       regionStream?.dispose();
       atlasStorms?.dispose();if(window.__atlasStorms===atlasStorms)window.__atlasStorms=null;
       worldWeather?.dispose();if(window.__weatherSystem===worldWeather)window.__weatherSystem=null;worldWeather=null;
+      natureAudio?.dispose();natureAudio=natureDirector=natureIndex=null;
       atlasWhirlpool?.dispose();
       atlasSandPit?.dispose();
       skyFeatures?.dispose();

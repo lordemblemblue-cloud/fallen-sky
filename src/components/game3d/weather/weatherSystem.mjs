@@ -307,7 +307,10 @@ export function createWeatherSystem(THREE, { scene, camera, env = null, groundAt
       if (dry.color) terrainMaterial.color.copy(dry.color).multiplyScalar(lerp(1, 0.74, wet));
     }
     const tornadoNear = state.tornado ? clamp(1 - (state.tornado.local?.r ?? 1e4) / 700) * state.tornado.strength : 0;
-    sound?.update({ precip: state.precip, intensity: state.intensity, mph: w.mph, gust: w.gust, tornado: tornadoNear, shake: state.shake });
+    // player.hearing (audio/atlasNatureSounds.mjs altitudeHearing): the wind as heard at the player's height
+    const hearing = player?.hearing;
+    sound?.update({ precip: state.precip, intensity: state.intensity, mph: w.mph * (hearing?.mphScale ?? 1), gust: w.gust, tornado: tornadoNear,
+      shake: state.shake, exposure: hearing?.exposure ?? 1, precipHeard: hearing?.precip ?? 1 });
     return state;
   }
 
