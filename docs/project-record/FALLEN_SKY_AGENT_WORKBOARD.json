@@ -2572,10 +2572,10 @@
       "promptId": "owner-20261205-1449-fish-deep-water-dive-swim-sprint-cave-dungeon-optimization",
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "state": "REVIEW",
-      "stage": "Review. #757: owner's volumetric clouds (GLSL + TSL twin) driven by the weather, walkable tops; water sounds via ElevenLabs recorder + workflow (blocked: ELEVENLABS_API_KEY secret not set). Not Verified: live /gameview.",
+      "stage": "Review. #762: gated-town houses enterable (door frames/stairs/loft fixed, indoor body 0.34 m, cutaway + camera walls), 2 houses per town and 6 plots outside each wall for sale with build-on-plot (Silver, per character, client-side), 10 townspeople per town with daily routines on the world clock. Prices/plots/jobs chosen by Claude, owner may change. Not Verified: live /gameview. Still blocked: ELEVENLABS_API_KEY for #757 water recordings.",
       "baseMainSha": "7bea288",
       "branch": "claude/water-cave-perf-20261205 (on claude/quest-monsters-20261205, PR #714)",
-      "prOrIssue": "trees #722; monsters #724; block #725; equipment codex #727; weapon sounds #730; Arcana finish #736; Gemini mob upgrade + sky-land features #749; owner fixes #750; HP diamond + natural terrain #753; sculpted terrain + weather #756; volumetric clouds + water sounds #757",
+      "prOrIssue": "trees #722; monsters #724; block #725; equipment codex #727; weapon sounds #730; Arcana finish #736; Gemini mob upgrade + sky-land features #749; owner fixes #750; HP diamond + natural terrain #753; sculpted terrain + weather #756; volumetric clouds + water sounds #757; town homes + townspeople #762",
       "exclusivePaths": [
         "src/components/game3d/worlds/fallenSkyAtlas/trees/",
         "src/components/game3d/worlds/fallenSkyAtlas/performance/",
@@ -2594,7 +2594,7 @@
         "Owner request 2026-12-05 14:49 EST and answers",
         "PR #714 under it"
       ],
-      "lastCheckedUtc": "2026-12-07T03:30:00Z",
+      "lastCheckedUtc": "2026-12-07T23:30:00Z",
       "checkMarkers": {
         "latestMainRead": "7bea288",
         "otherClaimsAndReservationsChecked": "OWNER-20261205-DUNGEONS-RAIDS (worlds/raids, fallenSky2 dungeon files, the Raids menu): not touched, the cave is its own folder and entrance; no other active claim holds the swim, keybind or water files",
@@ -17188,6 +17188,13 @@
       "taskId": "OWNER-20261207-DODGE-MONTAGE",
       "action": "REVIEW",
       "note": "Draft PR #761 (protected scope, owner approval required): dodge travels 5-6.2 m, cuts a combo at any moment, eased blend. Combo timings unchanged. Not played live."
+    },
+    {
+      "utc": "2026-12-07T23:30:00Z",
+      "agentSessionId": "claude-water-cave-perf-20261205",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "Draft PR #762: enterable town houses, homes and plots to buy and build on, townspeople with daily routines."
     }
   ],
   "requiredChecks": [
