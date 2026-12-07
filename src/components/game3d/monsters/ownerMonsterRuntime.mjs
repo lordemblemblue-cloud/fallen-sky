@@ -12,7 +12,7 @@ export const OWNER_MONSTER_RUNTIME = Object.freeze({
   activeRadius: 160,
   releaseRadius: 240,
   checkInterval: 0.5,
-  maxActive: 28, // monsters at once (four groups of seven)
+  maxActive: 40, // monsters at once (2026-12-07, more groups: about six groups; was 28)
   groupsPerCheck: 1, // bring in at most one group per check (spreads the building over frames)
   respawnSeconds: 45, // a beaten group's members come back (the game's own respawn timer is set from this)
   minGround: 0.6, // never in water

@@ -11,6 +11,7 @@ import { createShadowTeleport } from './ShadowTeleportEffect';
 import { createFrostTornado } from './FrostTornadoEffect';
 import { computeAXESwing } from './axe/balance/AXEPowerBudget';
 import { withPlayerDamageBonus } from './combat/targetDamageBonus.mjs';
+import { enemyKillExperience } from './killExperience.mjs';
 
 // The two damage spells are skill hits on the same swing maths as every other hit (the target's
 // defense and level count; docs/game3d/BUILD_BALANCE.md), raised by Spirit's skill power (skill damage). They
@@ -54,16 +55,17 @@ export function castLegacyTargetedAbility(args) {
       da.reset().fadeIn(0.15).play();
     }
     if (getAbilityState().target?.id === en.id) clearTarget();
-    setScore((p) => p + 100 * (en.xpReward || 1));
-    spawnXPFloat(en.xpReward || 1);
+    const killXP = enemyKillExperience(en, playerLevelRef.current, xpForLevel) || 0; // killExperience.mjs
+    setScore((p) => p + 100 * killXP);
+    spawnXPFloat(killXP);
     reportEnemyKill(QUESTS, en.tier);
-    let nXP = playerXPRef.current + (en.xpReward || 1);
+    let nXP = playerXPRef.current + killXP;
     let nLv = playerLevelRef.current;
     let need = xpForLevel(nLv); let gained = 0;
     while (nXP >= need) { nXP -= need; nLv++; gained++; need = xpForLevel(nLv); }
     playerXPRef.current = nXP; playerLevelRef.current = nLv;
     setPlayerXP(nXP); setPlayerLevel(nLv);
-    awardXP({ newLevel: nLv, newXP: nXP, xpForNext: xpForLevel(nLv), levelsGained: gained, xpGained: en.xpReward || 1 });
+    awardXP({ newLevel: nLv, newXP: nXP, xpForNext: xpForLevel(nLv), levelsGained: gained, xpGained: killXP });
     if (gained > 0) playActionSound('level_up');
   };
 

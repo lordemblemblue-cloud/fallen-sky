@@ -25,6 +25,14 @@ export const ELEMENTS = Object.freeze({
   crimson: { core: 0xffe4e6, mid: 0xf43f5e, edge: 0xe11d48, dark: 0x090408, smoke: 0x1a0508 },
 });
 export function palette(element) { return ELEMENTS[element] || ELEMENTS.arcane; }
+/**
+ * The spells' detail (owner, 2026-12-07: "the spells are good, but it's just too simple ... they don't have enough
+ * [texture] details. I believe the poly count for the spells need to be at least 3 times the detail"): curved shapes
+ * with three times their segments, faceted ones one subdivision finer (four times the faces), lightning with finer
+ * forks between its jags, slash arcs three times as smooth, and every procedural texture drawn at twice the
+ * resolution with finer detail (runes, filigree, grain).
+ */
+export const SPELL_DETAIL = Object.freeze({ geometry: 3, lightning: 3, texture: 2, particles: 3 });
 export const color = hex => new THREE.Color(hex);
 
 // ─── Small math helpers ──────────────────────────────────────────────────
@@ -56,8 +64,10 @@ function canvasTexture(key, w, h, draw, opts = {}) {
   if (textureCache.has(key)) return textureCache.get(key);
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = h;
+  const k = SPELL_DETAIL.texture; // drawn at k times the resolution, in the same coordinates
+  canvas.width = w * k; canvas.height = h * k;
   const g = canvas.getContext('2d');
+  g.scale(k, k);
   draw(g, w, h);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -89,12 +99,18 @@ export function sparkTexture() {
 export function smokeTexture() {
   return canvasTexture('smoke', 128, 128, (g) => {
     const rnd = seededRandom(77);
-    for (let i = 0; i < 26; i++) {
-      const x = 64 + (rnd() - 0.5) * 50, y = 64 + (rnd() - 0.5) * 50, r = 18 + rnd() * 34;
+    for (let i = 0; i < 26 * SPELL_DETAIL.geometry; i++) {
+      const x = 64 + (rnd() - 0.5) * 50, y = 64 + (rnd() - 0.5) * 50, r = (18 + rnd() * 34) * (i < 26 ? 1 : 0.55);
       const grad = g.createRadialGradient(x, y, 0, x, y, r);
       grad.addColorStop(0, 'rgba(255,255,255,0.22)');
       grad.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = grad; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    // fine grain inside the cloud
+    for (let i = 0; i < 900; i++) {
+      const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * 46;
+      g.fillStyle = `rgba(255,255,255,${0.04 + rnd() * 0.08})`;
+      g.fillRect(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 0.5 + rnd(), 0.5 + rnd());
     }
   });
 }
@@ -102,13 +118,13 @@ export function smokeTexture() {
 export function brushTexture() {
   return canvasTexture('brush', 512, 128, (g, w, h) => {
     const rnd = seededRandom(4219);
-    for (let i = 0; i < 170; i++) {
+    for (let i = 0; i < 170 * SPELL_DETAIL.texture; i++) {
       const ny = (rnd() - 0.5) * 2;
       const off = Math.sign(ny) * Math.abs(ny) ** 1.6 * h * 0.34;
       const x0 = rnd() * w * 0.12, x1 = w - rnd() * w * 0.12;
       g.beginPath();
       g.strokeStyle = `rgba(255,255,255,${(1 - Math.abs(ny) * 0.6) * (0.35 + rnd() * 0.6)})`;
-      g.lineWidth = 0.6 + rnd() * 1.8;
+      g.lineWidth = (0.6 + rnd() * 1.8) / (i < 170 ? 1 : 2.4);
       for (let s = 0; s <= 24; s++) {
         const t = s / 24;
         const taper = Math.sin(t * Math.PI) ** 1.1;
@@ -119,7 +135,7 @@ export function brushTexture() {
       }
       g.stroke();
     }
-    for (let i = 0; i < 140; i++) {
+    for (let i = 0; i < 140 * SPELL_DETAIL.texture; i++) {
       const t = 0.06 + rnd() * 0.88;
       const taper = Math.sin(t * Math.PI);
       const side = rnd() > 0.5 ? 1 : -1;
@@ -135,8 +151,8 @@ export function brushTexture() {
 export function swirlTexture() {
   return canvasTexture('swirl', 256, 256, (g, w, h) => {
     const rnd = seededRandom(913);
-    for (let i = 0; i < 90; i++) {
-      const y0 = rnd() * h, slope = 0.35 + rnd() * 0.5, width = 2 + rnd() * 7;
+    for (let i = 0; i < 90 * SPELL_DETAIL.texture; i++) {
+      const y0 = rnd() * h, slope = 0.35 + rnd() * 0.5, width = i < 90 ? 2 + rnd() * 7 : 0.5 + rnd() * 1.4;
       g.strokeStyle = `rgba(255,255,255,${0.15 + rnd() * 0.55})`;
       g.lineWidth = width;
       g.beginPath();
@@ -158,9 +174,9 @@ export function columnTexture() {
     grad.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = grad; g.fillRect(0, 0, w, h);
     const rnd = seededRandom(5);
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 12 * SPELL_DETAIL.geometry; i++) {
       g.fillStyle = `rgba(255,255,255,${0.1 + rnd() * 0.25})`;
-      g.fillRect(rnd() * w, 0, 1 + rnd() * 2, h);
+      g.fillRect(rnd() * w, 0, i < 12 ? 1 + rnd() * 2 : 0.35 + rnd() * 0.6, h);
     }
   }, { repeat: true });
 }
@@ -203,7 +219,42 @@ export function sigilTexture(style = 'circle') {
       }
       g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 62, 0, Math.PI * 2); g.stroke();
     }
+    sigilDetail(g, style);
   });
+}
+/** The sigils' finer detail: a band of runes between the outer rings, filigree arcs, a fine outer band and dots. */
+function sigilDetail(g, style) {
+  const rnd = seededRandom(style.length * 131 + 7);
+  g.lineCap = 'round';
+  // fine double band at the rim
+  g.lineWidth = 1.1; g.beginPath(); g.arc(0, 0, 240, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = 0.8; g.beginPath(); g.arc(0, 0, 216, 0, Math.PI * 2); g.stroke();
+  // 48 runes in the band between 200 and 222: each two or three short strokes of its own
+  for (let i = 0; i < 48; i++) {
+    g.save(); g.rotate((i / 48) * Math.PI * 2 + 0.03); g.translate(211, 0);
+    g.lineWidth = 1.3;
+    g.beginPath();
+    const strokes = 2 + Math.floor(rnd() * 2);
+    for (let k = 0; k < strokes; k++) {
+      const x0 = (rnd() - 0.5) * 10, y0 = (rnd() - 0.5) * 10, x1 = (rnd() - 0.5) * 10, y1 = (rnd() - 0.5) * 10;
+      g.moveTo(x0, y0); g.lineTo(x1, y1);
+    }
+    if (rnd() > 0.6) { g.moveTo(4, 0); g.arc(0, 0, 4, 0, Math.PI * (0.8 + rnd())); }
+    g.stroke(); g.restore();
+  }
+  // filigree: small arcs hung inside the middle ring
+  g.lineWidth = 1.2;
+  for (let i = 0; i < 16; i++) {
+    g.save(); g.rotate((i / 16) * Math.PI * 2);
+    g.beginPath(); g.arc(0, -126, 18, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
+    g.beginPath(); g.arc(0, -126, 3, 0, Math.PI * 2); g.stroke();
+    g.restore();
+  }
+  // a ring of dots just inside the dashed ring
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2;
+    g.beginPath(); g.arc(Math.cos(a) * 186, Math.sin(a) * 186, i % 6 ? 1.1 : 2.2, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fill();
+  }
 }
 /** The AetherForge arcane portal: radial glow, concentric rings, hexagram, gold rune ticks. */
 export function portalTexture() {
@@ -231,6 +282,13 @@ export function portalTexture() {
       g.save(); g.rotate((i / 24) * Math.PI * 2);
       g.beginPath(); g.moveTo(82, 0); g.lineTo(98, 0); g.stroke(); g.restore();
     }
+    // finer detail: hair-line rings, 72 small gold ticks and a ring of glyph dots
+    g.strokeStyle = '#bae6fd'; g.lineWidth = 0.5;
+    [116, 108, 88, 60, 32].forEach((r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); });
+    g.strokeStyle = '#fde68a'; g.lineWidth = 0.6;
+    for (let i = 0; i < 72; i++) { g.save(); g.rotate((i / 72) * Math.PI * 2 + 0.02); g.beginPath(); g.moveTo(104, 0); g.lineTo(i % 3 ? 107 : 110, 0); g.stroke(); g.restore(); }
+    g.fillStyle = '#e0f2fe';
+    for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2; g.beginPath(); g.arc(Math.cos(a) * 66, Math.sin(a) * 66, i % 3 ? 0.7 : 1.4, 0, Math.PI * 2); g.fill(); }
   });
 }
 
@@ -275,7 +333,10 @@ export function disposeObject(root) {
 // Additive particles fade by darkening their instance colour (black adds nothing), so one material serves
 // every particle. Billboards face the camera through its world quaternion.
 export class ParticleField {
-  constructor({ capacity = 160, texture = glowTexture(), blending = THREE.AdditiveBlending, opacity = 1 } = {}) {
+  constructor({ capacity = 160, texture = glowTexture(), blending = THREE.AdditiveBlending, opacity = 1, detail = SPELL_DETAIL.particles } = {}) {
+    // each particle sheds `detail - 1` finer companions (SPELL_DETAIL): room for all of them
+    this.detail = Math.max(1, Math.round(detail));
+    capacity *= this.detail;
     this.capacity = capacity;
     this.geometry = new THREE.PlaneGeometry(1, 1);
     this.material = new THREE.MeshBasicMaterial({
@@ -299,8 +360,23 @@ export class ParticleField {
     this.next = 0;
     this.alive = 0;
   }
-  /** opts: x,y,z, vx,vy,vz, life, size, sizeEnd, color (hex or THREE.Color), gravity, drag */
+  /**
+   * opts: x,y,z, vx,vy,vz, life, size, sizeEnd, color (hex or THREE.Color), gravity, drag. With detail > 1 the
+   * particle sheds finer companions: smaller, a little off its path, a little shorter-lived (sparks, embers, motes).
+   */
   emit(o) {
+    this.emitOne(o);
+    for (let c = 1; c < this.detail; c++) {
+      const size = (o.size ?? 0.3) * (0.3 + Math.random() * 0.16), j = size * 1.4;
+      const spread = 0.82 + Math.random() * 0.36;
+      this.emitOne({ ...o,
+        x: o.x + (Math.random() - 0.5) * j, y: o.y + (Math.random() - 0.5) * j, z: o.z + (Math.random() - 0.5) * j,
+        vx: (o.vx || 0) * spread + (Math.random() - 0.5) * 0.6, vy: (o.vy || 0) * spread + (Math.random() - 0.5) * 0.6,
+        vz: (o.vz || 0) * spread + (Math.random() - 0.5) * 0.6,
+        life: (o.life ?? 1) * (0.55 + Math.random() * 0.35), size, sizeEnd: (o.sizeEnd ?? (o.size ?? 0.3) * 0.4) * 0.4 });
+    }
+  }
+  emitOne(o) {
     const i = this.next;
     this.next = (this.next + 1) % this.capacity;
     const k = i * 3;
@@ -352,17 +428,24 @@ export class ParticleField {
 
 // ─── Camera-facing ribbons (trails, beams, lightning) ────────────────────
 export class Ribbon {
-  constructor({ points = 24, width = 0.3, hex = 0xffffff, opacity = 1, map = null, taper = true, blending = THREE.AdditiveBlending } = {}) {
+  /**
+   * `subdivide`: drawn points between two of the ribbon's own (a smooth Catmull-Rom curve through them, SPELL_DETAIL);
+   * 1 draws straight segments (lightning keeps its sharp jags).
+   */
+  constructor({ points = 24, width = 0.3, hex = 0xffffff, opacity = 1, map = null, taper = true, blending = THREE.AdditiveBlending, subdivide = SPELL_DETAIL.geometry } = {}) {
     this.n = Math.max(2, points);
     this.width = width;
     this.taper = taper;
     this.pts = Array.from({ length: this.n }, () => new THREE.Vector3());
     this.count = 0;
-    const pos = new Float32Array(this.n * 2 * 3);
-    const uv = new Float32Array(this.n * 2 * 2);
-    const col = new Float32Array(this.n * 2 * 3);
+    this.sub = Math.max(1, Math.round(subdivide));
+    this.rn = (this.n - 1) * this.sub + 1; // drawn points
+    this.rpts = Array.from({ length: this.rn }, () => new THREE.Vector3());
+    const pos = new Float32Array(this.rn * 2 * 3);
+    const uv = new Float32Array(this.rn * 2 * 2);
+    const col = new Float32Array(this.rn * 2 * 3);
     const idx = [];
-    for (let i = 0; i < this.n - 1; i++) {
+    for (let i = 0; i < this.rn - 1; i++) {
       const a = i * 2, b = a + 1, c2 = a + 2, d = a + 3;
       idx.push(a, b, c2, b, d, c2);
     }
@@ -401,23 +484,35 @@ export class Ribbon {
     // the camera in the ribbon's own space: effects play in a scaled local frame (createSpellSpace)
     const camPos = camera ? camera.getWorldPosition(_v3) : _v3.set(0, 10, 10);
     if (this.mesh.parent) { this.mesh.updateWorldMatrix(true, false); this.mesh.worldToLocal(camPos); }
-    for (let i = 0; i < this.n; i++) {
-      const j = Math.min(i, Math.max(0, n - 1));
-      const p = this.pts[j];
-      const prev = this.pts[Math.max(0, j - 1)], nextP = this.pts[Math.min(n - 1, j + 1)];
+    // the drawn points: the ribbon's own, and `sub - 1` more between each two on a Catmull-Rom curve through them
+    const S = this.sub, last = n - 1, P = this.pts;
+    for (let r = 0; r < this.rn; r++) {
+      const sPos = Math.min(r / S, last), j = Math.min(Math.floor(sPos), last), f = sPos - j;
+      const out = this.rpts[r];
+      if (f < 1e-6 || S === 1 || j >= last) { out.copy(P[j]); continue; }
+      const p0 = P[Math.max(0, j - 1)], p1 = P[j], p2 = P[j + 1], p3 = P[Math.min(last, j + 2)];
+      const f2 = f * f, f3 = f2 * f;
+      const a0 = -0.5 * f3 + f2 - 0.5 * f, a1 = 1.5 * f3 - 2.5 * f2 + 1, a2 = -1.5 * f3 + 2 * f2 + 0.5 * f, a3 = 0.5 * f3 - 0.5 * f2;
+      out.set(p0.x * a0 + p1.x * a1 + p2.x * a2 + p3.x * a3, p0.y * a0 + p1.y * a1 + p2.y * a2 + p3.y * a3, p0.z * a0 + p1.z * a1 + p2.z * a2 + p3.z * a3);
+    }
+    const drawn = last * S + 1; // the drawn points that lie on the ribbon so far
+    for (let i = 0; i < this.rn; i++) {
+      const j = Math.min(i, drawn - 1);
+      const p = this.rpts[j];
+      const prev = this.rpts[Math.max(0, j - 1)], nextP = this.rpts[Math.min(drawn - 1, j + 1)];
       _v1.subVectors(nextP, prev);
       if (_v1.lengthSq() < 1e-8) _v1.set(1, 0, 0);
       _v2.subVectors(camPos, p);
       _v1.cross(_v2).normalize();
-      const t = n > 1 ? j / (n - 1) : 0;
+      const t = drawn > 1 ? j / (drawn - 1) : 0;
       const w = this.width * (this.taper ? (1 - t) ** 0.75 : 1);
       const k = i * 6;
       pos[k] = p.x + _v1.x * w; pos[k + 1] = p.y + _v1.y * w; pos[k + 2] = p.z + _v1.z * w;
       pos[k + 3] = p.x - _v1.x * w; pos[k + 4] = p.y - _v1.y * w; pos[k + 5] = p.z - _v1.z * w;
-      const fade = i < n ? (this.taper ? 1 - t : 1) * this.brightness : 0;
+      const fade = i < drawn ? (this.taper ? 1 - t : 1) * this.brightness : 0;
       col[k] = col[k + 1] = col[k + 2] = fade;
       col[k + 3] = col[k + 4] = col[k + 5] = fade;
-      const u = i / (this.n - 1);
+      const u = i / (this.rn - 1);
       uv[i * 4] = u; uv[i * 4 + 1] = 1; uv[i * 4 + 2] = u; uv[i * 4 + 3] = 0;
     }
     this.geometry.attributes.position.needsUpdate = true;
@@ -447,11 +542,31 @@ export function lightningPath(a, b, { segments = 12, jitter = 0.9, rnd = Math.ra
   return pts;
 }
 
+/**
+ * Finer lightning: each of a bolt's segments split into `k`, the new points nudged off the line by a fraction of the
+ * bolt's own jitter (the big jags stay where they were; fine crackle between them).
+ */
+export function refineLightning(pts, k = SPELL_DETAIL.lightning, jitter = 0.9, rnd = Math.random) {
+  if (k <= 1 || pts.length < 2) return pts;
+  const out = [pts[0]];
+  const len = pts[0].distanceTo(pts[pts.length - 1]);
+  const amp = jitter * 0.22 * Math.min(1, len / 6);
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    for (let s = 1; s < k; s++) {
+      const p = new THREE.Vector3().lerpVectors(a, b, s / k);
+      p.x += (rnd() - 0.5) * 2 * amp; p.y += (rnd() - 0.5) * 2 * amp; p.z += (rnd() - 0.5) * 2 * amp;
+      out.push(p);
+    }
+    out.push(b);
+  }
+  return out;
+}
 /** A flickering two-layer bolt (wide coloured glow + thin white core). */
 export class LightningBolt {
   constructor(parent, { hex = 0xbfd0ff, width = 0.28, segments = 12 } = {}) {
-    this.glow = new Ribbon({ points: segments + 1, width, hex, taper: false, opacity: 0.85 });
-    this.core = new Ribbon({ points: segments + 1, width: width * 0.28, hex: 0xffffff, taper: false });
+    this.glow = new Ribbon({ points: segments * SPELL_DETAIL.lightning + 1, width, hex, taper: false, opacity: 0.85, subdivide: 1 });
+    this.core = new Ribbon({ points: segments * SPELL_DETAIL.lightning + 1, width: width * 0.28, hex: 0xffffff, taper: false, subdivide: 1 });
     this.segments = segments;
     this.group = new THREE.Group();
     this.group.add(this.glow.mesh, this.core.mesh);
@@ -460,7 +575,7 @@ export class LightningBolt {
     this.visible = true;
   }
   aim(a, b, jitter = 0.9) {
-    const pts = lightningPath(a, b, { segments: this.segments, jitter });
+    const pts = refineLightning(lightningPath(a, b, { segments: this.segments, jitter }), SPELL_DETAIL.lightning, jitter);
     this.glow.setPoints(pts); this.core.setPoints(pts);
   }
   update(camera, brightness = 1) {
@@ -473,7 +588,7 @@ export class LightningBolt {
 
 // ─── Shapes ──────────────────────────────────────────────────────────────
 export function groundRing(hex, inner = 0.82, outer = 1, opacity = 0.9) {
-  const m = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 72), glowMaterial(hex, opacity));
+  const m = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 216, 3), glowMaterial(hex, opacity));
   m.rotation.x = -Math.PI / 2;
   return m;
 }
@@ -492,11 +607,11 @@ export function glowSprite(hex, size, opacity = 1, texture = glowTexture()) {
 /** An energy dome or sphere: an additive shell plus a faint lattice. */
 export function energyDome(hex, { hemisphere = true, lattice = true, opacity = 0.35 } = {}) {
   const g = new THREE.Group();
-  const geo = new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, hemisphere ? Math.PI / 2 : Math.PI);
+  const geo = new THREE.SphereGeometry(1, 96, 48, 0, Math.PI * 2, 0, hemisphere ? Math.PI / 2 : Math.PI);
   const shell = new THREE.Mesh(geo, glowMaterial(hex, opacity));
   g.add(shell);
   if (lattice) {
-    const latticeGeo = new THREE.IcosahedronGeometry(1.01, 2);
+    const latticeGeo = new THREE.IcosahedronGeometry(1.01, 3);
     const wire = new THREE.Mesh(latticeGeo, glowMaterial(hex, opacity * 0.9, { wireframe: true }));
     if (hemisphere) wire.scale.y = 1;
     g.add(wire);
@@ -507,7 +622,7 @@ export function energyDome(hex, { hemisphere = true, lattice = true, opacity = 0
 }
 /** A vertical column of light (heals, runes, pillars). */
 export function lightColumn(hex, radius, height, opacity = 0.8) {
-  const geo = new THREE.CylinderGeometry(radius, radius * 1.15, height, 32, 1, true);
+  const geo = new THREE.CylinderGeometry(radius, radius * 1.15, height, 96, 3, true);
   geo.translate(0, height / 2, 0);
   return new THREE.Mesh(geo, glowMaterial(hex, opacity, { map: columnTexture() }));
 }
@@ -515,7 +630,7 @@ export function lightColumn(hex, radius, height, opacity = 0.8) {
 export function crescentSlash(pal, { radius = 1.8, arc = Math.PI * 0.9, width = 0.5, ink = true } = {}) {
   const g = new THREE.Group();
   const makeArc = (r, w, mat) => {
-    const segs = 40;
+    const segs = 40 * SPELL_DETAIL.geometry;
     const pos = [], uv = [], idx = [];
     for (let i = 0; i <= segs; i++) {
       const t = i / segs;
@@ -540,14 +655,14 @@ export function crescentSlash(pal, { radius = 1.8, arc = Math.PI * 0.9, width = 
 /** A straight brush-stroked bar (X slashes, judgment cuts): glow layer, ink spine, white-hot core. */
 export function brushBar(pal, length, width, { ink = true, core = true } = {}) {
   const g = new THREE.Group();
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(length, width * 1.5), glowMaterial(pal.mid, 0.95, { map: brushTexture() }));
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(length, width * 1.5, 12 * SPELL_DETAIL.geometry, 3), glowMaterial(pal.mid, 0.95, { map: brushTexture() }));
   g.add(glow);
   if (ink) {
-    const spine = new THREE.Mesh(new THREE.PlaneGeometry(length * 0.94, width * 0.62), inkMaterial(pal.dark, 0.95, { map: brushTexture() }));
+    const spine = new THREE.Mesh(new THREE.PlaneGeometry(length * 0.94, width * 0.62, 12 * SPELL_DETAIL.geometry, 3), inkMaterial(pal.dark, 0.95, { map: brushTexture() }));
     spine.position.z = 0.01; g.add(spine);
   }
   if (core) {
-    const hot = new THREE.Mesh(new THREE.PlaneGeometry(length * 1.02, width * 0.16), glowMaterial(pal.core, 1, { map: brushTexture() }));
+    const hot = new THREE.Mesh(new THREE.PlaneGeometry(length * 1.02, width * 0.16, 12 * SPELL_DETAIL.geometry, 1), glowMaterial(pal.core, 1, { map: brushTexture() }));
     hot.position.z = 0.02; g.add(hot);
   }
   return g;
@@ -577,15 +692,15 @@ export function setGroupOpacity(group, factor) {
 }
 export function buildDagger(pal, scale = 1) {
   const g = new THREE.Group();
-  const bladeGeo = new THREE.ConeGeometry(0.14, 1.65, 4); bladeGeo.scale(1, 1, 0.32);
+  const bladeGeo = new THREE.ConeGeometry(0.14, 1.65, 4, 3); bladeGeo.scale(1, 1, 0.32);
   const blade = new THREE.Mesh(bladeGeo, bodyMaterial(0x070b14, pal.edge, 0.65));
   blade.position.y = 0.9;
-  const edgeGeo = new THREE.ConeGeometry(0.17, 1.72, 4); edgeGeo.scale(1, 1, 0.14);
+  const edgeGeo = new THREE.ConeGeometry(0.17, 1.72, 4, 3); edgeGeo.scale(1, 1, 0.14);
   const edge = new THREE.Mesh(edgeGeo, glowMaterial(pal.mid, 0.85));
   edge.position.y = 0.9;
   const guard = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.14), bodyMaterial(0x1e293b, 0x000000, 0));
   guard.position.y = 0.06;
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.42, 6), bodyMaterial(0x0f172a, 0x000000, 0));
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.42, 6, 3), bodyMaterial(0x0f172a, 0x000000, 0));
   grip.position.y = -0.18;
   g.add(blade, edge, guard, grip);
   g.scale.setScalar(scale);
@@ -594,15 +709,15 @@ export function buildDagger(pal, scale = 1) {
 /** The Magical Swords blade, pointing along +Z. */
 export function buildSword(pal, scale = 1) {
   const g = new THREE.Group();
-  const blade = new THREE.Mesh(new THREE.ConeGeometry(0.14, 2.6, 4), bodyMaterial(0xe2e8f0, 0x334155, 0.35, { metalness: 0.9, roughness: 0.15 }));
+  const blade = new THREE.Mesh(new THREE.ConeGeometry(0.14, 2.6, 4, 3), bodyMaterial(0xe2e8f0, 0x334155, 0.35, { metalness: 0.9, roughness: 0.15 }));
   blade.rotation.x = Math.PI / 2; blade.position.z = 1.45;
   const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 2.0), glowMaterial(pal.mid, 1));
   fuller.position.z = 1.1;
   const guard = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.12, 0.18), bodyMaterial(0xfbbf24, 0x5a3a00, 0.4, { metalness: 0.85 }));
   guard.position.z = 0.12;
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.65, 6), bodyMaterial(0x1e293b, 0x000000, 0));
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.65, 6, 3), bodyMaterial(0x1e293b, 0x000000, 0));
   grip.rotation.x = Math.PI / 2; grip.position.z = -0.25;
-  const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), glowMaterial(pal.mid, 1));
+  const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 1), glowMaterial(pal.mid, 1));
   pommel.position.z = -0.62;
   g.add(blade, fuller, guard, grip, pommel);
   g.scale.setScalar(scale);
@@ -610,9 +725,9 @@ export function buildSword(pal, scale = 1) {
 }
 export function buildArrow(pal, scale = 1) {
   const g = new THREE.Group();
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.9, 5), glowMaterial(pal.core, 1));
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.9, 5, 3), glowMaterial(pal.core, 1));
   shaft.rotation.x = Math.PI / 2;
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 4), glowMaterial(pal.mid, 1));
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 4, 3), glowMaterial(pal.mid, 1));
   tip.rotation.x = Math.PI / 2; tip.position.z = 1.1;
   g.add(shaft, tip);
   g.scale.setScalar(scale);
@@ -622,38 +737,38 @@ export function buildArrow(pal, scale = 1) {
 export function buildBeast(pal, { kind = 'wolf', scale = 1 } = {}) {
   const root = new THREE.Group();
   const s = kind === 'fox' ? 0.7 : 1;
-  const torso = spiritMesh(new THREE.OctahedronGeometry(0.6, 0), pal);
+  const torso = spiritMesh(new THREE.OctahedronGeometry(0.6, 1), pal);
   torso.scale.set(0.75 * s, 0.7 * s, 1.5 * s);
   torso.position.y = 1.05 * s;
-  const chest = spiritMesh(new THREE.OctahedronGeometry(0.55, 0), pal);
+  const chest = spiritMesh(new THREE.OctahedronGeometry(0.55, 1), pal);
   chest.scale.set(0.95 * s, 1.0 * s, 1.0 * s); chest.position.set(0, 1.18 * s, 0.62 * s);
   const head = new THREE.Group(); head.position.set(0, 1.55 * s, 1.15 * s);
-  const cranium = spiritMesh(new THREE.OctahedronGeometry(0.34, 0), pal);
+  const cranium = spiritMesh(new THREE.OctahedronGeometry(0.34, 1), pal);
   cranium.scale.set(0.95, 0.85, 1.15);
-  const snout = spiritMesh(new THREE.ConeGeometry(0.2, 0.7, 5), pal);
+  const snout = spiritMesh(new THREE.ConeGeometry(0.2, 0.7, 5, 3), pal);
   snout.rotation.x = Math.PI / 2; snout.position.set(0, -0.04, 0.48);
-  const earGeo = new THREE.ConeGeometry(0.11, kind === 'fox' ? 0.52 : 0.42, 4);
+  const earGeo = new THREE.ConeGeometry(0.11, kind === 'fox' ? 0.52 : 0.42, 4, 3);
   const earL = spiritMesh(earGeo, pal); earL.position.set(-0.19, 0.36, -0.02); earL.rotation.z = 0.25;
   const earR = spiritMesh(earGeo, pal); earR.position.set(0.19, 0.36, -0.02); earR.rotation.z = -0.25;
   const eyeMat = glowMaterial(pal.core, 1);
-  const eyeL = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), eyeMat); eyeL.position.set(-0.15, 0.08, 0.26);
-  const eyeR = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), eyeMat); eyeR.position.set(0.15, 0.08, 0.26);
+  const eyeL = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 1), eyeMat); eyeL.position.set(-0.15, 0.08, 0.26);
+  const eyeR = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 1), eyeMat); eyeR.position.set(0.15, 0.08, 0.26);
   head.add(cranium, snout, earL, earR, eyeL, eyeR);
   head.scale.setScalar(s);
   const legs = [];
   for (const [x, z, ph] of [[-0.34, 0.6, 0], [0.34, 0.6, Math.PI], [-0.3, -0.55, Math.PI], [0.3, -0.55, 0]]) {
     const hip = new THREE.Group(); hip.position.set(x * s, 0.95 * s, z * s);
-    const leg = spiritMesh(new THREE.CylinderGeometry(0.1, 0.06, 0.95, 5), pal);
+    const leg = spiritMesh(new THREE.CylinderGeometry(0.1, 0.06, 0.95, 5, 3), pal);
     leg.position.y = -0.47; hip.add(leg); hip.scale.setScalar(s);
     legs.push({ hip, phase: ph });
     root.add(hip);
   }
-  const tail = spiritMesh(new THREE.ConeGeometry(kind === 'fox' ? 0.3 : 0.18, kind === 'fox' ? 1.2 : 0.9, 5), pal);
+  const tail = spiritMesh(new THREE.ConeGeometry(kind === 'fox' ? 0.3 : 0.18, kind === 'fox' ? 1.2 : 0.9, 5, 3), pal);
   tail.rotation.x = -Math.PI / 2 - 0.5; tail.position.set(0, 1.25 * s, -1.15 * s);
   // mane shards
   const mane = [];
   for (let i = 0; i < (kind === 'fox' ? 6 : 10); i++) {
-    const shard = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.45, 3), glowMaterial(pal.mid, 0.75));
+    const shard = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.45, 3, 3), glowMaterial(pal.mid, 0.75));
     const a = (i / 10) * Math.PI - Math.PI / 2;
     shard.position.set(Math.sin(a) * 0.35 * s, (1.45 + Math.cos(a) * 0.2) * s, (0.75 - i * 0.05) * s);
     shard.rotation.x = -0.9;
@@ -676,9 +791,9 @@ export function buildSilhouette(pal, { opacity = 0.6, crouched = false } = {}) {
   const mat = new THREE.MeshBasicMaterial({ color: pal.dark, transparent: true, opacity: opacity * 0.9, depthWrite: false });
   const rim = glowMaterial(pal.mid, opacity * 0.7, { side: THREE.BackSide });
   const parts = [
-    [new THREE.ConeGeometry(0.85, crouched ? 1.15 : 1.65, 6), 0, crouched ? 0.58 : 0.82, 0, crouched ? 0 : 0],
-    [new THREE.CylinderGeometry(0.44, 0.62, 1.1, 6), 0, crouched ? 1.32 : 1.9, crouched ? -0.25 : 0, crouched ? 0.45 : 0],
-    [new THREE.OctahedronGeometry(0.35, 0), 0, crouched ? 2.02 : 2.75, crouched ? -0.52 : 0, 0],
+    [new THREE.ConeGeometry(0.85, crouched ? 1.15 : 1.65, 6 * SPELL_DETAIL.geometry, 3), 0, crouched ? 0.58 : 0.82, 0, crouched ? 0 : 0],
+    [new THREE.CylinderGeometry(0.44, 0.62, 1.1, 6 * SPELL_DETAIL.geometry, 3), 0, crouched ? 1.32 : 1.9, crouched ? -0.25 : 0, crouched ? 0.45 : 0],
+    [new THREE.IcosahedronGeometry(0.35, 2), 0, crouched ? 2.02 : 2.75, crouched ? -0.52 : 0, 0],
   ];
   for (const [geo, x, y, z, rx] of parts) {
     const a = new THREE.Mesh(geo, mat); a.position.set(x, y, z); a.rotation.x = rx;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Compass, LocateFixed, Map, MapPin, Swords, X } from 'lucide-react';
+import { BookOpen, Compass, LocateFixed, Map, MapPin, Sparkles, Swords, X } from 'lucide-react';
 import { getPlayerPosition, subscribePlayerPosition } from '../playerPositionStore';
 import { getLunarCaveMapEnemies, subscribeLunarCaveMapEnemies } from '../dungeons/LunarCaveMapStore.mjs';
 import { getWolfveilLiveMap, subscribeWolfveilLiveMap } from './WolfveilLiveMapStore.mjs';
@@ -11,6 +11,8 @@ import { getMapMarkers, getMapScale, getMapZone, getQuestNavigationTarget, proje
 import WolfveilWorldMapLayers from './WolfveilWorldMapLayers';
 import { getFallenSkyLiveMap, subscribeFallenSkyLiveMap } from './fallenSkyLiveMapStore.mjs';
 import { fallenSkyMapFor, fallenSkyMapInfo, fallenSkyMapLabels, fallenSkyMapSubtitle, isFallenSkyMapRegion } from './fallenSkyMapLayouts.mjs';
+import { mapArrowDegrees } from './mapHeading.mjs';
+import { mapTeleportPoints, requestMapTeleport } from '../death/mapTeleport.mjs';
 import './AXEWorldMapOverlay.css';
 
 const FILTERS = [
@@ -18,10 +20,11 @@ const FILTERS = [
   { id:'mob', label:'Mobs', icon:Swords },
   { id:'portal', label:'Portals', icon:Compass },
   { id:'npc', label:'NPCs', icon:MapPin },
+  { id:'teleport', label:'Teleports', icon:Sparkles },
 ];
 const visibleCategory = (marker,flags) =>
   marker.type==='landmark'||marker.type==='player'||marker.type==='objective'||flags[marker.type]!==false;
-const MARKER_SHORT = {npc:'!',mob:'⚔',cave:'⌂',portal:'◇',landmark:'◆',objective:'✦'};
+const MARKER_SHORT = {npc:'!',mob:'⚔',cave:'⌂',portal:'◇',landmark:'◆',objective:'✦',teleport:'⟡'};
 
 export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
   const [position,setPosition]=useState(getPlayerPosition);
@@ -31,7 +34,8 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
   const [zoom,setZoom]=useState(1);
   const [follow,setFollow]=useState(true);
   const [focus,setFocus]=useState({x:500,y:500});
-  const [flags,setFlags]=useState({quest:true,mob:true,cave:true,portal:true,npc:true});
+  const [flags,setFlags]=useState({quest:true,mob:true,cave:true,portal:true,npc:true,teleport:true});
+  const [teleport,setTeleport]=useState({busy:false,message:''}); // a jump from the map (death/mapTeleport.mjs)
   const [selected,setSelected]=useState(null);
   const [zoneDetail,setZoneDetail]=useState(null); // Wolfveil field / mob area chosen on the map
   const [fsLive,setFsLive]=useState(getFallenSkyLiveMap); // Fallen Sky places: live monsters and the player's height
@@ -66,6 +70,17 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
   const charted=getMapMarkers(region,{x:position.x,z:position.z,y:fsPlayerY});
   const liveNpcIds=new Set((region==='wolfveil'?liveMap.npcs:[]).map(npc=>'npc:'+npc.id));
   const target=getQuestNavigationTarget(region,quests,position);
+  // The atlas's teleport points (its respawn points, all unlocked for now): on its map, and listed beside it on the
+  // atlas or a sky land above it (owner 2026-12-07: "teleport to a certain area ... from your map").
+  const teleportWorld=!!fsMap&&(fsMap.kind==='atlas'||fsMap.kind==='skyland');
+  const teleportPoints=teleportWorld?mapTeleportPoints():[];
+  const teleportTo=async id=>{
+    if(teleport.busy)return;
+    setTeleport({busy:true,message:''});
+    const result=await requestMapTeleport(id);
+    if(result.ok){setTeleport({busy:false,message:''});onClose?.();}
+    else setTeleport({busy:false,message:result.reason||'Could not teleport.'});
+  };
   const markers=[
     ...charted.filter(marker=>!(marker.type==='npc'&&liveNpcIds.has(marker.id))),
     ...(isDungeon?dungeonEnemies.map(e=>({
@@ -91,6 +106,10 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
     })):[]),
     ...(fsMap&&fsLive.region===region?fsLive.npcs.map(npc=>({
       id:'npc:'+npc.id,name:npc.name,type:'npc',x:npc.x,z:npc.z,live:true,description:'Quest NPC · live position',
+    })):[]),
+    ...(fsMap?.kind==='atlas'?teleportPoints.map(p=>({
+      id:'teleport:'+p.id,name:p.label,type:'teleport',x:p.x,z:p.z,live:true,teleportId:p.id,unlocked:p.unlocked,
+      description:(p.kind==='start'?'The town gate':p.kind==='place'?'A place of the map':'A wayshrine')+' · teleport point'+(p.unlocked?'':' (locked)'),
     })):[]),
     ...(target?[{...target,id:'objective:'+target.questId,type:'objective',name:target.navLabel,
       description:target.live?'Tracked quest objective':'Tracked objective — charted only'}]:[])];
@@ -137,6 +156,13 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
             <strong><LocateFixed size={17}/> Active objective</strong>
             <p>{questLabel}</p>
           </div>
+          {teleportWorld&&<div className="axe-world-map-teleports" data-testid="map-teleport-list">
+            <strong><Sparkles size={17}/> Teleport</strong>
+            {teleport.message&&!marker?.teleportId&&<p className="axe-world-map-teleport-note">{teleport.message}</p>}
+            <ul>{teleportPoints.map(p=><li key={p.id}><button type="button" disabled={teleport.busy||!p.unlocked}
+              title={p.unlocked?'Teleport to '+p.label:p.label+' (locked)'} onClick={()=>teleportTo(p.id)}>
+              <span>⟡</span>{p.label}</button></li>)}</ul>
+          </div>}
         </nav>
         <div className="axe-world-map-maparea">
           <div className="axe-world-map-maphead"><Compass size={16}/> {scale.name} <span>North ↑</span></div>
@@ -237,7 +263,7 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
               const pt=project(m.x,m.z);
               const isSelected=m.id===selected;
               const isObjective=m.type==='objective';
-              const fill=isObjective?'#e1f7ff':m.type==='mob'?'#d5a2a2':m.type==='portal'?'#d8d4f3':
+              const fill=isObjective?'#e1f7ff':m.type==='mob'?'#d5a2a2':m.type==='teleport'?'#9be7ff':m.type==='portal'?'#d8d4f3':
                 m.type==='cave'?'#ecd2a5':'#b4d9e9';
               return <g key={m.id} role="button" tabIndex={0}
                 aria-label={m.name+' — '+m.description}
@@ -262,7 +288,7 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
             })}
             <g aria-label="Your location">
               <circle cx={playerPoint.x} cy={playerPoint.y} r="20" fill="#e4f6ff" fillOpacity=".19"/>
-              <g transform={'translate('+playerPoint.x+' '+playerPoint.y+') rotate('+(Number(position.yaw)||0)*180/Math.PI+')'}>
+              <g transform={'translate('+playerPoint.x+' '+playerPoint.y+') rotate('+mapArrowDegrees(position)+')'} data-heading={Math.round(mapArrowDegrees(position))}>
                 <path d="M0 -17 L11 13 L0 7 L-11 13 Z" fill="#e8f8ff" stroke="#5cbde9" strokeWidth="3"/>
               </g>
             </g>
@@ -279,6 +305,9 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
           {marker?<div><strong>{marker.name}</strong><span>{marker.description}</span>
             {marker.levelRange&&<span>Enemy levels: {marker.levelRange.join('–')}</span>}
             <span>World position: {Math.round(marker.x)}, {Math.round(marker.z)}</span>
+            {marker.teleportId&&<button type="button" className="axe-world-map-teleport-go" disabled={teleport.busy||!marker.unlocked}
+              onClick={()=>teleportTo(marker.teleportId)}>{teleport.busy?'Teleporting…':marker.unlocked?'Teleport here':'Locked'}</button>}
+            {marker.teleportId&&teleport.message&&<em>{teleport.message}</em>}
             {!marker.live&&<em>Charted reserve — unavailable in the current build.</em>}
           </div>:<div><strong>{getMapZone(region,{...position,y:fsPlayerY})}</strong>
             {fsMap&&<span>{fallenSkyMapSubtitle(fsMap)}</span>}
@@ -291,6 +320,7 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
             <span><i className="axe-map-dot-mob"/> {fsMap?(fsMap.kind==='atlas'?'Monster groups, ogre camps, living monsters':'Living monsters'):isDungeon?'Living monsters':region==='wolfveil'?'Mob areas and live enemies':'Enemy level zones'}</span>
             {region==='wolfveil'&&<span><i className="axe-map-dot-quest" style={{background:'#f2c46b'}}/> Open fighting grounds</span>}
             <span><i className="axe-map-dot-point"/> Landmarks / travel</span>
+            {teleportWorld&&<span><i className="axe-map-dot-teleport"/> Teleport points (select one, then Teleport here)</span>}
           </div>
         </aside>
       </div>
