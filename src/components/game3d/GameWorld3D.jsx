@@ -2691,6 +2691,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           return {x:natureVec.x,z:natureVec.z};
         },
         surfaceAt:(x,z)=>{
+          // standing on a cloud top (walkable volumetric clouds, when the weather has them): no footfalls
+          const cloudTop=worldWeather?.cloudFloorAt?.(x,z,p.y);
+          if(Number.isFinite(cloudTop)&&Math.abs(p.y-cloudTop)<1.2)return 'cloud';
           if(mossburnCave?.groundAt(x,z)!==undefined)return 'rock';
           const skyLand=Number.isFinite(terrainY)&&p.y-terrainY>20?skyLandKeyAt(p,SKYLAND_PLACES):null;
           return atlasSurfaceAt({x,z,y:p.y,hit:skyLand?null:groundHitAt(x,z,p.y),skyLand,

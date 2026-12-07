@@ -76,6 +76,17 @@ page: `docs/game3d/NATURE_AUDIO_20261206.md` (with a 57 s demo recording).
   before and 22 after).
 - NOT played live in the full game; it cannot run here.
 
+## With PR #757 (volumetric clouds, water sounds; open draft, claim OWNER-20261205-WATER-CAVE-PERF)
+- A trial merge of the two branches is clean. `game3d-nature-audio-20261206`, `game3d-clouds-water-20261206` and
+  `game3d-weather-system-20261206` pass together: 26/26.
+- **Cloud tops.** The `surfaceAt` in `updateNatureAudio` asks `worldWeather?.cloudFloorAt?.(x,z,p.y)`. That is a no-op
+  on main; with #757 a cloud top is 'cloud', a `SILENT_SURFACES` entry, so there are no footfalls or landing thud.
+- **Altitude.** #757's cloud field has bases at 150–215 m (storms −12) and tops up to about 283 m. That is consistent
+  with `ATLAS_CLOUD_LAYER` (top 240, quiet 285).
+- **Overlap left to resolve after both merge.** #757's wading splashes (`waterSoundDirector.wading`, ElevenLabs
+  recordings not yet generated) and the 'water' footsteps here would both play. The fix: skip the nature step when
+  `waterSoundDirector.wading` is set (or pass `mode:'wade'`).
+
 ## Finding (not fixed here)
 #756 re-sculpted the terrain after the respawn points were planned. The stored ground for `atlas-wayshrine-1` (and maybe
 others) no longer matches. In game, `atlasRespawnLanding` retests the spot and falls back to `findSafeNearbyRespawn`. To

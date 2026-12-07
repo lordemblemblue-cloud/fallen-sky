@@ -96,6 +96,17 @@ No recordings were used: every sound is synthesised in the game, the same way th
 packs in your Downloads were not used. They are cut from a gameplay video, with the music under them, and the one woods
 clip is 3.5 s long at low quality.
 
+## With the volumetric clouds and water sounds (PR #757, open)
+
+Another change in progress, PR #757, adds walkable volumetric clouds and recorded water sounds. The two merge cleanly,
+and their tests pass together.
+
+- **Clouds:** its cloud bases sit at 150–215 m, with the tallest storm tops near 283 m. That matches the "above the
+  clouds" line here (silent from 285 m). Standing on a cloud top makes no footstep sound.
+- **Wading:** #757 also plays recorded splashes when wading. Its recordings are not made yet; that needs the ElevenLabs
+  key. Once both changes are in, the synthesised water steps here should give way to those splashes. That is a one-line
+  follow-up.
+
 ## Not covered
 
 - **Other worlds:** the classic Wolfveil map and the vortex dungeons get no footsteps. Everything here is on the owner

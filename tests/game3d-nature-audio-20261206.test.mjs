@@ -188,6 +188,15 @@ test('walking: steps by surface, faster when running; none in the air, swimming,
   director.update(1 / 60, { position: { ...pos }, grounded: true, mode: 'walk', surfaceAt: () => 'snow' });
   assert.equal(sound.log.landings.length, 1);
   assert.equal(sound.log.landings[0][0], 'snow');
+  // on a cloud top (PR #757's walkable clouds) the feet make no sound, and a landing on one is soft
+  const onCloud = sound.log.steps.length;
+  walk(3, 3, { surfaceAt: () => 'cloud' });
+  assert.equal(sound.log.steps.length, onCloud, 'no footfalls on a cloud');
+  for (let t = 0; t < 1; t += 1 / 60) { pos.y += 6 / 60 - 12 * t / 60; director.update(1 / 60, { position: { ...pos }, grounded: false, mode: 'walk' }); }
+  director.update(1 / 60, { position: { ...pos }, grounded: true, mode: 'walk', surfaceAt: () => 'cloud' });
+  assert.equal(sound.log.landings.length, 1, 'no thud on a cloud');
+  walk(2, 3);
+  assert.ok(sound.log.steps.length > onCloud, 'back on the ground the steps return');
 });
 
 test('through plants a rustle and brushes of leaves; the trees in the wind; the rush of air in a fast fall', () => {
@@ -251,6 +260,7 @@ test('the world plays it all on the atlas', () => {
   assert.match(world, /worldSoundscape\.setBed\('ambience_nature',\{volume:\.05\*\(BIOME_BIRDS\[/);
   assert.match(world, /natureAudio\?\.dispose\(\);/);
   assert.match(world, /const grounded=\(mode==='walk'\|\|mode==='dead'\)&&!air\?\.jumping&&!playerGlide\.isAirborne\(\);/);
+  assert.match(world, /const cloudTop=worldWeather\?\.cloudFloorAt\?\.\(x,z,p\.y\);\s*if\(Number\.isFinite\(cloudTop\)&&Math\.abs\(p\.y-cloudTop\)<1\.2\)return 'cloud';/);
 });
 
 // ------------------------------------------------------------------------------------------------- the built atlas

@@ -151,6 +151,9 @@ export function createFootPlantDetector({ lift = 0.06, plant = 0.025 } = {}) {
   };
 }
 
+/** Surfaces with no footfall sound: a cloud top (PR #757's walkable volumetric clouds) is soft fluff. */
+export const SILENT_SURFACES = Object.freeze(new Set(['cloud']));
+
 /**
  * The director. sound: natureSoundscape (footstep, landing, leafBrush, setBeds). Each frame, update(dt, frame) with
  *   position {x, y, z}; feet: { left, right } bone heights over the feet, or null (then the steps follow the distance
@@ -166,7 +169,7 @@ export function createNatureDirector(sound, { random = Math.random } = {}) {
     const at = frame.footAt?.(foot) || frame.position;
     const surface = frame.surfaceAt?.(at.x, at.z) || lastSurface;
     lastSurface = surface;
-    sound.footstep(surface, { running, intensity, pan: foot === 'left' ? -0.12 : foot === 'right' ? 0.12 : 0 });
+    if (!SILENT_SURFACES.has(surface)) sound.footstep(surface, { running, intensity, pan: foot === 'left' ? -0.12 : foot === 'right' ? 0.12 : 0 });
     sinceStep = 0;
     return surface;
   };
@@ -200,7 +203,7 @@ export function createNatureDirector(sound, { random = Math.random } = {}) {
       if (!grounded && mode !== 'swim') { airTime += t; minVy = Math.min(minVy, vSpeed); }
       if (grounded && !wasGrounded && mode === 'walk' && airTime > 0.25 && minVy < -3.5) {
         const surface = frame.surfaceAt?.(p.x, p.z) || lastSurface;
-        sound.landing(surface, { intensity: clamp(-minVy / 14, 0.5, 1.5) });
+        if (!SILENT_SURFACES.has(surface)) sound.landing(surface, { intensity: clamp(-minVy / 14, 0.5, 1.5) });
         out.landing = surface; sinceStep = 0;
       }
       if (grounded) { airTime = 0; minVy = 0; }
