@@ -3102,6 +3102,47 @@
         "headless Chromium: Adam and Eve fall on flat ground and a slope; built atlas with the body and the panel (owner page images)",
         "ESLint clean on new files; live /gameview NOT RUN"
       ]
+    },
+    {
+      "agentSessionId": "claude-nature-audio-20261206",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261206-2119-music-footsteps-plants-trees-altitude-wind",
+      "taskId": "OWNER-20261206-NATURE-AUDIO",
+      "stage": "In progress. Owner 2026-12-06 21:19 EST: the exploration music does not play over the natural background; walking through plants and the trees in the wind need sounds; footsteps on ground, grass and sand; music alongside the weather wind; wind high in the air, none above the clouds. Root cause found: the four music MP3s were never added (public/audio/fallen-sky/exploration and battle are missing); the owner's originals were found in their Downloads (battle SHA256s match the 2026-12-05 hand-off).",
+      "state": "IN_PROGRESS",
+      "baseMainSha": "7dd31f1",
+      "branch": "claude/nature-audio-20261206",
+      "prOrIssue": null,
+      "exclusivePaths": [
+        "public/audio/fallen-sky/exploration/moonlit-valleys-01.mp3, -02.mp3 and public/audio/fallen-sky/battle/moon-goddess-lullaby-01.mp3, -02.mp3 (new: the owner's files at the paths adaptiveWorldMusic and regularBattleMusic already use)",
+        "src/components/game3d/audio/ new: natureSoundscape.mjs, natureSynth.mjs, atlasSurfaceSounds.mjs",
+        "tests/game3d-nature-audio-20261206.test.mjs (new)",
+        "docs/game3d/NATURE_AUDIO_20261206.md, docs/project-record/handoffs/20261206-claude-nature-audio.md (new)"
+      ],
+      "sharedInterfaces": [
+        "src/components/game3d/weather/weatherAudio.mjs and weatherSystem.mjs (OWNER-20261205-WATER-CAVE-PERF, REVIEW): the wind bed takes an altitude exposure (stronger high up, silent above the cloud layer); nothing else",
+        "GameWorld3D.jsx (shared hot file): creates the atlas nature soundscape, one per-frame update, the atlas nature bed, and passes the altitude hearing to the weather update. No bow/dagger/combo/locomotion change.",
+        "docs/project-record/FALLEN_SKY_RECORD.md: one row"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-06 21:19 EST",
+        "the owner's MP3s from their Downloads (staged through the desktop bridge with their folder grant)"
+      ],
+      "lastCheckedUtc": "2026-12-07T02:26:29Z",
+      "checkMarkers": {
+        "latestMainRead": "7dd31f1 (2026-12-07T02:26:29Z)",
+        "otherClaimsAndReservationsChecked": "true: no active claim on audio/; OWNER-20261205-WATER-CAVE-PERF (REVIEW, merged #756) owns weather/ (shared edit declared); OWNER-20261205-CAMERA-DESERT-SOUNDS (REVIEW, merged #741) owns public/game3d/audio weapon files (not touched)",
+        "openPRsBranchesHandoffsChecked": "true: open PRs #740 #739 #725 #722 #721 #678 #677 #675 #673 #658 #632 #622 and docs drafts: none edits audio/ or weather/; chatgpt/fallen-sky-adaptive-music-20261205 hand-off asked for these four MP3s",
+        "pathAssetInterfaceOverlapClear": "true, shared files declared",
+        "prerequisitesApprovalVerified": "true: owner request in chat; the owner's own music files",
+        "casClaimPersisted": "this write",
+        "nextReservationClear": "none"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": []
     }
   ],
   "history": [
@@ -16994,6 +17035,13 @@
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "action": "UPDATE",
       "note": "Draft PR #756: sculpted realistic terrain, explorable mountain, forest floor, full weather system."
+    },
+    {
+      "utc": "2026-12-07T02:26:29Z",
+      "agentSessionId": "claude-nature-audio-20261206",
+      "taskId": "OWNER-20261206-NATURE-AUDIO",
+      "action": "CLAIM",
+      "note": "World audio: the missing exploration/battle MP3s, footsteps by surface, plant rustle, trees in the wind, altitude wind (silent above the clouds)."
     }
   ],
   "requiredChecks": [
