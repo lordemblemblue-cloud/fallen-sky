@@ -3153,6 +3153,76 @@
         "Chromium: real modules and files over the music at 0.35: walk steps -25..-29 dB, run -19..-22, music median -26; no clipping, no console errors",
         "ESLint (emulated repo rules) clean on the audio files; GameWorld3D 22 findings before / 22 after"
       ]
+    },
+    {
+      "agentSessionId": "claude-owner-fixes-20261207",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261207-1633-map-teleport-islands-bosses-xp-mobs-footsteps-spells",
+      "taskId": "OWNER-20261207-WORLD-FIXES",
+      "stage": "Claimed: map arrow direction, map teleports (respawn points, all unlocked), floating-island features check + island bosses, even monster XP, more monster groups, footsteps -40%, spells 3x detail.",
+      "state": "CLAIMED",
+      "baseMainSha": "c6d365d",
+      "branch": "claude/owner-fixes-20261207",
+      "prOrIssue": "(draft PR to follow)",
+      "exclusivePaths": [
+        "hud/FallenSkyMinimap.jsx and hud/AXEWorldMapOverlay.jsx player arrow + teleport UI",
+        "new map-teleport modules under death/ or hud/",
+        "tests/game3d-owner-fixes-20261207*.test.mjs",
+        "docs for this request"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx (shared hot file): heading in setPlayerPosition, teleport hook, island bosses wiring",
+        "death/atlasRespawnPoints.mjs (read)",
+        "worlds/fallenSkyAtlas/skylands/ (fixes)",
+        "monsters/ownerMonsterRuntime.mjs and atlas monster plan (XP, groups)",
+        "audio/natureSoundscape.mjs (step gain)",
+        "skills/magic/vfx/ (spell detail)"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-07 16:33 EST"
+      ],
+      "lastCheckedUtc": "2026-12-07T21:50:00Z",
+      "checkMarkers": {
+        "latestMainRead": "c6d365d (2026-12-07T21:45Z)",
+        "otherClaimsAndReservationsChecked": "true: no active claim on these paths; stale IN_PROGRESS OWNER-20201201-UNREAL-COMBOS (unmerged #632 candidate, untouched) and OWNER-20261202-MODULAR-MAP not touched"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": []
+    },
+    {
+      "agentSessionId": "claude-owner-fixes-20261207",
+      "agentLabel": "Claude",
+      "promptId": "owner-20261207-1633-dodge-travel-double-tap-combo-cancel-montage",
+      "taskId": "OWNER-20261207-DODGE-MONTAGE",
+      "stage": "Claimed (owner-protected scope, explicitly requested by the owner): dodge that travels, double-tap a direction to dodge, dodge out of a combo with blended transitions. Bow/dagger combo timing preserved; separate PR for owner approval.",
+      "state": "CLAIMED",
+      "baseMainSha": "c6d365d",
+      "branch": "claude/dodge-montage-20261207",
+      "prOrIssue": "(draft PR to follow)",
+      "exclusivePaths": [
+        "player dodge modules (characterDodgeVector.js and new dodge/montage helpers)",
+        "tests/game3d-dodge-montage-20261207*.test.mjs"
+      ],
+      "sharedInterfaces": [
+        "GameWorld3D.jsx and LunaDashboardPlayerController.jsx dodge sections (AGENTS.md protected scope: dodge-cancellation; owner request 2026-12-07 is the explicit permission; combo clips and timings unchanged)"
+      ],
+      "dependencies": [
+        "Owner request 2026-12-07 16:33 EST",
+        "AGENTS.md owner-protected bow/dagger rule"
+      ],
+      "lastCheckedUtc": "2026-12-07T21:50:00Z",
+      "checkMarkers": {
+        "latestMainRead": "c6d365d (2026-12-07T21:45Z)",
+        "otherClaimsAndReservationsChecked": "true: no active claim on these paths; stale IN_PROGRESS OWNER-20201201-UNREAL-COMBOS (unmerged #632 candidate, untouched) and OWNER-20261202-MODULAR-MAP not touched"
+      },
+      "nextTaskId": null,
+      "nextTaskPaths": [],
+      "nextDependencies": [],
+      "blockers": [],
+      "evidence": []
     }
   ],
   "history": [
@@ -17073,6 +17143,20 @@
       "taskId": "OWNER-20261206-NATURE-AUDIO",
       "action": "UPDATE",
       "note": "PR #758 updated after the owner's 22:29 feedback: footsteps, plants, trees, streams, thunder and swim clips from the owner's Epidemic Sound recordings; step loudness by speed. Still REVIEW."
+    },
+    {
+      "utc": "2026-12-07T21:50:00Z",
+      "agentSessionId": "claude-owner-fixes-20261207",
+      "taskId": "OWNER-20261207-WORLD-FIXES",
+      "action": "CLAIM",
+      "note": "Claimed: map arrow direction, map teleports (respawn points, all unlocked), floating-island features check + island bosses, even monster XP, more monster groups, footsteps -40%, spells 3x detail."
+    },
+    {
+      "utc": "2026-12-07T21:50:00Z",
+      "agentSessionId": "claude-owner-fixes-20261207",
+      "taskId": "OWNER-20261207-DODGE-MONTAGE",
+      "action": "CLAIM",
+      "note": "Claimed (owner-protected scope, explicitly requested by the owner): dodge that travels, double-tap a direction to dodge, dodge out of a combo with blended transitions. Bow/dagger combo timing preserve"
     }
   ],
   "requiredChecks": [
