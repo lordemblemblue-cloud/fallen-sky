@@ -61,8 +61,10 @@ export const OWNER_MONSTER_PLACEMENT = Object.freeze({
   half: 820, // the atlas is 2000 m across; keep off its rim
   oceanX: 740, // east of this is the sea
   step: 70, // candidate grid
-  spacing: 150, // between two groups (owner 17:15: "place the monsters throughout the map. Kind of space them out")
-  maxGroups: 34,
+  // between two groups (owner 17:15: "place the monsters throughout the map. Kind of space them out"); 2026-12-07: "we
+  // need to have more monsters on the map ... more groups ... a lot easier for players to come across a group": 150 -> 105
+  spacing: 105,
+  maxGroups: 64, // was 34
   zoneMargin: 45, // away from towns and the Moon Sanctum (isolatedZones/zonePolicy.mjs)
   avoid: Object.freeze([
     Object.freeze({ x: 0, z: 0, r: 150, why: 'the start (MAP05) and its roads' }),

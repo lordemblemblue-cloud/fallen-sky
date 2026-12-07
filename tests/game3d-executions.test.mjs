@@ -126,7 +126,8 @@ test('the world wires it: F, the prompt, the hold, the lock and the same kill as
   assert.equal((world.match(/const defeatEnemyByPlayer = /g) || []).length, 1);
   assert.match(world, /if \(closestEnemy\.hp <= 0\) \{\n\s+\/\/ [^\n]*\n\s+defeatEnemyByPlayer\(closestEnemy, \{\n\s+critical: !!strike\.critical,\n\s+killFlowEligible: !isSkillStrike \|\| !Number\(pendingSkillStrike\?\.aoeRadius\),/);
   assert.match(world, /defeatEnemyByPlayer\(t, \{ critical: true, killFlowEligible: true, bonusXP: run\.bonusXp \}\)/);
-  assert.match(world, /const xpGain = bonusXP > 0 \? closestEnemy\.xpReward \+ bonusXP : closestEnemy\.xpReward;/);
+  // the kill's own XP by the one rule for every monster (killExperience.mjs, owner 2026-12-07), plus the execution's bonus
+  assert.match(world, /const killXP = enemyKillExperience\(closestEnemy, playerLevelRef\.current, xpForLevel\);\n\s+const xpGain = bonusXP > 0 \? killXP \+ bonusXP : killXP;/);
   assert.match(world, /awardXP\(\{ newLevel, newXP, xpForNext: xpForLevel\(newLevel\), levelsGained, xpGained: xpGain \}\)/);
   // the prompt, and the mount prompt yields to it
   assert.match(world, /data-testid="execution-prompt"/);

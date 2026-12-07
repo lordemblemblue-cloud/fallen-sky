@@ -36,7 +36,7 @@ export function blitzRecipe(ctx) {
   strip.rotation.y = Math.atan2(dir.x, dir.z) - Math.PI / 2;
   strip.visible = false;
   const cones = [1, 2, 3, 4].map((k) => {
-    const cone = e.add(new THREE.Mesh(new THREE.ConeGeometry(1.65, 3.2, 24, 1, true), glowMaterial(0x7dd3fc, 0)));
+    const cone = e.add(new THREE.Mesh(new THREE.ConeGeometry(1.65, 3.2, 72, 3, true), glowMaterial(0x7dd3fc, 0)));
     cone.position.lerpVectors(start, end, k / 5).setY(start.y + 1.6);
     cone.lookAt(end.x, start.y + 1.6, end.z); cone.rotateX(Math.PI / 2);
     return { cone, u: k / 5, on: false };
@@ -144,7 +144,7 @@ export function arrowsRecipe(ctx) {
   const side = new THREE.Vector3().crossVectors(fwd, UP);
   const bow = e.add(new THREE.Group());
   const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 1.55, 0.35), new THREE.Vector3(0, 0.85, -0.45), new THREE.Vector3(0, 0, -0.65), new THREE.Vector3(0, -0.85, -0.45), new THREE.Vector3(0, -1.55, 0.35)]);
-  bow.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.065, 5, false), glowMaterial(pal.mid, 0.95)));
+  bow.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 54, 0.065, 15, false), glowMaterial(pal.mid, 0.95)));
   bow.position.copy(caster).add(new THREE.Vector3(0, 2, 0)).addScaledVector(fwd, 0.95);
   bow.lookAt(bow.position.clone().add(side));
   for (let i = 0; i < count; i++) {
@@ -172,7 +172,7 @@ export function arrowsRecipe(ctx) {
       trail.push(p);
       if (u >= 1) {
         hit = true; arrow.visible = false;
-        const ring = e.add(new THREE.Mesh(new THREE.RingGeometry(0.2, 0.8, 16), glowMaterial(0x7dd3fc, 1)));
+        const ring = e.add(new THREE.Mesh(new THREE.RingGeometry(0.2, 0.8, 48, 3), glowMaterial(0x7dd3fc, 1)));
         ring.position.copy(path.v3); ring.lookAt(ctx.camera?.position || path.v3.clone().add(new THREE.Vector3(0, 0, 10)));
         const born = e.t;
         e.parts.push({ update: () => { const k = clamp01((e.t - born) / 0.55); ring.scale.setScalar(1 + k * 3); ring.material.opacity = 1 - k; ring.visible = k < 1; }, dispose() {} });
@@ -285,7 +285,7 @@ export function swordsRecipe(ctx) {
         if (u >= 1) {
           s.hit = true;
           const p = tp.clone().add(new THREE.Vector3((e.rnd() - 0.5) * 1.2, (e.rnd() - 0.5) * 1.2, (e.rnd() - 0.5) * 1.2));
-          const ring = e.add(new THREE.Mesh(new THREE.RingGeometry(0.25, 0.85, 18), glowMaterial(0x7dd3fc, 0.7)));
+          const ring = e.add(new THREE.Mesh(new THREE.RingGeometry(0.25, 0.85, 54, 3), glowMaterial(0x7dd3fc, 0.7)));
           ring.position.copy(p); ring.lookAt(ctx.camera?.position || p.clone().add(new THREE.Vector3(0, 0, 10)));
           const born = e.t;
           e.parts.push({ update: () => { const k = clamp01((e.t - born) / 0.45); ring.scale.setScalar(1 + k * 2.7); ring.material.opacity = 0.7 * (1 - k); ring.visible = k < 1; }, dispose() {} });
@@ -311,9 +311,9 @@ function weaveWolf(e, spot, facing) {
 function crescentWave(e, from, to, tilt, onHit) {
   const pal = e.pal;
   const g = e.add(new THREE.Group());
-  g.add(new THREE.Mesh(new THREE.TorusGeometry(1.78, 0.26, 6, 18, Math.PI * 0.9), glowMaterial(pal.mid, 0.92)));
-  g.add(new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.16, 5, 18, Math.PI * 0.88), inkMaterial(0x03060c, 1)));
-  g.add(new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.08, 4, 18, Math.PI * 0.82), glowMaterial(0xffffff, 0.95)));
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(1.78, 0.26, 18, 54, Math.PI * 0.9), glowMaterial(pal.mid, 0.92)));
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.16, 15, 54, Math.PI * 0.88), inkMaterial(0x03060c, 1)));
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.08, 12, 54, Math.PI * 0.82), glowMaterial(0xffffff, 0.95)));
   g.position.copy(from); g.lookAt(to); g.rotateZ(tilt);
   const born = e.t;
   const flight = Math.max(0.25, Math.min(0.9, from.distanceTo(to) / 26));
@@ -403,8 +403,8 @@ export function vortexRecipe(ctx) {
     { rTop: 9.6, rBot: 2.35, h: 16, layer: 1, spin: 1 },
   ].map((cfg, idx) => {
     const tex = swirlTexture().clone(); tex.needsUpdate = true; tex.repeat.set(2 + idx, 1.6);
-    const ink = new THREE.Mesh(new THREE.CylinderGeometry(cfg.rTop * 0.985, cfg.rBot * 0.985, cfg.h, 36, 1, true), inkMaterial(pal.dark, 0, { map: tex }));
-    const glow = new THREE.Mesh(new THREE.CylinderGeometry(cfg.rTop, cfg.rBot, cfg.h, 36, 1, true), glowMaterial(idx === 2 ? 0x9fdcf0 : pal.mid, 0, { map: tex }));
+    const ink = new THREE.Mesh(new THREE.CylinderGeometry(cfg.rTop * 0.985, cfg.rBot * 0.985, cfg.h, 108, 3, true), inkMaterial(pal.dark, 0, { map: tex }));
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(cfg.rTop, cfg.rBot, cfg.h, 108, 3, true), glowMaterial(idx === 2 ? 0x9fdcf0 : pal.mid, 0, { map: tex }));
     ink.position.y = glow.position.y = cfg.h * 0.5;
     group.add(ink, glow);
     return { ink, glow, tex, cfg };
@@ -412,7 +412,7 @@ export function vortexRecipe(ctx) {
   const particles = e.particles({ capacity: 320 });
   const pData = Array.from({ length: e.n(320) }, () => ({ a: e.rnd() * Math.PI * 2, r: 1.4 + e.rnd() * 10.5, y: e.rnd() * 14, sp: 2.8 + e.rnd() * 3.8, c: e.rnd() }));
   const debris = Array.from({ length: e.low ? 10 : 22 }, () => {
-    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18 + e.rnd() * 0.28, 0), bodyMaterial(0x1e293b, 0x000000, 0));
+    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18 + e.rnd() * 0.28, 1), bodyMaterial(0x1e293b, 0x000000, 0));
     group.add(m);
     return { m, a: e.rnd() * Math.PI * 2, r: 3 + e.rnd() * 7.5, y: 0.4 + e.rnd() * 8, sp: 2.2 + e.rnd() * 2.5 };
   });
@@ -467,11 +467,11 @@ export function dragonRecipe(ctx) {
   const cloudMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.95, flatShading: true, transparent: true, opacity: 0.88 });
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
-    const cl = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7 + e.rnd() * 1.2, 0), cloudMat);
+    const cl = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7 + e.rnd() * 1.2, 1), cloudMat);
     cl.position.set(Math.cos(a) * 3.8, (e.rnd() - 0.5) * 1.4, Math.sin(a) * 5.2); cl.scale.set(1.4, 0.55, 1.4);
     rift.add(cl);
   }
-  const riftCore = new THREE.Mesh(new THREE.RingGeometry(0.4, 3.6, 24), glowMaterial(0x00d4ff, 0.7));
+  const riftCore = new THREE.Mesh(new THREE.RingGeometry(0.4, 3.6, 72, 3), glowMaterial(0x00d4ff, 0.7));
   riftCore.rotation.x = Math.PI / 2; rift.add(riftCore);
   const spline = new THREE.CatmullRomCurve3([
     new THREE.Vector3(o.x - 3, o.y + 13, o.z - 4), new THREE.Vector3(o.x + 4.5, o.y + 9.5, o.z - 1.5),
@@ -479,18 +479,18 @@ export function dragonRecipe(ctx) {
   ]);
   const spirit = { ...pal, dark: 0x0b2545, mid: 0x00e5ff };
   const head = e.add(new THREE.Group());
-  const skull = spiritMesh(new THREE.OctahedronGeometry(0.95, 0), spirit, { inner: 0.55, rim: 0.7 }); skull.scale.set(0.88, 0.78, 1.35);
-  const snout = spiritMesh(new THREE.ConeGeometry(0.62, 1.9, 5), spirit, { inner: 0.55, rim: 0.7 }); snout.rotation.x = Math.PI / 2; snout.position.set(0, 0.05, 1.35);
+  const skull = spiritMesh(new THREE.OctahedronGeometry(0.95, 1), spirit, { inner: 0.55, rim: 0.7 }); skull.scale.set(0.88, 0.78, 1.35);
+  const snout = spiritMesh(new THREE.ConeGeometry(0.62, 1.9, 5, 3), spirit, { inner: 0.55, rim: 0.7 }); snout.rotation.x = Math.PI / 2; snout.position.set(0, 0.05, 1.35);
   const jaw = new THREE.Group(); jaw.position.set(0, -0.35, 0.25);
-  const jawMesh = spiritMesh(new THREE.ConeGeometry(0.48, 1.55, 4), spirit, { inner: 0.55, rim: 0.7 }); jawMesh.rotation.x = Math.PI / 2; jawMesh.position.set(0, -0.05, 0.78);
+  const jawMesh = spiritMesh(new THREE.ConeGeometry(0.48, 1.55, 4, 3), spirit, { inner: 0.55, rim: 0.7 }); jawMesh.rotation.x = Math.PI / 2; jawMesh.position.set(0, -0.05, 0.78);
   jaw.add(jawMesh);
   const accent = glowMaterial(0xe0f2fe, 0.95), horn = glowMaterial(0x7dd3fc, 0.92);
   [-1, 1].forEach((sd) => {
-    const hMain = new THREE.Mesh(new THREE.ConeGeometry(0.11, 2.2, 4), horn); hMain.position.set(sd * 0.48, 0.85, -0.65); hMain.rotation.set(-0.68, 0, sd * -0.28);
-    const hBranch = new THREE.Mesh(new THREE.ConeGeometry(0.07, 1.05, 4), horn); hBranch.position.set(sd * 0.72, 1.25, -0.95); hBranch.rotation.set(-0.2, 0, sd * -0.65);
+    const hMain = new THREE.Mesh(new THREE.ConeGeometry(0.11, 2.2, 4, 3), horn); hMain.position.set(sd * 0.48, 0.85, -0.65); hMain.rotation.set(-0.68, 0, sd * -0.28);
+    const hBranch = new THREE.Mesh(new THREE.ConeGeometry(0.07, 1.05, 4, 3), horn); hBranch.position.set(sd * 0.72, 1.25, -0.95); hBranch.rotation.set(-0.2, 0, sd * -0.65);
     const wCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(sd * 0.42, -0.08, 1.65), new THREE.Vector3(sd * 1.35, -0.45, 0.85), new THREE.Vector3(sd * 1.95, -0.2, -0.65)]);
-    const whisker = new THREE.Mesh(new THREE.TubeGeometry(wCurve, 10, 0.04, 4, false), accent);
-    const eye = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), accent); eye.position.set(sd * 0.56, 0.25, 0.55);
+    const whisker = new THREE.Mesh(new THREE.TubeGeometry(wCurve, 30, 0.04, 12, false), accent);
+    const eye = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 1), accent); eye.position.set(sd * 0.56, 0.25, 0.55);
     head.add(hMain, hBranch, whisker, eye);
   });
   head.add(skull, snout, jaw);
@@ -499,13 +499,13 @@ export function dragonRecipe(ctx) {
     const frac = i / 39;
     const rad = 0.82 * Math.sin((1 - frac) ** 0.65 * Math.PI * 0.85) + 0.14;
     const seg = e.add(new THREE.Group());
-    const body = spiritMesh(new THREE.OctahedronGeometry(rad, 0), spirit, { inner: 0.5, rim: 0.65 }); body.scale.set(1, 0.9, 1.45);
+    const body = spiritMesh(new THREE.OctahedronGeometry(rad, 1), spirit, { inner: 0.5, rim: 0.65 }); body.scale.set(1, 0.9, 1.45);
     seg.add(body);
-    if (i % 2 === 0) { const spike = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.3, rad * 1.35, 3), horn); spike.position.set(0, rad * 0.95, 0); spike.rotation.x = -0.35; seg.add(spike); }
+    if (i % 2 === 0) { const spike = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.3, rad * 1.35, 3, 3), horn); spike.position.set(0, rad * 0.95, 0); spike.rotation.x = -0.35; seg.add(spike); }
     if (i === 8 || i === 24) [-1, 1].forEach((sd) => {
       const leg = new THREE.Group(); leg.position.set(sd * rad * 0.85, -rad * 0.35, 0);
-      const upper = spiritMesh(new THREE.CylinderGeometry(0.18, 0.13, 1.2, 4), spirit, { inner: 0.5, rim: 0.6 }); upper.position.set(sd * 0.35, -0.45, 0.2); upper.rotation.z = sd * 0.55;
-      const claw = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.65, 3), accent); claw.position.set(sd * 0.72, -1.02, 0.42); claw.rotation.x = 0.6;
+      const upper = spiritMesh(new THREE.CylinderGeometry(0.18, 0.13, 1.2, 4, 3), spirit, { inner: 0.5, rim: 0.6 }); upper.position.set(sd * 0.35, -0.45, 0.2); upper.rotation.z = sd * 0.55;
+      const claw = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.65, 3, 3), accent); claw.position.set(sd * 0.72, -1.02, 0.42); claw.rotation.x = 0.6;
       leg.add(upper, claw); seg.add(leg);
     });
     segments.push(seg);
@@ -567,30 +567,30 @@ export function energyWolfRecipe(ctx) {
   });
   const tex = swirlTexture().clone(); tex.needsUpdate = true; tex.repeat.set(3, 1);
   const funnel = e.add(new THREE.Group());
-  const fInk = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 1.85, 9, 24, 1, true), inkMaterial(pal.dark, 0, { map: tex }));
-  const fGlow = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 1.9, 9, 24, 1, true), glowMaterial(pal.mid, 0, { map: tex }));
+  const fInk = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 1.85, 9, 72, 3, true), inkMaterial(pal.dark, 0, { map: tex }));
+  const fGlow = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 1.9, 9, 72, 3, true), glowMaterial(pal.mid, 0, { map: tex }));
   funnel.add(fInk, fGlow); funnel.position.copy(center).setY(center.y + 4.5); funnel.scale.set(1, 0.01, 1);
   const ribbons = Array.from({ length: e.low ? 4 : 8 }, (_, i) => {
     const pts = [];
     const startA = (i / 8) * Math.PI * 2;
     for (let s = 0; s <= 18; s++) { const u = s / 18; const r = lerp(9, 1.2, u); const a = startA + u * Math.PI * 2.2; pts.push(new THREE.Vector3(Math.cos(a) * r, 0.25 + u ** 1.55 * 8.2, Math.sin(a) * r)); }
-    const tube = e.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.08, 4, false), glowMaterial(i % 3 === 0 ? 0xbfefff : i % 3 === 1 ? 0x00d4ff : 0x1d4ed8, 0)));
+    const tube = e.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 72, 0.08, 12, false), glowMaterial(i % 3 === 0 ? 0xbfefff : i % 3 === 1 ? 0x00d4ff : 0x1d4ed8, 0)));
     tube.position.copy(center); // built around the caster, so spinning it swirls around them
     return tube;
   });
   const wolf = e.add(new THREE.Group());
   const wolfPal = { ...pal, dark: 0x03060e, mid: 0x00d4ff };
-  const cranium = spiritMesh(new THREE.OctahedronGeometry(1.45, 1), wolfPal, { inner: 0.5, rim: 0.65 }); cranium.scale.set(1, 0.95, 1.25);
-  const snout = spiritMesh(new THREE.ConeGeometry(0.78, 2, 5), wolfPal, { inner: 0.5, rim: 0.65 }); snout.rotation.x = Math.PI / 2; snout.position.set(0, -0.1, 1.75);
+  const cranium = spiritMesh(new THREE.OctahedronGeometry(1.45, 2), wolfPal, { inner: 0.5, rim: 0.65 }); cranium.scale.set(1, 0.95, 1.25);
+  const snout = spiritMesh(new THREE.ConeGeometry(0.78, 2, 5, 3), wolfPal, { inner: 0.5, rim: 0.65 }); snout.rotation.x = Math.PI / 2; snout.position.set(0, -0.1, 1.75);
   const jawPivot = new THREE.Group(); jawPivot.position.set(0, -0.55, 0.65);
-  const jawM = spiritMesh(new THREE.ConeGeometry(0.58, 1.65, 5), wolfPal, { inner: 0.5, rim: 0.65 }); jawM.rotation.x = Math.PI / 2; jawM.scale.set(1, 1, 0.55); jawM.position.set(0, -0.12, 0.95);
+  const jawM = spiritMesh(new THREE.ConeGeometry(0.58, 1.65, 5, 3), wolfPal, { inner: 0.5, rim: 0.65 }); jawM.rotation.x = Math.PI / 2; jawM.scale.set(1, 1, 0.55); jawM.position.set(0, -0.12, 0.95);
   jawPivot.add(jawM);
-  const ears = [-1, 1].map((sd) => { const ear = spiritMesh(new THREE.ConeGeometry(0.42, 1.55, 4), wolfPal, { inner: 0.5, rim: 0.65 }); ear.position.set(sd * 0.88, 1.35, -0.35); ear.rotation.set(-0.45, 0, -sd * 0.32); return ear; });
+  const ears = [-1, 1].map((sd) => { const ear = spiritMesh(new THREE.ConeGeometry(0.42, 1.55, 4, 3), wolfPal, { inner: 0.5, rim: 0.65 }); ear.position.set(sd * 0.88, 1.35, -0.35); ear.rotation.set(-0.45, 0, -sd * 0.32); return ear; });
   const eyeMat = glowMaterial(0xffffff, 1);
-  const eyes = [-1, 1].map((sd) => { const eye = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), eyeMat); eye.scale.set(1.4, 0.55, 0.7); eye.position.set(sd * 0.62, 0.25, 1.12); return eye; });
+  const eyes = [-1, 1].map((sd) => { const eye = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 1), eyeMat); eye.scale.set(1.4, 0.55, 0.7); eye.position.set(sd * 0.62, 0.25, 1.12); return eye; });
   const mane = Array.from({ length: e.low ? 10 : 18 }, (_, i) => {
     const a = (i / 18) * Math.PI * 2;
-    const shard = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.85 + (i % 3) * 0.55, 4), glowMaterial(pal.mid, 0.45));
+    const shard = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.85 + (i % 3) * 0.55, 4, 3), glowMaterial(pal.mid, 0.45));
     const r = 1.45 + (i % 2) * 0.35;
     const base = new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r * 0.85, -0.8 - (i % 3) * 0.45);
     shard.position.copy(base); shard.rotation.x = -Math.PI / 2 - 0.35; shard.rotation.z = a - Math.PI / 2;
@@ -692,9 +692,9 @@ export function judgmentRecipe(ctx) {
     const length = hero ? 8.8 + (i % 2) * 0.95 : 6.2 + (i % 7) * 0.55;
     const width = hero ? 0.32 : 0.16 + (i % 3) * 0.04;
     const bar = new THREE.Group();
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(length, width * 2.4), glowMaterial(pal.mid, 0.95, { map: brushTexture() }));
-    const spine = new THREE.Mesh(new THREE.PlaneGeometry(length * 0.96, width * 0.8), inkMaterial(pal.dark, 0.97, { map: brushTexture() }));
-    const vein = new THREE.Mesh(new THREE.PlaneGeometry(length * 0.9, width * 0.18), glowMaterial(0xff1a2e, 1));
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(length, width * 2.4, 36, 3), glowMaterial(pal.mid, 0.95, { map: brushTexture() }));
+    const spine = new THREE.Mesh(new THREE.PlaneGeometry(length * 0.96, width * 0.8, 36, 3), inkMaterial(pal.dark, 0.97, { map: brushTexture() }));
+    const vein = new THREE.Mesh(new THREE.PlaneGeometry(length * 0.9, width * 0.18, 36, 1), glowMaterial(0xff1a2e, 1));
     spine.position.z = 0.005; vein.position.z = 0.01;
     bar.add(glow, spine, vein);
     if (hero) {

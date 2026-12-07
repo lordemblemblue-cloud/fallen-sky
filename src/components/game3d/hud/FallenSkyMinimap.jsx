@@ -6,6 +6,7 @@ import {useEffect,useState} from 'react';
 import {getPlayerPosition,subscribePlayerPosition} from '../playerPositionStore';
 import {getFallenSkyLiveMap,subscribeFallenSkyLiveMap} from './fallenSkyLiveMapStore.mjs';
 import {atlasMonsterPlan,fallenSkyMapFor,fallenSkyZoneAt} from './fallenSkyMapLayouts.mjs';
+import {mapArrowDegrees} from './mapHeading.mjs';
 
 // Radar units per metre, by kind of place: the 88-unit radar radius shows about 140 m of the atlas, 110 m of a sky
 // land and 40-55 m underground.
@@ -63,7 +64,7 @@ export default function FallenSkyMinimap({region}){
       {enemies.map(e=><circle key={e.id} cx={tx(e.x)} cy={ty(e.z)} r={e.tier==='boss'||e.tier==='miniBoss'?4.4:2.8}
         fill={e.tier==='boss'||e.tier==='miniBoss'?'#ff3d3d':'#ff6969'} stroke="#3d1324" strokeWidth="1.1"/>)}
     </g>
-    <path d="M0 -11 L8 10 L0 5 L-8 10 Z" transform={`rotate(${(Number(position?.yaw)||0)*180/Math.PI})`}
+    <path d="M0 -11 L8 10 L0 5 L-8 10 Z" transform={`rotate(${mapArrowDegrees(position)})`} data-heading={Math.round(mapArrowDegrees(position))}
       fill="#e8faff" stroke="#38bcff" strokeWidth="2.5"/>
     <circle r="88" fill="none" stroke="#a4cee2" strokeOpacity=".47" strokeWidth="1.5"/>
     <rect x="-70" y="62" width="140" height="15" rx="7.5" fill="#06131d" fillOpacity=".72"/>
