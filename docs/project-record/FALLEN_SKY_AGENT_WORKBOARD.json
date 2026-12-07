@@ -3108,16 +3108,16 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261206-2119-music-footsteps-plants-trees-altitude-wind",
       "taskId": "OWNER-20261206-NATURE-AUDIO",
-      "stage": "In progress. Owner 2026-12-06 21:19 EST: the exploration music does not play over the natural background; walking through plants and the trees in the wind need sounds; footsteps on ground, grass and sand; music alongside the weather wind; wind high in the air, none above the clouds. Root cause found: the four music MP3s were never added (public/audio/fallen-sky/exploration and battle are missing); the owner's originals were found in their Downloads (battle SHA256s match the 2026-12-05 hand-off).",
-      "state": "IN_PROGRESS",
+      "stage": "Review. Draft PR #758: the exploration and battle MP3s (never committed, the cause of 'the music doesn't play') added from the owner's originals; synthesised footsteps for 10 surfaces by biome/slope/road/object (walk, run, landing), plant rustle and leaf brush, the canopy and boughs in the wind under trees, the rush of air gliding/falling; the weather wind heard by altitude (peaks at the cloud tops, silent from 285 m; rain fades through the clouds); the nature/bird bed on the atlas by biome; silent footfalls on #757's cloud tops when that merges. Atlas only. Not Verified: live /gameview with sound.",
+      "state": "REVIEW",
       "baseMainSha": "7dd31f1",
       "branch": "claude/nature-audio-20261206",
-      "prOrIssue": null,
+      "prOrIssue": "#758 (draft)",
       "exclusivePaths": [
         "public/audio/fallen-sky/exploration/moonlit-valleys-01.mp3, -02.mp3 and public/audio/fallen-sky/battle/moon-goddess-lullaby-01.mp3, -02.mp3 (new: the owner's files at the paths adaptiveWorldMusic and regularBattleMusic already use)",
-        "src/components/game3d/audio/ new: natureSoundscape.mjs, natureSynth.mjs, atlasSurfaceSounds.mjs",
+        "src/components/game3d/audio/ new: natureSynth.mjs, atlasNatureSounds.mjs, natureSoundscape.mjs",
         "tests/game3d-nature-audio-20261206.test.mjs (new)",
-        "docs/game3d/NATURE_AUDIO_20261206.md, docs/project-record/handoffs/20261206-claude-nature-audio.md (new)"
+        "docs/game3d/NATURE_AUDIO_20261206.md, docs/game3d/nature-audio-20261206/ (demo MP3), docs/project-record/handoffs/20261206-claude-nature-audio.md (new)"
       ],
       "sharedInterfaces": [
         "src/components/game3d/weather/weatherAudio.mjs and weatherSystem.mjs (OWNER-20261205-WATER-CAVE-PERF, REVIEW): the wind bed takes an altitude exposure (stronger high up, silent above the cloud layer); nothing else",
@@ -3126,12 +3126,13 @@
       ],
       "dependencies": [
         "Owner request 2026-12-06 21:19 EST",
-        "the owner's MP3s from their Downloads (staged through the desktop bridge with their folder grant)"
+        "the owner's MP3s from their Downloads (staged through the desktop bridge with their folder grant)",
+        "PR #757 (OWNER-20261205-WATER-CAVE-PERF, open): trial merge clean, nature+clouds-water+weather tests 26/26 together; after both merge, skip the nature 'water' step while waterSoundDirector.wading (one line)"
       ],
-      "lastCheckedUtc": "2026-12-07T02:26:29Z",
+      "lastCheckedUtc": "2026-12-07T03:02:00Z",
       "checkMarkers": {
-        "latestMainRead": "7dd31f1 (2026-12-07T02:26:29Z)",
-        "otherClaimsAndReservationsChecked": "true: no active claim on audio/; OWNER-20261205-WATER-CAVE-PERF (REVIEW, merged #756) owns weather/ (shared edit declared); OWNER-20261205-CAMERA-DESERT-SOUNDS (REVIEW, merged #741) owns public/game3d/audio weapon files (not touched)",
+        "latestMainRead": "7dd31f1 (2026-12-07T03:02Z, unchanged)",
+        "otherClaimsAndReservationsChecked": "true: no active claim on audio/ new files or public/audio/fallen-sky/; weather/weatherSystem.mjs and GameWorld3D.jsx also edited by #757 (open), merge clean",
         "openPRsBranchesHandoffsChecked": "true: open PRs #740 #739 #725 #722 #721 #678 #677 #675 #673 #658 #632 #622 and docs drafts: none edits audio/ or weather/; chatgpt/fallen-sky-adaptive-music-20261205 hand-off asked for these four MP3s",
         "pathAssetInterfaceOverlapClear": "true, shared files declared",
         "prerequisitesApprovalVerified": "true: owner request in chat; the owner's own music files",
@@ -3142,7 +3143,12 @@
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "game3d-nature-audio-20261206 12/12",
+        "related suites 173/177; the same 4 fail on main 7dd31f1 (incl. death-respawn: #756 moved atlas-wayshrine-1's ground; replan with scripts/plan-atlas-respawn-points.mjs)",
+        "Chromium: the four MP3s and ambience-nature-loop load and play; soundscape recorded via MediaRecorder (docs demo), no clipping",
+        "ESLint (emulated repo rules) clean on new files; GameWorld3D 22 findings before / 22 after"
+      ]
     }
   ],
   "history": [
@@ -17049,6 +17055,13 @@
       "taskId": "OWNER-20261205-WATER-CAVE-PERF",
       "action": "UPDATE",
       "note": "Draft PR #757: volumetric clouds with weather + walkable tops; ElevenLabs water sound pipeline awaiting the API key secret."
+    },
+    {
+      "utc": "2026-12-07T03:02:00Z",
+      "agentSessionId": "claude-nature-audio-20261206",
+      "taskId": "OWNER-20261206-NATURE-AUDIO",
+      "action": "REVIEW",
+      "note": "Draft PR #758: music files added, footsteps by surface, plants, trees in the wind, wind by altitude (silent above the clouds). Merges cleanly with #757. Not merged: owner live check."
     }
   ],
   "requiredChecks": [
