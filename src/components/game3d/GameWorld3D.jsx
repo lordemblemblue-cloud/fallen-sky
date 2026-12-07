@@ -187,7 +187,7 @@ import { createAXEAscensionVisualRuntime } from './axe/progression/AXEAscensionV
 import { createAXEArmorEquipSync } from './axe/equipment/AXEArmorEquipSync';
 import { createAXEAscendedGearVisualRuntime } from './axe/equipment/AXEAscendedGearVisualRuntime';
 import { createAXESeraphicCapeRuntime } from './axe/equipment/AXESeraphicCapeRuntime';
-import { bankAXEAscensionDamage, getAXEAscensionProfile } from './axe/progression/AXEAscensionStore';
+import { bankAXEAscensionDamage, getAXEAscensionProfile, getAXEAscensionBowDamageMult, getAXEAscensionBowRangeMult } from './axe/progression/AXEAscensionStore';
 import { createAXEHaloVisualRuntime } from './axe/progression/AXEHaloVisualRuntime'; import { addGold } from './shop/shopStore'; import { dispatchRogueAttack } from './rogueAttackBridge';
 
 // GameWorld3D — constants & enemy tier table live in ./gameWorldConfig.js.
@@ -2522,6 +2522,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Clone already owns the tiny OTS aim dot. Add only the confirmed-hit
     // brackets and original spirit-bird animation, not a second crosshair.
     const bowOccluders=otsCameraColliders;
+    // How far the bow reaches in PvE: BowCameraAim's 40 m, 25% farther on the Marksman Nature (Taurus Chosen Ascension).
+    const bowPveReach=()=>BOW_PVE_RANGE*getAXEAscensionBowRangeMult();
     window.__gw3dBowOccluders=bowOccluders;
     // Sumi-e ink on every weapon attack (vfx/sumiInk, docs/game3d/SUMI_INK_ATTACKS_20261128.md): in the scene before
     // the WebGPU precompile; an arrow that hits splashes where it lands.
@@ -6702,7 +6704,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             variant: meleeVariant, longBlade: isLongBlade(weaponRuntime?.getCurrent?.()) });
           const styleMultiplier = window.__activeDuel ? 1 : weaponStyleMultiplier({ family: styleFamily,
             stance: swordStanceActive, variant: meleeVariant, isSkill: isSkillStrike, skillWeaponType: pendingSkillStrike?.weaponType });
-          const strikeMultiplier = (isSkillStrike ? pendingSkillStrike.multiplier : 1) * styleMultiplier;
+          // The Marksman Nature (Taurus Chosen Ascension, owner 2026-12-07): a bow in hand hits harder, shots and bow
+          // skills alike. PvE only, like the style multiplier: duels use the server's own numbers.
+          const marksmanMultiplier = window.__activeDuel || getActiveWeaponPath() !== 'ranged' ? 1 : getAXEAscensionBowDamageMult();
+          const strikeMultiplier = (isSkillStrike ? pendingSkillStrike.multiplier : 1) * styleMultiplier * marksmanMultiplier;
           // The bow's and daggers' first single-hit and 3-hit skills play the packs' moves at their mastery tier (owner
           // 2026-12-02, weapons/weaponComboClips.js weaponSkillComboKind), when this body has them; else their old moves.
           const packSkillWanted = isSkillStrike && pendingSkillStrike?.skillId
@@ -6832,11 +6837,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               ?isSkillStrike&&pendingSkillStrike?.targetId
                 ?selectLockedBowAbilityTarget({origin:model.position,
                   target:aimedSkillTarget,groundMeshes:otsCameraColliders(),
-                  maxRange:BOW_PVE_RANGE})
+                  maxRange:bowPveReach()})
                 :selectCameraBowTarget({
                   camera,origin:model.position,
                   enemies:practiceBow?practiceTargets():[...enemies,...(window.__gw3dRogues||[])],bosses:practiceBow?[]:bossEntities,
-                  maxRange:BOW_PVE_RANGE,
+                  maxRange:bowPveReach(),
                   lockedEnemyId:lockOnTargetRef.current?.id,
                   groundMeshes:otsCameraColliders(),
                 }):null;
@@ -6856,7 +6861,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             const bowSpiritShot = forceBowSpirit
               ? bowSpirit.planShot({ nowMs: performance.now(),
                 target: (practiceBow&&practiceLocked()?bowPracticeDummy.group.position:null) || bowAimTarget?.target?.group?.position || null,
-                aimPoint: cameraBowImpactPoint(camera, otsCameraColliders(), BOW_PVE_RANGE),
+                aimPoint: cameraBowImpactPoint(camera, otsCameraColliders(), bowPveReach()),
                 aimDirection: bowDanceBasis?.forward,
                 steer: bowDanceInput(keys.current, bowDanceBasis) }) : null;
             // Basic swings use attack-speed timing. Timed skill combo hits
@@ -6914,7 +6919,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // release frame, the finisher). The target picked at the press may have died since; a spirit's arrow is uncharged.
             const aimBowFrom = (from, uncharged) => {
               let picked = selectCameraBowTarget({ camera, origin: from,
-                enemies: practiceBow ? practiceTargets() : [...enemies, ...(window.__gw3dRogues || [])], bosses: practiceBow ? [] : bossEntities, maxRange: BOW_PVE_RANGE,
+                enemies: practiceBow ? practiceTargets() : [...enemies, ...(window.__gw3dRogues || [])], bosses: practiceBow ? [] : bossEntities, maxRange: bowPveReach(),
                 lockedEnemyId: lockOnTargetRef.current?.id, groundMeshes: otsCameraColliders() });
               if(practiceBow)picked=resolvePracticeBowLock(from,picked);
               return picked ? { ...picked, chargeMultiplier: uncharged ? 1 : bowShot?.multiplier || 1 } : null;
@@ -6929,7 +6934,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               const avatarFrom = !spirit && !origin ? bowSpiritShot?.avatarOrigin?.() : null;
               const arrowFrom = origin || avatarFrom || (bowSpiritShot && !bowSpiritShot.hop ? bowSpiritShot.spot : null) || model.position;
               if(!isSkillStrike && (spirit || bowSpiritShot || bowShotWaits)) bowAimTarget = aimBowFrom(arrowFrom, spirit);
-              const arrowTo = bowAimTarget?.point||cameraBowImpactPoint(camera,otsCameraColliders(),BOW_PVE_RANGE);
+              const arrowTo = bowAimTarget?.point||cameraBowImpactPoint(camera,otsCameraColliders(),bowPveReach());
               bowVisuals.fire({origin:arrowFrom,target:arrowTo});
               // the finisher's pose, and a spirit's Jade flick at its bow (the hero's own flick is the ink's usual one)
               if(avatarFrom) bowSpirit.arrowLoosed({ from: arrowFrom, toward: arrowTo, spirit: false, avatarShot: true });
@@ -6959,7 +6964,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             }
             // PvE bow target range matches the actual reticle trace. Duel
             // validation and its shorter authoritative weapon range stay as is.
-            const attackRange = activeWeaponPath === 'ranged' ? BOW_PVE_RANGE :
+            const attackRange = activeWeaponPath === 'ranged' ? bowPveReach() :
               isRangedClickAttack || pendingSkillStrike?.weaponType === 'ranged'
                 ? RANGED_ATTACK_RANGE : ENEMY_ATTACK_RANGE;
             const aoeRadius = isSkillStrike && !pendingSkillStrike.soulEcho
