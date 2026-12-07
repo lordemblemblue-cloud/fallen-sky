@@ -3108,30 +3108,33 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261206-2119-music-footsteps-plants-trees-altitude-wind",
       "taskId": "OWNER-20261206-NATURE-AUDIO",
-      "stage": "Review. Draft PR #758: the exploration and battle MP3s (never committed, the cause of 'the music doesn't play') added from the owner's originals; synthesised footsteps for 10 surfaces by biome/slope/road/object (walk, run, landing), plant rustle and leaf brush, the canopy and boughs in the wind under trees, the rush of air gliding/falling; the weather wind heard by altitude (peaks at the cloud tops, silent from 285 m; rain fades through the clouds); the nature/bird bed on the atlas by biome; silent footfalls on #757's cloud tops when that merges. Atlas only. Not Verified: live /gameview with sound.",
+      "stage": "Review. Draft PR #758 (head 16dc487): the exploration and battle MP3s added (the cause of 'the music doesn't play'); after the owner's 22:29 feedback every step, plant, tree, stream and thunder sound is cut from the owner's 29 Epidemic Sound recordings by tools/game3d/nature-sounds/build_nature_sounds.py (a shoe's heel plus the ground, 9 surfaces walk/run/land; dirt the quietest), step loudness = speed / 9 m/s, streams by the river and falls, recorded thunder near/far, swim clips in #757's water.json (no wading keys); wading and wind stay synthesised (owner: fine); the wind by altitude silent from 285 m. Weapon recordings await the owner. Not Verified: live /gameview with sound.",
       "state": "REVIEW",
       "baseMainSha": "7dd31f1",
       "branch": "claude/nature-audio-20261206",
       "prOrIssue": "#758 (draft)",
       "exclusivePaths": [
-        "public/audio/fallen-sky/exploration/moonlit-valleys-01.mp3, -02.mp3 and public/audio/fallen-sky/battle/moon-goddess-lullaby-01.mp3, -02.mp3 (new: the owner's files at the paths adaptiveWorldMusic and regularBattleMusic already use)",
+        "public/audio/fallen-sky/exploration/ and battle/ (the four owner music MP3s)",
+        "public/audio/fallen-sky/nature/ and public/audio/fallen-sky/weather/ (new: cut clips from the owner's recordings)",
         "src/components/game3d/audio/ new: natureSynth.mjs, atlasNatureSounds.mjs, natureSoundscape.mjs",
+        "tools/game3d/nature-sounds/build_nature_sounds.py (new)",
         "tests/game3d-nature-audio-20261206.test.mjs (new)",
         "docs/game3d/NATURE_AUDIO_20261206.md, docs/game3d/nature-audio-20261206/ (demo MP3), docs/project-record/handoffs/20261206-claude-nature-audio.md (new)"
       ],
       "sharedInterfaces": [
         "src/components/game3d/weather/weatherAudio.mjs and weatherSystem.mjs (OWNER-20261205-WATER-CAVE-PERF, REVIEW): the wind bed takes an altitude exposure (stronger high up, silent above the cloud layer); nothing else",
         "GameWorld3D.jsx (shared hot file): creates the atlas nature soundscape, one per-frame update, the atlas nature bed, and passes the altitude hearing to the weather update. No bow/dagger/combo/locomotion change.",
-        "docs/project-record/FALLEN_SKY_RECORD.md: one row"
+        "docs/project-record/FALLEN_SKY_RECORD.md: one row",
+        "public/game3d/audio/water/ (PR #757's folder, empty on main and on #757): the owner's swim/splash/underwater clips + water.json under #757's keys, no water_step* keys"
       ],
       "dependencies": [
         "Owner request 2026-12-06 21:19 EST",
         "the owner's MP3s from their Downloads (staged through the desktop bridge with their folder grant)",
         "PR #757 (OWNER-20261205-WATER-CAVE-PERF, open): trial merge clean, nature+clouds-water+weather tests 26/26 together; after both merge, skip the nature 'water' step while waterSoundDirector.wading (one line)"
       ],
-      "lastCheckedUtc": "2026-12-07T03:02:00Z",
+      "lastCheckedUtc": "2026-12-07T04:12:00Z",
       "checkMarkers": {
-        "latestMainRead": "7dd31f1 (2026-12-07T03:02Z, unchanged)",
+        "latestMainRead": "7dd31f1 (2026-12-07T04:12Z, unchanged)",
         "otherClaimsAndReservationsChecked": "true: no active claim on audio/ new files or public/audio/fallen-sky/; weather/weatherSystem.mjs and GameWorld3D.jsx also edited by #757 (open), merge clean",
         "openPRsBranchesHandoffsChecked": "true: open PRs #740 #739 #725 #722 #721 #678 #677 #675 #673 #658 #632 #622 and docs drafts: none edits audio/ or weather/; chatgpt/fallen-sky-adaptive-music-20261205 hand-off asked for these four MP3s",
         "pathAssetInterfaceOverlapClear": "true, shared files declared",
@@ -3144,10 +3147,11 @@
       "nextDependencies": [],
       "blockers": [],
       "evidence": [
-        "game3d-nature-audio-20261206 12/12",
-        "related suites 173/177; the same 4 fail on main 7dd31f1 (incl. death-respawn: #756 moved atlas-wayshrine-1's ground; replan with scripts/plan-atlas-respawn-points.mjs)",
-        "Chromium: the four MP3s and ambience-nature-loop load and play; soundscape recorded via MediaRecorder (docs demo), no clipping",
-        "ESLint (emulated repo rules) clean on new files; GameWorld3D 22 findings before / 22 after"
+        "game3d-nature-audio-20261206 15/15",
+        "related suites 176/180; the same 4 fail on main 7dd31f1 (incl. death-respawn: #756 moved atlas-wayshrine-1's ground)",
+        "trial merge with #757: clean, nature+clouds-water+weather 29/29",
+        "Chromium: real modules and files over the music at 0.35: walk steps -25..-29 dB, run -19..-22, music median -26; no clipping, no console errors",
+        "ESLint (emulated repo rules) clean on the audio files; GameWorld3D 22 findings before / 22 after"
       ]
     }
   ],
@@ -17062,6 +17066,13 @@
       "taskId": "OWNER-20261206-NATURE-AUDIO",
       "action": "REVIEW",
       "note": "Draft PR #758: music files added, footsteps by surface, plants, trees in the wind, wind by altitude (silent above the clouds). Merges cleanly with #757. Not merged: owner live check."
+    },
+    {
+      "utc": "2026-12-07T04:12:00Z",
+      "agentSessionId": "claude-nature-audio-20261206",
+      "taskId": "OWNER-20261206-NATURE-AUDIO",
+      "action": "UPDATE",
+      "note": "PR #758 updated after the owner's 22:29 feedback: footsteps, plants, trees, streams, thunder and swim clips from the owner's Epidemic Sound recordings; step loudness by speed. Still REVIEW."
     }
   ],
   "requiredChecks": [
