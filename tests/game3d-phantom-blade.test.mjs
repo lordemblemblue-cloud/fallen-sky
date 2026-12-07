@@ -570,13 +570,17 @@ test('§9 controller: a dodge asks the hook with no swing on screen too (a phant
   assert.equal(asked, 1, 'asked before the dodge starts, though nothing was busy');
 });
 
-test('controller: with no Phantom Blade attack under way the dodge rules are unchanged', () => {
-  const { controller, step } = controllerFor();
-  controller.HandleCombat('daggerLight', { hitIndex: 0 });
-  step(0.05);
-  assert.equal(controller.requestDodge(new THREE.Vector3(0, 0, 1), 'forward'), false, 'no hook: a swing still refuses a dodge');
-  controller.setDodgeCancel(() => false);
-  assert.equal(controller.requestDodge(new THREE.Vector3(0, 0, 1), 'forward'), false, 'a hook with nothing to end changes nothing');
+test('controller: with no Phantom Blade attack under way the hook ends nothing, and the dodge cuts the swing itself (owner 2026-12-07)', () => {
+  // before 2026-12-07 a swing refused a dodge until its cancel point; the owner: "you should be able to dodge out that combo"
+  for (const hooked of [false, true]) {
+    const { controller, step } = controllerFor();
+    let asked = 0;
+    if (hooked) controller.setDodgeCancel(() => { asked += 1; return false; });
+    controller.HandleCombat('daggerLight', { hitIndex: 0 });
+    step(0.05);
+    assert.equal(controller.requestDodge(new THREE.Vector3(0, 0, 1), 'forward'), true, hooked ? 'a hook with nothing to end: the dodge still cuts the swing' : 'no hook: the dodge cuts the swing');
+    if (hooked) assert.equal(asked, 1, 'the hook is still asked first');
+  }
 });
 
 // ------------------------------------------------------------------------------------------------ the world's wiring

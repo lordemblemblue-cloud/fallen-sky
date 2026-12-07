@@ -396,15 +396,17 @@ for (const body of Object.keys(RIGS)) {
   });
 }
 
-test('a blink is refused where a dodge is: striking, swimming, gliding, falling, riding, dead', async () => {
-  const { ctl, step } = await liveController('Eve');
+test('a blink is refused where a dodge is: swimming, gliding, falling, riding, dead; a strike under way is cut (owner 2026-12-07)', async () => {
+  const { ctl, step, cues } = await liveController('Eve');
   ctl.setEquipmentContext({ weaponType: 'sword', equipped: true, summon: true });
   step(0.3);
-  // a strike under way is not cut short
+  // a strike under way is cut at once (owner 2026-12-07: "you should be able to dodge out that combo"); it lands nothing
   assert.equal(ctl.HandleCombat('swordCombo', { speed: 1 }), true);
   step(0.1);
-  assert.equal(ctl.requestBlink(BLINK_DODGE.vanishSeconds), false, 'not during the strike');
+  const hitsAtCut = cues.filter((c) => c.type === 'hit').length;
+  assert.equal(ctl.requestBlink(BLINK_DODGE.vanishSeconds), true, 'during the strike');
   step(2);
+  assert.equal(cues.filter((c) => c.type === 'hit').length, hitsAtCut, 'the cut strike lands nothing');
   for (const [name, on, off] of [
     ['swimming', () => ctl.setSwimming(true), () => ctl.setSwimming(false)],
     ['gliding', () => ctl.setGliding('glide'), () => ctl.setGliding(null)],
@@ -460,12 +462,13 @@ test('the Phantom Blade hook: every blink request asks it first, so an attack it
   assert.equal(ctl.isMovementOverridden(), true, 'and the blink holds the hero for its moment');
   step(BLINK_DODGE.vanishSeconds + 1 / 60);
   assert.equal(ctl.getDebugState().isBusy, false);
-  // a strike that is no Phantom Blade attack: the hook ends nothing and the blink is refused, as before
+  // a strike that is no Phantom Blade attack: the hook ends nothing, and the dodge cuts the strike itself
+  // (owner 2026-12-07: "dodge out that combo"; before, the blink was refused until the strike's cancel point)
   attackUnderWay = false;
   step(1.5);
   assert.equal(ctl.HandleCombat('swordCombo', { speed: 1 }), true);
   step(0.1);
-  assert.equal(ctl.requestBlink(BLINK_DODGE.vanishSeconds), false);
+  assert.equal(ctl.requestBlink(BLINK_DODGE.vanishSeconds), true);
   assert.equal(asked, 3);
   step(2);
   // riding or dead: never asked

@@ -302,6 +302,7 @@ import { createCharacterReadabilityLights } from './CharacterReadabilityLights';
 import { getCharacterDodge, getCharacterPlanarVectors, getInputDodge, getPlanarBasisFromYaw } from './player/characterDodgeVector';
 import { getEightWayDodgeMove } from './player/game3dEightWayDodge.mjs';
 import { DODGE_TRAVEL, dodgeTravelStep } from './player/dodgeMoves.js';
+import { dodgeTravelDistance } from './player/dodgeMontage.mjs';
 import { game3dInputKey, game3dMoveAxes } from './player/Game3DMovementInput.mjs';
 import { recordGame3DCombatEvent } from './combat/Game3DCombatLog.mjs';
 import { AXE_CLICK_TO_MOVE_CONFIG, classifyAXEClick, createAXEClickToMove } from './axe/player/AXEClickToMove';
@@ -3634,8 +3635,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // (0.45 s in the air), travelling only while and as far as the clip does; null: the whole clip, as before
       const plan = packDodgePlan(data, { airborne });
       const duration = plan ? plan.duration : Number.isFinite(clip?.duration) && clip.duration > 0 ? clip.duration : null;
-      const distance = blinkTravelLocked ? 0
-        : plan ? plan.distance : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : null;
+      // the dodge travels clearly (owner 2026-12-07: "you don't really go nowhere"; player/dodgeMontage.mjs): 5-6.2 m on
+      // the ground, 4.5-5.5 m in the air, along the clip's own travel window; the trail below lays the same distance
+      const reach = plan ? plan.distance : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : null;
+      const distance = blinkTravelLocked ? 0 : dodgeTravelDistance(reach, { airborne });
 
       if (!playerAnim?.requestDodge?.(vector, direction, {
         animationKey: selected?.key || null, duration, distance, airborne, plan,
@@ -3651,8 +3654,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       playActionSound('player_jump');
 
       const from = { x: model.position.x, y: model.position.y, z: model.position.z };
-      const trailDistance = blinkTravelLocked ? 0
-        : plan ? plan.distance : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : BLINK_DODGE.distance;
+      const trailDistance = distance;
       const directionXZ = { x: vector.x, z: vector.z };
       const landing = airborne
         ? planAirBlink({ from, dir: directionXZ, distance: trailDistance,
