@@ -3108,11 +3108,11 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261206-2119-music-footsteps-plants-trees-altitude-wind",
       "taskId": "OWNER-20261206-NATURE-AUDIO",
-      "stage": "Review. Draft PR #758 (head 16dc487): the exploration and battle MP3s added (the cause of 'the music doesn't play'); after the owner's 22:29 feedback every step, plant, tree, stream and thunder sound is cut from the owner's 29 Epidemic Sound recordings by tools/game3d/nature-sounds/build_nature_sounds.py (a shoe's heel plus the ground, 9 surfaces walk/run/land; dirt the quietest), step loudness = speed / 9 m/s, streams by the river and falls, recorded thunder near/far, swim clips in #757's water.json (no wading keys); wading and wind stay synthesised (owner: fine); the wind by altitude silent from 285 m. Weapon recordings await the owner. Not Verified: live /gameview with sound.",
+      "stage": "Merged into main as PR #758 (7453422). Draft PR #758 (head 16dc487): the exploration and battle MP3s added (the cause of 'the music doesn't play'); after the owner's 22:29 feedback every step, plant, tree, stream and thunder sound is cut from the owner's 29 Epidemic Sound recordings by tools/game3d/nature-sounds/build_nature_sounds.py (a shoe's heel plus the ground, 9 surfaces walk/run/land; dirt the quietest), step loudness = speed / 9 m/s, streams by the river and falls, recorded thunder near/far, swim clips in #757's water.json (no wading keys); wading and wind stay synthesised (owner: fine); the wind by altitude silent from 285 m. Weapon recordings await the owner. Not Verified: live /gameview with sound.",
       "state": "REVIEW",
       "baseMainSha": "7dd31f1",
       "branch": "claude/nature-audio-20261206",
-      "prOrIssue": "#758 (draft)",
+      "prOrIssue": "#758 (merged)",
       "exclusivePaths": [
         "public/audio/fallen-sky/exploration/ and battle/ (the four owner music MP3s)",
         "public/audio/fallen-sky/nature/ and public/audio/fallen-sky/weather/ (new: cut clips from the owner's recordings)",
@@ -3132,7 +3132,7 @@
         "the owner's MP3s from their Downloads (staged through the desktop bridge with their folder grant)",
         "PR #757 (OWNER-20261205-WATER-CAVE-PERF, open): trial merge clean, nature+clouds-water+weather tests 26/26 together; after both merge, skip the nature 'water' step while waterSoundDirector.wading (one line)"
       ],
-      "lastCheckedUtc": "2026-12-07T04:12:00Z",
+      "lastCheckedUtc": "2026-12-07T22:18:00Z",
       "checkMarkers": {
         "latestMainRead": "7dd31f1 (2026-12-07T04:12Z, unchanged)",
         "otherClaimsAndReservationsChecked": "true: no active claim on audio/ new files or public/audio/fallen-sky/; weather/weatherSystem.mjs and GameWorld3D.jsx also edited by #757 (open), merge clean",
@@ -3159,11 +3159,11 @@
       "agentLabel": "Claude",
       "promptId": "owner-20261207-1633-map-teleport-islands-bosses-xp-mobs-footsteps-spells",
       "taskId": "OWNER-20261207-WORLD-FIXES",
-      "stage": "Claimed: map arrow direction, map teleports (respawn points, all unlocked), floating-island features check + island bosses, even monster XP, more monster groups, footsteps -40%, spells 3x detail.",
-      "state": "CLAIMED",
+      "stage": "Review. Draft PR #760 (head 19c81cf): map arrows follow the body's facing (were the camera's back); the 74 respawn points as map teleports, all unlocked (Teleport here, list, markers); sky land waystones fixed on Aethelgard and Cloudborne (prompts no longer hijacked from another land or by the sundial); four island bosses (Dread Captain, Sand Basilisk, Ice Golem, Aetherion in three phases), 10 min respawn; one kill-XP rule by tier and level gap; 64 monster groups (was 34), 40 active; steps -40%; spells median 5x triangles (lowest 2.9x), textures 2x. Not Verified: live /gameview.",
+      "state": "REVIEW",
       "baseMainSha": "c6d365d",
       "branch": "claude/owner-fixes-20261207",
-      "prOrIssue": "(draft PR to follow)",
+      "prOrIssue": "#760 (draft)",
       "exclusivePaths": [
         "hud/FallenSkyMinimap.jsx and hud/AXEWorldMapOverlay.jsx player arrow + teleport UI",
         "new map-teleport modules under death/ or hud/",
@@ -3181,27 +3181,32 @@
       "dependencies": [
         "Owner request 2026-12-07 16:33 EST"
       ],
-      "lastCheckedUtc": "2026-12-07T21:50:00Z",
+      "lastCheckedUtc": "2026-12-07T22:18:00Z",
       "checkMarkers": {
-        "latestMainRead": "c6d365d (2026-12-07T21:45Z)",
-        "otherClaimsAndReservationsChecked": "true: no active claim on these paths; stale IN_PROGRESS OWNER-20201201-UNREAL-COMBOS (unmerged #632 candidate, untouched) and OWNER-20261202-MODULAR-MAP not touched"
+        "latestMainRead": "c6d365d (2026-12-07T22:15Z)",
+        "otherClaimsAndReservationsChecked": "true: no active claim on these paths; stale IN_PROGRESS OWNER-20261201-UNREAL-COMBOS (unmerged #632 candidate, untouched) and OWNER-20261202-MODULAR-MAP not touched"
       },
       "nextTaskId": null,
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "tests/game3d-owner-fixes-20261207.test.mjs 8/8",
+        "related suites: no new failures against main c6d365d (owner-monsters and executions tests updated to the requested values)",
+        "headless Chromium: both map arrows at 90 deg for an eastward heading; 74 teleport entries; Teleport here dispatches and closes the map",
+        "ESLint clean on new files; GameWorld3D.jsx 22 findings = main; live /gameview NOT RUN"
+      ]
     },
     {
       "agentSessionId": "claude-owner-fixes-20261207",
       "agentLabel": "Claude",
       "promptId": "owner-20261207-1633-dodge-travel-double-tap-combo-cancel-montage",
       "taskId": "OWNER-20261207-DODGE-MONTAGE",
-      "stage": "Claimed (owner-protected scope, explicitly requested by the owner): dodge that travels, double-tap a direction to dodge, dodge out of a combo with blended transitions. Bow/dagger combo timing preserved; separate PR for owner approval.",
-      "state": "CLAIMED",
+      "stage": "Review, OWNER APPROVAL REQUIRED (AGENTS.md protected dodge-cancellation; the owner asked for it 2026-12-07). Draft PR #761 (head a102969): a dodge goes 5-6.2 m on the ground, 4.5-5.5 m in the air (was 2.35-3.54 m); a dodge or double tap cuts a swing or bow shot at any moment (was: from its cancel point), a swing cut before its hit lands nothing; eased crossfade 0.09 s, 0.13 s out of a swing (was 0.045 s). Combo clips, hits, cancel points and timings unchanged. Not Verified: live /gameview.",
+      "state": "REVIEW",
       "baseMainSha": "c6d365d",
       "branch": "claude/dodge-montage-20261207",
-      "prOrIssue": "(draft PR to follow)",
+      "prOrIssue": "#761 (draft)",
       "exclusivePaths": [
         "player dodge modules (characterDodgeVector.js and new dodge/montage helpers)",
         "tests/game3d-dodge-montage-20261207*.test.mjs"
@@ -3213,16 +3218,21 @@
         "Owner request 2026-12-07 16:33 EST",
         "AGENTS.md owner-protected bow/dagger rule"
       ],
-      "lastCheckedUtc": "2026-12-07T21:50:00Z",
+      "lastCheckedUtc": "2026-12-07T22:18:00Z",
       "checkMarkers": {
-        "latestMainRead": "c6d365d (2026-12-07T21:45Z)",
-        "otherClaimsAndReservationsChecked": "true: no active claim on these paths; stale IN_PROGRESS OWNER-20201201-UNREAL-COMBOS (unmerged #632 candidate, untouched) and OWNER-20261202-MODULAR-MAP not touched"
+        "latestMainRead": "c6d365d (2026-12-07T22:15Z)",
+        "otherClaimsAndReservationsChecked": "true: no active claim on these paths; stale IN_PROGRESS OWNER-20261201-UNREAL-COMBOS (unmerged #632 candidate, untouched) and OWNER-20261202-MODULAR-MAP not touched"
       },
       "nextTaskId": null,
       "nextTaskPaths": [],
       "nextDependencies": [],
       "blockers": [],
-      "evidence": []
+      "evidence": [
+        "tests/game3d-dodge-montage-20261207.test.mjs 11/11 (real controller: full distance, authored pack distance, combo cut before its hit lands nothing, blend, riding/death refused)",
+        "8 existing tests rewritten to the owner's rule (air-dodge 4, blink-dodge 2, weapon-montage 1, phantom-blade 1)",
+        "19 dodge/blink/combo/montage/phantom files: 212 tests, 13 failures = the same 13 on main c6d365d; game3d-jump-travel 12/12",
+        "ESLint clean on new/changed files; GameWorld3D.jsx 22 findings = main; live /gameview NOT RUN"
+      ]
     }
   ],
   "history": [
@@ -17157,6 +17167,27 @@
       "taskId": "OWNER-20261207-DODGE-MONTAGE",
       "action": "CLAIM",
       "note": "Claimed (owner-protected scope, explicitly requested by the owner): dodge that travels, double-tap a direction to dodge, dodge out of a combo with blended transitions. Bow/dagger combo timing preserve"
+    },
+    {
+      "utc": "2026-12-07T22:18:00Z",
+      "agentSessionId": "claude-nature-audio-20261206",
+      "taskId": "OWNER-20261206-NATURE-AUDIO",
+      "action": "MERGED",
+      "note": "PR #758 merged into main (7453422). State REVIEW until the owner accepts it in game."
+    },
+    {
+      "utc": "2026-12-07T22:18:00Z",
+      "agentSessionId": "claude-owner-fixes-20261207",
+      "taskId": "OWNER-20261207-WORLD-FIXES",
+      "action": "REVIEW",
+      "note": "Draft PR #760: map direction and teleports, sky land fixes and four island bosses, even kill XP, 64 groups, steps -40%, spell detail. Not played live."
+    },
+    {
+      "utc": "2026-12-07T22:18:00Z",
+      "agentSessionId": "claude-owner-fixes-20261207",
+      "taskId": "OWNER-20261207-DODGE-MONTAGE",
+      "action": "REVIEW",
+      "note": "Draft PR #761 (protected scope, owner approval required): dodge travels 5-6.2 m, cuts a combo at any moment, eased blend. Combo timings unchanged. Not played live."
     }
   ],
   "requiredChecks": [
