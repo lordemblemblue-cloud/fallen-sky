@@ -1,0 +1,25 @@
+{
+ "beds": {
+  "leaves-bed": {
+   "seconds": 40.0,
+   "rmsDb": -27.04
+  },
+  "boughs-bed": {
+   "seconds": 18.611,
+   "rmsDb": -28.24
+  },
+  "rustle-bed": {
+   "seconds": 13.4,
+   "rmsDb": -26.31
+  },
+  "stream-near": {
+   "seconds": 30.0,
+   "rmsDb": -24.0
+  },
+  "stream-far": {
+   "seconds": 30.0,
+   "rmsDb": -27.02
+  }
+ },
+ "crossfadeSeconds": 2.5
+}
