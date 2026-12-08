@@ -26,8 +26,13 @@ export const RECORDED_SURFACES = Object.freeze(['grass', 'forest', 'dirt', 'grav
 export const NATURE_BEDS = Object.freeze({
   leaves: 'leaves-bed.mp3', boughs: 'boughs-bed.mp3', rustle: 'rustle-bed.mp3', streamNear: 'stream-near.mp3', streamFar: 'stream-far.mp3',
 });
-/** A footstep's gain at full speed (the clips themselves carry each surface's level: dirt soft, stone firm). */
-export const NATURE_STEP_GAIN = 1.8;
+/**
+ * A footstep's gain at full speed (the clips themselves carry each surface's level: dirt soft, stone firm). Owner,
+ * 2026-12-07: "when you're walking or running, it's a little too loud ... reduced by at least 30%": 1.8 -> 1.08 (-40%).
+ */
+export const NATURE_STEP_GAIN = 1.08;
+/** The wading steps, down by the same 40% (2026-12-07). */
+export const NATURE_WADE_GAIN = 0.6;
 /** The beds' loudness at full, for a bed recorded at -30 dBFS RMS (beds.json levels each file to that). */
 export const NATURE_BED_GAIN = Object.freeze({ rustle: 0.5, leaves: 0.85, boughs: 0.7, rush: 0.42, streamNear: 0.8, streamFar: 0.6 });
 const WADING_VARIANTS = 6;
@@ -182,7 +187,7 @@ export function createNatureSoundscape({ volume = NATURE_SOUND_VOLUME, target = 
     footstep(surface, { running = false, intensity = 1, pan = 0 } = {}) {
       if (!ctx) return;
       const gain = clamp(intensity, 0, 1.2) * jitter();
-      if (surface === 'water') { playBuffer(wade(`water:${running ? 'run' : 'walk'}`, false), gain, pan, 0.97 + Math.random() * 0.06); return; }
+      if (surface === 'water') { playBuffer(wade(`water:${running ? 'run' : 'walk'}`, false), gain * NATURE_WADE_GAIN, pan, 0.97 + Math.random() * 0.06); return; }
       playClip(`${surface}:${running ? 'run' : 'walk'}`, gain * NATURE_STEP_GAIN, pan, 0.97 + Math.random() * 0.06);
     },
     /** Landing from a jump or a fall: both feet and the body. */

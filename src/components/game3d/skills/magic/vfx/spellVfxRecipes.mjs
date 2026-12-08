@@ -132,7 +132,7 @@ export class SpellEffect {
     return ring;
   }
   sphereFlash(pos, { radius = 2.5, hex = this.pal.mid, life = 0.45, opacity = 0.45 } = {}) {
-    const m = this.add(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), glowMaterial(hex, opacity)));
+    const m = this.add(new THREE.Mesh(new THREE.SphereGeometry(1, 72, 42), glowMaterial(hex, opacity)));
     m.position.copy(pos);
     const core = this.add(glowSprite(this.pal.core, radius * 1.6, 1));
     core.position.copy(pos);
@@ -210,15 +210,15 @@ function boltMesh(effect, size, shape) {
   const g = new THREE.Group();
   if (shape === 'spike' || shape === 'lance') {
     const len = shape === 'lance' ? size * 4.2 : size * 3.2;
-    const core = new THREE.Mesh(new THREE.ConeGeometry(size * 0.35, len, 6), shape === 'lance'
+    const core = new THREE.Mesh(new THREE.ConeGeometry(size * 0.35, len, 6, 3), shape === 'lance'
       ? glowMaterial(pal.mid, 1) : bodyMaterial(pal.core, pal.mid, 1.2, { transparent: true, opacity: 0.95 }));
     core.rotation.x = Math.PI / 2; core.position.z = len * 0.2;
-    const shell = new THREE.Mesh(new THREE.ConeGeometry(size * 0.6, len * 1.1, 6), glowMaterial(pal.edge, 0.45));
+    const shell = new THREE.Mesh(new THREE.ConeGeometry(size * 0.6, len * 1.1, 6, 3), glowMaterial(pal.edge, 0.45));
     shell.rotation.x = Math.PI / 2; shell.position.z = len * 0.2;
     g.add(core, shell);
   } else {
-    g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(size * 0.45, 1), glowMaterial(pal.core, 1)));
-    g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(size * 0.75, 1), glowMaterial(pal.mid, 0.6)));
+    g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(size * 0.45, 2), glowMaterial(pal.core, 1)));
+    g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(size * 0.75, 2), glowMaterial(pal.mid, 0.6)));
   }
   g.add(glowSprite(pal.mid, size * 3.2, 0.9));
   return g;
@@ -291,9 +291,9 @@ export function orbRecipe(ctx) {
       const center = (e.targetCount() ? e.feetOf(0) : e.fallbackPoint()).add(spread);
       const to = center.clone().setY(center.y + 1.1);
       const g = e.add(new THREE.Group());
-      const core = new THREE.Mesh(new THREE.IcosahedronGeometry(size * 0.42, 2), glowMaterial(pal.core, 1));
-      const mid = new THREE.Mesh(new THREE.IcosahedronGeometry(size * 0.66, 1), glowMaterial(pal.mid, 0.7));
-      const outer = new THREE.Mesh(new THREE.IcosahedronGeometry(size * 0.95, 1), glowMaterial(pal.edge, 0.3, { wireframe: true }));
+      const core = new THREE.Mesh(new THREE.IcosahedronGeometry(size * 0.42, 3), glowMaterial(pal.core, 1));
+      const mid = new THREE.Mesh(new THREE.IcosahedronGeometry(size * 0.66, 2), glowMaterial(pal.mid, 0.7));
+      const outer = new THREE.Mesh(new THREE.IcosahedronGeometry(size * 0.95, 2), glowMaterial(pal.edge, 0.3, { wireframe: true }));
       g.add(core, mid, outer, glowSprite(pal.mid, size * 4, 0.85));
       const trail = e.ribbon({ points: 22, width: size * 0.9, hex: pal.mid, opacity: 0.85 });
       const time = Math.max(0.35, from.distanceTo(to) / (drift ? 7 : 18));
@@ -489,7 +489,7 @@ export function novaRecipe(ctx) {
         const dist = r * (0.35 + e.rnd() * 0.65);
         const p = new THREE.Vector3(center.x + Math.cos(a) * dist, center.y, center.z + Math.sin(a) * dist);
         if (element === 'frost') {
-          const m = e.add(new THREE.Mesh(new THREE.ConeGeometry(0.22 + e.rnd() * 0.2, 1.2 + e.rnd() * 1.4, 5), bodyMaterial(pal.core, pal.mid, 0.9, { transparent: true, opacity: 0.9 })));
+          const m = e.add(new THREE.Mesh(new THREE.ConeGeometry(0.22 + e.rnd() * 0.2, 1.2 + e.rnd() * 1.4, 5, 3), bodyMaterial(pal.core, pal.mid, 0.9, { transparent: true, opacity: 0.9 })));
           m.position.copy(p); m.rotation.set((e.rnd() - 0.5) * 0.6, e.rnd() * 3, (e.rnd() - 0.5) * 0.6);
           spikes.push({ m, born: e.t + dist / r * 0.25 });
         } else {
@@ -595,7 +595,7 @@ export function stormRecipe(ctx) {
       } else {
         for (let k = 0; k < e.n(10); k++) {
           const target = near.length && k < near.length ? e.feetOf(near[k]) : center.clone().add(new THREE.Vector3((e.rnd() - 0.5) * radius * 1.6, 0, (e.rnd() - 0.5) * radius * 1.6));
-          const m = e.add(new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.4, 5), bodyMaterial(pal.core, pal.mid, 1, { transparent: true, opacity: 0.95 })));
+          const m = e.add(new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.4, 5, 3), bodyMaterial(pal.core, pal.mid, 1, { transparent: true, opacity: 0.95 })));
           const from = target.clone().add(new THREE.Vector3(2, 10, 1.5));
           m.position.copy(from);
           shards.push({ m, from, to: target.clone().setY(target.y + 0.2), born: e.t + e.rnd() * 0.2, life: 0.32, hit: false });
@@ -647,7 +647,7 @@ export function meteorRecipe(ctx) {
   const rift = e.add(new THREE.Group());
   rift.position.set(center.x - 9, center.y + 26, center.z - 14);
   rift.add(glowSprite(pal.mid, 10, 0.8), glowSprite(pal.core, 4, 1));
-  const riftRing = new THREE.Mesh(new THREE.RingGeometry(2.5, 3.2, 48), glowMaterial(pal.edge, 0.8));
+  const riftRing = new THREE.Mesh(new THREE.RingGeometry(2.5, 3.2, 144, 3), glowMaterial(pal.edge, 0.8));
   rift.add(riftRing);
   const warn = e.add(sigilDecal(pal.edge, radius * 2.1, 'circle', 0.0));
   warn.position.set(center.x, center.y + 0.07, center.z);
@@ -656,8 +656,8 @@ export function meteorRecipe(ctx) {
     const land = center.clone().add(offset);
     const from = rift.position.clone().add(new THREE.Vector3((e.rnd() - 0.5) * 3, 0, (e.rnd() - 0.5) * 3));
     const rock = e.add(new THREE.Group());
-    rock.add(new THREE.Mesh(new THREE.DodecahedronGeometry(1.2 * scale, 0), bodyMaterial(0x2a1408, pal.edge, 1.4)));
-    rock.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.7 * scale, 1), glowMaterial(pal.mid, 0.45)));
+    rock.add(new THREE.Mesh(new THREE.DodecahedronGeometry(1.2 * scale, 1), bodyMaterial(0x2a1408, pal.edge, 1.4)));
+    rock.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.7 * scale, 2), glowMaterial(pal.mid, 0.45)));
     rock.add(glowSprite(pal.mid, 7 * scale, 0.9));
     const trail = e.ribbon({ points: 26, width: 1.6 * scale, hex: pal.mid, opacity: 0.95 });
     e.sfx('whoosh', { pitch: 0.5 });
@@ -675,7 +675,7 @@ export function meteorRecipe(ctx) {
         for (let k = 0; k < e.n(40); k++) smoke.emit({ x: land.x + (e.rnd() - 0.5) * r, y: land.y + e.rnd() * 2, z: land.z + (e.rnd() - 0.5) * r,
           vx: (e.rnd() - 0.5) * 4, vy: 2 + e.rnd() * 4, vz: (e.rnd() - 0.5) * 4, life: 2.4, size: 2, sizeEnd: 6, color: pal.smoke, drag: 0.9 });
         for (let k = 0; k < e.n(14); k++) {
-          const m = e.add(new THREE.Mesh(new THREE.DodecahedronGeometry(0.2 + e.rnd() * 0.35, 0), bodyMaterial(0x3b2412, pal.edge, 0.6)));
+          const m = e.add(new THREE.Mesh(new THREE.DodecahedronGeometry(0.2 + e.rnd() * 0.35, 1), bodyMaterial(0x3b2412, pal.edge, 0.6)));
           m.position.copy(p);
           const a = e.rnd() * Math.PI * 2, sp = 5 + e.rnd() * 8;
           rocks.push({ m, v: new THREE.Vector3(Math.cos(a) * sp, 6 + e.rnd() * 8, Math.sin(a) * sp) });
@@ -711,9 +711,9 @@ export function lanceRecipe(ctx) {
   e.sfx('charge', { element: 'frost' });
   for (let l = 0; l < lances; l++) {
     const lance = e.add(new THREE.Group());
-    const body = new THREE.Mesh(new THREE.ConeGeometry(0.5, 6.2, 6), bodyMaterial(pal.core, pal.mid, 1.1, { transparent: true, opacity: 0.95 }));
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.5, 6.2, 6, 3), bodyMaterial(pal.core, pal.mid, 1.1, { transparent: true, opacity: 0.95 }));
     body.rotation.x = Math.PI / 2;
-    const shell = new THREE.Mesh(new THREE.ConeGeometry(0.85, 6.8, 6), glowMaterial(pal.edge, 0.4));
+    const shell = new THREE.Mesh(new THREE.ConeGeometry(0.85, 6.8, 6, 3), glowMaterial(pal.edge, 0.4));
     shell.rotation.x = Math.PI / 2;
     lance.add(body, shell, glowSprite(pal.mid, 4, 0.7));
     lance.visible = false;
@@ -774,7 +774,7 @@ export function auraRecipe(ctx) {
   if (style === 'flesh' || style === 'crystal' || style === 'iron') {
     const n = e.n(style === 'iron' ? 16 : 26);
     for (let k = 0; k < n; k++) {
-      const geo = style === 'crystal' ? new THREE.OctahedronGeometry(0.18 + e.rnd() * 0.12, 0) : new THREE.BoxGeometry(0.34, 0.08 + e.rnd() * 0.1, 0.24);
+      const geo = style === 'crystal' ? new THREE.OctahedronGeometry(0.18 + e.rnd() * 0.12, 1) : new THREE.BoxGeometry(0.34, 0.08 + e.rnd() * 0.1, 0.24);
       const mat = style === 'crystal' ? glowMaterial(pal.mid, 0.85) : bodyMaterial(element === 'earth' ? 0x6b5a48 : style === 'iron' ? 0x9aa3ad : 0x5b3f22,
         style === 'iron' ? 0x553300 : pal.edge, 0.35, { metalness: style === 'iron' ? 0.9 : 0.1 });
       const m = new THREE.Mesh(geo, mat);
@@ -788,7 +788,7 @@ export function auraRecipe(ctx) {
   }
   let halo = null;
   if (style === 'halo') {
-    halo = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 8, 48), glowMaterial(pal.core, 1));
+    halo = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 24, 144), glowMaterial(pal.core, 1));
     halo.rotation.x = Math.PI / 2; halo.position.y = 2.9;
     group.add(halo, sigilDecal(pal.mid, radius * 2.2, 'star', 0.5));
   }
@@ -964,8 +964,8 @@ export function telekinesisRecipe(ctx) {
   for (let k = 0; k < stones; k++) {
     const a = (k / stones) * Math.PI * 2;
     const m = e.add(new THREE.Group());
-    m.add(new THREE.Mesh(new THREE.DodecahedronGeometry(0.42 + e.rnd() * 0.15, 0), bodyMaterial(0x6d5a48, pal.edge, 0.25)));
-    m.add(new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 0), glowMaterial(pal.mid, 0.12, { wireframe: true })));
+    m.add(new THREE.Mesh(new THREE.DodecahedronGeometry(0.42 + e.rnd() * 0.15, 1), bodyMaterial(0x6d5a48, pal.edge, 0.25)));
+    m.add(new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 1), glowMaterial(pal.mid, 0.12, { wireframe: true })));
     const ground = feet.clone().add(new THREE.Vector3(Math.cos(a) * 1.8, 0, Math.sin(a) * 1.8));
     m.position.copy(ground);
     rocks.push({ m, ground, a, thrown: false, from: null, to: null, born: 0.6 + k * 0.3 });
@@ -1029,7 +1029,7 @@ export function controlRecipe(ctx) {
     for (let c = 0; c < 4; c++) {
       const g = e.add(new THREE.Group());
       for (let l = 0; l < 9; l++) {
-        const link = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 6, 12), glowMaterial(l % 2 ? pal.core : pal.mid, 0.95));
+        const link = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 18, 36), glowMaterial(l % 2 ? pal.core : pal.mid, 0.95));
         link.position.y = l * 0.24; link.rotation.y = l % 2 ? Math.PI / 2 : 0;
         g.add(link);
       }
@@ -1071,7 +1071,7 @@ export function controlRecipe(ctx) {
     sig.position.copy(center).setY(center.y + 0.08);
     const spirals = [];
     if (style === 'twist') for (let k = 0; k < 3; k++) {
-      const torus = e.add(new THREE.Mesh(new THREE.TorusGeometry(radius * (0.35 + k * 0.2), 0.06, 6, 64), glowMaterial(k % 2 ? pal.mid : pal.edge, 0)));
+      const torus = e.add(new THREE.Mesh(new THREE.TorusGeometry(radius * (0.35 + k * 0.2), 0.06, 18, 192), glowMaterial(k % 2 ? pal.mid : pal.edge, 0)));
       torus.position.copy(center).setY(center.y + 1 + k * 0.6); torus.rotation.x = Math.PI / 2;
       spirals.push(torus);
     }
@@ -1112,8 +1112,8 @@ export function boundRecipe(ctx) {
   if (style === 'bow') {
     const bow = e.add(new THREE.Group());
     const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 1.4, 0.3), new THREE.Vector3(0, 0.75, -0.4), new THREE.Vector3(0, 0, -0.6), new THREE.Vector3(0, -0.75, -0.4), new THREE.Vector3(0, -1.4, 0.3)]);
-    bow.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.06, 5, false), glowMaterial(pal.mid, 0.95)));
-    bow.add(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 2.8, 4), glowMaterial(pal.core, 0.9)));
+    bow.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 54, 0.06, 15, false), glowMaterial(pal.mid, 0.95)));
+    bow.add(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 2.8, 4, 3), glowMaterial(pal.core, 0.9)));
     bow.children[1].position.z = 0.3;
     for (let h = 0; h < hits; h++) {
       e.at(0.55 + h * 0.16, () => {
@@ -1172,39 +1172,39 @@ function buildCreature(kind, pal) {
   if (kind === 'fox' || kind === 'wolf') { const rig = buildBeast(pal, { kind }); return { root: rig.root, rig, height: 1.8 }; }
   const root = new THREE.Group();
   if (kind === 'sentinel') {
-    const core = spiritMesh(new THREE.OctahedronGeometry(0.55, 0), pal); core.position.y = 2.2; core.scale.set(1, 1.5, 1);
-    const head = spiritMesh(new THREE.OctahedronGeometry(0.35, 0), pal); head.position.y = 3.2;
+    const core = spiritMesh(new THREE.OctahedronGeometry(0.55, 1), pal); core.position.y = 2.2; core.scale.set(1, 1.5, 1);
+    const head = spiritMesh(new THREE.OctahedronGeometry(0.35, 1), pal); head.position.y = 3.2;
     root.add(core, head, glowSprite(pal.mid, 4, 0.6));
     root.children[2].position.y = 2.4;
     const shards = [];
-    for (let k = 0; k < 8; k++) { const s = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.7, 4), glowMaterial(k % 2 ? pal.mid : pal.core, 0.9)); root.add(s); shards.push(s); }
+    for (let k = 0; k < 8; k++) { const s = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.7, 4, 3), glowMaterial(k % 2 ? pal.mid : pal.core, 0.9)); root.add(s); shards.push(s); }
     return { root, shards, height: 3.4, hover: true };
   }
   if (kind === 'golem') {
     const mat = bodyMaterial(0x9fd8f0, pal.mid, 0.25, { transparent: true, opacity: 0.92 });
-    const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1, 0), mat); torso.position.y = 2.6; torso.scale.set(1.2, 1, 0.9);
-    const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), mat); head.position.y = 3.8;
+    const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1, 1), mat); torso.position.y = 2.6; torso.scale.set(1.2, 1, 0.9);
+    const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 1), mat); head.position.y = 3.8;
     const armL = new THREE.Group(), armR = new THREE.Group();
     armL.position.set(-1.45, 3, 0); armR.position.set(1.45, 3, 0);
-    for (const arm of [armL, armR]) { const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(0.6, 0), mat); fist.position.y = -1.3; const limb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.2, 0.5), mat); limb.position.y = -0.6; arm.add(limb, fist); }
+    for (const arm of [armL, armR]) { const fist = new THREE.Mesh(new THREE.DodecahedronGeometry(0.6, 1), mat); fist.position.y = -1.3; const limb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.2, 0.5), mat); limb.position.y = -0.6; arm.add(limb, fist); }
     const legs = [-0.6, 0.6].map(x => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.6), mat); l.position.set(x, 0.8, 0); return l; });
     const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.1), glowMaterial(pal.core, 1)); eyes.position.set(0, 3.85, 0.38);
     root.add(torso, head, armL, armR, ...legs, eyes);
     return { root, arms: [armL, armR], height: 4.2 };
   }
   // colossus: a towering storm spirit: broad shoulders, hanging arms, a body that thins into a mist tail
-  const chest = spiritMesh(new THREE.CylinderGeometry(1.55, 0.95, 2.6, 7), pal, { inner: 0.5, rim: 0.6 }); chest.position.y = 4.9;
-  const tail = spiritMesh(new THREE.ConeGeometry(0.95, 3.2, 7), pal, { inner: 0.3, rim: 0.45 }); tail.position.y = 2.2; tail.rotation.x = Math.PI;
-  const head = spiritMesh(new THREE.OctahedronGeometry(0.62, 0), pal, { inner: 0.5, rim: 0.7 }); head.position.y = 6.85;
+  const chest = spiritMesh(new THREE.CylinderGeometry(1.55, 0.95, 2.6, 7, 3), pal, { inner: 0.5, rim: 0.6 }); chest.position.y = 4.9;
+  const tail = spiritMesh(new THREE.ConeGeometry(0.95, 3.2, 7, 3), pal, { inner: 0.3, rim: 0.45 }); tail.position.y = 2.2; tail.rotation.x = Math.PI;
+  const head = spiritMesh(new THREE.OctahedronGeometry(0.62, 1), pal, { inner: 0.5, rim: 0.7 }); head.position.y = 6.85;
   const arms = [-1, 1].map((side) => {
     const arm = new THREE.Group(); arm.position.set(side * 1.85, 5.85, 0);
-    const shoulder = spiritMesh(new THREE.OctahedronGeometry(0.6, 0), pal, { inner: 0.5, rim: 0.65 });
-    const upper = spiritMesh(new THREE.CylinderGeometry(0.34, 0.26, 1.7, 6), pal, { inner: 0.45, rim: 0.6 }); upper.position.y = -1.05;
-    const fist = spiritMesh(new THREE.OctahedronGeometry(0.42, 0), pal, { inner: 0.5, rim: 0.75 }); fist.position.y = -2.15;
+    const shoulder = spiritMesh(new THREE.OctahedronGeometry(0.6, 1), pal, { inner: 0.5, rim: 0.65 });
+    const upper = spiritMesh(new THREE.CylinderGeometry(0.34, 0.26, 1.7, 6, 3), pal, { inner: 0.45, rim: 0.6 }); upper.position.y = -1.05;
+    const fist = spiritMesh(new THREE.OctahedronGeometry(0.42, 1), pal, { inner: 0.5, rim: 0.75 }); fist.position.y = -2.15;
     arm.add(shoulder, upper, fist); arm.rotation.z = side * 0.18;
     return arm;
   });
-  const crown = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.06, 6, 32), glowMaterial(pal.core, 0.9)); crown.position.y = 7.45; crown.rotation.x = Math.PI / 2;
+  const crown = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.06, 18, 96), glowMaterial(pal.core, 0.9)); crown.position.y = 7.45; crown.rotation.x = Math.PI / 2;
   const aura = glowSprite(pal.mid, 8, 0.28); aura.position.y = 5;
   root.add(chest, tail, head, ...arms, crown, aura);
   return { root, crown, arms, height: 8, hover: true };
@@ -1238,7 +1238,7 @@ export function summonRecipe(ctx) {
       creature.lunge = { from: creature.root.position.clone(), to: (i == null ? to : e.feetOf(i)).clone().addScaledVector(fwd, -1), born: e.t };
       e.at(e.t + 0.22, () => { e.burst(sparks, to, { count: 22, speed: 5, size: 0.3 }); e.sfx('bite'); if (i != null) e.impact(i, to); });
     } else if (kind === 'sentinel') {
-      const orb = e.add(new THREE.Group()); orb.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), glowMaterial(pal.core, 1)), glowSprite(pal.mid, 1.6, 0.9));
+      const orb = e.add(new THREE.Group()); orb.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 2), glowMaterial(pal.core, 1)), glowSprite(pal.mid, 1.6, 0.9));
       const trail = e.ribbon({ points: 14, width: 0.3, hex: pal.mid });
       e.parts.push(flyer(e, { from, to, time: Math.max(0.2, from.distanceTo(to) / 24), maxTime: 0.9, arc: 0.8, mesh: orb, trail,
         follow: i == null ? null : () => e.chestOf(i),
@@ -1439,7 +1439,7 @@ export function drainRecipe(ctx) {
 
 function buildBat(pal) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: pal.dark }));
+  const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 1), new THREE.MeshBasicMaterial({ color: pal.dark }));
   const wingGeo = new THREE.BufferGeometry();
   wingGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.5, 0.05, -0.15, 0.32, -0.02, 0.18], 3));
   wingGeo.computeVertexNormals();
@@ -1514,7 +1514,7 @@ export function slamRecipe(ctx) {
     if (style !== 'shout') e.ring(c, { radius: radius * 0.6, life: 0.4, hex: pal.core, width: 0.35 });
     if (style === 'shout') {
       for (let k = 0; k < 3; k++) e.at(e.t + k * 0.09, () => {
-        const ring = e.add(new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 6, 48), glowMaterial(pal.mid, 0.8)));
+        const ring = e.add(new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 18, 144), glowMaterial(pal.mid, 0.8)));
         ring.position.copy(e.casterFeet()).add(new THREE.Vector3(0, 2.4, 0)).addScaledVector(fwd, 0.5);
         ring.lookAt(ring.position.clone().add(fwd));
         const born = e.t;
@@ -1527,7 +1527,7 @@ export function slamRecipe(ctx) {
       const p = new THREE.Vector3(c.x + Math.cos(a) * d, c.y, c.z + Math.sin(a) * d);
       dust.emit({ x: p.x, y: p.y + 0.3, z: p.z, vx: Math.cos(a) * 2, vy: 1.5 + e.rnd() * 2, vz: Math.sin(a) * 2, life: 1.3, size: 1.2, sizeEnd: 3, color: 0x6b5644, drag: 0.8 });
       if (style !== 'shout' && k % 2 === 0) {
-        const m = e.add(new THREE.Mesh(new THREE.ConeGeometry(0.3 + e.rnd() * 0.3, 1 + e.rnd() * 1.8, 5), bodyMaterial(0x5b4a3a, pal.edge, 0.35)));
+        const m = e.add(new THREE.Mesh(new THREE.ConeGeometry(0.3 + e.rnd() * 0.3, 1 + e.rnd() * 1.8, 5, 3), bodyMaterial(0x5b4a3a, pal.edge, 0.35)));
         m.position.copy(p); m.rotation.set((e.rnd() - 0.5) * 0.5, e.rnd() * 3, (e.rnd() - 0.5) * 0.5);
         spikes.push({ m, born: e.t + d / ((style === 'shatter' ? range : radius) || 1) * 0.25 });
       }
@@ -1663,7 +1663,7 @@ export function timeRecipe(ctx) {
   const hands = [0.75, 0.5].map((len, k) => { const m = e.add(new THREE.Mesh(new THREE.PlaneGeometry(0.12, radius * 0.7 * len), glowMaterial(k ? pal.core : pal.mid, 0))); m.rotation.x = -Math.PI / 2; m.position.copy(center).setY(center.y + 0.1); m.geometry.translate(0, radius * 0.35 * len, 0); return m; });
   const dome = e.add(energyDome(pal.mid, { opacity: 0.05 }));
   dome.position.copy(center); dome.scale.setScalar(0.1);
-  const rings = [0, 1, 2].map((k) => { const r = e.add(new THREE.Mesh(new THREE.TorusGeometry(1.2 + k * 0.45, 0.03, 6, 64), glowMaterial(pal.core, 0))); r.position.copy(center).setY(center.y + 1.4); return r; });
+  const rings = [0, 1, 2].map((k) => { const r = e.add(new THREE.Mesh(new THREE.TorusGeometry(1.2 + k * 0.45, 0.03, 18, 192), glowMaterial(pal.core, 0))); r.position.copy(center).setY(center.y + 1.4); return r; });
   const motes = e.particles({ capacity: 200 });
   e.sfx('time');
   e.at(0.3, () => { e.ring(center, { radius, life: 0.9 }); e.flash(1.6, center); e.fx.screen?.('rgba(160,220,255,0.35)', 0.4); });

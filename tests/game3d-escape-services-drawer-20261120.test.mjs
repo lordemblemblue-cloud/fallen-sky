@@ -120,7 +120,8 @@ test('C/K/Escape close both the active workspace and the expanded Services row',
   assert.match(game,/if \(toggle\.action === 'close'\) services\.controller\.close\(\)/);
   assert.match(game,/The second C closes Character from ANY of its subpages/);
   assert.match(game,/if \(e\.key === 'Escape'\) \{ e\.preventDefault\(\); services\.controller\.close\(\); \}/);
-  assert.match(controller,/publish\(\{ \.\.\.initial\(\), message \}\)/);
+  // (2026-12-07: the count of open requests survives a close, tests/game3d-character-page-load-20261207.test.mjs)
+  assert.match(controller,/publish\(\{ \.\.\.initial\(\), (openSerial: state\.openSerial, )?message \}\)/);
   assert.match(hud,/\{showServicesNavigation && <AXEServicesNavigation/);
 });
 

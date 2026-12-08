@@ -1,7 +1,7 @@
 import { getAXEServiceGroup } from './AXEServiceGroups.js';
 
 const initial = () => ({ phase: 'closed', expanded: false, groupId: null, serviceId: null,
-  itemId: null, stationId: null, shared: false, uiOnly: false, message: '' });
+  itemId: null, stationId: null, shared: false, uiOnly: false, message: '', openSerial: 0 });
 
 // UI session ownership is independent of the station's world lifetime and finances.
 // An old async summon can finish after Close or a newer service selection.
@@ -42,7 +42,9 @@ export function createAXEServiceModeController({ summon, enter, leave, canOpen =
       // controls immediately; a physical workstation is an enhancement, not a
       // prerequisite that may block the entire service if world loading stalls.
       const needsStation = group.presentation === 'world';
-      publish({ phase: 'active', expanded: true, groupId:group.id, serviceId: group.serviceIds.includes(serviceId)
+      // openSerial counts every request to open a page, the same page again included (C, I, the Escape menu, the
+      // Services list): a page that failed to load retries on it (AXEServiceWorkspace's boundary; owner 2026-12-07)
+      publish({ phase: 'active', expanded: true, groupId:group.id, openSerial: state.openSerial + 1, serviceId: group.serviceIds.includes(serviceId)
         ? serviceId : group.defaultServiceId, itemId, stationId: null, shared: false,
         uiOnly: true, message: needsStation ? 'Preparing the 3D workstation… You can use these controls now.' : '' });
       if (!needsStation) return;
@@ -80,7 +82,7 @@ export function createAXEServiceModeController({ summon, enter, leave, canOpen =
       ++generation;
       release(state.stationId);
       // Closing a page must collapse its navigation too, for every hotkey.
-      publish({ ...initial(), message });
+      publish({ ...initial(), openSerial: state.openSerial, message });
     },
     dispose() {
       ++generation;

@@ -18,6 +18,7 @@ import { reportEnemyKill } from './useQuestStore';
 import { QUESTS } from './questData';
 import { pickForwardCombatTargets } from './combat/FreeAimCombatTargets';
 import { withPlayerDamageBonus } from './combat/targetDamageBonus.mjs';
+import { enemyKillExperience } from './killExperience.mjs';
 
 /**
  * Kill an enemy + award XP/quest progress. Mirrors the logic used by
@@ -46,10 +47,11 @@ export function handleEnemyKill(ctx) {
     da.reset().fadeIn(0.15).play();
   }
   if (getAbilityState().target?.id === en.id) clearTarget();
-  setScore((prev) => prev + 100 * (en.xpReward || 1));
-  spawnXPFloat(en.xpReward || 1);
+  const killXP = enemyKillExperience(en, playerLevelRef.current, xpForLevel) || 0; // killExperience.mjs
+  setScore((prev) => prev + 100 * killXP);
+  spawnXPFloat(killXP);
   reportEnemyKill(QUESTS, en.tier);
-  let newXP = playerXPRef.current + (en.xpReward || 1);
+  let newXP = playerXPRef.current + killXP;
   let newLevel = playerLevelRef.current;
   let needed = xpForLevel(newLevel);
   let levelsGained = 0;
@@ -58,7 +60,7 @@ export function handleEnemyKill(ctx) {
   playerLevelRef.current = newLevel;
   setPlayerXP(newXP);
   setPlayerLevel(newLevel);
-  awardXP({ newLevel, newXP, xpForNext: xpForLevel(newLevel), levelsGained, xpGained: en.xpReward || 1 });
+  awardXP({ newLevel, newXP, xpForNext: xpForLevel(newLevel), levelsGained, xpGained: killXP });
   if (levelsGained > 0) playActionSound('level_up');
 }
 

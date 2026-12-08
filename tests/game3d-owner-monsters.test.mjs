@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { generateAll } from '../tools/owner-monsters/import-owner-monsters.mjs';
 import { createOwnerMonsterActors } from '../src/components/game3d/monsters/ownerMonsterActors.mjs';
 import {
-  planOwnerMonsterGroups, OWNER_MONSTER_SPECIES, OWNER_MONSTER_GROUPS, monsterBiomeAt,
+  planOwnerMonsterGroups, OWNER_MONSTER_SPECIES, OWNER_MONSTER_GROUPS, OWNER_MONSTER_PLACEMENT, monsterBiomeAt,
 } from '../src/components/game3d/monsters/ownerMonsterRoster.mjs';
 import { createOwnerMonsterRuntime, OWNER_MONSTER_RUNTIME } from '../src/components/game3d/monsters/ownerMonsterRuntime.mjs';
 import { spawnOwnerMiniBoss, OWNER_MINI_BOSSES } from '../src/components/game3d/monsters/ownerMiniBosses.mjs';
@@ -50,9 +50,10 @@ test('every species builds and plays idle, moving, attacking and its death fall;
 test('the groups: five to seven (owner 17:15), by biome, spread over the whole map, never in a town or the Moon Sanctum, the same on every client', () => {
   const plan = planOwnerMonsterGroups();
   assert.deepEqual(plan, planOwnerMonsterGroups(), 'deterministic');
-  assert.ok(plan.length >= 24 && plan.length <= 34, `${plan.length} groups`);
+  // owner 2026-12-07: "we need to have more monsters on the map ... more groups": 64 (was 34)
+  assert.ok(plan.length >= 56 && plan.length <= OWNER_MONSTER_PLACEMENT.maxGroups, `${plan.length} groups`);
   const all = plan.flatMap((g) => g.members);
-  assert.ok(all.length <= 34 * 7);
+  assert.ok(all.length <= OWNER_MONSTER_PLACEMENT.maxGroups * 7);
   for (const g of plan) {
     assert.ok(g.members.length >= 5 && g.members.length <= 7, g.id);
     assert.ok(g.level >= 1 && g.level <= 40, g.id);
@@ -65,7 +66,7 @@ test('the groups: five to seven (owner 17:15), by biome, spread over the whole m
         : Math.abs(g.center.x - z.x) < z.halfX && Math.abs(g.center.z - z.z) < z.halfZ;
       assert.ok(!inside, `${g.id} not in ${z.id}`);
     }
-    for (const h of plan) if (h !== g) assert.ok(Math.hypot(g.center.x - h.center.x, g.center.z - h.center.z) >= 150, 'spread out');
+    for (const h of plan) if (h !== g) assert.ok(Math.hypot(g.center.x - h.center.x, g.center.z - h.center.z) >= OWNER_MONSTER_PLACEMENT.spacing, 'spread out (105 m since 2026-12-07)');
   }
   // the whole map, not one corner: groups in each quarter
   for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) assert.ok(plan.some((g) => g.center.x * sx > 200 && g.center.z * sz > 200), `a group in the ${sx},${sz} quarter`);
@@ -92,23 +93,24 @@ test('groups come in near the player as ordinary enemies, fight with the owner\'
   const { rt, enemies, events, tick } = makeRuntime();
   const g = rt.plan[0];
   tick({ x: g.center.x + 30, z: g.center.z });
-  assert.deepEqual(rt.active.map((a) => a.id), [g.id]);
-  assert.equal(enemies.length, g.members.length);
-  const leader = enemies.find((e) => e.ownerMonster.leader);
+  // the nearest group comes in first (with 64 groups a neighbour may follow it a check later)
+  assert.equal(rt.active[0].id, g.id);
+  const own = () => enemies.filter((e) => e.ownerMonster.groupId === g.id);
+  assert.equal(own().length, g.members.length);
+  const leader = own().find((e) => e.ownerMonster.leader);
   assert.ok(leader && leader.tier !== 'normal' && leader.xpReward === 5);
-  for (const e of enemies) {
+  for (const e of own()) {
     assert.ok(e.group && e.mixer && e.hp > 0 && e.maxHp === e.hp && e.derived.level === g.level && e.home.length === 3);
     assert.equal(e.ownerMonster.groupId, g.id);
     e.attacking = true;
   }
   tick({ x: g.center.x + 30, z: g.center.z }, 0.3);
-  for (const e of enemies) assert.ok(e.ownerActor.mode && /attack|rend|whip|howl|barrage|tempest|finisher|roar/.test(e.ownerActor.mode), e.ownerActor.mode);
+  for (const e of own()) assert.ok(e.ownerActor.mode && /attack|rend|whip|howl|barrage|tempest|finisher|roar/.test(e.ownerActor.mode), e.ownerActor.mode);
   // the whole group beaten: one report, and they come back together later
-  for (const e of enemies) { e.attacking = false; e.dying = true; e.respawnAt = performance.now() + 10000; }
+  for (const e of own()) { e.attacking = false; e.dying = true; e.respawnAt = performance.now() + 10000; }
   tick({ x: g.center.x + 30, z: g.center.z }, 0.3);
-  assert.equal(events.filter((e) => e.type === 'ownerMonsterGroupCleared').length, 1);
-  assert.equal(events[0].detail.groupId, g.id);
-  assert.ok(enemies.every((e) => e.respawnAt - performance.now() > (OWNER_MONSTER_RUNTIME.respawnSeconds - 2) * 1000));
+  assert.equal(events.filter((e) => e.type === 'ownerMonsterGroupCleared' && e.detail.groupId === g.id).length, 1);
+  assert.ok(own().every((e) => e.respawnAt - performance.now() > (OWNER_MONSTER_RUNTIME.respawnSeconds - 2) * 1000));
   // far away: released from the enemy list
   tick({ x: 5000, z: 5000 }, 0.7);
   assert.equal(rt.active.length, 0);

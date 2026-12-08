@@ -15,6 +15,7 @@
 //   - Every land: a waystone at each district; E at one travels to the next.
 // What is found and attuned is kept (localStorage) and shown again when a land is built again.
 
+/* global performance */
 import { createParticles } from '../../../monsters/upgrade/monsterFx.mjs';
 
 const TAU = Math.PI * 2;
@@ -32,7 +33,7 @@ export const TIME_FLOW = Object.freeze([
   Object.freeze({ id: 'freeze', name: 'Freeze', rate: 0 }),
   Object.freeze({ id: 'surge', name: 'Surge', rate: 2.6 }),
 ]);
-export const SKYLAND_FEATURE_RULES = Object.freeze({ attune: 4.5, attuneHeight: 4.5, skyRelic: 8.5, waystone: 6, timeShrine: 6, exitDrop: 6, cooldown: 1.4 });
+export const SKYLAND_FEATURE_RULES = Object.freeze({ attune: 4.5, attuneHeight: 4.5, skyRelic: 8.5, waystone: 6, timeShrine: 6, exitDrop: 6, cooldown: 1.4, onLandReach: 8 });
 const STORE_KEY = 'fallenSky.skylandFeatures.v1';
 const LANDS = ['grass', 'snow', 'sand', 'ocean'];
 
@@ -293,6 +294,15 @@ export function createSkylandFeatures(THREE, { getLand, scene, notice = () => {}
     dispose() { fx.dispose(); boardGroup.removeFromParent(); deckGeo.dispose(); rimGeo.dispose(); deckMat.dispose(); rimMat.dispose(); },
   };
 
+  /**
+   * Is the hero on this land (its floor under the feet, within reach)? The lands hang at different heights over the
+   * same ground (Cloudborne is 470 m above Aethelgard's sundial), so a land's waystones and its flow of time answer
+   * only to someone standing on it (owner, 2026-12-07: "some features on the floating islands aren't working").
+   */
+  const standingOn = (land, position) => {
+    const h = land.sample(position.x, position.y + R.onLandReach, position.z);
+    return h !== null && Number.isFinite(h) && position.y - h < R.onLandReach;
+  };
   function find(position) {
     for (const land of loaded()) {
       const P = prepare(land);
@@ -302,6 +312,10 @@ export function createSkylandFeatures(THREE, { getLand, scene, notice = () => {}
         const st = P.stations.find((s) => p.distanceTo(s.pos) < near || p.distanceTo(s.platPos) < near);
         if (st) return { label: `Board the ${st.track.name} (${st.name})`, run: () => board(land, st) };
       }
+      if (!standingOn(land, position)) continue;
+      // a waystone before the flow of time: Aethelgard's sundial island has one of its own
+      const i = P.waystones.findIndex((s) => Math.hypot(position.x - s.at.x, position.z - s.at.z) < R.waystone && Math.abs(position.y - s.at.y) < 4);
+      if (i >= 0 && P.waystones.length > 1) return waystoneTravel(land, P, i, position);
       if (land.key === 'aethelgard' && P.relics.length) {
         const attuned = P.relics.filter((r) => r.collected);
         const atShrine = attuned.some((r) => Math.hypot(p.x - r.x, p.z - r.z) < R.timeShrine);
@@ -318,20 +332,19 @@ export function createSkylandFeatures(THREE, { getLand, scene, notice = () => {}
           } };
         }
       }
-      const i = P.waystones.findIndex((s) => Math.hypot(position.x - s.at.x, position.z - s.at.z) < R.waystone && Math.abs(position.y - s.at.y) < 4);
-      if (i >= 0 && P.waystones.length > 1) {
-        const to = P.waystones[(i + 1) % P.waystones.length];
-        return { label: `Waystone — travel to ${to.name}`, run: () => {
-          burst(w.set(position.x, position.y + 1, position.z), 0x9be7ff, 30, 4);
-          const at = { x: to.at.x + 2.5, y: to.at.y, z: to.at.z + 2.5 };
-          const h = floorNear(land, at.x, at.y + 3, at.z);
-          if (Number.isFinite(h)) at.y = h; else { at.x = to.at.x; at.z = to.at.z; }
-          burst(w.set(at.x, at.y + 1, at.z), 0x9be7ff, 30, 4);
-          return { message: `Travelled to ${to.name}`, teleport: at };
-        } };
-      }
     }
     return null;
+  }
+  function waystoneTravel(land, P, i, position) {
+    const to = P.waystones[(i + 1) % P.waystones.length];
+    return { label: `Waystone — travel to ${to.name}`, run: () => {
+      burst(w.set(position.x, position.y + 1, position.z), 0x9be7ff, 30, 4);
+      const at = { x: to.at.x + 2.5, y: to.at.y, z: to.at.z + 2.5 };
+      const h = floorNear(land, at.x, at.y + 3, at.z);
+      if (Number.isFinite(h)) at.y = h; else { at.x = to.at.x; at.z = to.at.z; }
+      burst(w.set(at.x, at.y + 1, at.z), 0x9be7ff, 30, 4);
+      return { message: `Travelled to ${to.name}`, teleport: at };
+    } };
   }
   return api;
 }

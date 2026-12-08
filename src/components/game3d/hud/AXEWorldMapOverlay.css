@@ -176,3 +176,18 @@
   .axe-world-map-filters>button,
   .axe-world-map-zoom>button { transition: none; }
 }
+/* Teleport points (death/mapTeleport.mjs, owner 2026-12-07) */
+.axe-world-map-teleports {margin-top:16px;padding:10px;border:1px solid #9be7ff66;border-radius:8px;background:rgba(14,40,58,.7);}
+.axe-world-map-teleports strong {display:flex;align-items:center;gap:6px;color:#bff0ff;}
+.axe-world-map-teleports ul {list-style:none;margin:9px 0 0;padding:0;max-height:260px;overflow-y:auto;}
+.axe-world-map-teleports li button {display:flex;align-items:center;gap:7px;width:100%;padding:5px 6px;margin:0 0 3px;
+  border:1px solid transparent;border-radius:6px;background:transparent;color:#e6f6fb;font:12px/1.3 Georgia,serif;text-align:left;cursor:pointer;}
+.axe-world-map-teleports li button:hover:not(:disabled) {border-color:#9be7ff88;background:#1e4a62aa;}
+.axe-world-map-teleports li button:disabled {opacity:.5;cursor:default;}
+.axe-world-map-teleports li button span {color:#9be7ff;}
+.axe-world-map-teleport-note {margin:8px 0 0;color:#ffd6a0;font:12px/1.4 Georgia,serif;}
+.axe-world-map-teleport-go {padding:9px 12px;border:1px solid #9be7ff;border-radius:7px;background:#16455f;color:#effbff;
+  font:600 14px Georgia,serif;letter-spacing:.04em;cursor:pointer;}
+.axe-world-map-teleport-go:hover:not(:disabled) {background:#1f5c7c;}
+.axe-world-map-teleport-go:disabled {opacity:.55;cursor:default;}
+.axe-world-map-legend .axe-map-dot-teleport{background:#9be7ff;border-color:#d7f6ff;}

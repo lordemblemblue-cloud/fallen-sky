@@ -1,5 +1,5 @@
 // Wuxia blueprint v3 §4 — Taurus Chosen Ascension in the Character Hub: the one-time
-// ritual, the three Natures (re-attuning has a cooldown) and the Angel Cloak toggle.
+// ritual, the four Natures (re-attuning has a cooldown) and the Angel Cloak toggle.
 import { useEffect, useState } from 'react';
 import { subscribeCharacterChange } from '../../characterStorage';
 import { subscribePlayerHUD } from '../../playerHUDStore';
@@ -48,7 +48,7 @@ export default function AscensionSubTab() {
     title: 'Undergo Taurus Chosen Ascension',
     description: 'You become an Enlightened Being: you levitate above the ground (+12% movement), gain the Angel Cloak '
       + `(+${CLOAK.flat.hp} HP, +${CLOAK.flat.defense} defense, +${CLOAK.flat.attributionDefense} attribution defense, +${Math.round(CLOAK.moveSpeedPct * 100)}% movement) `
-      + 'and choose one of three Natures. Ascension is permanent.',
+      + 'and choose one of four Natures. Ascension is permanent.',
   });
   const requestNature = (id) => {
     const def = AXE_ASCENSION_NATURES[id];
@@ -79,7 +79,7 @@ export default function AscensionSubTab() {
             )}
             <p className="mt-1 max-w-2xl text-sm text-white/60">
               At the peak of mortal progression a hero transcends: they float inches above the terrain, wear the Angel Cloak
-              and walk one Nature: Destroyer, Balanced or Defensive.
+              and walk one Nature: Destroyer (damage), Marksman (range, with the bow), Defensive or Balanced.
             </p>
           </div>
           {!state.ascended && (
@@ -115,7 +115,7 @@ export default function AscensionSubTab() {
             {cooling && <div className="text-xs text-white/50">Re-attune in {minutesLeft(readyAt - now)} min</div>}
           </div>
           {!state.nature && <p className="mt-2 text-sm text-amber-100/80">Choose the Nature your ascended self will walk.</p>}
-          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {AXE_ASCENSION_NATURE_ORDER.map((id) => {
               const def = AXE_ASCENSION_NATURES[id];
               const chosen = state.nature === id;
@@ -131,6 +131,9 @@ export default function AscensionSubTab() {
               );
             })}
           </div>
+          {state.nature === 'marksman' && (
+            <p className="mt-3 text-xs text-white/45">The Marksman&apos;s bonuses apply while a bow is in your hands; duels use their own fixed ranges and damage.</p>
+          )}
           {state.nature === 'defensive' && (
             <p className="mt-3 text-xs text-white/45">The Defensive shield protects you for now; sharing it with party members comes with party combat.</p>
           )}

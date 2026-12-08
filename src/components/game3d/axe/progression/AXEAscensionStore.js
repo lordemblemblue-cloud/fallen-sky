@@ -5,6 +5,7 @@ import { characterScopedStorage, subscribeCharacterChange } from '../../characte
 import {
   AXE_ASCENSION_CONFIG,
   AXE_ASCENSION_NATURES,
+  axeAscensionBowModifiers,
   bankAXEAscensionShield,
   canAXECharacterAscend,
   isAXEAscensionNature,
@@ -101,6 +102,14 @@ export function setAXEAngelCloakHidden(hidden) {
 // ---- combat hooks ----------------------------------------------------------------
 export function getAXEAscensionSkillMultiplier() {
   return (state.ascended && AXE_ASCENSION_NATURES[state.nature]?.skillDamageMult) || 1;
+}
+
+// Marksman Nature: the bow's damage and reach (the caller applies them only while a bow is the weapon in hand).
+export function getAXEAscensionBowDamageMult() {
+  return axeAscensionBowModifiers(state).damageMult;
+}
+export function getAXEAscensionBowRangeMult() {
+  return axeAscensionBowModifiers(state).rangeMult;
 }
 
 export function hasAXEAscensionShockwave() {

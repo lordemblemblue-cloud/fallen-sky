@@ -51,6 +51,8 @@ import { MAP_SPAWN_POINTS, getRespawnPoint, getDefaultSpawnPoint, getSpawnPointB
 import { findSafeNearbyRespawn, NEARBY_RESPAWN_ID } from './death/nearbyRespawnRules.mjs';
 import { createWorldRespawnShrines, createInstancedRespawnShrines } from './death/WorldRespawnShrines';
 import { ATLAS_RESPAWN_POINTS } from './death/atlasRespawnPoints.mjs';
+import { MAP_TELEPORT_EVENT, mapTeleportPoints, mapTeleportRefusal } from './death/mapTeleport.mjs';
+import { enemyKillExperience } from './killExperience.mjs';
 import { nearestRespawnPoint, rankRespawnPoints } from './death/respawnChoices.mjs';
 import { createPlayerDeathBody } from './death/playerDeathBody.mjs';
 import { worldCheckpointStore } from './worldCheckpointStore';
@@ -185,7 +187,7 @@ import { createAXEAscensionVisualRuntime } from './axe/progression/AXEAscensionV
 import { createAXEArmorEquipSync } from './axe/equipment/AXEArmorEquipSync';
 import { createAXEAscendedGearVisualRuntime } from './axe/equipment/AXEAscendedGearVisualRuntime';
 import { createAXESeraphicCapeRuntime } from './axe/equipment/AXESeraphicCapeRuntime';
-import { bankAXEAscensionDamage, getAXEAscensionProfile } from './axe/progression/AXEAscensionStore';
+import { bankAXEAscensionDamage, getAXEAscensionProfile, getAXEAscensionBowDamageMult, getAXEAscensionBowRangeMult } from './axe/progression/AXEAscensionStore';
 import { createAXEHaloVisualRuntime } from './axe/progression/AXEHaloVisualRuntime'; import { addGold } from './shop/shopStore'; import { dispatchRogueAttack } from './rogueAttackBridge';
 
 // GameWorld3D — constants & enemy tier table live in ./gameWorldConfig.js.
@@ -234,6 +236,7 @@ import {stepAtlasWhirlpool} from './worlds/fallenSkyAtlas/vortex/atlasVortexTrav
 import {createOwnerSandPit} from './worlds/fallenSkyAtlas/vortex/ownerSandPit.mjs'; // the desert's way down into the Sand-Fall Cavern
 import {createAtlasWindGlider,ATLAS_WIND} from './worlds/fallenSkyAtlas/vortex/windGlider.mjs';
 import {createSkylandFeatures} from './worlds/fallenSkyAtlas/skylands/skylandFeatures.mjs';
+import {createSkylandBosses} from './encounters/skylandBosses.mjs';
 import {createWolfveilVillage,createWolfveilCaveDestination} from './wolfveil/WolfveilScene';
 import {WOLFVEIL_CAVES_REGION,createWolfveilDungeonPortals} from './wolfveil/WolfveilDungeonPortals.js';
 import {createWolfveilAreaLoader} from './wolfveil/streaming/WolfveilAreaLoader.mjs';
@@ -306,6 +309,7 @@ import { createCharacterReadabilityLights } from './CharacterReadabilityLights';
 import { getCharacterDodge, getCharacterPlanarVectors, getInputDodge, getPlanarBasisFromYaw } from './player/characterDodgeVector';
 import { getEightWayDodgeMove } from './player/game3dEightWayDodge.mjs';
 import { DODGE_TRAVEL, dodgeTravelStep } from './player/dodgeMoves.js';
+import { dodgeTravelDistance } from './player/dodgeMontage.mjs';
 import { game3dInputKey, game3dMoveAxes } from './player/Game3DMovementInput.mjs';
 import { recordGame3DCombatEvent } from './combat/Game3DCombatLog.mjs';
 import { AXE_CLICK_TO_MOVE_CONFIG, classifyAXEClick, createAXEClickToMove } from './axe/player/AXEClickToMove';
@@ -348,6 +352,7 @@ import { clearLunarCaveMapEnemies, publishLunarCaveMapEnemies } from './dungeons
 import { clearWolfveilLiveMap, publishWolfveilLiveMap } from './hud/WolfveilLiveMapStore.mjs';
 import { clearFallenSkyLiveMap, publishFallenSkyLiveMap } from './hud/fallenSkyLiveMapStore.mjs';
 import Game3DLowGraphicsNotice from './performance/Game3DLowGraphicsNotice';
+const mapHeadingScratch = new THREE.Vector3(); // the body's facing for the map arrows
 
 const showCombatNotice = (text) => {
   if (!text || typeof window === 'undefined') return;
@@ -1116,6 +1121,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       }catch(error){console.warn('[Fallen Sky] Town life unavailable; the towns stay as built.',error);}
     }
     townLifeRef.current=townLife;
+    // The sky lands' bosses (encounters/skylandBosses.mjs; owner 2026-12-07): made on the first frame, once the enemy list,
+    // the boss hooks and the footprint test all exist.
+    let skyBosses=null,skyBossesTried=false;
     let skyRideHeading=null;
     // Off a coaster: on the ground it left the hero at, upright, facing the way the run went.
     const applySkyRideExit=(off)=>{
@@ -2541,6 +2549,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Clone already owns the tiny OTS aim dot. Add only the confirmed-hit
     // brackets and original spirit-bird animation, not a second crosshair.
     const bowOccluders=otsCameraColliders;
+    // How far the bow reaches in PvE: BowCameraAim's 40 m, 25% farther on the Marksman Nature (Taurus Chosen Ascension).
+    const bowPveReach=()=>BOW_PVE_RANGE*getAXEAscensionBowRangeMult();
     window.__gw3dBowOccluders=bowOccluders;
     // Sumi-e ink on every weapon attack (vfx/sumiInk, docs/game3d/SUMI_INK_ATTACKS_20261128.md): in the scene before
     // the WebGPU precompile; an arrow that hits splashes where it lands.
@@ -3661,8 +3671,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // (0.45 s in the air), travelling only while and as far as the clip does; null: the whole clip, as before
       const plan = packDodgePlan(data, { airborne });
       const duration = plan ? plan.duration : Number.isFinite(clip?.duration) && clip.duration > 0 ? clip.duration : null;
-      const distance = blinkTravelLocked ? 0
-        : plan ? plan.distance : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : null;
+      // the dodge travels clearly (owner 2026-12-07: "you don't really go nowhere"; player/dodgeMontage.mjs): 5-6.2 m on
+      // the ground, 4.5-5.5 m in the air, along the clip's own travel window; the trail below lays the same distance
+      const reach = plan ? plan.distance : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : null;
+      const distance = blinkTravelLocked ? 0 : dodgeTravelDistance(reach, { airborne });
 
       if (!playerAnim?.requestDodge?.(vector, direction, {
         animationKey: selected?.key || null, duration, distance, airborne, plan,
@@ -3678,8 +3690,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       playActionSound('player_jump');
 
       const from = { x: model.position.x, y: model.position.y, z: model.position.z };
-      const trailDistance = blinkTravelLocked ? 0
-        : plan ? plan.distance : Number.isFinite(data.dodgeDistance) ? data.dodgeDistance : BLINK_DODGE.distance;
+      const trailDistance = distance;
       const directionXZ = { x: vector.x, z: vector.z };
       const landing = airborne
         ? planAirBlink({ from, dir: directionXZ, distance: trailDistance,
@@ -4498,6 +4509,37 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       respond?.({ ok: true, spawnId:landing.id, x:landing.x, z:landing.z });
     };
     window.addEventListener('playerRespawn', onPlayerRespawn);
+    // Teleporting from the map (death/mapTeleport.mjs; owner 2026-12-07): to one of the atlas's respawn points, all of
+    // them unlocked for now. The point is looked up in the registry here (never a position from the page), and the
+    // landing is the respawn's own: that point's open ground, or the free ground beside it.
+    let lastMapTeleportAt = -Infinity;
+    const onMapTeleport = event => {
+      const request = event.detail;
+      const respond = response => request?.respond?.(response);
+      const actor = modelRef.current;
+      const point = ATLAS_RESPAWN_POINTS.find(candidate => candidate.id === request?.pointId) || null;
+      const unlocked = mapTeleportPoints().find(candidate => candidate.id === point?.id)?.unlocked;
+      const reason = mapTeleportRefusal({
+        ready: !!actor && !entryModeRef.current, onAtlas: !!(fallenSkyPlayWorld && ownerAtlasMap), point, unlocked,
+        alive: getPlayerHUD().hp > 0 && playerDeathElapsed === null, inCave: !!mossburnCave?.isInside?.(),
+        riding: !!skyFeatures?.riding?.(), mounted: !!isMountedRef.current,
+        secondsSinceLast: (performance.now() - lastMapTeleportAt) / 1000,
+      });
+      if (reason) { respond({ ok: false, reason }); return; }
+      const landing = atlasRespawnLanding(point);
+      if (!landing) { respond({ ok: false, reason: point.label + ' is blocked right now. Try another point.' }); return; }
+      lastMapTeleportAt = performance.now();
+      clickToMove.cancel('teleport'); keys.current = {};
+      playerSwim.reset(); playerAnim?.setSwimming?.(false);
+      if (playerGlide.isAirborne()) { playerGlide.reset(); playerAnim?.setGliding?.('ground'); }
+      playerAnim?.resetAirWalkMotion?.(); wasAirborneLastFrame = false;
+      actor.position.set(landing.x, landing.y, landing.z);
+      window.__localPlayerPos = { x:actor.position.x, y:actor.position.y, z:actor.position.z };
+      setPlayerPosition({ x:actor.position.x, z:actor.position.z, yaw:orbit.current.yaw });
+      showCombatNotice('Teleported to ' + point.label);
+      respond({ ok: true, label: point.label, x: landing.x, z: landing.z });
+    };
+    window.addEventListener(MAP_TELEPORT_EVENT, onMapTeleport);
 
     window.addEventListener('axeWorldMapOpened', clearWorldMapMovement);
     window.addEventListener('axeDialogueOpened', clearWorldMapMovement);
@@ -4808,7 +4850,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // very same kill. critical: the strike was critical; killFlowEligible: it may open a kill-flow counter (not an AoE
     // skill); bonusXP: an execution's extra experience, added to the enemy's own.
     const defeatEnemyByPlayer = (closestEnemy, { critical = false, killFlowEligible = true, bonusXP = 0, source = 'weapon' } = {}) => {
-      const xpGain = bonusXP > 0 ? closestEnemy.xpReward + bonusXP : closestEnemy.xpReward;
+      // one rule for every monster: its level's share of a level, by tier and level gap (killExperience.mjs, owner 2026-12-07)
+      const killXP = enemyKillExperience(closestEnemy, playerLevelRef.current, xpForLevel);
+      const xpGain = bonusXP > 0 ? killXP + bonusXP : killXP;
       playActionSound('enemy_death');
       // Artemis cinematic enemies are cosmetic until a trusted server
       // confirms identity, completion and rewards. Never progress local
@@ -5888,6 +5932,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             orbit.current.yaw+=d*Math.min(1,delta*2.2);
           }else if(ride?.exited)applySkyRideExit(ride);
         }
+        // the sky lands' bosses in their arenas: Dread Captain, Ice Golem, Sand Basilisk, Aetherion
+        if(ownerWind&&!skyBossesTried&&!dedicatedMode){
+          skyBossesTried=true;
+          try{skyBosses=createSkylandBosses({THREE,scene,enemies,getLand:id=>ownerWind.getSkyland(id),enemyStatsFor:getAXEEnemyStats,
+            createCanvas:()=>document.createElement('canvas'),getPlayer:dungeonBossPlayer,applyPlayerDamage:dungeonBossHitsPlayer,
+            isBlocked:(p,r)=>isRuntimeFootprintBlocked(p,r),notify:text=>{if(text)showCombatNotice(text);},
+            onCountChange:()=>setEnemyCount(enemies.filter(en=>en.alive&&!en.dying).length)});
+            if(skyBosses&&import.meta.env?.DEV)window.__gw3dSkyBosses=skyBosses;}
+          catch(error){console.warn('Sky land bosses unavailable:',error);skyBosses=null;}
+        }
+        skyBosses?.update(delta,model.position);
         // Position projection is published just after the camera updates below.
         window.__localPlayerPos = { x: model.position.x, y: model.position.y, z: model.position.z };
         // Activate the shrine when the actor walks within its safe landing.
@@ -5954,8 +6009,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           model.position.x, model.position.y + (mounted ? 2.25 : 1.35),
           model.position.z,
         ).project(camera);
+        mapHeadingScratch.set(0, 0, 1).applyQuaternion(model.quaternion);
         setPlayerPosition({
           x: model.position.x, z: model.position.z,
+          // the body's facing, for the map arrows (hud/mapHeading.mjs)
+          heading: Math.atan2(mapHeadingScratch.x, mapHeadingScratch.z),
           yaw: orbit.current.yaw, isRunning: isRunning && isMoving,
           staminaOccludedByEnemy,
           screenX:(hudProjection.x + 1) * 50,
@@ -6597,7 +6655,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 { force: true, fade: 0.12, timeScale: EXECUTION.speed });
               if (started && execution.start({ target: chosen.target, move: chosen.move, nowMs,
                 durationSeconds: timing.duration, strikeSeconds: timing.strike, speed: EXECUTION.speed,
-                bonusXp: executionBonusXp(chosen.target.xpReward) })) {
+                bonusXp: executionBonusXp(enemyKillExperience(chosen.target, playerLevelRef.current, xpForLevel)) })) {
                 const t = chosen.target;
                 const p = t.group.position;
                 execution.current().yaw = Math.atan2(p.x - model.position.x, p.z - model.position.z);
@@ -6687,7 +6745,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             variant: meleeVariant, longBlade: isLongBlade(weaponRuntime?.getCurrent?.()) });
           const styleMultiplier = window.__activeDuel ? 1 : weaponStyleMultiplier({ family: styleFamily,
             stance: swordStanceActive, variant: meleeVariant, isSkill: isSkillStrike, skillWeaponType: pendingSkillStrike?.weaponType });
-          const strikeMultiplier = (isSkillStrike ? pendingSkillStrike.multiplier : 1) * styleMultiplier;
+          // The Marksman Nature (Taurus Chosen Ascension, owner 2026-12-07): a bow in hand hits harder, shots and bow
+          // skills alike. PvE only, like the style multiplier: duels use the server's own numbers.
+          const marksmanMultiplier = window.__activeDuel || getActiveWeaponPath() !== 'ranged' ? 1 : getAXEAscensionBowDamageMult();
+          const strikeMultiplier = (isSkillStrike ? pendingSkillStrike.multiplier : 1) * styleMultiplier * marksmanMultiplier;
           // The bow's and daggers' first single-hit and 3-hit skills play the packs' moves at their mastery tier (owner
           // 2026-12-02, weapons/weaponComboClips.js weaponSkillComboKind), when this body has them; else their old moves.
           const packSkillWanted = isSkillStrike && pendingSkillStrike?.skillId
@@ -6817,11 +6878,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               ?isSkillStrike&&pendingSkillStrike?.targetId
                 ?selectLockedBowAbilityTarget({origin:model.position,
                   target:aimedSkillTarget,groundMeshes:otsCameraColliders(),
-                  maxRange:BOW_PVE_RANGE})
+                  maxRange:bowPveReach()})
                 :selectCameraBowTarget({
                   camera,origin:model.position,
                   enemies:practiceBow?practiceTargets():[...enemies,...(window.__gw3dRogues||[])],bosses:practiceBow?[]:bossEntities,
-                  maxRange:BOW_PVE_RANGE,
+                  maxRange:bowPveReach(),
                   lockedEnemyId:lockOnTargetRef.current?.id,
                   groundMeshes:otsCameraColliders(),
                 }):null;
@@ -6841,7 +6902,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             const bowSpiritShot = forceBowSpirit
               ? bowSpirit.planShot({ nowMs: performance.now(),
                 target: (practiceBow&&practiceLocked()?bowPracticeDummy.group.position:null) || bowAimTarget?.target?.group?.position || null,
-                aimPoint: cameraBowImpactPoint(camera, otsCameraColliders(), BOW_PVE_RANGE),
+                aimPoint: cameraBowImpactPoint(camera, otsCameraColliders(), bowPveReach()),
                 aimDirection: bowDanceBasis?.forward,
                 steer: bowDanceInput(keys.current, bowDanceBasis) }) : null;
             // Basic swings use attack-speed timing. Timed skill combo hits
@@ -6899,7 +6960,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // release frame, the finisher). The target picked at the press may have died since; a spirit's arrow is uncharged.
             const aimBowFrom = (from, uncharged) => {
               let picked = selectCameraBowTarget({ camera, origin: from,
-                enemies: practiceBow ? practiceTargets() : [...enemies, ...(window.__gw3dRogues || [])], bosses: practiceBow ? [] : bossEntities, maxRange: BOW_PVE_RANGE,
+                enemies: practiceBow ? practiceTargets() : [...enemies, ...(window.__gw3dRogues || [])], bosses: practiceBow ? [] : bossEntities, maxRange: bowPveReach(),
                 lockedEnemyId: lockOnTargetRef.current?.id, groundMeshes: otsCameraColliders() });
               if(practiceBow)picked=resolvePracticeBowLock(from,picked);
               return picked ? { ...picked, chargeMultiplier: uncharged ? 1 : bowShot?.multiplier || 1 } : null;
@@ -6914,7 +6975,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               const avatarFrom = !spirit && !origin ? bowSpiritShot?.avatarOrigin?.() : null;
               const arrowFrom = origin || avatarFrom || (bowSpiritShot && !bowSpiritShot.hop ? bowSpiritShot.spot : null) || model.position;
               if(!isSkillStrike && (spirit || bowSpiritShot || bowShotWaits)) bowAimTarget = aimBowFrom(arrowFrom, spirit);
-              const arrowTo = bowAimTarget?.point||cameraBowImpactPoint(camera,otsCameraColliders(),BOW_PVE_RANGE);
+              const arrowTo = bowAimTarget?.point||cameraBowImpactPoint(camera,otsCameraColliders(),bowPveReach());
               bowVisuals.fire({origin:arrowFrom,target:arrowTo});
               // the finisher's pose, and a spirit's Jade flick at its bow (the hero's own flick is the ink's usual one)
               if(avatarFrom) bowSpirit.arrowLoosed({ from: arrowFrom, toward: arrowTo, spirit: false, avatarShot: true });
@@ -6944,7 +7005,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             }
             // PvE bow target range matches the actual reticle trace. Duel
             // validation and its shorter authoritative weapon range stay as is.
-            const attackRange = activeWeaponPath === 'ranged' ? BOW_PVE_RANGE :
+            const attackRange = activeWeaponPath === 'ranged' ? bowPveReach() :
               isRangedClickAttack || pendingSkillStrike?.weaponType === 'ranged'
                 ? RANGED_ATTACK_RANGE : ENEMY_ATTACK_RANGE;
             const aoeRadius = isSkillStrike && !pendingSkillStrike.soulEcho
@@ -7868,6 +7929,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       window.removeEventListener('axeNearbyRespawnQuery', onNearbyRespawnQuery);
       window.removeEventListener('axeRespawnOptionsQuery', onRespawnOptionsQuery);
       window.removeEventListener('playerRespawn', onPlayerRespawn);
+      window.removeEventListener(MAP_TELEPORT_EVENT, onMapTeleport);
       window.removeEventListener('playerDeathAnimation', onPlayerDeathAnimation);
       playerDeathBody?.dispose();
       playerDeathBody = null;
@@ -7964,6 +8026,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       atlasSandPit?.dispose();
       skyFeatures?.dispose();
       townLife?.dispose();townLifeRef.current=null;
+      skyBosses?.dispose();
       ownerWind?.dispose();
       fallenSkyRuntime?.dispose();
       fs2Dungeon?.dispose();

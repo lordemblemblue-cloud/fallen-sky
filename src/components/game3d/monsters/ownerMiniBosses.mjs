@@ -13,6 +13,7 @@
 import { createOwnerMonsterActors, meshVolumeSpecs, volumesFromSpecs, OWNER_MINI_BOSS_LOOKS } from './ownerMonsterActors.mjs';
 import { ownerMonsterState } from './ownerMonsterRuntime.mjs';
 import { OWNER_MONSTER_SPECIES } from './ownerMonsterRoster.mjs';
+import { AETHERION_LOOK, makeAetherionActor } from './aetherionSentinel.mjs';
 
 export const OWNER_MINI_BOSSES = Object.freeze({
   lycanthrope: Object.freeze({ ...OWNER_MINI_BOSS_LOOKS.lycanthrope, title: 'Mini-boss', hpScale: 1.6, ai: 'aggressive',
@@ -30,6 +31,16 @@ export const OWNER_GIANT_BOSSES = Object.freeze({
     suits: 'desert dungeons (the Sand-Fall Cavern)' }),
 });
 
+// The sky lands' bosses (encounters/skylandBossRoster.mjs; owner 2026-12-05 and 2026-12-07): the Dread Captain of the
+// Phantom Legion as a giant on Aethelgard, and Aetherion, Cloudborne's Sky Ruin Sentinel (its own model,
+// monsters/aetherionSentinel.mjs). The Ice Golem and the Sand Basilisk are the kinds above.
+export const OWNER_SKY_BOSSES = Object.freeze({
+  captain: Object.freeze({ ...OWNER_MONSTER_SPECIES.captain, title: 'Giant', hpScale: 1.8, ai: 'aggressive',
+    suits: "Aethelgard's Sovereign's Crucible" }),
+  aetherion: Object.freeze({ name: AETHERION_LOOK.name, title: 'Sky Ruin Sentinel', hpScale: 2.4, ai: 'aggressive',
+    modes: AETHERION_LOOK.modes, makeActor: makeAetherionActor, suits: "Cloudborne's Northern Citadel Arena" }),
+});
+
 let sharedActors = null;
 const actorsFor = (THREE, createCanvas) => (sharedActors ||= createOwnerMonsterActors(THREE, { createCanvas }));
 
@@ -41,10 +52,10 @@ export function spawnOwnerMiniBoss({
   THREE, scene, enemies, kind, position, level = 10, enemyStatsFor, createCanvas, id = null, onCountChange = () => {},
   scale = 1, hpScale = null, name = null, title = null,
 } = {}) {
-  const def = OWNER_MINI_BOSSES[kind] || OWNER_GIANT_BOSSES[kind];
+  const def = OWNER_MINI_BOSSES[kind] || OWNER_GIANT_BOSSES[kind] || OWNER_SKY_BOSSES[kind];
   if (!def) throw new Error('owner mini-boss: unknown kind ' + kind);
   // `scale`, `hpScale`, `name`, `title`: a dungeon boss's own size, health and name (encounters/dungeonBossEncounter.mjs)
-  const actor = actorsFor(THREE, createCanvas).makeActor(kind, { scale, name });
+  const actor = def.makeActor ? def.makeActor(THREE, { scale, name }) : actorsFor(THREE, createCanvas).makeActor(kind, { scale, name });
   const holder = actor.holder;
   holder.position.set(position.x, position.y ?? 0, position.z);
   scene.add(holder);

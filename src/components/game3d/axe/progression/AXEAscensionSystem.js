@@ -1,6 +1,8 @@
 // Wuxia blueprint v3 §4 — Taurus Chosen Ascension: a character at the peak of mortal
-// progression becomes an Enlightened Being and walks one of three Natures. Ascended
+// progression becomes an Enlightened Being and walks one of four Natures. Ascended
 // characters levitate a little above the ground and wear the Angel Cloak.
+// Four Natures (owner 2026-12-07: "We have paths for everything but bow ... players can pick between damage, range,
+// defense, and balance"): Destroyer (damage), Marksman (range: the bow), Defensive and Balanced.
 // docs/game3d/WUXIA_BLUEPRINT_GAP_MAP.md
 //
 // Game 3D has no level cap yet (AXECharacterProgressionConfig.normalLevelCap is null),
@@ -27,6 +29,15 @@ export const AXE_ASCENSION_NATURES = Object.freeze({
     skillDamageMult: 1.35, // was 1.25 (docs/game3d/BUILD_BALANCE.md)
     shockwave: true,
   }),
+  marksman: Object.freeze({
+    id: 'marksman',
+    label: 'Path of the Marksman',
+    summary: 'Mastery of the bow: with a bow in hand, arrows and bow skills deal ×1.25 damage and reach 25% farther (40 m to 50 m).',
+    // Bow only, so it is worth a little more on the bow than Destroyer's ×1.35 on every weapon's skills alone:
+    // basic shots as well as skills, plus the reach. Duels keep the server's own numbers.
+    bowDamageMult: 1.25,
+    bowRangeMult: 1.25,
+  }),
   balanced: Object.freeze({
     id: 'balanced',
     label: 'Path of the Balanced',
@@ -44,7 +55,8 @@ export const AXE_ASCENSION_NATURES = Object.freeze({
   }),
 });
 
-export const AXE_ASCENSION_NATURE_ORDER = Object.freeze(['destroyer', 'balanced', 'defensive']);
+// Damage, range, defense, balance: the order the Character Hub shows them in.
+export const AXE_ASCENSION_NATURE_ORDER = Object.freeze(['destroyer', 'marksman', 'defensive', 'balanced']);
 
 export function isAXEAscensionNature(id) {
   return Object.prototype.hasOwnProperty.call(AXE_ASCENSION_NATURES, id);
@@ -67,6 +79,12 @@ export function applyAXEAscensionToDerived(derived, profile) {
   if (nature?.defenseMult && Number.isFinite(out.defense)) out.defense *= nature.defenseMult;
   out.ascension = { ascended: true, nature: nature ? nature.id : null };
   return out;
+}
+
+/** The Marksman Nature's bow modifiers for a profile ({ ascended, nature }): 1 for everyone else. */
+export function axeAscensionBowModifiers(profile) {
+  const nature = profile?.ascended ? AXE_ASCENSION_NATURES[profile.nature] : null;
+  return { damageMult: nature?.bowDamageMult || 1, rangeMult: nature?.bowRangeMult || 1 };
 }
 
 // The Defensive shield bank: damage dealt feeds it (capped), it fades after its life.

@@ -20,6 +20,7 @@ import {
 } from './AirWalkTraversal.mjs';
 import {HALO_FLIGHT_RULES,paidGlideSeconds} from './haloWingFlightRules.mjs';
 import { JUMP, HOVER, HOP, jumpTakeoffSpeed, jumpLaunchSpeed, stepJumpTravel } from './jumpHover.mjs';
+import {DODGE_MONTAGE,dodgeBlendIn,dodgeDashSeconds} from './dodgeMontage.mjs';
 
 // 3-hit weapon combos (weapons/weaponComboClips.js, baked per held weapon). A press inside the chain window
 // continues the chain; a press during a swing is buffered and starts the next hit at that swing's cancel point.
@@ -624,14 +625,17 @@ export function createLunaDashboardPlayerController({
   // - First the world's hook: the Phantom Blade's and the bow combo's own attacks end at any stage.
   // - Then any other shot or swing is cut from its cancel point on (owner 2026-11-29: "Let a dodge cut an attack from its
   //   cancel point on the ground too"; in the jump's air since the air dodge). That is the point where a step may
-  //   already cut it (handleMovement): its hit has landed or its arrow has left, and only the recovery is lost. Before
-  //   the cancel point a strike is not cut, so every weapon keeps its hit.
+  //   already cut it (handleMovement): its hit has landed or its arrow has left, and only the recovery is lost. Until
+  //   2026-12-07 a strike was not cut before its cancel point (see below: now it is, at any moment).
   // Returns true when the world's hook ended an attack.
+  // Owner 2026-12-07 ("if you're doing a combo and you want to dodge, you should be able to dodge out that combo"):
+  // a dodge cuts a shot or a swing at any moment (player/dodgeMontage.mjs DODGE_MONTAGE.cutsSwingAnyTime); one cut
+  // before its hit lands nothing, a hit already landed stays.
   let dodgeCutRecovery = false; // the last dodge request cut a swing's recovery (the blink then leaves its pose)
   const dodgeCancel = () => {
     const ended = worldDodgeCancel ? !!worldDodgeCancel() : false;
     const swing = comboAction();
-    if (isBusy && swing && swing.time >= comboCancelAt(currentState)) {
+    if (isBusy && swing && (DODGE_MONTAGE.cutsSwingAnyTime || swing.time >= comboCancelAt(currentState))) {
       hold = null; activeCombo = null; queuedCombo = null; pendingShots = 0; isBusy = false; busyResetAt = 0;
       dodgeCutRecovery = true;
     }
@@ -1068,6 +1072,7 @@ export function createLunaDashboardPlayerController({
     }
     // ...and a Phantom Blade attack, at any stage (owner spec §9), a swing on screen or not (a phantom standing
     // between cuts, or one passing through an enemy): the world ends it where the hero is and materializes them first
+    const fromSwing = isBusy && !!comboAction(); // the dodge then crossfades out of the swing's pose (dodgeMontage.mjs)
     if (dodgeCancel && hasAction(state) && !isDead && !isMounted) dodgeCancel();
     if (isDead || isMounted || isSwimming || isGliding || (isFalling && !allowAir) || isBusy || !hasAction(state)) return false;
     combatJumpRequest=null; airChainCarry=null; combatJumpAscent=false;
@@ -1081,7 +1086,8 @@ export function createLunaDashboardPlayerController({
       :fitGame3DMobilityTiming(actions[state].getClip()?.duration,duration);
     // Only this clip plays, from its authored initial frame. Its own duration
     // controls recovery, not an arbitrary shorter timer that cuts off Eve.
-    if(!playState(state,{force:true,fade:.045,timeScale:timing.timeScale,...(plan?{startAt:plan.startAt}:{})}))return false;
+    // the montage's blend: the two poses mixed for a moment, eased (longer out of a swing)
+    if(!playState(state,{force:true,fade:dodgeBlendIn({fromSwing}),ease:true,timeScale:timing.timeScale,...(plan?{startAt:plan.startAt}:{})}))return false;
     isBusy = true;
     bowAttackAllowsMovement = false;
     busyResetAt = now() + timing.duration;
@@ -1101,10 +1107,13 @@ export function createLunaDashboardPlayerController({
       return true;
     }
     travelMove = null;
-    specialMoveVelocity = dir.multiplyScalar(speed);
     // Move with the real world's collision sweep, not raw animation root
     // translations or teleportation. Bound the dash for unusually long clips.
-    specialMoveTimer = Math.min(.68,timing.duration);
+    // A distance the world asked for (the dodge's travel, player/dodgeMontage.mjs) is covered at a steady speed over
+    // the clip's first share, so the clip's end (which releases the hero) does not cut its last frame of travel.
+    const dashSeconds = Number.isFinite(distance) && distance > 0 ? dodgeDashSeconds(timing.duration) : 0;
+    specialMoveTimer = dashSeconds > 0 ? dashSeconds : Math.min(.68,timing.duration);
+    specialMoveVelocity = dir.multiplyScalar(dashSeconds > 0 ? distance / dashSeconds : speed);
     return true;
   };
 
