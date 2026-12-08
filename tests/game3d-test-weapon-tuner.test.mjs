@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {
   AXE_TEST_WEAPON_FIELDS, AXE_TEST_WEAPON_ZERO,
   isAXETestWeaponTunerEnabled, normalizeAXETestWeaponTuning,
-  projectAXETestWeaponRecords,
+  projectAXETestWeaponRecords, getAXETestForgeQuote, rollAXETestForge, attemptAXETestForge,
 } from '../src/components/game3d/axe/equipment/AXETestWeaponTuner.mjs';
 import {computeAXEItemStatBreakdown,axeBreakdownAttack} from
   '../src/components/game3d/axe/equipment/AXEItemStatBreakdown.mjs';
@@ -102,4 +102,34 @@ test('Blacksmith and derived combat use one test projection; saves are guarded',
   assert.match(forge,/<AXETestWeaponTuner item=\{selectedItem\} \/>/);
   assert.match(hud,/subscribeCharacterChange\(clearAXETestWeaponTuning\)/);
   assert.doesNotMatch(tuner,/localStorage\.(getItem|setItem)|functions\.invoke|setAXEAdvancementRecord|setItemReinforcement|fetch\(/);
+});
+
+test('unlimited forge preserves the canonical caps, failure penalties and protection',()=>{
+ const before=real(); const snapshot=structuredClone(before);
+ const fail=rollAXETestForge(item,{...before,reinforcement:{percent:100}},'reinforcement',{roll:1});
+ assert.equal(fail.records.reinforcement.percent,97);
+ const protectedFail=rollAXETestForge(item,{...before,reinforcement:{percent:100}},'reinforcement',{roll:1,protectedAttempt:true});
+ assert.equal(protectedFail.records.reinforcement.percent,100);
+ assert.equal(getAXETestForgeQuote(item,before,'over_enchant').canAdvance,false);
+ let records=before;
+ for(let i=0;i<100;i++){const next=rollAXETestForge(item,records,'reinforcement',{roll:0});if(next.records)records={...records,...next.records};}
+ assert.equal(records.reinforcement.percent,200);
+ for(let i=0;i<100;i++){const next=rollAXETestForge(item,records,'enchant',{roll:0});if(next.records)records={...records,...next.records};}
+ assert.deepEqual(records.enchantments,[10,10,10,10]);
+ for(let i=0;i<100;i++){const next=rollAXETestForge(item,records,'over_enchant',{roll:0});if(next.records)records={...records,...next.records};}
+ assert.equal(records.overEnchant.level,10);
+ assert.ok(axeBreakdownAttack(computeAXEItemStatBreakdown(item,records))>axeBreakdownAttack(computeAXEItemStatBreakdown(item,before)));
+ assert.deepEqual(before,snapshot);
+ assert.equal(getAXETestForgeQuote(item,records,'over_enchant').canAdvance,false);
+ assert.equal(attemptAXETestForge(item,before,'reinforcement').reason,'TEST_SERVER_ONLY');
+});
+test('unlimited forge uses the same temporary combat projection and save guard',()=>{
+ const runtime=read('src/components/game3d/axe/equipment/AXEEquipmentRuntimeStats.js');
+ const tuner=read('src/components/game3d/axe/equipment/AXETestWeaponTuner.mjs');
+ const panel=read('src/components/game3d/axe/services/AXETestWeaponTuner.jsx');
+ assert.match(runtime,/if \(forge\) return \{ \.\.\.records, \.\.\.forge \}/);
+ assert.match(tuner,/active.size > 0 \|\| forgeRecords.size > 0/);
+ assert.match(tuner,/forgeRecords.clear\(\)/);
+ assert.match(panel,/Unlimited enchantment materials/);
+ assert.doesNotMatch(tuner,/grantLootItem|consumeLootItem|executeAXEServiceTransaction/);
 });
