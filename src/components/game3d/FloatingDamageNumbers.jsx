@@ -34,7 +34,7 @@ export default function FloatingDamageNumbers({ entries }) {
         const kind = e.type === 'xp' ? 'xp' : e.kind || 'normal';
         const critical = kind === 'critical', lethal = kind === 'lethal';
         const dramatic = critical || lethal;
-        const text = kind === 'xp' ? `+${e.value} XP`
+        const text = kind === 'xp' ? String(e.value)
           : kind === 'miss' ? 'MISS'
           : `${lethal ? 'LETHAL ' : critical ? 'CRIT ' : ''}${e.value}${e.hits > 1 ? ` ×${e.hits}` : ''}`;
         const driftY = -t * (dramatic ? 54 : 40);
