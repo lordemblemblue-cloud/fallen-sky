@@ -7,12 +7,78 @@ import { addAXEEquipmentItem } from './axe/equipment/AXEEquipmentInventoryStore'
 
 const PICKUP_RANGE = 2.8;   // world units
 const BOB_SPEED    = 1.8;   // rad/s
-const SPIN_SPEED   = 1.2;   // rad/s
 const BOB_AMP      = 0.18;  // meters
 
-// A removed drop's sphere, core and ring were never disposed; free their buffers and materials with it.
+// Layered, irregular flame silhouettes, not a solid sphere or a floor ring.
+// Canvas textures and sprites work with the standard Three.js material path.
+function createFlameTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const draw = (scale, opacity, offset) => {
+    ctx.save();
+    ctx.translate(64 + offset, 103);
+    ctx.scale(scale, scale);
+    const gradient = ctx.createLinearGradient(0, -90, 0, 10);
+    gradient.addColorStop(0, 'rgba(255,255,255,0)');
+    gradient.addColorStop(0.35, 'rgba(255,255,255,' + opacity * 0.38 + ')');
+    gradient.addColorStop(0.78, 'rgba(255,255,255,' + opacity + ')');
+    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.moveTo(0, 6);
+    ctx.bezierCurveTo(-36, -7, -28, -33, -15, -48);
+    ctx.bezierCurveTo(-21, -26, -4, -43, -4, -61);
+    ctx.bezierCurveTo(-6, -74, 11, -88, 7, -95);
+    ctx.bezierCurveTo(27, -78, 8, -63, 24, -48);
+    ctx.bezierCurveTo(39, -22, 27, -4, 0, 6);
+    ctx.fill();
+    ctx.restore();
+  };
+  ctx.filter = 'blur(5px)';
+  draw(1.15, 0.48, 0);
+  ctx.filter = 'blur(1.3px)';
+  draw(0.86, 0.95, 0);
+  draw(0.54, 0.65, 7);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+function makeSoulFire(color, texture) {
+  const group = new THREE.Group();
+  const layers = [];
+  for (let i = 0; i < 5; i++) {
+    const material = new THREE.SpriteMaterial({
+      map: texture, color: i === 0 ? 0xfff2dc : color,
+      transparent: true, opacity: 0.7, depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const sprite = new THREE.Sprite(material);
+    sprite.center.set(0.5, 0.24);
+    group.add(sprite);
+    layers.push(sprite);
+  }
+  group.userData.flameLayers = layers;
+  return group;
+}
+function animateSoulFire(group, time, phase) {
+  const t = time * 2.8 + phase;
+  group.userData.flameLayers.forEach((sprite, i) => {
+    const wave = t + i * 2.399;
+    const core = i === 0;
+    const width = core ? 0.34 : 0.48 + i * 0.025;
+    const height = core ? 0.58 : 0.74 + i * 0.04;
+    sprite.position.set(core ? 0 : Math.sin(wave * 1.14) * 0.08,
+      Math.sin(wave * 1.7) * 0.035 + (core ? 0 : i * 0.025),
+      core ? 0 : Math.cos(wave) * 0.065);
+    sprite.scale.set(width * (1 + Math.sin(wave * 2.1) * 0.16),
+      height * (1 + Math.cos(wave * 1.8) * 0.19), 1);
+    sprite.material.rotation = core ? Math.sin(wave) * 0.07 : Math.sin(wave * 0.9) * 0.21;
+    sprite.material.opacity = core ? 0.8 : 0.25 + 0.13 * Math.sin(wave * 2.4);
+  });
+}
 function disposeDropMesh(mesh) {
-  mesh.traverse((node) => { node.geometry?.dispose(); node.material?.dispose(); });
+  mesh.traverse((node) => { if (node.isSprite) node.material?.dispose(); });
 }
 
 /**
@@ -32,7 +98,8 @@ export default function WorldLootDrops({ scene, camera, drops, onPickup, playerR
   const meshesRef = useRef({});
   // { handle, hex }: the one glow light, borrowed from the world's effect light pool, on the drop nearest the player
   const glowRef = useRef(null);
-  const clockRef = useRef({ t: 0 });
+  const clockRef = useRef({ t: 0, last: null });
+  const flameTextureRef = useRef(null);
   const [nearbyDrop, setNearbyDrop] = useState(null);  // { dropId, name, rarity, icon }
   const [screenPos, setScreenPos] = useState({ x: 0, y: 0 });
   const containerRef = useRef(null);
@@ -69,34 +136,9 @@ export default function WorldLootDrops({ scene, camera, drops, onPickup, playerR
       if (meshesRef.current[drop.dropId]) return; // already exists
       const rarity = LOOT_RARITIES[drop.rarity] || LOOT_RARITIES.common;
 
-      // Outer glowing sphere
-      const geo = new THREE.SphereGeometry(0.22, 12, 12);
-      const mat = new THREE.MeshStandardMaterial({
-        color: rarity.hex,
-        emissive: rarity.hex,
-        emissiveIntensity: 0.8,
-        transparent: true,
-        opacity: 0.92,
-        roughness: 0.25,
-        metalness: 0.6,
-      });
-      const sphere = new THREE.Mesh(geo, mat);
+      if (!flameTextureRef.current) flameTextureRef.current = createFlameTexture();
+      const sphere = makeSoulFire(rarity.hex, flameTextureRef.current);
       sphere.position.set(drop.x, (drop.y || 0) + 0.8, drop.z);
-      sphere.castShadow = false;
-
-      // Inner bright core
-      const coreGeo = new THREE.SphereGeometry(0.10, 8, 8);
-      const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 });
-      const core = new THREE.Mesh(coreGeo, coreMat);
-      sphere.add(core);
-
-      // Rarity ring at base
-      const ringGeo = new THREE.RingGeometry(0.28, 0.36, 24);
-      const ringMat = new THREE.MeshBasicMaterial({ color: rarity.hex, side: THREE.DoubleSide, transparent: true, opacity: 0.55 });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = -(0.8 - 0.02);
-      sphere.add(ring);
 
       // The glow aura is one pooled light on the drop nearest the player (see the animation loop): a light per drop
       // changed the scene's light count with every drop and pickup, and three.js recompiled every lit material.
@@ -106,13 +148,25 @@ export default function WorldLootDrops({ scene, camera, drops, onPickup, playerR
     });
   }, [drops, scene]);
 
-  // ── Animation loop: bob + spin + proximity check ────────────────────────
+  // Release drop materials and the shared flame texture on scene teardown.
+  useEffect(() => () => {
+    for (const entry of Object.values(meshesRef.current)) {
+      scene?.remove(entry.mesh);
+      disposeDropMesh(entry.mesh);
+    }
+    meshesRef.current = {};
+    flameTextureRef.current?.dispose();
+    flameTextureRef.current = null;
+  }, [scene]);
+
+  // ── Animation loop: flame animation + proximity check ──────────────────
   useEffect(() => {
     if (!scene || !camera) return;
 
-    const animate = () => {
+    const animate = (now) => {
       frameRef.current = requestAnimationFrame(animate);
-      const dt = 0.016; // ~60fps approx
+      const dt = clockRef.current.last === null ? 0 : Math.min(0.1, Math.max(0, (now - clockRef.current.last) / 1000));
+      clockRef.current.last = now;
       clockRef.current.t += dt;
       const t = clockRef.current.t;
 
@@ -131,10 +185,7 @@ export default function WorldLootDrops({ scene, camera, drops, onPickup, playerR
         // Bob up and down
         const baseY = (data.y || 0) + 0.8;
         mesh.position.y = baseY + Math.sin(t * BOB_SPEED + entry.born * 0.001) * BOB_AMP;
-        mesh.rotation.y += SPIN_SPEED * dt;
-        // Ring pulse
-        const ring = mesh.children[1];
-        if (ring) ring.material.opacity = 0.3 + Math.abs(Math.sin(t * 2)) * 0.35;
+        animateSoulFire(mesh, t, entry.born * 0.001);
 
         // Proximity to player
         if (player) {
@@ -191,6 +242,7 @@ export default function WorldLootDrops({ scene, camera, drops, onPickup, playerR
     frameRef.current = requestAnimationFrame(animate);
     return () => {
       if (frameRef.current) cancelAnimationFrame(frameRef.current);
+      clockRef.current.last = null;
       glowRef.current?.handle.release();
       glowRef.current = null;
     };
