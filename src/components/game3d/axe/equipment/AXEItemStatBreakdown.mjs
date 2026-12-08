@@ -91,9 +91,12 @@ export function computeAXEItemStatBreakdown(item, {
   const perkPct = armorPerkPct(item, ascendRank);
   const baseDefense = n0(item?.baseStats?.defense);
   const rows = [];
+  // This character-owned beta gift is never a companion or mount stat source.
+  const playerOnly = [item?.id, item?.templateId, item?.instanceId].includes('cape_seraphic_beta');
   for (const [stat, original] of getAXEItemOriginalStats(item)) {
     const rate = AXE_RATE_STATS.has(stat);
     const row = {
+      ...(playerOnly ? { recipient: 'player' } : {}),
       stat, rate, chance: Object.hasOwn(AXE_CHANCE_STAT_CAPS, stat), original,
       combine: rate ? 0 : r9(original * share.combine),
       enchant: rate ? 0 : r9(original * share.enchant),
@@ -144,13 +147,15 @@ const LABELS = Object.freeze({
   critChance: 'Crit Chance', criticalChance: 'Crit Chance', critDamage: 'Crit Damage', criticalDamage: 'Crit Damage',
   critDefense: 'Crit Defense', criticalDefense: 'Crit Defense', evasion: 'Evasion', accuracy: 'Accuracy',
   attackPct: 'Attack %', damagePct: 'Damage %', defensePct: 'Defense %', hpPct: 'HP %', maxHPPct: 'HP %',
+  staminaRegenPct: 'Stamina Regeneration', movementSpeedPct: 'Movement Speed',
   chiPct: 'Chi %', maxChiPct: 'Chi %', strength: 'Strength', dexterity: 'Dexterity', agility: 'Agility',
   constitution: 'Constitution', vitality: 'Vitality', focus: 'Focus', spirit: 'Spirit',
   attributeAttack: 'Attribute Attack', attributeDefense: 'Attribute Defense',
 });
-export function axeStatLabel(stat) {
+export function axeStatLabel(stat, recipient) {
   const key = String(stat || '');
-  return LABELS[key] || key.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
+  const label = LABELS[key] || key.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
+  return recipient === 'player' ? `Player ${label}` : label;
 }
 
 const round2 = (value) => { const n = Math.round(n0(value) * 100) / 100; return Object.is(n, -0) ? 0 : n; };
@@ -170,7 +175,7 @@ export function formatAXEStatBonus(value, rate = false) {
 // `Attack 1,000 (+150)`: the original roll, with the upgrades' increase to its right
 export function formatAXEStatLine(row) {
   if (!row) return '';
-  const head = `${axeStatLabel(row.stat)} ${formatAXEStatValue(row.original, row.rate)}`;
+  const head = `${axeStatLabel(row.stat, row.recipient)} ${formatAXEStatValue(row.original, row.rate)}`;
   return Math.abs(round2(row.bonus)) > 0 ? `${head} (${formatAXEStatBonus(row.bonus, row.rate)})` : head;
 }
 
