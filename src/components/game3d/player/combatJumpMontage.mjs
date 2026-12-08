@@ -25,7 +25,7 @@ export function aerialFollowupKind(kind) {
   return null;
 }
 export function aerialCarryIndex(carry, kind, at, count) {
-  if (!carry || !['bowAir','daggerAir'].includes(kind) || at > carry.until ||
+  if (!carry || !['bowAir','daggerAir','swordCombo','swordTwoHand'].includes(kind) || at > carry.until ||
       !Number.isInteger(count) || count < 1 || !Number.isInteger(carry.step) || carry.step < 0) return null;
   return carry.step % count;
 }
