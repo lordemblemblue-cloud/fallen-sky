@@ -27,6 +27,7 @@ import { isSafeCombineDonor, filterForgeInventory, runBlacksmithAutoBatch } from
 import AXEBlacksmithWorkflowPanel from './AXEBlacksmithWorkflowPanel';
 import {resolveBlacksmithIngredientIntent, isBlacksmithOverEnchantReady, blacksmithAttemptMessage} from './AXEBlacksmithIngredientIntent.mjs';
 import AXETestWeaponTuner from './AXETestWeaponTuner';
+import AXEEnchantmentEnergyPreview from './AXEEnchantmentEnergyPreview';
 import AXEWeaponLegacyForgePane from './AXEWeaponLegacyForgePane';
 import {getAXEFarmingAscendedIdentity} from '../loot/AXEFarmingGearTiers.mjs';
 import AXEGemForgePane from './AXEGemForgePane';
@@ -1000,6 +1001,9 @@ export default function AXEBlacksmithImageWorkspace({
             setRevision(value => value + 1);
             onTransaction?.(result);
           }} />}
+        <AXEEnchantmentEnergyPreview item={selectedItem} percent={Number(readout?.reinforcementPercent || 0)}
+          overLevel={selectedId ? Number(getItemOverEnchant(selectedId)?.level || 0) : 0}
+          refineLevel={Number(progressState?.refine?.level || 0)} heroLevel={heroLevel()}/>
         {/* Optional test tools no longer compete with the two primary slots. */}
         <details className="axe-blacksmith-advanced">
           <summary>Test weapon settings</summary>
