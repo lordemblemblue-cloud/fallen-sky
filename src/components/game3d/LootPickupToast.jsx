@@ -1,90 +1,84 @@
-import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useState } from 'react';
 import { LOOT_RARITIES } from './lootStore';
+import { rewardHudDock, rewardHudRows } from './hud/rewardHudDock.mjs';
 
-// The item feed is anchored to the actual HUD elements, never the view center.
-// When the available gap is small, keep the newest item in a compact clipped row.
+// One feed for pickups and brief combat/progression notices. Items sit below
+// PvP and the other notices sit above the skills, within the same measured gap.
 export default function LootPickupToast() {
-  const [toasts, setToasts] = useState([]);
-  const [dock, setDock] = useState(null);
-
+  const [entries,setEntries] = useState([]);
+  const [dock,setDock] = useState(null);
   useEffect(() => {
     const timers = new Set();
-    const handler = (e) => {
-      const item = e.detail;
-      if (!item) return;
-      const id = `toast_${Date.now()}_${Math.random()}`;
-      setToasts(prev => [...prev.slice(-2), { ...item, id }]);
+    let serial = 0;
+    function push(entry) {
+      const id = ++serial;
+      setEntries(prev => [...prev.slice(-7), {...entry,id}]);
       const timer = setTimeout(() => {
         timers.delete(timer);
-        setToasts(prev => prev.filter(t => t.id !== id));
-      }, 3200);
+        setEntries(prev => prev.filter(e => e.id !== id));
+      }, 2600);
       timers.add(timer);
+    }
+    const loot = e => { if (e.detail?.name) push({kind:'loot',text:e.detail.name,rarity:e.detail.rarity}); };
+    const notice = e => {
+      const text = String(e.detail?.text || '').trim();
+      if (text && !/\bstamina\b/i.test(text)) push({kind:'notice',text});
     };
-    window.addEventListener('lootPickup', handler);
+    window.addEventListener('lootPickup',loot);
+    window.addEventListener('skillActivatedToast',notice);
     return () => {
-      window.removeEventListener('lootPickup', handler);
+      window.removeEventListener('lootPickup',loot);
+      window.removeEventListener('skillActivatedToast',notice);
       timers.forEach(clearTimeout);
     };
-  }, []);
-
+  },[]);
   useEffect(() => {
-    let pvp = null, weapons = null, frame = 0;
     const root = document.querySelector('.game3d-view') || document.body;
+    let anchors = [], frame = 0;
     const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
     function measure() {
       frame = 0;
-      const nextPvp = root.querySelector('.game3d-pvp-control');
-      const nextWeapons = root.querySelector('.jade-weapon-position');
-      if (pvp !== nextPvp || weapons !== nextWeapons) {
+      const next = ['.game3d-pvp-control','.jade-weapon-position','.jade-ability-matrix'].map(selector => root.querySelector(selector));
+      if (next.some((el,i) => el !== anchors[i])) {
         resize?.disconnect();
-        pvp = nextPvp; weapons = nextWeapons;
-        if (pvp) resize?.observe(pvp);
-        if (weapons) resize?.observe(weapons);
+        anchors = next;
+        anchors.forEach(el => { if (el) resize?.observe(el); });
       }
-      if (!pvp || !weapons) { setDock(null); return; }
-      const a = pvp.getBoundingClientRect(), w = weapons.getBoundingClientRect();
-      const top = Math.ceil(a.bottom) + 6;
-      const height = Math.floor(w.top) - top - 6;
-      const right = Math.max(8, window.innerWidth - a.right);
-      const width = Math.max(0, Math.min(a.width, window.innerWidth - right - 8));
-      const next = a.width > 0 && w.width > 0 && height >= 23 && width >= 100
-        ? { top, right, width, height } : null;
-      setDock(old => old && next && Object.keys(next).every(k => old[k] === next[k]) ? old : next);
+      const rects = anchors.map(el => el?.getBoundingClientRect());
+      const nextDock = rewardHudDock(...rects,window.innerWidth,window.innerHeight);
+      setDock(old => old && nextDock && Object.keys(nextDock).every(k => old[k] === nextDock[k]) ? old : nextDock);
     }
     function schedule() { if (!frame) frame = requestAnimationFrame(measure); }
+    // Watch HUD layout changes, not every moving actor or combat float.
     const observer = typeof MutationObserver !== 'undefined' ? new MutationObserver(records => {
-      if (records.some(record => !record.target.closest?.('[data-loot-hud-feed]'))) schedule();
+      if (records.some(record => {
+        const target = record.target;
+        if (target.closest?.('[data-loot-hud-feed]')) return false;
+        if (record.type === 'attributes') return anchors.some(el => el && (target === el || target.contains?.(el)));
+        return [...record.addedNodes,...record.removedNodes].some(node => node.nodeType === 1 &&
+          (node.matches?.('.game3d-pvp-control,.jade-weapon-position,.jade-ability-matrix') ||
+           node.querySelector?.('.game3d-pvp-control,.jade-weapon-position,.jade-ability-matrix')));
+      })) schedule();
     }) : null;
-    observer?.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class','style','data-weapon-layout'] });
-    window.addEventListener('resize', schedule);
+    observer?.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','data-weapon-layout','data-secondary-open','aria-hidden']});
+    window.addEventListener('resize',schedule);
     schedule();
     return () => {
       observer?.disconnect(); resize?.disconnect();
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('resize',schedule);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, []);
-
-  if (!dock) return null;
-  const rowCount = Math.max(1, Math.min(3, Math.floor((dock.height + 4) / 27)));
-  return (
-    <div data-loot-hud-feed className="fixed flex flex-col gap-1 pointer-events-none z-50 overflow-hidden"
-      aria-live="polite" aria-label="Collected items"
-      style={{ top:dock.top, right:dock.right, width:dock.width, maxHeight:dock.height }}>
-      <AnimatePresence initial={false}>
-        {toasts.slice(-rowCount).reverse().map(item => {
-          const rarity = LOOT_RARITIES[item.rarity] || LOOT_RARITIES.common;
-          return <motion.div key={item.id} initial={{opacity:0,x:12}} animate={{opacity:1,x:0}}
-            exit={{opacity:0}} transition={{duration:.16}}
-            className="flex min-h-[23px] shrink-0 items-center gap-1.5 px-2 rounded text-xs"
-            style={{ background:'rgba(8,10,16,.78)', border:`1px solid ${rarity.color}45`, color:rarity.color }}>
-            <span aria-hidden="true">{item.icon}</span>
-            <span className="text-white flex-1 min-w-0 truncate">{item.name}</span>
-            <span className="text-[9px] shrink-0">Collected</span>
-          </motion.div>;
-        })}
-      </AnimatePresence>
-    </div>
-  );
+  },[]);
+  if (!dock || !entries.length) return null;
+  const {loot,notices} = rewardHudRows(entries,dock.height);
+  const line = entry => <div key={entry.id} className="truncate text-right"
+    style={{height:20,lineHeight:'20px',fontSize:12,fontWeight:600,
+      color:entry.kind === 'loot' ? (LOOT_RARITIES[entry.rarity] || LOOT_RARITIES.common).color : '#f6e8ce',
+      textShadow:'0 1px 3px #000, 0 0 5px #000'}}>{entry.text}</div>;
+  return <div data-loot-hud-feed aria-live="polite" aria-label="Combat and item rewards"
+    className="fixed pointer-events-none overflow-hidden z-50"
+    style={{top:dock.top,right:dock.right,width:dock.width,height:dock.height,display:'flex',flexDirection:'column',justifyContent:'space-between'}}>
+    <div style={{display:'grid',gap:3}}>{loot.map(line)}</div>
+    <div style={{display:'grid',gap:3}}>{notices.slice().reverse().map(line)}</div>
+  </div>;
 }
