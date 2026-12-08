@@ -6,6 +6,7 @@ import {
   useAXEElixir as consumeAXEElixir,
 } from '../../axe/progression/AXEElixirStore';
 import { AXE_ELIXIR_TYPES } from '../../axe/progression/AXEElixirSystem';
+import ProgressionGuide, { essenceGuideRows } from './ProgressionGuide';
 
 export default function ElixirSubTab() {
   const [state, setState] = useState(getAXEElixirState());
@@ -21,6 +22,7 @@ export default function ElixirSubTab() {
           <p className="mt-1 text-sm text-white/45">Legacy consumable allocations remain available here for existing characters. The new Spiritual service converts combat-earned Buddha Essence XP into levels.</p>
         </div>
 
+        <ProgressionGuide title="How to level up Buddha Essence" rows={essenceGuideRows()}/>
         <div className="mt-5 grid grid-cols-4 gap-3">
           <Stat label="Used" value={state.usedCapacity} />
           <Stat label="Capacity" value={state.capacity.total} />

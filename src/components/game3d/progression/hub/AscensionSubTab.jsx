@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { subscribeCharacterChange } from '../../characterStorage';
 import { subscribePlayerHUD } from '../../playerHUDStore';
 import ProgressionReview from './ProgressionReview';
+import ProgressionGuide from './ProgressionGuide';
 import {
   ascendAXECharacter,
   setAXEAngelCloakHidden,
@@ -69,6 +70,11 @@ export default function AscensionSubTab() {
 
   return (
     <div className="space-y-4 text-white">
+      <ProgressionGuide title="How to unlock Ascension" rows={[
+        'Gain normal character experience from qualifying combat and quests until you reach character level ' + AXE_ASCENSION_CONFIG.minLevel + '. Ascension does not require separate XP, kill currency, or Contribution Points.',
+        'Select Undergo Taurus Chosen Ascension and confirm the ritual. It is a one-time permanent unlock, granting levitation and the Angel Cloak. There are no additional Ascension levels in this system.',
+        'After ascending, choose one Nature: Destroyer (skill damage), Marksman (bow damage and range), Defensive (protection), or Balanced (all-round stats). You can change your Nature after the ' + AXE_ASCENSION_CONFIG.reattuneCooldownMs / 60000 + '-minute cooldown.',
+      ]}/>
       <section className="rounded-2xl border border-white/10 bg-slate-950/55 p-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
