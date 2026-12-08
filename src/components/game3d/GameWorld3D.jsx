@@ -543,8 +543,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       kind: resolvedKind, born: performance.now(),
     });
   };
-  const spawnXPFloat = (value) => {
-    floatsRef.current.push({ id: ++floatIdRef.current, enemyId: 'player', value, type: 'xp', born: performance.now() });
+  const spawnXPFloat = (value, enemy) => {
+    if (!Number.isFinite(value) || value <= 0) return;
+    if (!enemy?.group?.position) { showCombatNotice(`+${Math.round(value)} XP`); return; }
+    // Snapshot the defeated actor's head before its corpse falls or despawns.
+    const p = enemy.group.position;
+    const height = enemyHeadHeight(enemy, e => {
+      const box = new THREE.Box3().setFromObject(e.group);
+      return box.isEmpty() ? NaN : box.max.y - p.y;
+    });
+    floatsRef.current.push({ id: ++floatIdRef.current, enemyId: enemy.id,
+      worldAnchor: { x: p.x, y: p.y + height, z: p.z }, value: Math.round(value), type: 'xp', born: performance.now() });
   };
   const playerLevelRef = useRef(1);
   const playerXPRef = useRef(0);
@@ -4893,7 +4902,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           addGold(closestEnemy.isBoss ? 250 : closestEnemy.tier === 'champion' ? 60 : closestEnemy.tier === 'elite' ? 30 : 15);
         }
         setScore(prev => prev + 100 * xpGain);
-      spawnXPFloat(xpGain);
       if(!closestEnemy.wolfveilZombieCampSpawn)
         reportEnemyKill(QUESTS, closestEnemy.tier);
       // Presentation-only combat hint. Does not change quest progress.
@@ -4927,7 +4935,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // awardXP may grant extra rested XP levels. Read the persisted,
       // character-scoped progression after that calculation so the
       // world HUD and next enemy kill do not revert those levels.
-      awardXP({ newLevel, newXP, xpForNext: xpForLevel(newLevel), levelsGained, xpGained: xpGain });
+      const awardedXP = awardXP({ newLevel, newXP, xpForNext: xpForLevel(newLevel), levelsGained, xpGained: xpGain });
+      spawnXPFloat(awardedXP ?? xpGain, closestEnemy);
       const hudProgression = getPlayerHUD();
       playerXPRef.current = hudProgression.xp;
       playerLevelRef.current = hudProgression.level;
@@ -6668,7 +6677,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 const rewarded = !t.wolfveilVisualSpawn && !t.dungeonTrainingSpawn &&
                   !(t.metadata?.questId === 'q_living_bleeding_moon' && t.metadata?.rewardAuthority === 'server_pending');
                 defeatEnemyByPlayer(t, { critical: true, killFlowEligible: true, bonusXP: run.bonusXp });
-                showCombatNotice(rewarded && run.bonusXp > 0 ? `EXECUTION · +${run.bonusXp} bonus XP` : 'EXECUTION');
+                showCombatNotice('EXECUTION');
               }
             }
             // the hero died (a fall, a hazard): the execution ends where it is
@@ -7575,7 +7584,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const projected = [];
         floatsRef.current.forEach((f) => {
           let wx, wy, wz;
-          if (f.enemyId === 'player') {
+          if (f.worldAnchor) {
+            ({ x: wx, y: wy, z: wz } = f.worldAnchor);
+          } else if (f.enemyId === 'player') {
             wx = model.position.x;
             wy = model.position.y + 2.6;
             wz = model.position.z;
