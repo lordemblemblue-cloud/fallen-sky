@@ -1,0 +1,5 @@
+# Owner request — 2026-12-08
+
+Fallen Sky only. Dodge speed ×1.5 and distance ×1.3 relative to current montage; synchronize collision-swept motion, animation, VFX and recovery, retaining approved dagger/bow choreography. Jump takeoff begins immediately; remove unnecessary montage startup delay without dropping contacts or changing gravity, aerial followups or authored bow hops. Reset allocated stats only: refund all earned allocations and preserve level, XP, gear and essence. Restore the old essence level presets (1, 5, 20, 30 and Max for every essence) using ephemeral preview-only state; no live persistence, server grants, live UI or public query-string bypass. Replace primitive loot spheres/rings with irregular animated soul-fire wisps, embers and flicker; keep rarity and probabilities unchanged. No retro/chiptune audio or placeholder geometry. No live publish or merge without approval.
+
+Implementation branch: chatgpt/owner-combat-loot-preview-20261208. Scope: dodgeMontage, player controller/world (coordinate shared files), AttributesTab/respec store, essence UI/runtime, WorldLootDrops. Tests and live visual checks pending; no claim of verification.
