@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { subscribeHalo, attemptEnhancement, attemptEnhancementBatch, setHaloHidden, setHaloLowEffects } from '../haloStore';
-import { MAX_HALO_LEVEL } from '../haloData';
+import { MAX_HALO_LEVEL, HALO_ATTEMPT_COST } from '../haloData';
 import {getHaloFlightProfile} from '../../player/haloWingFlightRules.mjs';
 import MaxOutButton from './devMaxOut';
 import { setPreviewMax } from '../previewMaxMode';
 import { subscribeCharacterChange } from '../../characterStorage';
 import ProgressionReview from './ProgressionReview';
+import ProgressionGuide, { enhancementGuideRows } from './ProgressionGuide';
 
 const BATCH_PRESETS = [10, 15, 25, 35];
 
@@ -111,6 +112,7 @@ export default function HaloSubTab() {
       {/* RIGHT — attempt + bonuses */}
       <div className="flex-1 min-w-0 px-4 py-6 md:px-8 md:overflow-y-auto">
         <h2 className="mb-4 text-2xl font-semibold text-white">Halo progression</h2>
+        <ProgressionGuide rows={enhancementGuideRows({ kind: 'halo', cost: HALO_ATTEMPT_COST, cap: MAX_HALO_LEVEL, action: 'the enhancement controls and confirm your attempt' })}/>
         <section aria-label="Halo wing flight progression"
           className="mb-5 rounded-lg border border-amber-200/25 bg-slate-900/20 backdrop-blur-md px-4 py-3">
           <div className="flex items-center justify-between gap-3 flex-wrap">
