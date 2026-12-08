@@ -5,6 +5,9 @@ on:
       - 'server/game3d/publicPresence*.mjs'
       - 'server/game3d/tests/publicPresence.test.mjs'
       - 'src/components/game3d/network/guestWorldPresence.mjs'
+      - 'src/components/game3d/network/nativeWorldPresence.mjs'
+      - 'base44/actors/FallenSkyPresence/**'
+      - 'tests/game3d/nativeWorldPresence.test.mjs'
       - 'src/components/game3d/GameWorldServerManager.jsx'
       - 'src/pages/GameView.jsx'
       - '.github/workflows/game3d-public-world-presence.yml'
@@ -21,4 +24,4 @@ jobs:
           node-version: '22'
       - run: npm install --ignore-scripts --no-audit --no-fund
         working-directory: server/game3d
-      - run: node --test server/game3d/tests/publicPresence.test.mjs
+      - run: node --test server/game3d/tests/publicPresence.test.mjs tests/game3d/nativeWorldPresence.test.mjs

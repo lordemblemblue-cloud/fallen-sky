@@ -1,0 +1,45 @@
+// Base44's native Actors SDK owns the WebSocket, auth and reconnects.
+// The only payload is cosmetic pose; no account, combat or quest authority.
+export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},onPlayers=()=>{},clock=Date.now}) {
+  let scene=initialScene,closed=false,admitted=false,lastSent=-Infinity,lastHeard=clock();
+  let room,sub,timer;
+  const report=(status,count=null)=>onStatus({status,count,max:20});
+  const clear=()=>onPlayers([]);
+  const validCounts=m=>Number.isSafeInteger(m.max)&&m.max===20&&Number.isSafeInteger(m.count)&&m.count>=1&&m.count<=20;
+  const validPlayer=p=>p&&typeof p.player_id==='string'&&/^presence-[a-f0-9-]{36}$/.test(p.player_id)&&
+    typeof p.display_name==='string'&&p.display_name.length<=32&&[p.x,p.y,p.z,p.yaw,p.last_update].every(Number.isFinite)&&
+    Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=10000&&typeof p.anim==='string'&&/^[A-Za-z0-9_-]{1,48}$/.test(p.anim);
+  report('connecting');
+  try {
+    room=actors.FallenSkyPresence('game_world_main').connect();
+    sub=room.subscribe(m=>{
+      if(closed||!m||typeof m!=='object')return;
+      if(m.t==='full'){admitted=false;clear();report('full');return;}
+      if(!validCounts(m))return;
+      if(m.t==='welcome'){admitted=true;lastSent=-Infinity;lastHeard=clock();report('connected',m.count);return;}
+      if(m.t!=='presence'||!Array.isArray(m.players)||m.players.length>m.count-1||!m.players.every(validPlayer))return;
+      if(new Set(m.players.map(p=>p.player_id)).size!==m.players.length)return;
+      // A snapshot is also a fresh proof of connection after SDK reconnection.
+      admitted=true;lastHeard=clock();report('connected',m.count);
+      if(m.scene!==scene){clear();return;}
+      onPlayers(m.players.map(({player_id,display_name,x,y,z,yaw,anim,last_update})=>({player_id,display_name,x,y,z,yaw,anim,last_update})));
+    });
+    timer=globalThis.setInterval(()=>{
+      if(closed||clock()-lastHeard<5000)return;
+      if(admitted){admitted=false;clear();}
+      report('error');
+    },1000);
+  } catch {report('error');try{room?.close();}catch{}}
+  return {
+    setScene(next){if(next===scene)return;scene=next;lastSent=-Infinity;clear();if(admitted)try{room.send({t:'clear'});}catch{}},
+    update(pose){
+      if(closed||!admitted||!scene||!pose)return;
+      const now=clock();if(now-lastSent<100)return;
+      const {x,y,z,yaw}=pose;
+      if(![x,y,z,yaw].every(Number.isFinite))return;
+      const anim=typeof pose.anim==='string'&&/^[A-Za-z0-9_-]{1,48}$/.test(pose.anim)?pose.anim:'idle';
+      try{room.send({t:'pose',scene,x,y,z,yaw,anim});lastSent=now;}catch{}
+    },
+    close(){closed=true;admitted=false;if(timer!==undefined)globalThis.clearInterval(timer);try{sub?.unsubscribe();}catch{}try{room?.close();}catch{}clear();}
+  };
+}

@@ -4,6 +4,7 @@ import { useAuth } from '@/components/auth/AuthContext';
 import { Users, Wifi, WifiOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { connectGuestWorldPresence, guestWorldPresenceUrl, guestWorldScene } from './network/guestWorldPresence.mjs';
+import { connectNativeWorldPresence } from './network/nativeWorldPresence.mjs';
 
 // One shared world server. Every player joins this single channel.
 const WORLD_CHANNEL = 'game_world_main';
@@ -45,11 +46,16 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
   useEffect(() => {
     if (user?.id) return;
     const url = guestWorldPresenceUrl(import.meta.env.VITE_GAME3D_PRESENCE_WS_URL, window.location.hostname);
-    if (!url) { setStatus('offline'); setOnlineCount(null); return; }
-    const connection = connectGuestWorldPresence({url, initialScene: guestSceneRef.current,
+    const callbacks = {
+      initialScene: guestSceneRef.current,
       onStatus: data => { setStatus(data.status); setOnlineCount(data.count); },
       onPlayers: players => window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate', {detail:{players}})),
-    });
+    };
+    // Native Base44 Actor is the default. An explicit valid external relay URL
+    // remains an operator rollback option; never connect to both transports.
+    const connection = url
+      ? connectGuestWorldPresence({url, ...callbacks})
+      : connectNativeWorldPresence({actors:base44.actors, ...callbacks});
     guestConnection.current = connection;
     const onPose = event => connection.update(event.detail);
     window.addEventListener('multiplayerLocalUpdate', onPose);

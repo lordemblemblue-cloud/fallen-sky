@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {connectNativeWorldPresence} from '../../src/components/game3d/network/nativeWorldPresence.mjs';
+
+const source=await readFile(new URL('../../base44/actors/FallenSkyPresence/entry.ts',import.meta.url),'utf8');
+const mock=source.replace("import { Actor } from 'base44:runtime/actors';","class Actor { getConnections(){return this.connections;} }");
+const {default:Presence}=await import('data:text/javascript;base64,'+Buffer.from(mock).toString('base64'));
+function connection(id){return {id,identity:{type:'anonymous',anonymousId:id},messages:[],send(m){this.messages.push(m);},reject(code){this.rejected=code;}};}
+const pose=(scene='fallen-sky-world')=>({t:'pose',scene,x:1,y:2,z:3,yaw:0,anim:'idle'});
+test('actor admits 20, rejects overflow, filters scenes and ignores forged pose data',()=>{
+  const actor=new Presence();
+  const a=connection('a'),b=connection('b'),c=connection('c');
+  actor.connections=[a,b,c];for(const conn of actor.connections)actor.handleConnect(conn);
+  actor.handleMessage(a,pose());actor.handleMessage(b,pose());actor.handleMessage(c,pose('wolfveil:town'));
+  actor.handleTick();
+  assert.equal(a.messages.at(-1).players.length,1);
+  assert.equal(b.messages.at(-1).players.length,1);
+  assert.equal(c.messages.at(-1).players.length,0);
+  assert.match(a.messages.at(-1).players[0].player_id,/^presence-/);
+  actor.handleMessage(b,{...pose(),player_id:'a',x:999});actor.handleTick();
+  assert.equal(a.messages.at(-1).players[0].x,1);
+  actor.handleMessage(b,{t:'clear'});actor.handleTick();
+  assert.equal(a.messages.at(-1).players.length,0);
+  for(let i=0;i<17;i++){const conn=connection('extra'+i);actor.connections.push(conn);actor.handleConnect(conn);}
+  const overflow=connection('overflow');actor.handleConnect(overflow);assert.equal(overflow.rejected,4001);
+  actor.handleClose(b);actor.connections=actor.connections.filter(x=>x!==b);actor.handleConnect(overflow);
+  assert.equal(overflow.messages.at(-1).t,'welcome');
+});
+test('native client waits for admission, throttles pose, filters scene and closes',()=>{
+  let listener,unsubscribed=false,closed=false,now=0;
+  const sent=[],statuses=[],players=[];
+  const room={subscribe(fn){listener=fn;return {unsubscribe(){unsubscribed=true;}};},send(m){sent.push(m);},close(){closed=true;}};
+  const client=connectNativeWorldPresence({actors:{FallenSkyPresence(id){assert.equal(id,'game_world_main');return{connect(){return room;}};}},initialScene:'fallen-sky-world',clock:()=>now,onStatus:s=>statuses.push(s),onPlayers:p=>players.push(p)});
+  try{
+    client.update(pose());assert.equal(sent.length,0);
+    listener({t:'welcome',count:2,max:20});client.update(pose());client.update(pose());
+    assert.equal(sent.length,1);now=100;client.update(pose());assert.equal(sent.length,2);
+    const remote={player_id:'presence-12345678-1234-1234-1234-123456789012',display_name:'Traveler',x:1,y:2,z:3,yaw:0,anim:'idle',last_update:100};
+    listener({t:'presence',scene:'fallen-sky-world',count:2,max:20,players:[remote]});assert.equal(players.at(-1).length,1);
+    client.setScene('wolfveil:town');assert.equal(sent.at(-1).t,'clear');
+    listener({t:'presence',scene:'fallen-sky-world',count:2,max:20,players:[remote]});assert.equal(players.at(-1).length,0);
+    assert.equal(statuses.at(-1).status,'connected');
+  }finally{client.close();}
+  assert.ok(closed&&unsubscribed);
+});
