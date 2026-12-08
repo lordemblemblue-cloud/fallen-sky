@@ -51,7 +51,8 @@ const METRICS = [
   ['Critical Chance','critChance','%'], ['Critical Damage','criticalDamage','%'],
   ['Evasion','evasionPct','%'], ['Hit Chance','hitChance','%'],
   ['Attack Speed','attackSpeedPct','%'], ['HP Regen','hpRegen'],
-  ['Chi Regen','manaRegen'], ['Attack Success','attackSuccess'], ['Attack Block','attackBlock'],
+  ['Chi Regen','manaRegen'], ['Player Stamina Regeneration Bonus','staminaRegenPct','%'],
+  ['Player Movement Speed Bonus','movementSpeedPct','%'], ['Attack Success','attackSuccess'], ['Attack Block','attackBlock'],
   ['Skill Power','skillPowerPct','%'], ['Cooldown Reduction','cooldownReductionPct','%'],
 ];
 const num = value => Number(value || 0);
@@ -279,7 +280,7 @@ export default function AXECharacterWorkspace({ embedded=false, onOpenEquipment 
               {METRICS.map(([label,key,unit])=><div className="axe-char-stat-row" key={key}>
                 <span>{label}</span><b>{display(key==='criticalDamage' ? num(derived[key])*100 : derived[key])}{unit||''}</b></div>)}
             </div>
-            <p className="axe-char-explanation">Totals include equipped armor, weapons, gems, runes, wings, halo, cores, and active progression bonuses.</p>
+            <p className="axe-char-explanation">Player totals include equipped armor, weapons, capes, gems, runes, wings, halo, cores, and active progression bonuses. Cape bonuses apply to the player, not their pet or mount.</p>
           </div>
         </section>
       </aside>
