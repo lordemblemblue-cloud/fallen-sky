@@ -2216,7 +2216,7 @@ export function createLunaDashboardPlayerController({
     comboCarryFor: (kind) => chainCarry(comboChain, kind, now()),
     getComboChain: () => ({ ...comboChain }),
     flushCombatJump,
-    isAttackingForJump: () => isBusy && (ATTACK_STATES.has(currentState) || !!comboAction()),
+    isAttackingForJump: () => (isBusy && (ATTACK_STATES.has(currentState) || !!comboAction())) || (comboChain.step > 0 && now() <= comboChain.until),
     hasBufferedCombatJump: () => !!combatJumpRequest && now() <= combatJumpRequest.until && !!comboAction() && activeCombo?.serial === combatJumpRequest.serial,
     hasCombatJumpFollowup: () => jumpAir() && ((!!airChainCarry && now() <= airChainCarry.until) || jumpPhase === 'takeoff'),
     setCombatJumpHooks: ({canJump, onJump} = {}) => {canCombatJump=typeof canJump==='function'?canJump:()=>true;onCombatJump=typeof onJump==='function'?onJump:()=>true;},
