@@ -8,7 +8,7 @@ const mock=source.replace("import { Actor } from 'base44:runtime/actors';","clas
 const {default:Presence}=await import('data:text/javascript;base64,'+Buffer.from(mock).toString('base64'));
 function connection(id){return {id,identity:{type:'anonymous',anonymousId:id},messages:[],send(m){this.messages.push(m);},reject(code){this.rejected=code;}};}
 const pose=(scene='fallen-sky-world')=>({t:'pose',scene,x:1,y:2,z:3,yaw:0,anim:'idle'});
-test('actor admits 20, rejects overflow, filters scenes and ignores forged pose data',()=>{
+test('actor admits 500, rejects overflow, filters scenes and ignores forged pose data',()=>{
   const actor=new Presence();
   assert.equal(actor.tickIntervalMs,50);
   const a=connection('a'),b=connection('b'),c=connection('c');
@@ -24,7 +24,7 @@ test('actor admits 20, rejects overflow, filters scenes and ignores forged pose 
   assert.equal(a.messages.at(-1).players[0].x,1);
   actor.handleMessage(b,{t:'clear'});actor.handleTick();
   assert.equal(a.messages.at(-1).players.length,0);
-  for(let i=0;i<17;i++){const conn=connection('extra'+i);actor.connections.push(conn);actor.handleConnect(conn);}
+  for(let i=0;i<497;i++){const conn=connection('extra'+i);actor.connections.push(conn);actor.handleConnect(conn);}
   const overflow=connection('overflow');actor.handleConnect(overflow);assert.equal(overflow.rejected,4001);
   actor.handleClose(b);actor.connections=actor.connections.filter(x=>x!==b);actor.handleConnect(overflow);
   assert.equal(overflow.messages.at(-1).t,'welcome');
@@ -36,13 +36,13 @@ test('native client waits for admission, throttles pose, filters scene and close
   const client=connectNativeWorldPresence({actors:{FallenSkyPresence(id){assert.equal(id,'game_world_main');return{connect(){return room;}};}},initialScene:'fallen-sky-world',clock:()=>now,onStatus:s=>statuses.push(s),onPlayers:p=>players.push(p)});
   try{
     client.update(pose());assert.equal(sent.length,0);
-    listener({t:'welcome',count:2,max:20});client.update(pose());client.update(pose());
+    listener({t:'welcome',count:2,max:500});client.update(pose());client.update(pose());
     assert.equal(sent.length,1);now=49;client.update(pose());assert.equal(sent.length,1);
     now=50;client.update({...pose(),combatFacing:1.25});assert.equal(sent.length,2);assert.equal(sent.at(-1).yaw,1.25);
     const remote={player_id:'presence-12345678-1234-1234-1234-123456789012',display_name:'Traveler',x:1,y:2,z:3,yaw:0,anim:'idle',last_update:100};
-    listener({t:'presence',scene:'fallen-sky-world',count:2,max:20,players:[remote]});assert.equal(players.at(-1).length,1);
+    listener({t:'presence',scene:'fallen-sky-world',count:2,max:500,players:[remote]});assert.equal(players.at(-1).length,1);
     client.setScene('wolfveil:town');assert.equal(sent.at(-1).t,'clear');
-    listener({t:'presence',scene:'fallen-sky-world',count:2,max:20,players:[remote]});assert.equal(players.at(-1).length,0);
+    listener({t:'presence',scene:'fallen-sky-world',count:2,max:500,players:[remote]});assert.equal(players.at(-1).length,0);
     assert.equal(statuses.at(-1).status,'connected');
   }finally{client.close();}
   assert.ok(closed&&unsubscribed);
@@ -55,4 +55,35 @@ test('native actor accepts a 20 Hz burst without dropping valid pose updates',()
   for(let i=0;i<20;i++)actor.handleMessage(b,{...pose(),x:i});
   actor.handleTick();assert.equal(a.messages.at(-1).players[0].x,19);
   assert.equal(b.rejected,undefined);
+});
+
+test('proximity filtering uses a 60m enter and 70m exit radius, including vertical distance',()=>{
+  const actor=new Presence(),a=connection('a'),b=connection('b'),c=connection('c');
+  actor.connections=[a,b,c];for(const conn of actor.connections)actor.handleConnect(conn);
+  actor.handleMessage(a,{...pose(),x:0,y:0,z:0});
+  actor.handleMessage(b,{...pose(),x:60,y:0,z:0});
+  actor.handleMessage(c,{...pose(),x:0,y:61,z:0});
+  actor.handleTick();assert.equal(a.messages.at(-1).players.length,1);
+  actor.handleMessage(b,{...pose(),x:65,y:0,z:0});actor.handleTick();
+  assert.equal(a.messages.at(-1).players.length,1);
+  actor.handleMessage(b,{...pose(),x:71,y:0,z:0});actor.handleTick();
+  assert.equal(a.messages.at(-1).players.length,0);
+  actor.handleMessage(b,{...pose(),x:65,y:0,z:0});actor.handleTick();
+  assert.equal(a.messages.at(-1).players.length,0);
+  actor.handleMessage(b,{...pose(),x:59,y:0,z:0});actor.handleTick();
+  assert.equal(a.messages.at(-1).players.length,1);
+});
+test('500 clustered players receive at most 24 closest remote avatars per snapshot',()=>{
+  const actor=new Presence();
+  actor.connections=Array.from({length:500},(_,i)=>connection('p'+i));
+  actor.connections.forEach((conn,i)=>{
+    actor.handleConnect(conn);
+    actor.handleMessage(conn,{...pose(),x:i/10,y:0,z:0});
+  });
+  actor.handleTick();
+  for(const conn of actor.connections){
+    const msg=conn.messages.at(-1);assert.equal(msg.count,500);
+    assert.equal(msg.max,500);assert.equal(msg.players.length,24);
+  }
+  assert.deepEqual(actor.connections[0].messages.at(-1).players.map(p=>p.x),Array.from({length:24},(_,i)=>(i+1)/10));
 });
