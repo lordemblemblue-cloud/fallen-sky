@@ -54,3 +54,29 @@ test('world dispatches each original contact before jumping and does not bypass 
   assert.match(world,/loadUnrealComboSegments\(fbx\)\.then/);
   assert.match(world,/phantomBlade\.cancelForDodge\(\) \|\| bowSpirit\.cancelForDodge\(\)/);
 });
+
+test('manual jump interrupts windup immediately and does not require a hit or cancel frame',()=>{
+  const swing={serial:7,kind:'daggerPhantom',time:.01,cancel:.25,hitSent:false,charging:true};
+  assert.equal(combatJumpDecision({serial:7,until:1,manual:true},swing,.01),'jump');
+  assert.equal(combatJumpDecision({serial:7,until:1},swing,.01),'discard');
+  assert.equal(combatJumpDecision({serial:7,until:1,manual:true},{...swing,kind:'swordCombo'},.01),'jump');
+  assert.equal(combatJumpDecision({serial:7,until:1,manual:true},{...swing,kind:'bowAir'},.01),'discard');
+  assert.equal(combatJumpDecision({serial:7,until:1,manual:true},{...swing,serial:8},.01),'discard');
+  assert.equal(aerialFollowupKind('swordCombo'),'swordCombo');
+  assert.equal(aerialCarryIndex({step:2,until:2},'swordCombo',1,3),2);
+});
+test('combat Space takes priority over dismiss and stamina toast is suppressed',()=>{
+  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+  const world=read('src/components/game3d/GameWorld3D.jsx');
+  const controller=read('src/components/game3d/player/LunaDashboardPlayerController.jsx');
+  const loot=read('src/components/game3d/LootPickupToast.jsx');
+  const toast=read('src/components/game3d/SkillActivationToastListener.jsx');
+  assert.ok(world.includes('spaceOnGround && !playerAnim?.isAttackingForJump?.()'));
+  assert.ok(!world.includes("bowVisuals.showNotice('NO STAMINA')"));
+  assert.ok(controller.includes('manual: true'));
+  assert.ok(controller.includes("jumpTravel = manualJump ?"));
+  assert.ok(loot.includes("root.querySelector('.game3d-pvp-control')"));
+  assert.ok(loot.includes("root.querySelector('.jade-weapon-position')"));
+  assert.ok(loot.includes('Math.floor(w.top) - top - 6'));
+  assert.ok(toast.includes('/\\bstamina\\b/i'));
+});

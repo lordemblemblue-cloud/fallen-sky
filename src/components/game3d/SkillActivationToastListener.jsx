@@ -7,7 +7,8 @@ export default function SkillActivationToastListener() {
   useEffect(() => {
     const onToast = (e) => {
       const text = e.detail?.text;
-      if (text) toast(text, { duration: 2200 });
+      // Stamina feedback is already visible in the resource gauge. Never stack stamina messages.
+      if (text && !/\bstamina\b/i.test(String(text))) toast(text, { duration: 2200 });
     };
     window.addEventListener('skillActivatedToast', onToast);
     return () => window.removeEventListener('skillActivatedToast', onToast);

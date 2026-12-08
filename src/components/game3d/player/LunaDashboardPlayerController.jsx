@@ -9,7 +9,7 @@ import {DODGE_VARIANT_MOVES,dodgeMoveCandidates,pickDodgeMove} from './game3dDod
 import {SWIM,SWIM_STATES} from './playerSwimState.mjs';
 import { WEAPON_COMBO_STATES, WEAPON_IDLE_STATES, BOW_POSE_STATES, CHARGE_STATE_FOR_KIND, BOW_HOP_STATES, weaponIdleState, findComboBones } from '../weapons/weaponComboClips.js';
 import { chainCarry, switchInBlend, easeBlend } from '../weapons/weaponChainCombo.mjs';
-import { COMBAT_JUMP, canBridgeGroundSwing, combatJumpDecision, aerialFollowupKind, aerialCarryIndex, isCombatLauncher } from './combatJumpMontage.mjs';
+import { COMBAT_JUMP, canBridgeGroundSwing, canManualCombatJump, combatJumpDecision, aerialFollowupKind, aerialCarryIndex, isCombatLauncher } from './combatJumpMontage.mjs';
 import { createLocomotionUnderlay } from './locomotionUnderlay.js';
 import { LOCOMOTION_CADENCE } from './fusedLocomotionSync.js';
 import { HOLD_CHARGE, chargeWindUpSpeed } from '../combat/HoldChargeRules.mjs';
@@ -48,7 +48,7 @@ const BOW_AIR_SHOT = 'bowAirRelease';
 const BOW_SPIN_SHOT = 'bowSpinShot';
 // The retargeted packs' air chains (weapons/unrealComboSegments.mjs): taken in a jump's air like a bow shot; so are the
 // slams (combat/airJuggle.mjs).
-const PACK_AIR_KINDS = new Set(['bowAir', 'daggerAir', 'bowSlam', 'daggerSlam']);
+const PACK_AIR_KINDS = new Set(['bowAir', 'daggerAir', 'bowSlam', 'daggerSlam', 'swordCombo', 'swordTwoHand']);
 // Every bow shot in the air plays the aerial release (owner 2026-11-29, "Yes, all air shots"): a jump, the hover, a
 // ledge fall, a skill's shots. A release from the held draw looses with it at once; a quick shot draws as before and
 // carries on into it at its own release frame, so the arrow keeps its time. false: only the hop combo's shots do.
@@ -1198,12 +1198,18 @@ export function createLunaDashboardPlayerController({
     const swing = comboAction();
     if (!isDead && !isMounted && !isSwimming && !isGliding && !isFalling && !externallyAirborne && !isAirWalkInFlight(airWalk)
       && !jumpPhase && jumpOffset <= 0 && hasAction(STATES.JUMP_START) && swing && canCombatJump()
-      && (!queuedCombo || (!queuedCombo.config.combo && !queuedCombo.config.forceBowSpirit && !pendingShots && aerialFollowupKind(queuedCombo.kind)))
-      && canBridgeGroundSwing({...activeCombo, charging: !!hold?.engaged || !!(hold && hold.releasedAt === null)})) {
-      combatJumpRequest = { serial: activeCombo.serial, until: now() + COMBAT_JUMP.bufferSeconds };
+      && canManualCombatJump(activeCombo.kind)) {
+      combatJumpRequest = { serial: activeCombo.serial, until: now() + COMBAT_JUMP.bufferSeconds, manual: true };
       return true;
     }
-    if(isDead || isMounted || isSwimming || isGliding || isFalling || isBusy || jumpPhase || jumpOffset>0 || !hasAction(STATES.JUMP_START))return false;
+    if(isDead || isMounted || isSwimming || isGliding || isFalling || externallyAirborne || jumpPhase || jumpOffset>0 || !hasAction(STATES.JUMP_START))return false;
+    // Fallback attacks without an authored combo serial may also yield to a manual jump.
+    // Never cut a dodge, hit reaction, or other busy state here.
+    if (isBusy) {
+      if (swing || !ATTACK_STATES.has(currentState) || !canCombatJump() || onCombatJump() === false) return false;
+      hold = null; activeCombo = null; queuedCombo = null; pendingShots = 0;
+      isBusy = false; busyResetAt = 0;
+    }
     // A jump pressed just after recovery also carries the still-open ground chain.
     const carryAt=now();
     const carryGround=canCombatJump() && canBridgeGroundSwing({kind:comboChain.kind}) && !isCombatLauncher(comboChain.kind)
@@ -1252,13 +1258,14 @@ export function createLunaDashboardPlayerController({
     }
     if (decision !== 'jump') return false;
     const carry = isCombatLauncher(activeCombo.kind) ? 0 : Math.max(0, comboChain.step || 0);
+    const manualJump = combatJumpRequest.manual === true;
     const waiting = queuedCombo;
     // End the ground-only Phantom Blade state without undoing a delivered contact.
     if (onCombatJump() === false) { combatJumpRequest = null; return false; }
     combatJumpRequest = null; activeCombo = null; queuedCombo = null; hold = null; pendingShots = 0;
     combatJumpAscent=true;
     jumpOffset = 0; jumpVelocity = JUMP_SPEED; jumpPhase = 'takeoff';
-    jumpTravel = null; // a combat jump keeps its own movement (no carry)
+    jumpTravel = manualJump ? {x:jumpTravelWish.x,z:jumpTravelWish.z} : null; // manual jump retains directional input
     jumpTakeoffY = Number.isFinite(lastAirGroundY) ? lastAirGroundY : null;
     jumpPhaseSeconds = Math.min(ONE_SHOT_DURATION[STATES.JUMP_START], actions[STATES.JUMP_START].getClip().duration);
     isBusy = true; busyResetAt = 0; bowAttackAllowsMovement = false;
@@ -1474,7 +1481,9 @@ export function createLunaDashboardPlayerController({
     if (isDead || isMounted || isSwimming || isGliding || !hasAction(state)) return false;
     const instant = now();
     yieldRunStop();
-    if (isBusy && (!config.combo || !ATTACK_STATES.has(currentState) || instant - lastAttackAt < 0.09)) return false;
+    const jumpAttack = jumpAir() && jumpOffset >= COMBAT_JUMP.minAirHeight && JUMP_BUSY_POSES.has(currentState);
+    if (isBusy && !jumpAttack && (!config.combo || !ATTACK_STATES.has(currentState) || instant - lastAttackAt < 0.09)) return false;
+    if (jumpAttack) { jumpPhase = 'airborne'; jumpPhaseSeconds = 0; }
     const speed = Math.max(0.7, Math.min(2.2, Number(config.speed) || 1));
     const played = playState(state, { force: true, fade: 0.045, timeScale: speed });
     if (!played) return false;
@@ -1649,7 +1658,7 @@ export function createLunaDashboardPlayerController({
       if(jumpPhase==='takeoff' && jumpPhaseSeconds===0 && !queuedCombo?.jumpFollowup){
         jumpPhase='airborne';
         // (a draw or a shot on screen by then, after a blink out of the take-off, plays on over the airborne legs)
-        if(!hovering&&!UPPER_BODY_STATES.has(currentState)&&hasAction(STATES.JUMP_LOOP))playState(STATES.JUMP_LOOP,{force:true,fade:.06});
+        if(!hovering&&!ATTACK_STATES.has(currentState)&&!UPPER_BODY_STATES.has(currentState)&&hasAction(STATES.JUMP_LOOP))playState(STATES.JUMP_LOOP,{force:true,fade:.06});
       }
       if(hovering!==wasHovering){
         wasHovering=hovering;
@@ -2207,6 +2216,7 @@ export function createLunaDashboardPlayerController({
     comboCarryFor: (kind) => chainCarry(comboChain, kind, now()),
     getComboChain: () => ({ ...comboChain }),
     flushCombatJump,
+    isAttackingForJump: () => (isBusy && (ATTACK_STATES.has(currentState) || !!comboAction())) || (comboChain.step > 0 && now() <= comboChain.until),
     hasBufferedCombatJump: () => !!combatJumpRequest && now() <= combatJumpRequest.until && !!comboAction() && activeCombo?.serial === combatJumpRequest.serial,
     hasCombatJumpFollowup: () => jumpAir() && ((!!airChainCarry && now() <= airChainCarry.until) || jumpPhase === 'takeoff'),
     setCombatJumpHooks: ({canJump, onJump} = {}) => {canCombatJump=typeof canJump==='function'?canJump:()=>true;onCombatJump=typeof onJump==='function'?onJump:()=>true;},
