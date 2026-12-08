@@ -28,6 +28,9 @@ test('scene isolation and strict cosmetic-only packets reject spoofing or privil
   assert.ok(state.update(b,pose()));assert.equal(state.snapshot(a).players[0].player_id,b);
 });
 test('secure URL and scene contracts',()=>{
+  assert.equal(guestWorldScene('fallen-sky-world',null),'fallen-sky-world');
+  assert.equal(guestWorldScene('fallen-sky-world','town'),'fallen-sky-world');
+  assert.equal(guestWorldScene('fallen-sky-2-sand-cavern',null),null);
   assert.equal(guestWorldScene('wolfveil',null),'wolfveil:all');
   assert.equal(guestWorldScene('wolfveil','east'),'wolfveil:east');
   assert.equal(guestWorldScene('invalid','town'),null);
@@ -72,10 +75,13 @@ test('real sockets join without queue and snapshots isolate scenes',{timeout:500
     const bad=new WebSocket(url,{origin:'https://other.example'});sockets.push(bad);
     await assert.rejects(once(bad,'open'));
     const a=await connect(),b=await connect();
-    a.send(JSON.stringify(pose()));b.send(JSON.stringify(pose('wolfveil:town',9)));
+    a.send(JSON.stringify(pose('fallen-sky-world')));b.send(JSON.stringify(pose('fallen-sky-world',9)));
     const both=await next(a,m=>m.t==='presence'&&m.players?.length===1);
     assert.equal(both.players[0].x,9);assert.equal(both.count,2);
     b.send(JSON.stringify(pose('astral-dungeon')));
-    await next(a,m=>m.t==='presence'&&m.players?.length===0&&m.scene==='wolfveil:town');
+    await next(a,m=>m.t==='presence'&&m.players?.length===0&&m.scene==='fallen-sky-world');
+    b.send(JSON.stringify(pose('fallen-sky-world',12)));
+    const reunited=await next(a,m=>m.t==='presence'&&m.players?.[0]?.x===12);
+    assert.equal(reunited.scene,'fallen-sky-world');
   }finally{for(const ws of sockets)ws.terminate();await service.close();}
 });
