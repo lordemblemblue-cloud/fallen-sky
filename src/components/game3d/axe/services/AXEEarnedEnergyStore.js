@@ -1,5 +1,5 @@
 import { characterScopedStorage, getActiveId, getStorageUser, subscribeCharacterChange } from '../../characterStorage';
-import { isAXETestWeaponTunerEnabled, hasActiveAXETestWeaponOverrides } from '../equipment/AXETestWeaponTuner.mjs';
+import { isAXETestWeaponTunerEnabled, hasAXETestWeaponTuning } from '../equipment/AXETestWeaponTuner.mjs';
 import { isAnyPreviewMaxActive } from '../../progression/previewMaxMode';
 import { CONFIG } from '../../../../../base44/shared/axeEnchantmentEnergy.mjs';
 import { ENERGY_WALLET_KEY, newEnergyWallet, validEnergyWallet, applyEarnedEnergy } from '../../../../../base44/shared/axeEnergyWallet.mjs';
@@ -32,7 +32,7 @@ subscribeCharacterChange(notify);
 export function subscribeEarnedEnergy(fn) { listeners.add(fn); fn(getEarnedEnergy()); return () => listeners.delete(fn); }
 if (typeof window !== 'undefined') window.addEventListener('storage', notify);
 function canEarn() {
-  return isEarnedEnergyAvailable() && !isAnyPreviewMaxActive() && !hasActiveAXETestWeaponOverrides();
+  return isEarnedEnergyAvailable() && !isAnyPreviewMaxActive() && !hasAXETestWeaponTuning();
 }
 // Serialize same-character tabs before reading/writing. Fail closed without
 // Web Locks instead of silently racing another tab. No network authorization.
