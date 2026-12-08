@@ -2378,7 +2378,6 @@ export function buildOwnerAtlasWorld(THREE, options = {}) {
   // 6B. FOUR REGIONAL SUMI-E WIND VORTICES / TORNADOES + SKY-WIDE SCULPTED
   //     LOW-POLY CLOUDS THROUGHOUT THE ENTIRE 2,000×2,000 m ATLAS
   // ============================================================================
-  let vfxPoints = null;
   const skyClouds = [];
   const activeVortices = [];
 
@@ -2558,25 +2557,10 @@ export function buildOwnerAtlasWorld(THREE, options = {}) {
       });
     });
 
-    // 3. 900 Floating Atmospheric Motes / Siege Ash Particles
-    const pCount = 900;
-    const pGeo = new THREE.BufferGeometry();
-    const pPos = new Float32Array(pCount * 3);
-    for (let i = 0; i < pCount; i++) {
-      pPos[i * 3] = (Math.random() - 0.5) * 1600;
-      pPos[i * 3 + 1] = 4 + Math.random() * 140;
-      pPos[i * 3 + 2] = (Math.random() - 0.5) * 1600;
-    }
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-    const pMat = new THREE.PointsMaterial({
-      color: 0x7dd3fc,
-      size: 2.2,
-      transparent: true,
-      opacity: 0.65,
-      depthWrite: false
-    });
-    vfxPoints = new THREE.Points(pGeo, pMat);
-    vfxGroup.add(vfxPoints);
+    // Owner 2026-12-08: remove the decorative cyan point sprites. Untextured
+    // PointsMaterial draws visible square billboards, especially near the camera.
+    // Actual weather, clouds, and vortex effects are separate and remain active.
+
   }
   buildVFXCloudsAndVortices();
 
@@ -2589,7 +2573,7 @@ export function buildOwnerAtlasWorld(THREE, options = {}) {
     MAPS_DATA, MODULES_DATA, PORTAL_EDGES, NPCS_DATA, QUESTS_DATA, REALITY_PALETTES, WORLD_SIZE, MAT,
     activeVortices, skyClouds, animatedRotators, animatedSeals, floraShaderUniforms,
     compactedRoadSegments, SHARED_CARVED_ROCK_GEO,
-    get vfxPoints() { return vfxPoints; },
+    get vfxPoints() { return null; }, // legacy inspection API; decorative motes removed
     /** The world part of the page's animate(now): elapsed = now * 0.001, dt in seconds. */
     animate(dt, elapsed) {
       // ---- owner page lines 4278-4327 ----
@@ -2638,9 +2622,6 @@ export function buildOwnerAtlasWorld(THREE, options = {}) {
       // Gentle water shimmer
       waterMesh.position.y = -0.35 + Math.sin(elapsed * 1.4) * 0.08;
 
-      if (vfxPoints && vfxGroup.visible) {
-        vfxPoints.rotation.y += 0.015 * dt;
-      }
 
     },
   };
