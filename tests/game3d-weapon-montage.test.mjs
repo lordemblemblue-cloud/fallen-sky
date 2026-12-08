@@ -565,20 +565,27 @@ test('a swing over the sprint: the legs keep the sprint cycle under it', async (
   assert.ok(worst < 1, `under the swing the legs are the sprint (${worst.toFixed(2)} deg off)`);
 });
 
-test('a dodge cuts a swing as on main: not during the strike, from its recovery when moving', async () => {
+test('a dodge cuts a swing at any moment (owner 2026-12-07): during the strike, and from its recovery when moving', async () => {
   const { ctl, step, move } = await liveController('fused-male-v1');
   ctl.setEquipmentContext({ weaponType: 'sword', equipped: true, summon: true });
   move({ moving: false, running: false });
   step(0.4);
+  const left = new THREE.Vector3(1, 0, 0);
+  // during the strike (before, refused until its cancel point; the owner: "you should be able to dodge out that combo")
   assert.equal(ctl.HandleCombat('swordCombo', { speed: 1 }), true);
   step(0.1);
-  const left = new THREE.Vector3(1, 0, 0);
-  assert.equal(ctl.requestDodge(left, 'left'), false, 'the strike is not cut short');
   assert.equal(ctl.getCurrent(), 'swordCombo1');
+  assert.equal(ctl.requestDodge(left, 'left'), true, 'the strike is cut short');
+  assert.notEqual(ctl.getCurrent(), 'swordCombo1');
+  assert.equal(ctl.getComboState(), null, 'the swing is over');
+  assert.equal(ctl.isMovementOverridden(), true, 'the dodge keeps its own lock');
+  step(1.5);
+  // from its recovery when moving, as before
+  assert.equal(ctl.HandleCombat('swordCombo', { speed: 1 }), true);
+  step(0.1);
   move({ moving: true, running: false });
   step(0.3); // past the swing's cancel point: moving ends its recovery
   assert.equal(ctl.requestDodge(left, 'left'), true, 'the recovery is');
-  assert.notEqual(ctl.getCurrent(), 'swordCombo1');
   assert.equal(ctl.getComboState(), null, 'the swing is over');
   assert.equal(ctl.isMovementOverridden(), true, 'the dodge keeps its own lock');
 });

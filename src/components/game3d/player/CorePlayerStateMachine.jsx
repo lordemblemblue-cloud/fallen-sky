@@ -1,4 +1,5 @@
 import { classifyAXEAirState } from '../axe/player/AXEPlayerTraversalConfig';
+import { dodgeMayCut } from './dodgeMontage.mjs';
 
 export const PLAYER_PRIORITIES = {
   none: 0,
@@ -72,6 +73,8 @@ export class CorePlayerStateMachine {
   canStart(combatState) {
     if (this.current.combat === 'dead') return false;
     if (!this.current.locked) return true;
+    // a dodge cuts an attack, a combo or a cast at any moment (owner 2026-12-07; player/dodgeMontage.mjs)
+    if (combatState === 'dodge' && dodgeMayCut(this.current.combat)) return true;
     return PLAYER_PRIORITIES[combatState] > PLAYER_PRIORITIES[this.current.combat];
   }
 
