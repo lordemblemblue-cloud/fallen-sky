@@ -107,6 +107,7 @@ export default function AttributesTab({ hud }) {
   const base = hud?.baseStats || {};
   const [pending, setPending] = useState({});
   const [feedback, setFeedback] = useState(null);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const pendingTotal = useMemo(
     () => Object.values(pending).reduce((sum, value) => sum + Math.max(0, Number(value || 0)), 0),
@@ -117,6 +118,7 @@ export default function AttributesTab({ hud }) {
   useEffect(() => {
     setPending({});
     setFeedback(null);
+    setConfirmReset(false);
   }, [hud?.level]);
 
   const addPending = (statId) => {
@@ -154,15 +156,19 @@ export default function AttributesTab({ hud }) {
 
         <button
           onClick={() => {
-            if (typeof window !== 'undefined' && !window.confirm('Reset all allocated Attribute points back to your base stats?')) return;
+            if (!confirmReset) { setConfirmReset(true); return; }
             const result = respecAttributes({ confirmed: true });
             setPending({});
+            setConfirmReset(false);
             setFeedback(result);
           }}
           className="mt-3 w-full rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45 hover:bg-white/[0.08] hover:text-white/70"
         >
-          Reset Allocated Points
+          {confirmReset ? 'Confirm Reset Allocated Points' : 'Reset Allocated Points'}
         </button>
+        {confirmReset && <div className="mt-2 text-xs text-white/65">Refund allocated points without changing your level or XP. <button type="button" onClick={() => setConfirmReset(false)} className="underline">Cancel</button></div>}
+        {feedback?.refunded != null && <p role="status" className="mt-2 text-xs text-emerald-200">Refunded {feedback.refunded} attribute points.</p>}
+        {feedback?.reason === 'NOTHING_TO_RESPEC' && <p role="status" className="mt-2 text-xs text-white/65">No allocated points to refund.</p>}
 
         <div className="mt-5">
           <StatLine label="Level" value={hud?.level || 1} />
@@ -218,7 +224,7 @@ export default function AttributesTab({ hud }) {
                 ? 'border-emerald-300/15 bg-emerald-300/[0.035] text-emerald-100/75'
                 : 'border-rose-300/15 bg-rose-300/[0.035] text-rose-100/75'
             }`}>
-              {feedback.ok ? `Committed ${feedback.spent} attribute points.` : String(feedback.reason || 'Allocation failed').replaceAll('_', ' ')}
+              {feedback.ok ? (feedback.refunded != null ? `Refunded ${feedback.refunded} attribute points.` : `Committed ${feedback.spent} attribute points.`) : String(feedback.reason || 'Allocation failed').replaceAll('_', ' ')}
             </div>
           )}
 
