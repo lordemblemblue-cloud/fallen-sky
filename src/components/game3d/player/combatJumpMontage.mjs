@@ -3,18 +3,23 @@
 export const COMBAT_JUMP = Object.freeze({
   takeoffBlend: .075, minAirHeight: .12, bufferSeconds: .85, carrySeconds: .85,
 });
-const GROUND = new Set(['bowGround','bowQuick','bowRelease','daggerPhantom','daggerLight','daggerStab','bowLaunch','daggerLaunch']);
+const GROUND = new Set(['swordCombo','swordTwoHand','bowCombo','bowGround','bowQuick','bowRelease','daggerPhantom','daggerLight','daggerStab','bowLaunch','daggerLaunch']);
 export const isCombatLauncher = kind => kind === 'bowLaunch' || kind === 'daggerLaunch';
 export const canBridgeGroundSwing = ({kind, noContact, then, charging} = {}) =>
   GROUND.has(kind) && !noContact && !then && !charging;
 export function combatJumpDecision(request, swing, at) {
   if (!request || !swing || request.serial !== swing.serial || !Number.isFinite(at) ||
-      at > request.until || !canBridgeGroundSwing(swing)) return 'discard';
+      at > request.until) return 'discard';
+  // Manual Space is an interrupt, not an automatic launcher. A cut before contact grants no hit.
+  if (request.manual && canManualCombatJump(swing.kind)) return 'jump';
+  if (!canBridgeGroundSwing(swing)) return 'discard';
   if (!swing.hitSent || !Number.isFinite(swing.time) || !Number.isFinite(swing.cancel) ||
       swing.time + 1e-5 < swing.cancel) return 'wait';
   return 'jump';
 }
+export function canManualCombatJump(kind) { return GROUND.has(kind) || ['swordCharge','swordTwoHandCharge','daggerCharge'].includes(kind); }
 export function aerialFollowupKind(kind) {
+  if (['swordCombo','swordTwoHand'].includes(kind)) return kind;
   if (['bowGround','bowCombo','bowQuick','bowRelease','bowAir'].includes(kind)) return 'bowAir';
   if (['daggerLight','daggerStab','daggerPhantom','daggerAir'].includes(kind)) return 'daggerAir';
   return null;
