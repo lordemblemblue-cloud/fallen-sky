@@ -3,14 +3,14 @@
 export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},onPlayers=()=>{},clock=Date.now}) {
   let scene=initialScene,closed=false,admitted=false,lastSent=-Infinity,lastHeard=clock();
   let room,sub,timer,full=false,roundTripMs=null,pingId=0,pingSent=null;
-  let lastStatus='',lastCount=null,lastReportedRtt=null;
+  let lastStatus='',lastCount=null,lastReportedRtt=null,lastMax=500,reportedMax=null;
   const report=(status,count=null)=>{
-    if(status===lastStatus&&count===lastCount&&roundTripMs===lastReportedRtt)return;
-    lastStatus=status;lastCount=count;lastReportedRtt=roundTripMs;
-    onStatus({status,count,max:20,roundTripMs});
+    if(status===lastStatus&&count===lastCount&&roundTripMs===lastReportedRtt&&lastMax===reportedMax)return;
+    lastStatus=status;lastCount=count;lastReportedRtt=roundTripMs;reportedMax=lastMax;
+    onStatus({status,count,max:lastMax,roundTripMs});
   };
   const clear=()=>onPlayers([]);
-  const validCounts=m=>Number.isSafeInteger(m.max)&&m.max===20&&Number.isSafeInteger(m.count)&&m.count>=1&&m.count<=20;
+  const validCounts=m=>Number.isSafeInteger(m.max)&&(m.max===20||m.max===500)&&Number.isSafeInteger(m.count)&&m.count>=1&&m.count<=m.max;
   const validPlayer=p=>p&&typeof p.player_id==='string'&&/^presence-[a-f0-9-]{36}$/.test(p.player_id)&&
     typeof p.display_name==='string'&&p.display_name.length<=32&&[p.x,p.y,p.z,p.yaw,p.last_update].every(Number.isFinite)&&
     Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=10000&&typeof p.anim==='string'&&/^[A-Za-z0-9_-]{1,48}$/.test(p.anim);
@@ -26,8 +26,9 @@ export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},
         report('connected',lastCount);return;
       }
       if(!validCounts(m))return;
+      lastMax=m.max;
       if(m.t==='welcome'){full=false;admitted=true;lastSent=-Infinity;lastHeard=clock();pingSent=null;roundTripMs=null;report('connected',m.count);return;}
-      if(m.t!=='presence'||!Array.isArray(m.players)||m.players.length>m.count-1||!m.players.every(validPlayer))return;
+      if(m.t!=='presence'||!Array.isArray(m.players)||m.players.length>Math.min(m.count-1,24)||!m.players.every(validPlayer))return;
       if(new Set(m.players.map(p=>p.player_id)).size!==m.players.length)return;
       // A snapshot is also a fresh proof of connection after SDK reconnection.
       full=false;admitted=true;lastHeard=clock();report('connected',m.count);
