@@ -2,7 +2,7 @@
 // account identity, damage, quests, inventory, rewards, or admin privileges.
 import { randomUUID } from 'node:crypto';
 export const WORLD_CAPACITY = 20;
-export const WORLD_SCENES = Object.freeze(['wolfveil:all','wolfveil:town','wolfveil:south','wolfveil:west','wolfveil:east','wolfveil:north','lunar-cave','astral-dungeon','wolfveil-caves']);
+export const WORLD_SCENES = Object.freeze(['fallen-sky-world','wolfveil:all','wolfveil:town','wolfveil:south','wolfveil:west','wolfveil:east','wolfveil:north','lunar-cave','astral-dungeon','wolfveil-caves']);
 const sceneSet = new Set(WORLD_SCENES);
 const poseKeys = ['t','scene','x','y','z','yaw','anim'];
 export function parseWorldPose(packet) {
