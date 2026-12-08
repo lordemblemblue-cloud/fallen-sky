@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import {
   clearPreviewMax, getPreviewMaxSnapshot, isSpiritualPreviewMode,
-  maxAllPreviewSystems, setPreviewKills, setPreviewMax, subscribePreviewMax,
+  maxAllPreviewSystems, setPreviewKills, setSpiritualPreviewPreset, subscribePreviewMax, SPIRITUAL_LEVEL_PRESETS,
+  ESSENCE_PREVIEW_PRESETS, setEssencePreviewLevel,
 } from '../previewMaxMode';
 
 const choices = [
-  ['halo', 'Max Halo'],
-  ['wings', 'Max Wings'],
-  ['titles', 'Max Titles'],
+  ['halo', 'Halo'],
+  ['wings', 'Wings'],
+  ['titles', 'Titles'],
+  ['essence', 'Buddha Essence'],
 ];
 
 // Visible only on an explicitly configured TEST backend / preview hostname.
@@ -20,20 +22,26 @@ export default function DevSpiritualMaxControls() {
     <section aria-label="Spiritual test upgrades"
       className="mb-4 rounded-lg border border-sky-200/25 bg-black/30 p-3 text-white">
       <div className="flex items-center justify-between gap-2">
-        <strong className="text-[11px] uppercase tracking-widest text-sky-100">Test / Preview — Temporary Max Upgrades</strong>
+        <strong className="text-[11px] uppercase tracking-widest text-sky-100">Test / Preview — Temporary Level Presets</strong>
         <span className="text-[10px] text-sky-100/70">Not saved · Test server only</span>
       </div>
       <p className="mt-1 text-[11px] text-sky-100/80">Max Kills displays 999,999 test kills, not saved or spendable. Turn off to see real kills.</p>
       <div className="mt-2 flex flex-wrap gap-2">
-        {choices.map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={active[id]}
-            onClick={() => setPreviewMax(id, !active[id])}
-            className={`rounded border px-3 py-2 text-[11px] ${active[id]
-              ? 'border-sky-300 bg-sky-900/60 text-white'
-              : 'border-white/20 bg-white/5 text-white/80'}`}>
-            {active[id] ? `${label} ✓` : label}
-          </button>
-        ))}
+        {choices.map(([id, label]) => {
+          const essence = id === 'essence';
+          const selected = essence ? active.essenceLevel : active.presets?.[id];
+          const presets = essence ? ESSENCE_PREVIEW_PRESETS : SPIRITUAL_LEVEL_PRESETS[id];
+          const select = value => essence ? setEssencePreviewLevel(value) : setSpiritualPreviewPreset(id, value);
+          return <div key={id} className="w-full flex flex-wrap items-center gap-1.5" role="group" aria-label={label + ' test levels'}>
+            <span className="min-w-[100px] text-xs text-sky-100">{label}</span>
+            {presets.map(value => <button key={value} type="button" aria-pressed={selected === value}
+              onClick={() => select(value)}
+              className={`rounded border px-3 py-1.5 text-xs ${selected === value ? 'border-sky-300 bg-sky-900/60 text-white' : 'border-white/20 bg-white/5 text-white/80'}`}>
+              {value === 'max' ? (id === 'titles' ? 'Max (15)' : 'Max') : value}
+            </button>)}
+            <button type="button" onClick={() => select(null)} className="rounded border border-white/25 px-2 py-1.5 text-xs">Restore</button>
+          </div>;
+        })}
         <button type="button" aria-pressed={active.kills}
           onClick={() => setPreviewKills(!active.kills)}
           className={`rounded border px-3 py-2 text-[11px] ${active.kills
