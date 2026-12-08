@@ -1,5 +1,5 @@
 // Isolated guest rendering transport; never creates an authenticated user.
-const scenes = new Set(['wolfveil:all','wolfveil:town','wolfveil:south','wolfveil:west','wolfveil:east','wolfveil:north','lunar-cave','astral-dungeon','wolfveil-caves']);
+const scenes = new Set(['fallen-sky-world','wolfveil:all','wolfveil:town','wolfveil:south','wolfveil:west','wolfveil:east','wolfveil:north','lunar-cave','astral-dungeon','wolfveil-caves']);
 export function guestWorldScene(region,area) {
   const scene=region==='wolfveil'?'wolfveil:'+(area||'all'):region;
   return scenes.has(scene)?scene:null;
