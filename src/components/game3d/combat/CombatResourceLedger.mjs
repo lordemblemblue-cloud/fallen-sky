@@ -3,12 +3,15 @@
 // Owner, 2026-12-06: weapons "kind of use too much stamina": reduce their cost "like 30%". The weapon actions (a basic
 // attack or shot, a weapon skill, a quick guard) cost 70% of what they did (6, 5 and 12 before). Dodging, Air Walk,
 // gliding and spells are not weapon costs and are unchanged.
+// Owner, 2026-12-08: "The dodges take up too much stamina ... reduce how much stamina it requires by at least 20%."
+// A dodge (and the blink dodge, which spends the dodge's cost) costs 75% of what it did (22 before).
 export const WEAPON_STAMINA_FACTOR = 0.7;
+export const DODGE_STAMINA_FACTOR = 0.75;
 const weaponCost = (before) => Math.round(before * WEAPON_STAMINA_FACTOR * 100) / 100;
 export const COMBAT_RESOURCE_RULES = Object.freeze({
   maxStamina: 100,
   basicStamina: weaponCost(6),
-  dodgeStamina: 22,
+  dodgeStamina: Math.round(22 * DODGE_STAMINA_FACTOR * 100) / 100, // 16.5
   airWalkBoostStamina: 24,
   airWalkGlideStaminaPerSecond: 6.5,
   airWalkRunStaminaPerSecond: 12,

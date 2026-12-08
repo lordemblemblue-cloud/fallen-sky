@@ -14,7 +14,7 @@ spirit afterimage where they stood and a light trail to where they arrive.
 | Distance | About 3.5 m |
 | Old double-tap dodges | Replaced by the blink. The R roll is switched off for now |
 | D key | Blinks right, like the other three |
-| Costs | Today's dodge values: 22 stamina, 0.45 s invulnerable, no cooldown of its own |
+| Costs | Today's dodge values: 16.5 stamina (22 before the owner's 2026-12-08 cut), 0.45 s invulnerable, no cooldown of its own |
 | Direction, once its consequences were shown | "Keep by the body" |
 | Timing I proposed: unseen 0.14 s, next dodge after 0.44 s | "Keep it" |
 | The look, from the three pictures above | "Keep the look" |
@@ -32,7 +32,7 @@ spirit afterimage where they stood and a light trail to where they arrive.
   passes through enemies, as walking does.
 - **Timing.** Unseen for 0.14 s; the next dodge is allowed after 0.44 s, the lock of the quickest dodge it
   replaces. I proposed both values and the owner confirmed them.
-- **Refused** where a dodge was: swimming, gliding, in a ledge fall, riding, dead, mid-strike, or without 22 stamina.
+- **Refused** where a dodge was: swimming, gliding, in a ledge fall, riding, dead, mid-strike, or without 16.5 stamina.
   - Mid-strike means before the strike's cancel point. From there on a dodge cuts its recovery (owner 2026-11-29:
     "Let a dodge cut an attack from its cancel point on the ground too").
   - In a jump, a hover or a bow hop it was refused too, until the owner asked for the dodge there (2026-11-29). It is
