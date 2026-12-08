@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import WorldLootDrops from './WorldLootDrops';
-import LootPickupToast from './LootPickupToast';
 import { rollEnemyDrops } from './lootStore';
 import { createAXESeededRng, axeKillLootSeed } from './axe/loot/AXELootQuality';
 import { rollAXEEquipmentDrop } from './axe/loot/AXEEquipmentLootSystem';
@@ -12,7 +11,7 @@ import { getHostState, isHost } from './network/hostElectionStore';
  * GameWorldLootLayer
  * Mounted as a sibling to GameWorld3D's canvas.
  * Listens for `enemyKilled` custom events, rolls loot drops,
- * and renders the WorldLootDrops + LootPickupToast overlays.
+ * and renders the WorldLootDrops overlay.
  *
  * It hooks into the shared window globals that GameWorld3D already exposes:
  *   window.__gw3dScene  — THREE.Scene
@@ -145,7 +144,7 @@ export default function GameWorldLootLayer() {
     setDrops((prev) => prev.filter((d) => d.dropId !== dropId));
   };
 
-  if (!scene || !camera) return <LootPickupToast />;
+  if (!scene || !camera) return null;
 
   return (
     <>
@@ -156,7 +155,6 @@ export default function GameWorldLootLayer() {
         onPickup={handlePickup}
         playerRef={playerProxyRef}
       />
-      <LootPickupToast />
     </>
   );
 }

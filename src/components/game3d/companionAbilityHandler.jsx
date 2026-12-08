@@ -49,7 +49,6 @@ export function handleEnemyKill(ctx) {
   if (getAbilityState().target?.id === en.id) clearTarget();
   const killXP = enemyKillExperience(en, playerLevelRef.current, xpForLevel) || 0; // killExperience.mjs
   setScore((prev) => prev + 100 * killXP);
-  spawnXPFloat(killXP);
   reportEnemyKill(QUESTS, en.tier);
   let newXP = playerXPRef.current + killXP;
   let newLevel = playerLevelRef.current;
@@ -60,7 +59,8 @@ export function handleEnemyKill(ctx) {
   playerLevelRef.current = newLevel;
   setPlayerXP(newXP);
   setPlayerLevel(newLevel);
-  awardXP({ newLevel, newXP, xpForNext: xpForLevel(newLevel), levelsGained, xpGained: killXP });
+  const awardedXP = awardXP({ newLevel, newXP, xpForNext: xpForLevel(newLevel), levelsGained, xpGained: killXP });
+  spawnXPFloat(awardedXP ?? killXP, en);
   if (levelsGained > 0) playActionSound('level_up');
 }
 

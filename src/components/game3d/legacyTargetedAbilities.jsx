@@ -57,7 +57,6 @@ export function castLegacyTargetedAbility(args) {
     if (getAbilityState().target?.id === en.id) clearTarget();
     const killXP = enemyKillExperience(en, playerLevelRef.current, xpForLevel) || 0; // killExperience.mjs
     setScore((p) => p + 100 * killXP);
-    spawnXPFloat(killXP);
     reportEnemyKill(QUESTS, en.tier);
     let nXP = playerXPRef.current + killXP;
     let nLv = playerLevelRef.current;
@@ -65,7 +64,8 @@ export function castLegacyTargetedAbility(args) {
     while (nXP >= need) { nXP -= need; nLv++; gained++; need = xpForLevel(nLv); }
     playerXPRef.current = nXP; playerLevelRef.current = nLv;
     setPlayerXP(nXP); setPlayerLevel(nLv);
-    awardXP({ newLevel: nLv, newXP: nXP, xpForNext: xpForLevel(nLv), levelsGained: gained, xpGained: killXP });
+    const awardedXP = awardXP({ newLevel: nLv, newXP: nXP, xpForNext: xpForLevel(nLv), levelsGained: gained, xpGained: killXP });
+    spawnXPFloat(awardedXP ?? killXP, en);
     if (gained > 0) playActionSound('level_up');
   };
 

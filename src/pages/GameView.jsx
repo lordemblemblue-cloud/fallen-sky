@@ -96,7 +96,7 @@ import PauseMenu from '../components/game3d/PauseMenu';
 import { GAME3D_OPEN_GRAPHICS_EVENT } from '../components/game3d/performance/Game3DModelDetail.mjs';
 import FactionCommandModal from '../components/game3d/FactionCommandModal';
 import WindRunEffect from '../components/game3d/WindRunEffect';
-import SkillActivationToastListener from '../components/game3d/SkillActivationToastListener';
+import LootPickupToast from '../components/game3d/LootPickupToast';
 import LevelUpToastListener from '../components/game3d/LevelUpToastListener.jsx';
 import Game3DAreaNotice from '../components/game3d/Game3DAreaNotice';
 import GameStateProvider from '../components/game3d/state/GameStateProvider';
@@ -1035,7 +1035,7 @@ export default function GameView({ animationPreview = false } = {}) {
       <WindRunEffect />
 
       {/* Toast feedback when self-cast skills (Shield, Focus, Haste, etc.) activate */}
-      <SkillActivationToastListener />
+      {phase==='world' && !services.active && !services.expanded && <LootPickupToast />}
       <LevelUpToastListener />
       {/* Names the Wolfveil area the player has just walked into */}
       {phase==='world' && !isPlatformRegion(worldRegion) && <Game3DAreaNotice />}
