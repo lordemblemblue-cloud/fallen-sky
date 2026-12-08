@@ -16,6 +16,7 @@
 //   read by useQuestStore.
 
 import { characterScopedStorage, subscribeCharacterChange } from '../characterStorage';
+import { creditEarnedEnergyGather } from '../axe/services/AXEEarnedEnergyStore';
 import { LOOT_TABLE, addLootToInventory, getLootInventory, learnSkill } from '../lootStore';
 import {
   DISCOVERY_STATE_KEY,
@@ -87,6 +88,7 @@ export function applyDiscoveryResult(result, { serverGranted = false } = {}) {
   }
   for (const skillId of result.skills || []) learnSkill({ id: skillId });
   if (result.claim) recordClaim(result.discoveryId, result.claim);
+  creditEarnedEnergyGather(result, { serverGranted });
   const detail = { discoveryId: result.discoveryId, kind: result.kind, units, skills: result.skills || [], serverGranted };
   dispatch('explorationDiscoveryClaimed', detail);
   dispatch('axeQuestEvent', { type: 'world_interact', targetId: result.discoveryId, count: 1 });

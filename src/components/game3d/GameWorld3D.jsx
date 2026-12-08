@@ -180,6 +180,7 @@ import { getActiveEquippedAXEWeapon } from './axe/equipment/AXEEquipmentInventor
 import { getAXEWeaponLegacyEchoDamage } from './axe/equipment/AXEWeaponLegacyForge';
 import { reportWeaponHit, reportWeaponKill } from './progression/weaponMastery/WeaponMasteryEngine';
 import { getTitleState, recordTitleKill, subscribeTitles } from './progression/titleStore';
+import { creditEarnedEnergyKill } from './axe/services/AXEEarnedEnergyStore';
 import { getHaloState } from './progression/haloStore';
 import {getHaloFlightProfile,HALO_FLIGHT_RULES} from './player/haloWingFlightRules.mjs';
 import { createAXEMountFusionVisualRuntime } from './axe/progression/AXEMountFusionVisualRuntime';
@@ -4815,6 +4816,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // very same kill. critical: the strike was critical; killFlowEligible: it may open a kill-flow counter (not an AoE
     // skill); bonusXP: an execution's extra experience, added to the enemy's own.
     const defeatEnemyByPlayer = (closestEnemy, { critical = false, killFlowEligible = true, bonusXP = 0, source = 'weapon' } = {}) => {
+      const energyDeathWasAlive = !closestEnemy.dying;
       // one rule for every monster: its level's share of a level, by tier and level gap (killExperience.mjs, owner 2026-12-07)
       const killXP = enemyKillExperience(closestEnemy, playerLevelRef.current, xpForLevel);
       const xpGain = bonusXP > 0 ? killXP + bonusXP : killXP;
@@ -4886,6 +4888,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Locally animated zombie kills award XP only. They cannot
         // claim unverified network kills, gold, mastery or quest credit.
         if(!closestEnemy.wolfveilZombieCampSpawn){
+          if (energyDeathWasAlive && !window.__activeDuel) creditEarnedEnergyKill(closestEnemy, performance.now());
           recordTitleKill(closestEnemy.isBoss ? 'boss' : (closestEnemy.tier === 'elite' || closestEnemy.tier === 'champion' ? 'elite' : 'normal'), 1);
           addGold(closestEnemy.isBoss ? 250 : closestEnemy.tier === 'champion' ? 60 : closestEnemy.tier === 'elite' ? 30 : 15);
         }
