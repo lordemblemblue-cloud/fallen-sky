@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   AXE_TEST_WEAPON_FIELDS, AXE_TEST_WEAPON_ZERO, clearAXETestWeaponTuning,
   getAXETestWeaponTuning, isAXETestWeaponTunerEnabled,
+  getAXETestForgeRecords, getAXETestForgeQuote, attemptAXETestForge,
   projectAXETestWeaponRecords, setAXETestWeaponTuning,
   subscribeAXETestWeaponTuning,
 } from '../equipment/AXETestWeaponTuner.mjs';
@@ -32,6 +33,7 @@ export default function AXETestWeaponTuner({item}) {
   const [appliedRevision, setAppliedRevision] = useState(0);
   const [message, setMessage] = useState('');
   const [allPercent, setAllPercent] = useState(0);
+  const [protectedAttempt,setProtectedAttempt]=useState(false);
   useEffect(() => subscribeAXETestWeaponTuning(() => setAppliedRevision(n => n+1)), []);
   useEffect(() => {
     setDraft(getAXETestWeaponTuning(item?.instanceId) || zero());
@@ -49,6 +51,13 @@ export default function AXETestWeaponTuner({item}) {
   const realAttack = axeBreakdownAttack(computeAXEItemStatBreakdown(item, real));
   const previewAttack = axeBreakdownAttack(computeAXEItemStatBreakdown(item, preview));
   const applied = getAXETestWeaponTuning(item.instanceId);
+  const forge = getAXETestForgeRecords(item.instanceId);
+  const forgeLive = forge ? {...real,...forge} : real;
+  const forgeAttack = axeBreakdownAttack(computeAXEItemStatBreakdown(item,forgeLive));
+  const attempt = operation => {
+    const result=attemptAXETestForge(item,real,operation,{protectedAttempt});
+    setMessage(result.records ? 'Test forge: '+result.outcome+' · materials remaining: ∞. Equipped weapon combat stats updated.' : 'Test forge: '+String(result.reason||'unavailable').replaceAll('_',' '));
+  };
   const rarity = String(item.rarity || '').toLowerCase();
   const caps = {
     reinforcement: String(getAXEReinforcementCap(item)) + '%',
@@ -72,7 +81,21 @@ export default function AXETestWeaponTuner({item}) {
     setMessage('Restored the real weapon stats. No saved upgrades were modified.');
   };
   return <details className="axe-test-weapon-tuner" data-testid="weapon-test-tuner">
-    <summary>Test server · Weapon Max Tuner {applied ? '(active)' : ''}</summary>
+    <summary>Test server · Unlimited Enchantment &amp; Weapon Max Tuner {applied || forge ? '(active)' : ''}</summary>
+    <section aria-label="Unlimited test enchantment materials">
+      <h3>Unlimited enchantment materials · ∞</h3>
+      <p>Test-only: reinforcement stones, slot materials, over-enchant catalysts and optional stabilizers never run out. Real success, failure and downgrade rules still apply. Results replace the slider simulation and affect the equipped weapon in local combat only.</p>
+      <p>Enchant: <b>{Number(forgeLive.reinforcement?.percent)||0}%</b> / {getAXEReinforcementCap(item)}% · Slots: <b>{forgeLive.enchantments?.join(' / ')}</b> · Over-Enchant: <b>+{Number(forgeLive.overEnchant?.level)||0}</b> / +{AXE_OVER_ENCHANT_CONFIG.maxLevel}</p>
+      <p>Weapon attack: <b>{realAttack == null ? '—' : formatAXEFlatNumber(realAttack)}</b> → <b>{forgeAttack == null ? '—' : formatAXEFlatNumber(forgeAttack)}</b></p>
+      <label><input type="checkbox" checked={protectedAttempt} onChange={event=>setProtectedAttempt(event.target.checked)}/> Use unlimited stabilizers</label>
+      <div className="axe-test-weapon-actions">
+        {[['reinforcement','Enchant %'],['enchant','Enchant Slot'],['over_enchant','Over-Enchant']].map(([operation,label])=>{
+          const quote=getAXETestForgeQuote(item,forgeLive,operation);
+          return <button key={operation} type="button" disabled={!quote.canAdvance||item.locked} title={quote.reason||'Unlimited materials'} onClick={()=>attempt(operation)}>{label} · ∞ {quote.canAdvance ? `(${Math.round(quote.chance*100)}%)` : '(locked / max)'}</button>;
+        })}
+      </div>
+      <p>All material balances: ∞. Reset below restores the real weapon.</p>
+    </section>
     <p className="axe-test-weapon-warning">
       TEST ONLY — temporary combat-stat simulation. No permanent item upgrade,
       inventory change, material cost, server write or reward.
@@ -113,7 +136,7 @@ export default function AXETestWeaponTuner({item}) {
       }}>Max Out (100%)</button>
       <button type="button" onClick={reset}>Reset</button>
     </div>
-    <p role="status" aria-live="polite">{message || (applied ?
+    <p role="status" aria-live="polite">{message || (applied || forge ?
       'Test boost active. Equipping this weapon uses its simulated stats until reset or reload.'
       : 'No test boost applied. Select a percentage, then Apply.')}</p>
   </details>;
