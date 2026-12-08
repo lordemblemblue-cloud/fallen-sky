@@ -2,62 +2,87 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LOOT_RARITIES } from './lootStore';
 
-/**
- * Listens for the global `lootPickup` custom event and shows a
- * bottom-right toast for each collected item.
- */
+// The item feed is anchored to the actual HUD elements, never the view center.
+// When the available gap is small, keep the newest item in a compact clipped row.
 export default function LootPickupToast() {
   const [toasts, setToasts] = useState([]);
+  const [dock, setDock] = useState(null);
 
   useEffect(() => {
+    const timers = new Set();
     const handler = (e) => {
       const item = e.detail;
       if (!item) return;
       const id = `toast_${Date.now()}_${Math.random()}`;
-      setToasts((prev) => [...prev.slice(-4), { ...item, id }]);
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
+      setToasts(prev => [...prev.slice(-2), { ...item, id }]);
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        setToasts(prev => prev.filter(t => t.id !== id));
       }, 3200);
+      timers.add(timer);
     };
     window.addEventListener('lootPickup', handler);
-    return () => window.removeEventListener('lootPickup', handler);
+    return () => {
+      window.removeEventListener('lootPickup', handler);
+      timers.forEach(clearTimeout);
+    };
   }, []);
 
+  useEffect(() => {
+    let pvp = null, weapons = null, frame = 0;
+    const root = document.querySelector('.game3d-view') || document.body;
+    const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    function measure() {
+      frame = 0;
+      const nextPvp = root.querySelector('.game3d-pvp-control');
+      const nextWeapons = root.querySelector('.jade-weapon-position');
+      if (pvp !== nextPvp || weapons !== nextWeapons) {
+        resize?.disconnect();
+        pvp = nextPvp; weapons = nextWeapons;
+        if (pvp) resize?.observe(pvp);
+        if (weapons) resize?.observe(weapons);
+      }
+      if (!pvp || !weapons) { setDock(null); return; }
+      const a = pvp.getBoundingClientRect(), w = weapons.getBoundingClientRect();
+      const top = Math.ceil(a.bottom) + 6;
+      const height = Math.floor(w.top) - top - 6;
+      const right = Math.max(8, window.innerWidth - a.right);
+      const width = Math.max(0, Math.min(a.width, window.innerWidth - right - 8));
+      const next = a.width > 0 && w.width > 0 && height >= 23 && width >= 100
+        ? { top, right, width, height } : null;
+      setDock(old => old && next && Object.keys(next).every(k => old[k] === next[k]) ? old : next);
+    }
+    function schedule() { if (!frame) frame = requestAnimationFrame(measure); }
+    const observer = typeof MutationObserver !== 'undefined' ? new MutationObserver(records => {
+      if (records.some(record => !record.target.closest?.('[data-loot-hud-feed]'))) schedule();
+    }) : null;
+    observer?.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class','style','data-weapon-layout'] });
+    window.addEventListener('resize', schedule);
+    schedule();
+    return () => {
+      observer?.disconnect(); resize?.disconnect();
+      window.removeEventListener('resize', schedule);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  if (!dock) return null;
+  const rowCount = Math.max(1, Math.min(3, Math.floor((dock.height + 4) / 27)));
   return (
-    <div className="absolute bottom-24 right-4 flex flex-col gap-2 pointer-events-none z-40">
-      <AnimatePresence>
-        {toasts.map((toast) => {
-          const rarity = LOOT_RARITIES[toast.rarity] || LOOT_RARITIES.common;
-          return (
-            <motion.div
-              key={toast.id}
-              initial={{ opacity: 0, x: 40, scale: 0.9 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 40, scale: 0.9 }}
-              transition={{ duration: 0.22 }}
-              className="flex items-center gap-2.5 px-3 py-2 rounded-lg"
-              style={{
-                background: 'rgba(8, 10, 16, 0.88)',
-                backdropFilter: 'blur(14px) saturate(160%)',
-                WebkitBackdropFilter: 'blur(14px) saturate(160%)',
-                border: `1px solid ${rarity.color}55`,
-                boxShadow: `0 4px 18px ${rarity.color}30`,
-                minWidth: 200,
-              }}
-            >
-              <span className="text-xl">{toast.icon}</span>
-              <div className="flex-1 min-w-0">
-                <div className="text-white text-xs font-bold truncate">{toast.name}</div>
-                <div
-                  className="text-[9px] font-bold tracking-[0.2em] uppercase"
-                  style={{ color: rarity.color }}
-                >
-                  {rarity.label} · {toast.category}
-                </div>
-              </div>
-              <span className="text-[9px] text-white/40 shrink-0">Collected</span>
-            </motion.div>
-          );
+    <div data-loot-hud-feed className="fixed flex flex-col gap-1 pointer-events-none z-50 overflow-hidden"
+      aria-live="polite" aria-label="Collected items"
+      style={{ top:dock.top, right:dock.right, width:dock.width, maxHeight:dock.height }}>
+      <AnimatePresence initial={false}>
+        {toasts.slice(-rowCount).reverse().map(item => {
+          const rarity = LOOT_RARITIES[item.rarity] || LOOT_RARITIES.common;
+          return <motion.div key={item.id} initial={{opacity:0,x:12}} animate={{opacity:1,x:0}}
+            exit={{opacity:0}} transition={{duration:.16}}
+            className="flex min-h-[23px] shrink-0 items-center gap-1.5 px-2 rounded text-xs"
+            style={{ background:'rgba(8,10,16,.78)', border:`1px solid ${rarity.color}45`, color:rarity.color }}>
+            <span aria-hidden="true">{item.icon}</span>
+            <span className="text-white flex-1 min-w-0 truncate">{item.name}</span>
+            <span className="text-[9px] shrink-0">Collected</span>
+          </motion.div>;
         })}
       </AnimatePresence>
     </div>
