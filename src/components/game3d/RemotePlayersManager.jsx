@@ -85,7 +85,8 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
   let assets = null;
   let assetsReady = false;
   let disposed = false;
-  const pending = [];
+  // Keep only the newest roster entry per player while assets load.
+  const pending = new Map();
 
   Promise.resolve()
     .then(() => loadAssets())
@@ -94,8 +95,8 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
       // Right after the avatar loads, before any mixer poses it: both combos from its rest pose.
       assets = { ...loaded, comboClips: bakeRemoteComboClips(loaded.model), swimClips: null };
       assetsReady = true;
-      pending.forEach((fn) => fn());
-      pending.length = 0;
+      pending.forEach((player) => spawnRemote(player));
+      pending.clear();
       // The swim loops from the model's rest pose as well (no mixer ever poses the cached model, only its clones).
       loadRemoteSwimClips(loaded.model, { sources: REMOTE_POSE_SOURCES })
         .then((clips) => {
@@ -117,7 +118,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
 
   const spawnRemote = (player) => {
     if (!assetsReady) {
-      pending.push(() => spawnRemote(player));
+      pending.set(player.player_id,player);
       return;
     }
     if (remotes.has(player.player_id)) return;
@@ -131,7 +132,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     const maxDim = Math.max(size.x, size.y, size.z);
     const scale = REMOTE_AVATAR_HEIGHT / maxDim;
     fbx.scale.setScalar(scale);
-    fbx.position.set(player.x || 0, player.y || 0.3, player.z || 0);
+    fbx.position.set(player.x ?? 0, player.y ?? 0.3, player.z ?? 0);
     fbx.rotation.y = player.yaw || 0;
 
     // Render remote players in their natural colors; only the ring below
@@ -178,7 +179,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
       comboWeapon: comboWeapons && Object.keys(comboClips).length
         ? createRemoteComboWeapon({ ...comboWeapons, model: fbx, scene }) : null,
       liveStamp: -Infinity,
-      targetPos: new THREE.Vector3(player.x || 0, player.y || 0.3, player.z || 0),
+      targetPos: new THREE.Vector3(player.x ?? 0, player.y ?? 0.3, player.z ?? 0),
       targetYaw: player.yaw || 0,
       lastUpdate: Date.now(),
       name: player.display_name || 'Player',
@@ -267,6 +268,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
       spawnRemote(player);
       return;
     }
+    if (live && Number.isFinite(player.last_update) && player.last_update < r.liveStamp && r.liveStamp-player.last_update < LIVE_REORDER_WINDOW_MS) return;
     if (typeof player.x === 'number') r.targetPos.x = player.x;
     if (typeof player.y === 'number') r.targetPos.y = player.y;
     if (typeof player.z === 'number') r.targetPos.z = player.z;
@@ -322,8 +324,9 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     const seen = new Set();
     players.forEach((p) => {
       seen.add(p.player_id);
-      updateRemote(p);
+      updateRemote(p, e.detail?.live === true);
     });
+    for (const id of pending.keys()) if (!seen.has(id)) pending.delete(id);
     // Despawn anyone not in the latest update
     remotes.forEach((_, id) => { if (!seen.has(id)) removeRemote(id); });
   };
@@ -334,7 +337,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
 
   const dispose = () => {
     disposed = true;
-    pending.length = 0;
+    pending.clear();
     window.removeEventListener('multiplayerPlayersUpdate', onPlayersUpdate);
     window.removeEventListener('webrtcMovementUpdate', onMovement);
     remotes.forEach((_, id) => removeRemote(id));

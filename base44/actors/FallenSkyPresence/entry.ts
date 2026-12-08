@@ -17,7 +17,8 @@ function parsePose(msg) {
 }
 export default class FallenSkyPresence extends Actor {
   peers = new Map();
-  tickIntervalMs = 100;
+  // 20 snapshots/second, matching Duelist's network snapshot cadence.
+  tickIntervalMs = 50;
   // Presence is ephemeral. Rebuild seats on wake; clients resend their poses.
   handleStart() {
     for (const conn of this.getConnections()) this.handleConnect(conn);
@@ -38,8 +39,11 @@ export default class FallenSkyPresence extends Actor {
     if (!peer) return;
     const now=Date.now();
     if (now-peer.window>=1000) {peer.window=now;peer.messages=0;}
-    if (++peer.messages>40) {this.peers.delete(conn.id);conn.reject(4008,'rate limit');return;}
-    if (peer.messages>15) return;
+    if (++peer.messages>80) {this.peers.delete(conn.id);conn.reject(4008,'rate limit');return;}
+    if (peer.messages>30) return;
+    if (msg?.t==='ping' && Object.keys(msg).length===2 && Number.isSafeInteger(msg.id) && msg.id>=0) {
+      conn.send({t:'pong',id:msg.id});return;
+    }
     if (msg?.t==='clear' && Object.keys(msg).length===1) {peer.pose=null;return;}
     const pose=parsePose(msg);
     if (!pose) return;

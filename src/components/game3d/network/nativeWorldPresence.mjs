@@ -2,8 +2,13 @@
 // The only payload is cosmetic pose; no account, combat or quest authority.
 export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},onPlayers=()=>{},clock=Date.now}) {
   let scene=initialScene,closed=false,admitted=false,lastSent=-Infinity,lastHeard=clock();
-  let room,sub,timer;
-  const report=(status,count=null)=>onStatus({status,count,max:20});
+  let room,sub,timer,full=false,roundTripMs=null,pingId=0,pingSent=null;
+  let lastStatus='',lastCount=null,lastReportedRtt=null;
+  const report=(status,count=null)=>{
+    if(status===lastStatus&&count===lastCount&&roundTripMs===lastReportedRtt)return;
+    lastStatus=status;lastCount=count;lastReportedRtt=roundTripMs;
+    onStatus({status,count,max:20,roundTripMs});
+  };
   const clear=()=>onPlayers([]);
   const validCounts=m=>Number.isSafeInteger(m.max)&&m.max===20&&Number.isSafeInteger(m.count)&&m.count>=1&&m.count<=20;
   const validPlayer=p=>p&&typeof p.player_id==='string'&&/^presence-[a-f0-9-]{36}$/.test(p.player_id)&&
@@ -14,28 +19,39 @@ export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},
     room=actors.FallenSkyPresence('game_world_main').connect();
     sub=room.subscribe(m=>{
       if(closed||!m||typeof m!=='object')return;
-      if(m.t==='full'){admitted=false;clear();report('full');return;}
+      if(m.t==='full'){full=true;admitted=false;clear();report('full');return;}
+      if(m.t==='pong'&&admitted&&pingSent&&m.id===pingSent.id){
+        const sample=Math.max(0,clock()-pingSent.at);pingSent=null;
+        roundTripMs=Math.round(roundTripMs===null?sample:roundTripMs*.75+sample*.25);
+        report('connected',lastCount);return;
+      }
       if(!validCounts(m))return;
-      if(m.t==='welcome'){admitted=true;lastSent=-Infinity;lastHeard=clock();report('connected',m.count);return;}
+      if(m.t==='welcome'){full=false;admitted=true;lastSent=-Infinity;lastHeard=clock();pingSent=null;roundTripMs=null;report('connected',m.count);return;}
       if(m.t!=='presence'||!Array.isArray(m.players)||m.players.length>m.count-1||!m.players.every(validPlayer))return;
       if(new Set(m.players.map(p=>p.player_id)).size!==m.players.length)return;
       // A snapshot is also a fresh proof of connection after SDK reconnection.
-      admitted=true;lastHeard=clock();report('connected',m.count);
+      full=false;admitted=true;lastHeard=clock();report('connected',m.count);
       if(m.scene!==scene){clear();return;}
       onPlayers(m.players.map(({player_id,display_name,x,y,z,yaw,anim,last_update})=>({player_id,display_name,x,y,z,yaw,anim,last_update})));
     });
     timer=globalThis.setInterval(()=>{
-      if(closed||clock()-lastHeard<5000)return;
-      if(admitted){admitted=false;clear();}
-      report('error');
+      if(closed||full)return;
+      const now=clock();
+      if(now-lastHeard>=5000){
+        if(admitted){admitted=false;clear();}roundTripMs=null;pingSent=null;report('error');return;
+      }
+      if(admitted&&(!pingSent||now-pingSent.at>=3000)){
+        pingSent={id:++pingId,at:now};try{room.send({t:'ping',id:pingId});}catch{pingSent=null;}
+      }
     },1000);
   } catch {report('error');try{room?.close();}catch{}}
   return {
     setScene(next){if(next===scene)return;scene=next;lastSent=-Infinity;clear();if(admitted)try{room.send({t:'clear'});}catch{}},
     update(pose){
       if(closed||!admitted||!scene||!pose)return;
-      const now=clock();if(now-lastSent<100)return;
-      const {x,y,z,yaw}=pose;
+      const now=clock();if(now-lastSent<50)return;
+      const {x,y,z}=pose;
+      const yaw=Number.isFinite(pose.combatFacing)?pose.combatFacing:pose.yaw;
       if(![x,y,z,yaw].every(Number.isFinite))return;
       const anim=typeof pose.anim==='string'&&/^[A-Za-z0-9_-]{1,48}$/.test(pose.anim)?pose.anim:'idle';
       try{room.send({t:'pose',scene,x,y,z,yaw,anim});lastSent=now;}catch{}

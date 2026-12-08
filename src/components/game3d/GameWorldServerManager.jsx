@@ -29,12 +29,13 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
   const { user } = useAuth();
   const [status, setStatus] = useState('connecting'); // connecting | connected | full | error
   const [onlineCount, setOnlineCount] = useState(null);
+  const [roundTripMs,setRoundTripMs]=useState(null);
   useEffect(()=>{
-    const data={status,count:onlineCount,max:MAX_PLAYERS};
+    const data={status,count:onlineCount,max:MAX_PLAYERS,roundTripMs};
     window.__game3dWorldPresence=data;
     window.dispatchEvent(new CustomEvent('game3dWorldPresence',{detail:data}));
     return ()=>{if(window.__game3dWorldPresence===data)window.__game3dWorldPresence=null;};
-  },[status,onlineCount]);
+  },[status,onlineCount,roundTripMs]);
   const joinedRef = useRef(false);
   const guestConnection = useRef(null);
   const guestScene = guestWorldScene(region, area);
@@ -48,8 +49,8 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
     const url = guestWorldPresenceUrl(import.meta.env.VITE_GAME3D_PRESENCE_WS_URL, window.location.hostname);
     const callbacks = {
       initialScene: guestSceneRef.current,
-      onStatus: data => { setStatus(data.status); setOnlineCount(data.count); },
-      onPlayers: players => window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate', {detail:{players}})),
+      onStatus: data => { setStatus(data.status); setOnlineCount(data.count); setRoundTripMs(data.roundTripMs??null); },
+      onPlayers: players => window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate', {detail:{players,live:!url}})),
     };
     // Native Base44 Actor is the default. An explicit valid external relay URL
     // remains an operator rollback option; never connect to both transports.
