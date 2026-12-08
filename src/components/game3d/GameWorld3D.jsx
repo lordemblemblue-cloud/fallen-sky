@@ -351,7 +351,7 @@ import Game3DLowGraphicsNotice from './performance/Game3DLowGraphicsNotice';
 const mapHeadingScratch = new THREE.Vector3(); // the body's facing for the map arrows
 
 const showCombatNotice = (text) => {
-  if (!text || typeof window === 'undefined') return;
+  if (!text || /\bstamina\b/i.test(String(text)) || typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent('skillActivatedToast', { detail: { text } }));
 };
 
@@ -3872,7 +3872,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           !['takeoff','airborne'].includes(playerAnim?.getDebugState?.().jumpPhase);
         // In the air on foot: open / close the glider (player/playerGlide.mjs).
         if(!e.repeat && glideSpace()){ /* the glider took it */ }
-        else if(!e.repeat && spaceOnGround && resolveSpaceAction({ weaponOut: !!weaponSummon?.isOut(), mounted: !!isMountedRef.current }) === 'dismiss')
+        else if(!e.repeat && spaceOnGround && !playerAnim?.isAttackingForJump?.() && !phantomBlade.isActive() && resolveSpaceAction({ weaponOut: !!weaponSummon?.isOut(), mounted: !!isMountedRef.current }) === 'dismiss')
           weaponSummon.dismiss();
         // Swimming: no jump, glide or Skywalk from the water (player/playerSwimState.mjs).
         else if(!e.repeat && !isMountedRef.current && playerSwim.isSwimming()){ /* treading water */ }
@@ -5165,7 +5165,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             blade: weaponSummon?.isOut() ? weaponRuntime?.getBladeAnchors() : null });
         }
       }
-      // A combat jump consumes only recovery, after the original swing's contact
+      // Automatic launcher jumps consume recovery; manual jumps can cut a swing, after any contact
       // has been dispatched. No new attack, damage or stamina event is invented.
       if (playerAnim?.flushCombatJump?.()) playActionSound('player_jump');
       // a swing cut short before its contact (a dodge, a hit, a newer press) lands nothing; a skill's shot always lands,
@@ -6757,7 +6757,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           const phantomCut = phantomPress?.action === 'cut' ? phantomPress : null;
           if (!basicBudget.ok) {
             showCombatNotice('Not enough stamina to attack');
-            if(activeWeaponPath==='ranged')bowVisuals.showNotice('NO STAMINA');
+            // The stamina gauge is sufficient; do not obscure the view with a bow warning.
           } else if (activeDuel) {
             const pvpCheck = validateLockedPvpTarget({
               attackerPosition: model.position,
