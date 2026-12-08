@@ -10,8 +10,10 @@ function connection(id){return {id,identity:{type:'anonymous',anonymousId:id},me
 const pose=(scene='fallen-sky-world')=>({t:'pose',scene,x:1,y:2,z:3,yaw:0,anim:'idle'});
 test('actor admits 20, rejects overflow, filters scenes and ignores forged pose data',()=>{
   const actor=new Presence();
+  assert.equal(actor.tickIntervalMs,50);
   const a=connection('a'),b=connection('b'),c=connection('c');
   actor.connections=[a,b,c];for(const conn of actor.connections)actor.handleConnect(conn);
+  actor.handleMessage(a,{t:'ping',id:7});assert.deepEqual(a.messages.at(-1),{t:'pong',id:7});
   actor.handleMessage(a,pose());actor.handleMessage(b,pose());actor.handleMessage(c,pose('wolfveil:town'));
   actor.handleTick();
   assert.equal(a.messages.at(-1).players.length,1);
@@ -35,7 +37,8 @@ test('native client waits for admission, throttles pose, filters scene and close
   try{
     client.update(pose());assert.equal(sent.length,0);
     listener({t:'welcome',count:2,max:20});client.update(pose());client.update(pose());
-    assert.equal(sent.length,1);now=100;client.update(pose());assert.equal(sent.length,2);
+    assert.equal(sent.length,1);now=49;client.update(pose());assert.equal(sent.length,1);
+    now=50;client.update({...pose(),combatFacing:1.25});assert.equal(sent.length,2);assert.equal(sent.at(-1).yaw,1.25);
     const remote={player_id:'presence-12345678-1234-1234-1234-123456789012',display_name:'Traveler',x:1,y:2,z:3,yaw:0,anim:'idle',last_update:100};
     listener({t:'presence',scene:'fallen-sky-world',count:2,max:20,players:[remote]});assert.equal(players.at(-1).length,1);
     client.setScene('wolfveil:town');assert.equal(sent.at(-1).t,'clear');
@@ -43,4 +46,13 @@ test('native client waits for admission, throttles pose, filters scene and close
     assert.equal(statuses.at(-1).status,'connected');
   }finally{client.close();}
   assert.ok(closed&&unsubscribed);
+});
+
+test('native actor accepts a 20 Hz burst without dropping valid pose updates',()=>{
+  const actor=new Presence(),a=connection('a'),b=connection('b');
+  actor.connections=[a,b];actor.handleConnect(a);actor.handleConnect(b);
+  actor.handleMessage(a,pose());
+  for(let i=0;i<20;i++)actor.handleMessage(b,{...pose(),x:i});
+  actor.handleTick();assert.equal(a.messages.at(-1).players[0].x,19);
+  assert.equal(b.rejected,undefined);
 });
