@@ -1,6 +1,7 @@
 // AXE Prompt 031 — character-scoped permanent Elixir progression.
 
 import { characterScopedStorage, subscribeCharacterChange } from '../../characterStorage';
+import { getEssencePreviewLevel, subscribePreviewMax } from '../../progression/previewMaxMode';
 import { getHaloElixirCapacityBonus, subscribeHalo } from '../../progression/haloStore';
 import {
   AXE_ELIXIR_CONFIG,
@@ -68,15 +69,19 @@ subscribeHalo(() => {
 });
 
 export function getAXEElixirState() {
-  const used = Object.values(state.allocations).reduce((sum, value) => sum + Math.max(0, Number(value) || 0), 0);
   const capacity = getAXEElixirCapacityBreakdown({
     haloBonus: getHaloElixirCapacityBonus(),
     titleBonus: state.bonusCapacity.title,
     eventBonus: state.bonusCapacity.event,
   });
 
+  const preset = getEssencePreviewLevel();
+  const previewActive = preset !== null;
+  const allocations = previewActive ? Object.fromEntries(ESSENCE_TYPES.map(id => [id, preset === 'max' ? capacity.total : preset])) : state.allocations;
+  const used = Object.values(allocations).reduce((sum, value) => sum + Math.max(0, Number(value) || 0), 0);
   return {
-    allocations: { ...state.allocations },
+    previewActive, previewPreset: preset,
+    allocations: { ...allocations },
     experience: { ...state.experience },
     inventory: { ...state.inventory },
     bonusCapacity: { ...state.bonusCapacity },
@@ -84,7 +89,7 @@ export function getAXEElixirState() {
     usedCapacity: used,
     remainingCapacity: Math.max(0, capacity.total - used),
     capacity,
-    attributeBonuses: getAXEElixirAttributeBonusesFromAllocations(state.allocations),
+    attributeBonuses: getAXEElixirAttributeBonusesFromAllocations(allocations),
   };
 }
 
@@ -95,13 +100,17 @@ export function subscribeAXEElixirs(fn) {
 }
 
 export function getAXEElixirAttributeBonuses() {
-  return getAXEElixirAttributeBonusesFromAllocations(state.allocations);
+  return getAXEElixirState().attributeBonuses;
 }
+
+// Preview changes notify the existing derived-stat subscribers without persisting.
+subscribePreviewMax(() => listeners.forEach(fn => fn(snapshot())));
 
 // GameWorld3D calls this only after actual local combat actions / HUD resource
 // spending; menus and synthetic timer ticks never generate free Essence XP.
 // Values are intentionally configurable balance defaults, not additional loot.
 export function gainAXEBuddhaEssenceExperience(typeId, amount) {
+  if (getEssencePreviewLevel() !== null) return { ok: false, reason: 'PREVIEW_ONLY' };
   if (!ESSENCE_TYPES.includes(typeId)) return { ok: false, reason: 'INVALID_ESSENCE' };
   const gain = Math.min(25, Math.max(0, Math.floor(Number(amount) || 0)));
   if (!gain) return { ok: false, reason: 'NO_EXPERIENCE' };
@@ -116,6 +125,7 @@ export function gainAXEBuddhaEssenceExperience(typeId, amount) {
 // Experience is earned first and converted explicitly by the player.
 // Uses the existing permanent allocation, capacity and stats pipeline.
 export function convertAXEBuddhaEssenceExperience(typeId) {
+  if (getEssencePreviewLevel() !== null) return { ok: false, reason: 'PREVIEW_ONLY' };
   if (!ESSENCE_TYPES.includes(typeId)) return { ok: false, reason: 'INVALID_ESSENCE' };
   const snapshot = getAXEElixirState();
   if (snapshot.remainingCapacity < AXE_ELIXIR_CONFIG.perUseCost) return { ok: false, reason: 'CAPACITY_REACHED' };
@@ -135,6 +145,7 @@ export function convertAXEBuddhaEssenceExperience(typeId) {
 
 
 export function useAXEElixir(typeId, count = 1) {
+  if (getEssencePreviewLevel() !== null) return { ok: false, reason: 'PREVIEW_ONLY' };
   const type = AXE_ELIXIR_TYPES[typeId];
   if (!type) return { ok: false, reason: 'ELIXIR_TYPE_MISSING' };
 
@@ -175,6 +186,7 @@ export function setAXEElixirBonusCapacity(source, amount) {
 }
 
 export function resetAXEElixirs({ refundInventory = AXE_ELIXIR_CONFIG.resetRefundsItems } = {}) {
+  if (getEssencePreviewLevel() !== null) return { ok: false, reason: 'PREVIEW_ONLY' };
   if (state.resetTokens <= 0) return { ok: false, reason: 'RESET_TOKEN_REQUIRED' };
   const allocations = { ...state.allocations };
   const inventory = { ...state.inventory };

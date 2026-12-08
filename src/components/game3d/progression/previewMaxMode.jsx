@@ -8,6 +8,15 @@ const maxed = { halo: false, wings: false, titles: false, kills: false };
 // Presentation-only test balance. Never write to killCountStore or player data.
 export const SPIRITUAL_PREVIEW_MAX_KILLS = 999999;
 const listeners = new Set();
+let essenceLevel = null;
+export const ESSENCE_PREVIEW_PRESETS = Object.freeze([1, 5, 20, 30, 'max']);
+export function getEssencePreviewLevel() { return isSpiritualPreviewMode() ? essenceLevel : null; }
+export function setEssencePreviewLevel(level) {
+  if (!isSpiritualPreviewMode() || (level !== null && !ESSENCE_PREVIEW_PRESETS.includes(level))) return false;
+  essenceLevel = level;
+  notify();
+  return true;
+}
 
 export function isSpiritualPreviewMode() {
   return allowsSpiritualPreviewMax({
@@ -29,11 +38,11 @@ export function getPreviewKillCount(realKills) {
   return isPreviewKillsActive() ? SPIRITUAL_PREVIEW_MAX_KILLS : realKills;
 }
 export function isAnyPreviewMaxActive() {
-  return systems.some(isPreviewMaxActive) || isPreviewKillsActive();
+  return systems.some(isPreviewMaxActive) || isPreviewKillsActive() || getEssencePreviewLevel() !== null;
 }
 export function getPreviewMaxSnapshot() {
   return { ...Object.fromEntries(systems.map(id => [id, isPreviewMaxActive(id)])),
-    kills: isPreviewKillsActive() };
+    kills: isPreviewKillsActive(), essenceLevel: getEssencePreviewLevel() };
 }
 function notify() {
   const snapshot = getPreviewMaxSnapshot();
@@ -66,6 +75,7 @@ export function maxAllPreviewSystems() {
 export function clearPreviewMax() {
   systems.forEach(id => { maxed[id] = false; });
   maxed.kills = false;
+  essenceLevel = null;
   notify();
 }
 

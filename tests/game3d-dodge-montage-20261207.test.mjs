@@ -14,6 +14,7 @@ import { buildSync } from 'esbuild';
 import * as THREE from 'three';
 import {
   DODGE_MONTAGE, dodgeTravelDistance, dodgeMayCut, dodgeBlendIn, dodgeDashSeconds,
+  DODGE_DISTANCE_MULTIPLIER, DODGE_DURATION_MULTIPLIER, DODGE_SPEED_MULTIPLIER,
 } from '../src/components/game3d/player/dodgeMontage.mjs';
 
 const read = (p) => readFileSync(p, 'utf8');
@@ -32,17 +33,20 @@ test('the dodge travels clearly: 5-6.2 m on the ground, 4.5-5.5 m in the air, at
   const { ground, air, scale, share, maxSeconds } = DODGE_MONTAGE.travel;
   assert.deepEqual([ground.min, ground.max, air.min, air.max, scale, share, maxSeconds], [5, 6.2, 4.5, 5.5, 1.6, 0.9, 0.68]);
   // the clips' own measured travel (2.4-3.5 m before) is scaled, then held inside the band
-  assert.equal(dodgeTravelDistance(2.4), 5, 'the old shortest ground dodge');
-  assert.ok(Math.abs(dodgeTravelDistance(3.5) - 5.6) < 1e-9, 'the old longest ground dodge');
-  assert.equal(dodgeTravelDistance(10), 6.2, 'never more than the band');
-  for (const nothing of [null, undefined, NaN, 0, -3]) assert.equal(dodgeTravelDistance(nothing), 5, `no measure (${nothing}): the band's least`);
-  assert.equal(dodgeTravelDistance(2, { airborne: true }), 4.5);
-  assert.ok(Math.abs(dodgeTravelDistance(3.2, { airborne: true }) - 5.12) < 1e-9);
-  assert.equal(dodgeTravelDistance(9, { airborne: true }), 5.5);
+  assert.equal(dodgeTravelDistance(2.4), 5 * 1.3, 'the old shortest ground dodge');
+  assert.ok(Math.abs(dodgeTravelDistance(3.5) - 5.6 * 1.3) < 1e-9, 'the old longest ground dodge');
+  assert.equal(dodgeTravelDistance(10), 6.2 * 1.3, 'never more than the band');
+  for (const nothing of [null, undefined, NaN, 0, -3]) assert.equal(dodgeTravelDistance(nothing), 5 * 1.3, `no measure (${nothing}): the band's least`);
+  assert.equal(dodgeTravelDistance(2, { airborne: true }), 4.5 * 1.3);
+  assert.ok(Math.abs(dodgeTravelDistance(3.2, { airborne: true }) - 5.12 * 1.3) < 1e-9);
+  assert.equal(dodgeTravelDistance(9, { airborne: true }), 5.5 * 1.3);
   assert.ok(dodgeTravelDistance(2.4) >= 2 * 2.4, 'at least twice the old shortest');
   // the steady dash: the clip's first nine tenths, at most 0.68 s (the old cap), so the clip's end settles
   assert.ok(Math.abs(dodgeDashSeconds(0.6) - 0.54) < 1e-9);
-  assert.equal(dodgeDashSeconds(1.2), 0.68);
+  assert.equal(dodgeDashSeconds(1.2), 0.68 * DODGE_DURATION_MULTIPLIER);
+  assert.equal(DODGE_DISTANCE_MULTIPLIER, 1.3);
+  assert.equal(DODGE_SPEED_MULTIPLIER, 1.5);
+  assert.ok(Math.abs((dodgeTravelDistance(2.4) / dodgeDashSeconds(0.6 * DODGE_DURATION_MULTIPLIER)) / (5 / 0.54) - 1.5) < 1e-9);
   for (const nothing of [0, -1, NaN, null]) assert.equal(dodgeDashSeconds(nothing), 0);
   // at its shortest, faster than the run (9 m/s): it reads as a dash, not a step
   assert.ok(dodgeTravelDistance(null) / dodgeDashSeconds(0.6) > 9);
@@ -199,7 +203,7 @@ test('controller: riding and death still refuse a dodge, mid-combo or not', () =
 
 test('GameWorld3D: a double tap goes to the dodge, which asks the state machine, travels the montage\'s distance and lays its trail', () => {
   const world = read('src/components/game3d/GameWorld3D.jsx');
-  assert.match(world, /import \{ dodgeTravelDistance \} from '\.\/player\/dodgeMontage\.mjs';/);
+  assert.match(world, /import \{ dodgeTravelDistance, DODGE_DURATION_MULTIPLIER \} from '\.\/player\/dodgeMontage\.mjs';/);
   assert.match(world, /const dodgeTap = dodgeTaps\.keyDown\(k, performance\.now\(\), \{[\s\S]{0,200}if \(dodgeTap\) \{\s*startDirectionalDodge\(dodgeTap\);/);
   const start = world.slice(world.indexOf('const startDirectionalDodge = (tap) => {'), world.indexOf('// Click-to-move: a Settings option'));
   assert.match(start, /if \(!playerStateMachine\.canStart\('dodge'\)\) return false;/);
@@ -209,11 +213,11 @@ test('GameWorld3D: a double tap goes to the dodge, which asks the state machine,
 
 test('the controller: the cut at any moment, the blend out of a swing, and the speed from the distance', () => {
   const src = read('src/components/game3d/player/LunaDashboardPlayerController.jsx');
-  assert.match(src, /import \{DODGE_MONTAGE,dodgeBlendIn,dodgeDashSeconds\} from '\.\/dodgeMontage\.mjs';/);
+  assert.match(src, /import \{DODGE_MONTAGE,dodgeBlendIn,dodgeDashSeconds,DODGE_DURATION_MULTIPLIER,DODGE_DISTANCE_MULTIPLIER,DODGE_SPEED_MULTIPLIER\} from '\.\/dodgeMontage\.mjs';/);
   assert.match(src, /if \(isBusy && swing && \(DODGE_MONTAGE\.cutsSwingAnyTime \|\| swing\.time >= comboCancelAt\(currentState\)\)\) \{/);
   assert.match(src, /const fromSwing = isBusy && !!comboAction\(\);/);
   assert.match(src, /playState\(state,\{force:true,fade:dodgeBlendIn\(\{fromSwing\}\),ease:true,/);
-  assert.match(src, /const dashSeconds = Number\.isFinite\(distance\) && distance > 0 \? dodgeDashSeconds\(timing\.duration\) : 0;\s*specialMoveTimer = dashSeconds > 0 \? dashSeconds : Math\.min\(\.68,timing\.duration\);\s*specialMoveVelocity = dir\.multiplyScalar\(dashSeconds > 0 \? distance \/ dashSeconds : speed\);/);
+  assert.match(src, /const dashSeconds = Number\.isFinite\(distance\) && distance > 0 \? dodgeDashSeconds\(timing\.duration\) : 0;\s*specialMoveTimer = dashSeconds > 0 \? dashSeconds : Math\.min\(\.68 \* \(fasterDodge \? DODGE_DURATION_MULTIPLIER : 1\),timing\.duration\);\s*specialMoveVelocity = dir\.multiplyScalar\(dashSeconds > 0 \? distance \/ dashSeconds : fallbackSpeed\);/);
   const sm = read('src/components/game3d/player/CorePlayerStateMachine.jsx');
   assert.match(sm, /if \(combatState === 'dodge' && dodgeMayCut\(this\.current\.combat\)\) return true;/);
 });

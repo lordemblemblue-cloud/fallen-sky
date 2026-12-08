@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { isPreviewKillsActive } from '../../progression/previewMaxMode';
+import { isPreviewKillsActive, isSpiritualPreviewMode, ESSENCE_PREVIEW_PRESETS, setEssencePreviewLevel } from '../../progression/previewMaxMode';
 import { Feather, FlaskConical, Orbit, Sparkles, CircleHelp, Flame, Wind, Heart, Sword, ScrollText } from 'lucide-react';
 import { getHaloState, subscribeHalo, attemptEnhancement, setHaloHidden } from '../../progression/haloStore';
 import { MAX_HALO_LEVEL, getHaloBonusesForLevel } from '../../progression/haloData';
@@ -190,6 +190,15 @@ export default function AXESpiritualWorkspace({ serviceId, onSelect, onClose }) 
       </nav>
       <div className="axe-spiritual-detail-scroll">
         <DevSpiritualMaxControls />
+        {isEssence && isSpiritualPreviewMode() && <section className="axe-spiritual-description" aria-label="Preview-only essence testing">
+          <strong>Essence testing · preview only</strong>
+          <p>Set all four essences to a test level. Max gives each essence the full shared capacity for testing only.</p>
+          <div className="axe-spiritual-tabs">
+            {ESSENCE_PREVIEW_PRESETS.map(preset => <button key={preset} type="button" aria-pressed={essence.previewPreset === preset} onClick={() => setEssencePreviewLevel(preset)}>{preset === 'max' ? 'Max' : preset}</button>)}
+            <button type="button" onClick={() => setEssencePreviewLevel(null)}>Restore earned levels</button>
+          </div>
+          {essence.previewActive && <p role="status">Temporary bonuses active. Real essence conversion is disabled until restored.</p>}
+        </section>}
         {isTitles ? <div className="axe-spiritual-title-embed"><TitleSubTab /></div>
           : isAscension ? <div className="axe-spiritual-ascension-embed"><AscensionSubTab /></div> : isEssence ? section === 'overview' ? <>
           <h3>The Four Essences</h3>
@@ -210,7 +219,7 @@ export default function AXESpiritualWorkspace({ serviceId, onSelect, onClose }) 
           <Progress current={essence.experience?.[essenceType.id] || 0} maximum={getAXEBuddhaEssenceXPRequirement(essence.allocations[essenceType.id] || 0)} label="Earned experience"/>
           <p className="axe-spiritual-description">Each converted level adds +1 to the corresponding permanent attribute using the existing character progression system. Capacity remains shared across the four essences.</p>
           <button type="button" className="axe-spiritual-primary"
-            disabled={(essence.experience?.[essenceType.id] || 0) < getAXEBuddhaEssenceXPRequirement(essence.allocations[essenceType.id] || 0) || essence.remainingCapacity < 1}
+            disabled={essence.previewActive || (essence.experience?.[essenceType.id] || 0) < getAXEBuddhaEssenceXPRequirement(essence.allocations[essenceType.id] || 0) || essence.remainingCapacity < 1}
             onClick={() => convert(essenceType.id)}>Convert XP to Level</button>
         </> : null
         : <>

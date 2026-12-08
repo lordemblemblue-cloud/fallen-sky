@@ -305,7 +305,7 @@ import { createCharacterReadabilityLights } from './CharacterReadabilityLights';
 import { getCharacterDodge, getCharacterPlanarVectors, getInputDodge, getPlanarBasisFromYaw } from './player/characterDodgeVector';
 import { getEightWayDodgeMove } from './player/game3dEightWayDodge.mjs';
 import { DODGE_TRAVEL, dodgeTravelStep } from './player/dodgeMoves.js';
-import { dodgeTravelDistance } from './player/dodgeMontage.mjs';
+import { dodgeTravelDistance, DODGE_DURATION_MULTIPLIER } from './player/dodgeMontage.mjs';
 import { game3dInputKey, game3dMoveAxes } from './player/Game3DMovementInput.mjs';
 import { recordGame3DCombatEvent } from './combat/Game3DCombatLog.mjs';
 import { AXE_CLICK_TO_MOVE_CONFIG, classifyAXEClick, createAXEClickToMove } from './axe/player/AXEClickToMove';
@@ -3652,7 +3652,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (!playerAnim?.requestDodge?.(vector, direction, {
         animationKey: selected?.key || null, duration, distance, airborne, plan,
       })) return false;
-      const lock = duration ? Math.max(BLINK_DODGE.lockSeconds, Math.min(duration, 1.25)) : BLINK_DODGE.lockSeconds;
+      const scaledDuration = duration ? duration * DODGE_DURATION_MULTIPLIER : null;
+      const lock = scaledDuration ? Math.max(BLINK_DODGE.lockSeconds * DODGE_DURATION_MULTIPLIER, Math.min(scaledDuration, 1.25)) : BLINK_DODGE.lockSeconds * DODGE_DURATION_MULTIPLIER;
       if (!playerStateMachine.startCombat('dodge', { lock, cancel: 0.18 })) return false;
 
       spendCombatResource('dodge');
@@ -3671,7 +3672,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         : planBlinkDestination({ from, dir: directionXZ, distance: trailDistance,
           maxStepUp: WOLFVEIL_FLOOR_STEP_UP, maxStepDown: WOLFVEIL_FLOOR_STEP_UP, stepTo: blinkStepTo });
       if ((landing?.travelled || 0) >= 0.0762) {
-        blinkDodgeVfx.play({ source: model, from, to: landing, seconds: duration || BLINK_DODGE.vanishSeconds });
+        blinkDodgeVfx.play({ source: model, from, to: landing, seconds: scaledDuration || BLINK_DODGE.vanishSeconds * DODGE_DURATION_MULTIPLIER });
       }
       return true;
     };

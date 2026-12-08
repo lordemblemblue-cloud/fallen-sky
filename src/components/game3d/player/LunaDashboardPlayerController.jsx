@@ -20,7 +20,7 @@ import {
 } from './AirWalkTraversal.mjs';
 import {HALO_FLIGHT_RULES,paidGlideSeconds} from './haloWingFlightRules.mjs';
 import { JUMP, HOVER, HOP, jumpTakeoffSpeed, jumpLaunchSpeed, stepJumpTravel } from './jumpHover.mjs';
-import {DODGE_MONTAGE,dodgeBlendIn,dodgeDashSeconds} from './dodgeMontage.mjs';
+import {DODGE_MONTAGE,dodgeBlendIn,dodgeDashSeconds,DODGE_DURATION_MULTIPLIER,DODGE_DISTANCE_MULTIPLIER,DODGE_SPEED_MULTIPLIER} from './dodgeMontage.mjs';
 
 // 3-hit weapon combos (weapons/weaponComboClips.js, baked per held weapon). A press inside the chain window
 // continues the chain; a press during a swing is buffered and starts the next hit at that swing's cancel point.
@@ -1059,7 +1059,7 @@ export function createLunaDashboardPlayerController({
   };
 
   // plan: a pack dodge's fast timing (player/packDodgeTiming.mjs packDodgePlan): { startAt, timeScale, duration, travel }
-  const startSpecialMove = (state, directionVector, speed, duration = ONE_SHOT_DURATION[state], { allowAir = false, distance = null, plan = null } = {}) => {
+  const startSpecialMove = (state, directionVector, speed, duration = ONE_SHOT_DURATION[state], { allowAir = false, distance = null, plan = null, fasterDodge = false } = {}) => {
     // Ordinary rolls stay grounded. Imported airborne dodge clips keep jump height and only add a collision-swept planar move.
     const inJumpAir = jumpAir();
     if (inJumpAir && !allowAir) return false;
@@ -1082,8 +1082,12 @@ export function createLunaDashboardPlayerController({
     dir.y = 0;
     dir.normalize();
     // (a planned pack dodge starts at its first motion and ends when the body is back up; its tail blends into the stride)
-    const timing=plan?{timeScale:plan.timeScale,duration:plan.duration}
+    const baseTiming=plan?{timeScale:plan.timeScale,duration:plan.duration}
       :fitGame3DMobilityTiming(actions[state].getClip()?.duration,duration);
+    const timing = fasterDodge ? { timeScale: baseTiming.timeScale / DODGE_DURATION_MULTIPLIER,
+      duration: baseTiming.duration * DODGE_DURATION_MULTIPLIER } : baseTiming;
+    const fallbackDistanceScale = fasterDodge ? DODGE_DISTANCE_MULTIPLIER : 1;
+    const fallbackSpeed = speed * (fasterDodge ? DODGE_SPEED_MULTIPLIER : 1);
     // Only this clip plays, from its authored initial frame. Its own duration
     // controls recovery, not an arbitrary shorter timer that cuts off Eve.
     // the montage's blend: the two poses mixed for a moment, eased (longer out of a swing)
@@ -1098,8 +1102,8 @@ export function createLunaDashboardPlayerController({
     if (travel) {
       // Keep root travel in the world's collision sweep, using the mapped clip reach curve.
       const authoredDistance = Number.isFinite(distance) ? Math.max(0, distance)
-        : Number.isFinite(clipData.dodgeDistance) ? Math.max(0, clipData.dodgeDistance)
-          : Number.isFinite(travel.distance) ? Math.max(0, travel.distance) : speed * Math.min(.68,timing.duration);
+        : Number.isFinite(clipData.dodgeDistance) ? Math.max(0, clipData.dodgeDistance) * fallbackDistanceScale
+          : Number.isFinite(travel.distance) ? Math.max(0, travel.distance) * fallbackDistanceScale : fallbackSpeed * Math.min(.68 * (fasterDodge ? DODGE_DURATION_MULTIPLIER : 1),timing.duration);
       travelMove = { dir: dir.clone(), travel, duration: timing.duration, elapsed: 0,
         distance: authoredDistance };
       specialMoveVelocity = null;
@@ -1112,8 +1116,8 @@ export function createLunaDashboardPlayerController({
     // A distance the world asked for (the dodge's travel, player/dodgeMontage.mjs) is covered at a steady speed over
     // the clip's first share, so the clip's end (which releases the hero) does not cut its last frame of travel.
     const dashSeconds = Number.isFinite(distance) && distance > 0 ? dodgeDashSeconds(timing.duration) : 0;
-    specialMoveTimer = dashSeconds > 0 ? dashSeconds : Math.min(.68,timing.duration);
-    specialMoveVelocity = dir.multiplyScalar(dashSeconds > 0 ? distance / dashSeconds : speed);
+    specialMoveTimer = dashSeconds > 0 ? dashSeconds : Math.min(.68 * (fasterDodge ? DODGE_DURATION_MULTIPLIER : 1),timing.duration);
+    specialMoveVelocity = dir.multiplyScalar(dashSeconds > 0 ? distance / dashSeconds : fallbackSpeed);
     return true;
   };
 
@@ -1128,14 +1132,14 @@ export function createLunaDashboardPlayerController({
       const clipDuration = actions[animationKey].getClip()?.duration;
       return startSpecialMove(animationKey, directionVector, move.speed,
         Number.isFinite(duration) && duration > 0 ? duration : clipDuration || move.duration,
-        { allowAir: airborne, distance, plan });
+        { allowAir: airborne, distance, plan, fasterDodge: true });
     }
     const move=pickDodgeMove(dodgeMoveCandidates(directionName,{rollDodges}),hasAction)||getEightWayDodgeMove(directionName);
     // All eight named generated clips remain a fallback if an imported pack cannot bind on this body.
     const state=hasAction(move.key)?move.key:
       (LEGACY_DODGE_STATE_BY_DIRECTION[directionName] || STATES.DIVE_FORWARD);
     if(!hasAction(state))return false;
-    return startSpecialMove(state,directionVector,move.speed,duration || move.duration,{allowAir:airborne,distance});
+    return startSpecialMove(state,directionVector,move.speed,duration || move.duration,{allowAir:airborne,distance,fasterDodge:true});
   };
 
   const requestRoll = (directionVector, directionName = 'backward') => {
@@ -1218,7 +1222,7 @@ export function createLunaDashboardPlayerController({
     bowAttackAllowsMovement=false;
     busyResetAt=0;
     if(oneShotRef)oneShotRef.current=true;
-    const played=playState(STATES.JUMP_START,{force:true,fade:.05});
+    const played=playState(STATES.JUMP_START,{force:true,fade:0});
     if(played&&haloPercent>=HALO_FLIGHT_RULES.wingUnlockPercent&&directionVector?.lengthSq?.()>0){
       if(hasAction('airJump'))playState('airJump',{force:true,fade:.08});
       // Air Jump launches diagonally upward and forward. Its X/Z impulse
@@ -1259,7 +1263,7 @@ export function createLunaDashboardPlayerController({
     jumpPhaseSeconds = Math.min(ONE_SHOT_DURATION[STATES.JUMP_START], actions[STATES.JUMP_START].getClip().duration);
     isBusy = true; busyResetAt = 0; bowAttackAllowsMovement = false;
     if (oneShotRef) oneShotRef.current = true;
-    playState(STATES.JUMP_START,{force:true,fade:COMBAT_JUMP.takeoffBlend});
+    playState(STATES.JUMP_START,{force:true,fade:0});
     airChainCarry = { step:carry, until:at + COMBAT_JUMP.carrySeconds };
     const next = waiting && !waiting.config.combo && !waiting.config.forceBowSpirit ? aerialFollowupKind(waiting.kind) : null;
     if (next && WEAPON_COMBO_STATES[next]?.every(hasAction))
