@@ -83,12 +83,12 @@ export default function TitleSubTab() {
             aria-pressed={batch === n} onClick={() => setBatch(n)}>{n === 'max' ? 'Max' : '+' + n}</button>)}
         </div>
         <button type="button" className="axe-title-enhance-action" onClick={doAdvance}
-          disabled={preview.count === 0 || path.isMaxLevel}>
+          disabled={titles.previewActive || preview.count === 0 || path.isMaxLevel}>
           {path.isMaxLevel ? 'Mastered' : 'Enhance'}
         </button>
       </div>
       <p className="axe-title-cost-note">
-        {preview.count > 0 ? `${preview.count} stage${preview.count === 1 ? '' : 's'} · ${preview.spent.toLocaleString()} contribution points`
+        {titles.previewActive ? 'Temporary test stages — restore earned levels to enhance.' : preview.count > 0 ? `${preview.count} stage${preview.count === 1 ? '' : 's'} · ${preview.spent.toLocaleString()} contribution points`
           : path.isMaxLevel ? 'Maximum title stage reached' : 'Not enough contribution points for the next stage'}
       </p>
       {lastResult && <p className="axe-title-result" role="status">{lastResult}</p>}
