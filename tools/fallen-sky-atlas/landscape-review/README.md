@@ -18,6 +18,10 @@ Each view is `{"name", "top": true, "half": metres, "cx", "cz"}` for a top-down 
 `{"name", "pos": [x, y, z], "look": [x, y, z]}` with optional `"ground": true` (y values are above the
 terrain) and `"fog": [near, far]`.
 
+`towns.html` (`ATLAS_REVIEW_PAGE=towns.html`) adds the towns' life (towns/townLife.mjs): the townspeople at the
+hour a view asks for, the cutaway of the house the player stands in, and a plot bought and built on. Its view
+format is described at the top of the page.
+
 For a before and after sheet: add a worktree of main, serve it on another port, render the same views
 from it with `ATLAS_REVIEW_URL` set, then run `pairs.py` on the two folders.
 
