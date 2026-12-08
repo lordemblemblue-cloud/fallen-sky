@@ -17264,6 +17264,13 @@
       "taskId": "OWNER-20261207-CHARACTER-PAGE-LOAD",
       "action": "REVIEW",
       "note": "Draft PR #764: first-open errors no longer keep the page down (viewer guard, page retry, retry on reopen); services pages' code preloaded after the world is ready. Not played live."
+    },
+    {
+      "utc": "2026-12-08T00:58:00Z",
+      "agentSessionId": "claude-owner-fixes-20261207",
+      "taskId": "OWNER-20261205-WATER-CAVE-PERF",
+      "action": "UPDATE",
+      "note": "Owner-approved, not a claim transfer: merged main into claude/town-homes-20261207 (PR #762) to resolve its GameWorld3D.jsx conflict with #760 (both the town life and the sky-land bosses kept); merge commit 9aaf2b9 on d49fabd. Merged tree: town-homes and 2026-12-07 suites 34/34; 131 GameWorld3D test files = main af1b3b1. bow-aim/bow-centre-contract checks fail identically on main. Owning session: pull before the next push."
     }
   ],
   "requiredChecks": [
