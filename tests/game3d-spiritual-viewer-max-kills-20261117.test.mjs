@@ -50,9 +50,9 @@ test('preview-only max kills are ephemeral, non-spendable and never touch the ca
   assert.match(preview, /maxed\.kills = false/);
   assert.match(halo, /getPreviewKillCount\(getKillCount\(\)\)/);
   assert.match(wings, /getPreviewKillCount\(getKillCount\(\)\)/);
-  assert.match(halo, /isPreviewMaxActive\('halo'\) \|\| isPreviewKillsActive\(\)/);
-  assert.match(wings, /isPreviewMaxActive\('wings'\) \|\| isPreviewKillsActive\(\)/);
-  assert.match(workspace, /disabled=\{level >= cap \|\| kills < cost \|\| isPreviewKillsActive\(\)\}/);
+  assert.match(halo, /isPreviewLevelActive\('halo'\) \|\| isPreviewKillsActive\(\)/);
+  assert.match(wings, /isPreviewLevelActive\('wings'\) \|\| isPreviewKillsActive\(\)/);
+  assert.match(workspace, /disabled=\{level >= cap \|\| kills < cost \|\| isPreviewKillsActive\(\) \|\| \(isHalo \? halo\.previewActive : wings\.previewActive\)\}/);
   assert.doesNotMatch(preview, /\bincrementKillCount\s*\(|\bresetKillCount\s*\(|\bcharacterScopedStorage\s*\(|\blocalStorage\s*\.|\bfetch\s*\(/);
   assert.match(kills, /persist\(\)/); // Real canonical count still persists as before.
 });
@@ -62,4 +62,20 @@ test('test-only preview requires explicit opt-in plus test server and exact host
   assert.equal(allowsSpiritualPreviewMax({hostname:'preview.example.com',enabled:'true',serverEnv:'test',previewHost:'preview.example.com'}),true);
   assert.equal(allowsSpiritualPreviewMax({hostname:'localhost',enabled:'true',serverEnv:'test',dev:false}),false);
   assert.equal(allowsSpiritualPreviewMax({hostname:'localhost',enabled:'true',serverEnv:'test',dev:true}),true);
+});
+
+test('all spiritual systems have capped test presets and temporary bonus paths', () => {
+  const titles = read('src/components/game3d/progression/titleStore.jsx');
+  assert.match(preview, /halo: Object.freeze\(\[1, 5, 20, 30, 'max'\]\)/);
+  assert.match(preview, /wings: Object.freeze\(\[1, 5, 20, 30, 'max'\]\)/);
+  assert.match(preview, /titles: Object.freeze\(\[1, 5, 10, 'max'\]\)/);
+  assert.ok(preview.includes("essenceLevel = 'max'"));
+  assert.ok(preview.includes('systems.some(isPreviewLevelActive)'));
+  assert.ok(halo.includes("getSpiritualPreviewLevel('halo', state.level, MAX_HALO_LEVEL)"));
+  assert.ok(wings.includes("getSpiritualPreviewLevel('wings', p.level, MAX_WING_LEVEL)"));
+  assert.ok(titles.includes("getSpiritualPreviewLevel('titles', state.paths[id].level, MAX_TITLE_LEVEL)"));
+  assert.ok(workspace.includes('Current Essence Statistics'));
+  assert.ok(workspace.includes('AXE_ELIXIR_TYPES[id].valuePerUse'));
+  assert.ok(workspace.includes('STAT_RATES.vitalityHP'));
+  assert.ok(workspace.includes('SECONDARY_RATES.critPerAgility'));
 });

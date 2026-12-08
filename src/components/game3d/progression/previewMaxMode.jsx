@@ -5,6 +5,27 @@ import { allowsSpiritualPreviewMax } from './previewMaxRules.mjs';
 // Character Vault, multiplayer replication, achievements or rewards.
 const systems = ['halo', 'wings', 'titles'];
 const maxed = { halo: false, wings: false, titles: false, kills: false };
+const levelPresets = { halo: null, wings: null, titles: null };
+export const SPIRITUAL_LEVEL_PRESETS = Object.freeze({
+  halo: Object.freeze([1, 5, 20, 30, 'max']),
+  wings: Object.freeze([1, 5, 20, 30, 'max']),
+  titles: Object.freeze([1, 5, 10, 'max']),
+});
+export function getSpiritualPreviewPreset(system) {
+  return isSpiritualPreviewMode() && systems.includes(system) ? levelPresets[system] : null;
+}
+export function isPreviewLevelActive(system) { return getSpiritualPreviewPreset(system) !== null; }
+export function getSpiritualPreviewLevel(system, earned, cap) {
+  const preset = getSpiritualPreviewPreset(system);
+  return preset === null ? earned : preset === 'max' ? cap : Math.min(cap, preset);
+}
+export function setSpiritualPreviewPreset(system, preset) {
+  if (!isSpiritualPreviewMode() || !systems.includes(system) || (preset !== null && !SPIRITUAL_LEVEL_PRESETS[system].includes(preset))) return false;
+  levelPresets[system] = preset;
+  maxed[system] = preset === 'max';
+  notify();
+  return true;
+}
 // Presentation-only test balance. Never write to killCountStore or player data.
 export const SPIRITUAL_PREVIEW_MAX_KILLS = 999999;
 const listeners = new Set();
@@ -38,11 +59,12 @@ export function getPreviewKillCount(realKills) {
   return isPreviewKillsActive() ? SPIRITUAL_PREVIEW_MAX_KILLS : realKills;
 }
 export function isAnyPreviewMaxActive() {
-  return systems.some(isPreviewMaxActive) || isPreviewKillsActive() || getEssencePreviewLevel() !== null;
+  return systems.some(isPreviewLevelActive) || isPreviewKillsActive() || getEssencePreviewLevel() !== null;
 }
 export function getPreviewMaxSnapshot() {
   return { ...Object.fromEntries(systems.map(id => [id, isPreviewMaxActive(id)])),
-    kills: isPreviewKillsActive(), essenceLevel: getEssencePreviewLevel() };
+    kills: isPreviewKillsActive(), essenceLevel: getEssencePreviewLevel(),
+    presets: Object.fromEntries(systems.map(id => [id, getSpiritualPreviewPreset(id)])) };
 }
 function notify() {
   const snapshot = getPreviewMaxSnapshot();
@@ -55,9 +77,7 @@ export function subscribePreviewMax(fn) {
 }
 export function setPreviewMax(system, enabled = true) {
   if (!isSpiritualPreviewMode() || !systems.includes(system)) return false;
-  maxed[system] = Boolean(enabled);
-  notify();
-  return true;
+  return setSpiritualPreviewPreset(system, enabled ? 'max' : null);
 }
 export function setPreviewKills(enabled = true) {
   if (!isSpiritualPreviewMode()) return false;
@@ -67,13 +87,14 @@ export function setPreviewKills(enabled = true) {
 }
 export function maxAllPreviewSystems() {
   if (!isSpiritualPreviewMode()) return false;
-  systems.forEach(id => { maxed[id] = true; });
+  systems.forEach(id => { maxed[id] = true; levelPresets[id] = 'max'; });
+  essenceLevel = 'max';
   maxed.kills = true;
   notify();
   return true;
 }
 export function clearPreviewMax() {
-  systems.forEach(id => { maxed[id] = false; });
+  systems.forEach(id => { maxed[id] = false; levelPresets[id] = null; });
   maxed.kills = false;
   essenceLevel = null;
   notify();

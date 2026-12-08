@@ -32,7 +32,7 @@ import {
   subscribeKillCount,
 } from '../killCountStore';
 import { characterScopedStorage, subscribeCharacterChange } from '../characterStorage';
-import { getPreviewKillCount, isPreviewKillsActive, isPreviewMaxActive, subscribePreviewMax } from './previewMaxMode';
+import { getPreviewKillCount, isPreviewKillsActive, isPreviewMaxActive, isPreviewLevelActive, getSpiritualPreviewLevel, subscribePreviewMax } from './previewMaxMode';
 import {
   AXE_WING_REINFORCEMENT_CONFIG,
   getAXEWingReinforcementChance,
@@ -96,11 +96,7 @@ const listeners = new Set();
 const save = () => { storage.set(JSON.stringify(state)); };
 const emit = () => { listeners.forEach((fn) => fn(getWingsState())); };
 
-subscribeCharacterChange(() => { previewEquippedPathId = undefined; state = loadState(); emit(); });
-subscribeKillCount(() => emit());
-subscribePreviewMax(() => { if (!isPreviewMaxActive('wings')) previewEquippedPathId = undefined; emit(); });
-
-const equippedId = () => !isPreviewMaxActive('wings') ? state.equippedPathId
+const equippedId = () => !isPreviewLevelActive('wings') ? state.equippedPathId
   : previewEquippedPathId !== undefined ? previewEquippedPathId : state.equippedPathId || WING_PATHS[0]?.id || null;
 
 const scaleWingBonuses = (bonuses = {}, percent = 0) => {
@@ -113,17 +109,20 @@ const scaleWingBonuses = (bonuses = {}, percent = 0) => {
   );
 };
 
+subscribeCharacterChange(() => { previewEquippedPathId = undefined; state = loadState(); emit(); });
+subscribeKillCount(() => emit());
+subscribePreviewMax(() => { if (!isPreviewLevelActive('wings')) previewEquippedPathId = undefined; emit(); });
+
 // ── Public API ────────────────────────────────────────────────────────────
 
 export function getWingsState() {
-  const preview = isPreviewMaxActive('wings');
   const selectedId = equippedId();
   const kills = getPreviewKillCount(getKillCount());
   const paths = {};
   WING_PATHS.forEach((def) => {
     const p = state.paths[def.id];
-    const level = preview ? MAX_WING_LEVEL : p.level;
-    const reinforcementPercent = preview ? AXE_WING_REINFORCEMENT_CONFIG.maxPercent : Number(p.reinforcementPercent || 0);
+    const level = getSpiritualPreviewLevel('wings', p.level, MAX_WING_LEVEL);
+    const reinforcementPercent = isPreviewMaxActive('wings') ? AXE_WING_REINFORCEMENT_CONFIG.maxPercent : Number(p.reinforcementPercent || 0);
     paths[def.id] = {
       ...def,
       level:           level,
@@ -144,6 +143,7 @@ export function getWingsState() {
     };
   });
   return {
+    previewActive: isPreviewLevelActive('wings'),
     paths,
     equippedPathId: selectedId,
     visualStyle: state.visualStyle || 'classic',
@@ -163,7 +163,7 @@ export function subscribeWings(fn) {
 
 export function equipWings(pathId) {
   if (!getWingPathById(pathId)) return;
-  if (isPreviewMaxActive('wings')) { previewEquippedPathId = pathId; emit(); return; }
+  if (isPreviewLevelActive('wings')) { previewEquippedPathId = pathId; emit(); return; }
   state.equippedPathId = pathId;
   save();
   emit();
@@ -172,7 +172,7 @@ export function equipWings(pathId) {
 // Cosmetic option shared by all factions. This never changes levels, stats or kills.
 export function setWingVisualStyle(style) {
   if (!['classic', 'blue_energy'].includes(style)) return { ok: false, reason: 'INVALID_STYLE' };
-  if (isPreviewMaxActive('wings')) return { ok: false, reason: 'TEST_PREVIEW_READ_ONLY' };
+  if (isPreviewLevelActive('wings')) return { ok: false, reason: 'TEST_PREVIEW_READ_ONLY' };
   if (state.visualStyle === style) return { ok: true };
   state = { ...state, visualStyle: style };
   save();
@@ -181,7 +181,7 @@ export function setWingVisualStyle(style) {
 }
 
 export function unequipWings() {
-  if (isPreviewMaxActive('wings')) { previewEquippedPathId = null; emit(); return; }
+  if (isPreviewLevelActive('wings')) { previewEquippedPathId = null; emit(); return; }
   state.equippedPathId = null;
   save();
   emit();
@@ -189,7 +189,7 @@ export function unequipWings() {
 
 // Attempt to enhance a specific wing path. Spends WING_ATTEMPT_COST kills.
 export function attemptWingEnhancement(pathId) {
-  if (isPreviewMaxActive('wings') || isPreviewKillsActive()) return { ok: false, reason: 'test_preview_read_only' };
+  if (isPreviewLevelActive('wings') || isPreviewKillsActive()) return { ok: false, reason: 'test_preview_read_only' };
   const p = state.paths[pathId];
   if (!p) return { ok: false, reason: 'no_path' };
   if (p.level >= MAX_WING_LEVEL) return { ok: false, reason: 'max_level' };
@@ -239,7 +239,7 @@ export function attemptWingReinforcement(pathId, {
   protectedAttempt = false,
   roll,
 } = {}) {
-  if (isPreviewMaxActive('wings')) return { ok: false, reason: 'test_preview_read_only' };
+  if (isPreviewLevelActive('wings')) return { ok: false, reason: 'test_preview_read_only' };
   const p = state.paths[pathId];
   if (!p) return { ok: false, reason: 'no_path' };
 
@@ -289,9 +289,8 @@ export function getEquippedWingsMultiplierBonuses() {
   const id = equippedId();
   if (!id) return null;
   const p = state.paths[id];
-  const preview = isPreviewMaxActive('wings');
-  return scaleWingBonuses(getWingMultiplierForLevel(preview ? MAX_WING_LEVEL : p.level),
-    preview ? AXE_WING_REINFORCEMENT_CONFIG.maxPercent : p.reinforcementPercent || 0);
+  return scaleWingBonuses(getWingMultiplierForLevel(getSpiritualPreviewLevel('wings', p.level, MAX_WING_LEVEL)),
+    isPreviewMaxActive('wings') ? AXE_WING_REINFORCEMENT_CONFIG.maxPercent : p.reinforcementPercent || 0);
 }
 
 export function getEquippedWingsFlatBonuses() {
@@ -300,10 +299,9 @@ export function getEquippedWingsFlatBonuses() {
     return { hp: 0, damage: 0, defense: 0, critChance: 0, critDamage: 0, criticalDefense: 0 };
   }
   const p = state.paths[id];
-  const preview = isPreviewMaxActive('wings');
   return scaleWingBonuses(
-    getWingFlatBonusesForLevel(id, preview ? MAX_WING_LEVEL : p.level),
-    preview ? AXE_WING_REINFORCEMENT_CONFIG.maxPercent : p.reinforcementPercent || 0,
+    getWingFlatBonusesForLevel(id, getSpiritualPreviewLevel('wings', p.level, MAX_WING_LEVEL)),
+    isPreviewMaxActive('wings') ? AXE_WING_REINFORCEMENT_CONFIG.maxPercent : p.reinforcementPercent || 0,
   );
 }
 

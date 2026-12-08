@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { isPreviewKillsActive, isSpiritualPreviewMode, ESSENCE_PREVIEW_PRESETS, setEssencePreviewLevel } from '../../progression/previewMaxMode';
+import { isPreviewKillsActive } from '../../progression/previewMaxMode';
 import { Feather, FlaskConical, Orbit, Sparkles, CircleHelp, Flame, Wind, Heart, Sword, ScrollText } from 'lucide-react';
 import { getHaloState, subscribeHalo, attemptEnhancement, setHaloHidden } from '../../progression/haloStore';
 import { MAX_HALO_LEVEL, getHaloBonusesForLevel } from '../../progression/haloData';
@@ -12,6 +12,8 @@ import {
 import TitleSubTab from '../../progression/hub/TitleSubTab';
 import DevSpiritualMaxControls from '../../progression/hub/DevSpiritualMaxControls';
 import AscensionSubTab from '../../progression/hub/AscensionSubTab';
+import { AXE_ELIXIR_TYPES } from '../progression/AXEElixirSystem';
+import { STAT_RATES, SECONDARY_RATES } from '../../statsSystem';
 import './AXESpiritualWorkspace.css';
 
 const CharacterViewer = lazy(() => import('./AXESpiritualCharacterViewer'));
@@ -71,6 +73,30 @@ function BonusSection({ title, note, entries }) {
     {note && <p className="axe-spiritual-description">{note}</p>}
     <Stats entries={entries}/>
   </section>;
+}
+// Raw per-attribute contributions from the canonical combat rates, before gear,
+// rounding, percentage multipliers and caps. These are not separate buffs.
+const ESSENCE_STAT_ROWS = {
+  strength: [['Strength', 1], ['Damage', STAT_RATES.strengthAttack], ['Attack Success', STAT_RATES.strengthAttackSuccess]],
+  vitality: [['Constitution / Vitality', 1], ['Max HP', STAT_RATES.vitalityHP], ['Attack Block', STAT_RATES.vitalityEvasion],
+    ['HP Regen / sec', SECONDARY_RATES.hpRegenPerVitality], ['Critical Defense', SECONDARY_RATES.criticalDefensePerVitality * 100, 'percent']],
+  dexterity: [['Dexterity', 1], ['Defense', STAT_RATES.agilityDefense], ['Attack Block', STAT_RATES.agilityEvasion],
+    ['Critical Chance', SECONDARY_RATES.critPerAgility, 'percent'], ['Attack Speed', SECONDARY_RATES.attackSpeedPerAgility, 'percent']],
+  spirit: [['Focus / Spirit', 1], ['Damage', STAT_RATES.spiritAttack], ['Maximum Chi', STAT_RATES.spiritChi],
+    ['Chi Regen / sec', SECONDARY_RATES.chiRegenPerSpirit]],
+};
+function EssenceDetails({ essence, id }) {
+  const level = Number(essence.allocations[id] || 0);
+  const perLevel = AXE_ELIXIR_TYPES[id].valuePerUse;
+  const rows = ESSENCE_STAT_ROWS[id];
+  const nextAvailable = essence.previewActive ? level < essence.capacity.total : essence.remainingCapacity >= 1;
+  return <>
+    <BonusSection title="Current Essence Statistics" note="Base contributions from this essence only, before equipment, rounding, multipliers and combat caps."
+      entries={rows.map(([label, rate, kind]) => [label, bonus(level * perLevel * rate, kind)])}/>
+    <BonusSection title={nextAvailable ? `Next Level · ${level + 1}` : 'Essence Capacity Reached'}
+      note={nextAvailable ? 'Current → next level, with the increase shown in parentheses.' : 'No further level available under the current capacity.'}
+      entries={nextAvailable ? rows.map(([label, rate, kind]) => [label, `${bonus(level * perLevel * rate, kind)} → ${bonus((level + 1) * perLevel * rate, kind)} (${bonus(perLevel * rate, kind)})`]) : [['Level', level]]}/>
+  </>;
 }
 function WingDetails({ wing, preview = false }) {
   if (!wing) return null;
@@ -190,15 +216,6 @@ export default function AXESpiritualWorkspace({ serviceId, onSelect, onClose }) 
       </nav>
       <div className="axe-spiritual-detail-scroll">
         <DevSpiritualMaxControls />
-        {isEssence && isSpiritualPreviewMode() && <section className="axe-spiritual-description" aria-label="Preview-only essence testing">
-          <strong>Essence testing · preview only</strong>
-          <p>Set all four essences to a test level. Max gives each essence the full shared capacity for testing only.</p>
-          <div className="axe-spiritual-tabs">
-            {ESSENCE_PREVIEW_PRESETS.map(preset => <button key={preset} type="button" aria-pressed={essence.previewPreset === preset} onClick={() => setEssencePreviewLevel(preset)}>{preset === 'max' ? 'Max' : preset}</button>)}
-            <button type="button" onClick={() => setEssencePreviewLevel(null)}>Restore earned levels</button>
-          </div>
-          {essence.previewActive && <p role="status">Temporary bonuses active. Real essence conversion is disabled until restored.</p>}
-        </section>}
         {isTitles ? <div className="axe-spiritual-title-embed"><TitleSubTab /></div>
           : isAscension ? <div className="axe-spiritual-ascension-embed"><AscensionSubTab /></div> : isEssence ? section === 'overview' ? <>
           <h3>The Four Essences</h3>
@@ -207,9 +224,11 @@ export default function AXESpiritualWorkspace({ serviceId, onSelect, onClose }) 
             {ESSENCES.map(e => { const Icon = e.Icon; const lvl = essence.allocations[e.id] || 0;
               const xp = essence.experience?.[e.id] || 0; const need = getAXEBuddhaEssenceXPRequirement(lvl);
               return <button key={e.id} type="button" onClick={() => changeSection(e.id)}>
-                <Icon size={20}/><span><b>{e.label}</b><small>Level {lvl} · {xp} / {need} XP</small></span>
+                <Icon size={20}/><span><b>{e.label}</b><small>Level {lvl} · {xp} / {need} XP</small><small>{bonus(lvl * AXE_ELIXIR_TYPES[e.id].valuePerUse)} {ESSENCE_STAT_ROWS[e.id][0][0]}</small></span>
               </button>; })}
           </div>
+          {essence.previewActive && <p className="axe-spiritual-description" role="status">Temporary test levels; real capacity and earned levels are unchanged.</p>}
+          <BonusSection title="Current Essence Attributes" entries={ESSENCES.map(e => [ESSENCE_STAT_ROWS[e.id][0][0], bonus(essence.attributeBonuses[AXE_ELIXIR_TYPES[e.id].stat])])}/>
           <Stats entries={[[ 'Total invested', essence.usedCapacity ], ['Remaining capacity', essence.remainingCapacity],
             ['Halo capacity bonus', `+${essence.capacity.halo}` ]]} />
         </> : essenceType ? <>
@@ -217,6 +236,7 @@ export default function AXESpiritualWorkspace({ serviceId, onSelect, onClose }) 
           <p className="axe-spiritual-description">{essenceType.note}</p>
           <Indicator title="Current Level" value={essence.allocations[essenceType.id] || 0}/>
           <Progress current={essence.experience?.[essenceType.id] || 0} maximum={getAXEBuddhaEssenceXPRequirement(essence.allocations[essenceType.id] || 0)} label="Earned experience"/>
+          <EssenceDetails essence={essence} id={essenceType.id}/>
           <p className="axe-spiritual-description">Each converted level adds +1 to the corresponding permanent attribute using the existing character progression system. Capacity remains shared across the four essences.</p>
           <button type="button" className="axe-spiritual-primary"
             disabled={essence.previewActive || (essence.experience?.[essenceType.id] || 0) < getAXEBuddhaEssenceXPRequirement(essence.allocations[essenceType.id] || 0) || essence.remainingCapacity < 1}
@@ -277,7 +297,7 @@ export default function AXESpiritualWorkspace({ serviceId, onSelect, onClose }) 
                 ['Halo tier', halo.tier?.label || 'Dormant']]) ]}/>
             {isHalo ? <HaloDetails halo={halo} preview/> : <WingDetails wing={wing} preview/>}
             {confirmation && <p className="axe-spiritual-warning">Confirm spending {cost} Player Kill Count. Success is not guaranteed.</p>}
-            <button type="button" className="axe-spiritual-primary" disabled={level >= cap || kills < cost || isPreviewKillsActive()}
+            <button type="button" className="axe-spiritual-primary" disabled={level >= cap || kills < cost || isPreviewKillsActive() || (isHalo ? halo.previewActive : wings.previewActive)}
               onClick={enhance}>{confirmation ? 'Confirm Enhancement Attempt' : 'Enhance with Player Kills'}</button>
           </>}
           {section === 'evolve' && <>
