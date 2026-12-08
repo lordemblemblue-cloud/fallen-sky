@@ -26,7 +26,7 @@ export default function AXEItemStatBreakdownList({
       const comparing = Array.isArray(compare);
       const delta = comparing ? (row?.total || 0) - (other?.total || 0) : 0;
       return <li key={stat} className="axe-stat-breakdown-row" data-stat={stat}>
-        <span className="axe-stat-breakdown-name">{axeStatLabel(stat)}</span>
+        <span className="axe-stat-breakdown-name">{axeStatLabel(stat, row?.recipient ?? other?.recipient)}</span>
         <span className="axe-stat-breakdown-value">
           {row ? <>
             {/* a tier-up changes the original roll itself (27 → 32), not only the increase */}
