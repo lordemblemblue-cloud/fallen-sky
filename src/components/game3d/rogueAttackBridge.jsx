@@ -15,6 +15,7 @@ import { AXE_TEMPORARY_BONUS_CAP, resolveAXEHeroStrike } from './axe/combat/AXES
 import { getAbilityState, updateTargetHP } from './abilityStore';
 import { updateBoss } from './bossStore';
 import { BOW_PVE_RANGE, selectCameraBowTarget } from './combat/BowCameraAim.mjs';
+import { getAXEAscensionBowRangeMult } from './axe/progression/AXEAscensionStore';
 import { applyBowImpactDamage } from './combat/ArcheryChargeRules.mjs';
 import { withPlayerDamageBonus } from './combat/targetDamageBonus.mjs';
 
@@ -292,7 +293,7 @@ function resolveBowPriorityTarget(preselectedBowTarget) {
   // recompute a different camera ray for the boss/rogue bridge.
   const result=preselectedBowTarget===undefined ? selectCameraBowTarget({
     camera,origin,enemies:[...enemies,...rogues],bosses,
-    maxRange:BOW_PVE_RANGE,groundMeshes:occluders,
+    maxRange:BOW_PVE_RANGE*getAXEAscensionBowRangeMult(),groundMeshes:occluders, // the Marksman Nature reaches farther
     lockedEnemyId:getAbilityState().target?.id,
   }) : preselectedBowTarget;
   if(!result)return null;
