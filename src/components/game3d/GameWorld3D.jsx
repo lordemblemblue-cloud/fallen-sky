@@ -6674,8 +6674,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 recordGame3DCombatEvent('dealt', dealt, { target: t.name || 'Enemy' });
               }
               if (t.hp <= 0) {
-                const rewarded = !t.wolfveilVisualSpawn && !t.dungeonTrainingSpawn &&
-                  !(t.metadata?.questId === 'q_living_bleeding_moon' && t.metadata?.rewardAuthority === 'server_pending');
                 defeatEnemyByPlayer(t, { critical: true, killFlowEligible: true, bonusXP: run.bonusXp });
                 showCombatNotice('EXECUTION');
               }
