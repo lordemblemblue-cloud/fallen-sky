@@ -18,11 +18,27 @@ export function applyMorphs(model, morphs = {}) {
   });
 }
 
+// A preview whose setup throws (a renderer the browser refuses, a missing control) frees what it had made, its
+// renderer and canvas, before the error goes on to the caller (PlayerAvatarPreview shows it and retries).
 export function createAvatarScene(mount, options = {}) {
+  const made = [];
+  try {
+    return buildAvatarScene(mount, options, made);
+  } catch (error) {
+    for (const renderer of made) {
+      try { renderer.dispose(); } catch { /* already unusable */ }
+      renderer.domElement?.remove();
+    }
+    throw error;
+  }
+}
+
+function buildAvatarScene(mount, options, made) {
   const { url, config = {}, portrait = false, orbit = true, onReady, onError } = options;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(portrait ? 26 : 38, 1, 0.05, 60);
   const renderer = createSceneRenderer('fallen-sky', { antialias: true, alpha: true }).renderer;
+  made.push(renderer);
   // Compact Game 3D viewers may coexist on phones. Keep the draw buffer
   // smaller than the full world and avoid multiple 2x offscreen canvases.
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 1.5));

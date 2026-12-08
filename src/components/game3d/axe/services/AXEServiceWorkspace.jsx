@@ -18,15 +18,35 @@ const QuestLogbookWorkspace = lazy(() => import('./AXEQuestLogbookWorkspace'));
 
 
 
-class WorkspaceBoundary extends Component {
-  state = { failed: false };
+// A page that fails while it opens (a 3D viewer that cannot start yet, a store still loading) is tried again on its
+// own once, after WORKSPACE_RETRY_MS, and again every time the player opens it (resetKey: the controller's
+// openSerial, which C, I, the Escape menu and the Services list all advance). Before (owner 2026-12-07: C or I opened
+// a Character page that "doesn't load up"), the failure stayed until another page was opened and this one reopened.
+export const WORKSPACE_RETRY_MS = 300;
+export class WorkspaceBoundary extends Component {
+  state = { failed: false, retried: false };
+  retryTimer = null;
   static getDerivedStateFromError() { return { failed: true }; }
   componentDidCatch(error, info) {
     // Keep the operation navigation mounted if a specific progression panel
     // fails; previously closing the entire service made every button look dead.
     console.error('[Game3D Services] Panel failed:', error, info?.componentStack);
+    if (!this.state.retried) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = setTimeout(() => this.setState({ failed: false, retried: true }), WORKSPACE_RETRY_MS);
+    }
   }
+  componentDidUpdate(previous) {
+    // opening the page again retries it (with its own automatic retry again)
+    if (previous.resetKey !== this.props.resetKey && (this.state.failed || this.state.retried)) {
+      clearTimeout(this.retryTimer);
+      this.setState({ failed: false, retried: false });
+    }
+  }
+  componentWillUnmount() { clearTimeout(this.retryTimer); }
   render() {
+    if (this.state.failed && !this.state.retried) return <p className="axe-service-loading" role="status">
+      Opening {this.props.label || 'the page'}…</p>;
     if (this.state.failed) return <div className="axe-service-error" role="alert">
       This service panel could not load. Choose another operation above, or retry.
       <button type="button" onClick={() => this.setState({ failed: false })}>Retry panel</button>
@@ -89,7 +109,8 @@ export default function AXEServiceWorkspace({
       {mode.message && group.id !== 'blacksmith' && group.id !== 'appearance' && group.id !== 'character' && group.id !== 'skills' && group.id !== 'quest_logbook' &&
         <p className="axe-service-notice" role="status">{mode.message}</p>}
       {mode.phase === 'loading' ? <p className="axe-service-loading" role="status">Finding a safe workstation location…</p> : (
-        <WorkspaceBoundary key={group.id === 'blacksmith' ? mode.groupId : `${mode.groupId}:${mode.serviceId}`} onClose={onClose}>
+        <WorkspaceBoundary key={group.id === 'blacksmith' ? mode.groupId : `${mode.groupId}:${mode.serviceId}`} onClose={onClose}
+          resetKey={mode.openSerial} label={group.label}>
           <Suspense fallback={<p className="axe-service-loading" role="status">Opening {group.label}…</p>}>
             {group.id === 'companion' ? <div className="axe-service-progression">
               <CompanionWorkspace onClose={onClose} serviceId={mode.serviceId} />
