@@ -32,7 +32,7 @@ const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
 
 test('the blink keeps the dodge it replaces: 3.5 m, the dodge stamina, 0.45 s invulnerable, no cooldown of its own', () => {
   assert.equal(BLINK_DODGE.distance, 3.5, 'owner: "About 3.5 m"');
-  assert.equal(combatActionCost('dodge').stamina, 22, 'the blink spends the dodge cost');
+  assert.equal(combatActionCost('dodge').stamina, 16.5, 'the blink spends the dodge cost');
   assert.equal(COMBAT_RESOURCE_RULES.maxStamina, 100);
   assert.equal(EIGHT_WAY_DODGE_IFRAMES_SECONDS, 0.45);
   assert.equal(BLINK_DODGE.lockSeconds, getEightWayDodgeMove('left').duration, "the lock of the quickest dodge it replaces");

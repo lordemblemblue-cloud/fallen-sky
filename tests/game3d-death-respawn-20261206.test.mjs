@@ -29,7 +29,7 @@ test('weapons cost 30% less stamina: a basic attack or shot, a weapon skill, a q
   assert.equal(combatActionCost('guard').stamina, 8.4);
   assert.deepEqual(combatActionCost('skill', { skill_type: 'ACTIVE_ATTACK', hit_count: 1 }), { stamina: 3.5, will: 7 });
   // not weapons: dodging, Air Walk, gliding, and a spell's own cost
-  assert.equal(combatActionCost('dodge').stamina, 22);
+  assert.equal(combatActionCost('dodge').stamina, 16.5);
   assert.equal(combatActionCost('air_walk').stamina, 24);
   assert.equal(COMBAT_RESOURCE_RULES.airWalkGlideStaminaPerSecond, 6.5);
   assert.equal(combatActionCost('skill', { stamina_cost: 16, will_cost: 0 }).stamina, 16);
