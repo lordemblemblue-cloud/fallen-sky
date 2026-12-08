@@ -47,7 +47,7 @@ function createFlameTexture() {
 function makeSoulFire(color, texture) {
   const group = new THREE.Group();
   const layers = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 8; i++) {
     const material = new THREE.SpriteMaterial({
       map: texture, color: i === 0 ? 0xfff2dc : color,
       transparent: true, opacity: 0.7, depthWrite: false,
@@ -65,6 +65,15 @@ function animateSoulFire(group, time, phase) {
   const t = time * 2.8 + phase;
   group.userData.flameLayers.forEach((sprite, i) => {
     const wave = t + i * 2.399;
+    if (i >= 5) {
+      const life = ((time * (0.8 + i * 0.055) + phase * 0.16 + i * 0.31) % 1 + 1) % 1;
+      const size = 0.07 * (1 - life * 0.55);
+      sprite.position.set(Math.sin(wave * 0.7) * (0.07 + life * 0.18), 0.08 + life * 0.78, Math.cos(wave) * 0.08);
+      sprite.scale.set(size, size * 1.7, 1);
+      sprite.material.rotation = Math.sin(wave) * 0.5;
+      sprite.material.opacity = Math.sin(life * Math.PI) * 0.75;
+      return;
+    }
     const core = i === 0;
     const width = core ? 0.34 : 0.48 + i * 0.025;
     const height = core ? 0.58 : 0.74 + i * 0.04;
@@ -137,14 +146,14 @@ export default function WorldLootDrops({ scene, camera, drops, onPickup, playerR
       const rarity = LOOT_RARITIES[drop.rarity] || LOOT_RARITIES.common;
 
       if (!flameTextureRef.current) flameTextureRef.current = createFlameTexture();
-      const sphere = makeSoulFire(rarity.hex, flameTextureRef.current);
-      sphere.position.set(drop.x, (drop.y || 0) + 0.8, drop.z);
+      const soulFire = makeSoulFire(rarity.hex, flameTextureRef.current);
+      soulFire.position.set(drop.x, (drop.y || 0) + 0.8, drop.z);
 
       // The glow aura is one pooled light on the drop nearest the player (see the animation loop): a light per drop
       // changed the scene's light count with every drop and pickup, and three.js recompiled every lit material.
-      scene.add(sphere);
+      scene.add(soulFire);
 
-      meshesRef.current[drop.dropId] = { mesh: sphere, hex: rarity.hex, data: drop, born: Date.now() };
+      meshesRef.current[drop.dropId] = { mesh: soulFire, hex: rarity.hex, data: drop, born: Date.now() };
     });
   }, [drops, scene]);
 
