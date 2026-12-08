@@ -13,7 +13,7 @@ import {
   getTitleRarityForLevel,
 } from './titleData';
 import { characterScopedStorage, subscribeCharacterChange } from '../characterStorage';
-import { isPreviewMaxActive, subscribePreviewMax } from './previewMaxMode';
+import { isPreviewLevelActive, getSpiritualPreviewLevel, subscribePreviewMax } from './previewMaxMode';
 
 const storage = characterScopedStorage('title_progression_v2');
 
@@ -76,9 +76,9 @@ const notify = () => {
   listeners.forEach(fn => fn(snapshot));
 };
 const emit = () => { save(); notify(); };
-const equippedId = () => !isPreviewMaxActive('titles') ? state.equippedPathId
+const equippedId = () => !isPreviewLevelActive('titles') ? state.equippedPathId
   : previewEquippedPathId !== undefined ? previewEquippedPathId : state.equippedPathId || TITLE_PATHS[0]?.id || null;
-subscribePreviewMax(() => { if (!isPreviewMaxActive('titles')) previewEquippedPathId = undefined; notify(); });
+subscribePreviewMax(() => { if (!isPreviewLevelActive('titles')) previewEquippedPathId = undefined; notify(); });
 
 subscribeCharacterChange(() => {
   previewEquippedPathId = undefined;
@@ -91,7 +91,7 @@ export function getTitleState() {
   const paths = {};
   TITLE_PATHS.forEach((def) => {
     const p = state.paths[def.id];
-    const level = isPreviewMaxActive('titles') ? MAX_TITLE_LEVEL : p.level;
+    const level = getSpiritualPreviewLevel('titles', p.level, MAX_TITLE_LEVEL);
     const nextLevel = Math.min(MAX_TITLE_LEVEL, level + 1);
     paths[def.id] = {
       ...def,
@@ -99,7 +99,7 @@ export function getTitleState() {
       totalProgressPoints: p.totalProgressPoints,
       isMaxLevel: level >= MAX_TITLE_LEVEL,
       nextStageCost: level >= MAX_TITLE_LEVEL ? 0 : getTitleStageCost(nextLevel),
-      canAdvance: level < MAX_TITLE_LEVEL && state.contributionPoints >= getTitleStageCost(nextLevel),
+      canAdvance: !isPreviewLevelActive('titles') && level < MAX_TITLE_LEVEL && state.contributionPoints >= getTitleStageCost(nextLevel),
       rarity: getTitleRarityForLevel(Math.max(1, level || 1)),
       attributeBonuses: getTitleAttributeBonusesForLevel(def.id, level),
       bonuses: getTitleBonusesForLevel(def.id, level),
@@ -113,6 +113,7 @@ export function getTitleState() {
   });
 
   return {
+    previewActive: isPreviewLevelActive('titles'),
     paths,
     equippedPathId: selectedId,
     equippedTitle: selectedId ? paths[selectedId] : null,
@@ -127,7 +128,7 @@ export function getEquippedTitleBonuses() {
   if (!id) {
     return { hp: 0, chi: 0, damage: 0, defense: 0, critChance: 0, critDamage: 0, criticalDefense: 0 };
   }
-  return getTitleBonusesForLevel(id, isPreviewMaxActive('titles') ? MAX_TITLE_LEVEL : state.paths[id].level);
+  return getTitleBonusesForLevel(id, getSpiritualPreviewLevel('titles', state.paths[id].level, MAX_TITLE_LEVEL));
 }
 
 export function getEquippedTitleAttributeBonuses() {
@@ -135,7 +136,7 @@ export function getEquippedTitleAttributeBonuses() {
   if (!id) {
     return { strength: 0, constitution: 0, dexterity: 0, focus: 0 };
   }
-  return getTitleAttributeBonusesForLevel(id, isPreviewMaxActive('titles') ? MAX_TITLE_LEVEL : state.paths[id].level);
+  return getTitleAttributeBonusesForLevel(id, getSpiritualPreviewLevel('titles', state.paths[id].level, MAX_TITLE_LEVEL));
 }
 
 export function subscribeTitles(fn) {
@@ -173,7 +174,7 @@ export function grantTitleContributionPoints(amount) {
 }
 
 export function advanceTitleStage(pathId) {
-  if (isPreviewMaxActive('titles')) return { ok: false, reason: 'test_preview_read_only' };
+  if (isPreviewLevelActive('titles')) return { ok: false, reason: 'test_preview_read_only' };
   const p = state.paths[pathId];
   if (!p) return { ok: false, reason: 'TITLE_PATH_MISSING' };
   if (p.level >= MAX_TITLE_LEVEL) return { ok: false, reason: 'MAX_STAGE' };
@@ -198,14 +199,14 @@ export function advanceTitleStage(pathId) {
 
 export function equipTitle(pathId) {
   if (!getTitlePathById(pathId)) return { ok: false, reason: 'TITLE_PATH_MISSING' };
-  if (isPreviewMaxActive('titles')) { previewEquippedPathId = pathId; notify(); return { ok: true, preview: true }; }
+  if (isPreviewLevelActive('titles')) { previewEquippedPathId = pathId; notify(); return { ok: true, preview: true }; }
   state = { ...state, equippedPathId: pathId };
   emit();
   return { ok: true };
 }
 
 export function unequipTitle() {
-  if (isPreviewMaxActive('titles')) { previewEquippedPathId = null; notify(); return; }
+  if (isPreviewLevelActive('titles')) { previewEquippedPathId = null; notify(); return; }
   state = { ...state, equippedPathId: null };
   emit();
 }
