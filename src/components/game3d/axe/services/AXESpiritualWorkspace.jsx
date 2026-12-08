@@ -14,6 +14,7 @@ import DevSpiritualMaxControls from '../../progression/hub/DevSpiritualMaxContro
 import AscensionSubTab from '../../progression/hub/AscensionSubTab';
 import { AXE_ELIXIR_TYPES } from '../progression/AXEElixirSystem';
 import { STAT_RATES, SECONDARY_RATES } from '../../statsSystem';
+import ProgressionGuide, { essenceGuideRows, enhancementGuideRows } from '../../progression/hub/ProgressionGuide';
 import './AXESpiritualWorkspace.css';
 
 const CharacterViewer = lazy(() => import('./AXESpiritualCharacterViewer'));
@@ -215,6 +216,12 @@ export default function AXESpiritualWorkspace({ serviceId, onSelect, onClose }) 
         {tabs.map(tab => <button type="button" key={tab.id} aria-pressed={section === tab.id} onClick={() => changeSection(tab.id)}>{tab.label}</button>)}
       </nav>
       <div className="axe-spiritual-detail-scroll">
+        {(isHalo || isWings) && <ProgressionGuide title={section === 'evolve' ? 'How evolution works' : 'How to level up'}
+          rows={section === 'evolve'
+            ? ['Evolution is not available yet. No resources are required or accepted until this feature is configured.', 'Use the Enhance tab to continue normal progression.']
+            : enhancementGuideRows({ kind: isWings ? 'wings' : 'halo', cost, cap, action: 'Enhance → Enhance with Player Kills, then confirm' })}/>}
+        {isEssence && <ProgressionGuide title={essenceType ? 'How to level up ' + essenceType.label : 'How to level up Buddha Essence'}
+          rows={essenceGuideRows(essenceType?.id)}/>}
         <DevSpiritualMaxControls />
         {isTitles ? <div className="axe-spiritual-title-embed"><TitleSubTab /></div>
           : isAscension ? <div className="axe-spiritual-ascension-embed"><AscensionSubTab /></div> : isEssence ? section === 'overview' ? <>
@@ -257,13 +264,13 @@ export default function AXESpiritualWorkspace({ serviceId, onSelect, onClose }) 
               ['Current tier', halo.tier?.label || 'Dormant'],
               ['Halo visibility', halo.hidden ? 'Hidden in world' : 'Visible in world'],
               ['Successful enhancements', `${halo.totalSuccesses} / ${halo.totalAttempts} attempts`],
-              ['Ranked players killed', kills],
+              ['Player Kill Count (spendable)', kills],
             ] : [
               ['Selected wings', wing?.name || 'None'],
               ['Equipped', wings.equippedPathId === selectedWingId ? 'Yes' : 'No'],
               ['Reinforcement', `${wing?.reinforcementPercent || 0}%`],
               ['Successful enhancements', `${wing?.totalSuccesses || 0} / ${wing?.totalAttempts || 0} attempts`],
-              ['Ranked players killed', kills],
+              ['Player Kill Count (spendable)', kills],
             ]}/>
             {isHalo ? <HaloDetails halo={halo}/> : <WingDetails wing={wing}/>}
             {isWings && <div role="group" aria-label="Wing appearance, all factions"
