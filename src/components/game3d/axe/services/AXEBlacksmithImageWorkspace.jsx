@@ -28,6 +28,7 @@ import AXEBlacksmithWorkflowPanel from './AXEBlacksmithWorkflowPanel';
 import {resolveBlacksmithIngredientIntent, isBlacksmithOverEnchantReady, blacksmithAttemptMessage} from './AXEBlacksmithIngredientIntent.mjs';
 import AXETestWeaponTuner from './AXETestWeaponTuner';
 import AXEEnchantmentEnergyPreview from './AXEEnchantmentEnergyPreview';
+import AXEEarnedEnergyGauge from './AXEEarnedEnergyGauge';
 import AXEWeaponLegacyForgePane from './AXEWeaponLegacyForgePane';
 import {getAXEFarmingAscendedIdentity} from '../loot/AXEFarmingGearTiers.mjs';
 import AXEGemForgePane from './AXEGemForgePane';
@@ -893,6 +894,7 @@ export default function AXEBlacksmithImageWorkspace({
                 projected={readout?.projectedRows} label="Item stats now and after a success"
                 className="axe-blacksmith-stat-breakdown" />)}
         </div>
+        <AXEEarnedEnergyGauge operation={operation} materialCost={readout?.cost}/>
         <div className="axe-blacksmith-materials-block">
           <strong>Required Materials</strong>
           {materials.length ? materials.map(([id, required]) => {
