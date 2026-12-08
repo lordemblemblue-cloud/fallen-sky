@@ -4,7 +4,7 @@
 // refine, ultimate, sockets/gems, aura and sets) feeds this one calculation.
 
 import { getEquippedAXEItems, getActiveEquippedAXEWeapon } from './AXEEquipmentInventoryStore';
-import { getAXETestWeaponTuning, projectAXETestWeaponRecords } from './AXETestWeaponTuner.mjs';
+import { getAXETestWeaponTuning, getAXETestForgeRecords, projectAXETestWeaponRecords } from './AXETestWeaponTuner.mjs';
 import { getAXEWeaponLegacyDamageMultiplier, getAXEWeaponLegacyEchoPct } from './AXEWeaponLegacyForge';
 import { getAXESoulRegaliaBonuses } from '../progression/AXESoulRegaliaStore';
 import { getItemEnchantments, getItemOverEnchant, getItemReinforcement } from '../../equipment/enchantmentStore';
@@ -41,6 +41,8 @@ export function getAXEOwnedItemRecords(item, {includeTestTuning = true} = {}) {
   // In the configured test world only: apply in-memory, per-weapon overlays to
   // the SAME stat breakdown combat and equipment previews already consume.
   // Never write these simulated records into the upgrade ledger or inventory.
+  const forge = includeTestTuning ? getAXETestForgeRecords(itemId) : null;
+  if (forge) return { ...records, ...forge };
   const tune = includeTestTuning ? getAXETestWeaponTuning(itemId) : null;
   return tune ? projectAXETestWeaponRecords(item, records, tune) : records;
 }
