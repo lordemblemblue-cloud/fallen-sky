@@ -48,6 +48,9 @@ async function credit(eventOrFactory) {
     if (!result.ok) return result;
     if (!storage.setChecked(JSON.stringify(result.wallet))) return {ok:false,reason:'save_failed'};
     notify();
+    if (result.credited > 0 && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('skillActivatedToast', { detail: { text: `+${result.credited} Enchantment Energy` } }));
+    }
     return {ok:true,credited:result.credited};
   });
 }
