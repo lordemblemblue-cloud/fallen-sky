@@ -16,7 +16,7 @@ export default function FallenSkyBetaNotice({ context = 'creation' }) {
         <p>{inWorld
           ? 'This world is still being fine-tuned and optimized. Some areas may have lag, stuttering or frame-rate drops.'
           : 'Character creation and the living world are still being fine-tuned and optimized. Loading may take longer and occasional lag or frame-rate drops are possible.'}</p>
-        {inWorld && <p><strong>Beta tester gift:</strong> Thank you for testing Fallen Sky! Your Seraphic Cape is granted once to your character inventory. Open Character → Equipment → Cape to equip it. It supports enchanting, Combine and Silver Seraph set bonuses.</p>}
+        {inWorld && <p><strong>Beta tester gift:</strong> Thank you for testing Fallen Sky! Your Seraphic Cape is granted once to your character inventory. Open Character → Equipment → Cape to equip it. Its stamina regeneration, ground movement speed, damage, critical chance, HP and defense bonuses apply only to your player character, never your pet or mount. It supports enchanting, Combine and Silver Seraph set bonuses.</p>}
       </div>
       <button type="button" aria-label="Dismiss early beta notice" onClick={() => setDismissed(true)}>
         <X size={15} aria-hidden="true"/>

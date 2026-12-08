@@ -41,3 +41,30 @@ test('cape visual is attached only while equipped, with cleanup and the original
  const notice=read(root+'FallenSkyBetaNotice.jsx');
  assert.match(notice,/Beta tester gift/);
 });
+
+test('Seraphic cape readouts explicitly identify the player as the recipient',()=>{
+ const breakdown=read(root+'axe/equipment/AXEItemStatBreakdown.mjs');
+ assert.match(breakdown,/playerOnly = .*includes\('cape_seraphic_beta'\)/);
+ assert.match(breakdown,/recipient: 'player'/);
+ assert.match(breakdown,/axeStatLabel\(row.stat, row.recipient\)/);
+ assert.match(read(root+'axe/equipment/AXEItemStatBreakdownList.jsx'),/axeStatLabel\(stat, row\?\.recipient/);
+ const sheet=read(root+'axe/services/AXECharacterWorkspace.jsx');
+ assert.match(sheet,/'Player Stamina Regeneration Bonus','staminaRegenPct','%'/);
+ assert.match(sheet,/'Player Movement Speed Bonus','movementSpeedPct','%'/);
+});
+test('cape bonuses feed the hero equipment and stamina paths, not companion progression',()=>{
+ const player=read(root+'playerHUDStore.jsx');
+ const gear=read(root+'axe/equipment/AXEEquipmentRuntimeStats.js');
+ assert.match(gear,/getEquippedAXEItems\(\)/);
+ assert.match(gear,/out\.multipliers\.staminaRegenPct \+= scaled/);
+ assert.match(gear,/out\.multipliers\.movementSpeedPct \+= scaled/);
+ assert.match(gear,/out\.multipliers\.damagePct \+= scaled/);
+ assert.match(gear,/out\.flat\.critChance \+= scaled/);
+ assert.match(player,/staminaRegenPct: Math\.max\(-95, Number\(em\.staminaRegenPct\)/);
+ assert.match(player,/movementSpeedPct: Math\.max\(-95, Number\(em\.movementSpeedPct\)/);
+ assert.match(read(root+'combat/combatResourcesStore.jsx'),/syncCombatResourceCaps\(state, getPlayerHUD\(\)\)/);
+ const world=read(root+'GameWorld3D.jsx');
+ assert.match(world,/getCompanionProgression\(def.id\);\s+const derived = computeDerivedStats\(prog.baseStats, \[\]\)/);
+ assert.doesNotMatch(read(root+'companionProgressionStore.jsx'),/getAXEEquipmentRuntimeBonuses|getPlayerHUD|cape_seraphic_beta/);
+ assert.doesNotMatch(read(root+'axe/progression/AXEPetSystem.js'),/getAXEEquipmentRuntimeBonuses|getPlayerHUD|cape_seraphic_beta/);
+});
