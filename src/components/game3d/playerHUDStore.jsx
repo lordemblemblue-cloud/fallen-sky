@@ -428,6 +428,7 @@ export function awardXP({ newLevel, newXP, xpForNext, levelsGained, bonusPoints 
       if(modelId)awardCompanionXP(modelId,shared.xpGained,{alreadyRested:true});
     }
   }
+  return actualAwardedXP;
 }
 
 // Player allocates 1 point into a stat (called from progression menu).
