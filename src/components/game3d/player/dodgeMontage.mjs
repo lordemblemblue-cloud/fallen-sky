@@ -18,6 +18,10 @@
 //     when it cuts a swing, so the body flows out of the strike into the dodge instead of snapping.
 // Pure data and arithmetic.
 
+// Owner 2026-12-08: distance and actual average movement speed scale independently.
+export const DODGE_DISTANCE_MULTIPLIER = 1.3;
+export const DODGE_SPEED_MULTIPLIER = 1.5;
+export const DODGE_DURATION_MULTIPLIER = DODGE_DISTANCE_MULTIPLIER / DODGE_SPEED_MULTIPLIER;
 export const DODGE_MONTAGE = Object.freeze({
   travel: Object.freeze({ ground: Object.freeze({ min: 5, max: 6.2 }), air: Object.freeze({ min: 4.5, max: 5.5 }), scale: 1.6,
     share: 0.9, maxSeconds: 0.68 }),
@@ -30,14 +34,14 @@ export const DODGE_MONTAGE = Object.freeze({
 /** How far a dodge travels (m) from its clip's measured reach. */
 export function dodgeTravelDistance(measured, { airborne = false, config = DODGE_MONTAGE } = {}) {
   const band = airborne ? config.travel.air : config.travel.ground;
-  if (!(Number.isFinite(measured) && measured > 0)) return band.min;
-  return Math.min(band.max, Math.max(band.min, measured * config.travel.scale));
+  if (!(Number.isFinite(measured) && measured > 0)) return band.min * DODGE_DISTANCE_MULTIPLIER;
+  return Math.min(band.max, Math.max(band.min, measured * config.travel.scale)) * DODGE_DISTANCE_MULTIPLIER;
 }
 
 /** How long a steady-speed dodge travels (s) inside a clip of clipSeconds: its first SHARE, at most maxSeconds. */
 export function dodgeDashSeconds(clipSeconds, config = DODGE_MONTAGE) {
   if (!(Number.isFinite(clipSeconds) && clipSeconds > 0)) return 0;
-  return Math.min(config.travel.maxSeconds, clipSeconds * config.travel.share);
+  return Math.min(config.travel.maxSeconds * DODGE_DURATION_MULTIPLIER, clipSeconds * config.travel.share);
 }
 
 /** May a dodge start over this combat state (CorePlayerStateMachine.current.combat)? */
