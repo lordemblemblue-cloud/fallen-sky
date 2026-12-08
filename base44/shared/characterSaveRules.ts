@@ -20,7 +20,7 @@ export const CHARACTER_SAVE_LIMITS = Object.freeze({
 });
 
 // keys the sync engine keeps for itself; never part of a save
-export const CHARACTER_SAVE_EXCLUDED_KEYS = Object.freeze(['axe_character_vault_meta', 'axe_character_vault_local_backup']);
+export const CHARACTER_SAVE_EXCLUDED_KEYS = Object.freeze(['axe_character_vault_meta', 'axe_character_vault_local_backup', 'axe_local_energy_wallet_v1']);
 
 const RATE_STATS = new Set(['critChance', 'criticalChance', 'critDamage', 'criticalDamage', 'critDefense', 'criticalDefense',
   'attackPct', 'damagePct', 'defensePct', 'hpPct', 'maxHPPct', 'chiPct', 'maxChiPct']);
