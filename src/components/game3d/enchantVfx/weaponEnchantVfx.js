@@ -8,6 +8,7 @@
 // Nothing here touches combat, hitboxes, damage, skills or the equipment store.
 import * as THREE from 'three';
 import { resolveEnchantVisualStyle } from './enchantVisualRules.mjs';
+import { withWeaponOvercheck } from './weaponOvercheckPresets.mjs';
 import { computeEnchantGeometryAttributes } from './enchantMasks.mjs';
 import {
   ENCHANT_FLOW_ATTRIBUTE, ENCHANT_TIME, ENCHANT_TRIM_ATTRIBUTE, ensureEnchantGlowMaterial,
@@ -29,14 +30,18 @@ const MAX_SPARK_ANCHORS = 192;
 const AURA_VERTEX = /* glsl */`
 attribute float ${ENCHANT_FLOW_ATTRIBUTE};
 uniform float uWidth;
+uniform float uTime,uMotion,uDetail;
 varying float vFlow;
+varying vec3 vWeaponLocal;
 varying vec3 vNormalV;
 varying vec3 vViewDir;
 void main() {
   vFlow = ${ENCHANT_FLOW_ATTRIBUTE};
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   vec3 n = normalize(normalMatrix * normal);
-  mv.xyz += n * uWidth;            // inflate in view space: metres, whatever the GLB's scale
+  vWeaponLocal = position * vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
+  float ripple = 0.72 + 0.28 * sin(vFlow * 21.0 - uTime * (0.8 + uMotion) + sin(vWeaponLocal.x * 34.0 + vWeaponLocal.z * 29.0) * (1.0 + uDetail));
+  mv.xyz += n * uWidth * ripple;            // inflate in view space: metres, whatever the GLB's scale
   vNormalV = n;
   vViewDir = normalize(-mv.xyz);
   gl_Position = projectionMatrix * mv;
@@ -51,25 +56,30 @@ uniform float uMotion;
 uniform float uStage;
 uniform float uLayer;
 uniform float uBow;
+uniform float uDetail,uPrismSpread,uCrimson;
+uniform vec3 uPrism,uDeep;
+varying vec3 vWeaponLocal;
 varying float vFlow;
 varying vec3 vNormalV;
 varying vec3 vViewDir;
 void main() {
-  float fres = pow(1.0 - abs(dot(normalize(vNormalV), normalize(vViewDir))), 2.0);
-  float wave = 0.5 + 0.5 * sin(vFlow * 9.0 - uTime * mix(0.6, 3.0, uMotion) + uLayer * 1.7);
-  float sparkStage = step(1.5, uStage) * step(uStage, 4.5);
-  float flick = 1.0 - sparkStage * 0.12 * (0.5 + 0.5 * sin(uTime * 13.0 + vFlow * 31.0));
-  vec3 col = mix(uColB, uColA, fres);
-  col = mix(col, uColC, smoothstep(0.7, 1.0, wave) * uMotion * 0.6);
-  if (uStage > 5.5) {
-    // Ascended: silver sheath with separate crimson and blue bands (no purple mix)
-    float band = fract(vFlow * 2.0 - uTime * 0.08 + uLayer * 0.33);
-    col = band < 0.5 ? mix(uColA, uColB, fres) : mix(uColA, uColC, fres);
-  }
-  float alpha = uStrength * (0.18 + 0.82 * fres) * mix(1.0, 0.65 + 0.55 * wave, uMotion) * flick;
-  // hug the blade or limbs, not the hand around the grip
-  alpha *= mix(smoothstep(0.04, 0.2, vFlow), 1.0, uBow * 0.4);
-  gl_FragColor = vec4(col * alpha, alpha);
+  float fres = pow(1.0 - abs(dot(normalize(vNormalV), normalize(vViewDir))), 1.5);
+  float phase = vFlow * 19.0 - uTime * (0.8 + uMotion) + uLayer * 1.7;
+  float warp = sin(vWeaponLocal.x * 38.0 + vWeaponLocal.z * 31.0 + phase * 0.41);
+  float liquid = 0.5 + 0.5 * sin(phase + warp * 1.8);
+  float lattice = pow(1.0 - abs(sin(phase * (1.4 + uDetail) + warp * 2.0)), 6.0);
+  float facet = fract(vFlow * 3.0 + liquid * 0.85 - uTime * 0.17);
+  vec3 prism = mix(uDeep,uColA,smoothstep(0.0,0.28,facet));
+  prism = mix(prism,uColB,smoothstep(0.25,0.55,facet));
+  prism = mix(prism,uPrism,smoothstep(0.52,0.80,facet));
+  prism = mix(prism,uColC,smoothstep(0.76,1.0,facet));
+  vec3 col = mix(mix(uDeep,uColA,liquid),prism,clamp(uPrismSpread*0.75,0.0,1.0));
+  col = mix(col,uColC,clamp(fres*0.65+lattice*uDetail*0.32,0.0,1.0));
+  float vein = smoothstep(0.72,0.97,lattice) * uCrimson;
+  col = mix(col,mix(vec3(0.18,0.01,0.03),vec3(0.96,0.09,0.20),liquid),vein);
+  float alpha = clamp(uStrength * (0.16+0.84*fres) * (0.45+0.55*liquid+lattice*uDetail*0.25),0.0,0.88);
+  // The whole effect is a bounded normal offset of the real weapon, never a freeform volume.
+  gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -111,10 +121,12 @@ function auraMaterial(layer) {
       uColA: { value: new THREE.Color() }, uColB: { value: new THREE.Color() }, uColC: { value: new THREE.Color() },
       uStrength: { value: 0 }, uTime: ENCHANT_TIME, uMotion: { value: 0 }, uStage: { value: 0 },
       uLayer: { value: layer }, uBow: { value: 0 },
+      uDetail: { value: 0 }, uPrismSpread: { value: 0 }, uCrimson: { value: 0 },
+      uPrism: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() },
     },
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
     side: THREE.FrontSide,
     fog: false,
   });
@@ -265,8 +277,8 @@ function updateSparks(sparks, delta, rate) {
 function collectMeshes(root) {
   const meshes = [];
   root.traverse((node) => {
-    if (!node.isMesh || node.isSkinnedMesh || !node.geometry || node.userData.axeEnchantOwned) return;
-    if (node.name === 'WeaponBowString' || node.parent?.userData?.axeEnchantOwned) return;
+    if (!node.isMesh || node.isSkinnedMesh || !node.geometry?.getAttribute('normal') || !node.geometry?.getAttribute('position') || node.userData.axeEnchantOwned || node.userData.axeMeshAuraOwned) return;
+    if (/^(WeaponBowString|WeaponNocked)|(?:effect|particle|trail|aura|glow|flame|lightning)/i.test(node.name || '') || node.parent?.userData?.axeEnchantOwned) return;
     meshes.push(node);
   });
   return meshes;
@@ -322,7 +334,7 @@ function ensureAuras(entry, layers) {
       shell.castShadow = false;
       shell.receiveShadow = false;
       shell.renderOrder = 2 + layer;
-      shell.frustumCulled = mesh.frustumCulled;
+      shell.frustumCulled = false;
       mesh.add(shell);
       return shell;
     });
@@ -331,6 +343,7 @@ function ensureAuras(entry, layers) {
 }
 
 export function applyWeaponStyle(entry, style) {
+  style = style?.preset ? style : withWeaponOvercheck(style);
   entry.style = style;
   const active = Boolean(style?.active);
   // a weapon is small on screen: a little more of its engraving carries light than on armor
@@ -347,8 +360,13 @@ export function applyWeaponStyle(entry, style) {
     u.uColA.value.set(style.palette.primary);
     u.uColB.value.set(style.palette.secondary);
     u.uColC.value.set(style.palette.tertiary);
+    const p = style.preset;
+    u.uPrism.value.set(p.palette.prism);u.uDeep.value.set(p.palette.deepCore);
+    u.uDetail.value=p.overcheckDetail;u.uPrismSpread.value=p.prismSpread;u.uCrimson.value=p.crimsonVein;
+    // Limit thickness to a close shell (metres), even at 200%.
+    u.uWidth.value=layer===0?p.clearance:Math.min(.055,p.clearance+p.emanationReach*.16);
     if (style.accent && layer > 0) u.uColB.value.set(style.accent); // outer layers carry the rarity accent
-    u.uStrength.value = aura.strength * (layer === 0 ? 0.7 : layer === 1 ? 0.42 : 0.26);
+    u.uStrength.value = Math.min(.88,(layer === 0 ? p.innerIntensity : p.outerIntensity) * (layer === 0 ? .50 : .32));
     u.uMotion.value = style.motion;
     u.uStage.value = style.stageIndex;
     u.uBow.value = entry.kind === 'bow' ? 1 : 0;
@@ -430,7 +448,7 @@ export function createWeaponEnchantVfx({ getPercent, getQuality = getEnchantQual
     const key = item ? `${item.instanceId || item.id}|${percent}|${item.rarity}|${quality}|${kind}` : '';
     if (key !== lastKey) {
       lastKey = key;
-      lastStyle = item ? resolveEnchantVisualStyle({ rarity: item.rarity, percent, category: 'weapon', quality }) : null;
+      lastStyle = item ? withWeaponOvercheck(resolveEnchantVisualStyle({ rarity: item.rarity, percent, category: 'weapon', quality })) : null;
       lastSignature = lastStyle?.active ? key : '';
     }
     const style = lastStyle;

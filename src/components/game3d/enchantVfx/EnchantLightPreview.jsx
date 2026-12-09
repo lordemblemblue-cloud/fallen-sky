@@ -2,6 +2,7 @@
 // stage before confirming, and an animated swatch drawn from the SAME palette and rarity rules
 // the 3D renderers use (enchantVisualRules.mjs), so the panel and the worn item never disagree.
 import { describeEnchantChange, nextEnchantStage } from './enchantVisualRules.mjs';
+import { withWeaponOvercheck, resolveWeaponOvercheckPreset } from './weaponOvercheckPresets.mjs';
 import { enchantCategoryOf, getItemEnchantPercent, useEnchantRevision } from './enchantVisualState.js';
 import './EnchantLightPreview.css';
 
@@ -51,7 +52,12 @@ export default function EnchantLightPreview({ item, proposedPercent = null, comp
   const current = getItemEnchantPercent(item);
   const after = proposedPercent == null ? current : Math.max(current, Number(proposedPercent) || 0);
   const change = describeEnchantChange({ rarity: item.rarity, before: current, after, category });
-  const upcoming = nextEnchantStage(after);
+  if(category==='weapon'){
+    change.from=withWeaponOvercheck(change.from);change.to=withWeaponOvercheck(change.to);
+    change.stageChanges=change.from.preset.index!==change.to.preset.index;
+  }
+  const nextWeapon=[36,71,106,120,141,170].find(p=>p>after);
+  const upcoming = category==='weapon' ? (nextWeapon===undefined?null:{label:resolveWeaponOvercheckPreset(nextWeapon).label,min:nextWeapon}) : nextEnchantStage(after);
   const showAfter = proposedPercent != null && after !== current;
   return (
     <section className={`axe-enchant-preview${compact ? ' is-compact' : ''}`} aria-label="Enchantment light preview"
@@ -66,7 +72,7 @@ export default function EnchantLightPreview({ item, proposedPercent = null, comp
         Success lights {change.to.stageLabel}.
       </p>}
       {!compact && <p className="axe-enchant-note">
-        {upcoming ? `${upcoming.label} lights at ${upcoming.min}%.` : 'Highest light reached (200%).'}
+        {upcoming ? `${upcoming.label} lights at ${upcoming.min}%.` : (category==='weapon'&&after<200?'Max Overcheck intensifies through 200%.':'Highest light reached (200%).')}
         {' '}Enchantment % = reinforcement % + 1 per enchant level + 2.5 per over-enchant level.
       </p>}
     </section>

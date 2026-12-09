@@ -18,6 +18,7 @@ import {
   ensureEnchantGlowMaterial, setEnchantGlowStyle, getEnchantGlowState, makeOrnamentMaskTexture, ENCHANT_GLOW_VERSION,
 } from '../src/components/game3d/enchantVfx/enchantGlowMaterial.js';
 import { applyArmorEnchantGlow, describeArmorEnchantGlow, enchantMaskDataForMaterial } from '../src/components/game3d/enchantVfx/armorEnchantGlow.js';
+import { resolveWeaponOvercheckPreset } from '../src/components/game3d/enchantVfx/weaponOvercheckPresets.mjs';
 import { createWeaponEnchantVfx } from '../src/components/game3d/enchantVfx/weaponEnchantVfx.js';
 import { getAXEEnhancementStatMultiplier, getAXEReinforcementCap, AXE_REINFORCEMENT_CONFIG } from '../base44/shared/axeItemEnhancement.ts';
 import { makeAXEArmorTemplate, AXE_ARMOR_PACK_SETS } from '../src/components/game3d/axe/equipment/AXEArmorPackCatalog.js';
@@ -383,7 +384,7 @@ function weaponRoot() {
   return { root, mesh, original, hand };
 }
 
-test('QA-13/15: weapon renderer adds internal light + tight aura + sparks, and cleans up on rapid equip/unequip', () => {
+test('QA-13/15: weapon renderer adds internal light + tight weapon-only aura, and cleans up on rapid equip/unequip', () => {
   const percents = { 'sword#1': 120, 'sword#2': 0 };
   const vfx = createWeaponEnchantVfx({ getPercent: (item) => percents[item.instanceId] ?? 0, getQuality: () => 'desktop' });
   const item = { instanceId: 'sword#1', rarity: 'rare', slot: 'weapon' };
@@ -393,10 +394,10 @@ test('QA-13/15: weapon renderer adds internal light + tight aura + sparks, and c
   assert.equal(getEnchantGlowState(original), null);
   assert.ok(getEnchantGlowState(mesh.material).uniforms.uAxeGain.value > 0);
   const aura = mesh.children.filter((child) => /AXE_WeaponEnchantAura/.test(child.name));
-  assert.equal(aura.length, 1, 'Rare: one tight aura shell on the weapon itself');
+  assert.equal(aura.length, 2, 'Overcheck I: two tight shells on the weapon itself');
   assert.equal(aura[0].geometry, mesh.geometry, 'the shell shares the weapon geometry (no copy)');
-  assert.ok(root.getObjectByName('AXE_WeaponEnchantSparks'), 'Rare at 120%: a few anchored sparks');
-  assert.equal(vfx.describe()[0].stage, 'Azure Current');
+  assert.equal(root.getObjectByName('AXE_WeaponEnchantSparks'), undefined, 'no detached sparks');
+  assert.equal(vfx.describe()[0].stage, 'Overcheck I');
   // the forming effect swaps the material: the aura hides meanwhile
   const patched = mesh.material;
   mesh.material = new THREE.MeshStandardMaterial();
@@ -425,11 +426,13 @@ test('QA-13/15: weapon renderer adds internal light + tight aura + sparks, and c
   assert.equal(mesh.material, original);
   assert.equal(mesh.children.length, 0);
   assert.equal(vfx.activeCount() + vfx.retiringCount(), 0);
-  // an unenchanted weapon keeps its own material and gets no aura
+  // The supplied zero-percent preset has a faint temper mist; no effect on the hand.
   hand.add(root);
   vfx.update(1 / 60, { roots: [root], item: { instanceId: 'sword#2', rarity: 'legendary' }, kind: 'blade' });
-  assert.equal(mesh.material, original);
-  assert.equal(mesh.children.length, 0);
+  assert.notEqual(mesh.material, original);
+  assert.equal(mesh.children.length, 1);
+  assert.equal(vfx.describe()[0].stage, 'Base Temper');
+  assert.equal(hand.children.length, 1);
   // a weapon switch while the old one melts: the old aura disappears at once
   vfx.update(1 / 60, { roots: [root], item, kind: 'blade' });
   const old = mesh.children.find((child) => /AXE_WeaponEnchantAura/.test(child.name));
@@ -440,18 +443,19 @@ test('QA-13/15: weapon renderer adds internal light + tight aura + sparks, and c
   assert.equal(mesh.children.length, 0);
 });
 
-test('Legendary weapons get layered aura shells; a Common aura stays a single faint shell', () => {
+test('All weapons use the authored percentage palette; mobile limits the shell count', () => {
   const vfx = createWeaponEnchantVfx({ getPercent: () => 200, getQuality: () => 'desktop' });
   const legendary = weaponRoot();
   vfx.update(1 / 60, { roots: [legendary.root], item: { instanceId: 'l', rarity: 'legendary' }, kind: 'bow' });
-  assert.equal(legendary.mesh.children.filter((c) => /Aura/.test(c.name)).length, 3);
+  assert.equal(legendary.mesh.children.filter((c) => /Aura/.test(c.name)).length, 2);
   vfx.dispose();
   const common = weaponRoot();
-  const vfx2 = createWeaponEnchantVfx({ getPercent: () => 200, getQuality: () => 'desktop' });
+  const vfx2 = createWeaponEnchantVfx({ getPercent: () => 200, getQuality: () => 'mobile' });
   vfx2.update(1 / 60, { roots: [common.root], item: { instanceId: 'c', rarity: 'common' }, kind: 'blade' });
   const shells = common.mesh.children.filter((c) => /Aura/.test(c.name));
   assert.equal(shells.length, 1);
-  assert.ok(shells[0].material.uniforms.uStrength.value < 0.1);
+  assert.equal(shells[0].material.uniforms.uCrimson.value, 1);
+  assert.ok(shells[0].material.uniforms.uWidth.value <= .055);
   assert.equal(common.root.getObjectByName('AXE_WeaponEnchantSparks'), undefined, 'Common: no particles');
   vfx2.dispose();
 });
@@ -483,3 +487,11 @@ test('QA-22: the enchantment visuals never write gameplay state', () => {
     assert.doesNotMatch(source, /localStorage\.setItem|\.setItem\(/, name);
   }
 });
+
+ test('owner weapon presets preserve exact boundaries and continuous parameters from 0–200',()=>{
+ const cases=[[0,'Base Temper'],[35,'Base Temper'],[36,'Keen Resonance'],[70,'Keen Resonance'],[71,'Astral Infusion'],[105,'Astral Infusion'],[106,'Apex Saturation'],[119,'Apex Saturation'],[120,'Overcheck I'],[140,'Overcheck I'],[141,'Overcheck II'],[169,'Overcheck II'],[170,'Max Overcheck'],[200,'Max Overcheck']];
+ for(const [p,label] of cases)assert.equal(resolveWeaponOvercheckPreset(p).label,label);
+ for(let p=0;p<=200;p++){const t=resolveWeaponOvercheckPreset(p);assert.equal(t.percent,p);assert.ok(t.clearance>0&&t.clearance<=.036001);}
+ const max=resolveWeaponOvercheckPreset(200);assert.equal(max.palette.primary,'#cbd5e1');assert.equal(max.crimsonVein,1);assert.ok(Math.abs(max.overcheckDetail-1.8)<1e-9);
+ assert.equal(resolveWeaponOvercheckPreset(250).percent,200);
+ });
