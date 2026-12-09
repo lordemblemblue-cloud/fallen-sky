@@ -121,6 +121,10 @@ export default function GameView({ animationPreview = false } = {}) {
     };
   }, []);
   const { user } = useAuth();
+  const [selectedRoom,setSelectedRoom]=useState(null);
+  const [roomStatus,setRoomStatus]=useState(null);
+  const [roomAttempt,setRoomAttempt]=useState(0);
+  const chooseRoom=room=>{setRoomStatus(null);setSelectedRoom(room);setRoomAttempt(n=>n+1);};
   const [phase, setPhase] = useState('login'); // 'login' | 'world'
   const [worldEntryStatus,setWorldEntryStatus]=useState('idle'); // idle | loading | revealing | error
   const [worldReady,setWorldReady]=useState(false);
@@ -814,9 +818,14 @@ export default function GameView({ animationPreview = false } = {}) {
         onLook={(dx, dy) => touchBridgeRef.current?.look(dx, dy)}
         onActionDown={action => touchBridgeRef.current?.down(action)}
         onActionUp={action => touchBridgeRef.current?.up(action)} />
+      {selectedRoom && <GameWorldServerManager key={selectedRoom+':'+roomAttempt} roomId={selectedRoom} onRoomStatus={setRoomStatus}
+        region={phase==='world'&&!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)?worldRegion:null}
+        area={worldRegion==='wolfveil'&&wolfveilAreaScenesEnabled()?worldArea:null}
+        showHud={phase==='world'&&!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&communityHUD.online&&!services.active&&!services.expanded}/>}
       {phase==='login' ? (
         <>
           <CharacterLoginScreen liveWorld worldReady={worldReady} worldError={worldEntryError}
+             selectedRoom={selectedRoom} roomStatus={roomStatus} onChooseRoom={chooseRoom}
              initialMusicVolume={themeVolume} onMusicVolumeChange={setThemeVolume}
             onEntryStepChange={setEntryPreviewMode}
             onPrepareWorld={async character=>{
@@ -852,6 +861,7 @@ export default function GameView({ animationPreview = false } = {}) {
             onRetryWorld={()=>{worldReadyRef.current=false;setWorldReady(false);setWorldEntryError('');setWorldEntryCycle(cycle=>cycle+1);}}
             workflowEnabled={!FALLEN_SKY_PLATFORM_MODE&&user?.role==='admin'} openCreator={creatorOnLogin}
             onPlay={(region=FALLEN_SKY_PLAY_REGION,target=null)=>{
+              if(!selectedRoom||roomStatus?.roomId!==selectedRoom||roomStatus?.status!=='connected')throw new Error('Reconnect to your selected server before entering.');
               setCreatorOnLogin(false);
               setWorldEntryError('');
               const requestedRegion=target?'wolfveil':region==='forest'?'forest':FALLEN_SKY_PLAY_REGION;
@@ -906,7 +916,6 @@ export default function GameView({ animationPreview = false } = {}) {
       {!services.active && services.message && <div className="axe-service-session-notice" role="status">{services.message}</div>}
       {/* World boss UI removed in the systems/animation test scene. */}
       {!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&<MultiplayerSystem envUrl="game_world_lowpoly" surface="game-world" />}
-      {!isPlatformRegion(worldRegion)&&!isLocalDungeonRegion(worldRegion)&&<GameWorldServerManager region={worldRegion} area={worldRegion==='wolfveil'&&wolfveilAreaScenesEnabled()?worldArea:null} showHud={communityHUD.online && !services.active && !services.expanded} />}
       {/* Equipped weapon is the canonical source for mastery/class/role identity. */}
       <AXEWeaponIdentityMount />
       {/* Wuxia blueprint: Shift+1 / Shift+2 draw the two quick-slot weapons. */}
