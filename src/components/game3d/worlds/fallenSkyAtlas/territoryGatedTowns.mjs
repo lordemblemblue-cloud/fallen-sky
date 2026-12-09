@@ -349,8 +349,10 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
       // Marble Header Flashing + Trim
       addBox(dg, 1.84, 0.11, 0.14, marbleMat,   0, 2.50, 0.12);
       addBox(dg, 1.90, 0.04, 0.17, trimWoodMat, 0, 2.57, 0.12);
-      // Flush Marble Threshold
-      addBox(dg, 1.60, 0.06, 0.38, marbleMat,   0, -0.02, 0.02);
+      // Visible, shallow approach steps bridge the raised foundation from the street.
+      floorOnly(addBox(dg, 1.60, 0.06, 0.38, marbleMat, 0, -0.02, 0.02));
+      floorOnly(addBox(dg, 1.72, 0.22, 0.44, stoneMat, 0, -yFloor + 0.11, 0.91));
+      floorOnly(addBox(dg, 1.68, 0.44, 0.46, stoneMat, 0, -yFloor + 0.22, 0.48));
 
       // Hinged Paneled Wooden Door (Starts OPEN)
       const pivot = new THREE.Group();
@@ -364,12 +366,13 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
       // In the game the doorway is a way in (owner 2026-12-07: "you can't go inside the houses"): the frame's
       // trim and the open leaf are drawn but never stop the player (the wall either side does).
       dg.userData.townDoor = true;
-      dg.traverse((o) => { if (o.isMesh) o.userData.walkThrough = true; });
+      dg.traverse((o) => { if (o.isMesh && !o.userData.floorOnly) o.userData.walkThrough = true; });
     }
 
     // Center-Metal-Spine Staircase (ZERO Side Supports!)
     function buildCenterSpineStairs(parent, x, startY, endY, startZ, endZ, treadMat, numSteps = 11, treadW = 1.40) {
       const sg = new THREE.Group(); parent.add(sg);
+      sg.userData.townStairRoute={x,startY,endY,startZ,endZ,width:treadW};
       const totalRise = endY - startY, totalRun = startZ - endZ;
       const stepRise = totalRise / numSteps, stepRun = totalRun / numSteps;
       const spineLen = Math.hypot(totalRise, totalRun) + 0.1;
@@ -385,7 +388,7 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
       for (let i = 0; i < numSteps; i++) {
         const sy = startY + (i + 1) * stepRise;
         const sz = startZ - (i + 0.5) * stepRun;
-        Object.assign(addBox(sg, treadW, 0.085, 0.36, treadMat, x, sy - 0.04, sz, 0, 0, 0, true).userData, { stepTread: true, floorOnly: true });
+        Object.assign(addBox(sg, treadW, 0.085, Math.max(0.36, Math.abs(stepRun)+0.035), treadMat, x, sy - 0.04, sz, 0, 0, 0, true).userData, { stepTread: true, floorOnly: true });
         addBox(sg, 0.30, 0.045, 0.22, darkSteelMat, x, sy - 0.10, sz);
         addBox(sg, 0.16, 0.14, 0.16, darkSteelMat, x, sy - 0.16, sz);
       }
@@ -669,11 +672,12 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
     // --- HOUSE A: SQUARE LOG CABIN (WINTER) ---
     // The pieces the game reads (towns/townHouses.mjs): the cutaway groups and the doorway.
     function houseRefs(root, groundGroup, upperGroup, roofGroup, themeIdx) {
-      let door = null;
+      let door = null, stairRoute = null;
       const treads = [];
       root.updateMatrixWorld(true); // the root is still unplaced: world positions here are the house's own
       root.traverse((o) => {
         if (!door && o.userData?.townDoor) door = o;
+        if(o.userData?.townStairRoute) stairRoute=o.userData.townStairRoute;
         if (o.userData?.stepTread) treads.push(o.getWorldPosition(new THREE.Vector3()));
       });
       treads.sort((a, b) => a.y - b.y);
@@ -693,7 +697,7 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
       }
       root.userData.townHouse = { themeIdx, name: HOUSE_THEMES[themeIdx]?.name || 'House' };
       return {
-        root, groundGroup, upperGroup, roofGroup, door, doorAt, doorDir, stairs, themeIdx, shell,
+        root, groundGroup, upperGroup, roofGroup, door, doorAt, doorDir, stairs, stairRoute, themeIdx, shell,
         name: HOUSE_THEMES[themeIdx]?.name || 'House',
         footprint: { minX: fp.min.x, maxX: fp.max.x, minZ: fp.min.z, maxZ: fp.max.z }, floorY: 0.62, upperY: 3.70,
       };
@@ -1060,6 +1064,8 @@ export function buildTerritoryGatedTowns(THREE, options = {}) {
         addBox(gateDoor, 3.8, 5.6, 0.28, trimWoodMat, -s * 1.9, 2.8, 0, 0, 0, 0, true);
         addBox(gateDoor, 3.8, 0.16, 0.34, darkSteelMat, -s * 1.9, 1.6, 0);
         addBox(gateDoor, 3.8, 0.16, 0.34, darkSteelMat, -s * 1.9, 4.2, 0);
+        // Permanently open gate leaves are decorative; gate towers and perimeter walls stay solid.
+        gateDoor.traverse(o=>{if(o.isMesh)o.userData.walkThrough=true;});
       });
     }
 
