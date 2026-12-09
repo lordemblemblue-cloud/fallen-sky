@@ -2,6 +2,8 @@
 import { Actor } from 'base44:runtime/actors';
 
 const MAX = 500;
+// Account login is explicitly not enabled. Presence is not an authentication service.
+const ACCOUNT_LOGIN_ENABLED=false;
 const WORLD_ROOM='fallen-sky-world-p1-r1', PROTOCOL=1;
 const WORLD_ROOMS=new Set([WORLD_ROOM,'fallen-sky-world-p1-r2','fallen-sky-world-p1-r3']);
 // Metres in world coordinates. A small exit margin prevents edge flicker.
@@ -77,7 +79,10 @@ export default class FallenSkyPresence extends Actor {
   peers = new Map();
   pending = new Map();
   get roomId(){return this.instanceId||WORLD_ROOM;}
-  status(){return {protocol:PROTOCOL,room:{id:this.roomId,mode:'world',players:this.peers.size,seats:MAX,open:WORLD_ROOMS.has(this.roomId)&&this.peers.size<MAX}};}
+  status(){
+    const roster=Array.from(this.peers.values(),p=>({id:p.id,name:p.name||'Traveler '+p.id.slice(-4),stage:p.pose?'in-world':'character-selection'}));
+    return {protocol:PROTOCOL,appearanceProtocol:1,accountLoginEnabled:ACCOUNT_LOGIN_ENABLED,room:{id:this.roomId,mode:'world',players:this.peers.size,seats:MAX,open:WORLD_ROOMS.has(this.roomId)&&this.peers.size<MAX,roster,accountLoginEnabled:ACCOUNT_LOGIN_ENABLED}};
+  }
   sendEnvironment(conn,now=Date.now()){conn.send({t:'worldEnvironment',room:this.roomId,protocol:PROTOCOL,environment:worldEnvironment(now)});}
   lastSnapshotAt = Date.now();
   lastCalendarBroadcast=0;
@@ -110,7 +115,7 @@ export default class FallenSkyPresence extends Actor {
       if(msg.t!=='join'||!pending.welcomed||Object.keys(msg).length!==2||msg.matchId!==this.roomId)return;
       if(this.peers.size>=MAX){conn.send({t:'full',room:this.roomId,protocol:PROTOCOL});this.pending.delete(conn.id);conn.reject(4001,'room full');return;}
       this.pending.delete(conn.id);
-      const peer={id:'presence-'+crypto.randomUUID(),pose:null,appearance:null,appearanceKey:'',appearanceRevision:0,knownAppearance:new Map(),updated:0,window:Date.now(),messages:0,visible:new Set()};
+      const peer={id:'presence-'+crypto.randomUUID(),pose:null,appearance:null,appearanceKey:'',appearanceRevision:0,knownAppearance:new Map(),name:null,updated:0,window:Date.now(),messages:0,visible:new Set()};
       this.peers.set(conn.id,peer);
       this.sendEnvironment(conn);conn.send({t:'joined',room:this.roomId,protocol:PROTOCOL,count:this.peers.size,max:MAX});
       return;
@@ -129,6 +134,9 @@ export default class FallenSkyPresence extends Actor {
       this.sendEnvironment(conn,now);conn.send({t:'pong',id:msg.id});return;
     }
     if (msg?.t==='clear' && Object.keys(msg).length===1) {peer.pose=null;peer.visible.clear();peer.knownAppearance.clear();return;}
+    if(msg.t==='characterName'&&Object.keys(msg).length===2&&typeof msg.name==='string'){
+      const name=msg.name.trim();if(name.length>=1&&name.length<=24&&/^[\p{L}\p{N} _'-]+$/u.test(name))peer.name=name;return;
+    }
     if(msg.t==='appearance'&&Object.keys(msg).length===2){const a=sanitizeRemoteAppearance(msg.appearance);if(a){const key=JSON.stringify(a);if(key!==peer.appearanceKey){peer.appearance=a;peer.appearanceKey=key;peer.appearanceRevision++;}}return;}
     const pose=parsePose(msg);
     if (!pose) return;
@@ -190,7 +198,7 @@ export default class FallenSkyPresence extends Actor {
         const {x,y,z,yaw,anim}=peer.pose;
         const changed=peer.appearance&&viewer.knownAppearance.get(peer.id)!==peer.appearanceRevision;
         if(peer.appearance)known.set(peer.id,peer.appearanceRevision);
-        return {player_id:peer.id,display_name:'Traveler '+peer.id.slice(-4),x,y,z,yaw,anim,last_update:peer.updated,...(changed?{appearance:peer.appearance}:{})};
+        return {player_id:peer.id,display_name:peer.name||'Traveler '+peer.id.slice(-4),x,y,z,yaw,anim,last_update:peer.updated,...(changed?{appearance:peer.appearance}:{})};
       });
       viewer.knownAppearance=known;
       conn.send({t:'presence',room:this.roomId,protocol:PROTOCOL,scene,count:this.peers.size,max:MAX,players});
