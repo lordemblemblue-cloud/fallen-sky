@@ -385,3 +385,36 @@ test('server full, cancellation and final timeout release the connection and ign
     j.client.close();
   }
 });
+
+test('separate tabs sharing the same browser identity and IP receive independent seats and peer ids',()=>{
+ const actor=new Presence(),a=connection('tab-a'),b=connection('tab-b');
+ // A shared visitor cookie must not collapse two live sockets into one player.
+ a.identity=b.identity={type:'anonymous',anonymousId:'shared-browser'};
+ for(const conn of [a,b]){
+  for(const name of ['ip','remoteAddress','userAgent','history']){
+   Object.defineProperty(conn,name,{get(){throw Error('Presence must not inspect '+name);}});
+  }
+ }
+ actor.connections=[a,b];join(actor,a);join(actor,b);
+ assert.equal(actor.status().room.players,2);
+ assert.equal(a.rejected,undefined);assert.equal(b.rejected,undefined);
+ actor.handleMessage(a,{...pose(),x:1});actor.handleMessage(b,{...pose(),x:4});
+ actor.handleTick();
+ assert.equal(a.messages.at(-1).players[0].x,4);
+ assert.equal(b.messages.at(-1).players[0].x,1);
+ assert.notEqual(a.messages.at(-1).players[0].player_id,b.messages.at(-1).players[0].player_id);
+ actor.handleClose(a);actor.connections=[b];actor.handleTick();
+ assert.equal(actor.status().room.players,1);
+ assert.deepEqual(b.messages.at(-1).players,[]);
+ assert.equal(b.rejected,undefined);
+});
+test('independent browser clients request distinct connection ids without sharing storage or history',()=>{
+ const ids=[],handles=[];
+ const actors={FallenSkyPresence:()=>({connect(options){ids.push(options.id);return {subscribe(){return {unsubscribe(){}};},send(){},close(){}};}})};
+ try{
+  for(let i=0;i<2;i++)handles.push(connectNativeWorldPresence({actors,initialScene:'fallen-sky-world',schedule:()=>1,cancel:()=>{}}));
+  assert.equal(ids.length,2);
+  for(const id of ids)assert.match(id,/^[a-f0-9-]{36}$/);
+  assert.notEqual(ids[0],ids[1]);
+ }finally{handles.forEach(h=>h.close());}
+});
