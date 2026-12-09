@@ -31,7 +31,7 @@ test('cape visual is attached only while equipped, with cleanup and the original
  assert.match(visual,/buildCompletedSeraphicCape/);
  assert.match(visual,/chest.getWorldPosition/);
  assert.match(visual,/chest.getWorldQuaternion/);
- assert.match(visual,/g.position.z-=.055\/sz/);
+ assert.match(visual,/g.position.z-=.025\/sz/);
  assert.match(visual,/visual\.dispose\(\);visual=null/);
  assert.doesNotMatch(visual,/onBeforeCompile|new THREE.WebGLRenderer|requestAnimationFrame/);
  const world=read(root+'GameWorld3D.jsx');
@@ -81,6 +81,7 @@ test('completed Seraphic cape retains the original rig, astral ornaments and det
  assert.equal((asset.match(/\{ chain: \d, tier: \d,/g)||[]).length,18);
  assert.match(asset,/new THREE\.IcosahedronGeometry\(radius, 1\)/);
  assert.match(asset,/bone\.add\(astralObj\.holder\)/);
+ assert.match(asset,/holder\.visible = false/);
  assert.match(asset,/const primaryCount = 7/);
  assert.match(asset,/const secCount = 5/);
  assert.match(asset,/haloOrbitDiamonds\.forEach/);

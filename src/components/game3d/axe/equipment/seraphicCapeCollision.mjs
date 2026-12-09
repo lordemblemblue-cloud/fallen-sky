@@ -21,3 +21,20 @@ export function appendCapeSphereSpan(out,count,ax,ay,az,bx,by,bz,radius) {
   }
   return count;
 }
+
+// Frame-rate-independent, bounded response to avatar-local motion.
+export function stepCapeMotion(state,dt,vx,vy,vz,turn,reset=false) {
+  if(reset){state.x=state.y=state.z=state.turn=0;return state;}
+  const alpha=1-Math.exp(-8*Math.max(0,Math.min(.1,dt)));
+  const limit=(v,n)=>Math.max(-n,Math.min(n,Number.isFinite(v)?v:0));
+  state.x+=(limit(vx,12)-state.x)*alpha;
+  state.y+=(limit(vy,10)-state.y)*alpha;
+  state.z+=(limit(vz,12)-state.z)*alpha;
+  state.turn+=(limit(turn,6)-state.turn)*alpha;
+  return state;
+}
+// Meter-space collar origin above the live shoulder plane, near neck base.
+export function capeShoulderAnchorY(shoulderY,neckY) {
+  if(!Number.isFinite(neckY))return shoulderY+.065;
+  return Math.max(shoulderY+.055,Math.min(shoulderY+.13,neckY-.035));
+}

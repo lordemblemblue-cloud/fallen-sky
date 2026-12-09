@@ -497,6 +497,7 @@ export function buildCompletedSeraphicCape(){
 
         function createAstralSphereAssembly(radius, withOrbitingWisp = false) {
             const holder = new THREE.Group();
+            holder.visible = false; // hide every sphere component, retain the bone attachment
             // Translucent faceted astral aura shell
             const outerIce = new THREE.Mesh(new THREE.IcosahedronGeometry(radius, 1), iceSphereMat);
             // Bright star-like spiritual core inside the sphere
@@ -870,15 +871,19 @@ export function buildCompletedSeraphicCape(){
  // Preserve authored skinned mantle, streamers and 18 bone-parented orb assemblies.
  // Collision is applied by the equipment runtime after these authored animations.
  return {group:capeGroup,halo:haloGroup,skeleton:capeSkeleton,cloth:[mainMantleRef,...streamers],orbs:iceSphereNodes,
- animate(dt,elapsed,{speed=0,flight=false}={}){
+ animate(dt,elapsed,{speed=0,flight=false,motion={x:0,y:0,z:0,turn:0}}={}){
    const activeAnim=flight?'flight':speed>5?'surge':'hover';
-   const playerStrideX=Math.sin(elapsed*1.45)*(activeAnim==='flight'?.14:.055)*Math.min(1,speed/3);
+   const motionFactor=clamp(speed/7,0,1);
+   const sideTrail=clamp(-motion.x*.035-motion.turn*.035,-.34,.34);
+   const verticalTrail=clamp(motion.y*.012,-.07,.07);
+   const playerStrideX=Math.sin(elapsed*1.45)*.055*Math.min(1,speed/3);
    const flapAmp=1;
    spiritUniforms.uTime.value=elapsed;
             // Articulated Cape Skeleton Physics (drives both the creased SkinnedMesh cloth AND embedded Astral Spheres!)
             const flowSpd = spiritUniforms.uFlowSpeed.value;
             const billowAmp = spiritUniforms.uBillow.value;
-            const backwardTrail = activeAnim === 'flight' ? 0.46 : (activeAnim === 'surge' ? 0.28 : 0.12);
+            const backwardTrail = clamp(.035+Math.max(0,motion.z)*.038+verticalTrail,.015,.38);
+            const windScale=.32+.68*motionFactor;
 
             for (let c = 0; c < capeBoneChains.length; c++) {
                 const colOffset = (c - 2) * 0.62;
@@ -886,10 +891,11 @@ export function buildCompletedSeraphicCape(){
                 const chain = capeBoneChains[c];
                 for (let t = 0; t < chain.length; t++) {
                     const bone = chain[t];
-                    const flex = (t + 1) * 0.28 * billowAmp;
+                    if(t===0){bone.rotation.set(0,0,0);continue;} // sewn shoulder seam
+                    const flex = t * 0.28 * billowAmp * windScale;
                     const wavePhase = elapsed * 2.5 * flowSpd - t * 0.92 + colOffset;
-                    bone.rotation.x = -backwardTrail * (0.42 + t * 0.24) + Math.sin(wavePhase) * 0.14 * flex;
-                    bone.rotation.z = Math.cos(wavePhase * 0.88) * 0.075 * flex - playerStrideX * 0.18 + Math.sign(c - 2) * edgeFlare * Math.sin(wavePhase);
+                    bone.rotation.x = backwardTrail * (0.35 + t * 0.16) + Math.sin(wavePhase) * 0.10 * flex;
+                    bone.rotation.z = Math.cos(wavePhase * 0.88) * 0.075 * flex - playerStrideX * 0.18 + sideTrail*(.25+t*.16) + Math.sign(c - 2) * edgeFlare * Math.sin(wavePhase)*windScale;
                     bone.rotation.y = Math.sin(wavePhase * 0.72) * 0.065 * flex;
                 }
             }
@@ -924,9 +930,9 @@ export function buildCompletedSeraphicCape(){
 
                     posAttr.setXYZ(
                         i,
-                        bx + sideSway + Math.sign(c) * crossRipple * 0.35,
-                        by + windLift,
-                        bz + primaryBillow + crossRipple - backwardTrail * 0.65 * clothFlex
+                        bx + (sideSway + Math.sign(c) * crossRipple * 0.35)*windScale + sideTrail*clothFlex,
+                        by + windLift*windScale,
+                        bz + (primaryBillow + crossRipple)*windScale - backwardTrail * 0.65 * clothFlex
                     );
                 }
                 posAttr.needsUpdate = true;
@@ -948,9 +954,9 @@ export function buildCompletedSeraphicCape(){
                         const phase = elapsed * 3.1 * flowSpd - drop * 5.8 + sIdx * 1.4;
                         sAttr.setXYZ(
                             k,
-                            bx + Math.sin(phase) * 0.24 * billowAmp * flex + side * 0.08 * flex,
-                            by + Math.cos(phase * 1.2) * 0.06 * billowAmp * flex,
-                            bz + Math.cos(phase) * 0.26 * billowAmp * flex - backwardTrail * 0.55 * flex
+                            bx + Math.sin(phase) * 0.24 * billowAmp * flex*windScale + side * 0.08 * flex + sideTrail*flex,
+                            by + Math.cos(phase * 1.2) * 0.06 * billowAmp * flex*windScale,
+                            bz + Math.cos(phase) * 0.26 * billowAmp * flex*windScale - backwardTrail * 0.55 * flex
                         );
                     }
                     sAttr.needsUpdate = true;
