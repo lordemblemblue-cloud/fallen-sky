@@ -8,7 +8,7 @@
 
 type Stats = Record<string, any>;
 
-export const AXE_LEVEL_CAP = 155; // Fallen Sky player progression and world-combat cap (level-155 boss/gear tier).
+export const AXE_LEVEL_CAP = 200; // Owner-directed Fallen Sky player and world combat cap.
 
 export const AXE_COMBAT_RULES = Object.freeze({
   critChanceCapPct: 50,

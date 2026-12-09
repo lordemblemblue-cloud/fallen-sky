@@ -1,5 +1,5 @@
 // AXE Prompt 011 — character level, stats and power progression.
-// Player XP and combat share the canonical 155-level cap. Power tiers retain their own ranks.
+// Player XP and combat share the canonical level cap. Power tiers retain their own ranks.
 import { AXE_LEVEL_CAP } from '../balance/AXEPowerBudget';
 
 export const AXE_PRIMARY_STATS = Object.freeze({

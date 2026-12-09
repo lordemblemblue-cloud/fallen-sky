@@ -47,8 +47,9 @@ const PIECES_BY_RARITY = AXE_ARMOR_PACK_SETS.reduce((out, set) => {
 }, {});
 
 function tierOf(enemyTier, isBoss) {
+  if (BOSS_TIERS.has(enemyTier)) return enemyTier;
   if (isBoss) return 'boss';
-  return AXE_ARMOR_DROP_CONFIG.chanceByTier[enemyTier] != null ? enemyTier : 'normal';
+  return Object.hasOwn(AXE_ARMOR_DROP_CONFIG.chanceByTier,enemyTier) ? enemyTier : 'normal';
 }
 
 function weightsFor(tier, monsterLevel) {
@@ -85,7 +86,7 @@ export function rollAXEArmorDrop(enemyTier = 'normal', isBoss = false, {
   sourceId = 'enemy',
 } = {}) {
   const tier = tierOf(enemyTier, isBoss);
-  if (clampRng(rng()) > AXE_ARMOR_DROP_CONFIG.chanceByTier[tier]) return null;
+  if (clampRng(rng()) >= AXE_ARMOR_DROP_CONFIG.chanceByTier[tier]) return null;
   const monsterLevel = Math.max(1, Math.floor(Number(enemyLevel ?? playerLevel) || 1));
   const weights = weightsFor(tier, monsterLevel);
   const total = weights.reduce((t, [, w]) => t + w, 0);
@@ -111,12 +112,13 @@ export function rollAXEArmorDrop(enemyTier = 'normal', isBoss = false, {
   // not a random evolution marker granted at drop.
   const evolutionPath=['rare_elite','elite_legendary'].includes(latentEvolution)
     ?null:latentEvolution;
-  const rolledStats = rollAXELevelAffixes({slot:piece.slot,rarity,level,qualityBand,rng});
   const setId = set.pieces.length >= 5 && ['rare','elite','legendary'].includes(set.rarity)
     ? 'AXE_Set_Armor_'+set.id : null;
   const baseStats = Object.fromEntries(Object.entries(template.baseStats).map(([key, value]) => [
     key, Number((Number(value) * (isRate(key) ? rarityScale : statScale)).toFixed(Math.abs(Number(value)) < 2 ? 2 : 0)),
   ]));
+
+  const rolledStats = rollAXELevelAffixes({slot:piece.slot,rarity,level,qualityBand,rng,baseStats});
 
   const equipmentItem = {
     ...template,

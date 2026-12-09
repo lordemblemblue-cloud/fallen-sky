@@ -104,15 +104,18 @@ const AFFIXES = Object.freeze({
   legs: ['defense','maxHP','constitution','evasion'],
   boots: ['evasion','maxHP','dexterity','defense'],
   cape: ['defense','maxHP','focus','critDefense'],
-  ring: ['attack','critChance','spirit','defense'],
+  ring: ['attack','critChance','focus','defense'],
+  accessory: ['attack','critChance','focus','defense'],
   necklace: ['maxHP','maxChi','focus','critDefense'],
 });
 export const AXE_GEAR_RARITY_SCALE = Object.freeze({
   common: 1, uncommon: 1.08, rare: 1.18, elite: 1.32, legendary: 1.52, mythic: 1.85,
 });
-export function rollAXELevelAffixes({slot='chest',rarity='common',level=1,qualityBand=0,rng=Math.random}={}) {
-  const pools = [...(AFFIXES[slot] || AFFIXES.chest)];
-  const count = {common:0,uncommon:1,rare:1,elite:2,legendary:3,mythic:3}[rarity] ?? 0;
+export function rollAXELevelAffixes({slot='chest',rarity='common',level=1,qualityBand=0,rng=Math.random,baseStats={}}={}) {
+  const existing = Object.keys(baseStats).filter(key => Number.isFinite(Number(baseStats[key])) && Number(baseStats[key]) !== 0);
+  const pools = [...(AFFIXES[slot] || AFFIXES.chest)].filter(key => !existing.includes(key));
+  const target = ['elite','legendary','mythic','chosen'].includes(rarity) ? 4 : 3;
+  const count = Math.max(0, target - existing.length);
   const chosen = {};
   const l = boundedLevel(level);
   const rolls = Math.min(count,pools.length);

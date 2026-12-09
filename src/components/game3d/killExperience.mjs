@@ -12,9 +12,43 @@
 export const KILL_XP_RULES = Object.freeze({
   killsPerLevel: 10, // same-level normal monsters to fill a level
   tierKills: Object.freeze({ normal: 1, champion: 2, elite: 3, miniBoss: 8, caveBoss: 15, gateBoss: 25, worldBoss: 60 }),
-  abovePerLevel: 0.1, aboveMax: 1.5, // a monster above you: +10% a level, up to +50%
+  abovePerLevel: 0.05, aboveMax: 3, // +50% at ten levels, +100% at twenty, bounded
   belowGrace: 3, belowPerLevel: 0.15, belowMin: 0.1, // more than 3 levels below you: -15% a level, down to 10%
 });
+
+// Provisional PvE tuning: one finishing bonus plus a modest chain bonus.
+export const KILL_SKILL_XP = Object.freeze({
+  headshot: 0.15, execution: 0.25, chainStep: 0.03,
+  chainCap: 0.15, totalCap: 0.40, chainWindowMs: 10000,
+});
+
+export function killSkillBonusFactor({ headshot = false, execution = false, chainCount = 1 } = {}) {
+  const r = KILL_SKILL_XP;
+  const finisher = execution === true ? r.execution : headshot === true ? r.headshot : 0;
+  const count = Number.isFinite(chainCount) ? Math.max(1, Math.floor(chainCount)) : 1;
+  return 1 + Math.min(r.totalCap, finisher + Math.min(r.chainCap, (count - 1) * r.chainStep));
+}
+
+// One instance per player combat session. Caller admits only confirmed hostile
+// rewardable death transitions; reset on death, encounter exit and world change.
+// A spawn-life receipt must be unique, never a recycled enemy template ID.
+export function createKillXpChain() {
+  let last = null, count = 0;
+  const seen = new Set();
+  return {
+    record({ receipt, nowMs, eligible = false } = {}) {
+      if (!eligible || typeof receipt !== 'string' || !receipt || !Number.isFinite(nowMs)) return null;
+      if (seen.has(receipt)) return null;
+      if (last === null || nowMs < last || nowMs - last > KILL_SKILL_XP.chainWindowMs) count = 0;
+      // Receipts are encounter-scoped; caller resets at encounter exit.
+      seen.add(receipt);
+      count = Math.min(6, count + 1);
+      last = nowMs;
+      return count;
+    },
+    reset() { last = null; count = 0; seen.clear(); },
+  };
+}
 
 const finiteNeed = (xpForLevel, level) => {
   for (let l = level; l >= 1; l--) {
@@ -33,12 +67,13 @@ export function killXpGapFactor(monsterLevel, playerLevel, rules = KILL_XP_RULES
 }
 
 /** XP for killing a monster of `monsterLevel` and `tier` (a key of KILL_XP_RULES.tierKills) at `playerLevel`. */
-export function killExperience({ monsterLevel = 1, tier = 'normal', playerLevel = 1, xpForLevel, rules = KILL_XP_RULES } = {}) {
+export function killExperience({ monsterLevel = 1, tier = 'normal', playerLevel = 1, xpForLevel, rules = KILL_XP_RULES, headshot = false, execution = false, chainCount = 1 } = {}) {
   if (typeof xpForLevel !== 'function') throw new Error('killExperience: xpForLevel is required');
   const level = Math.max(1, Math.round(Number(monsterLevel) || 1));
   const base = Math.max(1, Math.ceil(finiteNeed(xpForLevel, level) / rules.killsPerLevel));
   const kills = rules.tierKills[tier] ?? 1;
-  return Math.max(1, Math.round(base * kills * killXpGapFactor(level, playerLevel, rules)));
+  const skill = killSkillBonusFactor({ headshot, execution, chainCount });
+  return Math.max(1, Math.round(base * kills * killXpGapFactor(level, playerLevel, rules) * skill));
 }
 
 /** The tier a kill counts as: an encounter's own, a boss by its kind, else the enemy's tier. */
@@ -53,8 +88,8 @@ export function killTierOf(enemy, rules = KILL_XP_RULES) {
  * The XP for an enemy of the game's list (its level from its stats). An enemy whose xpReward is 0 gives none, as
  * before (training dummies, visual spawns, cinematic and story fights handle their own).
  */
-export function enemyKillExperience(enemy, playerLevel, xpForLevel, rules = KILL_XP_RULES) {
+export function enemyKillExperience(enemy, playerLevel, xpForLevel, rules = KILL_XP_RULES, killContext = {}) {
   if (!enemy || Number(enemy.xpReward) === 0) return 0;
   const level = enemy.derived?.level ?? enemy.level ?? playerLevel;
-  return killExperience({ monsterLevel: level, tier: killTierOf(enemy, rules), playerLevel, xpForLevel, rules });
+  return killExperience({ monsterLevel: level, tier: killTierOf(enemy, rules), playerLevel, xpForLevel, rules, headshot: killContext.headshot, execution: killContext.execution, chainCount: killContext.chainCount });
 }

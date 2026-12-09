@@ -29,8 +29,10 @@ export const AXE_EQUIPMENT_DROP_CONFIG = Object.freeze({
 });
 const DROP_CATEGORIES = Object.freeze(['weapon','helm','chest','gloves','legs','boots','accessory','cape']);
 const unit = rng => Math.max(0,Math.min(0.999999999,Number(rng())||0));
-const normalizeTier = (tier,isBoss) => isBoss ? 'boss'
-  : AXE_EQUIPMENT_DROP_CONFIG.chanceByTier[tier] != null ? tier : 'normal';
+const BOSS_TIERS = new Set(['miniBoss','caveBoss','gateBoss','worldBoss','boss']);
+export const normalizeEquipmentDropTier = (tier,isBoss) => BOSS_TIERS.has(tier) ? tier
+  : isBoss ? 'boss' : Object.hasOwn(AXE_EQUIPMENT_DROP_CONFIG.chanceByTier,tier) ? tier : 'normal';
+export const getAXEEquipmentDropChance = (tier, isBoss = false) => AXE_EQUIPMENT_DROP_CONFIG.chanceByTier[normalizeEquipmentDropTier(tier,isBoss)];
 
 export const AXE_LOOT_LEVEL_SCALE_PER_LEVEL = 0.06;
 export function getAXELootLevelScale(level = 1) {
@@ -51,8 +53,8 @@ const buildTemplatePool = () => DROP_CATEGORIES.flatMap(category =>
 export function rollAXEEquipmentDrop(enemyTier = 'normal', isBoss = false, {
   rng=Math.random, playerLevel=1, enemyLevel=null, sourceId='enemy',
 } = {}) {
-  const tier = normalizeTier(enemyTier,isBoss);
-  if (unit(rng) >= AXE_EQUIPMENT_DROP_CONFIG.chanceByTier[tier]) return null;
+  const tier = normalizeEquipmentDropTier(enemyTier,isBoss);
+  if (unit(rng) >= getAXEEquipmentDropChance(tier)) return null;
   // Gear tiers (setting, off by default; docs/game3d/GEAR_TIERS_20261119.md): the same drop chance,
   // but the item comes from the level 1–155 ladders.
   if (isGearTiersEnabled()) {
@@ -78,7 +80,7 @@ export function rollAXEEquipmentDrop(enemyTier = 'normal', isBoss = false, {
     )),
   ]));
   const rolledStats=rollAXELevelAffixes({
-    slot:template.slot,rarity,level:gearLevel,qualityBand,rng,
+    slot:template.slot,rarity,level:gearLevel,qualityBand,rng,baseStats,
   });
   const latentEvolution=rollAXEEvolutionPath(rarity,monsterLevel,rng);
   const evolutionPath=['rare_elite','elite_legendary'].includes(latentEvolution)

@@ -5,12 +5,11 @@
 // defense, and balance"): Destroyer (damage), Marksman (range: the bow), Defensive and Balanced.
 // docs/game3d/WUXIA_BLUEPRINT_GAP_MAP.md
 //
-// Game 3D has no level cap yet (AXECharacterProgressionConfig.normalLevelCap is null),
-// so "peak character limits" is a provisional level threshold. Every value here is
-// provisional balance for the owner to tune.
+// Character ascension is available only at the canonical max character level.
+import { AXE_LEVEL_CAP } from '../balance/AXEPowerBudget';
 
 export const AXE_ASCENSION_CONFIG = Object.freeze({
-  minLevel: 100,
+  minLevel: AXE_LEVEL_CAP,
   reattuneCooldownMs: 60 * 60 * 1000, // changing Nature again within an hour is refused
   hoverHeight: 0.15, // metres above the ground: "inches above the terrain"
   levitationMoveSpeedMult: 1.12, // low-friction, high-speed vectoring
