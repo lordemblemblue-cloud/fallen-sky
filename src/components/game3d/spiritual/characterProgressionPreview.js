@@ -5,7 +5,7 @@ import { MAX_HALO_LEVEL } from '../progression/haloData';
 import { MAX_WING_LEVEL, WING_PATHS } from '../progression/wingsData';
 import { getAXEAscensionProfile, subscribeAXEAscension } from '../axe/progression/AXEAscensionStore';
 import { getAscensionAuraPreview, subscribePreviewMax } from '../progression/previewMaxMode';
-import { createAuthoredSpiritualWearables } from './authoredSpiritualWearables.mjs';
+import { createAuthoredSpiritualWearables, authoredWingAppearance } from './authoredSpiritualWearables.mjs';
 import { AURA_PALETTES, collectAuraSurfaces, createMeshAscensionAura } from '../axe/equipment/AXEMeshAscensionAura';
 
 // Roster browsing must never activate a character or borrow another slot's effects.
@@ -31,7 +31,7 @@ export function createCharacterProgressionPreview({model,scene,characterId=null,
   const wearable=createAuthoredSpiritualWearables({model,scene,bodyHeight});
   const aura=createMeshAscensionAura();
   let elapsed=0,nextRead=0,nextScan=0,dirty=true,snapshot=null,failed=false,disposed=false;
-  const change=()=>{dirty=true;};
+  const change=()=>{dirty=true;nextScan=0;};
   const unsub=[subscribeHalo(change),subscribeWings(change),subscribeAXEAscension(change),subscribePreviewMax(change),subscribeCharacterChange(change)];
   globalThis.window?.addEventListener('storage',change);
   function read(){
@@ -41,6 +41,7 @@ export function createCharacterProgressionPreview({model,scene,characterId=null,
     return readSavedSpiritualAppearance(id,getStorageUser(),storage);
   }
   return {
+    get framing(){return snapshot?{halo:Number(snapshot.halo.level)>0&&(!snapshot.halo.hidden||snapshot.halo.previewActive),wings:authoredWingAppearance(snapshot.halo,snapshot.wings).visible}:null;},
     update(delta,{selectedWing=null}={}){
       if(disposed||failed)return;
       try{
