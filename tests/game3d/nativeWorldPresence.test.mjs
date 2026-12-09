@@ -458,5 +458,19 @@ test('separate admitted Eve and Adam appearances are relayed without URLs or gam
  const eve=b.messages.at(-1).players[0].appearance,adam=a.messages.at(-1).players[0].appearance;
  assert.equal(eve.body,'eveKnight');assert.equal(eve.skin_tone,'#aabbcc');assert.equal(eve.selected_assets.hair,'hair_01');assert.equal(eve.model_url,undefined);assert.equal(eve.accountId,undefined);assert.equal(eve.level,undefined);
  assert.equal(adam.body,'adam');assert.deepEqual(adam.selected_assets,{});
- actor.handleMessage(a,{t:'appearance',appearance:{body:'https://evil.example/file.glb'}});actor.handleTick();assert.equal(b.messages.at(-1).players[0].appearance.body,'eveKnight');
+ actor.handleMessage(a,{t:'appearance',appearance:{body:'https://evil.example/file.glb'}});actor.handleTick();assert.equal(b.messages.at(-1).players[0].appearance,undefined);
+ actor.handleMessage(b,{t:'clear'});actor.handleMessage(b,pose());actor.handleTick();assert.equal(b.messages.at(-1).players[0].appearance.body,'eveKnight');
+});
+
+test('client preserves cosmetic identity on compact pose snapshots and discards it after departure',()=>{
+ let listener;const rows=[];const room={subscribe(fn){listener=fn;return{unsubscribe(){}};},send(){},close(){}};
+ const client=connectNativeWorldPresence({actors:{FallenSkyPresence(){return{connect(){return room;}};}},initialScene:'fallen-sky-world',onPlayers:p=>rows.push(p)});
+ try{
+ listener(packet('actorReady'));listener(packet('welcome'));listener(packet('joined',{count:2,max:500}));
+ const remote={player_id:'presence-12345678-1234-1234-1234-123456789012',display_name:'Traveler',x:1,y:2,z:3,yaw:0,anim:'idle',last_update:100};
+ const send=players=>listener(packet('presence',{scene:'fallen-sky-world',count:2,max:500,players}));
+ send([{...remote,appearance:{body:'adam'}}]);assert.equal(rows.at(-1)[0].appearance.body,'adam');
+ send([{...remote,x:2}]);assert.equal(rows.at(-1)[0].appearance.body,'adam');
+ send([]);send([remote]);assert.equal(rows.at(-1)[0].appearance,undefined);
+ }finally{client.close();}
 });
