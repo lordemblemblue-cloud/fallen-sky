@@ -14,9 +14,10 @@ export const KILL_XP_RULES = Object.freeze({
   tierKills: Object.freeze({ normal: 1, champion: 2, elite: 3, miniBoss: 8, caveBoss: 15, gateBoss: 25, worldBoss: 60 }),
   abovePerLevel: 0.05, aboveMax: 3, // +50% at ten levels, +100% at twenty, bounded
   belowGrace: 3, belowPerLevel: 0.15, belowMin: 0.1, // more than 3 levels below you: -15% a level, down to 10%
-  // At most 30% of the player's own next-level requirement per normal kill
-  // before tier/skill bonuses. Only applies to higher-level monsters.
+  // Keep the original modest-gap reward ceiling; exceptional risk earns a separate floor.
   abovePlayerNeedShare: 0.30,
+  challengeStart: 0.20, challengeFullGap: 30, challengeLevels: 1.5,
+  challengeTierStep: 0.15, // champion +15%, elite and above +30% on the challenge floor only
 });
 
 // Provisional PvE tuning: one finishing bonus plus a modest chain bonus.
@@ -80,7 +81,24 @@ export function killExperience({ monsterLevel = 1, tier = 'normal', playerLevel 
   const scaled=base*killXpGapFactor(level,heroLevel,rules);
   const cap=level>heroLevel && Number.isFinite(rules.abovePlayerNeedShare)
     ? finiteNeed(xpForLevel,heroLevel)*rules.abovePlayerNeedShare : Infinity;
-  return Math.max(1,Math.round(Math.min(scaled,cap)*kills*skill));
+  const ordinaryReward = Math.min(scaled,cap)*kills;
+  // A monster twice the hero's level is an exceptional fight, not an ordinary farm.
+  // Require a meaningful absolute gap too: e.g. level 2 vs 4 is not an endgame challenge.
+  const gap = Math.max(0,level-heroLevel);
+  let challengeReward = 0;
+  if (gap > 0 && Number.isFinite(rules.challengeLevels) && rules.challengeFullGap > 0 &&
+      rules.challengeStart >= 0 && rules.challengeStart < 1) {
+    const progress = Math.min(1,gap/heroLevel,gap/rules.challengeFullGap);
+    const t = Math.max(0,(progress-rules.challengeStart)/(1-rules.challengeStart));
+    const whole = Math.floor(rules.challengeLevels);
+    let target = 0;
+    for(let i=0;i<whole;i++) target += finiteNeed(xpForLevel,heroLevel+i);
+    target += (rules.challengeLevels-whole)*finiteNeed(xpForLevel,heroLevel+whole);
+    const tierFactor = 1 + Math.max(0,Math.min(3,kills)-1)*(rules.challengeTierStep || 0);
+    challengeReward = target*t*t*tierFactor;
+  }
+  // Never reduce an existing reward (including bosses). Finishing bonuses retain their own cap.
+  return Math.max(1,Math.round(Math.max(ordinaryReward,challengeReward)*skill));
 }
 
 /** The tier a kill counts as: an encounter's own, a boss by its kind, else the enemy's tier. */
