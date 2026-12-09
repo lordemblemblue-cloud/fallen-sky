@@ -490,3 +490,12 @@ test('lobby reports only admitted sockets, guest login capability stays disabled
  actor.handleMessage(a,{t:'characterName',name:'<script>'});assert.equal(actor.status().room.roster[0].name,'Eve Example');
  actor.handleClose(a);assert.equal(actor.status().room.roster.length,1);
 });
+
+test('native actor relays validated action phase without adding combat authority',()=>{
+ const actor=new Presence(),a=connection('a'),b=connection('b');actor.connections=[a,b];join(actor,a);join(actor,b);
+ actor.handleMessage(a,{...pose(),anim:'daggerPackRunLeft',phase:.35,phaseRate:1.7});
+ actor.handleMessage(b,{...pose(),x:3});actor.handleTick();
+ const peer=b.messages.at(-1).players[0];assert.equal(peer.anim,'daggerPackRunLeft');assert.equal(peer.phase,.35);assert.equal(peer.phaseRate,1.7);
+ actor.handleMessage(a,{...pose(),anim:'jumpStart',phase:99,phaseRate:100});actor.handleTick();
+ assert.equal(b.messages.at(-1).players[0].phase,undefined);
+});
