@@ -244,7 +244,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     });
     const remote=remotes.get(player.player_id);
     remote.motion?.push(player);
-    if(ownAssets?.loadAuthored)ownAssets.loadAuthored().then(clips=>{if(!disposed&&remotes.get(player.player_id)===remote){Object.assign(remote.actionClips,clips);}}).catch(e=>console.warn('[Fallen Sky] Remote authored animations unavailable',e));
+    if(ownAssets?.loadAuthored)ownAssets.loadAuthored(clips=>{if(!disposed&&remotes.get(player.player_id)===remote)Object.assign(remote.actionClips,clips);}).then(clips=>{if(!disposed&&remotes.get(player.player_id)===remote){Object.assign(remote.actionClips,clips);}}).catch(e=>console.warn('[Fallen Sky] Remote authored animations unavailable',e));
     attachSwim(remote);
     blinkVfx?.prepare?.(fbx);
     removePlaceholder(player.player_id);
