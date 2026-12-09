@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {connectNativeWorldPresence,FALLEN_SKY_WORLD_ROOM as ROOM,FALLEN_SKY_WORLD_PROTOCOL as V,fetchNativeWorldLobby,FALLEN_SKY_WORLD_ROOMS} from '../../src/components/game3d/network/nativeWorldPresence.mjs';
+import {Buffer} from 'node:buffer';
+import {URL} from 'node:url';
+import {setImmediate as flush} from 'node:timers/promises';
+import {connectNativeWorldPresence,FALLEN_SKY_WORLD_ROOM as ROOM,FALLEN_SKY_WORLD_PROTOCOL as V,fetchNativeWorldLobby,watchNativeWorldLobbies,FALLEN_SKY_WORLD_ROOMS} from '../../src/components/game3d/network/nativeWorldPresence.mjs';
 
 const source=await readFile(new URL('../../base44/actors/FallenSkyPresence/entry.ts',import.meta.url),'utf8');
 const mock=source.replace("import { Actor } from 'base44:runtime/actors';","class Actor { getConnections(){return this.connections;} }");
@@ -130,7 +133,7 @@ test('two anonymous clients exchange real peer poses and diagnose admission or r
  }finally{a.client.close();b.client.close();broken.close();}
 });
 
-test('lost initial welcome recovers after timeout and repeated hello without opening another socket',()=>{
+test('a delayed first greeting recovers without premature failure or a queue of greetings',()=>{
   let listener,tick,now=0,opens=0,cancelled=false;
   const sent=[],statuses=[];
   const client=connectNativeWorldPresence({
@@ -144,11 +147,15 @@ test('lost initial welcome recovers after timeout and repeated hello without ope
   });
   try{
     now=5001;tick();
-    assert.equal(statuses.at(-1).status,'error');
-    assert.equal(client.getDiagnostics().connectionError,'admission-or-snapshot-timeout');
-    assert.deepEqual(sent.at(-1),{t:'hello',v:V});
-    now=6001;tick();assert.deepEqual(sent.at(-1),{t:'hello',v:V});
-    listener(packet('welcome'));assert.deepEqual(sent.at(-1),{t:'join',matchId:ROOM});
+    assert.equal(statuses.at(-1).status,'connecting');
+    assert.equal(statuses.at(-1).stage,'retrying');
+    assert.equal(client.getDiagnostics().connectionError,null);
+    for(now=6001;now<12000;now+=1000)tick();
+    assert.deepEqual(sent,[{t:'hello',v:V}]);
+    listener(packet('welcome'));listener(packet('welcome'));
+    assert.deepEqual(sent.slice(1),[{t:'join',matchId:ROOM}]);
+    now+=3000;tick();assert.deepEqual(sent.at(-1),{t:'join',matchId:ROOM});
+    assert.equal(sent.length,3);
     assert.equal(client.getDiagnostics().admitted,false);
     listener(packet('joined',{count:2,max:500}));
     assert.equal(client.getDiagnostics().connectionError,null);
@@ -263,4 +270,118 @@ test('selected world requires its own calendar before online and loses readiness
   now=5001;tick();assert.equal(statuses.at(-1).status,'error');assert.equal(envs.at(-1),null);
   assert.equal(client.getDiagnostics().connectionError,'world-environment-timeout');
  }finally{client.close();}
+});
+
+test('one stalled status cannot freeze other counts, overwrite a later refresh or block cleanup',async t=>{
+  t.mock.timers.enable({apis:['setTimeout','setInterval']});
+  const [a,b,c]=FALLEN_SKY_WORLD_ROOMS;
+  const updates=new Map(),calls=new Map();
+  let release;
+  const actors={FallenSkyPresence:id=>({status(){
+    calls.set(id,(calls.get(id)??0)+1);
+    const players=id===a?0:id===b?3:500;
+    const result={protocol:V,room:{id,players,seats:500,open:players<500,mode:'world'}};
+    if(id===b&&calls.get(id)===1)return new Promise(resolve=>{release=()=>resolve(result);});
+    if(id===b)result.room.players=4;
+    return result;
+  }})};
+  const stop=watchNativeWorldLobbies(actors,(id,room)=>updates.set(id,room?.players??null));
+  try{
+    await flush();
+    assert.equal(updates.get(a),0);assert.equal(updates.get(c),500);assert.ok(!updates.has(b));
+    t.mock.timers.tick(5000);await flush();assert.equal(updates.get(b),null);
+    t.mock.timers.tick(1000);await flush();assert.equal(updates.get(b),4);
+    release();await flush();assert.equal(updates.get(b),4);
+  }finally{stop();}
+  t.mock.timers.tick(6000);await flush();assert.deepEqual([...calls.values()],[2,2,2]);
+});
+
+function simulatedJoin(roomId=FALLEN_SKY_WORLD_ROOMS[1]){
+  const sockets=[],statuses=[],events=[];
+  let now=0,tick,cancelled=false;
+  const api=route=>({FallenSkyPresence(id){
+    assert.equal(id,roomId);
+    return {
+      status:()=>({protocol:V,room:{id,players:0,seats:500,open:true,mode:'world'}}),
+      connect(){
+        events.push('open '+route);
+        const socket={
+          sent:[],closed:false,
+          subscribe(fn){this.receive=fn;return{unsubscribe(){}};},
+          send(message){this.sent.push(message);},
+          close(){this.closed=true;events.push('close '+route);},
+        };
+        sockets.push(socket);return socket;
+      },
+    };
+  }});
+  const client=connectNativeWorldPresence({
+    actors:api('direct'),getProxyActors:()=>api('proxy'),roomId,initialScene:'fallen-sky-world',
+    requireEnvironment:true,onStatus:s=>statuses.push(s),clock:()=>now,
+    schedule:fn=>{tick=fn;return 1;},cancel:()=>{cancelled=true;},
+  });
+  return {client,sockets,statuses,events,advance(ms){now+=ms;if(!cancelled)tick();},
+    send(i,t,extra={}){sockets[i].receive(packet(t,{room:roomId,...extra}));}};
+}
+const calendar={serverMs:123,day:8,time:12,month:3,season:'spring',weather:'clear',lunarDay:15.9};
+
+test('silent direct host retries the same actor through the SDK proxy with only one socket',()=>{
+  const j=simulatedJoin();
+  try{
+    j.advance(14999);assert.equal(j.sockets.length,1);
+    j.advance(1);assert.deepEqual(j.events,['open direct','close direct','open proxy']);
+    j.send(0,'worldEnvironment',{environment:calendar});j.send(0,'joined',{count:1,max:500});
+    j.send(1,'joined',{room:ROOM,count:2,max:500});
+    assert.equal(j.client.getDiagnostics().admitted,false);
+    j.send(1,'actorReady');j.send(1,'welcome');
+    assert.deepEqual(j.sockets[1].sent,[{t:'hello',v:V},{t:'join',matchId:FALLEN_SKY_WORLD_ROOMS[1]}]);
+    j.send(1,'joined',{count:2,max:500});
+    assert.equal(j.statuses.at(-1).stage,'syncing');
+    j.client.update(pose());assert.equal(j.sockets[1].sent.length,2);
+    j.send(1,'worldEnvironment',{environment:calendar});
+    assert.equal(j.statuses.at(-1).status,'connected');
+    assert.equal(j.statuses.at(-1).count,2);
+    assert.equal(j.statuses.some(s=>s.status==='error'),false);
+    j.client.update(pose());assert.equal(j.sockets[1].sent.at(-1).t,'pose');
+    j.advance(5000);assert.equal(j.statuses.at(-1).status,'error');
+    assert.equal(j.client.getDiagnostics().environment,null);
+  }finally{j.client.close();}
+  assert.deepEqual(j.events,['open direct','close direct','open proxy','close proxy']);
+});
+
+test('a responsive actor keeps its route, even when the selected join is delayed',()=>{
+  const j=simulatedJoin();
+  try{
+    j.advance(14000);j.send(0,'actorReady');j.advance(2000);j.send(0,'welcome');
+    j.send(0,'worldEnvironment',{environment:calendar});
+    j.send(0,'joined',{count:1,max:20});assert.equal(j.client.getDiagnostics().admitted,false);
+    j.send(0,'joined',{count:1,max:500});assert.equal(j.statuses.at(-1).status,'connected');
+    assert.equal(j.sockets.length,1);
+    j.send(0,'actorReady');assert.equal(j.statuses.at(-1).environmentReady,false);
+    j.advance(5000);assert.equal(j.statuses.at(-1).status,'error');
+    j.send(0,'welcome');j.send(0,'joined',{count:1,max:500});
+    assert.equal(j.statuses.at(-1).environmentReady,false);
+    j.send(0,'worldEnvironment',{environment:calendar});
+    assert.equal(j.statuses.at(-1).status,'connected');
+  }finally{j.client.close();}
+});
+
+test('server full, cancellation and final timeout release the connection and ignore late replies',()=>{
+  for(const end of ['full','cancel','timeout']){
+    const j=simulatedJoin();
+    if(end==='full')j.send(0,'full');
+    if(end==='cancel')j.client.close();
+    if(end==='timeout'){j.advance(15000);j.advance(20000);}
+    const before=j.statuses.length;
+    j.advance(60000);
+    for(const [i,socket] of j.sockets.entries()){
+      assert.ok(socket.closed);
+      j.send(i,'actorReady');j.send(i,'worldEnvironment',{environment:calendar});j.send(i,'joined',{count:1,max:500});
+    }
+    assert.equal(j.statuses.length,before);
+    assert.equal(j.statuses.at(-1).status,end==='full'?'full':end==='timeout'?'error':'connecting');
+    assert.equal(j.client.getDiagnostics().admitted,false);
+    assert.equal(j.sockets.length,end==='timeout'?2:1);
+    j.client.close();
+  }
 });
