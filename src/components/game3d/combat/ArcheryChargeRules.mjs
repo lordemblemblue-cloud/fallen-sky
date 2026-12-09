@@ -15,7 +15,7 @@ export const BOW_ARROW_ON_RELEASE_FRAME = true;
 // (the bow hop combo's shot in the air and its spin shot too: weapons/weaponComboClips.js, player/bowManifestationRuntime.mjs)
 export const BOW_RELEASE_CUE_KINDS = Object.freeze(new Set(['bowQuick', 'bowRelease', 'bowAirRelease', 'bowSpinShot',
   // the retargeted Archer pack's ground and air combos (weapons/unrealComboSegments.mjs)
-  'bowGround', 'bowAir',
+  'bowGround', 'bowAir', 'bowHeavy', 'bowAirHeavy',
   // and its skills' moves, one per mastery tier (weapons/weaponComboClips.js weaponSkillComboKind)
   ...[1, 2, 3, 4].flatMap((tier) => ['bowSingleTier' + tier, 'bowTripleTier' + tier]),
   // and its launcher and slam (combat/airJuggle.mjs)
