@@ -16,6 +16,40 @@ export const KILL_XP_RULES = Object.freeze({
   belowGrace: 3, belowPerLevel: 0.15, belowMin: 0.1, // more than 3 levels below you: -15% a level, down to 10%
 });
 
+// Provisional PvE tuning: one finishing bonus plus a modest chain bonus.
+export const KILL_SKILL_XP = Object.freeze({
+  headshot: 0.15, execution: 0.25, chainStep: 0.03,
+  chainCap: 0.15, totalCap: 0.40, chainWindowMs: 10000,
+});
+
+export function killSkillBonusFactor({ headshot = false, execution = false, chainCount = 1 } = {}) {
+  const r = KILL_SKILL_XP;
+  const finisher = execution === true ? r.execution : headshot === true ? r.headshot : 0;
+  const count = Number.isFinite(chainCount) ? Math.max(1, Math.floor(chainCount)) : 1;
+  return 1 + Math.min(r.totalCap, finisher + Math.min(r.chainCap, (count - 1) * r.chainStep));
+}
+
+// One instance per player combat session. Caller admits only confirmed hostile
+// rewardable death transitions; reset on death, encounter exit and world change.
+// A spawn-life receipt must be unique, never a recycled enemy template ID.
+export function createKillXpChain() {
+  let last = null, count = 0;
+  const seen = new Set();
+  return {
+    record({ receipt, nowMs, eligible = false } = {}) {
+      if (!eligible || typeof receipt !== 'string' || !receipt || !Number.isFinite(nowMs)) return null;
+      if (seen.has(receipt)) return null;
+      if (last === null || nowMs < last || nowMs - last > KILL_SKILL_XP.chainWindowMs) count = 0;
+      // Receipts are encounter-scoped; caller resets at encounter exit.
+      seen.add(receipt);
+      count = Math.min(6, count + 1);
+      last = nowMs;
+      return count;
+    },
+    reset() { last = null; count = 0; seen.clear(); },
+  };
+}
+
 const finiteNeed = (xpForLevel, level) => {
   for (let l = level; l >= 1; l--) {
     const need = Number(xpForLevel(l));
@@ -38,9 +72,8 @@ export function killExperience({ monsterLevel = 1, tier = 'normal', playerLevel 
   const level = Math.max(1, Math.round(Number(monsterLevel) || 1));
   const base = Math.max(1, Math.ceil(finiteNeed(xpForLevel, level) / rules.killsPerLevel));
   const kills = rules.tierKills[tier] ?? 1;
-  const finisher = execution === true ? 1.25 : headshot === true ? 1.15 : 1;
-  const chain = 1 + Math.min(5, Math.max(0, Math.floor(Number(chainCount) || 1) - 1)) * 0.03;
-  return Math.max(1, Math.round(base * kills * killXpGapFactor(level, playerLevel, rules) * finisher * chain));
+  const skill = killSkillBonusFactor({ headshot, execution, chainCount });
+  return Math.max(1, Math.round(base * kills * killXpGapFactor(level, playerLevel, rules) * skill));
 }
 
 /** The tier a kill counts as: an encounter's own, a boss by its kind, else the enemy's tier. */
