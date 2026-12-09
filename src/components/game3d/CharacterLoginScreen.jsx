@@ -40,6 +40,8 @@ import './CharacterFactionDossier.css';
 import './CharacterCreatorOriginalLayout.css';
 import '@/components/onboarding/creator-viewport-fix.css';
 import './CharacterCelestialSelection.css';
+import './CharacterEntryOwnerLock.css';
+import WorldLobbySelection from './WorldLobbySelection';
 
 
 function displayField(value, fallback) {
@@ -135,13 +137,13 @@ function SavedExperience({xp,required}){
  * An opaque arcane wallpaper conceals terrain until Enter World. Creation
  * saves back to selection; it never auto-enters or changes the account avatar.
  */
-export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled = false, openCreator = false, liveWorld = false, worldReady = false, worldError = '', onRetryWorld, onEntryStepChange, onPrepareWorld, initialMusicVolume = 0.5, onMusicVolumeChange }) {
+export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled = false, openCreator = false, liveWorld = false, worldReady = false, worldError = '', onRetryWorld, onEntryStepChange, onPrepareWorld, initialMusicVolume = 0.5, onMusicVolumeChange, selectedRoom=null, roomStatus=null, onChooseRoom }) {
   const platformAvatar = useCompanionIdentity();
   const [roster, setRoster] = useState(() => getCharacterState().roster);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [saveTick, setSaveTick] = useState(0);
   // Pause menu → Create character: reopen selection with the local-only creator visible.
-  const [step,setStep]=useState(()=>openCreator?'faction':'start');
+  const [step,setStep]=useState(()=>selectedRoom?(openCreator?'faction':'select'):'start');
   const [selectedFaction,setSelectedFaction]=useState(null);
   const [factionPreviewId,setFactionPreviewId]=useState(AXE_FACTIONS[0].id);
   const [showCreate, setShowCreate] = useState(false);
@@ -175,7 +177,10 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
     }
   }, [platformAvatar]);
 
-  useEffect(()=>{if(openCreator){setStep('faction');setShowCreate(false);}},[openCreator]);
+  useEffect(()=>{if(openCreator&&selectedRoom){setStep('faction');setShowCreate(false);}},[openCreator,selectedRoom]);
+  const roomConnected=!!selectedRoom&&roomStatus?.roomId===selectedRoom&&roomStatus?.status==='connected';
+  useEffect(()=>{if(step==='servers'&&roomConnected)setStep('select');},[step,roomConnected]);
+  const changeServer=()=>{onChooseRoom?.(null);setStep('servers');};
   // Drive the camera in the existing Wolfveil canvas from the same menu state.
   useEffect(()=>{onEntryStepChange?.(entering?'select':showCreate?'creator':step);},[step,showCreate,entering,onEntryStepChange]);
 
@@ -305,7 +310,7 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
     rail.addEventListener('wheel', onCharacterWheel, { passive:false });
     return () => rail.removeEventListener('wheel', onCharacterWheel);
   }, [step, selectableCharacters.length]);
-  const startJourney=()=>setStep(playableCount?'select':'faction');
+  const startJourney=()=>setStep('servers');
   // Destructive action runs only after explicit confirmation and the server's
   // owned-character tombstone acknowledgement. Failed/offline requests keep the
   // character untouched so it cannot reappear from a newer cloud copy.
@@ -348,7 +353,7 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
     try{
       const restored=await recoverGuestCharacter(recoveryName,recoveryCode);
       setRecoveryOpen(false);setRecoveryCode('');setRecoveryName('');
-      setStep('select');
+      setStep(roomConnected?'select':'servers');
       setStartError(restored.alreadyOnDevice
         ? 'Character linked. Your local and cloud progress will be compared when you enter the world.'
         : 'Character restored from the cloud. Select Enter World to play.');
@@ -369,7 +374,7 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
 
   const enterWorld = async (region = 'wolfveil', workflowDestination = null, createdCharacter = null) => {
     const chosen=createdCharacter||selected;
-    if (starting || !chosen) return;
+    if (starting || !chosen || !roomConnected) return;
     setStartError('');
     setStarting(true);
     try {
@@ -411,12 +416,13 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
       if (showCreate || showEditPlatformAvatar || workflowOpen) return; // Each overlay owns its close flow.
       if (settingsOpen) { event.preventDefault(); setSettingsOpen(false); }
       else if (step === 'faction') { event.preventDefault(); setStep('select'); }
-      else if (step === 'select') { event.preventDefault(); setStep('start'); }
+      else if (step === 'select') { event.preventDefault(); changeServer(); }
+      else if (step === 'servers') { event.preventDefault(); onChooseRoom?.(null); setStep('start'); }
       else if (onBack) { event.preventDefault(); onBack(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [settingsOpen, showCreate, showEditPlatformAvatar, workflowOpen, recoveryOpen, codeOpen, recoveryBusy, deleteTarget, deleteBusy, onBack, step]);
+  }, [settingsOpen, showCreate, showEditPlatformAvatar, workflowOpen, recoveryOpen, codeOpen, recoveryBusy, deleteTarget, deleteBusy, onBack, step, onChooseRoom]);
 
   return (
     <main className={'axe-login axe-login--live-entry axe-login--arcane'+(entering?' axe-login--entering':'')} aria-label="Game 3D character selection" data-entry-step={step} data-selection-theme={step==='select'?'celestial-v2':undefined} data-live-world={liveWorld?'true':'false'} data-world-ready={worldReady?'true':'false'} data-motion={motionEnabled?'on':'off'} data-info-tab={infoTab} style={chronicle.css}>
@@ -433,8 +439,9 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
         onMotionChange={setMotionEnabled}
       />
       {step!=='start' && step!=='creator' && <h1 className="axe-login-page-title">
-        {step==='faction'?'Choose a Faction':'Select Your Character'}
+        {step==='servers'?'Select Your Server':step==='faction'?'Choose a Faction':'Select Your Character'}
       </h1>}
+      {step==='servers' && <WorldLobbySelection selectedRoom={selectedRoom} roomStatus={roomStatus} onChooseRoom={onChooseRoom} onBack={()=>{onChooseRoom?.(null);setStep('start');}}/>}
       {step==='select' && <>
         <header className="axe-chronicle-intro axe-celestial-identity" aria-label="Selected character summary">
               <div className="axe-login-selected-identity">
@@ -619,8 +626,49 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
             })}
             {selectableCharacters.length===0 && <p className="axe-crossline-empty">Your story begins with a new character.</p>}
           </div>
-          <div className="axe-crossline-footer">
-            <div className="axe-crossline-pager" aria-label="Browse characters">
+
+        </section>
+      </>}
+
+      {step==='faction' && (
+        <FactionDossier
+          activeId={factionPreviewId}
+          onPreview={setFactionPreviewId}
+          onChoose={factionId=>{
+            if(!AXE_FACTIONS.some(faction=>faction.id===factionId))return;
+            setSelectedFaction(factionId);
+            setStep('creator');
+            setShowCreate(true);
+          }}
+          onBack={()=>setStep('select')}
+        />
+      )}
+
+      {step==='select' && <div className="axe-chronicle-sigil" key={selected?.id||'empty'}
+        aria-hidden="true"><i/><i/><i/></div>}
+      {step==='select' && <div className="axe-chronicle-threshold" aria-hidden="true"><i/><i/></div>}
+      {step==='select' && <section ref={avatarStageRef} className="axe-login-avatar-stage"
+        aria-label="Selected character 3D preview">
+        {selected
+          ? <SelectedCharacterArmorPreview key={selected.id} character={selected} shot="body"
+              livingIdle={motionEnabled} expression={{values:{smile:motionEnabled ? 0.12 : 0,brow_up:motionEnabled ? 0.025 : 0}}}/>
+          : <div className="axe-login-no-character" aria-hidden="true">✧</div>}
+      </section>}
+
+      {(step==='start'||step==='select') && <div className="axe-login-bottom-action">
+        {startError && <p role="alert" className="axe-login-error">{startError}</p>}
+        <div className="axe-owner-entry-row">
+        <button type="button" className="axe-login-play"
+          onClick={()=>{if(step==='start')startJourney();else enterWorld('wolfveil');}}
+          disabled={starting||(step==='select'&&(!selected||!roomConnected))}>
+          <span aria-hidden="true">✧</span>
+          {starting?'ENTERING…':step==='start'
+            ? 'SELECT SERVER'
+            : 'ENTER WORLD'}
+        </button>
+        {step==='select' && <div className="axe-crossline-footer axe-owner-character-controls">
+            <div className="axe-crossline-pager" aria-label="Select character">
+              <span className="axe-owner-select-label">Select Character</span>
               <button type="button" disabled={selectableCharacters.length<2}
                 aria-label="Previous character" onClick={()=>cycleCharacter(-1)}><ChevronUp size={18}/></button>
               <span aria-live="polite">{selected ? selectedIndex+1 : 0} / {selectableCharacters.length}</span>
@@ -629,12 +677,12 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
             </div>
             <div className="axe-crossline-actions" role="group" aria-label="Character actions">
               {playableCount<8 && <button type="button" className="axe-login-create-minimal axe-crossline-action"
-                onClick={()=>setStep('faction')}><Plus size={18}/><span>New Character</span></button>}
+                onClick={()=>setStep('faction')}><Plus size={18}/><span>Create Character</span></button>}
               {selected && isDeletableGame3DCharacter(selected) && (
                 <button type="button" className="axe-login-roster-delete axe-crossline-action axe-crossline-delete"
                   aria-label={'Delete '+selected.name} disabled={starting||deleteBusy}
                   onClick={()=>{setDeleteError('');setDeleteTarget({id:selected.id,name:selected.name});}}>
-                  <Trash2 size={16} strokeWidth={1.7}/><span>Delete</span>
+                  <Trash2 size={16} strokeWidth={1.7}/><span>Delete Character</span>
                 </button>
               )}
               {getStorageUser()==='__anon__' && <>
@@ -655,45 +703,10 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
                 <MapPin size={16}/><span>Workflow</span>
               </button>}
             </div>
-          </div>
-        </section>
-      </>}
-
-      {step==='faction' && (
-        <FactionDossier
-          activeId={factionPreviewId}
-          onPreview={setFactionPreviewId}
-          onChoose={factionId=>{
-            if(!AXE_FACTIONS.some(faction=>faction.id===factionId))return;
-            setSelectedFaction(factionId);
-            setStep('creator');
-            setShowCreate(true);
-          }}
-          onBack={()=>setStep(selectableCharacters.length?'select':'start')}
-        />
-      )}
-
-      {step==='select' && <div className="axe-chronicle-sigil" key={selected?.id||'empty'}
-        aria-hidden="true"><i/><i/><i/></div>}
-      {step==='select' && <div className="axe-chronicle-threshold" aria-hidden="true"><i/><i/></div>}
-      {step==='select' && <section ref={avatarStageRef} className="axe-login-avatar-stage"
-        aria-label="Selected character 3D preview">
-        {selected
-          ? <SelectedCharacterArmorPreview key={selected.id} character={selected} shot="body"
-              livingIdle={motionEnabled} expression={{values:{smile:motionEnabled ? 0.12 : 0,brow_up:motionEnabled ? 0.025 : 0}}}/>
-          : <div className="axe-login-no-character" aria-hidden="true">✧</div>}
-      </section>}
-
-      {(step==='start'||step==='select') && <div className="axe-login-bottom-action">
-        {startError && <p role="alert" className="axe-login-error">{startError}</p>}
-        <button type="button" className="axe-login-play"
-          onClick={()=>{if(step==='start')startJourney();else enterWorld('wolfveil');}}
-          disabled={starting||(step==='select'&&!selected)}>
-          <span aria-hidden="true">✧</span>
-          {starting?'ENTERING…':step==='start'
-            ? (playableCount?'ENTER SERVER':'CREATE NEW CHARACTER')
-            : 'ENTER WORLD'}
-        </button>
+          </div>}
+        </div>
+        {step==='select' && <button type="button" className="axe-owner-change-server" onClick={changeServer}>Change Server</button>}
+        {step==='select'&&!roomConnected && <p role="status" className="axe-login-error">Server disconnected. Reconnect or choose another server.</p>}
         {step==='start' && getStorageUser()==='__anon__' && <button type="button"
           className="axe-crossline-action" style={{margin:'0.75rem auto',display:'flex',alignItems:'center',gap:'0.5rem'}}
           onClick={()=>{setRecoveryError('');setRecoveryOpen(true);}}>
