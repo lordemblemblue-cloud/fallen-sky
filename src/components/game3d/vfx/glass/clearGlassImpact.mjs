@@ -21,17 +21,40 @@ export function glassImpactSettings(weapon,options={}){
 }
 // Use actual blade motion relative to its wielder, not movement or camera yaw.
 export function createCutDirectionSampler(){
- let last=false,root=null,valid=false,age=Infinity;
- const tip=new THREE.Vector3(),base=new THREE.Vector3(),origin=new THREE.Vector3(),previous=new THREE.Vector3(),direction=new THREE.Vector3();
- return {sample(actor,anchors,dt){
-  age+=Math.max(0,dt||0);
-  if(!actor||!anchors?.tip||!anchors?.base){last=false;root=null;valid=false;return;}
-  anchors.tip.getWorldPosition(tip);anchors.base.getWorldPosition(base);actor.getWorldPosition(origin);
-  const pos=tip.lerp(base,.25).sub(origin);
-  if(root!==anchors.tip){root=anchors.tip;last=false;valid=false;}
-  if(last){base.copy(pos).sub(previous);if(base.lengthSq()>.000025&&base.lengthSq()<4){direction.copy(base).normalize();valid=true;age=0;}}
-  previous.copy(pos);last=true;
- },get(){return age<.20&&valid?direction.clone():null;},reset(){last=false;root=null;valid=false;age=Infinity;}};
+ const slots=Array.from({length:2},()=>({root:null,valid:false,hasPrevious:false,age:Infinity,previous:new THREE.Vector3(),tip:new THREE.Vector3(),base:new THREE.Vector3(),world:new THREE.Vector3(),dir:new THREE.Vector3()}));
+ const origin=new THREE.Vector3(),targetPoint=new THREE.Vector3(),delta=new THREE.Vector3();
+ const resetSlot=s=>{s.root=null;s.valid=false;s.hasPrevious=false;s.age=Infinity;};
+ return {
+  sample(actor,anchors,dt,roots){
+   if(!actor||!anchors?.tip||!anchors?.base){slots.forEach(resetSlot);return;}
+   actor.getWorldPosition(origin);
+   for(let i=0;i<2;i++){
+    const s=slots[i],root=i===0?anchors.tip:roots?.[1];s.age+=Math.max(0,dt||0);
+    if(!root){resetSlot(s);continue;}
+    if(s.root!==root){resetSlot(s);s.root=root;}
+    if(i===0){anchors.tip.getWorldPosition(s.tip);anchors.base.getWorldPosition(s.base);}
+    else{
+     // Both dagger roots share the same authored local blade frame.
+     root.updateWorldMatrix(true,false);
+     s.tip.copy(anchors.tip.position).applyMatrix4(root.matrixWorld);
+     s.base.copy(anchors.base.position).applyMatrix4(root.matrixWorld);
+    }
+    s.world.copy(s.tip).lerp(s.base,.25);s.tip.copy(s.world).sub(origin);
+    if(s.hasPrevious){delta.copy(s.tip).sub(s.previous);if(delta.lengthSq()>.000025&&delta.lengthSq()<4){s.dir.copy(delta).normalize();s.valid=true;s.age=0;}}
+    s.previous.copy(s.tip);s.hasPrevious=true;
+   }
+  },
+  get(target){
+   let best=null,dist=Infinity;
+   if(target?.getWorldPosition)target.getWorldPosition(targetPoint).addScaledVector(up,1);
+   for(const s of slots){if(!s.valid||s.age>=.20)continue;
+    const d=target?.getWorldPosition?s.world.distanceToSquared(targetPoint):s.age;
+    if(d<dist){best=s;dist=d;}
+   }
+   return best?.dir.clone()||null;
+  },
+  reset(){slots.forEach(resetSlot);}
+ };
 }
 export function resolveGlassImpactFrame({target,attacker,point,direction,cutDirection,height=1.15,radius=.35}={}){
  const group=target?.group||target;
