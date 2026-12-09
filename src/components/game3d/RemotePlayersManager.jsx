@@ -96,7 +96,7 @@ async function loadCharacterAssets(descriptor){
  appearance.customization_assets=manifests.flatMap(m=>m[appearance.gender]||[]).filter(a=>chosen[a.slot]===a.id&&a.rig_id===appearance.creator_body);
  appearance.selected_assets=Object.fromEntries(appearance.customization_assets.map(a=>[a.slot,a.id]));
  // String model URL is intentionally not used for the fused bodies: the same creator pipeline must apply.
- const model=await loadAvatarModel(appearance,1.7,appearance.model_url);
+ const model=await loadAvatarModel(appearance,1.7,appearance.model_url,{reportWorldStatus:false});
  const clips=model.animations||[];
  const idleClip=clips.find(c=>/^idle$/i.test(c.name))||clips.find(c=>/stand|idle/i.test(c.name))||new THREE.AnimationClip('remoteIdle',1,[]);
  const runClip=clips.find(c=>/^run$/i.test(c.name))||clips.find(c=>/walk|run/i.test(c.name))||idleClip;
@@ -145,7 +145,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     p.position.set(player.x??0,player.y??0,player.z??0);p.rotation.y=player.yaw||0;
   };
 
-  Promise.resolve()
+  if(!nativeRoom()||loadAssets!==loadArcherAssets)Promise.resolve()
     .then(() => loadAssets())
     .then((loaded) => {
       if (disposed) return;
@@ -335,6 +335,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     let r = remotes.get(player.player_id);
     if(nativeRoom()){
       const id=player.player_id,key=identityKey(player);
+      if(r&&r.identityKey===key){pending.delete(id);identityLoads.delete(id);}
       if(!r||r.identityKey!==key){
         pending.set(id,player);
         if(!r)showPlaceholder(player);
