@@ -349,3 +349,25 @@ test('combo states map to their family; the wiring this relies on is in place', 
   const rtc = readFileSync('src/components/shared/useWebRTCVoice.jsx', 'utf8');
   assert.match(rtc, /new CustomEvent\('webrtcMovementUpdate', \{\s*detail: \{ \.\.\.data\.payload, player_id: peerId \}/);
 });
+
+
+test('native room peers remain visible while avatar assets load or fail, without legacy roster interference',async()=>{
+ globalThis.window=Object.assign(new EventTarget(),{location:{search:''},__game3dWorldPresence:{roomId:'fallen-sky-world-p1-r1'}});
+ const scene=new THREE.Scene();
+ let rejectAssets;
+ const manager=createRemotePlayersManager(scene,{loadAssets:()=>new Promise((resolve,reject)=>{rejectAssets=reject;})});
+ const player={player_id:'presence-test',display_name:'Traveler',x:1,y:2,z:3,yaw:0,anim:'idle',last_update:100};
+ const roster=(players,source='fallen-sky-native',roomId='fallen-sky-world-p1-r1')=>window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate',{detail:{players,source,roomId,live:true}}));
+ try{
+  await flush();roster([player]);
+  assert.equal(manager.getVisibleCount(),1);
+  const placeholder=scene.children.find(n=>n.name==='OnlineTravelerLoading');
+  assert.ok(placeholder);assert.deepEqual(placeholder.position.toArray(),[1,2,3]);
+  roster([],undefined,'other-room');assert.equal(manager.getVisibleCount(),1);
+  roster([],'legacy','fallen-sky-world-p1-r1');assert.equal(manager.getVisibleCount(),1);
+  roster([{...player,x:7}]);assert.equal(placeholder.position.x,7);
+  rejectAssets(Error('test missing avatar'));await flush();
+  assert.equal(manager.getVisibleCount(),1);
+  roster([]);assert.equal(manager.getVisibleCount(),0);assert.equal(scene.children.includes(placeholder),false);
+ }finally{manager.dispose();}
+});

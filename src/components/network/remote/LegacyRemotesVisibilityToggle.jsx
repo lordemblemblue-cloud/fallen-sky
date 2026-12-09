@@ -12,6 +12,9 @@ import { useEffect } from 'react';
 import { getNetworkFlag, subscribeNetworkFlags } from '@/components/network/networkFeatureFlags';
 
 function applyVisibility(hide) {
+  // Selected Fallen Sky rooms use this renderer as their authoritative visual
+  // projection. Old migration flags may never hide native-room avatars.
+  if(window.__game3dWorldPresence?.roomId)hide=false;
   const mgr = window.__gw3dLegacyRemoteManager;
   const remotes = mgr?.getRemotes?.();
   if (!remotes) return;
@@ -29,6 +32,7 @@ export default function LegacyRemotesVisibilityToggle() {
     const onLegacyEvent = () => applyVisibility(current);
     window.addEventListener('multiplayerPlayersUpdate', onLegacyEvent);
     window.addEventListener('webrtcMovementUpdate', onLegacyEvent);
+    window.addEventListener('game3dWorldPresence', onLegacyEvent);
 
     const unsubFlags = subscribeNetworkFlags((flags) => {
       const next = !!flags.disableLegacyRemotes;
@@ -41,6 +45,7 @@ export default function LegacyRemotesVisibilityToggle() {
     return () => {
       window.removeEventListener('multiplayerPlayersUpdate', onLegacyEvent);
       window.removeEventListener('webrtcMovementUpdate', onLegacyEvent);
+      window.removeEventListener('game3dWorldPresence', onLegacyEvent);
       try { unsubFlags && unsubFlags(); } catch {}
       // Restore visibility on unmount.
       applyVisibility(false);
