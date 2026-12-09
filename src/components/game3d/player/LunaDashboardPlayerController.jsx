@@ -2343,6 +2343,8 @@ export function createLunaDashboardPlayerController({
     getHoldCharge: () => (hold ? { serial: hold.serial, held: hold.releasedAt === null, engaged: hold.engaged,
       heldMs: ((hold.releasedAt ?? now()) - hold.pressedAt) * 1000 } : null),
     getCurrent: () => isMounted ? 'mounted' : currentState || STATES.IDLE,
+    // Read-only phase of the actual authored action. No changes to protected clip playback.
+    getNetworkActionTiming:()=>{const a=actions[currentState];const d=a?.getClip()?.duration;if(isMounted||!(d>0))return null;return {phase:Math.min(1,Math.max(0,a.time/d)),phaseRate:Math.min(20,Math.max(0,a.getEffectiveTimeScale()/d))};},
     getIsAiming: () => isAiming,
     getIsBlocking: () => isBlocking,
     getIsCrouching: () => false,
