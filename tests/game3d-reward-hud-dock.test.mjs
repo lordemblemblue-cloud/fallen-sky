@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import { rewardHudDock, rewardHudRows, personalLootNotice } from '../src/components/game3d/hud/rewardHudDock.mjs';
 const pvp={top:220,bottom:280,right:1250,width:250,height:60};
 const weapons={top:430,width:160,height:180};
@@ -34,4 +35,19 @@ test('personal loot and vault overflow share a pickup identity and use plain sys
   assert.deepEqual(personalLootNotice(item),{kind:'loot',text:'Acquired: Moon Crystal',rarity:'rare',pickupId:'drop1'});
   assert.deepEqual(personalLootNotice(item,true),personalLootNotice({...item,storageLocation:'vault'}));
   assert.equal(personalLootNotice(null),null);
+});
+
+test('personal pickup and overflow notifications only mount in the side system feed',()=>{
+  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+  const side=read('src/components/game3d/LootPickupToast.jsx');
+  const center=read('src/components/game3d/notifications/WorldAnnouncementFeed.jsx');
+  const page=read('src/pages/GameView.jsx');
+  assert.match(side,/addEventListener\('lootPickup',loot\)/);
+  assert.match(side,/addEventListener\('game3dLootStored',stored\)/);
+  assert.match(side,/recentPickups\.has\(entry\.pickupId\)/);
+  assert.match(side,/SYSTEM<\/span>/);
+  assert.doesNotMatch(center,/lootPickup/);
+  assert.doesNotMatch(page,/game3dLootStored/);
+  assert.match(center,/addEventListener\(WORLD_ANNOUNCEMENT_EVENT,onAnnouncement\)/);
+  assert.match(page,/<LootPickupToast\s*\/>/);
 });
