@@ -3097,7 +3097,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       seraphicCapeRuntime = createAXESeraphicCapeRuntime({model:fbx});
       fusionVisualRuntime = createAXEMountFusionVisualRuntime({ model: fbx, initialState: getAXEMountFusionState() });
       ascensionVisualRuntime = createAXEAscensionVisualRuntime({ model: fbx, initialState: getAXEAscensionProfile() });
-      ascendedGearVisualRuntime = createAXEAscendedGearVisualRuntime({ model: fbx });
+      ascendedGearVisualRuntime = createAXEAscendedGearVisualRuntime({ model: fbx, getWeaponRoots: () => { const roots=weaponRuntime?.getRoots?.()||[]; const bow=fbx.getObjectByName?.('AXE_Equipped_Training_Bow'); return bow && bow.visible && weaponSummon?.getVisual()?.type==='external' ? [...roots,bow] : roots; } });
       // After the avatar loads, so the armor bridge (mounted with the page) hears the start-up equips.
       armorEquipSync = createAXEArmorEquipSync();
       // Workflow already uses the live ground height; normal Play keeps its market snap.
