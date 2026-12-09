@@ -238,6 +238,12 @@ export function createLunaDashboardPlayerController({
   };
   const releasePoseSnapshots = () => { for (const action of poseSnapshots) releasePoseSnapshot(action); };
   let finishedCombo = null;
+  let kickContact = null, kickContactReady = false;
+  const sampleKickContact = () => {
+    if (!kickContact) return;
+    const {action,at}=kickContact;
+    if(action.time>=at){kickContactReady=true;kickContact=null;}
+  };
   let isDead = false;
   let isMounted = false;
   // Deep water (setSwimming from GameWorld3D, player/playerSwimState.mjs): the swim loops replace the walk and idle,
@@ -694,6 +700,8 @@ export function createLunaDashboardPlayerController({
     state = resolvePlayerAnimationKey(state);
     if ((isDead && !isDeathState(state)) || isMounted || !hasAction(state)) return false;
     if (!options.force && currentState === state) return true;
+    // A replacement montage cancels an unlanded standalone kick, never its delivered contact.
+    kickContact=null;
     const nextAction = actions[state];
     const previousAction = currentState ? actions[currentState] : null;
     advanceBlend();
@@ -1565,6 +1573,22 @@ export function createLunaDashboardPlayerController({
     return true;
   };
 
+  // Standalone F-key kick: one contact from the real clip clock, not a
+  // wall-clock timer that subsequently requests an unrelated weapon swing.
+  const requestKick = (speed=1) => {
+    if(!hasAction('kick') || !requestAttack('kick',{speed}))return false;
+    const action=actions[currentState];
+    if(currentState!=='kick'||!action)return false;
+    const clip=action.getClip();
+    const authored=Number(clip.userData?.hit);
+    const at=Number.isFinite(authored)&&authored>0&&authored<clip.duration?authored:clip.duration*.45;
+    kickContact={action,at};kickContactReady=false;
+    // Mixer completion releases the lock; a long frame must not expire it
+    // before its final contact has been sampled.
+    busyResetAt=0;
+    return true;
+  };
+
   const requestHitReact = (kind = 'front') => {
     const state = /head/i.test(kind) && hasAction('headshotReact') ? 'headshotReact' : STATES.HIT_REACT;
     if (isDead || isMounted || isSwimming || isGliding || isFalling || !hasAction(state)) return false;
@@ -2140,6 +2164,7 @@ export function createLunaDashboardPlayerController({
 
   mixer.addEventListener('finished', (event) => {
     if (event.action !== actions[currentState]) return;
+    if(kickContact?.action===event.action)sampleKickContact();
     if (isDeathState(currentState)) return;
     if (currentState === BOW_DRAW) { // fully drawn: hold it
       bowDrawn = true;
@@ -2178,6 +2203,8 @@ export function createLunaDashboardPlayerController({
     revive,
     playOneShot: (name, speed = 1) => hasAction(name) ? playMontage(name, { timeScale: speed }) : requestAttack(name, speed),
     requestAttack,
+    requestKick,
+    pollKickContact: () => {sampleKickContact();const ready=kickContactReady;kickContactReady=false;return ready;},
     requestCrouch: () => false,
     requestDodge,
     requestHitReact,
