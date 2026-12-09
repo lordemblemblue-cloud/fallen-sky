@@ -418,3 +418,23 @@ test('independent browser clients request distinct connection ids without sharin
   assert.notEqual(ids[0],ids[1]);
  }finally{handles.forEach(h=>h.close());}
 });
+
+
+test('browser prefers the same-origin proxy and falls back to direct without taking a second simultaneous seat',()=>{
+ let tick,now=0,active=0,maxActive=0;
+ const opens=[],closed=[],listeners={};
+ const api=label=>({FallenSkyPresence:id=>({status:async()=>({protocol:V,room:{id,mode:'world',players:0,seats:500,open:true}}),connect(){
+  opens.push(label);active++;maxActive=Math.max(active,maxActive);
+  return {subscribe(fn){listeners[label]=fn;return{unsubscribe(){}};},send(){},close(){closed.push(label);active--;}};
+ }})});
+ const client=connectNativeWorldPresence({actors:api('direct'),getProxyActors:()=>api('proxy'),preferProxy:true,initialScene:'fallen-sky-world',clock:()=>now,schedule:fn=>{tick=fn;return 1;},cancel:()=>{}});
+ try{
+  assert.deepEqual(opens,['proxy']);
+  now=4999;tick();assert.deepEqual(opens,['proxy']);
+  now=5000;tick();assert.deepEqual(opens,['proxy','direct']);assert.deepEqual(closed,['proxy']);assert.equal(maxActive,1);
+  listeners.direct(packet('actorReady'));listeners.direct(packet('welcome'));listeners.direct(packet('joined',{count:1,max:500}));
+  assert.equal(client.getDiagnostics().status,'connected');
+  assert.equal(client.getDiagnostics().usingProxy,false);
+ }finally{client.close();}
+ assert.equal(active,0);
+});
