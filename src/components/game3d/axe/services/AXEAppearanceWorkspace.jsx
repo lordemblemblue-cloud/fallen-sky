@@ -121,7 +121,8 @@ export default function AXEAppearanceWorkspace({
   const selectedItem = visibleInventory.find(item => item.kind === selected?.kind && item.id === selected?.id)
     || visibleInventory[0] || null;
   const currentCostume = AXE_COSTUME_DEFINITIONS[costumes.equippedCostumeId];
-  const equippedCape = capes.equippedCapeId ? getAXECapeDefinition(capes.equippedCapeId) : null;
+  const inventoryCape=allEquipment.find(i=>i.equipped&&i.slot==='cape');
+  const equippedCape = inventoryCape ? {...inventoryCape,appearanceImage:inventoryCape.iconUrl} : capes.equippedCapeId ? getAXECapeDefinition(capes.equippedCapeId) : null;
   const equippedPieces = Object.entries(vanity.equippedBySlot || {})
     .map(([slot,id]) => ({slot,piece:AXE_VANITY_PIECES[id]}))
     .filter(row => row.piece?.slot === row.slot);
@@ -325,7 +326,7 @@ export default function AXEAppearanceWorkspace({
       <aside className="axe-app-right-stack" aria-label="Selected appearance details">
         {detail === 'cape' ? <GlassCard title="Equipped Cape" icon={Feather}>
           <h4>{equippedCape?.name || 'No cape equipped'}</h4>
-          <p>{equippedCape ? bonusText(getAXECapeBonuses(capes.equippedCapeId)) : 'No cape bonuses'}</p>
+          <p>{equippedCape ? bonusText(inventoryCape?inventoryCape.baseStats:getAXECapeBonuses(capes.equippedCapeId)) : 'No cape bonuses'}</p>
           <button className="axe-app-manage" type="button" onClick={() => setDetail('')}>Back to Inventory</button>
         </GlassCard> : tab === 'Aura' ? <GlassCard title="Aura Details" icon={Sparkles}
           extra="Equipped appearance">
