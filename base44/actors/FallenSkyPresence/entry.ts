@@ -6,6 +6,9 @@ const WORLD_ROOM='fallen-sky-world-p1-r1', PROTOCOL=1;
 const WORLD_ROOMS=new Set([WORLD_ROOM,'fallen-sky-world-p1-r2','fallen-sky-world-p1-r3']);
 // Metres in world coordinates. A small exit margin prevents edge flicker.
 const ENTER_RADIUS = 60, EXIT_RADIUS = 70, CELL = 70, MAX_VISIBLE = 24;
+// A background browser can throttle its animation and timers for up to a minute.
+// The socket, not frame delivery, owns the seat. Close/clear still remove poses immediately.
+const POSE_TTL_MS=90000,ENV_PUSH_MS=2000;
 const cellKey = (scene,x,z) => scene+':'+x+':'+z;
 const SCENES = new Set(['fallen-sky-world','wolfveil:all','wolfveil:town','wolfveil:south','wolfveil:west','wolfveil:east','wolfveil:north','lunar-cave','astral-dungeon','wolfveil-caves']);
 const POSE_KEYS = ['t','scene','x','y','z','yaw','anim'];
@@ -45,6 +48,7 @@ export default class FallenSkyPresence extends Actor {
   status(){return {protocol:PROTOCOL,room:{id:this.roomId,mode:'world',players:this.peers.size,seats:MAX,open:WORLD_ROOMS.has(this.roomId)&&this.peers.size<MAX}};}
   sendEnvironment(conn,now=Date.now()){conn.send({t:'worldEnvironment',room:this.roomId,protocol:PROTOCOL,environment:worldEnvironment(now)});}
   lastSnapshotAt = Date.now();
+  lastCalendarBroadcast=0;
   // 20 snapshots/second, matching Duelist's network snapshot cadence.
   tickIntervalMs = 50;
   // Presence is ephemeral. Rebuild seats on wake; clients resend their poses.
@@ -118,7 +122,7 @@ export default class FallenSkyPresence extends Actor {
     // scan per client. Only bounded nearby snapshots leave this actor.
     const grid=new Map();
     for(const peer of this.peers.values()){
-      if(!peer.pose||now-peer.updated>5000)continue;
+      if(!peer.pose||now-peer.updated>POSE_TTL_MS)continue;
       const {scene,x,z}=peer.pose;
       const key=cellKey(scene,Math.floor(x/CELL),Math.floor(z/CELL));
       if(!grid.has(key))grid.set(key,[]);
@@ -127,9 +131,10 @@ export default class FallenSkyPresence extends Actor {
     for (const conn of conns) {
       const viewer=this.peers.get(conn.id);
       if (!viewer) continue;
+      if(pushCalendar)this.sendEnvironment(conn,now);
       const scene=viewer.pose?.scene??null;
       const nearby=[];
-      if(scene&&now-viewer.updated<=5000){
+      if(scene&&now-viewer.updated<=POSE_TTL_MS){
         const {x,y,z}=viewer.pose;
         const cx=Math.floor(x/CELL),cz=Math.floor(z/CELL);
         for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
