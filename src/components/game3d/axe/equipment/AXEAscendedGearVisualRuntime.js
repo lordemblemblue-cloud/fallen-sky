@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import {
   getEquippedAXEItems, getActiveEquippedAXEWeapon, subscribeAXEEquipmentInventory,
 } from './AXEEquipmentInventoryStore';
@@ -17,7 +16,7 @@ export function createAXEAscendedGearVisualRuntime({model,getWeaponRoots=()=>[]}
   const body=createMeshAscensionAura(), weapon=createMeshAscensionAura({weapon:true});
   let elapsed=0,bodyAuraRank=0,weaponAuraRank=0,weaponId=null,disposed=false;
   let bodyPrestige=null,weaponPrestige=null,weaponEligible=false;
-  let profile=getAXEAscensionProfile(),nextScan=0,previousRoots=[],burst=0;
+  let profile=getAXEAscensionProfile(),nextScan=0,previousRoots=[],burst=0,visualFailed=false;
   const onAscension=e=>{const previous=profile.ascended;profile=e?.detail||getAXEAscensionProfile();
     if(!previous&&profile.ascended)burst=1;nextScan=0;};
   const palette=(prestige)=>prestige?[prestige.primary,prestige.secondary,'#fef9e7',prestige.secondary]:AURA_PALETTES.neutral;
@@ -62,7 +61,8 @@ export function createAXEAscendedGearVisualRuntime({model,getWeaponRoots=()=>[]}
     },
     // Called after the real skeleton and weapon sockets are posed.
     lateUpdate(){
-      if(disposed)return;
+      if(disposed||visualFailed)return;
+      try {
       const bodyActive=profile.ascended||bodyAuraRank>0;
       const weaponActive=profile.ascended||weaponEligible;
       const roots=weaponActive?(getWeaponRoots()||[]).filter(Boolean):[];
@@ -80,6 +80,7 @@ export function createAXEAscendedGearVisualRuntime({model,getWeaponRoots=()=>[]}
         palette:profile.ascended?pathPalette:palette(bodyPrestige),burst,flow});
       weapon.update({time:elapsed,active:weaponActive,rank:Math.max(profile.ascended?4:0,weaponAuraRank),
         palette:profile.ascended?pathPalette:palette(weaponPrestige),burst,flow});
+      }catch(error){visualFailed=true;body.dispose();weapon.dispose();console.warn('[Fallen Sky] Optional ascension aura disabled after a visual failure',error);}
     },
     getStatus:()=>({bodyAuraRank,weaponAuraRank,weaponId,hasHand:previousRoots.length>0,
       bodyPrestige:bodyPrestige?.title||null,weaponPrestige:weaponPrestige?.title||null,
