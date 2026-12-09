@@ -59,7 +59,7 @@ export function connectNativeWorldPresence({
   let room,sub,timer,handshake='ready',lobbyReachable=null,roundTripMs=null,pingId=0,pingSent=null;
   let lastStatus='',lastCount=null,lastReportedRtt=null,lastStage=null;
   let environment=null,lastEnvAt=null,joinedAt=null,receivedSnapshots=0,sentPoses=0,nearbyCount=0,lastServerScene=null,sendErrors=0,connectionError=null;
-  let motionProtocol=0,lastPoseAnim='',lastPosePhase=null;
+  let motionProtocol=0;
   let appearanceKey='',appearanceSentAt=-Infinity,lastAppearanceInput=null,characterName='',nameSentAt=-Infinity;
   let attemptAt=lastHeard,lastRequestAt=attemptAt,probed=false,usingProxy=!!(preferProxy&&getProxyActors),triedAlternate=false,wasOnline=false;
 
@@ -76,7 +76,7 @@ export function connectNativeWorldPresence({
   const knownAppearance=new Map();
   const clear=()=>{nearbyCount=0;knownAppearance.clear();onPlayers([]);};
   const resetSeat=()=>{
-    motionProtocol=0;lastPoseAnim='';lastPosePhase=null;admitted=false;environment=null;lastEnvAt=null;joinedAt=null;appearanceKey='';appearanceSentAt=-Infinity;lastAppearanceInput=null;characterName='';nameSentAt=-Infinity;
+    motionProtocol=0;admitted=false;environment=null;lastEnvAt=null;joinedAt=null;appearanceKey='';appearanceSentAt=-Infinity;lastAppearanceInput=null;characterName='';nameSentAt=-Infinity;
     pingSent=null;roundTripMs=null;clear();onEnvironment(null);
   };
   const detach=()=>{
@@ -215,7 +215,7 @@ export function connectNativeWorldPresence({
     },
     update(pose){
       if(closed||!admitted||(requireEnvironment&&!environment)||!scene||!pose)return;
-      const now=clock();if(now-lastSent<45)return;
+      const now=clock();if(now-lastSent<50)return;
       const {x,y,z}=pose;
       const yaw=Number.isFinite(pose.combatFacing)?pose.combatFacing:pose.yaw;
       if(![x,y,z,yaw].every(Number.isFinite))return;
