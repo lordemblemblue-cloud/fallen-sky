@@ -133,3 +133,17 @@ test('unlimited forge uses the same temporary combat projection and save guard',
  assert.match(panel,/Unlimited enchantment materials/);
  assert.doesNotMatch(tuner,/grantLootItem|consumeLootItem|executeAXEServiceTransaction/);
 });
+
+test('Blacksmith opens one test tuner outside its clipped artwork panels',()=>{
+  const forge=read('src/components/game3d/axe/services/AXEBlacksmithImageWorkspace.jsx');
+  const panel=read('src/components/game3d/axe/services/AXETestWeaponTuner.jsx');
+  const css=read('src/components/game3d/axe/services/AXETestWeaponTuner.css');
+  assert.equal((forge.match(/<AXETestWeaponTuner\b/g)||[]).length,1);
+  assert.ok(forge.indexOf('className="axe-blacksmith-test-launcher"')<forge.indexOf('className="axe-blacksmith-image-stage"'));
+  assert.match(forge,/dialog\.showModal\(\)/);
+  assert.match(forge,/\{testEnabled && <dialog/);
+  assert.match(css,/\.axe-blacksmith-test-scroll\s*\{[^}]*overflow-y:auto/);
+  assert.match(panel,/reinforcement:100,slots:100,overEnchant:100/);
+  assert.ok(panel.indexOf('Max Enchantment')<panel.indexOf('Unlimited enchantment materials'));
+  assert.match(forge,/subscribeAXETestWeaponTuning\(\(\) => setRevision/);
+});

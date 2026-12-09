@@ -3,6 +3,7 @@ import { advanceTitleStage, subscribeTitles, equipTitle, unequipTitle, setTitleD
 import { MAX_TITLE_LEVEL, getTitleStageCost, TITLE_KILL_POINTS } from '../titleData';
 import AXEServicePathIcon from '../../axe/services/AXEServicePathIcon';
 import ProgressionGuide from './ProgressionGuide';
+import {SpiritualQuickTestControls} from './DevSpiritualMaxControls';
 import './TitleSubTab.css';
 
 // A batch is a series of normal, validated stage purchases, never a shortcut
@@ -52,6 +53,7 @@ export default function TitleSubTab() {
         <div className="axe-title-points"><small>Contribution Points</small>
           <strong>{titles.contributionPoints.toLocaleString()}</strong></div>
       </header>
+      <SpiritualQuickTestControls system="titles" level={path.level} onEquip={()=>equipTitle(path.id)}/>
       <ProgressionGuide title="How to advance Titles" rows={[
         'Defeat qualifying enemies to earn Contribution Points: normal enemies +' + TITLE_KILL_POINTS.normal + ', elites/champions +' + TITLE_KILL_POINTS.elite + ', bosses +' + TITLE_KILL_POINTS.boss + '. Eligible PvP and raid credit may also grant points when awarded by the game.',
         'Choose a title specialization. Check your Contribution Points and Next Stage Cost, select the number of stages to purchase, then press Enhance. Purchases are guaranteed when you have enough points; Max buys only the stages you can afford.',

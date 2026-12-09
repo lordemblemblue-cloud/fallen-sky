@@ -6,6 +6,7 @@ import {
 } from '../wingsStore';
 import { MAX_WING_LEVEL, WING_ATTEMPT_COST } from '../wingsData';
 import AXEServicePathIcon from '../../axe/services/AXEServicePathIcon';
+import {SpiritualQuickTestControls} from './DevSpiritualMaxControls';
 import ProgressionGuide, { enhancementGuideRows } from './ProgressionGuide';
 import { AUTHORED_WING_PRISMS } from '../../spiritual/authoredSpiritualWearables.mjs';
 import './WingsSubTab.css';
@@ -123,6 +124,7 @@ export default function WingsSubTab() {
           <p>Lv {currentLevel} / {MAX_WING_LEVEL} · +{path.reinforcementPercent || 0}% reinforced</p></div>
       </div>
       <p className="axe-wings-description">{path.description}</p>
+      <SpiritualQuickTestControls system="wings" level={currentLevel} onEquip={()=>equipWings(selectedId)}/>
       <ProgressionGuide rows={enhancementGuideRows({ kind: 'wings', cost: WING_ATTEMPT_COST, cap: MAX_WING_LEVEL, action: 'the enhancement controls' })}/>
       <div className="axe-wings-level-meter" role="progressbar" aria-label={path.name + ' level'}
         aria-valuemin={0} aria-valuemax={MAX_WING_LEVEL} aria-valuenow={currentLevel}>

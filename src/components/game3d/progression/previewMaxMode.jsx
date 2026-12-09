@@ -1,5 +1,5 @@
 import { subscribeCharacterChange } from '../characterStorage';
-import { allowsSpiritualPreviewMax } from './previewMaxRules.mjs';
+import { allowsSpiritualPreviewMax, nextSpiritualTestLevel, validSpiritualTestPreset } from './previewMaxRules.mjs';
 
 // In-memory only. Never write these flags into characterScopedStorage, the
 // Character Vault, multiplayer replication, achievements or rewards.
@@ -20,7 +20,7 @@ export function getSpiritualPreviewLevel(system, earned, cap) {
   return preset === null ? earned : preset === 'max' ? cap : Math.min(cap, preset);
 }
 export function setSpiritualPreviewPreset(system, preset) {
-  if (!isSpiritualPreviewMode() || !systems.includes(system) || (preset !== null && !SPIRITUAL_LEVEL_PRESETS[system].includes(preset))) return false;
+  if (!isSpiritualPreviewMode() || !systems.includes(system) || !validSpiritualTestPreset(system, preset)) return false;
   levelPresets[system] = preset;
   maxed[system] = preset === 'max';
   notify();
@@ -75,6 +75,10 @@ export function subscribePreviewMax(fn) {
   fn(getPreviewMaxSnapshot());
   return () => listeners.delete(fn);
 }
+export function advanceSpiritualTestLevel(system,current,action='step') {
+  const next=nextSpiritualTestLevel(system,current,action);
+  return next!==null&&setSpiritualPreviewPreset(system,next);
+}
 export function setPreviewMax(system, enabled = true) {
   if (!isSpiritualPreviewMode() || !systems.includes(system)) return false;
   return setSpiritualPreviewPreset(system, enabled ? 'max' : null);
@@ -101,4 +105,4 @@ export function clearPreviewMax() {
 }
 
 // Never carry a preview overlay across a character/account switch.
-subscribeCharacterChange(clearPreviewMax);
+subscribeCharacterChange(() => clearPreviewMax());

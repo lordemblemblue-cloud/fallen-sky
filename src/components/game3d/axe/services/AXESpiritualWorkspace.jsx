@@ -10,7 +10,7 @@ import {
   convertAXEBuddhaEssenceExperience,
 } from '../progression/AXEElixirStore';
 import TitleSubTab from '../../progression/hub/TitleSubTab';
-import DevSpiritualMaxControls from '../../progression/hub/DevSpiritualMaxControls';
+import DevSpiritualMaxControls, {SpiritualQuickTestControls} from '../../progression/hub/DevSpiritualMaxControls';
 import AscensionSubTab from '../../progression/hub/AscensionSubTab';
 import { AXE_ELIXIR_TYPES } from '../progression/AXEElixirSystem';
 import { STAT_RATES, SECONDARY_RATES } from '../../statsSystem';
@@ -216,6 +216,8 @@ export default function AXESpiritualWorkspace({ serviceId, onSelect, onClose }) 
       <nav className="axe-spiritual-tabs" aria-label={isEssence ? 'Buddha Essence attributes' : 'Spiritual progression pages'}>
         {tabs.map(tab => <button type="button" key={tab.id} aria-pressed={section === tab.id} onClick={() => changeSection(tab.id)}>{tab.label}</button>)}
       </nav>
+      {(isHalo || isWings) && <SpiritualQuickTestControls system={isHalo?'halo':'wings'} level={level}
+        onEquip={isWings?()=>equipWings(selectedWingId):undefined}/>}
       <div className="axe-spiritual-detail-scroll">
         {(isHalo || isWings) && <ProgressionGuide title={section === 'evolve' ? 'How evolution works' : 'How to level up'}
           rows={section === 'evolve'
@@ -223,7 +225,7 @@ export default function AXESpiritualWorkspace({ serviceId, onSelect, onClose }) 
             : enhancementGuideRows({ kind: isWings ? 'wings' : 'halo', cost, cap, action: 'Enhance → Enhance with Player Kills, then confirm' })}/>}
         {isEssence && <ProgressionGuide title={essenceType ? 'How to level up ' + essenceType.label : 'How to level up Buddha Essence'}
           rows={essenceGuideRows(essenceType?.id)}/>}
-        <DevSpiritualMaxControls />
+        {isEssence && <DevSpiritualMaxControls />}
         {isTitles ? <div className="axe-spiritual-title-embed"><TitleSubTab /></div>
           : isAscension ? <div className="axe-spiritual-ascension-embed"><AscensionSubTab /></div> : isEssence ? section === 'overview' ? <>
           <h3>The Four Essences</h3>
