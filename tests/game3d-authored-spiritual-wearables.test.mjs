@@ -59,3 +59,17 @@ test('both effects attach to the avatar in world coordinates and are removed on 
   assert.equal(scene.children.length,1);
   runtime.dispose();
 });
+
+test('temporary test levels show both original effects even when the saved halo is hidden',()=>{
+  const scene=new THREE.Scene(),model=new THREE.Group();
+  scene.add(model);
+  const runtime=createAuthoredSpiritualWearables({model,scene});
+  const saved={level:200,hidden:true};
+  runtime.update(.016,{haloState:{...saved,previewActive:true},wingState:{equippedWing:{level:200}}});
+  assert.ok(scene.getObjectByName('Sumi-e Celestial Halo'));
+  assert.ok(scene.getObjectByName('Sumi-e Seraphic Hawk Wings'));
+  runtime.update(.016,{haloState:saved,wingState:{equippedWing:{level:200}}});
+  assert.equal(scene.getObjectByName('Sumi-e Celestial Halo'),undefined);
+  assert.equal(saved.hidden,true);
+  runtime.dispose();
+});
