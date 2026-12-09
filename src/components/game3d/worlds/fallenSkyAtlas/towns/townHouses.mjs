@@ -5,11 +5,48 @@
 // treads and loft floors are made passable there (walkThrough / floorOnly) and here nothing is moved or rebuilt.
 
 /** The body's radius indoors and in a doorway. Outdoors the player keeps the game's own (0.62 m). */
-export const INDOOR_BODY_RADIUS = 0.34;
+export const INDOOR_BODY_RADIUS = 0.30;
 /** How far in front of the door plane (outside) and behind it (inside) the doorway reaches, and to each side. */
-export const DOORWAY_REACH = Object.freeze({ outside: 2.2, inside: 1.4, side: 1.25 });
+export const DOORWAY_REACH = Object.freeze({ outside: 2.5, inside: 1.6, side: 1.35 });
 
 const EPS = 1e-6;
+
+// Continuous support follows the visible treads; it is not a solid ramp or a
+// collision bypass. Never pull a person standing beneath the upper stairs up.
+export function stairSupportLocal(route, x, y, z) {
+  if(!route||![x,y,z].every(Number.isFinite))return null;
+  const {x:cx,startY,endY,startZ,endZ,width}=route;
+  if(Math.abs(x-cx)>width/2-.035||Math.abs(endZ-startZ)<EPS)return null;
+  const t=(z-startZ)/(endZ-startZ);
+  if(t<0||t>1)return null;
+  const support=startY+(endY-startY)*t;
+  return Math.abs(support-y)<=.48?support:null;
+}
+
+// Small swept steps and axis sliding keep angled walking from sticking to a
+// door jamb, furniture corner or stair rail. Each candidate still uses the
+// same world bounds, support and solid-collision test supplied by the caller.
+export function sweepTownWalk(from,dx,dz,accept){
+  const length=Math.hypot(dx,dz);
+  if(!Number.isFinite(length)||length<=EPS)return {...from};
+  const n=Math.min(64,Math.ceil(length/.12));
+  const sx=dx/n,sz=dz/n;let p={x:from.x,y:from.y,z:from.z};
+  for(let i=0;i<n;i++){
+    const tryStep=(x,z)=>accept(p,x,z);
+    const direct=tryStep(p.x+sx,p.z+sz);
+    if(direct){p=direct;continue;}
+    // Prefer the larger component, never move more than the requested delta.
+    const axes=Math.abs(sx)>=Math.abs(sz)?[[sx,0],[0,sz]]:[[0,sz],[sx,0]];
+    let moved=false;
+    for(const [x,z] of axes){
+      if(Math.abs(x)+Math.abs(z)<=EPS)continue;
+      const next=tryStep(p.x+x,p.z+z);
+      if(next){p=next;moved=true;}
+    }
+    if(!moved)break;
+  }
+  return p;
+}
 
 function invertAffine(e) {
   const a00 = e[0], a01 = e[4], a02 = e[8], a10 = e[1], a11 = e[5], a12 = e[9], a20 = e[2], a21 = e[6], a22 = e[10];
@@ -51,6 +88,7 @@ export function createTownHouse(refs, { id, townId, theme } = {}) {
   const door = refs.doorAt ? toWorld(...refs.doorAt) : null;
   const doorDir = refs.doorDir ? dirToWorld(refs.doorDir[0], refs.doorDir[2]) : null;
   const baseY = toWorld(0, 0, 0).y;
+  function stairGroundAt(x,y,z){const p=toLocal(x,y,z);const support=stairSupportLocal(refs.stairRoute,p.x,p.y,p.z);return support===null?null:toWorld(p.x,support,p.z).y;}
   const floorY = baseY + (refs.floorY ?? 0.62);
   const upperY = baseY + (refs.upperY ?? 3.7);
   const center = toWorld((fp.minX + fp.maxX) / 2, 0, (fp.minZ + fp.maxZ) / 2);
@@ -81,7 +119,7 @@ export function createTownHouse(refs, { id, townId, theme } = {}) {
   return {
     id, townId, theme, name: refs.name, themeIdx: refs.themeIdx, refs,
     door, doorDir, floorY, upperY, baseY, center,
-    footprint: fp, toLocal, toWorld, contains, upstairs, inDoorway, doorPoint,
+    footprint: fp, toLocal, toWorld, contains, upstairs, inDoorway, doorPoint, stairGroundAt,
   };
 }
 
@@ -118,6 +156,8 @@ export function createTownHouseIndex(houses = [], { onCutaway } = {}) {
     if (houseAt(position.x, position.y, position.z)) return INDOOR_BODY_RADIUS;
     return null;
   }
+  function walkHouseAt(x,y,z){return doorwayAt(x,z)||houseAt(x,y,z);}
+  function stairGroundAt(x,y,z){const h=walkHouseAt(x,y,z);return h?.stairGroundAt(x,y,z)??null;}
   function restore(h) {
     const was = shown.get(h);
     if (!was) return;
@@ -151,7 +191,7 @@ export function createTownHouseIndex(houses = [], { onCutaway } = {}) {
     return true;
   }
   return {
-    houses: list, cameraRoot, houseAt, doorwayAt, bodyRadiusAt, update, add, remove,
+    houses: list, cameraRoot, houseAt, doorwayAt, walkHouseAt, stairGroundAt, bodyRadiusAt, update, add, remove,
     get current() { return current; },
     get level() { return level; },
     byId: (id) => list.find((h) => h.id === id) || null,
