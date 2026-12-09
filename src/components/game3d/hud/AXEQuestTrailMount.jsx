@@ -5,7 +5,7 @@ import { getQuestState, subscribeQuests } from '../useQuestStore';
 import {verifiedQuestbookSession172} from '../axe/quests/AXEVerifiedQuestbookRuntime172';
 import { getQuestNavigationTarget,getMapScale } from './worldMapData';
 import {getNavigation,openNavigation,clipTrail,reachedMarker,clearNavigation,finishPartyMarker} from './questNavigationState.mjs';
-import {getPartyNavigation,subscribePartyNavigation} from './partyNavigation.js';
+import {getPartyNavigation,subscribePartyNavigation,startPartyNavigation} from './partyNavigation.js';
 import {createFableQuestTrail} from './fableQuestTrail.mjs';
 
 export default function AXEQuestTrailMount({region='wolfveil',enabled=true}){
@@ -16,6 +16,7 @@ export default function AXEQuestTrailMount({region='wolfveil',enabled=true}){
   let quests=fromVerified(verifiedQuestbookSession172.getSnapshot());
   const unsub=subscribeQuests(s=>{if(!verifiedQuestbookSession172.enabled)quests=s;});
   const unsubV=verifiedQuestbookSession172.subscribe(s=>{quests=fromVerified(s);});
+  const stopParty=startPartyNavigation();
   const unsubP=subscribePartyNavigation(p=>{party=p;});
   party=getPartyNavigation();
   function update(t){
@@ -45,7 +46,7 @@ export default function AXEQuestTrailMount({region='wolfveil',enabled=true}){
    trail.update(dt,window.__gw3dCamera,palette);
   }
   frame=requestAnimationFrame(update);
-  return()=>{disposed=true;cancelAnimationFrame(frame);unsub();unsubV();unsubP();trail?.dispose();};
+  return()=>{disposed=true;cancelAnimationFrame(frame);unsub();unsubV();unsubP();stopParty();trail?.dispose();};
  },[region,enabled]);
  return null;
 }
