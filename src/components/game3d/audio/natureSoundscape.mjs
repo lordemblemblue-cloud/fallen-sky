@@ -34,7 +34,12 @@ export const NATURE_STEP_GAIN = 1.08;
 /** The wading steps, down by the same 40% (2026-12-07). */
 export const NATURE_WADE_GAIN = 0.6;
 /** The beds' loudness at full, for a bed recorded at -30 dBFS RMS (beds.json levels each file to that). */
-export const NATURE_BED_GAIN = Object.freeze({ rustle: 0.5, leaves: 0.85, boughs: 0.7, rush: 0.42, streamNear: 0.8, streamFar: 0.6 });
+export const NATURE_BED_GAIN = Object.freeze({ rustle: 0.5, leaves: 0.85, boughs: 0.7, rush: 0.42, streamNear: 0.35, streamFar: 0.20, shoreWaves: 0.35 });
+export const SHORE_WAVE_FILE = 'shore-waves.mp3';
+/** A single proximity bed, strongest at the shoreline, with no additive doubling. */
+export function shoreWaveLevel(near = 0, far = 0) {
+  return Math.max(clamp(near), 0.55 * clamp(far));
+}
 const WADING_VARIANTS = 6;
 
 const curve = (out) => Float32Array.from({ length: 48 }, (_, i) => { const t = i / 47; return out ? Math.cos(t * Math.PI / 2) : Math.sin(t * Math.PI / 2); });
@@ -59,7 +64,13 @@ export function createNatureSoundscape({ volume = NATURE_SOUND_VOLUME, target = 
     clips = json(index).clips || {};
     bedLevels = levels ? json(levels).beds || {} : {};
     sprite = await decode(bytes);
-    await Promise.all(Object.entries(NATURE_BEDS).map(async ([name, file]) => {
+    // Owner 2026-12-09: small waves are heard near water even while standing still.
+    // Prefer one recording, retaining the old beds only if the new asset is unavailable.
+    try {
+      const buf = await decode(await load(base + SHORE_WAVE_FILE));
+      if (!disposed && ctx) startLooper('shoreWaves', buf, bedLevels['shore-waves']?.rmsDb);
+    } catch { /* retain the quieter legacy proximity beds */ }
+    await Promise.all(Object.entries(NATURE_BEDS).filter(([name]) => !loopers.shoreWaves || !name.startsWith('stream')).map(async ([name, file]) => {
       try { const buf = await decode(await load(base + file)); if (!disposed && ctx) startLooper(name, buf, bedLevels[file.replace('.mp3', '')]?.rmsDb); }
       catch { /* that bed stays silent */ }
     }));
@@ -210,8 +221,12 @@ export function createNatureSoundscape({ volume = NATURE_SOUND_VOLUME, target = 
       setBed('rustle', rustle, 0.12, dt);
       setBed('leaves', leaves * swell, 0.8, dt);
       setBed('boughs', boughs * swell, 1, dt);
-      setBed('streamNear', streamNear, 0.6, dt);
-      setBed('streamFar', streamFar, 0.8, dt);
+      if (loopers.shoreWaves) {
+        setBed('shoreWaves', shoreWaveLevel(streamNear, streamFar), 0.8, dt);
+      } else {
+        setBed('streamNear', clamp(streamNear), 0.6, dt);
+        setBed('streamFar', clamp(streamFar) * (1 - clamp(streamNear)), 0.8, dt);
+      }
       const r = beds.rush;
       if (r) {
         r.gain.gain.setTargetAtTime(clamp(rush) * NATURE_BED_GAIN.rush, ctx.currentTime, 0.2);
