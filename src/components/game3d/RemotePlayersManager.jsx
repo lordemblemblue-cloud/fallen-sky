@@ -404,7 +404,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
       if(sample){
         animateNative(r,sample,delta);
         if(r.blink.isHidden()){if(!r.blink.update(delta))return;endBlink(r);}
-        r.group.position.set(sample.x,sample.y,sample.z);r.group.rotation.y=sample.yaw;
+        r.group.position.set(sample.x,sample.y,sample.z);r.group.quaternion.setFromAxisAngle(yawAxis,sample.yaw);
         if(sample.visual&&!r.presentation&&!r.presentationLoading&&!r.presentationFailed){r.presentationLoading=true;loadRemoteVisual().then(m=>{if(!disposed&&remotes.get(sample.player_id)===r)r.presentation=m.createRemoteVisualPresentation({model:r.group,scene,getInk:()=>remoteInk});}).catch(e=>{r.presentationFailed=true;console.warn('[remote visual]',e);}).finally(()=>{r.presentationLoading=false;});}
         if(r.presentation){try{r.presentation.update(delta,sample,r.nativeAction);}catch(e){console.warn('[remote visual update]',e);r.presentation.dispose();r.presentation=null;r.presentationFailed=true;}}
         r.comboWeapon?.update(delta);r.glider?.update({open:r.lastAnim==='glideHang',model:r.group,dt:delta});return;
