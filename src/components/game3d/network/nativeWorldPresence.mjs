@@ -59,7 +59,7 @@ export function connectNativeWorldPresence({
   let room,sub,timer,handshake='ready',lobbyReachable=null,roundTripMs=null,pingId=0,pingSent=null;
   let lastStatus='',lastCount=null,lastReportedRtt=null,lastStage=null;
   let environment=null,lastEnvAt=null,joinedAt=null,receivedSnapshots=0,sentPoses=0,nearbyCount=0,lastServerScene=null,sendErrors=0,connectionError=null;
-  let appearanceKey='',appearanceSentAt=-Infinity;
+  let appearanceKey='',appearanceSentAt=-Infinity,lastAppearanceInput=null;
   let attemptAt=lastHeard,lastRequestAt=attemptAt,probed=false,usingProxy=!!(preferProxy&&getProxyActors),triedAlternate=false,wasOnline=false;
 
   const report=(status,count=null)=>{
@@ -74,7 +74,7 @@ export function connectNativeWorldPresence({
   };
   const clear=()=>{nearbyCount=0;onPlayers([]);};
   const resetSeat=()=>{
-    admitted=false;environment=null;lastEnvAt=null;joinedAt=null;appearanceKey='';appearanceSentAt=-Infinity;
+    admitted=false;environment=null;lastEnvAt=null;joinedAt=null;appearanceKey='';appearanceSentAt=-Infinity;lastAppearanceInput=null;
     pingSent=null;roundTripMs=null;clear();onEnvironment(null);
   };
   const detach=()=>{
@@ -196,9 +196,10 @@ export function connectNativeWorldPresence({
     setScene(next){if(next===scene)return;scene=next;lastSent=-Infinity;clear();if(admitted)try{room.send({t:'clear'});}catch{sendErrors++;}},
     setAppearance(raw){
       if(closed||!admitted||!scene)return;
+      const now=clock();if(raw===lastAppearanceInput&&now-appearanceSentAt<10000)return;
       const a=sanitizeRemoteAppearance(raw);if(!a)return;
-      const key=JSON.stringify(a),now=clock();if(key===appearanceKey&&now-appearanceSentAt<10000)return;
-      try{room.send({t:'appearance',appearance:a});appearanceKey=key;appearanceSentAt=now;}catch{sendErrors++;}
+      const key=JSON.stringify(a);if(key===appearanceKey&&now-appearanceSentAt<10000){lastAppearanceInput=raw;return;}
+      try{room.send({t:'appearance',appearance:a});appearanceKey=key;appearanceSentAt=now;lastAppearanceInput=raw;}catch{sendErrors++;}
     },
     update(pose){
       if(closed||!admitted||(requireEnvironment&&!environment)||!scene||!pose)return;
