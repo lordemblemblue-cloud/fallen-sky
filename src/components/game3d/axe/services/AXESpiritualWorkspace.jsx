@@ -3,7 +3,7 @@ import { isPreviewKillsActive } from '../../progression/previewMaxMode';
 import { Feather, FlaskConical, Orbit, Sparkles, CircleHelp, Flame, Wind, Heart, Sword, ScrollText } from 'lucide-react';
 import { getHaloState, subscribeHalo, attemptEnhancement, setHaloHidden } from '../../progression/haloStore';
 import { MAX_HALO_LEVEL, getHaloBonusesForLevel } from '../../progression/haloData';
-import { getWingsState, subscribeWings, attemptWingEnhancement, equipWings, unequipWings, setWingVisualStyle } from '../../progression/wingsStore';
+import { getWingsState, subscribeWings, attemptWingEnhancement, equipWings, unequipWings, setAuthoredWingPrism } from '../../progression/wingsStore';
 import { MAX_WING_LEVEL } from '../../progression/wingsData';
 import {
   getAXEElixirState, subscribeAXEElixirs, getAXEBuddhaEssenceXPRequirement,
@@ -15,6 +15,7 @@ import AscensionSubTab from '../../progression/hub/AscensionSubTab';
 import { AXE_ELIXIR_TYPES } from '../progression/AXEElixirSystem';
 import { STAT_RATES, SECONDARY_RATES } from '../../statsSystem';
 import ProgressionGuide, { essenceGuideRows, enhancementGuideRows } from '../../progression/hub/ProgressionGuide';
+import { AUTHORED_WING_PRISMS } from '../../spiritual/authoredSpiritualWearables.mjs';
 import './AXESpiritualWorkspace.css';
 
 const CharacterViewer = lazy(() => import('./AXESpiritualCharacterViewer'));
@@ -275,12 +276,9 @@ export default function AXESpiritualWorkspace({ serviceId, onSelect, onClose }) 
             {isHalo ? <HaloDetails halo={halo}/> : <WingDetails wing={wing}/>}
             {isWings && <div role="group" aria-label="Wing appearance, all factions"
                 style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',margin:'14px 0'}}>
-              {[
-                ['classic','Classic Energy Wings'],
-                ['blue_energy','Blue Angel Wings · GLB'],
-              ].map(([id,label])=><button type="button" key={id}
-                className="axe-spiritual-secondary" aria-pressed={(wings.visualStyle||'classic')===id}
-                onClick={()=>setWingVisualStyle(id)}>{label}</button>)}
+              {AUTHORED_WING_PRISMS.map((label,id)=><button type="button" key={id}
+                className="axe-spiritual-secondary" aria-pressed={(wings.authoredPrismIndex??0)===id}
+                onClick={()=>setAuthoredWingPrism(id)}>{label}</button>)}
               <small style={{color:'#b8d2df'}}>Appearance only. Level and bonuses unchanged.</small>
             </div>}
             {isWings ? <button type="button" className="axe-spiritual-secondary"

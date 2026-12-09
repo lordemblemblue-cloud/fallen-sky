@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sumi-e Angel Halo — Abstract Power & Ink Shader</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Fonts: Cinzel & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            /* Translucent atmospheric backdrop so alpha canvas blends cleanly over deep gradient / parent overlay */
+            background: radial-gradient(circle at 50% 42%, rgba(28, 32, 42, 0.72) 0%, rgba(10, 12, 16, 0.88) 65%, rgba(5, 6, 9, 0.95) 100%);
+            font-family: 'Inter', sans-serif;
+            color: #f4f1ea;
+        }
+        /* Subtle rice-paper / washi fiber grain behind the translucent WebGL/WebGPU canvas */
+        #washi-underlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.14;
+            background-image:
+                radial-gradient(rgba(255, 248, 232, 0.25) 1px, transparent 0),
+                radial-gradient(rgba(210, 195, 165, 0.18) 1px, transparent 0);
+            background-size: 36px 36px;
+            background-position: 0 0, 18px 18px;
+            z-index: 0;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            background: transparent;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: transparent !important;
+            outline: none;
+        }
+        .font-display {
+            font-family: 'Cinzel', serif;
+        }
+        /* Liquid Glass HUD */
+        .liquid-glass {
+            background: linear-gradient(135deg, rgba(22, 24, 30, 0.62), rgba(10, 11, 15, 0.45));
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            border: 1px solid rgba(245, 224, 178, 0.22);
+            box-shadow: 0 12px 38px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(245, 224, 178, 0.2);
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .glass-btn:hover {
+            background: rgba(245, 224, 178, 0.15);
+            border-color: rgba(245, 224, 178, 0.55);
+            transform: translateY(-1px);
+        }
+        .glass-btn.active {
+            background: linear-gradient(135deg, rgba(245, 212, 145, 0.28), rgba(185, 145, 85, 0.18));
+            border-color: rgba(255, 232, 182, 0.85);
+            color: #fffaf0;
+            box-shadow: 0 0 16px rgba(245, 212, 145, 0.25);
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.14);
+            height: 4px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #f5d89a;
+            border: 2px solid #121318;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(245, 216, 154, 0.7);
+        }
+    </style>
+</head>
+<body>
+    <div id="washi-underlay"></div>
+    <div id="canvas-container"></div>
+
+    <!-- Top Header & GPU Pipeline Telemetry -->
+    <header class="fixed top-4 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+        <div class="liquid-glass rounded-2xl px-5 py-2.5 pointer-events-auto">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+                <span class="text-[10px] uppercase tracking-[0.26em] text-amber-200/85 font-semibold" id="gpu-backend-badge">
+                    Initializing GPU Pipeline...
+                </span>
+            </div>
+            <h1 class="font-display text-lg sm:text-xl font-semibold tracking-wider text-amber-50 mt-0.5">
+                Sumi-e Celestial Halo
+            </h1>
+        </div>
+
+        <div class="liquid-glass rounded-2xl px-4 py-2 text-xs text-stone-300/90 pointer-events-auto flex items-center gap-4">
+            <div>
+                <span class="text-[10px] uppercase tracking-wider text-amber-200/75 block">Alpha Channel</span>
+                <span class="font-mono text-amber-100">Premultiplied Translucent</span>
+            </div>
+            <div class="h-6 w-px bg-white/10"></div>
+            <div>
+                <span class="text-[10px] uppercase tracking-wider text-amber-200/75 block">Controls</span>
+                <span class="text-stone-200">Drag to Orbit · Scroll Zoom · Click Pulse</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Bottom-Right Collapsible Shader & Lighting Inspector -->
+    <aside class="fixed bottom-4 right-4 z-20 flex flex-col items-end">
+        <button id="toggle-ui-btn" class="liquid-glass rounded-xl px-3.5 py-2 text-xs font-medium tracking-wider uppercase text-amber-100 mb-2 hover:bg-amber-200/15 transition cursor-pointer">
+            Shader &amp; Power Controls
+        </button>
+
+        <div id="control-panel" class="liquid-glass rounded-2xl p-4 w-72 sm:w-80 space-y-3.5">
+            <!-- Backdrop Transparency Preview -->
+            <div>
+                <div class="text-[10px] uppercase tracking-widest text-amber-200/80 font-semibold mb-1.5">Translucent Backdrop Test</div>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button data-bg="void" class="bg-btn glass-btn active rounded-xl py-1.5 text-[11px] font-medium cursor-pointer">Obsidian Void</button>
+                    <button data-bg="washi" class="bg-btn glass-btn rounded-xl py-1.5 text-[11px] font-medium cursor-pointer">Washi Mist</button>
+                    <button data-bg="clear" class="bg-btn glass-btn rounded-xl py-1.5 text-[11px] font-medium cursor-pointer">Pure Alpha</button>
+                </div>
+            </div>
+
+            <!-- Power & Lighting Sliders -->
+            <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                    <span class="uppercase tracking-wider text-amber-200/85 font-semibold">Divine Power Surge</span>
+                    <span id="power-val" class="font-mono text-amber-100">1.35</span>
+                </div>
+                <input id="power-slider" type="range" min="0.4" max="2.6" step="0.05" value="1.35" class="w-full">
+            </div>
+
+            <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                    <span class="uppercase tracking-wider text-amber-200/85 font-semibold">Sumi-e Ink Turbulence</span>
+                    <span id="ink-val" class="font-mono text-amber-100">1.10</span>
+                </div>
+                <input id="ink-slider" type="range" min="0.2" max="2.2" step="0.05" value="1.10" class="w-full">
+            </div>
+
+            <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                    <span class="uppercase tracking-wider text-amber-200/85 font-semibold">Volumetric Rim Lighting</span>
+                    <span id="light-val" class="font-mono text-amber-100">1.40</span>
+                </div>
+                <input id="light-slider" type="range" min="0.3" max="2.5" step="0.05" value="1.40" class="w-full">
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-white/10">
+                <button id="surge-btn" class="glass-btn active rounded-xl py-2 text-xs font-display tracking-wider cursor-pointer">
+                    ⚡ Release Surge
+                </button>
+                <button id="reset-cam-btn" class="glass-btn rounded-xl py-2 text-xs font-medium cursor-pointer">
+                    Reset Angle
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <script>
+        /**
+         * SUMI-E ABSTRACT ANGEL HALO — GPU SHADER ENGINE
+         * -------------------------------------------------------------------------
+         * Architecture Notes:
+         * - Browsers expose modern hardware GPU pipelines (Direct3D 12 on Windows,
+         *   Metal on macOS, Vulkan on Linux/Android) via WebGPU (`navigator.gpu`)
+         *   and hardware-accelerated WebGL.
+         * - This application probes `navigator.gpu` to report the active D3D12 /
+         *   WebGPU adapter and renders a multi-layered, true-alpha translucent
+         *   3D Sumi-e brush-stroke & divine power halo with custom vertex/fragment
+         *   shaders, dynamic directional + rim lighting, and ink-splatter particles.
+         */
+
+        let scene, camera, renderer, clock;
+        let haloGroup, mainBrushMat, innerFilamentMat, auraGlowMat, dustPoints;
+        let keyLight, rimLight, corePointLight;
+
+        const state = {
+            powerIntensity: 1.35,
+            inkTurbulence: 1.10,
+            lightingStrength: 1.40,
+            surgePulse: 0.0,
+            rotX: 0.22,
+            rotY: 0.0,
+            targetRotX: 0.22,
+            targetRotY: 0.0,
+            zoom: 11.5,
+            targetZoom: 11.5,
+            isDragging: false,
+            lastX: 0,
+            lastY: 0,
+            mouseNDC: new THREE.Vector2(0, 0)
+        };
+
+        // Detect WebGPU / Direct3D 12 Hardware Adapter Info
+        async function detectHardwareGPUPipeline() {
+            const badge = document.getElementById('gpu-backend-badge');
+            try {
+                if ('gpu' in navigator) {
+                    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+                    if (adapter) {
+                        const info = adapter.info || (adapter.requestAdapterInfo ? await adapter.requestAdapterInfo() : {});
+                        const backend = info.backend ? info.backend.toUpperCase() : 'D3D12 / WEBGPU';
+                        const arch = info.architecture ? ` · ${info.architecture}` : '';
+                        badge.textContent = `WebGPU (${backend}${arch}) · Alpha Shader`;
+                        return;
+                    }
+                }
+            } catch (err) {
+                // Fallback gracefully to WebGL hardware renderer info
+            }
+            const gl = renderer.getContext();
+            const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+            const raw = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'Hardware GPU';
+            const isD3D = raw.includes('Direct3D') || raw.includes('D3D12') || raw.includes('ANGLE');
+            badge.textContent = `${isD3D ? 'D3D12 / GPU Accelerated' : 'Hardware GPU Shader'} · Translucent`;
+        }
+
+        // Custom GLSL Sumi-e Brush & Abstract Power Shaders
+        const noiseGLSL = `
+            float hash(vec3 p) {
+                p = fract(p * 0.3183099 + 0.1);
+                p *= 17.0;
+                return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+            }
+            float noise3D(vec3 x) {
+                vec3 i = floor(x);
+                vec3 f = fract(x);
+                f = f * f * (3.0 - 2.0 * f);
+                return mix(
+                    mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                        mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                    mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                        mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+                    f.z
+                );
+            }
+            float fbm(vec3 p) {
+                float v = 0.0;
+                float a = 0.5;
+                for (int i = 0; i < 4; i++) {
+                    v += a * noise3D(p);
+                    p = p * 2.04 + vec3(0.31, 0.17, 0.53);
+                    a *= 0.5;
+                }
+                return v;
+            }
+        `;
+
+        function createHaloMaterials() {
+            // 1. Primary Sumi-e Calligraphic Enso Ring Material (Dry-brush bristles + molten gold power veins)
+            mainBrushMat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+                blending: THREE.NormalBlending,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uPower: { value: state.powerIntensity },
+                    uTurbulence: { value: state.inkTurbulence },
+                    uLighting: { value: state.lightingStrength },
+                    uSurge: { value: 0 },
+                    uLightDir: { value: new THREE.Vector3(0.6, 0.85, 0.7).normalize() }
+                },
+                vertexShader: `
+                    ${noiseGLSL}
+                    uniform float uTime;
+                    uniform float uPower;
+                    uniform float uTurbulence;
+                    uniform float uSurge;
+                    varying vec2 vUv;
+                    varying vec3 vNormalW;
+                    varying vec3 vPosW;
+                    varying float vDisp;
+
+                    void main() {
+                        vUv = uv;
+                        float angle = uv.x * 6.2831853;
+                        // Calligraphic taper: thick heavy ink pool on one side, dry flying-white tail on the other
+                        float taper = 0.55 + 0.65 * sin(angle * 0.5 + 0.4) + 0.25 * cos(angle * 2.0 - uTime * 1.1);
+                        float turb = fbm(vec3(cos(angle) * 2.2, sin(angle) * 2.2, uTime * 0.55)) * 2.0 - 1.0;
+                        float surgeWave = sin(angle * 6.0 - uTime * 8.0) * uSurge * 0.45;
+
+                        vec3 displaced = position + normal * (turb * 0.26 * uTurbulence * taper + surgeWave);
+                        vDisp = turb;
+
+                        vec4 worldPos = modelMatrix * vec4(displaced, 1.0);
+                        vPosW = worldPos.xyz;
+                        vNormalW = normalize(mat3(modelMatrix) * normal);
+                        gl_Position = projectionMatrix * viewMatrix * worldPos;
+                    }
+                `,
+                fragmentShader: `
+                    ${noiseGLSL}
+                    uniform float uTime;
+                    uniform float uPower;
+                    uniform float uTurbulence;
+                    uniform float uLighting;
+                    uniform float uSurge;
+                    uniform vec3 uLightDir;
+                    varying vec2 vUv;
+                    varying vec3 vNormalW;
+                    varying vec3 vPosW;
+                    varying float vDisp;
+
+                    void main() {
+                        float angle = vUv.x * 6.2831853;
+
+                        // Sumi-e horsehair brush bristle streaks along the ring circumference
+                        float bristleCoord = vUv.y * 42.0 + fbm(vec3(vUv.x * 14.0, vUv.y * 6.0, uTime * 0.25)) * 4.5 * uTurbulence;
+                        float bristles = noise3D(vec3(vUv.x * 9.0, bristleCoord, uTime * 0.18));
+
+                        // Flying-white (hihaku) dry-brush breakaway near the calligraphic tail
+                        float strokeEnvelope = smoothstep(0.02, 0.16, vUv.x) * (1.0 - smoothstep(0.84, 0.995, vUv.x));
+                        float dryBrushMask = smoothstep(0.24 - strokeEnvelope * 0.18, 0.72, bristles + strokeEnvelope * 0.35);
+
+                        // Edge ink bleed (nijimi)
+                        float edgeFade = sin(vUv.y * 3.14159265);
+                        float inkAlpha = clamp(dryBrushMask * pow(edgeFade, 0.65) * 1.35, 0.0, 1.0);
+
+                        // Abstract internal power veins (radiant celestial gold & electric ivory lightning)
+                        float veinNoise = abs(fbm(vec3(vUv.x * 16.0 - uTime * 1.4, vUv.y * 8.0, uTime * 0.9)) - 0.5);
+                        float powerVeins = smoothstep(0.085, 0.008, veinNoise) * uPower;
+                        float surgePulse = (0.5 + 0.5 * sin(angle * 3.0 - uTime * 6.0)) * uSurge;
+
+                        // Directional + Fresnel Rim Lighting
+                        vec3 N = normalize(vNormalW);
+                        vec3 V = normalize(cameraPosition - vPosW);
+                        float diff = max(dot(N, uLightDir), 0.0) * 0.75 + 0.25;
+                        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.4);
+
+                        // Deep Sumi-e Charcoal-Indigo Ink vs Luminous Celestial Power Gold
+                        vec3 sumiInk = mix(vec3(0.04, 0.045, 0.06), vec3(0.16, 0.18, 0.23), bristles * diff);
+                        vec3 powerGold = vec3(1.0, 0.84, 0.48) * (1.35 * uPower + surgePulse * 1.8);
+                        vec3 rimGlow = vec3(0.92, 0.96, 1.0) * fresnel * 0.95 * uLighting;
+
+                        vec3 finalColor = sumiInk + powerVeins * powerGold + rimGlow + (fresnel * powerGold * 0.55);
+                        float finalAlpha = clamp(inkAlpha + powerVeins * 0.45 * edgeFade, 0.0, 0.96);
+
+                        if (finalAlpha < 0.015) discard;
+                        gl_FragColor = vec4(finalColor, finalAlpha);
+                    }
+                `
+            });
+
+            // 2. Additive Abstract Power Filaments (High-energy calligraphic arcs orbiting the ink ring)
+            innerFilamentMat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                side: THREE.DoubleSide,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uPower: { value: state.powerIntensity },
+                    uSurge: { value: 0 }
+                },
+                vertexShader: `
+                    uniform float uTime;
+                    uniform float uPower;
+                    varying vec2 vUv;
+                    void main() {
+                        vUv = uv;
+                        float a = uv.x * 6.2831853;
+                        vec3 pos = position;
+                        pos.y += sin(a * 5.0 + uTime * 2.6) * 0.14 * uPower;
+                        pos.x += cos(a * 3.0 - uTime * 1.9) * 0.10 * uPower;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    ${noiseGLSL}
+                    uniform float uTime;
+                    uniform float uPower;
+                    uniform float uSurge;
+                    varying vec2 vUv;
+                    void main() {
+                        float streak = noise3D(vec3(vUv.x * 18.0 - uTime * 2.8, vUv.y * 10.0, uTime * 0.8));
+                        float core = pow(sin(vUv.y * 3.14159265), 2.2);
+                        float intensity = smoothstep(0.42, 0.92, streak) * core * (0.65 * uPower + uSurge * 1.2);
+                        vec3 col = mix(vec3(0.45, 0.72, 1.0), vec3(1.0, 0.86, 0.52), streak);
+                        gl_FragColor = vec4(col * intensity * 1.5, clamp(intensity, 0.0, 1.0));
+                    }
+                `
+            });
+
+            // 3. Translucent Volumetric Halo Corona Plane (Soft atmospheric power bloom)
+            auraGlowMat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                side: THREE.DoubleSide,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uPower: { value: state.powerIntensity },
+                    uLighting: { value: state.lightingStrength },
+                    uSurge: { value: 0 }
+                },
+                vertexShader: `
+                    varying vec2 vUv;
+                    void main() {
+                        vUv = uv * 2.0 - 1.0;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    ${noiseGLSL}
+                    uniform float uTime;
+                    uniform float uPower;
+                    uniform float uLighting;
+                    uniform float uSurge;
+                    varying vec2 vUv;
+                    void main() {
+                        float r = length(vUv);
+                        float ang = atan(vUv.y, vUv.x);
+                        // Ring distance centered around radius 0.54
+                        float ringDist = abs(r - 0.54);
+                        float rays = 0.7 + 0.3 * sin(ang * 12.0 + uTime * 1.4) * cos(ang * 7.0 - uTime * 0.9);
+                        float turb = fbm(vec3(cos(ang) * 3.0, sin(ang) * 3.0, uTime * 0.4));
+
+                        float glow = exp(-ringDist * (11.5 - uPower * 1.8)) * rays * (0.55 + turb * 0.65);
+                        glow *= smoothstep(1.0, 0.62, r) * (0.48 * uLighting + uSurge * 0.65);
+
+                        vec3 col = mix(vec3(0.32, 0.48, 0.78), vec3(1.0, 0.85, 0.54), 0.65 + 0.35 * turb);
+                        gl_FragColor = vec4(col * glow, clamp(glow, 0.0, 0.85));
+                    }
+                `
+            });
+        }
+
+        function buildSumieHalo() {
+            createHaloMaterials();
+            haloGroup = new THREE.Group();
+            scene.add(haloGroup);
+
+            // 1. Primary Heavy Calligraphic Sumi-e Brush Ring
+            const mainGeo = new THREE.TorusGeometry(3.4, 0.46, 48, 220);
+            const mainRing = new THREE.Mesh(mainGeo, mainBrushMat);
+            haloGroup.add(mainRing);
+
+            // 2. Secondary Counter-Rotated Dry-Brush Ink Ring (Abstract architectural layering)
+            const subGeo = new THREE.TorusGeometry(3.62, 0.22, 32, 180);
+            const subRing = new THREE.Mesh(subGeo, mainBrushMat);
+            subRing.rotation.set(0.16, 0.24, 1.9);
+            haloGroup.add(subRing);
+
+            // 3. Twin Abstract Power Energy Filaments
+            const fil1 = new THREE.Mesh(new THREE.TorusGeometry(3.15, 0.14, 24, 180), innerFilamentMat);
+            fil1.rotation.set(-0.14, 0.12, 0.7);
+            haloGroup.add(fil1);
+
+            const fil2 = new THREE.Mesh(new THREE.TorusGeometry(3.85, 0.11, 24, 180), innerFilamentMat);
+            fil2.rotation.set(0.18, -0.18, 2.4);
+            haloGroup.add(fil2);
+
+            // 4. Translucent Volumetric Light Corona Disc
+            const corona = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 12.6), auraGlowMat);
+            haloGroup.add(corona);
+
+            // 5. Sumi-e Ink Splatter & Celestial Ember Particles
+            const count = 420;
+            const pGeo = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+            const sizes = new Float32Array(count);
+
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const rad = 2.6 + Math.random() * 2.5;
+                const spreadZ = (Math.random() - 0.5) * 1.6;
+                positions[i * 3] = Math.cos(a) * rad;
+                positions[i * 3 + 1] = Math.sin(a) * rad;
+                positions[i * 3 + 2] = spreadZ;
+
+                // Mix dark Sumi-e ink droplets and luminous gold sparks
+                const isGold = Math.random() > 0.42;
+                if (isGold) {
+                    colors[i * 3] = 1.0;
+                    colors[i * 3 + 1] = 0.84;
+                    colors[i * 3 + 2] = 0.48;
+                } else {
+                    colors[i * 3] = 0.08;
+                    colors[i * 3 + 1] = 0.09;
+                    colors[i * 3 + 2] = 0.12;
+                }
+                sizes[i] = 0.06 + Math.random() * 0.12;
+            }
+            pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            pGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const pMat = new THREE.PointsMaterial({
+                size: 0.11,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.82,
+                depthWrite: false
+            });
+            dustPoints = new THREE.Points(pGeo, pMat);
+            haloGroup.add(dustPoints);
+
+            // 6. Scene Lighting Rig (Key, Rim & Core Power Light)
+            keyLight = new THREE.DirectionalLight(0xfff1d6, 1.8);
+            keyLight.position.set(6, 9, 8);
+            scene.add(keyLight);
+
+            rimLight = new THREE.DirectionalLight(0x8ec5ff, 1.4);
+            rimLight.position.set(-8, -5, -6);
+            scene.add(rimLight);
+
+            corePointLight = new THREE.PointLight(0xffcf70, 2.2, 18);
+            corePointLight.position.set(0, 0, 1.5);
+            scene.add(corePointLight);
+        }
+
+        function setupControls() {
+            const dom = renderer.domElement;
+
+            dom.addEventListener('mousedown', (e) => {
+                state.isDragging = true;
+                state.lastX = e.clientX;
+                state.lastY = e.clientY;
+            });
+
+            window.addEventListener('mouseup', () => {
+                state.isDragging = false;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                state.mouseNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+                state.mouseNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+                if (state.isDragging) {
+                    const dx = e.clientX - state.lastX;
+                    const dy = e.clientY - state.lastY;
+                    state.lastX = e.clientX;
+                    state.lastY = e.clientY;
+                    state.targetRotY += dx * 0.008;
+                    state.targetRotX = Math.max(-1.35, Math.min(1.35, state.targetRotX + dy * 0.008));
+                }
+            });
+
+            dom.addEventListener('click', () => {
+                state.surgePulse = 1.25;
+            });
+
+            dom.addEventListener('wheel', (e) => {
+                state.targetZoom = Math.max(5.5, Math.min(20.0, state.targetZoom + e.deltaY * 0.008));
+            }, { passive: true });
+
+            // Touch support
+            dom.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    state.isDragging = true;
+                    state.lastX = e.touches[0].clientX;
+                    state.lastY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+            dom.addEventListener('touchmove', (e) => {
+                if (state.isDragging && e.touches.length === 1) {
+                    const dx = e.touches[0].clientX - state.lastX;
+                    const dy = e.touches[0].clientY - state.lastY;
+                    state.lastX = e.touches[0].clientX;
+                    state.lastY = e.touches[0].clientY;
+                    state.targetRotY += dx * 0.01;
+                    state.targetRotX = Math.max(-1.35, Math.min(1.35, state.targetRotX + dy * 0.01));
+                }
+            }, { passive: true });
+            dom.addEventListener('touchend', () => { state.isDragging = false; });
+
+            // UI Sliders & Buttons
+            const powerSlider = document.getElementById('power-slider');
+            const inkSlider = document.getElementById('ink-slider');
+            const lightSlider = document.getElementById('light-slider');
+
+            powerSlider.addEventListener('input', (e) => {
+                state.powerIntensity = parseFloat(e.target.value);
+                document.getElementById('power-val').textContent = state.powerIntensity.toFixed(2);
+            });
+            inkSlider.addEventListener('input', (e) => {
+                state.inkTurbulence = parseFloat(e.target.value);
+                document.getElementById('ink-val').textContent = state.inkTurbulence.toFixed(2);
+            });
+            lightSlider.addEventListener('input', (e) => {
+                state.lightingStrength = parseFloat(e.target.value);
+                document.getElementById('light-val').textContent = state.lightingStrength.toFixed(2);
+            });
+
+            document.getElementById('surge-btn').addEventListener('click', () => {
+                state.surgePulse = 1.5;
+            });
+
+            document.getElementById('reset-cam-btn').addEventListener('click', () => {
+                state.targetRotX = 0.22;
+                state.targetRotY = 0.0;
+                state.targetZoom = 11.5;
+            });
+
+            document.getElementById('toggle-ui-btn').addEventListener('click', () => {
+                document.getElementById('control-panel').classList.toggle('hidden');
+            });
+
+            // Backdrop Translucent Mode Switcher
+            document.querySelectorAll('.bg-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.bg-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const mode = btn.dataset.bg;
+                    const washi = document.getElementById('washi-underlay');
+                    if (mode === 'void') {
+                        document.body.style.background = 'radial-gradient(circle at 50% 42%, rgba(28, 32, 42, 0.72) 0%, rgba(10, 12, 16, 0.88) 65%, rgba(5, 6, 9, 0.95) 100%)';
+                        washi.style.opacity = '0.14';
+                    } else if (mode === 'washi') {
+                        document.body.style.background = 'radial-gradient(circle at 50% 45%, rgba(236, 229, 214, 0.86) 0%, rgba(196, 186, 168, 0.92) 100%)';
+                        washi.style.opacity = '0.38';
+                    } else {
+                        document.body.style.background = 'transparent';
+                        washi.style.opacity = '0.0';
+                    }
+                });
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const t = clock.getElapsedTime();
+
+            // Decay divine power surge smoothly
+            state.surgePulse = Math.max(0.0, state.surgePulse - dt * 1.45);
+
+            // Smooth camera & halo orientation with subtle cursor parallax
+            state.rotX += (state.targetRotX - state.rotX) * Math.min(1, dt * 8);
+            state.rotY += (state.targetRotY - state.rotY) * Math.min(1, dt * 8);
+            state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt * 8);
+
+            camera.position.z = state.zoom;
+
+            haloGroup.rotation.x = state.rotX + state.mouseNDC.y * 0.14 + Math.sin(t * 0.8) * 0.04;
+            haloGroup.rotation.y = state.rotY + state.mouseNDC.x * 0.18 + Math.cos(t * 0.65) * 0.05;
+            haloGroup.rotation.z = t * 0.14;
+            haloGroup.position.y = Math.sin(t * 1.3) * 0.16;
+
+            // Orbiting ink splatters & power sparks
+            if (dustPoints) {
+                dustPoints.rotation.z = -t * 0.28;
+                dustPoints.rotation.x = Math.sin(t * 0.5) * 0.12;
+            }
+
+            // Dynamic Lighting updates
+            keyLight.intensity = 1.5 * state.lightingStrength;
+            rimLight.intensity = 1.3 * state.lightingStrength;
+            corePointLight.intensity = (1.8 * state.powerIntensity + state.surgePulse * 2.5) * state.lightingStrength;
+
+            // Update Shader Uniforms
+            mainBrushMat.uniforms.uTime.value = t;
+            mainBrushMat.uniforms.uPower.value = state.powerIntensity;
+            mainBrushMat.uniforms.uTurbulence.value = state.inkTurbulence;
+            mainBrushMat.uniforms.uLighting.value = state.lightingStrength;
+            mainBrushMat.uniforms.uSurge.value = state.surgePulse;
+
+            innerFilamentMat.uniforms.uTime.value = t;
+            innerFilamentMat.uniforms.uPower.value = state.powerIntensity;
+            innerFilamentMat.uniforms.uSurge.value = state.surgePulse;
+
+            auraGlowMat.uniforms.uTime.value = t;
+            auraGlowMat.uniforms.uPower.value = state.powerIntensity;
+            auraGlowMat.uniforms.uLighting.value = state.lightingStrength;
+            auraGlowMat.uniforms.uSurge.value = state.surgePulse;
+
+            renderer.render(scene, camera);
+        }
+
+        function init() {
+            scene = new THREE.Scene();
+            // Null scene background preserves true per-pixel alpha transparency
+            scene.background = null;
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 0, state.zoom);
+
+            // Alpha-enabled hardware renderer
+            renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                alpha: true,
+                premultipliedAlpha: true,
+                powerPreference: 'high-performance'
+            });
+            renderer.setClearColor(0x000000, 0);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            clock = new THREE.Clock();
+
+            detectHardwareGPUPipeline();
+            buildSumieHalo();
+            setupControls();
+            animate();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>

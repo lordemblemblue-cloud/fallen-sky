@@ -7,6 +7,9 @@ on:
       - 'src/components/game3d/axe/services/AXESpiritualWorkspace.jsx'
       - 'src/components/game3d/axe/services/AXESpiritualWorkspace.css'
       - 'src/components/game3d/progression/**'
+      - 'src/components/game3d/spiritual/**'
+      - 'docs/game3d/authored-spiritual/**'
+      - 'tests/game3d-authored-spiritual-wearables.test.mjs'
       - 'tests/game3d-spiritual-viewer-max-kills-20261117.test.mjs'
       - '.github/workflows/game3d-clone-spirituality-merge-integrity.yml'
   workflow_dispatch:
@@ -30,6 +33,7 @@ jobs:
       - name: Verify original HUD and merged Spirituality contracts
         run: >
           node --test
+          tests/game3d-authored-spiritual-wearables.test.mjs
           tests/game3d-spiritual-viewer-max-kills-20261117.test.mjs
           tests/game3d-hud-compact-symmetric-20261116.test.mjs
       - name: Compile Game 3D after conflict resolution

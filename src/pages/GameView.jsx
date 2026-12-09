@@ -87,9 +87,6 @@ import {
 import Game3DCompetitionInbox from '../components/game3d/social/Game3DCompetitionInbox';
 import { useAuth } from '@/components/auth/AuthContext';
 import { toast, Toaster } from 'react-hot-toast';
-import PlayerHaloAura from '../components/game3d/PlayerHaloAura';
-import PlayerAngelWings from '../components/game3d/PlayerAngelWings';
-import PlayerBlueEnergyWings from '../components/game3d/PlayerBlueEnergyWings';
 import { runOneTimeProgressionReset } from '../components/game3d/progression/oneTimeReset';
 import SlashEffectLayer from '../components/game3d/SlashEffect';
 import PauseMenu from '../components/game3d/PauseMenu';
@@ -1021,12 +1018,7 @@ export default function GameView({ animationPreview = false } = {}) {
       {/* Shop consumable effects — applies buffs/heals when items are used from the shop */}
       <ShopEffectsBridge />
 
-      {/* 3D angelic halo above the player's head — scales with Halo level */}
-      <PlayerHaloAura />
 
-      {/* 3D angel wings on the player's back — scales with equipped Wings level */}
-      <PlayerAngelWings />
-      <PlayerBlueEnergyWings />
 
       {/* Slash visual effects — fires on basic attack and skill activations */}
       <SlashEffectLayer />

@@ -74,6 +74,7 @@ const loadState = () => {
         paths,
         equippedPathId: parsed.equippedPathId || null,
         visualStyle: parsed.visualStyle === 'blue_energy' ? 'blue_energy' : 'classic',
+        authoredPrismIndex: Number.isInteger(parsed.authoredPrismIndex)&&parsed.authoredPrismIndex>=0&&parsed.authoredPrismIndex<=6?parsed.authoredPrismIndex:0,
         materials: {
           wing_feather: Math.max(0, Number(parsed.materials?.wing_feather ?? 24)),
           wing_essence: Math.max(0, Number(parsed.materials?.wing_essence ?? 12)),
@@ -86,6 +87,7 @@ const loadState = () => {
     paths: initialPaths(),
     equippedPathId: null,
     visualStyle: 'classic',
+    authoredPrismIndex: 0,
     materials: { wing_feather: 24, wing_essence: 12, wing_stabilizer: 3 },
   };
 };
@@ -147,6 +149,7 @@ export function getWingsState() {
     paths,
     equippedPathId: selectedId,
     visualStyle: state.visualStyle || 'classic',
+    authoredPrismIndex: state.authoredPrismIndex ?? 0,
     equippedWing: selectedId ? paths[selectedId] : null,
     attemptCost: WING_ATTEMPT_COST,
     kills,
@@ -178,6 +181,12 @@ export function setWingVisualStyle(style) {
   save();
   emit();
   return { ok: true };
+}
+
+export function setAuthoredWingPrism(index) {
+  if (!Number.isInteger(index)||index<0||index>6) return {ok:false,reason:'INVALID_PRISM'};
+  if (isPreviewLevelActive('wings')) return {ok:false,reason:'TEST_PREVIEW_READ_ONLY'};
+  state={...state,authoredPrismIndex:index};save();emit();return {ok:true};
 }
 
 export function unequipWings() {
@@ -314,7 +323,7 @@ export function setWingLevel(pathId, level) {
 }
 
 export function resetWings() {
-  state = { paths: initialPaths(), equippedPathId: null, visualStyle: 'classic', materials: { wing_feather: 24, wing_essence: 12, wing_stabilizer: 3 } };
+  state = { paths: initialPaths(), equippedPathId: null, visualStyle: 'classic', authoredPrismIndex: 0, materials: { wing_feather: 24, wing_essence: 12, wing_stabilizer: 3 } };
   save();
   emit();
 }
