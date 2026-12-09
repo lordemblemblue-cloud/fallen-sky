@@ -29,3 +29,45 @@
 }
 .axe-test-weapon-actions button:focus-visible {outline:2px solid #fff;outline-offset:2px;}
 .axe-test-weapon-tuner [role="status"] {margin-bottom:0;font-size:11px;color:#c7e0e8;}
+
+/* Test controls sit outside the forge artwork and its non-scrolling panels.
+ * A native top-layer dialog cannot be clipped by the parent workspace. */
+.axe-blacksmith-test-launcher {
+  position:sticky;top:0;left:0;z-index:30;
+  display:flex;justify-content:flex-end;align-items:center;
+  width:100%;min-height:42px;box-sizing:border-box;
+  padding:4px 12px;background:#132737;pointer-events:auto;
+}
+.axe-blacksmith-test-launcher button,.axe-blacksmith-test-dialog header button {
+  border:1px solid #e7c97d;border-radius:7px;background:#263d49;
+  padding:8px 13px;font:700 13px/1.2 system-ui,sans-serif;color:#fff0c5;
+}
+.axe-blacksmith-test-dialog {
+  width:min(560px,calc(100vw - 24px));max-width:none;
+  max-height:calc(100dvh - 24px);margin:auto;padding:0;
+  box-sizing:border-box;border:1px solid #a8dce8;border-radius:12px;
+  background:#0b1b29;color:#e3f7fd;overflow:hidden;
+  box-shadow:0 14px 50px #000b;
+}
+.axe-blacksmith-test-dialog[open] {display:flex;flex-direction:column;}
+.axe-blacksmith-test-dialog::backdrop {background:#020914b8;}
+.axe-blacksmith-test-dialog header {
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:8px;padding:12px;border-bottom:1px solid #567785;
+}
+.axe-blacksmith-test-scroll {
+  min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#8bb5c4 #142737;
+  padding:10px;
+}
+.axe-blacksmith-test-scroll .axe-test-weapon-tuner {margin-top:0;}
+.axe-test-weapon-quick {
+  position:sticky;top:0;z-index:2;padding:8px;background:#132b3a;
+  border:1px solid #77b5c9;border-radius:7px;margin-bottom:12px;
+}
+.axe-test-weapon-quick p {margin:0 0 7px;}
+.axe-test-weapon-quick .axe-test-weapon-actions button {min-height:38px;}
+.axe-test-weapon-quick .axe-test-weapon-actions button:first-child {background:#236377;border-color:#90dfef;}
+@media(max-height:480px) {
+  .axe-test-weapon-quick {position:static;}
+}
