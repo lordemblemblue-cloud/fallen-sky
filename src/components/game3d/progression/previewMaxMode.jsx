@@ -35,6 +35,18 @@ export function setSpiritualPreviewPreset(system, preset) {
 // Presentation-only test balance. Never write to killCountStore or player data.
 export const SPIRITUAL_PREVIEW_MAX_KILLS = 999999;
 const listeners = new Set();
+let ascensionAuraPreview = null;
+export const ASCENSION_AURA_PREVIEW_PATHS = Object.freeze(['neutral','destroyer','defensive','marksman','balanced']);
+export function getAscensionAuraPreview() {
+  return isSpiritualPreviewMode() ? ascensionAuraPreview : null;
+}
+export function setAscensionAuraPreview(path) {
+  if (!isSpiritualPreviewMode() || (path !== null && !ASCENSION_AURA_PREVIEW_PATHS.includes(path))) return false;
+  ascensionAuraPreview = path;
+  notify();
+  return true;
+}
+
 let essenceLevel = null;
 export const ESSENCE_PREVIEW_PRESETS = Object.freeze([1, 5, 20, 30, 'max']);
 export function getEssencePreviewLevel() { return isSpiritualPreviewMode() ? essenceLevel : null; }
@@ -69,7 +81,7 @@ export function isAnyPreviewMaxActive() {
 }
 export function getPreviewMaxSnapshot() {
   return { ...Object.fromEntries(systems.map(id => [id, isPreviewMaxActive(id)])),
-    kills: isPreviewKillsActive(), essenceLevel: getEssencePreviewLevel(),
+    kills: isPreviewKillsActive(), essenceLevel: getEssencePreviewLevel(), ascensionAura: getAscensionAuraPreview(),
     presets: Object.fromEntries(systems.map(id => [id, getSpiritualPreviewPreset(id)])) };
 }
 function notify() {
@@ -116,6 +128,7 @@ export function clearPreviewMax() {
   systems.forEach(id => { maxed[id] = false; levelPresets[id] = null; });
   maxed.kills = false;
   essenceLevel = null;
+  ascensionAuraPreview = null;
   notify();
 }
 

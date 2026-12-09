@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Activity, Check, Crown, Eye, Feather, Gem, HeartPulse, Shield, Shirt, Sparkles, Sword, Wind } from 'lucide-react';
 import { getPlayerHUD, subscribePlayerHUD, applyAttributeAllocationPlan, setPlayerMaxLevelPreview } from '../../playerHUDStore';
-import { isSpiritualPreviewMode } from '../../progression/previewMaxMode';
+import { isSpiritualPreviewMode, getAscensionAuraPreview, setAscensionAuraPreview, subscribePreviewMax } from '../../progression/previewMaxMode';
 import { AXE_LEVEL_CAP } from '../balance/AXEPowerBudget';
 import { computeDerivedStats, migrateBaseStats } from '../../statsSystem';
 import { getBaseAttributeGrowthPreview, formatAttributeGrowth } from './AXEAttributeGrowthPreview.mjs';
@@ -72,6 +72,8 @@ function GearIcon({item}) {
 }
 export default function AXECharacterWorkspace({ embedded=false, onOpenEquipment } = {}) {
   const [hud,setHud]=useState(getPlayerHUD);
+  const [auraPreview,setAuraPreview]=useState(getAscensionAuraPreview);
+  useEffect(()=>subscribePreviewMax(snapshot=>setAuraPreview(snapshot.ascensionAura)),[]);
   const [activeCharacter,setActiveCharacter]=useState(getActiveCharacter);
   const [equipment,setEquipment]=useState(getAllAXEEquipmentItems);
   const [,setWeaponSlotsVersion]=useState(0);
@@ -227,6 +229,22 @@ export default function AXECharacterWorkspace({ embedded=false, onOpenEquipment 
             ) : <small>Live totals</small>}</header>
           <div className="axe-app-card-content">
             {hud.levelPreviewActive && <p className="axe-char-level-test-note" role="status">Temporary test level and attribute points. XP paused; restore to resume progression.</p>}
+            {isSpiritualPreviewMode() && (
+              <div style={{display:'grid',gap:6,marginBottom:12}} data-testid="game3d-ascension-aura-preview">
+                <label htmlFor="axe-aura-preview-path" style={{fontSize:12,color:'#f8e1b0'}}>Ascension Aura — Visual Test</label>
+                <select id="axe-aura-preview-path" value={auraPreview??''}
+                  onChange={event=>setAscensionAuraPreview(event.target.value||null)}
+                  style={{background:'#161b25',color:'#f8e1b0',border:'1px solid #b69b60',borderRadius:6,padding:'7px 9px'}}>
+                  <option value="">Off — actual ascension</option>
+                  <option value="neutral">Neutral — pearl silver</option>
+                  <option value="destroyer">Strength — crimson</option>
+                  <option value="defensive">Defense — emerald</option>
+                  <option value="marksman">Range — glacial blue</option>
+                  <option value="balanced">Balanced — astral violet</option>
+                </select>
+                <small style={{color:'#c0c6ce'}}>Close the menu to inspect the live body and equipped weapon. Visual only; no saved ascension or stat changes.</small>
+              </div>
+            )}
             <div className="axe-char-profile" aria-label="Current character profile">
               <div><span>Character</span><strong>{activeCharacter?.name || 'Character'}</strong></div>
               <div><span>Level</span><strong>{display(hud.level)}</strong></div>

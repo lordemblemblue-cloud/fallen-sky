@@ -77,6 +77,6 @@ test('weapon shell is attached directly to real equipped weapon surface', () => 
 
 test('live runtime passes character ascension state to both body and weapon', () => {
   const runtime=readFileSync(new URL('../src/components/game3d/axe/equipment/AXEAscendedGearVisualRuntime.js',import.meta.url),'utf8');
-  assert.match(runtime,/body\.update\([\s\S]*?characterAscended:!!profile\.ascended/);
-  assert.match(runtime,/weapon\.update\([\s\S]*?characterAscended:!!profile\.ascended/);
+  assert.match(runtime,/body\.update\([\s\S]*?characterAscended:visualAscended/);
+  assert.match(runtime,/weapon\.update\([\s\S]*?characterAscended:visualAscended/);
 });
