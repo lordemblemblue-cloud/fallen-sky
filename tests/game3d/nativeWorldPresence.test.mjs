@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {connectNativeWorldPresence,FALLEN_SKY_WORLD_ROOM as ROOM,FALLEN_SKY_WORLD_PROTOCOL as V,fetchNativeWorldLobby} from '../../src/components/game3d/network/nativeWorldPresence.mjs';
+import {connectNativeWorldPresence,FALLEN_SKY_WORLD_ROOM as ROOM,FALLEN_SKY_WORLD_PROTOCOL as V,fetchNativeWorldLobby,FALLEN_SKY_WORLD_ROOMS} from '../../src/components/game3d/network/nativeWorldPresence.mjs';
 
 const source=await readFile(new URL('../../base44/actors/FallenSkyPresence/entry.ts',import.meta.url),'utf8');
 const mock=source.replace("import { Actor } from 'base44:runtime/actors';","class Actor { getConnections(){return this.connections;} }");
@@ -189,4 +189,48 @@ test('Duelist-style admission is explicit, exact-room only, and counts joined pl
  const lobby=await fetchNativeWorldLobby({FallenSkyPresence:id=>({status:()=>{assert.equal(id,ROOM);return actor.status();}})});
  assert.equal(lobby.players,2);actor.handleClose(a);assert.equal(actor.status().room.players,1);
  assert.equal(await fetchNativeWorldLobby({FallenSkyPresence:()=>({status:()=>({protocol:V,room:{id:'wrong'}})})}),null);
+});
+
+test('three exact rooms expose independent live populations and never exchange poses',async()=>{
+  assert.equal(FALLEN_SKY_WORLD_ROOMS.length,3);
+  const rooms=new Map(FALLEN_SKY_WORLD_ROOMS.map(id=>{
+    const actor=new Presence();actor.instanceId=id;actor.connections=[];return [id,actor];
+  }));
+  const statusApi={FallenSkyPresence:id=>({status:()=>rooms.get(id).status()})};
+  for(const [id,actor] of rooms){
+    assert.equal((await fetchNativeWorldLobby(statusApi,id)).players,0);
+    const conn=connection(id);actor.connections.push(conn);
+    actor.handleConnect(conn);actor.handleMessage(conn,{t:'hello',v:V});
+    const wrong=FALLEN_SKY_WORLD_ROOMS.find(other=>other!==id);
+    actor.handleMessage(conn,{t:'join',matchId:wrong});
+    assert.equal(actor.status().room.players,0);
+    actor.handleMessage(conn,{t:'join',matchId:id});
+    assert.equal(conn.messages.at(-1).room,id);
+    assert.equal(actor.status().room.players,1);
+    actor.handleMessage(conn,pose());actor.handleTick();
+    assert.deepEqual(conn.messages.at(-1).players,[]);
+    assert.equal((await fetchNativeWorldLobby(statusApi,id)).seats,500);
+  }
+  const invalid=new Presence();invalid.instanceId='unknown-room';invalid.connections=[];
+  const rejected=connection('invalid');invalid.handleConnect(rejected);assert.equal(rejected.rejected,4403);
+  assert.equal(await fetchNativeWorldLobby(statusApi,'unknown-room'),null);
+  assert.throws(()=>connectNativeWorldPresence({actors:statusApi,roomId:'unknown-room'}),RangeError);
+});
+test('client only admits the exact selected server and rejects foreign acknowledgements',()=>{
+  const roomId=FALLEN_SKY_WORLD_ROOMS[2];let listener;const sent=[];
+  const client=connectNativeWorldPresence({
+    roomId,initialScene:null,actors:{FallenSkyPresence:id=>{
+      assert.equal(id,roomId);
+      return {status:()=>({protocol:V,room:{id,mode:'world',players:0,seats:500,open:true}}),connect:()=>({
+        subscribe(fn){listener=fn;return {unsubscribe(){}};},send(m){sent.push(m);},close(){}
+      })};
+    }},schedule:()=>1,cancel:()=>{}
+  });
+  try{
+    listener(packet('joined',{count:1,max:500}));assert.equal(client.getDiagnostics().admitted,false);
+    listener({t:'welcome',room:roomId,protocol:V});assert.deepEqual(sent.at(-1),{t:'join',matchId:roomId});
+    listener({t:'joined',room:roomId,protocol:V,count:1,max:500});assert.equal(client.getDiagnostics().admitted,true);
+    const n=sent.length;client.update(pose());assert.equal(sent.length,n);
+    client.setScene('fallen-sky-world');client.update(pose());assert.equal(sent.at(-1).t,'pose');
+  }finally{client.close();}
 });
