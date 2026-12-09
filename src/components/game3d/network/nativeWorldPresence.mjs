@@ -59,7 +59,7 @@ export function connectNativeWorldPresence({
   let room,sub,timer,handshake='ready',lobbyReachable=null,roundTripMs=null,pingId=0,pingSent=null;
   let lastStatus='',lastCount=null,lastReportedRtt=null,lastStage=null;
   let environment=null,lastEnvAt=null,joinedAt=null,receivedSnapshots=0,sentPoses=0,nearbyCount=0,lastServerScene=null,sendErrors=0,connectionError=null;
-  let appearanceKey='',appearanceSentAt=-Infinity,lastAppearanceInput=null;
+  let appearanceKey='',appearanceSentAt=-Infinity,lastAppearanceInput=null,characterName='',nameSentAt=-Infinity;
   let attemptAt=lastHeard,lastRequestAt=attemptAt,probed=false,usingProxy=!!(preferProxy&&getProxyActors),triedAlternate=false,wasOnline=false;
 
   const report=(status,count=null)=>{
@@ -75,7 +75,7 @@ export function connectNativeWorldPresence({
   const knownAppearance=new Map();
   const clear=()=>{nearbyCount=0;knownAppearance.clear();onPlayers([]);};
   const resetSeat=()=>{
-    admitted=false;environment=null;lastEnvAt=null;joinedAt=null;appearanceKey='';appearanceSentAt=-Infinity;lastAppearanceInput=null;
+    admitted=false;environment=null;lastEnvAt=null;joinedAt=null;appearanceKey='';appearanceSentAt=-Infinity;lastAppearanceInput=null;characterName='';nameSentAt=-Infinity;
     pingSent=null;roundTripMs=null;clear();onEnvironment(null);
   };
   const detach=()=>{
@@ -200,6 +200,11 @@ export function connectNativeWorldPresence({
   return {
     getDiagnostics(){return {transport:'base44-actor',usingProxy,room:roomId,protocol:FALLEN_SKY_WORLD_PROTOCOL,handshake,lobbyReachable,status:lastStatus,admitted,scene,serverScene:lastServerScene,onlineCount:lastCount,nearbyCount,sentPoses,receivedSnapshots,sendErrors,connectionError,roundTripMs,environment};},
     setScene(next){if(next===scene)return;scene=next;lastSent=-Infinity;clear();if(admitted)try{room.send({t:'clear'});}catch{sendErrors++;}},
+    setCharacterName(raw){
+      if(closed||!admitted||!scene||typeof raw!=='string')return;
+      const name=raw.trim().slice(0,24),now=clock();if(!name||(name===characterName&&now-nameSentAt<10000))return;
+      try{room.send({t:'characterName',name});characterName=name;nameSentAt=now;}catch{sendErrors++;}
+    },
     setAppearance(raw){
       if(closed||!admitted||!scene)return;
       const now=clock();if(raw===lastAppearanceInput&&now-appearanceSentAt<10000)return;
