@@ -2,13 +2,17 @@
 // The only payload is cosmetic pose; no account, combat or quest authority.
 export const FALLEN_SKY_WORLD_ROOM='fallen-sky-world-p1-r1';
 export const FALLEN_SKY_WORLD_PROTOCOL=1;
+export const FALLEN_SKY_WORLD_ROOMS=Object.freeze([FALLEN_SKY_WORLD_ROOM,'fallen-sky-world-p1-r2','fallen-sky-world-p1-r3']);
+export const FALLEN_SKY_WORLD_CAPACITY=500;
 // Like Duelist's actorLobby: a callable status check does not consume a player seat.
-export async function fetchNativeWorldLobby(actors){
- try{const result=await actors.FallenSkyPresence(FALLEN_SKY_WORLD_ROOM).status({});const r=result?.room;
-  return result.protocol===FALLEN_SKY_WORLD_PROTOCOL&&r?.id===FALLEN_SKY_WORLD_ROOM&&r.mode==='world'&&r.seats===500&&Number.isSafeInteger(r.players)&&r.players>=0&&r.players<=r.seats?r:null;
+export async function fetchNativeWorldLobby(actors,roomId=FALLEN_SKY_WORLD_ROOM){
+ if(!FALLEN_SKY_WORLD_ROOMS.includes(roomId))return null;
+ try{const result=await actors.FallenSkyPresence(roomId).status({});const r=result?.room;
+  return result.protocol===FALLEN_SKY_WORLD_PROTOCOL&&r?.id===roomId&&r.mode==='world'&&r.seats===500&&Number.isSafeInteger(r.players)&&r.players>=0&&r.players<=r.seats&&typeof r.open==='boolean'?r:null;
  }catch{return null;}
 }
-export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},onPlayers=()=>{},clock=Date.now,schedule=(fn,ms)=>globalThis.setInterval(fn,ms),cancel=id=>globalThis.clearInterval(id)}) {
+export function connectNativeWorldPresence({actors,initialScene,roomId=FALLEN_SKY_WORLD_ROOM,onStatus=()=>{},onPlayers=()=>{},clock=Date.now,schedule=(fn,ms)=>globalThis.setInterval(fn,ms),cancel=id=>globalThis.clearInterval(id)}) {
+  if(!FALLEN_SKY_WORLD_ROOMS.includes(roomId))throw new RangeError('Unknown Fallen Sky room');
   let scene=initialScene,closed=false,admitted=false,lastSent=-Infinity,lastHeard=clock();
   let room,sub,timer,full=false,handshake='ready',lobbyReachable=null,roundTripMs=null,pingId=0,pingSent=null;
   let lastStatus='',lastCount=null,lastReportedRtt=null,lastMax=500,reportedMax=null;
@@ -24,14 +28,14 @@ export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},
     typeof p.display_name==='string'&&p.display_name.length<=32&&[p.x,p.y,p.z,p.yaw,p.last_update].every(Number.isFinite)&&
     Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=10000&&typeof p.anim==='string'&&/^[A-Za-z0-9_-]{1,48}$/.test(p.anim);
   const sendHello=()=>{try{room.send({t:'hello',v:FALLEN_SKY_WORLD_PROTOCOL});}catch{sendErrors++;}};
-  const sendJoin=()=>{try{room.send({t:'join',matchId:FALLEN_SKY_WORLD_ROOM});}catch{sendErrors++;}};
-  const validRoom=m=>m.room===FALLEN_SKY_WORLD_ROOM&&m.protocol===FALLEN_SKY_WORLD_PROTOCOL;
+  const sendJoin=()=>{try{room.send({t:'join',matchId:roomId});}catch{sendErrors++;}};
+  const validRoom=m=>m.room===roomId&&m.protocol===FALLEN_SKY_WORLD_PROTOCOL;
   report('connecting');
   try {
     if(typeof actors?.FallenSkyPresence!=='function')throw new Error('FallenSkyPresence actor unavailable');
     // A unique connection ID per live guest session; SDK retains it on reconnect.
-    room=actors.FallenSkyPresence(FALLEN_SKY_WORLD_ROOM).connect({id:globalThis.crypto.randomUUID()});
-    void fetchNativeWorldLobby(actors).then(value=>{if(!closed)lobbyReachable=!!value;});
+    room=actors.FallenSkyPresence(roomId).connect({id:globalThis.crypto.randomUUID()});
+    void fetchNativeWorldLobby(actors,roomId).then(value=>{if(!closed)lobbyReachable=!!value;});
     sub=room.subscribe(m=>{
       if(closed||!m||typeof m!=='object')return;
       if(m.t==='actorReady'&&validRoom(m)){full=false;admitted=false;handshake='hello';lastHeard=clock();clear();report('connecting');sendHello();return;}
@@ -70,7 +74,7 @@ export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},
     },1000);
   } catch(error) {connectionError=error?.message==='FallenSkyPresence actor unavailable'?'actor-unavailable':'connect-or-subscribe-failed';report('error');try{room?.close();}catch{}}
   return {
-    getDiagnostics(){return {transport:'base44-actor',room:FALLEN_SKY_WORLD_ROOM,protocol:FALLEN_SKY_WORLD_PROTOCOL,handshake,lobbyReachable,status:lastStatus,admitted,scene,serverScene:lastServerScene,onlineCount:lastCount,nearbyCount,sentPoses,receivedSnapshots,sendErrors,connectionError,roundTripMs};},
+    getDiagnostics(){return {transport:'base44-actor',room:roomId,protocol:FALLEN_SKY_WORLD_PROTOCOL,handshake,lobbyReachable,status:lastStatus,admitted,scene,serverScene:lastServerScene,onlineCount:lastCount,nearbyCount,sentPoses,receivedSnapshots,sendErrors,connectionError,roundTripMs};},
     setScene(next){if(next===scene)return;scene=next;lastSent=-Infinity;clear();if(admitted)try{room.send({t:'clear'});}catch{}},
     update(pose){
       if(closed||!admitted||!scene||!pose)return;

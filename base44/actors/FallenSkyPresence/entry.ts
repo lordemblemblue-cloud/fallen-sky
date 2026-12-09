@@ -3,6 +3,7 @@ import { Actor } from 'base44:runtime/actors';
 
 const MAX = 500;
 const WORLD_ROOM='fallen-sky-world-p1-r1', PROTOCOL=1;
+const WORLD_ROOMS=new Set([WORLD_ROOM,'fallen-sky-world-p1-r2','fallen-sky-world-p1-r3']);
 // Metres in world coordinates. A small exit margin prevents edge flicker.
 const ENTER_RADIUS = 60, EXIT_RADIUS = 70, CELL = 70, MAX_VISIBLE = 24;
 const cellKey = (scene,x,z) => scene+':'+x+':'+z;
@@ -24,7 +25,8 @@ export default class FallenSkyPresence extends Actor {
   static options={hibernate:false};
   peers = new Map();
   pending = new Map();
-  status(){return {protocol:PROTOCOL,room:{id:WORLD_ROOM,mode:'world',players:this.peers.size,seats:MAX,open:this.peers.size<MAX}};}
+  get roomId(){return this.instanceId||WORLD_ROOM;}
+  status(){return {protocol:PROTOCOL,room:{id:this.roomId,mode:'world',players:this.peers.size,seats:MAX,open:WORLD_ROOMS.has(this.roomId)&&this.peers.size<MAX}};}
   lastSnapshotAt = Date.now();
   // 20 snapshots/second, matching Duelist's network snapshot cadence.
   tickIntervalMs = 50;
@@ -37,11 +39,11 @@ export default class FallenSkyPresence extends Actor {
     if (!conn.identity || !['anonymous','authenticated'].includes(conn.identity.type)) {
       conn.reject(4003,'identity required'); return;
     }
-    if(this.instanceId && this.instanceId!==WORLD_ROOM){conn.reject(4403,'Invalid world room');return;}
+    if(!WORLD_ROOMS.has(this.roomId)){conn.reject(4403,'Invalid world room');return;}
     if(this.peers.has(conn.id)||this.pending.has(conn.id)){conn.reject(4409,'Connection already active');return;}
-    if(this.peers.size+this.pending.size>=MAX+4){conn.send({t:'full',room:WORLD_ROOM,protocol:PROTOCOL});conn.reject(4001,'room full');return;}
+    if(this.peers.size+this.pending.size>=MAX+4){conn.send({t:'full',room:this.roomId,protocol:PROTOCOL});conn.reject(4001,'room full');return;}
     this.pending.set(conn.id,{welcomed:false,since:Date.now(),messages:0});
-    conn.send({t:'actorReady',room:WORLD_ROOM,protocol:PROTOCOL});
+    conn.send({t:'actorReady',room:this.roomId,protocol:PROTOCOL});
   }
   handleMessage(conn,msg) {
     if(!msg||typeof msg!=='object'||Array.isArray(msg))return;
@@ -50,14 +52,14 @@ export default class FallenSkyPresence extends Actor {
     if(pending){
       if(++pending.messages>40){this.pending.delete(conn.id);conn.reject(4429,'rate limit');return;}
       if(msg.t==='hello'&&Object.keys(msg).length===2&&msg.v===PROTOCOL){
-        pending.welcomed=true;conn.send({t:'welcome',room:WORLD_ROOM,protocol:PROTOCOL});return;
+        pending.welcomed=true;conn.send({t:'welcome',room:this.roomId,protocol:PROTOCOL});return;
       }
-      if(msg.t!=='join'||!pending.welcomed||Object.keys(msg).length!==2||msg.matchId!==WORLD_ROOM)return;
-      if(this.peers.size>=MAX){conn.send({t:'full',room:WORLD_ROOM,protocol:PROTOCOL});this.pending.delete(conn.id);conn.reject(4001,'room full');return;}
+      if(msg.t!=='join'||!pending.welcomed||Object.keys(msg).length!==2||msg.matchId!==this.roomId)return;
+      if(this.peers.size>=MAX){conn.send({t:'full',room:this.roomId,protocol:PROTOCOL});this.pending.delete(conn.id);conn.reject(4001,'room full');return;}
       this.pending.delete(conn.id);
       const peer={id:'presence-'+crypto.randomUUID(),pose:null,updated:0,window:Date.now(),messages:0,visible:new Set()};
       this.peers.set(conn.id,peer);
-      conn.send({t:'joined',room:WORLD_ROOM,protocol:PROTOCOL,count:this.peers.size,max:MAX});
+      conn.send({t:'joined',room:this.roomId,protocol:PROTOCOL,count:this.peers.size,max:MAX});
       return;
     }
     const peer=existing;
@@ -67,8 +69,8 @@ export default class FallenSkyPresence extends Actor {
     if (++peer.messages>80) {this.peers.delete(conn.id);conn.reject(4008,'rate limit');return;}
     if (peer.messages>30) return;
     // Idempotent recovery if the client's last handshake reply was lost.
-    if(msg.t==='hello'&&Object.keys(msg).length===2&&msg.v===PROTOCOL){conn.send({t:'welcome',room:WORLD_ROOM,protocol:PROTOCOL});return;}
-    if(msg.t==='join'&&Object.keys(msg).length===2&&msg.matchId===WORLD_ROOM){conn.send({t:'joined',room:WORLD_ROOM,protocol:PROTOCOL,count:this.peers.size,max:MAX});return;}
+    if(msg.t==='hello'&&Object.keys(msg).length===2&&msg.v===PROTOCOL){conn.send({t:'welcome',room:this.roomId,protocol:PROTOCOL});return;}
+    if(msg.t==='join'&&Object.keys(msg).length===2&&msg.matchId===this.roomId){conn.send({t:'joined',room:this.roomId,protocol:PROTOCOL,count:this.peers.size,max:MAX});return;}
     if (msg?.t==='ping' && Object.keys(msg).length===2 && Number.isSafeInteger(msg.id) && msg.id>=0) {
       this.flushIfTickMissing(now);
       conn.send({t:'pong',id:msg.id});return;
@@ -130,7 +132,7 @@ export default class FallenSkyPresence extends Actor {
         const {x,y,z,yaw,anim}=peer.pose;
         return {player_id:peer.id,display_name:'Traveler '+peer.id.slice(-4),x,y,z,yaw,anim,last_update:peer.updated};
       });
-      conn.send({t:'presence',room:WORLD_ROOM,protocol:PROTOCOL,scene,count:this.peers.size,max:MAX,players});
+      conn.send({t:'presence',room:this.roomId,protocol:PROTOCOL,scene,count:this.peers.size,max:MAX,players});
     }
   }
 }

@@ -54,3 +54,17 @@ test('left crescent uses portrait medallions and independent live character iden
   assert.ok(jsx.includes('cycleCharacter(-1)'));
   assert.ok(jsx.includes('cycleCharacter(1)'));
 });
+
+test('owner layout guard loads last and anchors readable controls beside Enter World',()=>{
+  const lock=read('../src/components/game3d/CharacterEntryOwnerLock.css');
+  const row=jsx.slice(jsx.indexOf('className="axe-owner-entry-row"'),jsx.indexOf("      {worldError && step==='select'"));
+  assert.ok(jsx.indexOf("import './CharacterEntryOwnerLock.css'")>jsx.indexOf("import './CharacterCelestialSelection.css'"));
+  assert.ok(row.indexOf('ENTER WORLD')<row.indexOf('axe-owner-character-controls'));
+  for(const label of ['Select Character','Create Character','Delete Character'])assert.ok(row.includes(label));
+  assert.match(lock,/grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+  assert.match(lock,/backdrop-filter:none!important/);
+  assert.match(lock,/content:none!important;display:none!important/);
+  assert.match(lock,/\.creator-panel,\.creator-rail/);
+  assert.match(jsx,/step==='servers'&&roomConnected/);
+  assert.match(jsx,/!selected\|\|!roomConnected/);
+});

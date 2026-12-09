@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## Owner-protected Fallen Sky server entry and character menu (2026-12-09)
+
+**Do not redesign, reposition, obscure, restore glass backgrounds to, or otherwise change the approved character-selection/creation layout unless the owner explicitly requests that particular change.** Preserve `CharacterEntryOwnerLock.css` as the final entry stylesheet; both side rails are transparent with no decorative glass boxes, and the Select Character, Create Character and Delete Character controls stay immediately to the right of Enter World in the same responsive layout. Preserve readable text, accessible controls, the existing 3D preview, faction/creator flows, confirmation for deletion and character saves. Do not revive old panel pseudo-elements or independent fixed control positioning. Include desktop and narrow-screen visual regression checks when touching this menu. The owner requires exactly three separate 500-seat Fallen Sky native world lobbies, real population counts (unknown when unavailable), explicit selected-room admission before the character screen, and the same selected room through world entry. Never silently redirect to another room or fake occupancy. This is separate from combat/account authority; preserve guest-only entry and existing identity and save controls. See #813.
+
 ## Permanent Fallen Sky input registration contract (owner directive, 2026-12-08)
 
 Every new or changed player-triggered keyboard or mouse action must use the centralized Game 3D action registry and appear automatically in Settings → Keybinds. Applies to all contributors and future gameplay features, abilities, menus and shortcuts. See issue #786.
