@@ -73,7 +73,8 @@ export const OWNER_MONSTER_PLACEMENT = Object.freeze({
   ]),
   memberRing: 7.5, // members stand around the group's centre at about this radius (room for seven)
   zoneRadius: 16, // how far a member wanders from its post
-  levelBase: 2, levelPerMetres: 28, levelMax: 40,
+  levelBase: 3, levelPerMetres: 16, levelMax: 50,
+  starterRadius: 190, // low-level ring just outside the protected 150m starter area
 });
 
 function rng(seed) {
@@ -99,7 +100,8 @@ export function monsterBiomeAt(x, z) {
 
 /** A group's level: farther from the start, stronger. */
 export function monsterLevelAt(x, z, p = OWNER_MONSTER_PLACEMENT) {
-  return Math.max(1, Math.min(p.levelMax, Math.round(p.levelBase + Math.hypot(x, z) / p.levelPerMetres)));
+  const distance = Math.max(0, Math.hypot(x, z) - (p.starterRadius ?? 0));
+  return Math.max(p.levelBase, Math.min(p.levelMax, Math.round(p.levelBase + distance / p.levelPerMetres)));
 }
 
 const inZone = (x, z, margin) => ATLAS_ISOLATED_ZONES.some((zone) => (zone.kind === 'sanctum'

@@ -14,6 +14,9 @@ export const KILL_XP_RULES = Object.freeze({
   tierKills: Object.freeze({ normal: 1, champion: 2, elite: 3, miniBoss: 8, caveBoss: 15, gateBoss: 25, worldBoss: 60 }),
   abovePerLevel: 0.05, aboveMax: 3, // +50% at ten levels, +100% at twenty, bounded
   belowGrace: 3, belowPerLevel: 0.15, belowMin: 0.1, // more than 3 levels below you: -15% a level, down to 10%
+  // At most 30% of the player's own next-level requirement per normal kill
+  // before tier/skill bonuses. Only applies to higher-level monsters.
+  abovePlayerNeedShare: 0.30,
 });
 
 // Provisional PvE tuning: one finishing bonus plus a modest chain bonus.
@@ -73,7 +76,11 @@ export function killExperience({ monsterLevel = 1, tier = 'normal', playerLevel 
   const base = Math.max(1, Math.ceil(finiteNeed(xpForLevel, level) / rules.killsPerLevel));
   const kills = rules.tierKills[tier] ?? 1;
   const skill = killSkillBonusFactor({ headshot, execution, chainCount });
-  return Math.max(1, Math.round(base * kills * killXpGapFactor(level, playerLevel, rules) * skill));
+  const heroLevel=Math.max(1,Math.round(Number(playerLevel)||1));
+  const scaled=base*killXpGapFactor(level,heroLevel,rules);
+  const cap=level>heroLevel && Number.isFinite(rules.abovePlayerNeedShare)
+    ? finiteNeed(xpForLevel,heroLevel)*rules.abovePlayerNeedShare : Infinity;
+  return Math.max(1,Math.round(Math.min(scaled,cap)*kills*skill));
 }
 
 /** The tier a kill counts as: an encounter's own, a boss by its kind, else the enemy's tier. */

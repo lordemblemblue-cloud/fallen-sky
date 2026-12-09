@@ -89,11 +89,16 @@ export function planAtlasOgreCamps({ groups = planOwnerMonsterGroups(), cfg = AT
   const camps = picked.map((c, i) => {
     const level = monsterLevelAt(c.x, c.z, p);
     const size = cfg.sizeMin + Math.floor(rand() * (cfg.sizeMax - cfg.sizeMin + 1));
-    const levels = Array.from({ length: size }, (_, k) => Math.max(1, level + (spread[k] ?? 0)));
+    // Shift the five-level spread at the boundaries, instead of clamping
+    // individual ogres into duplicate levels or letting chiefs exceed 50.
+    const offsets = Array.from({ length: size }, (_, k) => spread[k] ?? 0);
+    const min = p.levelBase, max = p.levelMax;
+    const center = Math.max(min - Math.min(...offsets), Math.min(max - Math.max(...offsets), level));
+    const levels = offsets.map(offset => Math.max(min, Math.min(max, center + offset)));
     return Object.freeze({
       id: `atlas_ogres_${String(i + 1).padStart(2, '0')}`, label: `Ogre Camp ${i + 1}`, number: i + 1,
       x: Math.round(c.x * 10) / 10, z: Math.round(c.z * 10) / 10,
-      level, levels: Object.freeze([Math.min(...levels), Math.max(...levels)]), size,
+      level: center, levels: Object.freeze([Math.min(...levels), Math.max(...levels)]), size,
       memberLevels: Object.freeze(levels),
     });
   });
