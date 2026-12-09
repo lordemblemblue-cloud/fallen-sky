@@ -6537,7 +6537,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               if (hitInWarning && !dodgeVanish.active &&
                   playerInvulTimer.current <= 0 && getPlayerHUD().hp > 0) {
                 const playerDerived = getPlayerHUD().derived || playerDerivedRef.current;
-                const attackDerived=enemy.wolfveilZombieCampSpawn
+                const attackDerived=enemy.wolfveilZombieCampSpawn&&!enemy.ownerMonster
                   ?getAXEEnemyStats(zombieAttackLevel(enemy.level,getPlayerHUD().level),'normal')
                   :enemy.derived;
                 const strike = resolveAXEStrikeOnHero(attackDerived, playerDerived, { fromBoss: false });

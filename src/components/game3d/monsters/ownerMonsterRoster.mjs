@@ -63,8 +63,8 @@ export const OWNER_MONSTER_PLACEMENT = Object.freeze({
   step: 70, // candidate grid
   // between two groups (owner 17:15: "place the monsters throughout the map. Kind of space them out"); 2026-12-07: "we
   // need to have more monsters on the map ... more groups ... a lot easier for players to come across a group": 150 -> 105
-  spacing: 105,
-  maxGroups: 64, // was 34
+  spacing: 90,
+  maxGroups: 88, // more encounter locations; runtime active budget unchanged
   zoneMargin: 45, // away from towns and the Moon Sanctum (isolatedZones/zonePolicy.mjs)
   avoid: Object.freeze([
     Object.freeze({ x: 0, z: 0, r: 150, why: 'the start (MAP05) and its roads' }),
@@ -73,7 +73,7 @@ export const OWNER_MONSTER_PLACEMENT = Object.freeze({
   ]),
   memberRing: 7.5, // members stand around the group's centre at about this radius (room for seven)
   zoneRadius: 16, // how far a member wanders from its post
-  levelBase: 3, levelPerMetres: 16, levelMax: 50,
+  levelBase: 3, levelPerMetres: 16, levelMax: 200,
   starterRadius: 190, // low-level ring just outside the protected 150m starter area
 });
 
@@ -98,10 +98,32 @@ export function monsterBiomeAt(x, z) {
   return 'meadow';
 }
 
-/** A group's level: farther from the start, stronger. */
+/** One connected geographic territory per difficulty band, independent of player level.
+ * Central beginner square, then south, east, north and west (in atlas coordinates).
+ * Boundaries are exclusive on one side; every point has exactly one region.
+ */
+export function monsterRegionAt(x, z, p = OWNER_MONSTER_PLACEMENT) {
+  const edge = 300;
+  const make = (id, min, max, depth, span) => ({
+    id, min, max, progress: Math.max(0, Math.min(1, depth / span)),
+  });
+  if (Math.abs(x) <= edge && Math.abs(z) <= edge)
+    return make('central', 3, 29, Math.hypot(x,z) - 190, 175);
+  if (z < -edge) return make('south', 30, 69, -z - edge, 440);
+  if (x > edge) return make('east', 70, 110, x - edge, 370);
+  if (z > edge) return make('north', 111, 150, z - edge, 440);
+  return make('west', 151, 200, -x - edge, 440);
+}
+
+/** A group's level is fixed by its territory and depth within it. */
 export function monsterLevelAt(x, z, p = OWNER_MONSTER_PLACEMENT) {
-  const distance = Math.max(0, Math.hypot(x, z) - (p.starterRadius ?? 0));
-  return Math.max(p.levelBase, Math.min(p.levelMax, Math.round(p.levelBase + distance / p.levelPerMetres)));
+  // Explicit non-production placement overrides retain the older test/sandbox contract.
+  if (p.levelMax !== 200) {
+    const distance = Math.max(0, Math.hypot(x, z) - (p.starterRadius ?? 0));
+    return Math.max(p.levelBase, Math.min(p.levelMax, Math.round(p.levelBase + distance / p.levelPerMetres)));
+  }
+  const region = monsterRegionAt(x, z, p);
+  return Math.round(region.min + (region.max - region.min) * region.progress);
 }
 
 const inZone = (x, z, margin) => ATLAS_ISOLATED_ZONES.some((zone) => (zone.kind === 'sanctum'

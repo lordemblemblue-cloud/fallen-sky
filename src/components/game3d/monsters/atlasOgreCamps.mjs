@@ -14,21 +14,21 @@
 // so there are more of them over the green country. 21:17: "reduce their poly count": the horde's mesh is simplified
 // once on load (monsters/lowPolySkinned.mjs, OGRE_MESH_DETAIL).
 import {
-  planOwnerMonsterGroups, monsterBiomeAt, monsterLevelAt, OWNER_MONSTER_PLACEMENT,
+  planOwnerMonsterGroups, monsterBiomeAt, monsterLevelAt, monsterRegionAt, OWNER_MONSTER_PLACEMENT,
 } from './ownerMonsterRoster.mjs';
 import { zombieXPForKill } from '../wolfveil/WolfveilZombieCamps.mjs';
 import { ATLAS_ISOLATED_ZONES } from '../worlds/fallenSkyAtlas/isolatedZones/zonePolicy.mjs';
 
 export const ATLAS_OGRE_CAMPS = Object.freeze({
   seed: 0x0613e5,
-  camps: 16,
+  camps: 20,
   sizeMin: 5, sizeMax: 5, // owner 21:03: "groups of 5 should be enough"
   // each ogre's level against its camp's: the chief (first) is two over and one tier up, the others around it
   levelSpread: Object.freeze([2, 1, 0, -1, -2]),
   chiefTier: 'elite',
   height: 2.35, // m: an ogre, not a man (the horde's own figure is drawn 1.7 m on its first map)
-  awayFromGroups: 100, // m from any of the owner's monster groups
-  spacing: 165, // m between two ogre camps
+  awayFromGroups: 75, // m from any of the owner's monster groups
+  spacing: 140, // m between two ogre camps
   step: 50,
   biomes: Object.freeze(['meadow', 'forest']), // green country: the horde's own home
 });
@@ -90,9 +90,10 @@ export function planAtlasOgreCamps({ groups = planOwnerMonsterGroups(), cfg = AT
     const level = monsterLevelAt(c.x, c.z, p);
     const size = cfg.sizeMin + Math.floor(rand() * (cfg.sizeMax - cfg.sizeMin + 1));
     // Shift the five-level spread at the boundaries, instead of clamping
-    // individual ogres into duplicate levels or letting chiefs exceed 50.
+    // individual ogres into duplicate levels or cross their territory's level range.
     const offsets = Array.from({ length: size }, (_, k) => spread[k] ?? 0);
-    const min = p.levelBase, max = p.levelMax;
+    const region = p.levelMax === 200 ? monsterRegionAt(c.x, c.z, p) : { min: p.levelBase, max: p.levelMax };
+    const { min, max } = region;
     const center = Math.max(min - Math.min(...offsets), Math.min(max - Math.max(...offsets), level));
     const levels = offsets.map(offset => Math.max(min, Math.min(max, center + offset)));
     return Object.freeze({
