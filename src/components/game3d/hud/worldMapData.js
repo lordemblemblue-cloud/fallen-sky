@@ -121,7 +121,9 @@ export function getQuestNavigationTarget(region, questState, player={x:0,z:0}) {
     return at?{id:'pledge:'+quest.id,name:at.label||quest.title,type:'objective',x:at.x,z:at.z,
       live:true,description:'Pledge',questId:quest.id,navLabel:quest.title}:null;
   }
-  const markers=getMapMarkers(region,player);
+  const live=getFallenSkyLiveMap();
+  const liveNpcs=live.region===region?live.npcs.map(n=>({id:'npc:'+n.id,name:n.name,type:'npc',x:n.x,z:n.z,live:true,sourceId:n.id})):[];
+  const markers=[...liveNpcs,...getMapMarkers(region,player)];
   const giver=markers.find(m=>m.id==='npc:'+quest.npcId);
   if(questReady(quest,questState)) return giver && {...giver,questId:quest.id,navLabel:'Turn in: '+quest.title};
   const objective=getAXEQuestObjectives(quest).find((o,i)=>{
@@ -133,12 +135,12 @@ export function getQuestNavigationTarget(region, questState, player={x:0,z:0}) {
   if(!objective)return null;
   // Location objectives need an actual matching POI record. Do not point to
   // an NPC or a fabricated location when the objective target is unknown.
-  const match=markers.find(m=>m.sourceId&&(
+  const match=markers.find(m=>objective.targetId&&m.sourceId&&(
     normalize(m.sourceId)===normalize(objective.targetId) ||
     normalize(m.sourceId).endsWith(normalize(objective.targetId)?.replace(/^axe/,'')||'!')));
   if(['discover_location','interact','enter_cave','explore'].includes(objective.type))
     return match ? {...match,questId:quest.id,navLabel:quest.title} : null;
-  if(objective.type==='talk')return giver ? {...giver,questId:quest.id,navLabel:quest.title} : null;
+  if(objective.type==='talk'){const npc=markers.find(m=>m.type==='npc'&&objective.targetId&&normalize(m.id.replace(/^npc:/,''))===normalize(objective.targetId))||giver;return npc?{...npc,questId:quest.id,navLabel:quest.title}:null;}
   if(['kill','kill_tier','defeat_boss'].includes(objective.type)) {
     const zones=markers.filter(m=>m.type==='mob' &&
       (!objective.tier ||

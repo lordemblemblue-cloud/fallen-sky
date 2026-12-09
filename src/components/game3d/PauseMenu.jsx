@@ -306,8 +306,19 @@ export default function PauseMenu({
       if(next.close)onClose();
       else setView(next.view);
     };
+    const captureMapInput=(event,code)=>{
+      if(!rebinding||!GAME3D_BINDING_DEFINITIONS.some(d=>d.id===rebinding&&d.context==='map'))return;
+      event.preventDefault();event.stopImmediatePropagation?.();
+      const result=rebindGame3DAction(keybinds,rebinding,code);
+      if(!result.ok){setBindingMessage('Choose a mouse button for map drag or scroll for map zoom.');return;}
+      setKeybinds(saveGame3DKeybinds(result.bindings));setRebinding(null);setBindingMessage('Map binding saved.');
+    };
+    const mouse=e=>captureMapInput(e,game3dMouseCode(e.button));
+    const wheel=e=>{if(e.deltaY)captureMapInput(e,e.deltaY<0?'WheelUp':'WheelDown');};
     window.addEventListener('keydown',onEscape,true);
-    return ()=>window.removeEventListener('keydown',onEscape,true);
+    window.addEventListener('pointerdown',mouse,true);
+    window.addEventListener('wheel',wheel,{capture:true,passive:false});
+    return ()=>{window.removeEventListener('keydown',onEscape,true);window.removeEventListener('pointerdown',mouse,true);window.removeEventListener('wheel',wheel,true);};
   },[open,view,confirmAction,onClose,entry,onOpenService,onOpenMap,rebinding,keybinds]);
 
   const selectView=id=>{setConfirmAction(null);setError('');setView(id);};
@@ -726,15 +737,15 @@ export default function PauseMenu({
                         setRebinding(null);setBindingMessage('Default keys restored.');
                       }}>Reset defaults</button>
                   </div>
-                  {['gameplay','menu'].map(kind=><div key={kind}>
-                    <h5 className="axe3d-pause__keybind-group-title">{kind==='gameplay'?'Movement & actions':'Services & navigation'}</h5>
+                  {['gameplay','menu','map'].map(kind=><div key={kind}>
+                    <h5 className="axe3d-pause__keybind-group-title">{kind==='gameplay'?'Movement & actions':kind==='map'?'World map controls':'Services & navigation'}</h5>
                     <div className="axe3d-pause__keybind-grid">
                       {GAME3D_BINDING_DEFINITIONS.filter(def=>def.kind===kind).map(def=>
                         <button type="button" key={def.id}
                           className={'axe3d-pause__keybind-row'+(rebinding===def.id?' is-capturing':'')}
                           aria-pressed={rebinding===def.id}
                           aria-label={'Change '+def.label+' key, currently '+game3dBindingLabel(keybinds[def.id])}
-                          onClick={()=>{setRebinding(def.id);setBindingMessage('Press a key for '+def.label+'. Escape cancels.');}}>
+                          onClick={()=>{setRebinding(def.id);setBindingMessage((def.context==='map'?'Use a mouse button or wheel for ':'Press a key for ')+def.label+'. Escape cancels.');}}>
                           <span>{def.label}{def.id==='roll'&&!GAME3D_ROLL_KEY_ENABLED?' (off for now)':''}</span>
                           <kbd>{rebinding===def.id?'KEY / MOUSE':game3dBindingLabel(keybinds[def.id])}</kbd>
                         </button>)}

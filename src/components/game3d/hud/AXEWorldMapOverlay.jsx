@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { BookOpen, Compass, LocateFixed, Map, MapPin, Sparkles, Swords, X } from 'lucide-react';
 import { getPlayerPosition, subscribePlayerPosition } from '../playerPositionStore';
 import { getLunarCaveMapEnemies, subscribeLunarCaveMapEnemies } from '../dungeons/LunarCaveMapStore.mjs';
@@ -13,6 +13,10 @@ import { getFallenSkyLiveMap, subscribeFallenSkyLiveMap } from './fallenSkyLiveM
 import { fallenSkyMapFor, fallenSkyMapInfo, fallenSkyMapLabels, fallenSkyMapSubtitle, isFallenSkyMapRegion } from './fallenSkyMapLayouts.mjs';
 import { mapArrowDegrees } from './mapHeading.mjs';
 import { mapTeleportPoints, requestMapTeleport } from '../death/mapTeleport.mjs';
+import {getActiveCharacter} from '../characterStore';
+import {getNavigation,subscribeNavigation,openNavigation,setTrailColor,markNavigation,clearNavigation,saveNavigation,removeSavedNavigation,mapWorldPoint,anchoredZoom,TRAIL_COLORS} from './questNavigationState.mjs';
+import {getPartyNavigation,subscribePartyNavigation,sharePartyNavigation} from './partyNavigation';
+import {mapPointerMatches,mapWheelDirection} from '../player/Game3DKeybinds.mjs';
 import './AXEWorldMapOverlay.css';
 
 const FILTERS = [
@@ -23,11 +27,19 @@ const FILTERS = [
   { id:'teleport', label:'Teleports', icon:Sparkles },
 ];
 const visibleCategory = (marker,flags) =>
-  marker.type==='landmark'||marker.type==='player'||marker.type==='objective'||flags[marker.type]!==false;
-const MARKER_SHORT = {npc:'!',mob:'⚔',cave:'⌂',portal:'◇',landmark:'◆',objective:'✦',teleport:'⟡'};
+  ['saved','personal','party','landmark','player','objective'].includes(marker.type)||flags[marker.type]!==false;
+const MARKER_SHORT = {npc:'!',mob:'⚔',cave:'⌂',portal:'◇',landmark:'◆',objective:'✦',teleport:'⟡',saved:'★',personal:'◆',party:'✚'};
 
 export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
   const [position,setPosition]=useState(getPlayerPosition);
+  const [nav,setNav]=useState(getNavigation);
+  const [partyPins,setPartyPins]=useState(getPartyNavigation);
+  const [pinMessage,setPinMessage]=useState('');
+  const [customPoint,setCustomPoint]=useState(null);
+  const svgRef=useRef(null),gesture=useRef(null),suppressClick=useRef(false);
+  useEffect(()=>{openNavigation(getActiveCharacter()?.id);return subscribeNavigation(setNav);},[]);
+  useEffect(()=>subscribePartyNavigation(setPartyPins),[]);
+
   const [dungeonEnemies,setDungeonEnemies]=useState(getLunarCaveMapEnemies);
   const [liveMap,setLiveMap]=useState(getWolfveilLiveMap);
   const [quests,setQuests]=useState(getQuestState);
@@ -81,7 +93,12 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
     if(result.ok){setTeleport({busy:false,message:''});onClose?.();}
     else setTeleport({busy:false,message:result.reason||'Could not teleport.'});
   };
+  const mapId=fsMap?.id||region;
+  const here=p=>p?.region===region&&p.mapId===mapId;
   const markers=[
+    ...nav.saved.filter(here).map((p,i)=>({...p,id:'saved:'+i,type:'saved',live:true,description:'Saved location'})),
+    ...(here(nav.marker)?[{...nav.marker,id:'personal:active',type:'personal',live:true,description:'Personal waypoint'}]:[]),
+    ...partyPins.filter(p=>here(p)&&!nav.arrived.includes(p.id)).map(p=>({...p,id:'party:'+p.id,type:'party',live:true,description:'Party waypoint'})),
     ...charted.filter(marker=>!(marker.type==='npc'&&liveNpcIds.has(marker.id))),
     ...(isDungeon?dungeonEnemies.map(e=>({
       id:'live-mob:'+e.id,name:e.name,type:'mob',x:e.x,z:e.z,live:true,
@@ -119,18 +136,47 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
   const half=viewSize/2;
   const viewX=Math.max(0,Math.min(1000-viewSize,center.x-half));
   const viewY=Math.max(0,Math.min(1000-viewSize,center.y-half));
-  const marker=markers.find(m=>m.id===selected)||(zoneDetail?.id===selected?zoneDetail:null);
+  const marker=markers.find(m=>m.id===selected)||(zoneDetail?.id===selected?zoneDetail:null)||(customPoint?.id===selected?customPoint:null);
   const zones=region==='forest'?AXE_FIRST_REGION.zones:[];
   const roads=region==='forest'?AXE_FIRST_REGION.roads:[];
   const river=region==='forest'?AXE_FIRST_REGION.river:null;
   const questLabel=target?.navLabel||'Select a tracked quest in Quest Logbook';
-  const onSelectMap=e=>{
-    if(!e.target.closest?.('g[role="button"]')){
-      const r=e.currentTarget.getBoundingClientRect();
-      const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-      setFocus({x:viewX+x*viewSize,y:viewY+y*viewSize});setFollow(false);
-    }
+  const pointOf=(e,svg=svgRef.current)=>{
+    const matrix=svg?.getScreenCTM();if(!matrix)return null;
+    const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(matrix.inverse());
   };
+  const onSelectMap=e=>{
+    if(suppressClick.current||e.target.closest?.('g[role="button"]'))return;
+    const p=pointOf(e);if(!p||p.x<0||p.x>1000||p.y<0||p.y>1000)return;
+    const w=mapWorldPoint(scale,p);
+    const point={...w,id:'custom:point',name:'Custom location',region,mapId,live:true,description:'Selected coordinates'};
+    setCustomPoint(point);setSelected(point.id);
+  };
+  const onDown=e=>{
+    if(!mapPointerMatches(e.button)||e.target.closest?.('g[role="button"]'))return;
+    const matrix=e.currentTarget.getScreenCTM();if(!matrix)return;
+    gesture.current={id:e.pointerId,x:e.clientX,y:e.clientY,center:{x:viewX+half,y:viewY+half},ratioX:matrix.a,ratioY:matrix.d,moved:false};
+    suppressClick.current=false;e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onMove=e=>{
+    const g=gesture.current;if(!g||g.id!==e.pointerId)return;
+    const dx=e.clientX-g.x,dy=e.clientY-g.y;if(Math.hypot(dx,dy)<4&&!g.moved)return;
+    g.moved=true;suppressClick.current=true;setFollow(false);
+    setFocus({x:g.center.x-dx/g.ratioX,y:g.center.y-dy/g.ratioY});
+  };
+  const onUp=e=>{if(gesture.current?.id!==e.pointerId)return;gesture.current=null;if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);};
+  const wheelRef=useRef(null);
+  wheelRef.current=e=>{
+    const dir=mapWheelDirection(e.deltaY);if(!dir)return;
+    e.preventDefault();e.stopPropagation();
+    const p=pointOf(e);if(!p)return;
+    const z=Math.max(1,Math.min(8,zoom*Math.exp(dir*.18)));
+    setFocus(anchoredZoom({x:viewX,y:viewY,size:viewSize},p,z));setFollow(false);setZoom(z);
+  };
+  useEffect(()=>{const svg=svgRef.current;const wheel=e=>wheelRef.current?.(e);svg?.addEventListener('wheel',wheel,{passive:false});return()=>svg?.removeEventListener('wheel',wheel);},[]);
+  const selectedPoint=marker&&{...marker,region,mapId};
+  const share=async()=>{if(!selectedPoint)return;setPinMessage('Sharing…');try{await sharePartyNavigation(selectedPoint);setPinMessage('Shared with your party.');}catch(e){setPinMessage(e.message||'Unable to share.');}};
+
   const coords=pos=>project(pos[0],pos[2]);
   const regionText=fsMap?fsMap.title:region==='temporary-platform'?'Temporary Platform':isAstral?'Moonfall Expanse':isDungeon?'Lunar Cave Dungeon':region==='forest'?'First Territory':'Wolfveil Valley';
   const chartInfo=fsMap?fallenSkyMapInfo(fsMap):region==='temporary-platform'?'A small empty staging platform. The overworld is temporarily unloaded.':isAstral?'Four central metal platforms with eight interconnected side rings and flowing energy boundaries. All bridges and live high-level monsters appear here; loot requires server verification.':
@@ -168,7 +214,8 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
           <div className="axe-world-map-maphead"><Compass size={16}/> {scale.name} <span>North ↑</span></div>
           <svg className="axe-world-map-canvas" role="group" aria-label={'Top-down map of '+regionText}
             viewBox={[viewX,viewY,viewSize,viewSize].join(' ')}
-            preserveAspectRatio="xMidYMid meet" onClick={onSelectMap}>
+            preserveAspectRatio="xMidYMid meet" ref={svgRef} onClick={onSelectMap}
+            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
             <defs>
               <radialGradient id="axe-world-map-base"><stop stopColor="#526978"/><stop offset="0.6" stopColor="#253e50"/><stop offset="1" stopColor="#122a40"/></radialGradient>
               <pattern id="axe-map-contours" width="75" height="75" patternUnits="userSpaceOnUse">
@@ -263,11 +310,11 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
               const pt=project(m.x,m.z);
               const isSelected=m.id===selected;
               const isObjective=m.type==='objective';
-              const fill=isObjective?'#e1f7ff':m.type==='mob'?'#d5a2a2':m.type==='teleport'?'#9be7ff':m.type==='portal'?'#d8d4f3':
+              const fill=m.type==='party'?'#34d399':m.type==='personal'?'#7dd3fc':m.type==='saved'?'#fcd34d':isObjective?'#fbbf24':m.type==='mob'?'#d5a2a2':m.type==='teleport'?'#9be7ff':m.type==='portal'?'#d8d4f3':
                 m.type==='cave'?'#ecd2a5':'#b4d9e9';
               return <g key={m.id} role="button" tabIndex={0}
                 aria-label={m.name+' — '+m.description}
-                onClick={e=>{e.stopPropagation();setSelected(m.id);}}
+                onClick={e=>{e.stopPropagation();if(!suppressClick.current)setSelected(m.id);}}
                 onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(m.id);}}}
                 style={{cursor:'pointer'}} opacity={m.live===false ? .62 : 1}>
                 {m.type==='mob'&&<circle cx={pt.x} cy={pt.y} r={m.radius/(scale.maxX-scale.minX)*1000}
@@ -294,7 +341,7 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
             </g>
           </svg>
           <div className="axe-world-map-zoom">
-            <button onClick={()=>setZoom(z=>Math.min(4,z*1.5))} aria-label="Zoom in">+</button>
+            <button onClick={()=>setZoom(z=>Math.min(8,z*1.5))} aria-label="Zoom in">+</button>
             <span>{Math.round(zoom*100)}%</span>
             <button onClick={()=>setZoom(z=>Math.max(1,z/1.5))} aria-label="Zoom out">−</button>
             <button onClick={()=>{setFollow(true);setSelected(null);}} title="Center on player" aria-label="Center on player"><LocateFixed size={17}/></button>
@@ -308,11 +355,23 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
             {marker.teleportId&&<button type="button" className="axe-world-map-teleport-go" disabled={teleport.busy||!marker.unlocked}
               onClick={()=>teleportTo(marker.teleportId)}>{teleport.busy?'Teleporting…':marker.unlocked?'Teleport here':'Locked'}</button>}
             {marker.teleportId&&teleport.message&&<em>{teleport.message}</em>}
+            <button type="button" onClick={()=>markNavigation(selectedPoint)}>Follow waypoint</button>
+            <button type="button" onClick={()=>saveNavigation(selectedPoint)}>Save location</button>
+            <button type="button" onClick={share}>Share with party</button>
+            {marker.type==='saved'&&<button type="button" onClick={()=>removeSavedNavigation(nav.saved.find(p=>here(p)&&p.x===marker.x&&p.z===marker.z))}>Remove saved location</button>}
+            {pinMessage&&<span role="status">{pinMessage}</span>}
             {!marker.live&&<em>Charted reserve — unavailable in the current build.</em>}
           </div>:<div><strong>{getMapZone(region,{...position,y:fsPlayerY})}</strong>
             {fsMap&&<span>{fallenSkyMapSubtitle(fsMap)}</span>}
             <span>Select an icon on the map for local information.</span>
             {target&&<span>Tracked quest: {target.navLabel}</span>}</div>}
+          <div className="axe-map-navigation-controls">
+            <strong>Trail color</strong>
+            <div className="axe-map-trail-colors">{Object.entries(TRAIL_COLORS).map(([id,p])=><button key={id} type="button" title={p.label} aria-label={p.label} aria-pressed={nav.color===id} style={{background:p.primary}} onClick={()=>setTrailColor(id)}/>)}</div>
+            {nav.marker&&<button type="button" onClick={clearNavigation}>Clear waypoint</button>}
+            <strong>Saved locations</strong>
+            {nav.saved.filter(here).map((p,i)=><button key={i} type="button" onClick={()=>{setFocus(project(p.x,p.z));setFollow(false);setZoom(z=>Math.max(2,z));setSelected('saved:'+i);}}>{p.name}</button>)}
+          </div>
           <p className="axe-world-map-chart-info">{chartInfo}</p>
           <div className="axe-world-map-legend">
             <span><i className="axe-map-dot-player"/> Player</span>
@@ -325,8 +384,8 @@ export default function AXEWorldMapOverlay({ region='wolfveil', onClose }) {
         </aside>
       </div>
       <footer className="axe-world-map-foot">
-        <span>{'Silver-blue navigation trail follows your tracked quest when a valid objective location is known.'}</span>
-        <span>Click a marker for details · M / Esc to close</span>
+        <span>{'Follow the flowing quest trail up to 70 m. Select a location to save, follow or share.'}</span>
+        <span>Drag to pan · Scroll to zoom · Click to select</span>
       </footer>
     </section>
   </div>;
