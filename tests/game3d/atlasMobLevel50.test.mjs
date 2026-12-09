@@ -55,3 +55,12 @@ test('same-level XP rises with mob level; player gap and skill rewards remain bo
  assert.ok(xp(200,3,'normal',{execution:true,chainCount:6})<=Math.round(xpRequirement(3)*.30*1.4));
  assert.equal(enemyKillExperience({level:200,xpReward:0},3,xpRequirement),0);
 });
+
+test('level 57 against level 117 receives scaled combat XP rather than flat tier XP',()=>{
+ const enemy={level:117,derived:{level:117},tier:'normal',xpReward:1};
+ assert.equal(xpRequirement(57),2228);
+ assert.equal(enemyKillExperience(enemy,57,xpRequirement),668);
+ assert.equal(enemyKillExperience({...enemy,tier:'elite'},57,xpRequirement),2005);
+ assert.equal(enemyKillExperience(enemy,57,xpRequirement,undefined,{headshot:true}),769);
+ assert.equal(enemyKillExperience({...enemy,xpReward:0},57,xpRequirement),0);
+});
