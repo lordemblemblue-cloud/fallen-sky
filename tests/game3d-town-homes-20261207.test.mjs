@@ -268,3 +268,21 @@ test('the plots: level open ground off the roads, bought, built on, and the hous
   const inside = home.doorPoint(-2);
   assert.equal(life.prompt({ x: inside.x, y: home.floorY, z: inside.z }).kind, 'rest');
 });
+
+test('all 18 placed houses expose the authored stair route in both directions',()=>{
+  for(const h of life.houses.houses.slice(0,18)){
+    const r=h.refs.stairRoute;
+    assert.ok(r,h.id);
+    for(const descending of [false,true]){
+      let prev=h.toWorld(r.x,descending?r.endY:r.startY,descending?r.endZ:r.startZ);
+      for(let i=1;i<=50;i++){
+        const t=descending?1-i/50:i/50;
+        const p=h.toWorld(r.x,r.startY+(r.endY-r.startY)*t,r.startZ+(r.endZ-r.startZ)*t);
+        const y=h.stairGroundAt(p.x,prev.y,p.z);
+        assert.ok(Number.isFinite(y),h.id+' lost stair contact');
+        assert.ok(Math.abs(y-p.y)<1e-5,h.id+' stair transform mismatch');
+        prev={...p,y};
+      }
+    }
+  }
+});
