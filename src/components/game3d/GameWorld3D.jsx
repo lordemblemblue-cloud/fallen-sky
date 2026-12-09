@@ -145,6 +145,7 @@ import { addDamageFeedback, feedbackKindFromStrike } from './combat/CombatFeedba
 import { createCombatImpactFeedback } from './vfx/CombatImpactFeedback';
 import { createDuelDefenseFeedback } from './vfx/DuelDefenseFeedback';
 import { createCombatWeaponTrails } from './vfx/CombatWeaponTrails';
+import { createGlassImpactEffects, createCutDirectionSampler } from './vfx/glass/clearGlassImpact.mjs';
 import { createSumiInkEffects } from './vfx/sumiInk/sumiInkEffects.js';
 import { listenForSumiInkHits } from './vfx/sumiInk/sumiInkWorldHits.js';
 import { inkWeaponFor } from './vfx/sumiInk/sumiInkPalette.mjs';
@@ -2586,10 +2587,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Sumi-e ink on every weapon attack (vfx/sumiInk, docs/game3d/SUMI_INK_ATTACKS_20261128.md): in the scene before
     // the WebGPU precompile; an arrow that hits splashes where it lands.
     const sumiInk=createSumiInkEffects({scene});
+    const glassImpact=createGlassImpactEffects({scene});
+    const cutDirection=createCutDirectionSampler();
+    // A failed optional effect must never interrupt the existing hit resolver.
+    const glassStrike=options=>{try{return glassImpact.strike({...options,cutDirection:cutDirection.get()||sumiInk.getLastCutDirection?.()});}catch{return false;}};
     remoteManagerRef.current?.setRemoteInk(sumiInk);
     const bowVisuals=createGame3DBowAimVisuals({scene,container,showDot:false,
-      onArrowImpact:(point,direction)=>sumiInk.splashAt({weapon:'bow',point,direction})});
-    const stopSumiInkHits=listenForSumiInkHits({ink:sumiInk,
+      onArrowImpact:(point,direction,target)=>{sumiInk.splashAt({weapon:'bow',point,direction});glassImpact.arrow({point,direction,target});}});
+    const stopSumiInkHits=listenForSumiInkHits({ink:{strike:options=>{const inked=sumiInk.strike(options);glassStrike(options);return inked;}},
       getWeapon:()=>inkWeaponFor({family:inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon())}),
       getPlayer:()=>modelRef.current,
       getRogue:id=>(window.__gw3dRogues||[]).find(r=>String(r?.id)===String(id))||null,
@@ -5297,6 +5302,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       weaponEnchantVfx?.update(delta, { roots: weaponRuntime?.getRoots() || [], item: equippedForAnimation,
         kind: equippedFamily === 'bow' ? 'bow' : 'blade' });
       weaponCombos?.update();
+      cutDirection.sample(model,weaponSummon?.isOut()?weaponRuntime?.getBladeAnchors?.():null,delta);
       // Claude combo presentation cues; avoid duplicate bow arrows. Existing
       // charged-shot hit resolution and bowVisuals remain authoritative.
       for (const cue of playerAnim?.pollComboEvents?.() || []) {
@@ -6887,7 +6893,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 const head=enemyHeadHeight(t,e=>{const box=new THREE.Box3().setFromObject(e.group);return box.isEmpty()?NaN:box.max.y-e.group.position.y;});
                 const target=new THREE.Vector3(t.group.position.x,t.group.position.y+head,t.group.position.z);
                 const origin=target.clone().add(new THREE.Vector3(0,2.4,0));
-                bowVisuals.fire({origin,target});
+                bowVisuals.fire({origin,target,targetEntity:t});
               }
               // the blow: all its remaining health, a lethal hit, then the kill as any strike's, with the bonus
               const dealt = combatSystem.applyDamage(t, t.hp, { sourceId: t.id, sound: 'enemy_hit', crit: false, lethal: true });
@@ -7183,7 +7189,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               const arrowFrom = origin || avatarFrom || (bowSpiritShot && !bowSpiritShot.hop ? bowSpiritShot.spot : null) || model.position;
               if(!isSkillStrike && (spirit || bowSpiritShot || bowShotWaits)) bowAimTarget = aimBowFrom(arrowFrom, spirit);
               const arrowTo = bowAimTarget?.point||cameraBowImpactPoint(camera,otsCameraColliders(),bowPveReach());
-              bowVisuals.fire({origin:arrowFrom,target:arrowTo});
+              bowVisuals.fire({origin:arrowFrom,target:arrowTo,targetEntity:bowAimTarget?.target||null});
               // the finisher's pose, and a spirit's Jade flick at its bow (the hero's own flick is the ink's usual one)
               if(avatarFrom) bowSpirit.arrowLoosed({ from: arrowFrom, toward: arrowTo, spirit: false, avatarShot: true });
               else if(bowSpiritShot || spirit) bowSpirit.arrowLoosed({ from: arrowFrom, toward: arrowTo, spirit: spirit || !bowSpiritShot.hop });
@@ -7319,6 +7325,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               crit: !!strike.critical, lethal: !!strike.lethal,
             });
             // the launcher sends it up, the slam down; any other hit keeps a body that is up in the air (combat/airJuggle.mjs)
+            if(appliedDamage>0&&inkWeapon&&activeWeaponPath!=='ranged')glassStrike({weapon:inkWeapon,target:closestEnemy,attacker:model,height:closestEnemy.isBoss?2.8:1.15,radius:closestEnemy.isBoss?1:.35});
             if(appliedDamage>0&&!closestEnemy.practiceDummy)juggleStruck(closestEnemy);
             if(appliedDamage>0)recordGame3DCombatEvent('dealt',appliedDamage,{
               target:closestEnemy.bossName||closestEnemy.name||'Enemy',
@@ -7882,6 +7889,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       impactFeedback.update(delta, camera); // short-lived presentation only
       duelDefenseFeedback.update(delta, camera); // confirmed PvP defense only
       weaponTrails.update(delta); // after the normal character pose
+      glassImpact.update(delta);
       sumiInk.update(delta); // the strokes follow the posed blades
       seraphicCapeRuntime?.update(delta);
       avatarDrawCalls?.update(); // after everything that poses the avatar this frame
@@ -8096,6 +8104,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       phantomBlade?.dispose?.();
       if (window.__gw3dPhantomBlade === phantomBlade) window.__gw3dPhantomBlade = null;
       stopSumiInkHits();
+      glassImpact.dispose();cutDirection.reset();
       sumiInk?.dispose?.();
       enemyTelegraphs?.dispose?.();
       avatarLoadDisposed=true;
