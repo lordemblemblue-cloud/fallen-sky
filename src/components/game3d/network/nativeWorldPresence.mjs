@@ -4,18 +4,20 @@ export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},
   let scene=initialScene,closed=false,admitted=false,lastSent=-Infinity,lastHeard=clock();
   let room,sub,timer,full=false,roundTripMs=null,pingId=0,pingSent=null;
   let lastStatus='',lastCount=null,lastReportedRtt=null,lastMax=500,reportedMax=null;
+  let receivedSnapshots=0,sentPoses=0,nearbyCount=0,lastServerScene=null,sendErrors=0,connectionError=null;
   const report=(status,count=null)=>{
     if(status===lastStatus&&count===lastCount&&roundTripMs===lastReportedRtt&&lastMax===reportedMax)return;
     lastStatus=status;lastCount=count;lastReportedRtt=roundTripMs;reportedMax=lastMax;
     onStatus({status,count,max:lastMax,roundTripMs});
   };
-  const clear=()=>onPlayers([]);
+  const clear=()=>{nearbyCount=0;onPlayers([]);};
   const validCounts=m=>Number.isSafeInteger(m.max)&&(m.max===20||m.max===500)&&Number.isSafeInteger(m.count)&&m.count>=1&&m.count<=m.max;
   const validPlayer=p=>p&&typeof p.player_id==='string'&&/^presence-[a-f0-9-]{36}$/.test(p.player_id)&&
     typeof p.display_name==='string'&&p.display_name.length<=32&&[p.x,p.y,p.z,p.yaw,p.last_update].every(Number.isFinite)&&
     Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=10000&&typeof p.anim==='string'&&/^[A-Za-z0-9_-]{1,48}$/.test(p.anim);
   report('connecting');
   try {
+    if(typeof actors?.FallenSkyPresence!=='function')throw new Error('FallenSkyPresence actor unavailable');
     room=actors.FallenSkyPresence('game_world_main').connect();
     sub=room.subscribe(m=>{
       if(closed||!m||typeof m!=='object')return;
@@ -32,7 +34,9 @@ export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},
       if(new Set(m.players.map(p=>p.player_id)).size!==m.players.length)return;
       // A snapshot is also a fresh proof of connection after SDK reconnection.
       full=false;admitted=true;lastHeard=clock();report('connected',m.count);
+      receivedSnapshots++;lastServerScene=m.scene;
       if(m.scene!==scene){clear();return;}
+      nearbyCount=m.players.length;
       onPlayers(m.players.map(({player_id,display_name,x,y,z,yaw,anim,last_update})=>({player_id,display_name,x,y,z,yaw,anim,last_update})));
     });
     timer=globalThis.setInterval(()=>{
@@ -45,8 +49,9 @@ export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},
         pingSent={id:++pingId,at:now};try{room.send({t:'ping',id:pingId});}catch{pingSent=null;}
       }
     },1000);
-  } catch {report('error');try{room?.close();}catch{}}
+  } catch(error) {connectionError=error?.message==='FallenSkyPresence actor unavailable'?'actor-unavailable':'connect-or-subscribe-failed';report('error');try{room?.close();}catch{}}
   return {
+    getDiagnostics(){return {transport:'base44-actor',status:lastStatus,admitted,scene,serverScene:lastServerScene,onlineCount:lastCount,nearbyCount,sentPoses,receivedSnapshots,sendErrors,connectionError,roundTripMs};},
     setScene(next){if(next===scene)return;scene=next;lastSent=-Infinity;clear();if(admitted)try{room.send({t:'clear'});}catch{}},
     update(pose){
       if(closed||!admitted||!scene||!pose)return;
@@ -55,7 +60,7 @@ export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},
       const yaw=Number.isFinite(pose.combatFacing)?pose.combatFacing:pose.yaw;
       if(![x,y,z,yaw].every(Number.isFinite))return;
       const anim=typeof pose.anim==='string'&&/^[A-Za-z0-9_-]{1,48}$/.test(pose.anim)?pose.anim:'idle';
-      try{room.send({t:'pose',scene,x,y,z,yaw,anim});lastSent=now;}catch{}
+      try{room.send({t:'pose',scene,x,y,z,yaw,anim});lastSent=now;sentPoses++;}catch{sendErrors++;}
     },
     close(){closed=true;admitted=false;if(timer!==undefined)globalThis.clearInterval(timer);try{sub?.unsubscribe();}catch{}try{room?.close();}catch{}clear();}
   };
