@@ -68,3 +68,17 @@ test('cape bonuses feed the hero equipment and stamina paths, not companion prog
  assert.doesNotMatch(read(root+'companionProgressionStore.jsx'),/getAXEEquipmentRuntimeBonuses|getPlayerHUD|cape_seraphic_beta/);
  assert.doesNotMatch(read(root+'axe/progression/AXEPetSystem.js'),/getAXEEquipmentRuntimeBonuses|getPlayerHUD|cape_seraphic_beta/);
 });
+
+test('Seraphic beta cape includes the showcase halo independently of progression',()=>{
+ const visual=read(root+'axe/equipment/AXESeraphicCapeRuntime.js');
+ assert.match(visual,/AXE_Seraphic_Beta_Winged_Halo/);
+ assert.equal((visual.match(/buildHaloMiniWing\((?:1|-1),/g)||[]).length,4);
+ assert.match(visual,/new THREE\.InstancedMesh\(miniFeatherGeom, miniFeatherMat, count\)/);
+ assert.match(visual,/head\.getWorldPosition\(headPosition\)/);
+ assert.match(visual,/model\.add\(visual\.group,visual\.halo\)/);
+ assert.match(visual,/visual\.animateHalo\(dt,elapsed\)/);
+ assert.match(visual,/emissiveMap:hemMap/);
+ assert.match(visual,/vortexMap\.needsUpdate=true/);
+ assert.match(visual,/capeGroup\.removeFromParent\(\);haloGroup\.removeFromParent\(\)/);
+ assert.doesNotMatch(visual,/getHaloState|subscribeHalo|subscribeWings/);
+});
