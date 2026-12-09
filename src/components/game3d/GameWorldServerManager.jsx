@@ -77,7 +77,7 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
         window.dispatchEvent(new CustomEvent('fallenSkyServerEnvironment',{detail:environment}));
       },
       onStatus: data => { onRoomStatus?.({...data,roomId,environmentReady:data.environmentReady===true}); setStatus(data.status); setOnlineCount(data.count); setCapacity(data.max??MAX_PLAYERS); setRoundTripMs(data.roundTripMs??null); },
-      onPlayers: players => window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate', {detail:{players,live:!url}})),
+      onPlayers: players => window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate', {detail:{players,live:!url,source:roomId?'fallen-sky-native':undefined,roomId}})),
     };
     // One permanent room; never connect to both transports or auto-failover
     // into a different population.
