@@ -578,3 +578,10 @@
     text-align:left;
   }
 }
+
+/* Level-cap QA control belongs directly beside the live Character Stats heading. */
+.axe-char-live-stats .axe-char-max-level-button {flex:0 0 auto;max-width:100%;padding:6px 9px;border:1px solid #e7c88c99;border-radius:6px;background:#d4af3720;color:#f8e1b0;font-size:11px;font-weight:600;line-height:1.25;cursor:pointer;}
+.axe-char-live-stats .axe-char-max-level-button:hover:not(:disabled) {background:#d4af3740;}
+.axe-char-live-stats .axe-char-max-level-button:focus-visible {outline:2px solid #f8e1b0;outline-offset:2px;}
+.axe-char-live-stats .axe-char-max-level-button:disabled {opacity:.45;cursor:default;}
+.axe-char-level-test-note {margin:0 0 8px;color:#f8e1b0;font-size:11px;line-height:1.4;}
