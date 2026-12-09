@@ -28,7 +28,10 @@ export function createRemoteMotionBuffer({delay=REMOTE_RENDER_DELAY_MS,maxSample
    const k=b.last_update>a.last_update?Math.min(1,Math.max(0,(time-a.last_update)/(b.last_update-a.last_update))):1;
    const state=k>=1?b:a;
    let phase=state.phase;
-   if(Number.isFinite(a.phase)&&Number.isFinite(b.phase)&&a.anim===b.anim&&b.phase>=a.phase)phase=lerp(a.phase,b.phase,k);
+   if(Number.isFinite(a.phase)&&Number.isFinite(b.phase)&&a.anim===b.anim){
+    if(b.phase>=a.phase)phase=lerp(a.phase,b.phase,k);
+    else if(isRemoteLoop(a.anim)&&k<1)phase=lerp(a.phase,b.phase+1,k)%1;
+   }
    return {...state,x:lerp(a.x,b.x,k),y:lerp(a.y,b.y,k),z:lerp(a.z,b.z,k),yaw:angle(a.yaw,b.yaw,k),phase};
   }
  };
