@@ -74,7 +74,7 @@ export const OWNER_MONSTER_PLACEMENT = Object.freeze({
   memberRing: 7.5, // members stand around the group's centre at about this radius (room for seven)
   zoneRadius: 16, // how far a member wanders from its post
   levelBase: 3, levelPerMetres: 16, levelMax: 50,
-  starterRadius: 150, // distance from the protected starter area, not the town centre
+  starterRadius: 190, // low-level ring just outside the protected 150m starter area
 });
 
 function rng(seed) {
