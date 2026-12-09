@@ -110,7 +110,7 @@ export default class FallenSkyPresence extends Actor {
       if(msg.t!=='join'||!pending.welcomed||Object.keys(msg).length!==2||msg.matchId!==this.roomId)return;
       if(this.peers.size>=MAX){conn.send({t:'full',room:this.roomId,protocol:PROTOCOL});this.pending.delete(conn.id);conn.reject(4001,'room full');return;}
       this.pending.delete(conn.id);
-      const peer={id:'presence-'+crypto.randomUUID(),pose:null,appearance:null,updated:0,window:Date.now(),messages:0,visible:new Set()};
+      const peer={id:'presence-'+crypto.randomUUID(),pose:null,appearance:null,appearanceKey:'',appearanceRevision:0,knownAppearance:new Map(),updated:0,window:Date.now(),messages:0,visible:new Set()};
       this.peers.set(conn.id,peer);
       this.sendEnvironment(conn);conn.send({t:'joined',room:this.roomId,protocol:PROTOCOL,count:this.peers.size,max:MAX});
       return;
@@ -128,11 +128,11 @@ export default class FallenSkyPresence extends Actor {
       this.flushIfTickMissing(now);
       this.sendEnvironment(conn,now);conn.send({t:'pong',id:msg.id});return;
     }
-    if (msg?.t==='clear' && Object.keys(msg).length===1) {peer.pose=null;peer.visible.clear();return;}
-    if(msg.t==='appearance'&&Object.keys(msg).length===2){const a=sanitizeRemoteAppearance(msg.appearance);if(a)peer.appearance=a;return;}
+    if (msg?.t==='clear' && Object.keys(msg).length===1) {peer.pose=null;peer.visible.clear();peer.knownAppearance.clear();return;}
+    if(msg.t==='appearance'&&Object.keys(msg).length===2){const a=sanitizeRemoteAppearance(msg.appearance);if(a){const key=JSON.stringify(a);if(key!==peer.appearanceKey){peer.appearance=a;peer.appearanceKey=key;peer.appearanceRevision++;}}return;}
     const pose=parsePose(msg);
     if (!pose) return;
-    if(peer.pose?.scene!==pose.scene)peer.visible.clear();
+    if(peer.pose?.scene!==pose.scene){peer.visible.clear();peer.knownAppearance.clear();}
     peer.pose=pose;peer.updated=now;
     this.flushIfTickMissing(now);
   }
@@ -185,10 +185,14 @@ export default class FallenSkyPresence extends Actor {
       nearby.sort((a,b)=>a.d2-b.d2||a.peer.id.localeCompare(b.peer.id));
       const selected=nearby.slice(0,MAX_VISIBLE);
       viewer.visible=new Set(selected.map(v=>v.peer.id));
+      const known=new Map();
       const players=selected.map(({peer})=>{
         const {x,y,z,yaw,anim}=peer.pose;
-        return {player_id:peer.id,display_name:'Traveler '+peer.id.slice(-4),x,y,z,yaw,anim,last_update:peer.updated,...(peer.appearance?{appearance:peer.appearance}:{})};
+        const changed=peer.appearance&&viewer.knownAppearance.get(peer.id)!==peer.appearanceRevision;
+        if(peer.appearance)known.set(peer.id,peer.appearanceRevision);
+        return {player_id:peer.id,display_name:'Traveler '+peer.id.slice(-4),x,y,z,yaw,anim,last_update:peer.updated,...(changed?{appearance:peer.appearance}:{})};
       });
+      viewer.knownAppearance=known;
       conn.send({t:'presence',room:this.roomId,protocol:PROTOCOL,scene,count:this.peers.size,max:MAX,players});
     }
   }
