@@ -84,6 +84,7 @@ import { createMountedRiderPose } from './player/mountedRiderPose.mjs';
 import { createMountedWeaponPresentation } from './player/mountedWeaponPresentation.mjs';
 import { createEquippedBowGLBPresentation } from './player/equippedBowGLBPresentation.mjs';
 import { createPlayerWeaponRuntime } from './weapons/playerWeaponRuntime.js';
+import { getAscensionAuraPreview } from './progression/previewMaxMode';
 import { createPlayerWeaponSummon } from './weapons/playerWeaponSummon.js';
 import { RIGHT_CLICK, resolveRightClickAction, createSwordStance, weaponStyleMultiplier, basicMeleeComboKind,
   isLongBlade, SWORD_STANCE, BASIC_MELEE_COMBOS } from './player/weaponRightClick.mjs';
@@ -6123,8 +6124,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const duelBasis=getPlanarBasisFromYaw(orbit.current.yaw);
         // Read real local equipment; spiritual stores are sampled only four times per second.
         if(performance.now()-remoteSpiritualAt>=250||!remoteSpiritual){
-          const h=getHaloState(),w=getWingsState(),a=getAXEAscensionProfile();
-          remoteSpiritual={halo:h.level,haloHidden:h.hidden&&!h.previewActive,wing:w.equippedWing?.level??null,prism:w.authoredPrismIndex,ascended:a.ascended,nature:a.nature,cloak:a.cloakVisible,hover:a.hoverHeight};remoteSpiritualAt=performance.now();
+          const h=getHaloState(),w=getWingsState(),a=getAXEAscensionProfile(),preview=getAscensionAuraPreview();
+          remoteSpiritual={halo:h.level,haloHidden:h.hidden&&!h.previewActive,wing:w.equippedWing?.level??null,prism:w.authoredPrismIndex,ascended:a.ascended,nature:a.nature,auraActive:a.ascended||preview!==null,auraNature:preview??a.nature,cloak:a.cloakVisible,hover:a.hoverHeight};remoteSpiritualAt=performance.now();
         }
         // Broadcast to multiplayer presence system (used by MultiplayerSystem).
         window.dispatchEvent(new CustomEvent('multiplayerLocalUpdate', {
@@ -6136,7 +6137,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // Only directional input, never browser position, drives the
             // dedicated duel worker's separate authoritative arena.
             combatFacing: quaternionHeading(model.quaternion),
-            visual:{...remoteSpiritual,weapon:weaponSummon?.isOut()&&weaponInHandNow?remoteWeaponId(weaponSummon.getVisual(),equippedFamily):null,enchant:enchantPercentCache?.get(equippedForAnimation)||0,rarity:equippedForAnimation?.rarity,drawing:playerAnim?.getBowDrawing?.()===true,aiming:playerAnim?.getIsAiming?.()===true},
+            visual:{...remoteSpiritual,weapon:((weaponSummon?.isOut()&&weaponInHandNow)||(isMountedRef.current&&mountedAttackSeconds>0&&!!lastMountedWeaponObject))?remoteWeaponId(weaponSummon?.getVisual(),equippedFamily):null,enchant:enchantPercentCache?.get(equippedForAnimation)||0,rarity:equippedForAnimation?.rarity,drawing:playerAnim?.getBowDrawing?.()===true,aiming:playerAnim?.getIsAiming?.()===true},
             duelMoveX: duelAxes.sideways*duelBasis.right.x +
               duelAxes.forward*duelBasis.forward.x,
             duelMoveZ: duelAxes.sideways*duelBasis.right.z +
