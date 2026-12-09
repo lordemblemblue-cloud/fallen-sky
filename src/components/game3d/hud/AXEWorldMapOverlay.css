@@ -191,3 +191,16 @@
 .axe-world-map-teleport-go:hover:not(:disabled) {background:#1f5c7c;}
 .axe-world-map-teleport-go:disabled {opacity:.55;cursor:default;}
 .axe-world-map-legend .axe-map-dot-teleport{background:#9be7ff;border-color:#d7f6ff;}
+
+/* High-contrast map artwork and compact navigation controls. */
+.axe-world-map-canvas{touch-action:none;cursor:grab;overscroll-behavior:contain}
+.axe-world-map-canvas:active{cursor:grabbing}
+.axe-world-map-canvas image{image-rendering:auto}
+.axe-world-map-canvas g[role="button"]{cursor:pointer}
+.axe-map-navigation-controls button,.axe-world-map-details>div>button{padding:7px 9px;border:1px solid #b6d8ea69;border-radius:5px;background:#253f51;text-align:left}
+.axe-map-navigation-controls .axe-map-trail-colors{display:flex;gap:8px;align-items:center}
+.axe-map-trail-colors button{width:23px;height:23px;padding:0;border-radius:50%;border:2px solid #d5e9ef66;box-shadow:0 0 9px #0005}
+.axe-map-trail-colors button[aria-pressed="true"]{border-color:white;box-shadow:0 0 10px #fff9}
+.axe-world-map-details>div>button:hover{border-color:#ffe1a3}
+.axe-world-map-maparea{background:#101e29}
+.axe-world-map-canvas .axe-map-pin-custom{pointer-events:none}
