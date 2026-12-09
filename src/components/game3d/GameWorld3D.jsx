@@ -2586,6 +2586,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Sumi-e ink on every weapon attack (vfx/sumiInk, docs/game3d/SUMI_INK_ATTACKS_20261128.md): in the scene before
     // the WebGPU precompile; an arrow that hits splashes where it lands.
     const sumiInk=createSumiInkEffects({scene});
+    remoteManagerRef.current?.setRemoteInk(sumiInk);
     const bowVisuals=createGame3DBowAimVisuals({scene,container,showDot:false,
       onArrowImpact:(point,direction)=>sumiInk.splashAt({weapon:'bow',point,direction})});
     const stopSumiInkHits=listenForSumiInkHits({ink:sumiInk,
