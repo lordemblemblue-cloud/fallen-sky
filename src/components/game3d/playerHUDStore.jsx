@@ -45,7 +45,7 @@ import { getActiveAXEAdvancedClassRuntime, applyAXEAdvancedClassDerivedMultiplie
 import { subscribeAdvancedClass } from './talents/advancedClassStore';
 import { getAXEWeaponAffinityProfile, subscribeAXEWeaponAffinity } from './axe/weapons/AXEWeaponAffinityStore';
 import { applyAXEWeaponAffinityToDerived } from './axe/weapons/AXEWeaponArchetypes';
-import { getAXEAscensionFlatBonuses, getAXEAscensionProfile, subscribeAXEAscension } from './axe/progression/AXEAscensionStore';
+import { getAXEAscensionProfile, subscribeAXEAscension } from './axe/progression/AXEAscensionStore';
 import { applyAXEAscensionToDerived } from './axe/progression/AXEAscensionSystem';
 import { applyAXEBuildEffectsToDerived, getAXEBuildCombatEffects } from './axe/balance/AXEBuildEffects';
 import { AXE_BUILD_CAPS, AXE_LEVEL_CAP } from './axe/balance/AXEPowerBudget';
@@ -167,7 +167,6 @@ const getBonuses = () => {
       mount,
       equipment.flat,
       advancedClass.flat,
-      getAXEAscensionFlatBonuses(), // the Angel Cloak (Taurus Chosen Ascension)
     ),
     vanityActivation,
     equipmentMultipliers: equipment.multipliers,

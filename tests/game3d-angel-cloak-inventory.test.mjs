@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {ANGEL_CLOAK_ID,angelCloakReward,grantAngelCloak,isAngelCloakEquipped} from '../src/components/game3d/axe/progression/angelCloakItem.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('only ascended characters receive the existing gold-star cape once, in inventory, never equipped',()=>{
+ const old={items:[{instanceId:'other',slot:'cape',equipped:true}]};
+ assert.equal(grantAngelCloak(old,false),old);
+ const next=grantAngelCloak(old,true);
+ assert.equal(next.items.length,2);assert.equal(next.items[0],old.items[0]);
+ const gift=next.items[1];assert.equal(gift.name,'Angel Cloak');assert.equal(gift.equipped,false);assert.equal(gift.tradeable,false);
+ assert.deepEqual(gift.baseStats,{hp:500,defense:40,attributionDefense:30,movementSpeedPct:3});
+ assert.equal(isAngelCloakEquipped(next.items),false);
+ assert.equal(grantAngelCloak(next,true),next);
+ const consumed={...next,items:[old.items[0]]};assert.equal(grantAngelCloak(consumed,true),consumed);
+ const another=grantAngelCloak({items:[]},false);assert.equal(another.items.length,0);
+ const equipped={...gift,equipped:true};assert.equal(isAngelCloakEquipped([equipped]),true);
+ assert.equal(isAngelCloakEquipped([{...equipped,equipped:false}]),false);
+ assert.equal(isAngelCloakEquipped([{...equipped,instanceId:'other',templateId:'other'}]),false);
+ assert.equal(grantAngelCloak({items:[equipped]},true).items[0],equipped);
+});
+test('ascension ritual grants actual gear; equipment events control cloak; buffs never double count',()=>{
+ const root='src/components/game3d/';
+ const store=read(root+'axe/progression/AXEAscensionStore.js');
+ assert.match(store,/cloakVisible: state.ascended && isAngelCloakEquipped\(getEquippedAXEItems\(\)\)/);
+ assert.match(store,/const reward=grantAXEAngelCloakReward\(\)/);
+ assert.match(store,/subscribeAXEEquipmentInventory\(\(\)=>/);
+ assert.match(store,/return AXE_ASCENSION_CONFIG.levitationMoveSpeedMult;/);
+ assert.match(read(root+'axe/progression/AXEAscensionVisualRuntime.js'),/cloakVisible = active && s.cloakVisible === true/);
+ assert.doesNotMatch(read(root+'playerHUDStore.jsx'),/getAXEAscensionFlatBonuses\(/);
+ const inventory=read(root+'axe/equipment/AXEEquipmentInventoryStore.js');
+ assert.match(inventory,/angelCloakGranted:parsed.angelCloakGranted===true/);
+ assert.match(inventory,/const rewarded=withAngelReward\(loaded\)/);
+ assert.match(inventory,/const ascensionStorage=characterScopedStorage\('axe_ascension_v1'\)/);
+ assert.match(read(root+'progression/hub/AscensionSubTab.jsx'),/Equip from Character → Equipment → Cape/);
+ assert.match(read('public/game3d/test-gear/angel-cloak.svg'),/<svg/);
+});

@@ -1,11 +1,12 @@
 // Wuxia blueprint v3 §4 — Taurus Chosen Ascension: a character at the peak of mortal
 // progression becomes an Enlightened Being and walks one of four Natures. Ascended
-// characters levitate a little above the ground and wear the Angel Cloak.
+// characters levitate a little above the ground and receive the Angel Cloak in inventory.
 // Four Natures (owner 2026-12-07: "We have paths for everything but bow ... players can pick between damage, range,
 // defense, and balance"): Destroyer (damage), Marksman (range: the bow), Defensive and Balanced.
 // docs/game3d/WUXIA_BLUEPRINT_GAP_MAP.md
 //
 // Character ascension is available only at the canonical max character level.
+import {ANGEL_CLOAK_CONFIG} from './angelCloakItem.mjs';
 import { AXE_LEVEL_CAP } from '../balance/AXEPowerBudget';
 
 export const AXE_ASCENSION_CONFIG = Object.freeze({
@@ -13,11 +14,7 @@ export const AXE_ASCENSION_CONFIG = Object.freeze({
   reattuneCooldownMs: 60 * 60 * 1000, // changing Nature again within an hour is refused
   hoverHeight: 0.15, // metres above the ground: "inches above the terrain"
   levitationMoveSpeedMult: 1.12, // low-friction, high-speed vectoring
-  angelCloak: Object.freeze({
-    label: 'Angel Cloak',
-    flat: Object.freeze({ hp: 500, defense: 40, attributionDefense: 30 }),
-    moveSpeedPct: 0.03,
-  }),
+  angelCloak: ANGEL_CLOAK_CONFIG,
 });
 
 export const AXE_ASCENSION_NATURES = Object.freeze({

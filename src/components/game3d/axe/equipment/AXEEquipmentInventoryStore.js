@@ -22,7 +22,11 @@ import {
 import { applyAXEGearTierRecord, migrateAXEGearTierItem } from '../../../../../base44/shared/axeGearTiers.ts';
 import { isGearTiersEnabled } from '../loot/AXEGearTierFlag.mjs';
 
+import {grantAngelCloak} from '../progression/angelCloakItem.mjs';
 const storage = characterScopedStorage('axe_equipment_inventory_v2');
+const ascensionStorage=characterScopedStorage('axe_ascension_v1');
+const hasAscended=()=>{try{return JSON.parse(ascensionStorage.get()||'null')?.ascended===true;}catch{return false;}};
+const withAngelReward=inventory=>grantAngelCloak(inventory,hasAscended(),item=>normalizeItem(item,'cape'));
 const CURRENT_STARTER_CATALOG_VERSION = 6; // V6: grant the bound beta cape once, without auto-equipping.
 
 // An item with no picture of its own gets one, in the starting inventory and in one saved before the
@@ -97,7 +101,7 @@ function buildDefault() {
 function load() {
   try {
     const raw = storage.get();
-    if (!raw) return buildDefault();
+    if (!raw) {const initial=buildDefault(),next=withAngelReward(initial);if(next!==initial)storage.setChecked(JSON.stringify(next));return next;}
     const parsed = JSON.parse(raw);
     const owned = Array.isArray(parsed.items)
       ? parsed.items.map((item) => normalizeItem(item, item.category)).filter((item) => item.instanceId)
@@ -171,13 +175,15 @@ function load() {
         ? parsed.previousWeaponInstanceId : parsed.previousWeaponInstanceId === null ? null : undefined,
       starterCatalogVersion: CURRENT_STARTER_CATALOG_VERSION,
       capeSelectionVersion: 1,
+      angelCloakGranted:parsed.angelCloakGranted===true,
     };
+    const rewarded=withAngelReward(loaded);
     // Persist the one-time version immediately, even if the player does not
     // perform another inventory action before leaving the character.
-    if (previousCatalogVersion < CURRENT_STARTER_CATALOG_VERSION || wornCapes.length>1 || !capeSelectionMigrated) {
-      storage.setChecked(JSON.stringify(loaded));
+    if (previousCatalogVersion < CURRENT_STARTER_CATALOG_VERSION || wornCapes.length>1 || !capeSelectionMigrated || rewarded!==loaded) {
+      storage.setChecked(JSON.stringify(rewarded));
     }
-    return loaded;
+    return rewarded;
   } catch {
     return buildDefault();
   }
@@ -276,6 +282,13 @@ subscribeCharacterChange(() => {
   const snap = snapshot();
   listeners.forEach((fn) => fn(snap));
 });
+
+// Used after the confirmed ritual. The saved character ascension flag is required.
+export function grantAXEAngelCloakReward(){
+  const next=withAngelReward(state);if(next===state)return {ok:true,reason:'NO_NEW_REWARD'};
+  if(!storage.setChecked(JSON.stringify(next)))return {ok:false,reason:'SAVE_FAILED'};
+  state=next;publish();return {ok:true};
+}
 
 export function getAXEEquipmentInventoryState() {
   return snapshot();
@@ -561,7 +574,10 @@ export function destroyAXEEquipmentItem(instanceId, reason = 'destroyed') {
 }
 
 export function resetAXEEquipmentInventoryToStarter() {
-  state = buildDefault();
+  const granted=state.angelCloakGranted;
+  const reward=state.items.find(i=>i.instanceId==='axe_angel_cloak'&&i.templateId==='axe_angel_cloak');
+  state = withAngelReward({...buildDefault(),angelCloakGranted:granted});
+  if(reward&&!state.items.some(i=>i.instanceId===reward.instanceId))state.items.push({...reward,equipped:false});
   emit();
 }
 

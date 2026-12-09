@@ -115,7 +115,7 @@ export function createAXEAscensionVisualRuntime({ model, initialState = null } =
   let active = false, cloakVisible = false, hover = 0, elapsed = 0, shieldAmount = 0, shieldUntil = 0, lift = 0;
   const applyState = (s = {}) => {
     active = !!s.ascended;
-    cloakVisible = active && s.cloakVisible !== false;
+    cloakVisible = active && s.cloakVisible === true;
     hover = active ? Number(s.hoverHeight || 0) : 0;
     group.visible = active; ground.visible = active;
     cloak.visible = cloakVisible;
