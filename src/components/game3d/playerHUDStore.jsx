@@ -611,7 +611,7 @@ subscribeAXEVanity(recomputeFromBonuses);
 subscribeAXEEquipmentInventory(recomputeFromBonuses);
 subscribeAXETestWeaponTuning(recomputeFromBonuses);
 // Always clear transient weapon overrides when the active character/account changes.
-subscribeCharacterChange(clearAXETestWeaponTuning);
+subscribeCharacterChange(() => clearAXETestWeaponTuning());
 subscribeEnchantments(recomputeFromBonuses);
 subscribeAXEItemAdvancement(recomputeFromBonuses);
 subscribeAXESockets(recomputeFromBonuses);
