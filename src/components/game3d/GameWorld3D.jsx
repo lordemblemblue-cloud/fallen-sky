@@ -309,7 +309,6 @@ import { biomeAt as atlasBiomeAt, biomeWeights as atlasBiomeWeights } from './wo
 import { SKYLAND_PLACES } from './worlds/fallenSkyAtlas/skylands/atlasSkylands.mjs';
 import { createCharacterReadabilityLights } from './CharacterReadabilityLights';
 import { getCharacterDodge, getCharacterPlanarVectors, getInputDodge, getPlanarBasisFromYaw } from './player/characterDodgeVector';
-import { getEightWayDodgeMove } from './player/game3dEightWayDodge.mjs';
 import { DODGE_TRAVEL, dodgeTravelStep } from './player/dodgeMoves.js';
 import { dodgeTravelDistance, DODGE_DURATION_MULTIPLIER } from './player/dodgeMontage.mjs';
 import { game3dInputKey, game3dMoveAxes } from './player/Game3DMovementInput.mjs';
@@ -317,8 +316,7 @@ import { recordGame3DCombatEvent } from './combat/Game3DCombatLog.mjs';
 import { AXE_CLICK_TO_MOVE_CONFIG, classifyAXEClick, createAXEClickToMove } from './axe/player/AXEClickToMove';
 import { createAXEClickToMoveMarker, pickAXEClickToMoveGround } from './axe/player/AXEClickToMoveScene';
 import { isAXEClickToMoveEnabled } from './axe/player/AXEControlSettingsStore';
-import { dodgeMoveCandidates, pickDodgeMove } from './player/game3dDodgeProfiles.mjs';
-import { BLINK_DODGE, BLINK_DODGE_ANIM, GAME3D_ROLL_KEY_ENABLED, createBlinkDodge, createDirectionalDodgeTapTracker,
+import { BLINK_DODGE, BLINK_DODGE_ANIM, createBlinkDodge, createDirectionalDodgeTapTracker,
   planBlinkDestination } from './player/game3dBlinkDodge.mjs';
 import { createBlinkDodgeVfx } from './vfx/Game3DBlinkDodgeVfx.mjs';
 import { createPlayerSwimState, createSwimNotice, SWIM } from './player/playerSwimState.mjs';
@@ -3606,11 +3604,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       model.quaternion.slerp(targetQuat, 1 - Math.exp(-14 * delta));
     };
 
-    // The move a dodge plays (game3dDodgeProfiles.mjs): the first candidate this body has a clip for. Its
-    // duration is the dodge's combat lock, like the eight-way moves.
-    const dodgeMoveFor = (direction, options = {}) => pickDodgeMove(dodgeMoveCandidates(direction, options),
-      key => !!playerAnim?.has?.(key)) || getEightWayDodgeMove(direction, { roll: !!options.rollKey });
-
     // Dodge invulnerability lasts 0.45 s. The new animation dodge keeps the hero visible; only legacy callers may
     // request a hidden transition.
     const startDodgeVanish = ({ duration = dodgeVanish.duration, hideModel = false } = {}) => {
@@ -3982,20 +3975,26 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if(!e.repeat&&!isMountedRef.current)startDirectionalDodge({key:'r'});
         e.preventDefault();
       }
+      if(k==='holster'){
+        if(!e.repeat&&!isMountedRef.current&&!playerAnim?.getComboState?.()){
+          if(weaponSummon?.isOut())weaponSummon.dismiss();else weaponSummon?.ensureOut();
+        }
+        e.preventDefault();return;
+      }
       if(k==='execute'){
         if(!e.repeat&&!isMountedRef.current&&executionCandidate)executionPressed=true;
         e.preventDefault();
         return;
       }
       // C is reserved for the unified Character Hub. Shift is the sole run modifier.
-      // Q is the dedicated crouch toggle so movement and UI controls cannot collide.
+      // Crouch has its own configurable action, distinct from weapon cycling.
       if (k === 'q' && !crouchTogglePressed.current) {
         crouchTogglePressed.current = true;
         playerAnim?.requestCrouch(!playerAnim.getIsCrouching());
         e.preventDefault();
       }
-      // E = interact, F = Kick. Next to your companion (while the 'F Mount' prompt shows) or while
-      // riding, F mounts / dismounts instead: the kick rebinding (6a64a744) had left mounting unreachable.
+      // E = interact, F = Kick. Next to your companion (while the Mount prompt shows) or while
+      // riding, the mount key mounts / dismounts instead: the kick rebinding (6a64a744) had left mounting unreachable.
       // While the 'Execute' prompt shows over a weakened enemy, F executes it (combat/execution; owner 2026-12-05).
       if (k === 'e') interactPressed.current = true;
       if (k === 'f') {
@@ -4071,6 +4070,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // than teleporting the player straight onto a cave roof or bridge.
       playerAnim?.cancelAirWalk?.();
       keys.current = {};
+      pointerKeyRoles.clear();pointerButtonRoles.clear();heldCanonicalKeys.clear();
+      attackPressed.current=false;rangedClickAttackPressed.current=false;pendingBasicAt=-Infinity;
+      rightButtonHeld=false;swordStance.cancel();rightClickAction=null;meleeHold.active=false;
       chargedKeys.clear();
       cancelBowCharge();
       hideSkillCharge();
@@ -4106,6 +4108,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       lastAirKickTapMs = 0;
       crouchTogglePressed.current = false;
       keys.current = {};
+      heldCanonicalKeys.clear();pointerKeyRoles.clear();
       chargedKeys.clear();
       hideSkillCharge();
       for (const held of heldAOEKeys.values()) {
@@ -6772,7 +6775,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // passing through an enemy waits for it to emerge, then attacks from behind (combat/phantomBlade).
         const phantomHoldsPress = attackPressed.current && phantomBlade.holdsPress();
         const waitingCombatJump = !!playerAnim?.hasBufferedCombatJump?.();
-        const canProcessBasicStrike = attackPressed.current && !phantomHoldsPress && !waitingCombatJump && playerAttackCooldown.current <= 0;
+        const activeMontage=playerAnim?.getComboState?.();
+        // Let the controller buffer a follow-up during a live segment rather
+        // than wait for the world's attack timer, but keep PvP and spirit cadence.
+        const canBufferMontage=!window.__activeDuel && !!activeMontage&&!activeMontage.queued &&
+          activeMontage.time<activeMontage.cancel && !bowSpirit.hopping() &&
+          !bowPracticeRef.current.spiritCombo&&!bowPracticeRef.current.spiritAvatar&&!bowPracticeRef.current.stationary;
+        const canProcessBasicStrike = attackPressed.current && !phantomHoldsPress && !waitingCombatJump &&
+          (playerAttackCooldown.current <= 0 || canBufferMontage);
         if (attackPressed.current && !phantomHoldsPress && !waitingCombatJump && !playerAnim?.hasCombatJumpFollowup?.() && !canProcessBasicStrike && !pendingSkillStrike && performance.now()-pendingBasicAt>500) {
           if(rangedClickAttackPressed.current)bowVisuals.showNotice('COOLDOWN');
           attackPressed.current = false;
@@ -8263,6 +8273,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       {!loading && (
         <CompanionMountHUD
           nearby={nearbyCompanion && !executionPrompt}
+          keyLabel={game3dBindingLabel(readGame3DKeybinds().kickMount)}
           mounted={isMounted}
           companionName={companionDefRef.current?.name || 'Companion'}
         />
