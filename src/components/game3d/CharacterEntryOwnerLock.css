@@ -1,0 +1,47 @@
+/* Owner-locked entry layout, 2026-12-09. Import after all entry theme sheets.
+ * Preserve controls, focus and the 3D preview; never restore decorative side boxes. */
+.axe-login[data-entry-step="servers"] .axe-world-lobbies {
+  position:absolute;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(760px,92vw);text-align:center;color:#fff0d8;text-shadow:0 2px 6px #020611;
+  font:500 16px/1.45 Georgia,serif;
+}
+.axe-world-lobby-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0}
+.axe-world-lobby {display:grid;gap:9px;justify-items:center;min-height:112px;padding:15px 8px;border:1px solid #d8b67499;background:#0a1526e8;color:#fff0d8;border-radius:8px;font:inherit}
+.axe-world-lobby strong {font-size:19px}
+.axe-world-lobby span {font-variant-numeric:tabular-nums}
+.axe-world-lobby small {font-size:13px;color:#ead8b4}
+.axe-world-lobby:hover:not(:disabled),.axe-world-lobby:focus-visible {outline:2px solid #ffe0a1;outline-offset:3px}
+.axe-world-lobby:disabled {opacity:.65;cursor:not-allowed}
+.axe-owner-entry-row {display:flex;align-items:center;justify-content:center;gap:16px}
+.axe-owner-change-server {color:#fff0d8;background:transparent;border:0;text-decoration:underline;text-underline-offset:4px;min-height:30px;padding:4px 10px;font:500 13px/1.3 Georgia,serif;text-shadow:0 2px 6px #020611}
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-login-bottom-action {
+  position:fixed!important;left:4vw!important;right:4vw!important;bottom:max(14px,env(safe-area-inset-bottom))!important;width:auto!important;max-width:none!important;transform:none!important;z-index:30!important;
+  display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;
+}
+.axe-login[data-entry-step="select"] .axe-owner-entry-row {width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(12px,2vw,32px);align-items:center;pointer-events:none}
+.axe-login.axe-login--arcane[data-entry-step="select"] .axe-owner-entry-row .axe-login-play {justify-self:end;width:min(100%,300px);min-width:0;pointer-events:auto;white-space:nowrap}
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-owner-character-controls,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-owner-character-controls .axe-crossline-actions {
+  position:static!important;inset:auto!important;transform:none!important;width:100%!important;max-width:none!important;min-width:0;display:flex!important;flex-wrap:wrap;align-items:center;justify-content:flex-start!important;gap:4px 12px;overflow:visible;pointer-events:auto;
+}
+.axe-login.axe-login--arcane[data-entry-step="select"] .axe-owner-character-controls .axe-crossline-pager {width:auto;align-self:center;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-owner-character-controls .axe-crossline-action,
+.axe-owner-select-label {font:600 clamp(12px,1vw,16px)/1.3 Georgia,serif!important;color:#fff3dc!important;white-space:normal!important;min-height:28px;text-shadow:0 2px 4px #000,0 0 9px #000;overflow:visible}
+.axe-login[data-entry-step="select"] .axe-owner-change-server,.axe-login[data-entry-step="select"] .axe-login-error {pointer-events:auto}
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"] :is(.axe-login-stats-panel.axe-login-info-rail,.axe-login-character-panel.axe-login-xross-roster,.axe-celestial-identity,.axe-login-selected-identity,.axe-login-info-scroll,.axe-crossline-track,.axe-crossline-footer),
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="creator"] .axe-login-creator-inworld :is(.creator-panel,.creator-rail,.creator-shell,.creator-studio) {
+  background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"] :is(.axe-login-stats-panel.axe-login-info-rail,.axe-login-character-panel.axe-login-xross-roster,.axe-login-selected-identity,.axe-crossline-footer)::before,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"] :is(.axe-login-stats-panel.axe-login-info-rail,.axe-login-character-panel.axe-login-xross-roster,.axe-login-selected-identity,.axe-crossline-footer)::after,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="creator"] .axe-login-creator-inworld :is(.creator-panel,.creator-rail)::before,
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="creator"] .axe-login-creator-inworld :is(.creator-panel,.creator-rail)::after,
+.axe-login[data-entry-step="creator"] .creator-panel-sheen {content:none!important;display:none!important}
+@media(max-width:600px) {
+  .axe-world-lobby-list {grid-template-columns:1fr;gap:8px;margin:12px 0}
+  .axe-world-lobby {min-height:64px;grid-template-columns:1fr auto;align-items:center;gap:2px 8px}
+  .axe-world-lobby small {grid-column:1/-1}
+  .axe-login[data-entry-step="select"] .axe-owner-entry-row {grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:9px}
+  .axe-login.axe-login--arcane[data-entry-step="select"] .axe-owner-entry-row .axe-login-play {font-size:clamp(11px,3vw,15px);padding:0 5px;letter-spacing:0;min-height:42px}
+  .axe-login[data-entry-step="select"] .axe-owner-character-controls .axe-crossline-action {font-size:12px!important;padding:2px 0!important}
+}
