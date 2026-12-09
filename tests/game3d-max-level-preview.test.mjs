@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../src/components/game3d/playerHUDStore.jsx', import.meta.url), 'utf8');
-const ui = readFileSync(new URL('../src/components/game3d/progression/hub/AttributesTab.jsx', import.meta.url), 'utf8');
+const ui = readFileSync(new URL('../src/components/game3d/axe/services/AXECharacterWorkspace.jsx', import.meta.url), 'utf8');
+const legacy = readFileSync(new URL('../src/components/game3d/progression/hub/AttributesTab.jsx', import.meta.url), 'utf8');
 const ascension = readFileSync(new URL('../src/components/game3d/axe/progression/AXEAscensionStore.js', import.meta.url), 'utf8');
 
 test('max level preview operates on the actual store transition and restores the original progression', () => {
@@ -34,8 +35,11 @@ test('max level preview operates on the actual store transition and restores the
 });
 
 test('preview controls retain access, persistence, reward and character switch guards', () => {
-  assert.match(ui, /isSpiritualPreviewMode\(\) &&/);
-  assert.match(ui, /setPlayerMaxLevelPreview\(!hud\?\.levelPreviewActive\)/);
+  assert.match(ui, /isSpiritualPreviewMode\(\) \?/);
+  assert.match(ui, /setPlayerMaxLevelPreview\(!restoring\)/);
+  assert.match(ui, /<h3>Character Stats<\/h3>\s*\{isSpiritualPreviewMode\(\) \? \(\s*<button[^>]+data-testid="game3d-character-stats-max-level"/);
+  assert.match(ui, /'Restore Level '\+hud\.levelPreviewOriginal : 'Max Level \('\+AXE_LEVEL_CAP\+'\)'/);
+  assert.doesNotMatch(legacy, /setPlayerMaxLevelPreview/);
   assert.match(source, /if \(levelPreviewBefore \|\| isAnyPreviewMaxActive\(\)/);
   assert.match(source, /if \(levelPreviewBefore\) return 0;/);
   assert.match(source, /function reloadFromSave\(\) \{\s*levelPreviewBefore = null;\s*setCharacterLevelPreviewActive\(false\)/);
