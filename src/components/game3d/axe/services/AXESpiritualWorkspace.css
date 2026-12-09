@@ -1036,3 +1036,9 @@
     animation:none!important;transition:none!important;
   }
 }
+
+/* Keep the owner-requested test actions outside the scrolling stats pane. */
+.axe-spiritual-details > .axe-spiritual-quick-test {
+  flex:0 0 auto; min-width:0; position:relative; z-index:2;
+}
+.axe-spiritual-quick-test button {min-height:32px;cursor:pointer;}

@@ -7,6 +7,7 @@ import { setPreviewMax } from '../previewMaxMode';
 import { subscribeCharacterChange } from '../../characterStorage';
 import ProgressionReview from './ProgressionReview';
 import {SpiritualQuickTestControls} from './DevSpiritualMaxControls';
+import {getWingsState,equipWings} from '../wingsStore';
 import ProgressionGuide, { enhancementGuideRows } from './ProgressionGuide';
 
 const BATCH_PRESETS = [10, 15, 25, 35];
@@ -93,10 +94,10 @@ export default function HaloSubTab() {
         </div>
         <div className="mt-3 flex gap-2">
           <button
-            onClick={() => setHaloHidden(!halo.hidden)}
+            disabled={halo.previewActive} onClick={() => setHaloHidden(!halo.hidden)}
             className="rounded-sm border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[9px] uppercase tracking-widest text-white/60"
           >
-            {halo.hidden ? 'Show Halo' : 'Hide Halo'}
+            {halo.previewActive ? 'Visible in test' : halo.hidden ? 'Show Halo' : 'Hide Halo'}
           </button>
           <button
             onClick={() => setHaloLowEffects(!halo.lowEffects)}
@@ -113,7 +114,7 @@ export default function HaloSubTab() {
       {/* RIGHT — attempt + bonuses */}
       <div className="flex-1 min-w-0 px-4 py-6 md:px-8 md:overflow-y-auto">
         <h2 className="mb-4 text-2xl font-semibold text-white">Halo progression</h2>
-        <SpiritualQuickTestControls system="halo" level={halo.level}/>
+        <SpiritualQuickTestControls system="halo" level={halo.level} onEquipBoth={()=>{const w=getWingsState();equipWings(w.equippedPathId||Object.keys(w.paths)[0]);}}/>
         <ProgressionGuide rows={enhancementGuideRows({ kind: 'halo', cost: HALO_ATTEMPT_COST, cap: MAX_HALO_LEVEL, action: 'the enhancement controls and confirm your attempt' })}/>
         <section aria-label="Halo wing flight progression"
           className="mb-5 rounded-lg border border-amber-200/25 bg-slate-900/20 backdrop-blur-md px-4 py-3">

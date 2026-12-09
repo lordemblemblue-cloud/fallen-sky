@@ -39,3 +39,6 @@ Replace `example-preview-host.invalid` with the deployment's actual test hostnam
 6. Run `node --test tests/game3d-spiritual-viewer-max-kills-20261117.test.mjs`, `npm run lint`, and `npm run build`. Separately verify signed-in gameplay and deployed revision before claiming the UI is live.
 
 No deployment, merge, or runtime/build success is implied by this document.
+
+## Dec 8 follow-up — missing controls
+Base44 reserved unpublished preview hosts (preview--… and preview-sandbox--<app-id>.base44.app) now allow the ephemeral test overlay without custom flags unless explicitly disabled or configured as production. Custom test deployments still require the exact configured host and flags. The Halo and Wings pages expose Max Halo + Wings, individual Max, +25%, and Restore above the scrolling detail pane. Max tests temporarily override a saved hidden halo; restoring restores its prior visibility. No original shader or geometry edits. The Base44 preview needs to load the merged revision; verify the two models visually before calling this fixed in the deployment.

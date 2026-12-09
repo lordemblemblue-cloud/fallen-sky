@@ -89,6 +89,15 @@ export function setPreviewKills(enabled = true) {
   notify();
   return true;
 }
+export function maxHaloAndWingsPreview() {
+  if (!isSpiritualPreviewMode()) return false;
+  for (const id of ['halo','wings']) {
+    maxed[id] = true;
+    levelPresets[id] = 'max';
+  }
+  notify();
+  return true;
+}
 export function maxAllPreviewSystems() {
   if (!isSpiritualPreviewMode()) return false;
   systems.forEach(id => { maxed[id] = true; levelPresets[id] = 'max'; });

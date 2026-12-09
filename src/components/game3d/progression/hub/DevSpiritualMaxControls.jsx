@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   clearPreviewMax, getPreviewMaxSnapshot, isSpiritualPreviewMode,
   maxAllPreviewSystems, setPreviewKills, setSpiritualPreviewPreset, subscribePreviewMax, SPIRITUAL_LEVEL_PRESETS,
-  ESSENCE_PREVIEW_PRESETS, setEssencePreviewLevel, advanceSpiritualTestLevel,
+  ESSENCE_PREVIEW_PRESETS, setEssencePreviewLevel, advanceSpiritualTestLevel, maxHaloAndWingsPreview,
 } from '../previewMaxMode';
 
 import { SPIRITUAL_TEST_CAPS } from '../previewMaxRules.mjs';
@@ -10,7 +10,7 @@ import { SPIRITUAL_TEST_CAPS } from '../previewMaxRules.mjs';
 // These buttons apply immediately to the existing combat-stat preview, not an
 // unaffordable batch or a display-only slider. The selected path is equipped
 // through its test-only branch after the level override is active.
-export function SpiritualQuickTestControls({system,level,onEquip}) {
+export function SpiritualQuickTestControls({system,level,onEquip,onEquipBoth}) {
   if(!isSpiritualPreviewMode())return null;
   const cap=SPIRITUAL_TEST_CAPS[system];
   if(!cap)return null;
@@ -20,7 +20,8 @@ export function SpiritualQuickTestControls({system,level,onEquip}) {
   return <section className="axe-spiritual-quick-test mb-2 flex flex-wrap items-center gap-2 rounded border border-sky-300/40 bg-slate-950/90 p-2 text-xs text-white" aria-label={system+' quick test upgrades'}>
     <strong>TEST ONLY · {system==='titles'?'Title':system==='halo'?'Halo':'Wings'} {level}/{cap}</strong>
     <button type="button" className="rounded border border-sky-300/60 px-3 py-2" onClick={()=>apply('step')} disabled={level>=cap}>{system==='titles'?'+1':'+25%'}</button>
-    <button type="button" className="rounded border border-amber-300/70 bg-amber-300/15 px-3 py-2" onClick={()=>apply('max')}>Max Out</button>
+    <button type="button" className="rounded border border-amber-300/70 bg-amber-300/15 px-3 py-2" onClick={()=>apply('max')}>Max {system==='halo'?'Halo':system==='wings'?'Wings':'Title'}</button>
+    {onEquipBoth && <button type="button" className="rounded border border-amber-300/70 bg-amber-300/15 px-3 py-2" onClick={()=>{if(maxHaloAndWingsPreview())onEquipBoth();}}>Max Halo + Wings</button>}
     <button type="button" className="rounded border border-white/30 px-2 py-2" onClick={()=>setSpiritualPreviewPreset(system,null)}>Restore</button>
     <small className="basis-full text-sky-100/80">{system==='titles'?'One title stage per press.':'+25 percentage points of maximum progress (+50 levels).'} Applies to player combat; not saved.</small>
   </section>;
