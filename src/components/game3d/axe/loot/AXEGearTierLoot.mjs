@@ -47,7 +47,7 @@ export function buildAXEGearTierDrop({
   const template = makeAXEGearTemplate(rarity, type.id, step);
   const qualityBand = AXE_GEAR_TIER_QUALITY_BANDS[Math.floor(unit(rng) * AXE_GEAR_TIER_QUALITY_BANDS.length)];
   const baseStats = computeAXEGearBaseStats(type.id, rarity, step, qualityBand);
-  const rolledStats = rollAXELevelAffixes({ slot: type.slot, rarity, level: step, qualityBand, rng });
+  const rolledStats = rollAXELevelAffixes({ slot: type.slot, rarity, level: step, qualityBand, rng, baseStats });
   // one of the ten versions of the piece (equipment codex): its name, and for Epic and up its set
   const variant = Math.floor(unit(rng) * AXE_CODEX_VARIANTS);
   const piece = axeGearCodexPiece(rarity, type.id, step, variant);

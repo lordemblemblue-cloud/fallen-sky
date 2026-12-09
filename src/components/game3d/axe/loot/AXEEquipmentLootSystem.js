@@ -78,7 +78,7 @@ export function rollAXEEquipmentDrop(enemyTier = 'normal', isBoss = false, {
     )),
   ]));
   const rolledStats=rollAXELevelAffixes({
-    slot:template.slot,rarity,level:gearLevel,qualityBand,rng,
+    slot:template.slot,rarity,level:gearLevel,qualityBand,rng,baseStats,
   });
   const latentEvolution=rollAXEEvolutionPath(rarity,monsterLevel,rng);
   const evolutionPath=['rare_elite','elite_legendary'].includes(latentEvolution)

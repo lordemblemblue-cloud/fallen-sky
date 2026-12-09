@@ -10,11 +10,11 @@ export const LOOT_RARITIES = {
   common:    { color: '#9ca3af', hex: 0x9ca3af, glow: 0x9ca3af, label: 'Common'    },
   uncommon:  { color: '#4ade80', hex: 0x4ade80, glow: 0x4ade80, label: 'Uncommon'  },
   rare:      { color: '#60a5fa', hex: 0x60a5fa, glow: 0x60a5fa, label: 'Rare'      },
-  elite:     { color: '#a78bfa', hex: 0xa78bfa, glow: 0xa78bfa, label: 'Elite'     },
+  elite:     { color: '#6628b8', hex: 0x6628b8, glow: 0x6628b8, label: 'Elite'     },
   epic:      { color: '#a78bfa', hex: 0xa78bfa, glow: 0xa78bfa, label: 'Epic'      },
-  legendary: { color: '#f59e0b', hex: 0xf59e0b, glow: 0xf59e0b, label: 'Legendary' },
+  legendary: { color: '#ff8a18', hex: 0xff8a18, glow: 0xff8a18, label: 'Legendary' },
   heroic:    { color: '#fb7185', hex: 0xfb7185, glow: 0xfb7185, label: 'Heroic'    },
-  mythic:    { color: '#f43f5e', hex: 0xf43f5e, glow: 0xf43f5e, label: 'Mythic'    },
+  mythic:    { color: '#77eaff', hex: 0x77eaff, glow: 0x77eaff, label: 'Mythic'    },
   divine:    { color: '#e879f9', hex: 0xe879f9, glow: 0xe879f9, label: 'Divine'    },
 };
 
@@ -72,7 +72,9 @@ export const LOOT_TABLE = [
 
 // ── Drop-rate logic ────────────────────────────────────────────────────────
 // Base 35% chance per kill. Boss/elite enemies have higher multipliers.
-const BASE_SKILL_DROP_CHANCE = 0.35;
+const BASE_LOOT_DROP_CHANCE = 0.35;
+// Keep legacy scroll definitions for owned-item lookup, never generate new skill loot.
+const MONSTER_LOOT_TABLE = LOOT_TABLE.filter(item => item.category !== 'skill' && item.rarity !== 'chosen');
 const TIER_MULTIPLIERS = { normal: 1.0, elite: 2.0, champion: 3.5, boss: 8.0 };
 const BOSS_LEGENDARY_BOOST = 3.0; // multiplies legendary/mythic/divine weights for bosses
 
@@ -92,7 +94,7 @@ export function rollEnemyDrops(enemyTier = 'normal', isBoss = false, ctx = {}) {
   }, { rng, enemyTier, isBoss, authorityTag, generatedAt }) : null;
 
   const mult = TIER_MULTIPLIERS[enemyTier] || 1.0;
-  if (rng() <= Math.min(0.92, BASE_SKILL_DROP_CHANCE * mult)) {
+  if (rng() <= Math.min(0.92, BASE_LOOT_DROP_CHANCE * mult)) {
     const drop = makeDrop(weightedSample(buildWeightedTable(isBoss), rng));
     if (drop) drops.push(drop);
   }
@@ -103,7 +105,7 @@ export function rollEnemyDrops(enemyTier = 'normal', isBoss = false, ctx = {}) {
   }
 
   if (isBoss && drops.length < 3) {
-    const rareTable = LOOT_TABLE.filter((i) => ['legendary','heroic','mythic','divine'].includes(i.rarity));
+    const rareTable = MONSTER_LOOT_TABLE.filter((i) => ['legendary','heroic','mythic','divine'].includes(i.rarity));
     const drop = makeDrop(rareTable[Math.floor(rng() * rareTable.length)]);
     if (drop) drops.push(drop);
   }
@@ -112,8 +114,8 @@ export function rollEnemyDrops(enemyTier = 'normal', isBoss = false, ctx = {}) {
 }
 
 function buildWeightedTable(isBoss) {
-  if (!isBoss) return LOOT_TABLE;
-  return LOOT_TABLE.map((item) => {
+  if (!isBoss) return MONSTER_LOOT_TABLE;
+  return MONSTER_LOOT_TABLE.map((item) => {
     const high = ['legendary','heroic','mythic','divine'].includes(item.rarity);
     return high ? { ...item, weight: item.weight * BOSS_LEGENDARY_BOOST } : item;
   });

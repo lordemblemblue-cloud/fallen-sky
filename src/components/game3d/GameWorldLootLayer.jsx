@@ -122,14 +122,20 @@ export default function GameWorldLootLayer() {
     // always include it; their existing player-level fallback is preserved.
     const dropLevel = Number.isFinite(Number(enemyLevel)) && Number(enemyLevel) >= 1
       ? Math.floor(Number(enemyLevel)) : playerLevel;
-    const gearDrop = rollAXEEquipmentDrop(tier, isBoss, {
-      rng, playerLevel, enemyLevel: dropLevel, sourceId: enemyId,
-    });
+    const gearDrops = [];
+    // Bosses receive three independent, higher-chance gear attempts, not three copies.
+    const boss = isBoss || ['miniBoss','caveBoss','gateBoss','worldBoss','boss'].includes(tier);
+    for (let i = 0; i < (boss ? 3 : 1); i++) {
+      const gearDrop = rollAXEEquipmentDrop(tier, isBoss, {
+        rng, playerLevel, enemyLevel: dropLevel, sourceId: enemyId + '_' + killIndex + '_' + i,
+      });
+      if (gearDrop) gearDrops.push(gearDrop);
+    }
     // One extra, rarer roll for an armor-pack piece (table in axe/loot/AXEArmorLootSystem.js), same seeded rng.
     const armorDrop = rollAXEArmorDrop(tier, isBoss, {
-      rng, playerLevel, enemyLevel: dropLevel, sourceId: enemyId,
+      rng, playerLevel, enemyLevel: dropLevel, sourceId: enemyId + '_' + killIndex,
     });
-    const combined = [...rolled, ...(gearDrop ? [gearDrop] : []), ...(armorDrop ? [armorDrop] : [])];
+    const combined = [...rolled, ...gearDrops, ...(armorDrop ? [armorDrop] : [])];
     if (combined.length === 0) return;
     const newDrops = combined.map((item) => ({
       ...item,
