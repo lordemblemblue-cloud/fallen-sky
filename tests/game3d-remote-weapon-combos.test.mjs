@@ -27,6 +27,8 @@ const bundled = await build({
     b.onResolve({ filter: /^three$/ }, () => ({ path: import.meta.resolve('three'), external: true }));
     b.onResolve({ filter: /^three\/examples\/jsm\// }, (args) => ({
       path: import.meta.resolve(args.path.endsWith('.js') ? args.path : `${args.path}.js`), external: true }));
+    b.onResolve({ filter: /^\.\/remoteCharacterAssets\.js$/ }, () => ({ path: 'remote-identity-loader', namespace: 'identity-fixture' }));
+    b.onLoad({ filter: /.*/, namespace: 'identity-fixture' }, () => ({ contents: 'export async function loadCharacterAssets(){throw Error("inject test loader");}', loader: 'js' }));
     b.onResolve({ filter: /^react$/ }, () => ({ path: 'react', namespace: 'fixture' }));
     b.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: 'export const useEffect=()=>{};export const useRef=()=>({});', loader: 'js' }));
   } }],
@@ -369,5 +371,29 @@ test('native room peers remain visible while avatar assets load or fail, without
   rejectAssets(Error('test missing avatar'));await flush();
   assert.equal(manager.getVisibleCount(),1);
   roster([]);assert.equal(manager.getVisibleCount(),0);assert.equal(scene.children.includes(placeholder),false);
+ }finally{manager.dispose();}
+});
+
+test('native peers render distinct character bodies and replace appearance without falling back to the archer',async()=>{
+ globalThis.window=Object.assign(new EventTarget(),{location:{search:''},__game3dWorldPresence:{roomId:'fallen-sky-world-p1-r1'}});
+ const scene=new THREE.Scene(),loaded=[],disposed=[];
+ const manager=createRemotePlayersManager(scene,{loadAssets:()=>new Promise(()=>{}),loadIdentityAssets:async appearance=>{
+  const model=new THREE.Group();model.name=appearance.body;
+  model.add(new THREE.Mesh(new THREE.BoxGeometry(.4,1.7,.4),new THREE.MeshBasicMaterial()));
+  const idleClip=new THREE.AnimationClip('Idle',1,[]),runClip=new THREE.AnimationClip('Run',1,[]);
+  loaded.push(appearance.body);return {model,idleClip,runClip,owned:true,dispose:()=>disposed.push(appearance.body)};
+ }});
+ const a={player_id:'a',x:1,y:2,z:3,yaw:0,anim:'idle',last_update:100,appearance:{body:'eveKnight'}};
+ const b={...a,player_id:'b',x:5,appearance:{body:'adam'}};
+ const roster=players=>window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate',{detail:{players,source:'fallen-sky-native',roomId:'fallen-sky-world-p1-r1',live:true}}));
+ try{
+  roster([a,b]);await flush();await flush();
+  assert.equal(manager.getRemotes().get('a').group.name,'eveKnight');
+  assert.equal(manager.getRemotes().get('b').group.name,'adam');
+  assert.equal(manager.getVisibleCount(),2);
+  roster([a,b]);await flush();assert.equal(loaded.length,2);
+  roster([{...a,appearance:{body:'eveLow'}},b]);await flush();await flush();
+  assert.equal(manager.getRemotes().get('a').group.name,'eveLow');assert.ok(disposed.includes('eveKnight'));
+  roster([]);assert.equal(manager.getVisibleCount(),0);assert.ok(disposed.includes('adam'));
  }finally{manager.dispose();}
 });
