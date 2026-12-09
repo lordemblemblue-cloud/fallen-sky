@@ -234,3 +234,33 @@ test('client only admits the exact selected server and rejects foreign acknowled
     client.setScene('fallen-sky-world');client.update(pose());assert.equal(sent.at(-1).t,'pose');
   }finally{client.close();}
 });
+
+test('server calendar agrees across independent sessions and lobby instances at identical server time',()=>{
+ const a=new Presence(),b=new Presence();b.instanceId=FALLEN_SKY_WORLD_ROOMS[1];
+ const c=connection('clock-a'),d=connection('clock-b');
+ const now=Date.UTC(2026,11,9,12);
+ a.sendEnvironment(c,now);b.sendEnvironment(d,now);
+ assert.deepEqual(c.messages[0].environment,d.messages[0].environment);
+ assert.equal(c.messages[0].environment.time,12);
+ assert.equal(c.messages[0].environment.season,'spring');
+ assert.equal(c.messages[0].room,ROOM);
+ assert.equal(d.messages[0].room,FALLEN_SKY_WORLD_ROOMS[1]);
+ a.sendEnvironment(c,Date.UTC(2026,11,11));
+ assert.equal(c.messages.at(-1).environment.season,'summer');
+});
+test('selected world requires its own calendar before online and loses readiness if calendar stops',()=>{
+ let listener,tick,now=0;
+ const statuses=[],envs=[],sent=[];
+ const client=connectNativeWorldPresence({actors:{FallenSkyPresence:()=>({connect:()=>({subscribe(fn){listener=fn;return{unsubscribe(){}}},send(m){sent.push(m)},close(){}})})},initialScene:'fallen-sky-world',requireEnvironment:true,clock:()=>now,schedule:fn=>{tick=fn;return 1},cancel:()=>{},onStatus:s=>statuses.push(s),onEnvironment:e=>envs.push(e)});
+ try{
+  listener(packet('joined',{count:1,max:500}));assert.equal(statuses.at(-1).status,'connecting');
+  const e={serverMs:123,day:8,time:12,month:3,season:'spring',weather:'clear',lunarDay:15.9};
+  listener({...packet('worldEnvironment',{environment:e}),room:FALLEN_SKY_WORLD_ROOMS[1]});
+  assert.equal(statuses.at(-1).environmentReady,false);
+  listener(packet('worldEnvironment',{environment:e}));
+  assert.equal(statuses.at(-1).status,'connected');assert.equal(envs.at(-1).season,'spring');
+  now=4000;listener(packet('presence',{scene:'fallen-sky-world',count:1,max:500,players:[]}));
+  now=5001;tick();assert.equal(statuses.at(-1).status,'error');assert.equal(envs.at(-1),null);
+  assert.equal(client.getDiagnostics().connectionError,'world-environment-timeout');
+ }finally{client.close();}
+});
