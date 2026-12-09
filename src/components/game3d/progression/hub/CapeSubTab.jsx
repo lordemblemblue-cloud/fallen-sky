@@ -14,6 +14,9 @@ import {
   previewAXECapeUpgrade,
 } from '../../axe/progression/AXECapeSystem';
 
+import {getAllAXEEquipmentItems,subscribeAXEEquipmentInventory,equipAXEInventoryItem,unequipAXEInventoryItem} from '../../axe/equipment/AXEEquipmentInventoryStore';
+import {getPlayerHUD} from '../../playerHUDStore';
+
 const fmt = (obj) =>
   Object.entries(obj || {})
     .filter(([, value]) => Number(value))
@@ -23,6 +26,9 @@ const fmt = (obj) =>
 export default function CapeSubTab() {
   const [state, setState] = useState(getAXECapeState());
   const [lastResult, setLastResult] = useState(null);
+  const [items,setItems]=useState(()=>getAllAXEEquipmentItems().filter(i=>i.slot==='cape'));
+  const [notice,setNotice]=useState('');
+  useEffect(()=>subscribeAXEEquipmentInventory(s=>setItems(s.items.filter(i=>i.slot==='cape'))),[]);
   useEffect(() => subscribeAXECapes(setState), []);
 
   return (
@@ -56,7 +62,17 @@ export default function CapeSubTab() {
           </div>
         )}
 
-        <div className="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <h3 className="mt-5 text-sm font-semibold">Inventory capes</h3>
+        {notice&&<p role="status" className="mt-2 text-xs text-amber-200">{notice}</p>}
+        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {items.map(item=><div key={item.instanceId} className="flex items-center gap-3 rounded-xl border border-white/10 bg-slate-950/55 p-4">
+            {item.iconUrl&&<img src={item.iconUrl} alt="" className="h-14 w-14 object-contain"/>}
+            <div className="flex-1"><strong>{item.name}</strong><p className="text-xs text-white/60">{fmt(item.baseStats)}</p><small>{item.equipped?'Equipped':'In inventory'}</small></div>
+            <button type="button" className="rounded-lg bg-white/10 px-3 py-2 text-xs" onClick={()=>{const hud=getPlayerHUD();const result=item.equipped?unequipAXEInventoryItem(item.instanceId):equipAXEInventoryItem(item.instanceId,{level:hud.level,playerLevel:hud.level});setNotice(result.ok?(item.equipped?'Cape unequipped.':'Cape equipped.'):result.message||result.reason||'Unable to change cape.');}}>{item.equipped?'Unequip':'Equip'}</button>
+          </div>)}
+        </div>
+        <h3 className="mt-5 text-sm font-semibold">Prestige capes</h3>
+        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
           {state.owned.map((id) => {
             const def = AXE_CAPE_DEFINITIONS[id];
             if (!def) return null;

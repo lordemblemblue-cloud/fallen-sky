@@ -142,8 +142,13 @@ function load() {
     if (previousCatalogVersion < 5 && starterBow?.category === 'weapon' && starterBow.equipped) {
       byId.set(starterBow.instanceId, { ...starterBow, equipped: false });
     }
+    // Repair duplicate equipped capes from old saves without deleting either item.
+    // In an ambiguous save keep the non-gift cape instead of silently equipping the gift.
+    const ownedItems=[...byId.values()];
+    const wornCapes=ownedItems.filter(i=>i.slot==='cape'&&i.equipped);
+    const keepCape=wornCapes.find(i=>i.appearance?.assetId!=='axe_cape_seraphic_beta')||wornCapes[0];
     const normalized = normalizeAXEEquippedWeapons(
-      [...byId.values()], parsed.activeWeaponInstanceId || null,
+      ownedItems.map(i=>i.slot==='cape'&&i.equipped&&i!==keepCape?{...i,equipped:false}:i), parsed.activeWeaponInstanceId || null,
     );
     const gearPresets = Array.from({ length: MAX_AXE_GEAR_PRESETS }, (_, index) => {
       const saved = Array.isArray(parsed.gearPresets) ? parsed.gearPresets[index] : null;
@@ -164,7 +169,7 @@ function load() {
     };
     // Persist the one-time version immediately, even if the player does not
     // perform another inventory action before leaving the character.
-    if (previousCatalogVersion < CURRENT_STARTER_CATALOG_VERSION) {
+    if (previousCatalogVersion < CURRENT_STARTER_CATALOG_VERSION || wornCapes.length>1) {
       storage.setChecked(JSON.stringify(loaded));
     }
     return loaded;
@@ -366,7 +371,7 @@ export function equipAXEInventoryItem(instanceId, context = {}) {
     return { ok: true, item: getAXEEquipmentItem(target.instanceId),
       autoUnequippedIds: change.autoUnequippedIds };
   }
-  if (target.equipped) {
+  if (target.equipped && !(target.slot==='cape'&&state.items.some(i=>i.slot==='cape'&&i.equipped&&i.instanceId!==target.instanceId))) {
     if (target.category === 'weapon' && state.activeWeaponInstanceId !== target.instanceId) {
       state = { ...state, activeWeaponInstanceId: target.instanceId };
       emit();

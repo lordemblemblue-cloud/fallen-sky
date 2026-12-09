@@ -27,7 +27,8 @@ test('75% stamina regeneration is applied once and does not refill stamina on eq
 });
 test('cape visual is attached only while equipped, with cleanup and the original pose untouched',()=>{
  const visual=read(root+'axe/equipment/AXESeraphicCapeRuntime.js');
- assert.match(visual,/getEquippedAXEItems\(\).some/);
+ assert.match(visual,/getEquippedAXEItems\(\).filter\(i=>i.slot==='cape'\)/);
+ assert.match(visual,/worn.length===1&&worn\[0\].equipped===true/);
  assert.match(visual,/buildCompletedSeraphicCape/);
  assert.match(visual,/chest.getWorldPosition/);
  assert.match(visual,/chest.getWorldQuaternion/);
@@ -94,4 +95,17 @@ test('completed Seraphic cape retains the original rig, astral ornaments and det
  assert.match(asset,/capeSkeleton\.dispose\(\)/);
  assert.doesNotMatch(asset,/new THREE\.WebGLRenderer|requestAnimationFrame\(/);
  assert.doesNotMatch(visual,/getHaloState|subscribeHalo|subscribeWings/);
+});
+
+test('cape inventory and progression selection cannot display two capes or grant a new gift',()=>{
+ const store=read(root+'axe/equipment/AXEEquipmentInventoryStore.js');
+ assert.match(store,/wornCapes\.find\(i=>i\.appearance\?\.assetId!=='axe_cape_seraphic_beta'\)/);
+ const prestige=read(root+'axe/progression/AXECapeStore.js');
+ assert.match(prestige,/equippedCapeId: null/);
+ assert.match(prestige,/loadedScope===scope\(\)&&inventoryCape\(\)/);
+ assert.match(prestige,/unequipAXEInventoryItem\(item.instanceId\)/);
+ assert.match(read(root+'armor/armorEquipBridge.js'),/resolved\.cape=inventoryCape\?\(inventoryWorn\.cape\|\|''\):''/);
+ const tab=read(root+'progression/hub/CapeSubTab.jsx');
+ assert.match(tab,/Inventory capes/);assert.match(tab,/equipAXEInventoryItem\(item.instanceId/);
+ assert.match(tab,/unequipAXEInventoryItem\(item.instanceId/);
 });

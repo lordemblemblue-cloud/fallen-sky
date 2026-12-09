@@ -101,3 +101,6 @@
 .game3d-view[data-services-open] .axe-minigames-launch {
   left:calc(var(--axe-quest-left) + 2 * (var(--axe-hud-launcher-size) + 7px));
 }
+
+/* Keep live server identity, population and nearby count legible on one row. */
+.game3d-view .game3d-online-pill{max-width:none;width:max-content;white-space:nowrap;flex-wrap:nowrap;}

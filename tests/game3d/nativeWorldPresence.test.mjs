@@ -438,3 +438,14 @@ test('browser prefers the same-origin proxy and falls back to direct without tak
  }finally{client.close();}
  assert.equal(active,0);
 });
+
+
+test('backgrounded browser pose remains visible while socket is connected, and clears on departure',()=>{
+ const actor=new Presence(),a=connection('tab-a'),b=connection('tab-b');actor.connections=[a,b];join(actor,a);join(actor,b);
+ actor.handleMessage(a,{...pose(),x:1});actor.handleMessage(b,{...pose(),x:4});
+ actor.peers.get(b.id).updated=Date.now()-61000;actor.lastCalendarBroadcast=0;
+ actor.handleTick();assert.equal(a.messages.at(-1).players[0].x,4);
+ assert.ok(a.messages.some(m=>m.t==='worldEnvironment'));
+ actor.handleMessage(b,{t:'clear'});actor.handleTick();assert.equal(a.messages.at(-1).players.length,0);
+ actor.handleMessage(b,{...pose(),x:4});actor.handleClose(b);actor.connections=[a];actor.handleTick();assert.equal(a.messages.at(-1).count,1);assert.equal(a.messages.at(-1).players.length,0);
+});
