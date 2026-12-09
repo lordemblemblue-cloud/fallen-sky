@@ -29,7 +29,15 @@ test('collision is pose-relative, invisible, and runs before writing each cloth 
  assert.match(code,/bone\.getWorldPosition\(v\)\.applyMatrix4\(capeInverse\)/);
  assert.match(code,/addSpan\(upper,elbow/);
  assert.match(code,/addSpan\(thigh,shin/);
- assert.match(code,/refreshCollision\(g\);\s*for\(const \{mesh,p,uv,rest\}/);
- assert.match(code,/p\.setXYZ\(i,x,y,rear\/capeUnits\.z-oz\)/);
+ assert.match(code,/refreshCollision\(g\);\s*for\(const mesh of visual\.cloth\)constrainCloth\(mesh\)/);
+ assert.match(code,/posed\.copy\(vertex\)\.applyMatrix4\(blend\)/);
+ assert.match(code,/vertex\.copy\(posed\)\.applyMatrix4\(invTransform\.copy\(blend\)\.invert\(\)\)/);
+ assert.match(code,/constrainOrbs\(\);/);
  assert.doesNotMatch(code,/new THREE\.(?:Ico|Sphere)Geometry|step<1\/30/);
+});
+
+test('decorative orb clearance expands the body collision envelope',()=>{
+ const spheres=new Float32Array([0,0,0,.2]);
+ assert.ok(Math.abs(projectCapeBehindSpheres(0,0,0,spheres,1,.08)+.28)<1e-6);
+ assert.equal(projectCapeBehindSpheres(1,0,0,spheres,1,.08),0);
 });
