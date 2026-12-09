@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils';
+import {createRemoteMotionBuffer,remoteActionKey,isRemoteLoop} from './network/remoteMotionBuffer.mjs';
 import { reconcileNetworkPosition } from '../network/remote/positionCorrection';
 import { bakeRemoteComboClips, createRemoteComboWeapon, remoteComboKind } from './weapons/remoteWeaponCombos.js';
 import { loadRemoteSwimClips, REMOTE_SWIM_SOURCES } from './remoteSwimClips.mjs';
@@ -156,6 +157,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     if (!clips || r.swimActions) return;
     r.swimActions = Object.fromEntries(REMOTE_POSE_STATES.filter((state) => clips[state])
       .map((state) => [state, r.mixer.clipAction(clips[state])]));
+    if(r.motion){Object.assign(r.actionClips,clips);return;}
     if (REMOTE_POSE_STATES.includes(r.lastAnim)) { r.current = null; setAnim(r, r.lastAnim, true); }
   };
 
@@ -218,6 +220,8 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     remotes.set(player.player_id, {
       group: fbx,
       ownedAssets:ownAssets,identityKey:ownAssets?identityKey(player):'',ring,
+      motion:ownAssets?createRemoteMotionBuffer():null,actionClips:ownAssets?{...source.comboClips,...source.actionClips,idle:source.idleClip,run:source.runClip}:null,
+      nativeAction:ownAssets?idleAction:null,nativeKey:'idle',nativePhase:null,nativeStamp:-Infinity,
       mixer,
       idleAction,
       runAction,
@@ -238,7 +242,10 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
       blinkFrom: new THREE.Vector3(),
       blinkHidden: null, // the avatar's parts hidden for a blink
     });
-    attachSwim(remotes.get(player.player_id));
+    const remote=remotes.get(player.player_id);
+    remote.motion?.push(player);
+    if(ownAssets?.loadAuthored)ownAssets.loadAuthored().then(clips=>{if(!disposed&&remotes.get(player.player_id)===remote){Object.assign(remote.actionClips,clips);}}).catch(e=>console.warn('[Fallen Sky] Remote authored animations unavailable',e));
+    attachSwim(remote);
     blinkVfx?.prepare?.(fbx);
     removePlaceholder(player.player_id);
     if(ownAssets)loadRemoteSwimClips(fbx,{sources:REMOTE_POSE_SOURCES}).then(clips=>{const r=remotes.get(player.player_id);if(r?.ownedAssets===ownAssets){ownAssets.swimClips=clips;attachSwim(r);}}).catch(()=>{});
@@ -346,14 +353,55 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     r.lastUpdate = Date.now();
     if (player.display_name) r.name = player.display_name;
 
-    // Switch idle / run / weapon combo based on the `anim` field
+    if(r.motion){r.motion.push(player);return;}
+    // Legacy transport retains its existing presentation.
     setAnim(r, player.anim, live, Number(player.last_update));
+  };
+
+  // Native rooms present the action and the position from the same buffered
+  // server moment (Duelist). Drive the exact rig's action clock, not an idle/run guess.
+  const animateNative=(r,p,delta)=>{
+    r.lastAnim=p.anim;
+    if(r.blink.note(p.anim))startBlink(r);
+    const key=remoteActionKey(p.anim,r.actionClips),clip=r.actionClips[key];
+    if(!clip)return;
+    const loop=isRemoteLoop(key,clip);
+    const phase=Number.isFinite(p.phase)?p.phase:null;
+    const reset=key!==r.nativeKey||r.nativeAction?.getClip()!==clip||
+      (!loop&&phase!==null&&r.nativePhase!==null&&phase<r.nativePhase-.15&&p.last_update>r.nativeStamp);
+    if(reset){
+      const next=r.mixer.clipAction(clip),prev=r.nativeAction;
+      next.reset().setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
+      next.clampWhenFinished=!loop;
+      if(prev&&prev!==next)prev.fadeOut(loop?.10:.045);
+      next.fadeIn(loop?.10:.045).play();
+      r.nativeAction=next;r.nativeKey=key;
+      if(remoteComboKind(key))r.comboWeapon?.swing(key,next);else r.comboWeapon?.settle();
+    }
+    const action=r.nativeAction;
+    if(phase!==null&&action){
+      // Evaluate the sender's normalized clip phase even when the render FPS
+      // changes; do not integrate a second clock on top of the snapshot.
+      action.paused=false;action.enabled=true;
+      action.time=Math.min(Math.max(0,clip.duration-1e-5),phase*clip.duration);
+      action.setEffectiveTimeScale(0);
+      r.nativePhase=phase;
+    }else{action?.setEffectiveTimeScale(1);r.nativePhase=null;}
+    r.nativeStamp=p.last_update;
+    r.mixer.update(delta);
   };
 
   // Render-only smoothing: network targets, local movement and combat are unchanged.
   // With g3netsmooth=0, restore the legacy frame-rate-dependent lerp instantly.
   const update = (delta) => {
     remotes.forEach((r) => {
+      const sample=r.motion?.sample();
+      if(sample){
+        animateNative(r,sample,delta);
+        if(r.blink.isHidden()){if(!r.blink.update(delta))return;endBlink(r);}
+        r.group.position.set(sample.x,sample.y,sample.z);r.group.rotation.y=sample.yaw;
+        r.comboWeapon?.update(delta);r.glider?.update({open:r.lastAnim==='glideHang',model:r.group,dt:delta});return;
+      }
       r.mixer.update(delta);
       // unseen in a blink: the avatar waits where it vanished
       if (r.blink.isHidden()) {
