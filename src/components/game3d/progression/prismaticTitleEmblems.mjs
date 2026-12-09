@@ -218,9 +218,11 @@ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 104 104"><defs>${
 
 const imageCache = new Map();
 export function getPrismaticTitleImage(pathId, rank) {
-  const svg = buildPrismaticTitleSvg(pathId, rank);
-  if (!svg) return null;
+  if (!['strength', 'vitality', 'dexterity', 'spirit'].includes(pathId) ||
+      !Number.isInteger(rank) || rank < 1 || rank > 12) return null;
   const key = pathId + ':' + rank;
-  if (!imageCache.has(key)) imageCache.set(key, 'data:image/svg+xml,' + encodeURIComponent(svg));
+  if (!imageCache.has(key)) {
+    imageCache.set(key, 'data:image/svg+xml,' + encodeURIComponent(buildPrismaticTitleSvg(pathId, rank)));
+  }
   return imageCache.get(key);
 }
