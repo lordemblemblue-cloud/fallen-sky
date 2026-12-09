@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {resolveRemoteAppearance} from './network/remoteAppearance.mjs';
-import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils';
+import {cloneRemoteAnimationRig} from './remoteAnimationRig.mjs';
 import {nativePlayerAnimationClips} from './player/playerNativeAnimationClips.js';
 import {createPlayerMovementFallbackClips} from './player/playerMovementFallbackClips.js';
 import {withUprightStanding} from './player/uprightStandingClip.js';
@@ -17,14 +17,20 @@ export async function loadCharacterAssets(descriptor){
  appearance.selected_assets=Object.fromEntries(appearance.customization_assets.map(a=>[a.slot,a.id]));
  // String model URL is intentionally not used for the fused bodies: the same creator pipeline must apply.
  const model=await loadAvatarModel(appearance,1.7,appearance.model_url,{reportWorldStatus:false});
- const actionClips={...createPlayerMovementFallbackClips(model),...withUprightStanding(model,nativePlayerAnimationClips(model))};
+ // Optional clip preparation must never reject a successfully loaded avatar.
+ let actionClips={};
+ try{Object.assign(actionClips,nativePlayerAnimationClips(model));}catch(e){console.warn('[Fallen Sky] Native remote clips unavailable',e);}
+ try{actionClips={...createPlayerMovementFallbackClips(model),...actionClips};}catch(e){console.warn('[Fallen Sky] Remote fallback clips unavailable',e);}
+ try{actionClips=withUprightStanding(model,actionClips);}catch(e){console.warn('[Fallen Sky] Remote upright correction skipped',e);}
  const clips=model.animations||[];
  const idleClip=actionClips.idle||clips.find(c=>/^idle$/i.test(c.name))||clips.find(c=>/stand|idle/i.test(c.name))||new THREE.AnimationClip('remoteIdle',1,[]);
  const runClip=actionClips.run||actionClips.walk||clips.find(c=>/^run$/i.test(c.name))||clips.find(c=>/walk|run/i.test(c.name))||idleClip;
  let comboClips={};try{comboClips=bakeRemoteComboClips(model);}catch{}
  // Retarget on a separate, unanimated rig so loading packs cannot disturb a live peer's pose.
- const rest=SkeletonUtils.clone(model);let disposed=false;
+ let rest=null,disposed=false;
+ try{rest=cloneRemoteAnimationRig(model);}catch(e){console.warn('[Fallen Sky] Remote animation rig unavailable; keeping real avatar visible',e);}
  const authored=async(onClips=()=>{})=>{
+  if(!rest||disposed)return {};
   const [{loadUploadedAnimationMontage},{loadMobilityClipPack},{MOBILITY_PACK_SLOTS},{loadWeaponClipPack},{loadUnrealComboSegments},{loadPackRunCycles}]=await Promise.all([
    import('./player/uploadedAnimationMontage.mjs'),import('./player/mobilityClipPack.mjs'),import('./player/playerAnimationLibrary.jsx'),import('./weapons/weaponClipPack.mjs'),import('./weapons/unrealComboSegments.mjs'),import('./player/packRunCycles.mjs')
   ]);
@@ -40,11 +46,11 @@ export async function loadCharacterAssets(descriptor){
    if(Object.keys(changed).length)onClips(changed);
   };
   await Promise.all([
-   loadMobilityClipPack(SkeletonUtils.clone(rest)).then(m=>receive(Object.fromEntries(Object.entries(MOBILITY_PACK_SLOTS).filter(([name])=>m[name]).map(([name,key])=>[key,m[name]])),1)),
-   loadUploadedAnimationMontage(SkeletonUtils.clone(rest)).then(m=>receive(m,2)),
-   loadWeaponClipPack(SkeletonUtils.clone(rest)).then(m=>receive(m,3)),
-   loadUnrealComboSegments(SkeletonUtils.clone(rest)).then(m=>receive(m,4)),
-   loadPackRunCycles(SkeletonUtils.clone(rest)).then(m=>receive(m,4))
+   loadMobilityClipPack(cloneRemoteAnimationRig(rest)).then(m=>receive(Object.fromEntries(Object.entries(MOBILITY_PACK_SLOTS).filter(([name])=>m[name]).map(([name,key])=>[key,m[name]])),1)),
+   loadUploadedAnimationMontage(cloneRemoteAnimationRig(rest)).then(m=>receive(m,2)),
+   loadWeaponClipPack(cloneRemoteAnimationRig(rest)).then(m=>receive(m,3)),
+   loadUnrealComboSegments(cloneRemoteAnimationRig(rest)).then(m=>receive(m,4)),
+   loadPackRunCycles(cloneRemoteAnimationRig(rest)).then(m=>receive(m,4))
   ].map(p=>p.catch(()=>{})));
   return clips;
  };
