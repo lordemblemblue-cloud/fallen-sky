@@ -8,8 +8,8 @@ import toast from 'react-hot-toast';
 import { connectGuestWorldPresence, guestWorldPresenceUrl, guestWorldScene } from './network/guestWorldPresence.mjs';
 import { connectNativeWorldPresence, fetchNativeWorldLobby } from './network/nativeWorldPresence.mjs';
 
-// Keep the SDK's normal direct connection first. Only a stalled native join
-// uses this client, with the same visitor credentials and deployment version.
+// Selected browser rooms use the page-origin SDK proxy first, avoiding a
+// separate realtime host when possible. Direct fallback uses the same room.
 let worldProxyClient;
 function getWorldProxyActors(){
   if(!worldProxyClient){
@@ -84,7 +84,7 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
     // into a different population.
     const connection = url
       ? connectGuestWorldPresence({url, ...callbacks})
-      : connectNativeWorldPresence({actors:base44.actors, ...(roomId?{roomId,requireEnvironment:true,getProxyActors:getWorldProxyActors}:{}), ...callbacks});
+      : connectNativeWorldPresence({actors:base44.actors, ...(roomId?{roomId,requireEnvironment:true,preferProxy:true,getProxyActors:getWorldProxyActors}:{}), ...callbacks});
     guestConnection.current = connection;
     const diagnostics=()=>({
       ...(connection.getDiagnostics?.()||{transport:'external-relay',...window.__game3dWorldPresence}),
