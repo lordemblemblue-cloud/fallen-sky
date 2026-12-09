@@ -41,7 +41,7 @@ export function createCharacterProgressionPreview({model,scene,characterId=null,
     return readSavedSpiritualAppearance(id,getStorageUser(),storage);
   }
   return {
-    get framing(){return snapshot?{halo:Number(snapshot.halo.level)>0&&(!snapshot.halo.hidden||snapshot.halo.previewActive),wings:authoredWingAppearance(snapshot.halo,snapshot.wings).visible}:null;},
+    get framing(){return snapshot?{halo:Boolean(Number(snapshot.halo.level)>0&&(!snapshot.halo.hidden||snapshot.halo.previewActive)),wings:authoredWingAppearance(snapshot.halo,snapshot.wings).visible}:null;},
     update(delta,{selectedWing=null}={}){
       if(disposed||failed)return;
       try{
