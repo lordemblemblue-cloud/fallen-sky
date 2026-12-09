@@ -492,6 +492,6 @@ test('QA-22: the enchantment visuals never write gameplay state', () => {
  const cases=[[0,'Base Temper'],[35,'Base Temper'],[36,'Keen Resonance'],[70,'Keen Resonance'],[71,'Astral Infusion'],[105,'Astral Infusion'],[106,'Apex Saturation'],[119,'Apex Saturation'],[120,'Overcheck I'],[140,'Overcheck I'],[141,'Overcheck II'],[169,'Overcheck II'],[170,'Max Overcheck'],[200,'Max Overcheck']];
  for(const [p,label] of cases)assert.equal(resolveWeaponOvercheckPreset(p).label,label);
  for(let p=0;p<=200;p++){const t=resolveWeaponOvercheckPreset(p);assert.equal(t.percent,p);assert.ok(t.clearance>0&&t.clearance<=.036001);}
- const max=resolveWeaponOvercheckPreset(200);assert.equal(max.palette.primary,'#cbd5e1');assert.equal(max.crimsonVein,1);assert.equal(max.overcheckDetail,1.8);
+ const max=resolveWeaponOvercheckPreset(200);assert.equal(max.palette.primary,'#cbd5e1');assert.equal(max.crimsonVein,1);assert.ok(Math.abs(max.overcheckDetail-1.8)<1e-9);
  assert.equal(resolveWeaponOvercheckPreset(250).percent,200);
  });
