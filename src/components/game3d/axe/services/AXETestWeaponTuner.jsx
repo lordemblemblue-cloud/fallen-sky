@@ -53,6 +53,8 @@ export default function AXETestWeaponTuner({item}) {
   const applied = getAXETestWeaponTuning(item.instanceId);
   const forge = getAXETestForgeRecords(item.instanceId);
   const forgeLive = forge ? {...real,...forge} : real;
+  const live = getAXEOwnedItemRecords(item);
+  const liveAttack=axeBreakdownAttack(computeAXEItemStatBreakdown(item,live));
   const forgeAttack = axeBreakdownAttack(computeAXEItemStatBreakdown(item,forgeLive));
   const attempt = operation => {
     const result=attemptAXETestForge(item,real,operation,{protectedAttempt});
@@ -80,8 +82,22 @@ export default function AXETestWeaponTuner({item}) {
     setDraft(zero()); setAllPercent(0);
     setMessage('Restored the real weapon stats. No saved upgrades were modified.');
   };
-  return <details className="axe-test-weapon-tuner" data-testid="weapon-test-tuner">
-    <summary>Test server · Unlimited Enchantment &amp; Weapon Max Tuner {applied || forge ? '(active)' : ''}</summary>
+  return <div className="axe-test-weapon-tuner" data-testid="weapon-test-tuner">
+    <div className="axe-test-weapon-quick" aria-label="Immediate test weapon upgrades">
+      <p><b>{item.name}</b> · Live test attack: <b>{liveAttack == null?'—':formatAXEFlatNumber(liveAttack)}</b></p>
+      <p>Enchant {Number(live.reinforcement?.percent)||0}% · Slots {live.enchantments?.join(' / ')} · Over-Enchant +{Number(live.overEnchant?.level)||0}</p>
+      <div className="axe-test-weapon-actions">
+        <button type="button" onClick={()=>{
+          const values={...(applied||zero()),reinforcement:100,slots:100,overEnchant:100};
+          setDraft(values);apply(values);
+        }}>Max Enchantment</button>
+        <button type="button" onClick={()=>{
+          const all=maxAll();setDraft(all);setAllPercent(100);apply(all);
+        }}>Max All Upgrades</button>
+        <button type="button" onClick={reset}>Restore</button>
+      </div>
+      <p role="status" aria-live="polite">{message || (applied || forge ? 'Test boost active in local combat.' : 'Choose a test upgrade. Equip the weapon to use its stats.')}</p>
+    </div>
     <section aria-label="Unlimited test enchantment materials">
       <h3>Unlimited enchantment materials · ∞</h3>
       <p>Test-only: reinforcement stones, slot materials, over-enchant catalysts and optional stabilizers never run out. Real success, failure and downgrade rules still apply. Results replace the slider simulation and affect the equipped weapon in local combat only.</p>
@@ -139,5 +155,5 @@ export default function AXETestWeaponTuner({item}) {
     <p role="status" aria-live="polite">{message || (applied || forge ?
       'Test boost active. Equipping this weapon uses its simulated stats until reset or reload.'
       : 'No test boost applied. Select a percentage, then Apply.')}</p>
-  </details>;
+  </div>;
 }
