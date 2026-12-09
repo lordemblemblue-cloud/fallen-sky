@@ -136,3 +136,4 @@ export default class FallenSkyPresence extends Actor {
     }
   }
 }
+// Deployment repair: register this existing world actor with Base44's realtime runtime.
