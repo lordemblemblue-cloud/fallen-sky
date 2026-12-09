@@ -287,7 +287,7 @@ export function createLunaDashboardPlayerController({
   const JUMP_POSES=new Set([STATES.JUMP_START,STATES.JUMP_LOOP,'fallLoop',STATES.JUMP_LAND]);
   // ...and the Halo air jump's take-off: the poses a jump keeps the body busy with. They are no strike, so that busy
   // does not refuse a dodge (requestBlink).
-  const JUMP_BUSY_POSES=new Set([...JUMP_POSES,'airJump']);
+  const JUMP_BUSY_POSES=new Set([...JUMP_POSES,'airJump','doubleJump']);
   let blinkBusyUntil=-Infinity; // a blink's own busy lasts until then (it is not the jump's: no second blink inside one)
   const extraClips = {}; // weapon combo clips: kept across bindClips
   let comboChain = { kind: null, index: -1, until: -Infinity };
@@ -526,7 +526,8 @@ export function createLunaDashboardPlayerController({
           lastSwingSerial = ++swingSerial;
           return true;
         }
-        queuedCombo = { kind, config: { ...config }, at, from: currentState, serial: ++swingSerial };
+        queuedCombo = { kind, config: { ...config }, at, from: currentState, serial: ++swingSerial,
+          until:at+Math.max(WEAPON_COMBO_BUFFER_SECONDS,Math.min(1.4,(comboCancelAt(currentState)-swing.time)/Math.max(.1,Math.abs(swing.getEffectiveTimeScale?.()??1))+.15)) };
         lastSwingSerial = queuedCombo.serial;
         return true;
       }
@@ -548,7 +549,7 @@ export function createLunaDashboardPlayerController({
     if (combatJumpRequest && at <= combatJumpRequest.until && comboAction()?.time >= 0 && activeCombo?.serial === combatJumpRequest.serial) return false;
     if (queuedCombo.jumpFollowup && (!jumpAir() || at - queuedCombo.at > WEAPON_COMBO_BUFFER_SECONDS)) { queuedCombo=null; return false; }
     if (queuedCombo.jumpFollowup && currentState === queuedCombo.from && jumpOffset < COMBAT_JUMP.minAirHeight) return false;
-    if (isDead || isMounted || isSwimming || isGliding || at - queuedCombo.at > WEAPON_COMBO_BUFFER_SECONDS || currentState !== queuedCombo.from) {
+    if (isDead || isMounted || isSwimming || isGliding || at > (queuedCombo.until ?? queuedCombo.at+WEAPON_COMBO_BUFFER_SECONDS) || currentState !== queuedCombo.from) {
       queuedCombo = null; // expired, or a dodge / hit / jump took over
       pendingShots = 0;
       return false;
@@ -1201,7 +1202,7 @@ export function createLunaDashboardPlayerController({
     // Preserve an active aerial strike's contact and chain; only replace jump locomotion.
     if(isBusy&&!comboAction()&&!ATTACK_STATES.has(currentState)&&!JUMP_BUSY_POSES.has(currentState))return false;
     doubleJumpUsed=true;
-    jumpVelocity=Math.max(jumpVelocity,JUMP_SPEED*DOUBLE_JUMP.speedScale);
+    jumpVelocity=Math.min(JUMP_SPEED*1.1,Math.max(jumpVelocity+JUMP_SPEED*.15,JUMP_SPEED*DOUBLE_JUMP.speedScale));
     jumpPhase='airborne';jumpPhaseSeconds=0;combatJumpAscent=true;
     if(hover?.isHovering())hover.end?.();
     wasHovering=false;
@@ -1209,8 +1210,8 @@ export function createLunaDashboardPlayerController({
       const state=hasAction('doubleJump')?'doubleJump':hasAction(STATES.JUMP_START)?STATES.JUMP_START:STATES.JUMP_LOOP;
       playState(state,{force:true,fade:DOUBLE_JUMP.blend});
       isBusy=false;busyResetAt=0;if(oneShotRef)oneShotRef.current=false;
-      // The normal jump takeoff transition owns fallback clip recovery.
-      if(state===STATES.JUMP_START){jumpPhase='takeoff';jumpPhaseSeconds=Math.min(.16,durationFor(state));}
+      // Both dedicated and fallback takeoff clips can yield immediately to aerial attacks.
+      if(state!==STATES.JUMP_LOOP){jumpPhase='takeoff';jumpPhaseSeconds=Math.min(.16,durationFor(state));isBusy=true;if(oneShotRef)oneShotRef.current=true;}
     }
     return true;
   };
