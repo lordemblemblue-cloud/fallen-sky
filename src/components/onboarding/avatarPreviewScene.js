@@ -6,6 +6,7 @@ import { createSceneRenderer } from '../../lib/webgpuSceneRenderer.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { applyPlayerAppearance, disposeAvatarModel, loadAvatarModel } from './avatarAssetRuntime';
 import { creatorBody } from './avatarCustomization';
+import { createCharacterProgressionPreview } from '../game3d/spiritual/characterProgressionPreview';
 
 export function applyMorphs(model, morphs = {}) {
   if (!model || !morphs) return;
@@ -34,7 +35,8 @@ export function createAvatarScene(mount, options = {}) {
 }
 
 function buildAvatarScene(mount, options, made) {
-  const { url, config = {}, portrait = false, orbit = true, onReady, onError, onFrame, classicShaders = false } = options;
+  const { url, config = {}, portrait = false, orbit = true, onReady, onError, onFrame, classicShaders: explicitClassic = false, progressionCharacterId, getSelectedWing } = options;
+  const classicShaders=explicitClassic||progressionCharacterId!==undefined;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(portrait ? 26 : 38, 1, 0.05, 60);
   const renderer = classicShaders ? new THREE.WebGLRenderer({ antialias:true, alpha:true, premultipliedAlpha:true }) : createSceneRenderer('fallen-sky', { antialias: true, alpha: true }).renderer;
@@ -68,7 +70,7 @@ function buildAvatarScene(mount, options, made) {
     controls.maxPolarAngle = 1.9;
   }
 
-  let model = null;
+  let model = null, progression = null;
   let latestAppearance = config;
   let latestExpression = {};
   let mixer = null;
@@ -113,6 +115,7 @@ function buildAvatarScene(mount, options, made) {
       model.traverse(node => { if (node.morphTargetDictionary) for (const [name,index] of Object.entries(node.morphTargetDictionary)) if (name.startsWith('FX_')) node.morphTargetInfluences[index] = latestExpression[name] || 0; });
     }
     controls?.update();
+    progression?.update(delta,{selectedWing:getSelectedWing?.()||null});
     onFrame?.(delta,model);
     renderer.render(scene, camera);
     frame = requestAnimationFrame(tick);
@@ -141,6 +144,7 @@ function buildAvatarScene(mount, options, made) {
       }
       model = loaded;
       scene.add(model);
+      if(progressionCharacterId!==undefined) progression=createCharacterProgressionPreview({model,scene,characterId:progressionCharacterId,bodyHeight:1.8});
       // Honor equipment changes made while the body was still loading.
       applyPlayerAppearance(model, latestAppearance);
       const idle = model.animations?.find(clip => /^(stand|idle)$/i.test(clip.name));
@@ -181,6 +185,7 @@ function buildAvatarScene(mount, options, made) {
       observer.disconnect();
       controls?.dispose();
       mixer?.stopAllAction();
+      progression?.dispose();
       if (model) {
         scene.remove(model);
         disposeAvatarModel(model);
