@@ -62,6 +62,12 @@ export const chainWeapon = (kind) => CHAIN_COMBO_FAMILY[kind] || null;
  */
 export function chainCarry(chain, kind, at, { config = WEAPON_CHAIN_COMBO, switchConfig = WEAPON_SWITCH_COMBO } = {}) {
   // bow <-> daggers: the approved rule's own answer
+  // Alternate light/heavy sections share a count without replacing the original
+  // light-only authored choreography. Heavy after L/LL/LLL selects a different clip.
+  const branchKinds = new Set(['daggerStab','daggerHeavy','daggerAirHeavy','bowHeavy','bowAirHeavy']);
+  if (chain && chain.step>0 && at<=chain.until && chain.kind!==kind &&
+      chainWeapon(chain.kind) && chainWeapon(chain.kind)===chainWeapon(kind) &&
+      (branchKinds.has(chain.kind)||branchKinds.has(kind))) return chain.step;
   const approved = switchCarry(chain, kind, at, { config: switchConfig });
   if (approved !== null || !config.sword) return approved;
   if (!switchConfig.enabled || !chain || !chain.kind || !(chain.step > 0)) return null;
