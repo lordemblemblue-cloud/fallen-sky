@@ -124,7 +124,7 @@ export default function WingsSubTab() {
           <p>Lv {currentLevel} / {MAX_WING_LEVEL} · +{path.reinforcementPercent || 0}% reinforced</p></div>
       </div>
       <p className="axe-wings-description">{path.description}</p>
-      <SpiritualQuickTestControls system="wings" level={currentLevel} onEquip={()=>equipWings(selectedId)}/>
+      <SpiritualQuickTestControls system="wings" level={currentLevel} onEquip={()=>equipWings(selectedId)} onEquipBoth={()=>equipWings(selectedId)}/>
       <ProgressionGuide rows={enhancementGuideRows({ kind: 'wings', cost: WING_ATTEMPT_COST, cap: MAX_WING_LEVEL, action: 'the enhancement controls' })}/>
       <div className="axe-wings-level-meter" role="progressbar" aria-label={path.name + ' level'}
         aria-valuemin={0} aria-valuemax={MAX_WING_LEVEL} aria-valuenow={currentLevel}>
