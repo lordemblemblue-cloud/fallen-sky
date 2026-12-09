@@ -15,12 +15,13 @@ export function connectNativeWorldPresence({actors,initialScene,roomId=FALLEN_SK
   if(!FALLEN_SKY_WORLD_ROOMS.includes(roomId))throw new RangeError('Unknown Fallen Sky room');
   let scene=initialScene,closed=false,admitted=false,lastSent=-Infinity,lastHeard=clock();
   let room,sub,timer,full=false,handshake='ready',lobbyReachable=null,roundTripMs=null,pingId=0,pingSent=null;
-  let lastStatus='',lastCount=null,lastReportedRtt=null,lastMax=500,reportedMax=null;
+  let lastStatus='',lastCount=null,lastReportedRtt=null,lastMax=500,reportedMax=null,reportedEnvironmentReady=null;
   let environment=null,receivedSnapshots=0,sentPoses=0,nearbyCount=0,lastServerScene=null,sendErrors=0,connectionError=null;
   const report=(status,count=null)=>{
-    if(status===lastStatus&&count===lastCount&&roundTripMs===lastReportedRtt&&lastMax===reportedMax)return;
-    lastStatus=status;lastCount=count;lastReportedRtt=roundTripMs;reportedMax=lastMax;
-    onStatus({status,count,max:lastMax,roundTripMs});
+    const environmentReady=admitted&&!!environment;
+    if(status===lastStatus&&count===lastCount&&roundTripMs===lastReportedRtt&&lastMax===reportedMax&&reportedEnvironmentReady===environmentReady)return;
+    lastStatus=status;lastCount=count;lastReportedRtt=roundTripMs;reportedMax=lastMax;reportedEnvironmentReady=environmentReady;
+    onStatus({status,count,max:lastMax,roundTripMs,environmentReady});
   };
   const clear=()=>{nearbyCount=0;onPlayers([]);};
   const clearEnvironment=()=>{environment=null;onEnvironment(null);};
@@ -47,7 +48,7 @@ export function connectNativeWorldPresence({actors,initialScene,roomId=FALLEN_SK
         if(!e||!Number.isFinite(e.serverMs)||!Number.isSafeInteger(e.day)||e.day<0||!Number.isFinite(e.time)||e.time<0||e.time>=24||![0,3,6,9].includes(e.month)||!['winter','spring','summer','autumn'].includes(e.season)||!['clear','cloudy','rain','snow'].includes(e.weather)||!Number.isFinite(e.lunarDay)||e.lunarDay<0)return;
         if(environment&&e.serverMs<environment.serverMs)return;
         environment={serverMs:e.serverMs,day:e.day,time:e.time,month:e.month,season:e.season,weather:e.weather,lunarDay:e.lunarDay,roomId};
-        if(admitted)onEnvironment(environment);return;
+        if(admitted){onEnvironment(environment);report(lastStatus,lastCount);}return;
       }
       if(m.t==='pong'&&admitted&&pingSent&&m.id===pingSent.id){
         const sample=Math.max(0,clock()-pingSent.at);pingSent=null;
