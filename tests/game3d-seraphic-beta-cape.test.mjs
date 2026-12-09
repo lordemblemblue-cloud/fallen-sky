@@ -28,7 +28,7 @@ test('75% stamina regeneration is applied once and does not refill stamina on eq
 test('cape visual is attached only while equipped, with cleanup and the original pose untouched',()=>{
  const visual=read(root+'axe/equipment/AXESeraphicCapeRuntime.js');
  assert.match(visual,/getEquippedAXEItems\(\).some/);
- assert.match(visual,/buildSpiritualCape/);
+ assert.match(visual,/buildCompletedSeraphicCape/);
  assert.match(visual,/chest.getWorldPosition/);
  assert.match(visual,/chest.getWorldQuaternion/);
  assert.match(visual,/g.position.z-=.055\/sz/);
@@ -69,16 +69,28 @@ test('cape bonuses feed the hero equipment and stamina paths, not companion prog
  assert.doesNotMatch(read(root+'axe/progression/AXEPetSystem.js'),/getAXEEquipmentRuntimeBonuses|getPlayerHUD|cape_seraphic_beta/);
 });
 
-test('Seraphic beta cape includes the showcase halo independently of progression',()=>{
+test('completed Seraphic cape retains the original rig, astral ornaments and detached halo',()=>{
  const visual=read(root+'axe/equipment/AXESeraphicCapeRuntime.js');
- assert.match(visual,/AXE_Seraphic_Beta_Winged_Halo/);
- assert.equal((visual.match(/buildHaloMiniWing\((?:1|-1),/g)||[]).length,4);
- assert.match(visual,/new THREE\.InstancedMesh\(miniFeatherGeom, miniFeatherMat, count\)/);
+ const asset=read(root+'axe/equipment/seraphicCompletedAsset.js');
+ assert.match(asset,/AXE_Seraphic_Beta_Winged_Halo/);
+ assert.match(asset,/new THREE\.SkinnedMesh\(geom, mat\)/);
+ assert.match(asset,/skinnedMesh\.bind\(capeSkeleton\)/);
+ assert.match(asset,/new THREE\.Skeleton\(capeBones\)/);
+ assert.equal((asset.match(/\{ colU:/g)||[]).length,5);
+ assert.match(asset,/tier < 4/);
+ assert.equal((asset.match(/\{ chain: \d, tier: \d,/g)||[]).length,18);
+ assert.match(asset,/new THREE\.IcosahedronGeometry\(radius, 1\)/);
+ assert.match(asset,/bone\.add\(astralObj\.holder\)/);
+ assert.match(asset,/const primaryCount = 7/);
+ assert.match(asset,/const secCount = 5/);
+ assert.match(asset,/haloOrbitDiamonds\.forEach/);
  assert.match(visual,/head\.getWorldPosition\(headPosition\)/);
  assert.match(visual,/model\.add\(visual\.group,visual\.halo\)/);
- assert.match(visual,/visual\.animateHalo\(dt,elapsed\)/);
- assert.match(visual,/emissiveMap:hemMap/);
- assert.match(visual,/vortexMap\.needsUpdate=true/);
- assert.match(visual,/capeGroup\.removeFromParent\(\);haloGroup\.removeFromParent\(\)/);
+ assert.match(visual,/visual\.animate\(dt,elapsed/);
+ assert.match(visual,/g\.scale\.set\(\.22\/sx,\.25\/sy,\.22\/sz\)/);
+ assert.match(visual,/h\.position\.z-=\.10\/sz/);
+ assert.match(asset,/capeGroup\.removeFromParent\(\);haloGroup\.removeFromParent\(\)/);
+ assert.match(asset,/capeSkeleton\.dispose\(\)/);
+ assert.doesNotMatch(asset,/new THREE\.WebGLRenderer|requestAnimationFrame\(/);
  assert.doesNotMatch(visual,/getHaloState|subscribeHalo|subscribeWings/);
 });
