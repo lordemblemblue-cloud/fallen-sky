@@ -72,7 +72,8 @@ export function connectNativeWorldPresence({
     lastStatus=status;lastCount=count;lastReportedRtt=roundTripMs;lastStage=stage;
     onStatus({status,stage,count,max:FALLEN_SKY_WORLD_CAPACITY,roundTripMs,environmentReady});
   };
-  const clear=()=>{nearbyCount=0;onPlayers([]);};
+  const knownAppearance=new Map();
+  const clear=()=>{nearbyCount=0;knownAppearance.clear();onPlayers([]);};
   const resetSeat=()=>{
     admitted=false;environment=null;lastEnvAt=null;joinedAt=null;appearanceKey='';appearanceSentAt=-Infinity;lastAppearanceInput=null;
     pingSent=null;roundTripMs=null;clear();onEnvironment(null);
@@ -141,7 +142,12 @@ export function connectNativeWorldPresence({
     receivedSnapshots++;lastServerScene=m.scene;
     if(m.scene!==scene){clear();return;}
     nearbyCount=m.players.length;
-    onPlayers(m.players.map(({player_id,display_name,x,y,z,yaw,anim,last_update,appearance})=>({player_id,display_name,x,y,z,yaw,anim,last_update,...(appearance?{appearance:sanitizeRemoteAppearance(appearance)}:{})})));
+    const visibleIds=new Set(m.players.map(p=>p.player_id));
+    for(const id of knownAppearance.keys())if(!visibleIds.has(id))knownAppearance.delete(id);
+    onPlayers(m.players.map(({player_id,display_name,x,y,z,yaw,anim,last_update,appearance})=>{
+      if(appearance){const clean=sanitizeRemoteAppearance(appearance);if(clean)knownAppearance.set(player_id,clean);}
+      const cached=knownAppearance.get(player_id);return {player_id,display_name,x,y,z,yaw,anim,last_update,...(cached?{appearance:cached}:{})};
+    }));
   };
   const attach=api=>{
     if(typeof api?.FallenSkyPresence!=='function')throw new Error('FallenSkyPresence actor unavailable');
