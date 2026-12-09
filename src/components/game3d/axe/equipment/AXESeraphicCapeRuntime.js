@@ -1,5 +1,5 @@
-// Port of the owner's celestial_spiritual_cape_winged_halo_3d_showcase.html cape
-// (texture synthesis and cape geometry); no showcase renderer, CDN, or GL shader hooks.
+// Owner showcase: original cape and detached winged halo meshes and texture synthesis.
+// Native materials and canvas energy textures keep the existing renderer lifecycle.
 import * as THREE from 'three';
 import { getEquippedAXEItems, subscribeAXEEquipmentInventory } from './AXEEquipmentInventoryStore';
 const CAPE_ID = 'axe_cape_seraphic_beta';
@@ -99,13 +99,116 @@ function buildCape() {
             const alphaMap = new THREE.CanvasTexture(cAlpha); alphaMap.anisotropy = 2;
             return { map, bumpMap, alphaMap };
         }
+        function synthesizeMiniFeatherTexture() {
+            const W = 256, H = 256;
+            const cDiff = document.createElement('canvas'); cDiff.width = W; cDiff.height = H;
+            const cAlpha = document.createElement('canvas'); cAlpha.width = W; cAlpha.height = H;
+            const dCtx = cDiff.getContext('2d'), aCtx = cAlpha.getContext('2d');
+            const rng = mulberry32(99123);
+
+            dCtx.fillStyle = '#ffffff'; dCtx.fillRect(0, 0, W, H);
+            aCtx.fillStyle = '#000000'; aCtx.fillRect(0, 0, W, H);
+
+            for (let i = 0; i < 200; i++) {
+                const t = i / 200;
+                const y0 = H - t * (H - 12) - 4;
+                const arch = Math.sin(Math.pow(clamp(t, 0.02, 1), 0.78) * Math.PI);
+                const halfW = Math.max(4, 92 * Math.pow(clamp(arch, 0, 1), 0.68));
+                [-1, 1].forEach(side => {
+                    const span = halfW * (side === -1 ? 0.88 : 1.05) + (rng() - 0.5) * 6;
+                    const x0 = 128 + side * 2, x1 = 128 + side * span;
+                    const y1 = Math.max(2, y0 - span * 0.58);
+                    dCtx.strokeStyle = '#f8fbff';
+                    dCtx.lineWidth = 2.0;
+                    dCtx.beginPath(); dCtx.moveTo(x0, y0); dCtx.lineTo(x1, y1); dCtx.stroke();
+
+                    aCtx.strokeStyle = 'rgba(255,255,255,0.95)';
+                    aCtx.lineWidth = 2.6;
+                    aCtx.beginPath(); aCtx.moveTo(x0, y0); aCtx.lineTo(x1, y1); aCtx.stroke();
+                });
+            }
+            aCtx.fillStyle = '#ffffff';
+            aCtx.fillRect(126, 8, 4, H - 10);
+
+            const map = new THREE.CanvasTexture(cDiff); map.colorSpace = THREE.SRGBColorSpace;
+            const alphaMap = new THREE.CanvasTexture(cAlpha);
+            return { map, alphaMap };
+        }
+ // Bake the showcase's bright edge and brush-wash band into an emissive texture.
+ // No local lights or postprocessing pass: this stays luminous in the outdoor world.
  const capeTex = synthesizeCapeTexturePack();
+ const hemCanvas = document.createElement('canvas');
+ hemCanvas.width = hemCanvas.height = 256;
+ const hemCtx = hemCanvas.getContext('2d');
+ const hemPixels = hemCtx.createImageData(256,256);
+ for(let y=0;y<256;y++) for(let x=0;x<256;x++){
+   const u=x/255,drop=y/255;
+   const brush=.5+.5*Math.sin(u*52+Math.sin(drop*18)*2.5);
+   const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
+   const wash=smooth(.64,.98,drop)*(.45+.55*brush);
+   const band=smooth(.14,.42,wash)*(1-smooth(.42,.72,wash));
+   const edge=Math.pow(Math.abs(u-.5)*2,5)*.28;
+   const glow=clamp(.20+band*.72+edge+smooth(.40,.82,drop)*.16,0,1);
+   const i=(y*256+x)*4;
+   hemPixels.data[i]=Math.round(239*glow);
+   hemPixels.data[i+1]=Math.round(249*glow);
+   hemPixels.data[i+2]=Math.round(255*glow);
+   hemPixels.data[i+3]=255;
+ }
+ hemCtx.putImageData(hemPixels,0,0);
+ const hemMap=new THREE.CanvasTexture(hemCanvas);
+ hemMap.colorSpace=THREE.SRGBColorSpace;
+ const miniFeatherTex=synthesizeMiniFeatherTexture();
+ // Original dual counter-rotating spiral equations, baked into one small
+ // reusable dynamic texture instead of a renderer-specific shader.
+ const vortexCanvas=document.createElement('canvas');
+ const vortexSize=96;
+ vortexCanvas.width=vortexCanvas.height=vortexSize;
+ const vortexCtx=vortexCanvas.getContext('2d');
+ const vortexPixels=vortexCtx.createImageData(vortexSize,vortexSize);
+ const radius=new Float32Array(vortexSize*vortexSize);
+ const angle=new Float32Array(radius.length);
+ for(let y=0;y<vortexSize;y++) for(let x=0;x<vortexSize;x++){
+   const i=y*vortexSize+x,px=(x+.5)/vortexSize*2-1,py=1-(y+.5)/vortexSize*2;
+   radius[i]=Math.hypot(px,py);angle[i]=Math.atan2(py,px);
+ }
+ const vortexMap=new THREE.CanvasTexture(vortexCanvas);
+ vortexMap.colorSpace=THREE.SRGBColorSpace;
+ const smoothstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
+ function updateVortex(t){
+   const pixels=vortexPixels.data;
+   for(let i=0;i<radius.length;i++){
+     const rr=radius[i],aa=angle[i],j=i*4;
+     if(rr>1){pixels[j+3]=0;continue;}
+     const s1=.5+.5*Math.sin(aa*4+rr*11-t*3.4);
+     const s2=.5+.5*Math.sin(aa*6-rr*14+t*2.6);
+     const ribbons=Math.pow(s1,2.6)*.72+Math.pow(s2,3)*.55;
+     const center=Math.exp(-rr*rr*7.5)*(.75+.25*Math.sin(t*3.2));
+     const ring=smoothstep(.72,.96,rr)*(1-smoothstep(.96,1,rr));
+     const aura=ribbons*1.15+ring*1.35,core=center*1.5+ribbons*ribbons*.65;
+     pixels[j]=Math.round(255*clamp(.73*aura+core,0,1));
+     pixels[j+1]=Math.round(255*clamp(.90*aura+.98*core,0,1));
+     pixels[j+2]=Math.round(255*clamp(aura+.92*core,0,1));
+     pixels[j+3]=Math.round(255*clamp((ribbons*.62+center*.75+ring*.78)*(1-smoothstep(.86,1,rr)),0,.92));
+   }
+   vortexCtx.putImageData(vortexPixels,0,0);
+   vortexMap.needsUpdate=true;
+ }
+ updateVortex(0);
  const capeGroup = new THREE.Group();
- const armorSilverMat = new THREE.MeshStandardMaterial({color:0xe6eff8,emissive:0x60a5fa,emissiveIntensity:0.14,roughness:0.3,metalness:0.8,flatShading:true});
- const armorBlueMat = new THREE.MeshStandardMaterial({color:0x7dd3fc,emissive:0x0ea5e9,emissiveIntensity:0.36,roughness:0.3,metalness:0.7,flatShading:true});
- const armorCoreGlowMat = new THREE.MeshStandardMaterial({color:0xf0f9ff,emissive:0x38bdf8,emissiveIntensity:1.1,roughness:0.3,metalness:0.45,flatShading:true});
- const capeClothMat = new THREE.MeshStandardMaterial({map:capeTex.map,bumpMap:capeTex.bumpMap,bumpScale:0.032,alphaMap:capeTex.alphaMap,alphaTest:0.08,roughness:0.4,metalness:0.14,transparent:true,opacity:0.95,flatShading:true,side:THREE.DoubleSide});
+ const armorSilverMat = new THREE.MeshStandardMaterial({color:0xe6eff8,emissive:0xb7d8ee,emissiveIntensity:0.36,roughness:0.18,metalness:0.65,flatShading:true});
+ const armorBlueMat = new THREE.MeshStandardMaterial({color:0x7dd3fc,emissive:0x0ea5e9,emissiveIntensity:0.42,roughness:0.20,metalness:0.72,flatShading:true});
+ const armorCoreGlowMat = new THREE.MeshStandardMaterial({color:0xf0f9ff,emissive:0x38bdf8,emissiveIntensity:1.35,roughness:0.12,metalness:0.45,flatShading:true});
+ const capeClothMat = new THREE.MeshStandardMaterial({map:capeTex.map,emissive:0xffffff,emissiveMap:hemMap,emissiveIntensity:1.65,bumpMap:capeTex.bumpMap,bumpScale:0.032,alphaMap:capeTex.alphaMap,alphaTest:0.08,roughness:0.4,metalness:0.14,transparent:true,opacity:0.95,flatShading:true,side:THREE.DoubleSide});
  const toggleableWireMats = [];
+ const miniFeatherMat=new THREE.MeshStandardMaterial({
+   map:miniFeatherTex.map,alphaMap:miniFeatherTex.alphaMap,alphaTest:.22,color:0xffffff,
+   emissive:0xeef9ff,emissiveIntensity:.7,roughness:.34,metalness:.08,side:THREE.DoubleSide,flatShading:true
+ });
+ const haloEnergyMat=new THREE.MeshBasicMaterial({
+   map:vortexMap,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+   side:THREE.DoubleSide,toneMapped:false
+ });
         function createHexClasp(scale = 1.0) {
             const grp = new THREE.Group();
             const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.10, 6, 1), armorSilverMat);
@@ -250,6 +353,125 @@ function buildCape() {
                 capeGroup.add(streamer);
             });
         })();
+        /* =========================================================================
+           7. PIECE 2: DETACHED FLOATING LOW-POLY WINGED HALO
+              Floats freely high above the cape with clean open air separation!
+           ========================================================================= */
+        const haloGroup = new THREE.Group();
+        haloGroup.rotation.x = 0.12;
+        haloGroup.name = 'AXE_Seraphic_Beta_Winged_Halo';
+        haloGroup.userData.cosmetic = true;
+
+        const haloWingPivots = [];
+        let innerFiligreeRing = null;
+        let energyStreamTorusA = null;
+        let energyStreamTorusB = null;
+
+        function createMiniFeatherGeom() {
+            const g = new THREE.PlaneGeometry(1.0, 1.0, 2, 2); // Low-poly 8 tris per winglet feather
+            g.translate(0, 0.5, 0);
+            const pos = g.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i), y = pos.getY(i);
+                const archZ = -Math.pow(y, 1.8) * 0.22 - Math.pow(Math.abs(x) * 2.0, 1.6) * 0.07 * Math.sin(y * Math.PI);
+                pos.setXYZ(i, x + Math.pow(y, 2.0) * 0.05, y, archZ);
+            }
+            g.computeVertexNormals();
+            return g;
+        }
+        const miniFeatherGeom = createMiniFeatherGeom();
+
+        function buildHaloMiniWing(side, scale, mountAngle) {
+            const r = 1.04;
+            const piv = new THREE.Group();
+            piv.position.set(Math.cos(mountAngle) * r, Math.sin(mountAngle) * r, 0.0);
+            haloGroup.add(piv);
+
+            const clasp = createHexClasp(0.58 * scale);
+            piv.add(clasp);
+
+            const ribCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(side * 0.52 * scale, 0.34 * scale, -0.05),
+                new THREE.Vector3(side * 1.18 * scale, 0.58 * scale, -0.14)
+            ]);
+            piv.add(new THREE.Mesh(new THREE.TubeGeometry(ribCurve, 5, 0.032 * scale, 3, false), armorSilverMat));
+
+            // 6 Layered Low-Poly Spiritual Feathers per winglet
+            const count = 6;
+            const inst = new THREE.InstancedMesh(miniFeatherGeom, miniFeatherMat, count);
+            const dummy = new THREE.Object3D();
+            for (let i = 0; i < count; i++) {
+                const t = i / (count - 1);
+                const fanAngle = lerp(0.18, 1.48, t);
+                const len = lerp(0.68, 1.42, Math.sin(t * Math.PI * 0.78 + 0.22)) * scale;
+                dummy.position.set(side * lerp(0.05, 0.88, t) * scale, lerp(0.02, 0.42, t) * scale, -t * 0.08);
+                dummy.rotation.set(0.10 - t * 0.12, side * (0.14 + t * 0.14), side * (-Math.PI * 0.5 + fanAngle));
+                dummy.scale.set(lerp(0.30, 0.40, Math.sin(t * Math.PI)) * scale, len, 1.0);
+                dummy.updateMatrix();
+                inst.setMatrixAt(i, dummy.matrix);
+            }
+            inst.instanceMatrix.needsUpdate = true;
+            piv.add(inst);
+
+            const blade = new THREE.Mesh(new THREE.ConeGeometry(0.08 * scale, 0.85 * scale, 4), armorBlueMat);
+            blade.scale.set(1.0, 1.0, 0.35);
+            blade.position.set(side * 0.56 * scale, 0.32 * scale, 0.04);
+            blade.rotation.z = side * -1.08;
+            piv.add(blade);
+
+            haloWingPivots.push({ pivot: piv, side, baseAngle: mountAngle, scale });
+        }
+
+        (function buildWingedEnergyHalo() {
+            // 1. Faceted Low-Poly Brushed Silver Outer Halo Ring (5×18 = 180 tris)
+            haloGroup.add(new THREE.Mesh(new THREE.TorusGeometry(1.04, 0.058, 5, 18), armorSilverMat));
+
+            const blueRim = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.024, 4, 18), armorBlueMat);
+            blueRim.position.z = 0.02;
+            haloGroup.add(blueRim);
+
+            // 8 Pointed Low-Poly Celestial Star Prongs around the Halo Circle
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2;
+                const isCardinal = (i % 2 === 0);
+                const spireH = isCardinal ? 0.36 : 0.18;
+                const spire = new THREE.Mesh(
+                    new THREE.ConeGeometry(isCardinal ? 0.068 : 0.040, spireH, 4),
+                    isCardinal ? armorBlueMat : armorSilverMat
+                );
+                const rPos = 1.06 + spireH * 0.45;
+                spire.position.set(Math.cos(a) * rPos, Math.sin(a) * rPos, 0);
+                spire.rotation.z = a - Math.PI * 0.5;
+                haloGroup.add(spire);
+            }
+
+            // 2. Counter-Rotating Inner Geometric Filigree Ring
+            innerFiligreeRing = new THREE.Group();
+            haloGroup.add(innerFiligreeRing);
+            innerFiligreeRing.add(new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.016, 3, 14), armorBlueMat));
+            for (let k = 0; k < 6; k++) {
+                const a = (k / 6) * Math.PI * 2;
+                const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.052, 0), armorCoreGlowMat);
+                gem.position.set(Math.cos(a) * 0.74, Math.sin(a) * 0.74, 0);
+                innerFiligreeRing.add(gem);
+            }
+
+            // 3. Swirling Celestial Energy Vortex Flowing INSIDE the Halo Circle
+            haloGroup.add(new THREE.Mesh(new THREE.CircleGeometry(0.95, 18), haloEnergyMat));
+
+            energyStreamTorusA = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.018, 3, 14), armorCoreGlowMat);
+            energyStreamTorusA.rotation.x = 0.65;
+            energyStreamTorusB = new THREE.Mesh(new THREE.TorusGeometry(0.60, 0.014, 3, 14), armorCoreGlowMat);
+            energyStreamTorusB.rotation.y = 0.75;
+            haloGroup.add(energyStreamTorusA, energyStreamTorusB);
+
+            // 4. Four Attached Low-Poly Small Spiritual Wings
+            buildHaloMiniWing(1,  1.05,  0.14);
+            buildHaloMiniWing(-1, 1.05,  Math.PI - 0.14);
+            buildHaloMiniWing(1,  0.64, -0.46);
+            buildHaloMiniWing(-1, 0.64,  Math.PI + 0.46);
+        })();
  const animated = [];
  capeGroup.traverse(mesh=>{
    if(mesh.isMesh && mesh.geometry?.attributes?.uv && (mesh.material===capeClothMat || mesh.material?.map===capeTex.map)) {
@@ -259,10 +481,27 @@ function buildCape() {
    }
  });
  const materials=new Set(), geometries=new Set();
- capeGroup.traverse(n=>{if(n.isMesh){materials.add(n.material);geometries.add(n.geometry);}});
- return {group:capeGroup,animated,dispose(){
-   capeGroup.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
-   Object.values(capeTex).forEach(t=>t.dispose());
+ for(const group of [capeGroup,haloGroup]) group.traverse(n=>{
+   if(n.isMesh){materials.add(n.material);geometries.add(n.geometry);n.castShadow=false;n.receiveShadow=false;}
+ });
+ let energyStep=0;
+ return {group:capeGroup,halo:haloGroup,animated,animateHalo(dt,t){
+   haloGroup.rotation.x=.12+Math.sin(t*1.1)*.05;
+   haloGroup.rotation.z=Math.cos(t*.9)*.04;
+   innerFiligreeRing.rotation.z-=dt*.65;
+   energyStreamTorusA.rotation.z+=dt*1.8;energyStreamTorusA.rotation.y+=dt*1.1;
+   energyStreamTorusB.rotation.z-=dt*1.5;energyStreamTorusB.rotation.x+=dt*.95;
+   for(const hw of haloWingPivots){
+     const ph=t*1.9+(hw.scale<.8?.9:0);
+     hw.pivot.rotation.y=hw.side*(-.18+Math.sin(ph)*.12);
+     hw.pivot.rotation.z=hw.side*Math.cos(ph)*.054;
+   }
+   energyStep+=dt;
+   if(energyStep>=1/20){energyStep=0;updateVortex(t);}
+ },dispose(){
+   capeGroup.removeFromParent();haloGroup.removeFromParent();
+   geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+   for(const texture of [...Object.values(capeTex),...Object.values(miniFeatherTex),hemMap,vortexMap]) texture.dispose();
  }};
 }
 export function createAXESeraphicCapeRuntime({model}={}) {
@@ -271,7 +510,8 @@ export function createAXESeraphicCapeRuntime({model}={}) {
  const bones=new Map();
  model.traverse(n=>{if(n.isBone&&!n.userData?.creatorLayerBone)bones.set(norm(n.name),n);});
  const chest=chestNames.map(n=>bones.get(n)).find(Boolean);
- const position=new THREE.Vector3(), scale=new THREE.Vector3();
+ const head=['head','ccbasehead','biphead','bip001head','head01'].map(n=>bones.get(n)).find(Boolean);
+ const position=new THREE.Vector3(), headPosition=new THREE.Vector3(), scale=new THREE.Vector3();
  const rootQ=new THREE.Quaternion(), chestQ=new THREE.Quaternion(), restQ=new THREE.Quaternion();
  if(chest){model.getWorldQuaternion(rootQ);chest.getWorldQuaternion(chestQ);restQ.copy(rootQ.invert().multiply(chestQ)).invert();}
  const refresh=()=>{
@@ -285,7 +525,7 @@ export function createAXESeraphicCapeRuntime({model}={}) {
      if(disposed||!equipped)return;
      if(!visual){
        visual=buildCape();visual.group.name='AXE_Seraphic_Beta_Cape';
-       visual.group.userData.cosmetic=true;model.add(visual.group);
+       visual.group.userData.cosmetic=true;model.add(visual.group,visual.halo);
      }
      // Scale from meters to the current model's native units, including Low detail.
      model.getWorldScale(scale);
@@ -301,13 +541,24 @@ export function createAXESeraphicCapeRuntime({model}={}) {
      // Shoulder collar starts at the upper chest. The mantle lies behind the torso,
      // close to the back, with the front clasps wrapping forward.
      g.position.y+=.10/sy;g.position.z-=.055/sz;
-     elapsed+=Math.max(0,Math.min(.1,Number(delta)||0));step+=Math.max(0,Number(delta)||0);
+     const dt=Math.max(0,Math.min(.1,Number(delta)||0));
+     elapsed+=dt;step+=dt;
+     // The cape relic's winged halo is cosmetic, independent of progression.
+     // Head-relative placement leaves a gap above the separate progression halo.
+     const h=visual.halo;
+     h.scale.set(.18/sx,.18/sy,.18/sz);
+     if(head){head.getWorldPosition(headPosition);model.worldToLocal(headPosition);h.position.copy(headPosition);}
+     else h.position.set(0,1.65/sy,0);
+     h.position.y+=(.66+Math.sin(elapsed*1.75+1.1)*.025)/sy;
+     h.position.z-=.10/sz;
+     visual.animateHalo(dt,elapsed);
      if(step<1/30)return;step=0;
      for(const {p,uv,rest} of visual.animated){
        for(let i=0;i<p.count;i++){
-         const drop=1-uv.getY(i),flex=drop*drop;
-         p.setXYZ(i,rest[i*3]+Math.sin(elapsed*1.7-drop*5)*.025*flex,rest[i*3+1],
-           rest[i*3+2]-(.06+.06*Math.sin(elapsed*2.1-drop*6+rest[i*3]))*flex);
+         const drop=clamp(1-uv.getY(i),0,1),flex=Math.pow(drop,1.45);
+         const ph=elapsed*2.5-drop*6.2+rest[i*3]*1.4;
+         p.setXYZ(i,rest[i*3]+Math.sin(ph*.78)*.08*flex,rest[i*3+1],
+           rest[i*3+2]+(Math.sin(ph)*.28+Math.cos(ph*.62+rest[i*3]*2.1)*.12-.036)*flex);
        }
        p.needsUpdate=true;
      }
