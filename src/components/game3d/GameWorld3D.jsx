@@ -6128,6 +6128,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               duelAxes.forward*duelBasis.forward.z,
             anim: mounted ? companionCurrentAnimRef.current
               : playerAnim?.getCurrent?.() || (isMoving ? (isRunning ? 'run' : 'walk') : 'idle'),
+            ...(!mounted&&!blinkDodge.isSignalling()?playerAnim?.getNetworkActionTiming?.():null),
             // a blink dodge is named for a few packets instead, so other players see it (RemotePlayersManager)
             ...(blinkDodge.isSignalling() ? { anim: BLINK_DODGE_ANIM } : null),
           },
