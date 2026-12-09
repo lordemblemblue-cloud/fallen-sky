@@ -6,7 +6,7 @@ import { useAuth } from '@/components/auth/AuthContext';
 import { Users, Wifi, WifiOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { connectGuestWorldPresence, guestWorldPresenceUrl, guestWorldScene } from './network/guestWorldPresence.mjs';
-import { connectNativeWorldPresence } from './network/nativeWorldPresence.mjs';
+import { connectNativeWorldPresence, fetchNativeWorldLobby } from './network/nativeWorldPresence.mjs';
 
 // Keep the SDK's normal direct connection first. Only a stalled native join
 // uses this client, with the same visitor credentials and deployment version.
@@ -36,19 +36,31 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
   const { user } = useAuth();
   const [status, setStatus] = useState('connecting'); // connecting | connected | full | error
   const [onlineCount, setOnlineCount] = useState(null);
+  const [reportedPopulation,setReportedPopulation]=useState(null);
+  const count=onlineCount??reportedPopulation;
+  useEffect(()=>{
+    if(!roomId){setReportedPopulation(null);return;}
+    let closed=false,busy=false;
+    const refresh=async()=>{if(busy||closed)return;busy=true;try{const room=await fetchNativeWorldLobby(base44.actors,roomId);if(!closed)setReportedPopulation(room?.players??null);}finally{busy=false;}};
+    void refresh();const timer=window.setInterval(refresh,6000);
+    window.addEventListener('focus',refresh);
+    return()=>{closed=true;window.clearInterval(timer);window.removeEventListener('focus',refresh);};
+  },[roomId]);
   const [capacity,setCapacity]=useState(roomId?500:MAX_PLAYERS);
   const [roundTripMs,setRoundTripMs]=useState(null);
   useEffect(()=>{
-    const data={status,count:onlineCount,max:capacity,roundTripMs,roomId};
+    const data={status,count,max:capacity,roundTripMs,roomId};
     window.__game3dWorldPresence=data;
     window.dispatchEvent(new CustomEvent('game3dWorldPresence',{detail:data}));
     return ()=>{if(window.__game3dWorldPresence===data)window.__game3dWorldPresence=null;};
-  },[status,onlineCount,capacity,roundTripMs,roomId]);
+  },[status,count,capacity,roundTripMs,roomId]);
   const joinedRef = useRef(false);
   const guestConnection = useRef(null);
   const guestScene = guestWorldScene(region, area);
   const guestSceneRef = useRef(guestScene);
+  const lastPoseRef=useRef(null);
   useEffect(() => {
+    if(guestSceneRef.current!==guestScene)lastPoseRef.current=null;
     guestSceneRef.current = guestScene;
     guestConnection.current?.setScene(guestScene);
   }, [guestScene]);
@@ -75,12 +87,18 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
     guestConnection.current = connection;
     const diagnostics=()=>({
       ...(connection.getDiagnostics?.()||{transport:'external-relay',...window.__game3dWorldPresence}),
-      renderedRemoteCount:window.__gw3dLegacyRemoteManager?.getRemotes?.()?.size??0,
+      renderedRemoteCount:window.__gw3dLegacyRemoteManager?.getVisibleCount?.()??window.__gw3dLegacyRemoteManager?.getRemotes?.()?.size??0,
     });
     window.__game3dGuestPresenceDiagnostics=diagnostics;
-    const onPose = event => connection.update(event.detail);
+    const onPose = event => {if(!guestSceneRef.current)return;lastPoseRef.current={scene:guestSceneRef.current,pose:event.detail};connection.update(event.detail);};
+    // requestAnimationFrame pauses when a browser tab is hidden. Keep the last
+    // real pose alive while its scene remains mounted, without inventing a pose.
+    const heartbeat=()=>{const p=lastPoseRef.current;if(p&&p.scene===guestSceneRef.current&&window.__gw3dScene)connection.update(p.pose);};
+    const poseTimer=window.setInterval(heartbeat,1000);
+    document.addEventListener('visibilitychange',heartbeat);window.addEventListener('focus',heartbeat);
     window.addEventListener('multiplayerLocalUpdate', onPose);
     return () => {
+      window.clearInterval(poseTimer);document.removeEventListener('visibilitychange',heartbeat);window.removeEventListener('focus',heartbeat);lastPoseRef.current=null;
       window.removeEventListener('multiplayerLocalUpdate', onPose);
       if(window.__game3dGuestPresenceDiagnostics===diagnostics)delete window.__game3dGuestPresenceDiagnostics;
       connection.close(); guestConnection.current = null;
@@ -200,7 +218,7 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
       <span className={cfg.color}>{cfg.label}</span>
       <span className="text-white/30">·</span>
       <Users className="w-3 h-3 text-white/60" />
-      <span className="text-white/80 font-mono">{onlineCount??'—'}/{capacity}</span>
+      <span className="text-white/80 font-mono">{count??'—'}/{capacity}</span>
       {status === 'full' && (
         <span className="text-red-300/80 ml-1">(Try again soon)</span>
       )}
