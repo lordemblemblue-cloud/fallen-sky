@@ -23,6 +23,8 @@ export const SWITCH_COMBO_FAMILY = Object.freeze({
   daggerAir: 'dagger',
   daggerPhantom: 'dagger',
   daggerLight: 'dagger',
+  daggerStab: 'dagger', daggerHeavy: 'dagger', daggerAirHeavy: 'dagger',
+  bowHeavy: 'bow', bowAirHeavy: 'bow',
 });
 
 export const switchFamily = (kind) => SWITCH_COMBO_FAMILY[kind] || null;

@@ -20,15 +20,15 @@ const event=(code,key='')=>({
 });
 
 test('all service and core movement keys start with a unique valid mapping',()=>{
- assert.equal(GAME3D_BINDING_DEFINITIONS.length,17);
- assert.equal(new Set(Object.values(GAME3D_DEFAULT_KEYBINDS)).size,17);
+ assert.ok(GAME3D_BINDING_DEFINITIONS.length>=40);
+ assert.equal(new Set(Object.values(GAME3D_DEFAULT_KEYBINDS)).size,GAME3D_BINDING_DEFINITIONS.length);
  assert.deepEqual(normalizeGame3DKeybinds({}),GAME3D_DEFAULT_KEYBINDS);
 });
 test('duplicate, reserved and unrecognized bindings are refused',()=>{
  assert.deepEqual(rebindGame3DAction(GAME3D_DEFAULT_KEYBINDS,'moveForward','KeyC'),
    {ok:false,reason:'in-use',occupied:'character'});
  assert.equal(rebindGame3DAction(GAME3D_DEFAULT_KEYBINDS,'moveForward','Escape').reason,'reserved-key');
- assert.equal(rebindGame3DAction(GAME3D_DEFAULT_KEYBINDS,'moveForward','KeyF').reason,'reserved-key');
+ assert.equal(rebindGame3DAction(GAME3D_DEFAULT_KEYBINDS,'moveForward','KeyF').reason,'in-use');
  assert.equal(rebindGame3DAction(GAME3D_DEFAULT_KEYBINDS,'unknown','KeyT').reason,'unknown-action');
 });
 test('a remapped movement key controls the real movement input instead of the old physical key',()=>{
@@ -39,7 +39,7 @@ test('a remapped movement key controls the real movement input instead of the ol
  try{
   assert.equal(game3dInputKey(event('KeyT','t')),'w');
   assert.equal(game3dInputKey(event('KeyW','w')),'');
-  assert.equal(game3dInputKey({...event('KeyT','t'),shiftKey:true}),'t');
+  assert.equal(game3dInputKey({...event('KeyT','t'),shiftKey:true}),'w');
  }finally{if(previous===undefined)delete globalThis.localStorage;else globalThis.localStorage=previous;}
 });
 test('a saved service rebind changes the actual menu shortcut',()=>{

@@ -4,7 +4,7 @@ import React from 'react';
  * HUD prompt shown when player is near their companion (to mount)
  * or while mounted (to dismount).
  */
-export default function CompanionMountHUD({ nearby, mounted, companionName }) {
+export default function CompanionMountHUD({ nearby, mounted, companionName, keyLabel='F' }) {
   if (!nearby && !mounted) return null;
 
   return (
@@ -21,7 +21,7 @@ export default function CompanionMountHUD({ nearby, mounted, companionName }) {
     >
       <div className="flex items-center gap-2 text-sm text-white">
         <span className="px-2 py-0.5 rounded bg-amber-500/25 border border-amber-400/40 font-mono text-xs text-amber-200">
-          F
+          {keyLabel}
         </span>
         {mounted ? (
           <span>Dismount <span className="text-amber-300 font-semibold">{companionName}</span></span>

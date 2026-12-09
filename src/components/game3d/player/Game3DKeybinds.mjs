@@ -9,8 +9,24 @@ export const GAME3D_BINDING_DEFINITIONS = Object.freeze([
   {id:'moveRight',label:'Move right',code:'KeyD',kind:'gameplay',value:'d'},
   {id:'jump',label:'Jump / flight',code:'Space',kind:'gameplay',value:' '},
   {id:'interact',label:'Interact',code:'KeyE',kind:'gameplay',value:'e'},
-  {id:'roll',label:'Roll / dodge',code:'KeyR',kind:'gameplay',value:'r'},
-  {id:'crouch',label:'Crouch',code:'KeyQ',kind:'gameplay',value:'q'},
+  {id:'roll',label:'Directional dodge',code:'KeyH',kind:'gameplay',value:'dodge'},
+  {id:'execution',label:'Execute weakened enemy',code:'KeyR',kind:'gameplay',value:'execute'},
+  {id:'kickMount',label:'Kick / mount / dismount',code:'KeyF',kind:'gameplay',value:'f'},
+  {id:'primaryAttack',label:'Light attack / bow shot',code:'Mouse0',kind:'gameplay',value:'primaryAttack',pointer:0},
+  {id:'secondaryAttack',label:'Heavy attack / aim / stance',code:'Mouse2',kind:'gameplay',value:'secondaryAttack',pointer:2},
+  {id:'lockOn',label:'Lock on / unlock target',code:'Mouse1',kind:'gameplay',value:'lockOn',pointer:1},
+  {id:'sprint',label:'Sprint / dive while gliding',code:'ShiftLeft',kind:'gameplay',value:'shift'},
+  {id:'voice',label:'Voice chat toggle',code:'Backquote',kind:'gameplay',value:'`'},
+  {id:'skillPreset',label:'Cycle skill preset',code:'F1',kind:'gameplay',value:'skillpreset'},
+  ...Array.from({length:10},(_,i)=>({id:'skill'+(i+1),label:'Skill slot '+(i+1),code:'Digit'+((i+1)%10),kind:'gameplay',value:String((i+1)%10)})),
+  ...['z','x','v','b'].map((value,i)=>({id:'companionAbility'+(i+1),label:'Companion ability '+(i+1),code:'Key'+value.toUpperCase(),kind:'gameplay',value})),
+  {id:'crouch',label:'Crouch',code:'KeyY',kind:'gameplay',value:'q'},
+  {id:'weaponNext',label:'Next equipped weapon',code:'KeyQ',kind:'gameplay',value:'weaponNext'},
+  {id:'weaponPrevious',label:'Previous equipped weapon',code:'ArrowLeft',kind:'gameplay',value:'weaponPrevious'},
+  {id:'weaponFavorite',label:'Favorite weapon',code:'ArrowUp',kind:'gameplay',value:'weaponFavorite'},
+  {id:'weaponNextAlternate',label:'Next weapon (alternate)',code:'ArrowRight',kind:'gameplay',value:'weaponNext'},
+  {id:'holster',label:'Dismiss / summon weapon',code:'KeyN',kind:'gameplay',value:'holster'},
+  ...[['left','Numpad4'],['right','Numpad6'],['up','Numpad8'],['down','Numpad2']].map(([dir,code])=>({id:'camera'+dir,label:'Camera '+dir,code,kind:'gameplay',value:'arrow'+dir})),
   // owner 2026-12-05: Ctrl dives while swimming (player/playerSwimState.mjs); it may also be a letter or the other Ctrl
   {id:'swimDown',label:'Swim down (dive)',code:'ControlLeft',kind:'gameplay',value:'swimdown'},
   {id:'appearance',label:'Appearance',code:'KeyI',kind:'menu'},
@@ -25,13 +41,12 @@ export const GAME3D_BINDING_DEFINITIONS = Object.freeze([
 export const GAME3D_DEFAULT_KEYBINDS = Object.freeze(Object.fromEntries(
   GAME3D_BINDING_DEFINITIONS.map(binding=>[binding.id,binding.code])));
 
-// Leave game/system-critical controls (ESC, Tab, F mount/kick, G clan,
-// Z/X/V/B companion, numbers/abilities, Shift/Control/Alt) unmapped for now.
-// Shift+C weapon-role cycling and all modifier shortcuts remain untouched.
-const bindableCode = code => code==='Space'||code==='Equal'||
-  (/^Key[A-Z]$/.test(code) && !['KeyF','KeyG','KeyV','KeyB','KeyZ','KeyX'].includes(code));
-// The few actions a Ctrl key may hold (it never reaches the other actions' shortcuts)
-const MODIFIER_ACTIONS = Object.freeze({ swimDown: ['ControlLeft','ControlRight'] });
+// Explicitly routed gameplay keys and pointer buttons. Browser/system chords and
+// still-unported overlay shortcuts stay reserved rather than falsely advertised.
+const bindableCode = code => code==='Space'||code==='Equal'||code==='Backquote'||code==='F1'||
+  /^(?:Digit|Numpad)[0-9]$/.test(code)||/^Arrow(?:Left|Right|Up|Down)$/.test(code)||/^Mouse[0-4]$/.test(code)||
+  (/^Key[A-Z]$/.test(code) && code!=='KeyG');
+const MODIFIER_ACTIONS=Object.freeze({swimDown:['ControlLeft','ControlRight'],sprint:['ShiftLeft','ShiftRight']});
 const bindable = (code, action = null) => bindableCode(code) || !!MODIFIER_ACTIONS[action]?.includes(code);
 export const game3dIsModifierCode = code => code==='ControlLeft'||code==='ControlRight'||code==='ShiftLeft'||code==='ShiftRight'||
   code==='AltLeft'||code==='AltRight'||code==='MetaLeft'||code==='MetaRight';
@@ -45,7 +60,8 @@ export function normalizeGame3DKeybinds(candidate) {
   // A saved layout is accepted only if all bindings are individually valid
   // and unique; otherwise reset to a known, playable mapping.
   for(const def of GAME3D_BINDING_DEFINITIONS){
-    const code=candidate[def.id]??def.code;
+    const legacyDefault=(def.id==='roll'&&candidate.execution===undefined&&candidate.roll==='KeyR')||(def.id==='crouch'&&candidate.weaponNext===undefined&&candidate.crouch==='KeyQ');
+    const code=legacyDefault?def.code:(candidate[def.id]??def.code);
     if(typeof code!=='string'||!bindable(code,def.id))return defaults;
     next[def.id]=code;
   }
@@ -71,6 +87,12 @@ export function saveGame3DKeybinds(bindings,storage=typeof globalThis.localStora
   return normalized;
 }
 export function game3dBindingLabel(code) {
+  if(/^Mouse[0-4]$/.test(code||''))return ['LMB','MMB','RMB','MOUSE 4','MOUSE 5'][Number(code.slice(5))];
+  if(code==='ShiftLeft')return 'SHIFT';
+  if(code==='ShiftRight')return 'RIGHT SHIFT';
+  if(code?.startsWith('Digit'))return code.slice(5);
+  if(code?.startsWith('Numpad'))return 'NUM '+code.slice(6);
+  if(code?.startsWith('Arrow'))return code.slice(5).toUpperCase();
   if(code==='ControlLeft')return 'CTRL';
   if(code==='ControlRight')return 'RIGHT CTRL';
   return code==='Space'?'SPACE':code==='Equal'?'=':
@@ -79,3 +101,5 @@ export function game3dBindingLabel(code) {
 export function game3dActionForCode(code,bindings=readGame3DKeybinds()) {
   return GAME3D_BINDING_DEFINITIONS.find(def=>bindings[def.id]===code)||null;
 }
+
+export const game3dMouseCode=button=>Number.isInteger(button)&&button>=0&&button<=4?'Mouse'+button:'';

@@ -44,7 +44,7 @@ import { AXE_SERVICE_GROUPS } from './axe/services/AXEServiceGroups.js';
 import { getAXEService } from './axe/services/AXEServiceRegistry';
 import { getGame3DMenuShortcut } from './axe/services/game3dMenuHotkeys.mjs';
 import {GAME3D_BINDING_DEFINITIONS, GAME3D_DEFAULT_KEYBINDS,
-  readGame3DKeybinds,saveGame3DKeybinds,rebindGame3DAction,game3dBindingLabel,game3dIsModifierCode}
+  readGame3DKeybinds,saveGame3DKeybinds,rebindGame3DAction,game3dBindingLabel,game3dIsModifierCode,game3dMouseCode}
   from './player/Game3DKeybinds.mjs';
 import { GAME3D_ROLL_DODGE_SETTING_SHOWN, GAME3D_ROLL_KEY_ENABLED } from './player/game3dBlinkDodge.mjs';
 import './PauseMenu.css';
@@ -736,7 +736,7 @@ export default function PauseMenu({
                           aria-label={'Change '+def.label+' key, currently '+game3dBindingLabel(keybinds[def.id])}
                           onClick={()=>{setRebinding(def.id);setBindingMessage('Press a key for '+def.label+'. Escape cancels.');}}>
                           <span>{def.label}{def.id==='roll'&&!GAME3D_ROLL_KEY_ENABLED?' (off for now)':''}</span>
-                          <kbd>{rebinding===def.id?'PRESS KEY':game3dBindingLabel(keybinds[def.id])}</kbd>
+                          <kbd>{rebinding===def.id?'KEY / MOUSE':game3dBindingLabel(keybinds[def.id])}</kbd>
                         </button>)}
                     </div>
                   </div>)}
