@@ -9,7 +9,7 @@ const MODELS=Object.freeze({
  getsuga:'/models/characters/Getsuga_Tensho_Character_v5.glb'
 });
 const SLOTS=['hair','tattoo','complexion','helmet','chest','pants','gloves','boots','cape'];
-const COLORS=['skin_color','skin_tint','hair_color','eye_color','makeup_lip_color','makeup_blush_color','makeup_eye_color','skin_highlight_color'];
+const COLORS=['skin_tone','skin_color','skin_tint','hair_color','eye_color','makeup_lip_color','makeup_blush_color','makeup_eye_color','skin_highlight_color'];
 const FLAGS=['skin_tint_enabled','hair_tint_enabled','eye_tint_enabled','makeup_enabled','skin_finish_enabled','skin_highlight_enabled'];
 const NUMS=['height_scale','skin_tint_strength','makeup_strength','skin_finish'];
 const record=v=>v&&typeof v==='object'&&!Array.isArray(v);
