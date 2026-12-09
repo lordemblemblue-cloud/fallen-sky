@@ -1045,13 +1045,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Wolfveil's landscape is framed by mountain ranges 450-900 m away: give
     // the overworld ~1.4 km of clear-weather visibility (weather still thins it).
     // The owner's 2000 m atlas gets the same view distance (its own page sees ~1.7 km).
-    const envSystem = createWorldEnvironmentSystem({ scene, sun, hemi, fog: scene.fog, camera, renderer, dayLengthSeconds: 86400,
+    const envSystem = createWorldEnvironmentSystem({ scene, sun, hemi, fog: scene.fog, camera, renderer, dayLengthSeconds: 86400, serverControlled:fallenSkyPlayWorld,
       viewScale: region === 'wolfveil' || fallenSkyPlayWorld ? 5.5 : 1 });
     setEnvSystem(envSystem);
     window.__worldEnv = envSystem;
-    // Start Fallen Sky in bright daylight so the opening terrain is readable.
-    // The normal day/night cycle continues from this point.
-    if(fallenSkyPlayWorld)envSystem.setTime(10.75);
+    // A live world takes its calendar from the admitted room, including when
+    // the environment scene is rebuilt after character selection or travel.
+    const onServerEnvironment=event=>envSystem.setServerEnvironment?.(event.detail);
+    if(fallenSkyPlayWorld){window.addEventListener('fallenSkyServerEnvironment',onServerEnvironment);envSystem.setServerEnvironment?.(window.__fallenSkyServerEnvironment??null);}
     if(flatPlatform){envSystem.setSkyEnabled(false);scene.background=new THREE.Color(0x9ba9b7);sun.intensity=2.2;hemi.intensity=1.3;}
     if(region===ASTRAL_DUNGEON_REGION||fs2DungeonRegion){
       envSystem.setSkyEnabled(false);
@@ -8186,6 +8187,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       clickMoveMarker?.dispose?.();
       tornado?.dispose?.();
       if (window.__tornado === tornado) window.__tornado = null;
+      window.removeEventListener('fallenSkyServerEnvironment',onServerEnvironment);
       envSystem?.dispose?.();
       forestBiome?.dispose();
       waterContact?.dispose();
