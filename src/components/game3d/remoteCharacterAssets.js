@@ -24,16 +24,29 @@ export async function loadCharacterAssets(descriptor){
  let comboClips={};try{comboClips=bakeRemoteComboClips(model);}catch{}
  // Retarget on a separate, unanimated rig so loading packs cannot disturb a live peer's pose.
  const rest=SkeletonUtils.clone(model);let disposed=false;
- const authored=async()=>{
+ const authored=async(onClips=()=>{})=>{
   const [{loadUploadedAnimationMontage},{loadMobilityClipPack},{MOBILITY_PACK_SLOTS},{loadWeaponClipPack},{loadUnrealComboSegments},{loadPackRunCycles}]=await Promise.all([
    import('./player/uploadedAnimationMontage.mjs'),import('./player/mobilityClipPack.mjs'),import('./player/playerAnimationLibrary.jsx'),import('./weapons/weaponClipPack.mjs'),import('./weapons/unrealComboSegments.mjs'),import('./player/packRunCycles.mjs')
   ]);
   // Some pack builders temporarily pose their input rig; separate clones avoid concurrent mutation.
-  const [mobility,montage,weapons,segments,gaits]=await Promise.all([
-   loadMobilityClipPack(SkeletonUtils.clone(rest)),loadUploadedAnimationMontage(SkeletonUtils.clone(rest)),loadWeaponClipPack(SkeletonUtils.clone(rest)),loadUnrealComboSegments(SkeletonUtils.clone(rest)),loadPackRunCycles(SkeletonUtils.clone(rest))
-  ].map(p=>p.catch(()=>({}))));
-  if(disposed)return {};
-  return {...Object.fromEntries(Object.entries(MOBILITY_PACK_SLOTS).filter(([name])=>mobility[name]).map(([name,key])=>[key,mobility[name]])),...montage,...weapons,...segments,...gaits};
+  const clips={},priorities={};
+  const receive=(entries,priority)=>{
+   if(disposed)return;
+   const changed={};
+   for(const [key,clip] of Object.entries(entries||{})){
+    if(!clip||priority<(priorities[key]||0))continue;
+    priorities[key]=priority;clips[key]=changed[key]=clip;
+   }
+   if(Object.keys(changed).length)onClips(changed);
+  };
+  await Promise.all([
+   loadMobilityClipPack(SkeletonUtils.clone(rest)).then(m=>receive(Object.fromEntries(Object.entries(MOBILITY_PACK_SLOTS).filter(([name])=>m[name]).map(([name,key])=>[key,m[name]])),1)),
+   loadUploadedAnimationMontage(SkeletonUtils.clone(rest)).then(m=>receive(m,2)),
+   loadWeaponClipPack(SkeletonUtils.clone(rest)).then(m=>receive(m,3)),
+   loadUnrealComboSegments(SkeletonUtils.clone(rest)).then(m=>receive(m,4)),
+   loadPackRunCycles(SkeletonUtils.clone(rest)).then(m=>receive(m,4))
+  ].map(p=>p.catch(()=>{})));
+  return clips;
  };
  return {model,idleClip,runClip,actionClips:{...actionClips,...comboClips,idle:idleClip,run:runClip},comboClips,loadAuthored:authored,swimClips:null,owned:true,dispose:()=>{disposed=true;disposeAvatarModel(model);}};
 }
