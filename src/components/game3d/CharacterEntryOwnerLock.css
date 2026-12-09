@@ -24,7 +24,14 @@
 .axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-owner-character-controls .axe-crossline-actions {
   position:static!important;inset:auto!important;transform:none!important;width:100%!important;max-width:none!important;min-width:0;display:flex!important;flex-wrap:wrap;align-items:center;justify-content:flex-start!important;gap:4px 12px;overflow:visible;pointer-events:auto;
 }
-.axe-login.axe-login--arcane[data-entry-step="select"] .axe-owner-character-controls .axe-crossline-pager {width:auto;align-self:center;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-owner-character-controls {
+  flex-direction:column!important;align-items:flex-start!important;min-height:0!important;padding:0!important;
+}
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-owner-character-controls .axe-crossline-pager {
+  position:static!important;inset:auto!important;transform:none!important;width:auto!important;max-width:100%!important;align-self:flex-start!important;display:flex;align-items:center;justify-content:flex-start;gap:4px;flex-wrap:wrap;
+}
+.axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-owner-character-controls .axe-crossline-actions {flex:0 1 auto!important}
+.axe-login[data-entry-step="select"].axe-login--entering .axe-owner-entry-row {visibility:hidden;pointer-events:none!important}
 .axe-login.axe-login--arcane.axe-login--live-entry[data-entry-step="select"][data-selection-theme="celestial-v2"] .axe-owner-character-controls .axe-crossline-action,
 .axe-owner-select-label {font:600 clamp(12px,1vw,16px)/1.3 Georgia,serif!important;color:#fff3dc!important;white-space:normal!important;min-height:28px;text-shadow:0 2px 4px #000,0 0 9px #000;overflow:visible}
 .axe-login[data-entry-step="select"] .axe-owner-change-server,.axe-login[data-entry-step="select"] .axe-login-error {pointer-events:auto}
