@@ -21,16 +21,17 @@ export function glassImpactSettings(weapon,options={}){
 }
 // Use actual blade motion relative to its wielder, not movement or camera yaw.
 export function createCutDirectionSampler(){
- let last=null,root=null,direction=null,age=Infinity;
+ let last=false,root=null,valid=false,age=Infinity;
+ const tip=new THREE.Vector3(),base=new THREE.Vector3(),origin=new THREE.Vector3(),previous=new THREE.Vector3(),direction=new THREE.Vector3();
  return {sample(actor,anchors,dt){
   age+=Math.max(0,dt||0);
-  if(!actor||!anchors?.tip||!anchors?.base){last=null;root=null;direction=null;return;}
-  const tip=anchors.tip.getWorldPosition(new THREE.Vector3()),base=anchors.base.getWorldPosition(new THREE.Vector3()),origin=actor.getWorldPosition(new THREE.Vector3());
+  if(!actor||!anchors?.tip||!anchors?.base){last=false;root=null;valid=false;return;}
+  anchors.tip.getWorldPosition(tip);anchors.base.getWorldPosition(base);actor.getWorldPosition(origin);
   const pos=tip.lerp(base,.25).sub(origin);
-  if(root!==anchors.tip){root=anchors.tip;last=null;direction=null;}
-  if(last){const delta=pos.clone().sub(last);if(delta.lengthSq()>.000025&&delta.lengthSq()<4){direction=delta.normalize();age=0;}}
-  last=pos;
- },get(){return age<.20?direction?.clone()||null:null;},reset(){last=null;root=null;direction=null;age=Infinity;}};
+  if(root!==anchors.tip){root=anchors.tip;last=false;valid=false;}
+  if(last){base.copy(pos).sub(previous);if(base.lengthSq()>.000025&&base.lengthSq()<4){direction.copy(base).normalize();valid=true;age=0;}}
+  previous.copy(pos);last=true;
+ },get(){return age<.20&&valid?direction.clone():null;},reset(){last=null;root=null;direction=null;age=Infinity;}};
 }
 export function resolveGlassImpactFrame({target,attacker,point,direction,cutDirection,height=1.15,radius=.35}={}){
  const group=target?.group||target;
@@ -46,15 +47,17 @@ export function resolveGlassImpactFrame({target,attacker,point,direction,cutDire
  // For melee, intersect actual visible body mesh along attacker-facing ray.
  // Fall back to the existing torso/hit volume where mesh data is unavailable.
  let at=finite(point)?v(point):center.clone().addScaledVector(normal,radius);
- if(group&&!finite(point)){
+ if(group){
   try{
    group.updateWorldMatrix(true,true);
    const meshes=[];
    group.traverseVisible?.(n=>{if(n.isMesh&&!/(weapon|cape|wing|halo|effect|particle|aura|shadow|ring|nameplate|hitbox|collider|glow)/i.test(n.name||'')&&meshes.length<16)meshes.push(n);});
-   const start=center.clone().addScaledVector(normal,Math.max(radius*2+1,2));
-   const ray=new THREE.Raycaster(start,normal.clone().negate(),0,Math.max(radius*2+1,2)+radius*.25);
+   const reference=finite(point)?v(point):center;
+   const reach=finite(point)?Math.min(2,Math.max(.65,radius+.4)):Math.max(radius*2+1,2);
+   const start=reference.clone().addScaledVector(normal,reach);
+   const ray=new THREE.Raycaster(start,normal.clone().negate(),0,reach+radius*.25);
    const hit=ray.intersectObjects(meshes,false)[0];
-   if(hit&&hit.point.distanceTo(center)<radius*2+1)at.copy(hit.point);
+   if(hit&&hit.point.distanceTo(reference)<radius*2+1)at.copy(hit.point);
   }catch{/* visual only; valid hit already resolved */}
  }
  at.addScaledVector(normal,.035);
@@ -140,7 +143,7 @@ export function createGlassImpactEffects({scene,maxActive=12,quality='low'}={}){
  }
  return {
   strike({weapon,...args}={}){return emit(weapon,resolveGlassImpactFrame(args),args);},
-  arrow({point,direction,...options}={}){return emit('bow',resolveGlassImpactFrame({point,direction}),options);},
+  arrow({point,direction,target,...options}={}){return emit('bow',resolveGlassImpactFrame({point,direction,target}),options);},
   update(dt){if(disposed)return;for(const s of slots){if(!s.root.visible)continue;s.age+=Math.max(0,Number.isFinite(dt)?dt:0);if(s.age>=s.p.life||s.follow&&!s.follow.parent){s.root.visible=false;s.follow=null;s.facets.count=0;continue;}if(s.follow){s.follow.getWorldPosition(world);s.root.position.copy(world).add(s.offset);}draw(s);}},
   stats:()=>({active:slots.filter(s=>s.root.visible).length,capacity:cap}),
   dispose(){if(disposed)return;disposed=true;for(const s of slots){scene.remove(s.root);for(const m of s.root.children){m.material.dispose();if(m.isInstancedMesh)m.dispose();}s.follow=null;}for(const g of [ribbon,ring,cracks,shard])g.dispose();}
