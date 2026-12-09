@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils';
 import { reconcileNetworkPosition } from '../network/remote/positionCorrection';
 import { bakeRemoteComboClips, createRemoteComboWeapon, remoteComboKind } from './weapons/remoteWeaponCombos.js';
@@ -53,11 +54,32 @@ const loadOnce = (url, isAnim = false) =>
     loader.load(url, (fbx) => resolve(isAnim ? fbx.animations?.[0] : fbx), undefined, reject);
   });
 
-const loadArcherAssets = () => Promise.all([
-  cachedArcherFBX ? Promise.resolve(cachedArcherFBX) : loadOnce(REMOTE_ARCHER_URL).then((f) => (cachedArcherFBX = f)),
-  cachedIdleClip ? Promise.resolve(cachedIdleClip) : loadOnce(IDLE_URL, true).then((c) => (cachedIdleClip = c)),
-  cachedRunClip ? Promise.resolve(cachedRunClip) : loadOnce(RUN_URL, true).then((c) => (cachedRunClip = c)),
-]).then(([model, idleClip, runClip]) => ({ model, idleClip, runClip }));
+// Use the same bundled humanoid already used by NetworkRemotesManager when
+// the legacy cross-app FBX endpoint is missing or returns an incompatible GLB.
+let remoteAssetPromise=null;
+const loadArcherAssets = () => {
+  if(remoteAssetPromise)return remoteAssetPromise;
+  remoteAssetPromise=(async()=>{
+    try{
+      const model=cachedArcherFBX||(cachedArcherFBX=await loadOnce(REMOTE_ARCHER_URL));
+      const clips=await Promise.allSettled([
+        cachedIdleClip?Promise.resolve(cachedIdleClip):loadOnce(IDLE_URL,true),
+        cachedRunClip?Promise.resolve(cachedRunClip):loadOnce(RUN_URL,true),
+      ]);
+      if(clips[0].status==='fulfilled')cachedIdleClip=clips[0].value;
+      if(clips[1].status==='fulfilled')cachedRunClip=clips[1].value;
+      const idleClip=cachedIdleClip||new THREE.AnimationClip('remoteIdle',1,[]);
+      return {model,idleClip,runClip:cachedRunClip||idleClip};
+    }catch(error){
+      console.warn('[Fallen Sky] Legacy remote model unavailable; using bundled remote humanoid',error);
+      const asset=await new GLTFLoader().loadAsync('/models/luna-hi3d/warrior.glb');
+      const idleClip=asset.animations.find(c=>/^idle$/i.test(c.name))||new THREE.AnimationClip('remoteIdle',1,[]);
+      const runClip=asset.animations.find(c=>/^(run|walk)$/i.test(c.name))||idleClip;
+      return {model:asset.scene,idleClip,runClip};
+    }
+  })().catch(error=>{remoteAssetPromise=null;throw error;});
+  return remoteAssetPromise;
+};
 
 const REMOTE_AVATAR_HEIGHT = 1.7; // metres: every remote avatar is scaled to it
 const BASE_FADE_SECONDS = 0.2; // idle <-> run, and back from a swing
@@ -93,9 +115,11 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     .then((loaded) => {
       if (disposed) return;
       // Right after the avatar loads, before any mixer poses it: both combos from its rest pose.
-      assets = { ...loaded, comboClips: bakeRemoteComboClips(loaded.model), swimClips: null };
+      let comboClips={};
+      try{comboClips=bakeRemoteComboClips(loaded.model);}catch(error){console.warn('[Fallen Sky] Remote combo poses unavailable; keeping the avatar visible',error);}
+      assets = { ...loaded, comboClips, swimClips: null };
       assetsReady = true;
-      pending.forEach((player) => spawnRemote(player));
+      pending.forEach((player) => {try{spawnRemote(player);}catch(error){console.error('[Fallen Sky] Remote avatar spawn failed',error);}});
       pending.clear();
       // The swim loops from the model's rest pose as well (no mixer ever poses the cached model, only its clones).
       loadRemoteSwimClips(loaded.model, { sources: REMOTE_POSE_SOURCES })
@@ -130,6 +154,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     const box = new THREE.Box3().setFromObject(fbx);
     const size = box.getSize(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z);
+    if(!Number.isFinite(maxDim)||maxDim<=0)throw new Error('Invalid remote humanoid bounds');
     const scale = REMOTE_AVATAR_HEIGHT / maxDim;
     fbx.scale.setScalar(scale);
     fbx.position.set(player.x ?? 0, player.y ?? 0.3, player.z ?? 0);
@@ -139,6 +164,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     // their feet identifies them as remote players.
     fbx.traverse((node) => {
       if (node.isMesh) {
+        if(node.isSkinnedMesh)node.frustumCulled=false;
         node.castShadow = !node.isSkinnedMesh;
         node.receiveShadow = true;
         node.userData.remotePlayerId = player.player_id;
@@ -265,7 +291,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
   const updateRemote = (player, live = false) => {
     const r = remotes.get(player.player_id);
     if (!r) {
-      spawnRemote(player);
+      try{spawnRemote(player);}catch(error){console.error('[Fallen Sky] Remote avatar spawn failed',error);}
       return;
     }
     if (live && Number.isFinite(player.last_update) && player.last_update < r.liveStamp && r.liveStamp-player.last_update < LIVE_REORDER_WINDOW_MS) return;
