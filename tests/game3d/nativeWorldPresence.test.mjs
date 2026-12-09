@@ -87,3 +87,43 @@ test('500 clustered players receive at most 24 closest remote avatars per snapsh
   }
   assert.deepEqual(actor.connections[0].messages.at(-1).players.map(p=>p.x),Array.from({length:24},(_,i)=>(i+1)/10));
 });
+
+test('two anonymous clients exchange real peer poses and diagnose admission or rendering separately',()=>{
+ const actor=new Presence();
+ actor.connections=[];
+ let now=0;
+ function join(id){
+   let listener;
+   const snapshots=[];
+   const conn=connection(id);
+   conn.send=m=>listener?.(m);
+   const client=connectNativeWorldPresence({
+     actors:{FallenSkyPresence:()=>({connect:()=>({
+       subscribe(fn){listener=fn;return {unsubscribe(){}};},
+       send(m){actor.handleMessage(conn,m);},
+       close(){actor.handleClose(conn);},
+     })})},
+     initialScene:'fallen-sky-world',clock:()=>now,onPlayers:p=>snapshots.push(p),
+   });
+   actor.connections.push(conn);actor.handleConnect(conn);
+   return {client,snapshots};
+ }
+ const a=join('a'),b=join('b');
+ const broken=connectNativeWorldPresence({actors:{},initialScene:'fallen-sky-world'});
+ try{
+   a.client.update({...pose(),x:1});b.client.update({...pose(),x:4,anim:'run'});
+   actor.handleTick();
+   assert.equal(a.snapshots.at(-1).length,1);
+   assert.equal(b.snapshots.at(-1).length,1);
+   assert.equal(a.snapshots.at(-1)[0].x,4);
+   assert.equal(b.snapshots.at(-1)[0].x,1);
+   assert.notEqual(a.snapshots.at(-1)[0].player_id,b.snapshots.at(-1)[0].player_id);
+   assert.equal(a.client.getDiagnostics().nearbyCount,1);
+   assert.equal(b.client.getDiagnostics().sentPoses,1);
+   b.client.setScene('wolfveil:town');now=50;b.client.update(pose());
+   actor.handleTick();
+   assert.equal(a.snapshots.at(-1).length,0);
+   assert.equal(b.snapshots.at(-1).length,0);
+   assert.equal(broken.getDiagnostics().connectionError,'actor-unavailable');
+ }finally{a.client.close();b.client.close();broken.close();}
+});
