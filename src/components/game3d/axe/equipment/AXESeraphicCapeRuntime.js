@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { getEquippedAXEItems, subscribeAXEEquipmentInventory } from './AXEEquipmentInventoryStore';
 import { projectCapeBehindSpheres, appendCapeSphereSpan, stepCapeMotion, capeShoulderAnchorY } from './seraphicCapeCollision.mjs';
+import {getAXECapeState,subscribeAXECapes} from '../progression/AXECapeStore';
 import { buildCompletedSeraphicCape } from './seraphicCompletedAsset.js';
 const CAPE_ID = 'axe_cape_seraphic_beta';
 const norm = name => String(name || '').toLowerCase().replace(/^mixamorig[:_]?/,'').replace(/[^a-z0-9]/g,'');
@@ -134,14 +135,18 @@ export function createAXESeraphicCapeRuntime({model}={}) {
  const rootQ=new THREE.Quaternion(), chestQ=new THREE.Quaternion(), restQ=new THREE.Quaternion();
  if(chest){model.getWorldQuaternion(rootQ);chest.getWorldQuaternion(chestQ);restQ.copy(rootQ.invert().multiply(chestQ)).invert();}
  const refresh=()=>{
-   equipped=getEquippedAXEItems().some(i=>i.slot==='cape'&&i.appearance?.assetId===CAPE_ID);
+   const worn=getEquippedAXEItems().filter(i=>i.slot==='cape');
+   equipped=worn.length===1&&worn[0].equipped===true&&worn[0].appearance?.assetId===CAPE_ID&&!getAXECapeState().hidden;
    if(!equipped&&visual){visual.dispose();visual=null;hasPrior=false;smoothedSpeed=0;stepCapeMotion(motion,0,0,0,0,0,true);}
  };
  const off=subscribeAXEEquipmentInventory(refresh);
+ const offCape=subscribeAXECapes(refresh);
  refresh();
  return {
    update(delta){
-     if(disposed||!equipped)return;
+     if(disposed)return;
+     // Recheck canonical equipment even after a character/model swap.
+     refresh();if(!equipped)return;
      if(!visual){
        visual=buildCompletedSeraphicCape();visual.group.name='AXE_Seraphic_Beta_Cape';
        visual.group.userData.cosmetic=true;model.add(visual.group,visual.halo);
@@ -206,6 +211,6 @@ export function createAXESeraphicCapeRuntime({model}={}) {
      constrainOrbs();
 
    },
-   dispose(){if(disposed)return;disposed=true;off?.();visual?.dispose();visual=null;}
+   dispose(){if(disposed)return;disposed=true;off?.();offCape?.();visual?.dispose();visual=null;}
  };
 }
