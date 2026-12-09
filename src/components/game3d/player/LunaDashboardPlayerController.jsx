@@ -9,7 +9,7 @@ import {DODGE_VARIANT_MOVES,dodgeMoveCandidates,pickDodgeMove} from './game3dDod
 import {SWIM,SWIM_STATES} from './playerSwimState.mjs';
 import { WEAPON_COMBO_STATES, WEAPON_IDLE_STATES, BOW_POSE_STATES, CHARGE_STATE_FOR_KIND, BOW_HOP_STATES, weaponIdleState, findComboBones } from '../weapons/weaponComboClips.js';
 import { chainCarry, switchInBlend, easeBlend } from '../weapons/weaponChainCombo.mjs';
-import { COMBAT_JUMP, canBridgeGroundSwing, canManualCombatJump, combatJumpDecision, aerialFollowupKind, aerialCarryIndex, isCombatLauncher } from './combatJumpMontage.mjs';
+import { COMBAT_JUMP, DOUBLE_JUMP, canDoubleJump, canBridgeGroundSwing, canManualCombatJump, combatJumpDecision, aerialFollowupKind, aerialCarryIndex, isCombatLauncher } from './combatJumpMontage.mjs';
 import { createLocomotionUnderlay } from './locomotionUnderlay.js';
 import { LOCOMOTION_CADENCE } from './fusedLocomotionSync.js';
 import { HOLD_CHARGE, chargeWindUpSpeed } from '../combat/HoldChargeRules.mjs';
@@ -48,7 +48,7 @@ const BOW_AIR_SHOT = 'bowAirRelease';
 const BOW_SPIN_SHOT = 'bowSpinShot';
 // The retargeted packs' air chains (weapons/unrealComboSegments.mjs): taken in a jump's air like a bow shot; so are the
 // slams (combat/airJuggle.mjs).
-const PACK_AIR_KINDS = new Set(['bowAir', 'daggerAir', 'bowSlam', 'daggerSlam', 'swordCombo', 'swordTwoHand']);
+const PACK_AIR_KINDS = new Set(['bowAir', 'daggerAir', 'daggerAirHeavy', 'bowAirHeavy', 'bowSlam', 'daggerSlam', 'swordCombo', 'swordTwoHand']);
 // Every bow shot in the air plays the aerial release (owner 2026-11-29, "Yes, all air shots"): a jump, the hover, a
 // ledge fall, a skill's shots. A release from the held draw looses with it at once; a quick shot draws as before and
 // carries on into it at its own release frame, so the arrow keeps its time. false: only the hop combo's shots do.
@@ -249,6 +249,7 @@ export function createLunaDashboardPlayerController({
   let jumpOffset=0;
   let jumpVelocity=0;
   let jumpPhase=null;
+  let doubleJumpUsed=false;
   let jumpPhaseSeconds=0;
   let airWalk=createAirWalkState();
   let airDashDirection=null;
@@ -1193,7 +1194,28 @@ export function createLunaDashboardPlayerController({
     return true;
   };
 
+  const hasDoubleJumpAvailable=()=>canDoubleJump({phase:jumpPhase,used:doubleJumpUsed,
+    blocked:isDead||isMounted||isSwimming||isGliding||isFalling||externallyAirborne||isAirWalkInFlight(airWalk)});
+  const requestDoubleJump=()=>{
+    if(!hasDoubleJumpAvailable())return false;
+    // Preserve an active aerial strike's contact and chain; only replace jump locomotion.
+    if(isBusy&&!comboAction()&&!ATTACK_STATES.has(currentState)&&!JUMP_BUSY_POSES.has(currentState))return false;
+    doubleJumpUsed=true;
+    jumpVelocity=Math.max(jumpVelocity,JUMP_SPEED*DOUBLE_JUMP.speedScale);
+    jumpPhase='airborne';jumpPhaseSeconds=0;combatJumpAscent=true;
+    if(hover?.isHovering())hover.end?.();
+    wasHovering=false;
+    if(!comboAction()&&!ATTACK_STATES.has(currentState)){
+      const state=hasAction('doubleJump')?'doubleJump':hasAction(STATES.JUMP_START)?STATES.JUMP_START:STATES.JUMP_LOOP;
+      playState(state,{force:true,fade:DOUBLE_JUMP.blend});
+      isBusy=false;busyResetAt=0;if(oneShotRef)oneShotRef.current=false;
+      // The normal jump takeoff transition owns fallback clip recovery.
+      if(state===STATES.JUMP_START){jumpPhase='takeoff';jumpPhaseSeconds=Math.min(.16,durationFor(state));}
+    }
+    return true;
+  };
   const requestJump=({haloPercent=0,directionVector=null}={})=>{
+    if(jumpAir())return requestDoubleJump();
     yieldRunStop();
     const swing = comboAction();
     if (!isDead && !isMounted && !isSwimming && !isGliding && !isFalling && !externallyAirborne && !isAirWalkInFlight(airWalk)
@@ -1216,6 +1238,7 @@ export function createLunaDashboardPlayerController({
       && comboChain.step>0 && carryAt<=comboChain.until && onCombatJump()!==false;
     airChainCarry=carryGround?{step:comboChain.step,until:carryAt+COMBAT_JUMP.carrySeconds}:null;
     combatJumpAscent=!!airChainCarry;
+    doubleJumpUsed=false;
     jumpOffset=0;
     jumpVelocity=JUMP_SPEED;
     jumpTakeoffY=Number.isFinite(lastAirGroundY)?lastAirGroundY:null;
@@ -1228,7 +1251,7 @@ export function createLunaDashboardPlayerController({
     bowAttackAllowsMovement=false;
     busyResetAt=0;
     if(oneShotRef)oneShotRef.current=true;
-    const played=playState(STATES.JUMP_START,{force:true,fade:0});
+    const played=playState(STATES.JUMP_START,{force:true,fade:COMBAT_JUMP.takeoffBlend});
     if(played&&haloPercent>=HALO_FLIGHT_RULES.wingUnlockPercent&&directionVector?.lengthSq?.()>0){
       if(hasAction('airJump'))playState('airJump',{force:true,fade:.08});
       // Air Jump launches diagonally upward and forward. Its X/Z impulse
@@ -1264,13 +1287,14 @@ export function createLunaDashboardPlayerController({
     if (onCombatJump() === false) { combatJumpRequest = null; return false; }
     combatJumpRequest = null; activeCombo = null; queuedCombo = null; hold = null; pendingShots = 0;
     combatJumpAscent=true;
+    doubleJumpUsed=false;
     jumpOffset = 0; jumpVelocity = JUMP_SPEED; jumpPhase = 'takeoff';
     jumpTravel = manualJump ? {x:jumpTravelWish.x,z:jumpTravelWish.z} : null; // manual jump retains directional input
     jumpTakeoffY = Number.isFinite(lastAirGroundY) ? lastAirGroundY : null;
     jumpPhaseSeconds = Math.min(ONE_SHOT_DURATION[STATES.JUMP_START], actions[STATES.JUMP_START].getClip().duration);
     isBusy = true; busyResetAt = 0; bowAttackAllowsMovement = false;
     if (oneShotRef) oneShotRef.current = true;
-    playState(STATES.JUMP_START,{force:true,fade:0});
+    playState(STATES.JUMP_START,{force:true,fade:COMBAT_JUMP.takeoffBlend});
     airChainCarry = { step:carry, until:at + COMBAT_JUMP.carrySeconds };
     const next = waiting && !waiting.config.combo && !waiting.config.forceBowSpirit ? aerialFollowupKind(waiting.kind) : null;
     if (next && WEAPON_COMBO_STATES[next]?.every(hasAction))
@@ -1293,6 +1317,7 @@ export function createLunaDashboardPlayerController({
     if (!(Number.isFinite(rise) && rise > 0)) return false;
     if (isBusy && !UPPER_BODY_STATES.has(currentState) && !JUMP_POSES.has(currentState)) return false;
     if (!jumpAir()) {
+      doubleJumpUsed=false;
       // from the ground (or a landing): a new airborne period, measured from the ground under the feet
       jumpOffset = Math.max(0, jumpOffset);
       jumpTakeoffY = Number.isFinite(lastAirGroundY) ? lastAirGroundY : null;
@@ -1347,6 +1372,7 @@ export function createLunaDashboardPlayerController({
     }
     if(isAirWalkInFlight(airWalk))return {ok:false,reason:'boost_in_progress'};
     if(jumpPhase==='takeoff'||jumpPhase==='airborne'){
+      if(hasDoubleJumpAvailable())return requestDoubleJump()?{ok:true,action:'double_jump'}:{ok:false,reason:'busy'};
       const planned=deployAirWalkGlide(airWalk,{
         worldY:lastAirWorldY,floorY:lastAirGroundY,stamina:getAirWalkStamina(),
         haloPercent,
@@ -1408,7 +1434,9 @@ export function createLunaDashboardPlayerController({
   const packComboKind = (kind) => {
     const air = shotInAir();
     // (the world sends a basic bow press as 'bowQuick', a skill's as 'bowCombo' with combo set)
-    const pick = kind === 'bowCombo' || kind === 'bowQuick' ? (air ? 'bowAir' : 'bowGround')
+    const pick = kind === 'bowHeavy' ? (air ? 'bowAirHeavy' : 'bowHeavy')
+      : kind === 'daggerHeavy' ? (air ? 'daggerAirHeavy' : 'daggerHeavy')
+      : kind === 'bowCombo' || kind === 'bowQuick' ? (air ? 'bowAir' : 'bowGround')
       : (kind === 'daggerLight' || kind === 'daggerStab') && air ? 'daggerAir' : null;
     return pick && WEAPON_COMBO_STATES[pick].every(hasAction) ? pick : null;
   };
@@ -1449,6 +1477,8 @@ export function createLunaDashboardPlayerController({
     // a basic press with a retargeted pack's chain for it (a skill's shots and swings keep theirs)
     const packKind = !config.combo && !config.forceBowSpirit ? packComboKind(kind) : null;
     if (packKind) kind = packKind;
+    else if(kind==='daggerHeavy')kind='daggerStab';
+    else if(kind==='bowHeavy')kind='bowQuick';
     // a ranged attack plays the bow's own shots when they are baked: one shot animation per arrow
     if (kind === 'bowCombo' && hasAction('bowRelease') && hasAction('bowQuick')) {
       const shot = bowShotFor();
@@ -1679,6 +1709,7 @@ export function createLunaDashboardPlayerController({
       if(jumpPhase==='airborne'&&!hovering&&currentState===STATES.JUMP_LOOP&&jumpVelocity<-JUMP.fallPoseSpeed&&hasAction('fallLoop'))
         playState('fallLoop',{force:true,fade:.3});
       if(jumpVelocity<=0 && jumpOffset===0){
+        doubleJumpUsed=false;
         airChainCarry=null; combatJumpAscent=false;
         if(queuedCombo?.jumpFollowup)queuedCombo=null;
         // a plain jump coming down with a direction still held runs on (owner 2026-12-05: "That way they can continue
@@ -2105,6 +2136,7 @@ export function createLunaDashboardPlayerController({
     requestDodge,
     requestHitReact,
     requestJump,
+    requestDoubleJump, hasDoubleJumpAvailable,
     requestAirWalkAction,
     setAirWalkHeld,
     cancelAirWalk,
