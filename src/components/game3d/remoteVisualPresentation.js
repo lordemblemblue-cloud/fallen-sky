@@ -42,10 +42,10 @@ export function createRemoteVisualPresentation({model,scene,getInk=()=>null,
   safe('ascension',()=>{if(v.ascended||ascension){ascension ||= createAscension({model,subscribeLocal:false});
    const k=[v.ascended,v.cloak,v.hover].join(':');if(k!==ascensionKey){ascensionKey=k;ascension.setState({ascended:v.ascended,cloakVisible:v.cloak,hoverHeight:v.hover});}
    ascension.update(dt);ascension.lateUpdate();}});
-  safe('aura',()=>{if(!v.ascended&&!bodyAura)return;
+  safe('aura',()=>{if(!v.auraActive&&!bodyAura)return;
    bodyAura ||= createAura();weaponAura ||= createAura({weapon:true});
-   if(elapsed>=auraAt){auraAt=elapsed+.5;bodyAura.sync(v.ascended?collectAuraSurfaces(model):[]);weaponAura.sync(v.ascended?roots.flatMap(r=>collectAuraSurfaces(r,{weapon:true})):[]);}
-   const cfg={time:elapsed,active:v.ascended,rank:4,characterAscended:v.ascended,palette:AURA_PALETTES[v.nature]||AURA_PALETTES.neutral};
+   if(elapsed>=auraAt){auraAt=elapsed+.5;bodyAura.sync(v.auraActive?collectAuraSurfaces(model):[]);weaponAura.sync(v.auraActive?roots.flatMap(r=>collectAuraSurfaces(r,{weapon:true})):[]);}
+   const cfg={time:elapsed,active:v.auraActive,rank:4,characterAscended:v.auraActive,palette:AURA_PALETTES[v.auraNature]||AURA_PALETTES.neutral,flow:(({destroyer:.96,defensive:.74,marksman:1.12,balanced:.86,neutral:.80})[v.auraNature]||.80)*1.25};
    bodyAura.update(cfg);weaponAura.update(cfg);});
   safe('wearables',()=>{if(v.halo||v.wing!==null||wearables){wearables ||= createWearables({model,scene});
    wearables.update(dt,{haloState:{level:v.halo,hidden:v.haloHidden},wingState:{equippedWing:v.wing===null?null:{level:v.wing},authoredPrismIndex:v.prism},flightMode:/dash/i.test(p.anim)?'hyper':/run|sprint|fly/i.test(p.anim)?'fast':'glide'});}});

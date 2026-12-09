@@ -19,3 +19,12 @@ test('approved weapon ids preserve chosen sword, bow, dagger pair and training b
  const v=sanitizeRemoteVisual({weapon:'https://bad.test/a.glb',enchant:300,halo:50,wing:null,ascended:false,cloak:true,prism:99});
  assert.equal(v.weapon,null);assert.equal(v.enchant,200);assert.equal(v.cloak,false);assert.equal(v.prism,6);assert.equal(v.wing,null);
 });
+test('aura preview replicates independently from genuine ascension or cape entitlement',()=>{
+ const v=sanitizeRemoteVisual({weapon:'fantasy_sword',ascended:false,auraActive:true,auraNature:'marksman',cloak:true,hover:0});
+ assert.equal(v.weapon,'fantasy_sword');
+ assert.equal(v.auraActive,true);assert.equal(v.auraNature,'marksman');
+ assert.equal(v.ascended,false);assert.equal(v.cloak,false);assert.equal(v.hover,0);
+ const off=sanitizeRemoteVisual({ascended:false,auraActive:false});assert.equal(off.auraActive,false);
+ const legacy=sanitizeRemoteVisual({ascended:true,nature:'defensive'});assert.equal(legacy.auraActive,true);assert.equal(legacy.auraNature,'defensive');
+ assert.equal(sanitizeRemoteVisual({auraActive:true,auraNature:'invalid'}).auraNature,'neutral');
+});

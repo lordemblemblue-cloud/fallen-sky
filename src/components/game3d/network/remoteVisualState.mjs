@@ -8,6 +8,7 @@ export function sanitizeRemoteVisual(raw){
  enchant:n(raw.enchant,0,200),rarity:rarities.includes(raw.rarity)?raw.rarity:'common',
  drawing:raw.drawing===true,aiming:raw.aiming===true,
  halo:n(raw.halo,0,200),haloHidden:raw.haloHidden===true,wing:raw.wing===null||raw.wing===undefined?null:n(raw.wing,0,200),prism:Math.floor(n(raw.prism,0,6)),
+ auraActive:raw.auraActive===true||raw.ascended===true,auraNature:['destroyer','defensive','marksman','balanced','neutral'].includes(raw.auraNature)?raw.auraNature:raw.nature&&['destroyer','defensive','marksman','balanced'].includes(raw.nature)?raw.nature:'neutral',
  ascended:raw.ascended===true,nature:['destroyer','defensive','marksman','balanced'].includes(raw.nature)?raw.nature:'neutral',cloak:raw.ascended===true&&raw.cloak===true,hover:n(raw.hover,0,1)};
 }
 // Euler Y in XYZ order folds at +/-90 degrees; the projected +Z forward

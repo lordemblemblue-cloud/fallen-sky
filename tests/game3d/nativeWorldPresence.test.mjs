@@ -524,3 +524,14 @@ test('compact visual snapshots retain cosmetic state until explicit update or de
  send([]);send([peer]);assert.equal(rows.at(-1)[0].visual,undefined);
  }finally{client.close();}
 });
+
+test('actor relays independently visible aura and actual sword without granting ascension',()=>{
+ const actor=new Presence(),a=connection('a'),b=connection('b');actor.connections=[a,b];join(actor,a);join(actor,b);
+ actor.handleMessage(a,{...pose(),visual:{weapon:'fantasy_sword',ascended:false,auraActive:true,auraNature:'marksman',cloak:true}});
+ actor.handleMessage(b,{...pose(),x:4});actor.handleTick();
+ const effect=b.messages.at(-1).players[0].visual;
+ assert.equal(effect.weapon,'fantasy_sword');assert.equal(effect.auraActive,true);
+ assert.equal(effect.auraNature,'marksman');assert.equal(effect.ascended,false);assert.equal(effect.cloak,false);
+ actor.handleMessage(a,{...pose(),visual:{weapon:null,ascended:false,auraActive:false}});actor.handleTick();
+ assert.equal(b.messages.at(-1).players[0].visual.auraActive,false);
+});
