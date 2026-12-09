@@ -182,7 +182,8 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     const scale = ownAssets?Math.max(.00001,Math.abs(fbx.scale.x)):REMOTE_AVATAR_HEIGHT / maxDim;
     if(!ownAssets)fbx.scale.setScalar(scale);
     fbx.position.set(player.x ?? 0, player.y ?? 0.3, player.z ?? 0);
-    fbx.rotation.y = player.yaw || 0;
+    if(ownAssets)fbx.quaternion.setFromAxisAngle(yawAxis,player.yaw||0);
+    else fbx.rotation.y = player.yaw || 0;
 
     // Render remote players in their natural colors; only the ring below
     // their feet identifies them as remote players.
@@ -207,6 +208,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.02 / scale;
+    ring.userData.axeNoHover=true;
     ring.userData.blinkDodgeGhost = false; // the marker under the feet is no part of the afterimage
     fbx.add(ring);
 
