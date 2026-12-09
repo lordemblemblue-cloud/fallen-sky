@@ -579,11 +579,11 @@ export function createPhantomLegionVisual({theme='cyan'}={}) {
     arrowStreakGroup.add(arrow);
     group.add(arrowStreakGroup);
     let t=0,disposed=false;
-    function update(dt,mode='idle'){
+    function update(dt,requestedMode='idle'){
       if(disposed)return;
       const step=Number.isFinite(dt)?Math.max(0,Math.min(.1,dt)):0;
       t+=step;
-      const next=PHANTOM_LEGION_MODES.includes(mode)?mode:'idle';
+      const next=PHANTOM_LEGION_MODES.includes(requestedMode)?requestedMode:'idle';
       if(next!==state.animMode){state.animMode=next;state.animTime=0;}
       state.animTime+=step;
       // The source uses role-specific attack choreography; effects are visual only.

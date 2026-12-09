@@ -5,6 +5,7 @@
 // AvatarCustomizationRuntime, exactly as on every other body.
 import * as THREE from 'three';
 import { createSceneRenderer, destroySceneRenderer, isSceneRendererLost, precompileSceneObjects } from '../../lib/webgpuSceneRenderer.js';
+import { compileAsyncSafe } from '../../lib/threeCompileAsync.js';
 import { createCreatorRendererPool } from './creatorRendererPool.mjs';
 import { createCharacterProgressionPreview } from '../game3d/spiritual/characterProgressionPreview';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -330,7 +331,7 @@ export function createCreatorStage(container, { url, gender = 'male', rigId = ''
         await Promise.race([rendererReady, timeout]);
         if (!disposed) await precompileSceneObjects(renderer, scene, camera, { timeoutMs: 8000 });
       } else if (typeof renderer.compileAsync === 'function') {
-        await Promise.race([renderer.compileAsync(scene, camera), timeout]);
+        await Promise.race([compileAsyncSafe(renderer, scene, camera), timeout]);
       }
     } catch { /* whatever is left compiles at the first draw, as before */ }
   };

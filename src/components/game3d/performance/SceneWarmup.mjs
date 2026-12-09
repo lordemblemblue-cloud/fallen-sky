@@ -1,5 +1,6 @@
 // Game 3D-only, budgeted shader/texture preparation. No terrain or AI mutation.
 // Newly attached world/enemy meshes enter the queue automatically on later scans.
+import { compileAsyncSafe } from '../../../lib/threeCompileAsync.js';
 const TEXTURES = ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap','displacementMap','lightMap'];
 const SCAN_BUDGET = 320;
 const QUEUE_LIMIT = 32;
@@ -170,7 +171,7 @@ export function createGame3DSceneWarmup({
       // compileAsync uses parallel shader compilation where the GPU/browser supports it.
       // Do not fall back to synchronous compile during play: that itself causes frame spikes.
       if (mesh?.parent && typeof renderer.compileAsync === 'function') {
-        await renderer.compileAsync(mesh, camera, scene);
+        await compileAsyncSafe(renderer, mesh, camera, scene);
         if (!disposed) prepared++;
       }
     } catch {
