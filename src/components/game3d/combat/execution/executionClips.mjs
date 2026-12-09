@@ -68,6 +68,33 @@ export async function loadExecutionClips(model, { load = loadUnrealAnimation, mo
   const frame = hipsParentFrame(model);
   for (const [move, def] of Object.entries(moves)) {
     try {
+      // Separate execution montage: both rigs contain the authored Archer
+      // air-to-floor strike. Reuse its release marker without editing the
+      // approved normal bow slam or combos. Fall back to the original
+      // execution clip if this asset is absent.
+      if(move==='bow'&&def.state==='executionBow'){
+        const name='Archer_Animation_Sequence_02_Attack_11_Attack_Air_to_Floor_01_AS_Attack_Air_to_Floor_01_End_Seq';
+        const aerial=await load(model,'Archer',name);
+        if(aerial&&aerial.duration>.083){
+          const seg={pack:'Archer',name,from:0,to:aerial.duration,hits:[.083],cancel:aerial.duration,chain:'execution',root:'lock',air:false,rootScale:1,slam:false};
+          const clip=buildSegmentClip(aerial,def.state,seg,{frame});
+          // Add a short held airborne anticipation pose before the authored
+          // down-shot release. This makes the teleport/lift readable.
+          const anticipation=.30;
+          for(const track of clip.tracks){
+            const size=track.getValueSize(),times=new Float32Array(track.times.length+1),values=new Float32Array(track.values.length+size);
+            values.set(track.values.slice(0,size),0);values.set(track.values,size);
+            for(let i=0;i<track.times.length;i++)times[i+1]=track.times[i]+anticipation;
+            track.times=times;track.values=values;
+          }
+          clip.duration+=anticipation;
+          const strike=anticipation+.083;
+          clip.userData={...clip.userData,generated:'execution',execution:'bow',hit:strike,hits:[strike],cancel:clip.duration};
+          clips[def.state]=clip;
+          timing[move]={duration:clip.duration,strike,source:'authored bow slam release marker with execution anticipation',clip:name};
+          continue;
+        }
+      }
       const sources = (await Promise.all(def.candidates.map(async (name) => {
         const clip = await load(model, def.pack, name);
         if (!clip) return null;
