@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rewardHudDock, rewardHudRows } from '../src/components/game3d/hud/rewardHudDock.mjs';
+import { rewardHudDock, rewardHudRows, personalLootNotice } from '../src/components/game3d/hud/rewardHudDock.mjs';
 const pvp={top:220,bottom:280,right:1250,width:250,height:60};
 const weapons={top:430,width:160,height:180};
 const skills={top:470,width:260,height:60};
@@ -19,4 +19,19 @@ test('combined capacity is bounded and separates notices from loot',()=>{
   assert.deepEqual(rewardHudRows(rows,48),{loot:[],notices:[rows[4],rows[3]]});
   assert.deepEqual(rewardHudRows(rows,92),{loot:[rows[2]],notices:[rows[4],rows[3],rows[1]]});
   assert.deepEqual(rewardHudRows(rows,20),{loot:[],notices:[rows[4]]});
+});
+
+test('weapon stack overlapping PvP does not hide a clear gap below the stack',()=>{
+  const w={top:250,bottom:365,left:1000,right:1250,width:250,height:115};
+  assert.deepEqual(rewardHudDock(pvp,w,skills,1280,720),{top:371,right:30,width:250,height:93});
+});
+test('a moved weapon stack cannot consume an unrelated horizontal area',()=>{
+  const w={top:250,bottom:440,left:640,right:820,width:180,height:190};
+  assert.deepEqual(rewardHudDock(pvp,w,skills,1280,720),{top:286,right:30,width:250,height:178});
+});
+test('personal loot and vault overflow share a pickup identity and use plain system text',()=>{
+  const item={name:'Moon Crystal',rarity:'rare',dropId:'drop1'};
+  assert.deepEqual(personalLootNotice(item),{kind:'loot',text:'Acquired: Moon Crystal',rarity:'rare',pickupId:'drop1'});
+  assert.deepEqual(personalLootNotice(item,true),personalLootNotice({...item,storageLocation:'vault'}));
+  assert.equal(personalLootNotice(null),null);
 });
