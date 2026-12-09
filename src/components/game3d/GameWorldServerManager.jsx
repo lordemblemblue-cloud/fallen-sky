@@ -169,24 +169,29 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
     const update = () => {
       const bounds = chat.getBoundingClientRect();
       const pill = pillRef.current?.getBoundingClientRect();
-      const pillWidth = pill?.width || 150;
+      const pillWidth = pill?.width || 190;
       const pillHeight = pill?.height || 25;
       const left = Math.max(5, Math.min(bounds.left, window.innerWidth - pillWidth - 5));
-      const below = bounds.bottom + Math.min(6, Math.max(1, window.innerHeight - bounds.bottom - pillHeight - 4));
+      const stats=document.querySelector('[data-render-stats]');
+      const statsBounds=stats?.getBoundingClientRect();
+      const below = statsBounds&&statsBounds.width>0?Math.min(bounds.top-8-pillHeight,statsBounds.top-8-pillHeight):bounds.bottom + Math.min(6, Math.max(1, window.innerHeight - bounds.bottom - pillHeight - 4));
       const top = Math.max(4, Math.min(below, window.innerHeight - pillHeight - 3));
       setChatAnchor(previous => previous?.left === left && previous?.top === top
         ? previous : {left, top});
     };
     const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
     resize?.observe(chat);
+    const debug=document.querySelector('[data-render-stats]');if(debug)resize?.observe(debug);
     const changes = typeof MutationObserver !== 'undefined' ? new MutationObserver(update) : null;
     changes?.observe(chat, {attributes:true, attributeFilter:['class','style']});
     window.addEventListener('resize', update);
+    // Debug panel can mount after the connection indicator.
+    const layoutTimer=window.setInterval(update,1000);
     update();
     return () => {
       resize?.disconnect();
       changes?.disconnect();
-      window.removeEventListener('resize', update);
+      window.clearInterval(layoutTimer);window.removeEventListener('resize', update);
     };
   }, [showHud]);
 
