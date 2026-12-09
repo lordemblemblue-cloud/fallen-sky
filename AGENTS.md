@@ -1,5 +1,15 @@
 # AGENTS.md
 
+## Permanent Fallen Sky input registration contract (owner directive, 2026-12-08)
+
+Every new or changed player-triggered keyboard or mouse action must use the centralized Game 3D action registry and appear automatically in Settings → Keybinds. Applies to all contributors and future gameplay features, abilities, menus and shortcuts. See issue #786.
+
+- The registry is the single source of truth for action IDs, labels, categories, default bindings, supported input contexts and input semantics. Settings renders from it, and runtime dispatch, HUD prompts and tutorials resolve the same active bindings. Do not add an independently hardcoded gameplay shortcut or manually maintained duplicate settings list.
+- Register any new action in the same PR as its gameplay implementation. A new ability assigned to an already-bindable skill slot inherits that slot's binding; an independently triggered ability needs its own action. New actions automatically appear in Settings, including unbound actions. Support keyboard and mouse inputs, including supported mouse buttons/wheel, and preserve hold/release and contextual behavior.
+- Existing saved layouts must retain custom overrides when the registry grows, filling new actions from defaults or an explicit unbound/conflict state. Never reset a player's valid preferences merely because a new action ships. Execution defaults to R, not F; preserve separate dodge behavior and F mount/kick context. See #786 for the pending dodge-default decision and migration requirements.
+- Require automated input coverage checks in CI as part of #786: reject newly introduced unregistered gameplay input paths and verify that a newly registered action automatically appears in Settings, is remappable, and drives the runtime. Every future relevant PR must include coverage and evidence. Browser/OS-reserved controls and authorized debug controls must be explicitly documented and appropriately gated; no permission bypass.
+- Until #786 is implemented, do not claim automatic coverage or CI enforcement already exists. Coordinate with open input PRs and preserve the owner-protected bow/dagger animations below.
+
 ## Owner-protected Fallen Sky bow and dagger animations (2026-12-02)
 
 **DO NOT MODIFY, REPLACE, DISABLE, BYPASS, RETIME OR REGENERATE the approved Fallen Sky bow or dagger animation/combo systems unless the owner explicitly requests that particular change.** This applies to Claude, Codex, ChatGPT, Gemini, automated merge agents and all other contributors. Unrelated terrain, WebGPU, performance, security, asset intake, movement or animation-library tasks are not permission. If a change intersects these systems, preserve their behavior and stop for owner approval if that is not possible.
