@@ -8,6 +8,12 @@ After syncing this revision, verify the FallenSkyPresence Actor is deployed in t
 
 Legacy external relay is opt-in only: set both `VITE_GAME3D_PRESENCE_TRANSPORT=external` and a validated `VITE_GAME3D_PRESENCE_WS_URL` in the same build for every client. Never switch clients individually or automatically fail over to a different population.
 
+## Browser-session isolation (owner requirement)
+
+Presence seats are keyed by the SDK's cryptographically random per-connection ID, not by the IP address, visitor cookie, account ID, user-agent fingerprint or browsing history. The actor checks the SDK-provided identity type for admission but allocates a separate ephemeral presentation UUID for every admitted connection. Separate tabs or computers behind one router must be independent players. Reconnects use SDK connection lifecycle; closing a socket releases only its own seat. Do not collect browser history or change authenticated account/save security to implement this requirement. Infrastructure-level network security remains separate.
+
+Live check on 2026-12-09: two SDK clients using the same anonymous visitor header and the same execution host joined Server 01 simultaneously. Occupancy changed from 1 to 3, both clients received the other session's position and the same spring/clear server calendar, then occupancy returned to 1 when both test connections closed. This verifies live transport and seat isolation, not graphical avatar rendering on physical devices.
+
 ## Server selection regression checks
 
 1. Open two independent guest sessions and a third browser on the server list. Each list count must update even when another room’s status request stalls. Only a response for that exact room can supply its population. A missing count stays unknown.
