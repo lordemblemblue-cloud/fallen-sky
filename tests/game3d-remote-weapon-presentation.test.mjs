@@ -28,8 +28,21 @@ test('remote equipment draws the real owned pack bow then dual daggers and remov
  try{
   update('ornate_bow');assert.equal(await pending,true);await Promise.resolve();update('ornate_bow');
   assert.equal(runtime.getCurrent().id,'ornate_bow');assert.equal(runtime.getRoots().length,1);assert.ok(runtime.getRoots()[0].parent.isBone);
+  update('fantasy_sword');assert.equal(await pending,true);await Promise.resolve();update('fantasy_sword');
+  assert.equal(runtime.getCurrent().id,'fantasy_sword');assert.equal(runtime.getRoots().length,1);assert.ok(runtime.getRoots()[0].parent.isBone);
   update('daggers');assert.equal(await pending,true);await Promise.resolve();update('daggers');
   assert.equal(runtime.getCurrent().id,'daggers');assert.equal(runtime.getRoots().length,2);
   update(null);assert.equal(runtime.getRoots().length,0);assert.equal(p.getWeapon(),null);
+ }finally{p.dispose();}
+});
+
+test('remote aura preview renders independently and turns off without a cape or ascension presenter',()=>{
+ const model=new THREE.Group(),scene=new THREE.Scene(),calls=[],ascensionCalls=[];
+ const p=createRemoteVisualPresentation({model,scene,createAura:()=>({sync(){},update(v){calls.push(v);},dispose(){}}),createAscension:()=>{ascensionCalls.push(true);throw Error('not genuinely ascended');}});
+ try{
+ p.update(.05,{anim:'idle',visual:{ascended:false,auraActive:true,auraNature:'marksman'}},null);
+ assert.equal(calls.length,2);assert.ok(calls.every(c=>c.active&&c.characterAscended));assert.equal(ascensionCalls.length,0);
+ p.update(.05,{anim:'idle',visual:{ascended:false,auraActive:false}},null);
+ assert.ok(calls.slice(-2).every(c=>!c.active));assert.equal(ascensionCalls.length,0);
  }finally{p.dispose();}
 });
