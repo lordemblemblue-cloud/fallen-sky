@@ -1,8 +1,16 @@
 // Base44's native Actors SDK owns the WebSocket, auth and reconnects.
 // The only payload is cosmetic pose; no account, combat or quest authority.
+export const FALLEN_SKY_WORLD_ROOM='fallen-sky-world-p1-r1';
+export const FALLEN_SKY_WORLD_PROTOCOL=1;
+// Like Duelist's actorLobby: a callable status check does not consume a player seat.
+export async function fetchNativeWorldLobby(actors){
+ try{const result=await actors.FallenSkyPresence(FALLEN_SKY_WORLD_ROOM).status({});const r=result?.room;
+  return result.protocol===FALLEN_SKY_WORLD_PROTOCOL&&r?.id===FALLEN_SKY_WORLD_ROOM&&r.mode==='world'&&r.seats===500&&Number.isSafeInteger(r.players)&&r.players>=0&&r.players<=r.seats?r:null;
+ }catch{return null;}
+}
 export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},onPlayers=()=>{},clock=Date.now,schedule=(fn,ms)=>globalThis.setInterval(fn,ms),cancel=id=>globalThis.clearInterval(id)}) {
   let scene=initialScene,closed=false,admitted=false,lastSent=-Infinity,lastHeard=clock();
-  let room,sub,timer,full=false,roundTripMs=null,pingId=0,pingSent=null;
+  let room,sub,timer,full=false,handshake='ready',lobbyReachable=null,roundTripMs=null,pingId=0,pingSent=null;
   let lastStatus='',lastCount=null,lastReportedRtt=null,lastMax=500,reportedMax=null;
   let receivedSnapshots=0,sentPoses=0,nearbyCount=0,lastServerScene=null,sendErrors=0,connectionError=null;
   const report=(status,count=null)=>{
@@ -15,25 +23,31 @@ export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},
   const validPlayer=p=>p&&typeof p.player_id==='string'&&/^presence-[a-f0-9-]{36}$/.test(p.player_id)&&
     typeof p.display_name==='string'&&p.display_name.length<=32&&[p.x,p.y,p.z,p.yaw,p.last_update].every(Number.isFinite)&&
     Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=10000&&typeof p.anim==='string'&&/^[A-Za-z0-9_-]{1,48}$/.test(p.anim);
+  const sendHello=()=>{try{room.send({t:'hello',v:FALLEN_SKY_WORLD_PROTOCOL});}catch{sendErrors++;}};
+  const sendJoin=()=>{try{room.send({t:'join',matchId:FALLEN_SKY_WORLD_ROOM});}catch{sendErrors++;}};
+  const validRoom=m=>m.room===FALLEN_SKY_WORLD_ROOM&&m.protocol===FALLEN_SKY_WORLD_PROTOCOL;
   report('connecting');
   try {
     if(typeof actors?.FallenSkyPresence!=='function')throw new Error('FallenSkyPresence actor unavailable');
     // A unique connection ID per live guest session; SDK retains it on reconnect.
-    room=actors.FallenSkyPresence('game_world_main').connect({id:globalThis.crypto.randomUUID()});
+    room=actors.FallenSkyPresence(FALLEN_SKY_WORLD_ROOM).connect({id:globalThis.crypto.randomUUID()});
+    void fetchNativeWorldLobby(actors).then(value=>{if(!closed)lobbyReachable=!!value;});
     sub=room.subscribe(m=>{
       if(closed||!m||typeof m!=='object')return;
-      if(m.t==='full'){full=true;admitted=false;clear();report('full');return;}
+      if(m.t==='actorReady'&&validRoom(m)){full=false;admitted=false;handshake='hello';lastHeard=clock();clear();report('connecting');sendHello();return;}
+      if(m.t==='welcome'&&validRoom(m)){handshake='join';lastHeard=clock();sendJoin();return;}
+      if(m.t==='full'&&validRoom(m)){full=true;admitted=false;clear();report('full');return;}
       if(m.t==='pong'&&admitted&&pingSent&&m.id===pingSent.id){
         const sample=Math.max(0,clock()-pingSent.at);pingSent=null;
         roundTripMs=Math.round(roundTripMs===null?sample:roundTripMs*.75+sample*.25);
         report('connected',lastCount);return;
       }
-      if(!validCounts(m))return;
+      if(!validRoom(m)||!validCounts(m))return;
       lastMax=m.max;
-      if(m.t==='welcome'){full=false;admitted=true;lastSent=-Infinity;lastHeard=clock();pingSent=null;roundTripMs=null;connectionError=null;report('connected',m.count);return;}
-      if(m.t!=='presence'||!Array.isArray(m.players)||m.players.length>Math.min(m.count-1,24)||!m.players.every(validPlayer))return;
+      if(m.t==='joined'){handshake='joined';full=false;admitted=true;lastSent=-Infinity;lastHeard=clock();pingSent=null;roundTripMs=null;connectionError=null;report('connected',m.count);return;}
+      if(!admitted||m.t!=='presence'||!Array.isArray(m.players)||m.players.length>Math.min(m.count-1,24)||!m.players.every(validPlayer))return;
       if(new Set(m.players.map(p=>p.player_id)).size!==m.players.length)return;
-      // A snapshot is also a fresh proof of connection after SDK reconnection.
+      // Only explicit joined acknowledgement grants a seat; snapshots refresh it.
       full=false;admitted=true;lastHeard=clock();connectionError=null;report('connected',m.count);
       receivedSnapshots++;lastServerScene=m.scene;
       if(m.scene!==scene){clear();return;}
@@ -45,18 +59,18 @@ export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},
       const now=clock();
       if(now-lastHeard>=5000){
         if(admitted){admitted=false;clear();}roundTripMs=null;pingSent=null;
-        connectionError='admission-or-snapshot-timeout';report('error');
+        connectionError='admission-or-snapshot-timeout';handshake='hello';report('error');
       }
       // A welcome may be lost before subscription or during a reconnect.
       // Retry the application handshake on the same SDK connection, even after timeout.
-      if(!admitted){try{room.send({t:'hello'});}catch{sendErrors++;}return;}
+      if(!admitted){if(handshake==='join')sendJoin();else sendHello();return;}
       if(admitted&&(!pingSent||now-pingSent.at>=3000)){
         pingSent={id:++pingId,at:now};try{room.send({t:'ping',id:pingId});}catch{pingSent=null;}
       }
     },1000);
   } catch(error) {connectionError=error?.message==='FallenSkyPresence actor unavailable'?'actor-unavailable':'connect-or-subscribe-failed';report('error');try{room?.close();}catch{}}
   return {
-    getDiagnostics(){return {transport:'base44-actor',status:lastStatus,admitted,scene,serverScene:lastServerScene,onlineCount:lastCount,nearbyCount,sentPoses,receivedSnapshots,sendErrors,connectionError,roundTripMs};},
+    getDiagnostics(){return {transport:'base44-actor',room:FALLEN_SKY_WORLD_ROOM,protocol:FALLEN_SKY_WORLD_PROTOCOL,handshake,lobbyReachable,status:lastStatus,admitted,scene,serverScene:lastServerScene,onlineCount:lastCount,nearbyCount,sentPoses,receivedSnapshots,sendErrors,connectionError,roundTripMs};},
     setScene(next){if(next===scene)return;scene=next;lastSent=-Infinity;clear();if(admitted)try{room.send({t:'clear'});}catch{}},
     update(pose){
       if(closed||!admitted||!scene||!pose)return;

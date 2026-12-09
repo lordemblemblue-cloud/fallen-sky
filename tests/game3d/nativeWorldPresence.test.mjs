@@ -1,18 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {connectNativeWorldPresence} from '../../src/components/game3d/network/nativeWorldPresence.mjs';
+import {connectNativeWorldPresence,FALLEN_SKY_WORLD_ROOM as ROOM,FALLEN_SKY_WORLD_PROTOCOL as V,fetchNativeWorldLobby} from '../../src/components/game3d/network/nativeWorldPresence.mjs';
 
 const source=await readFile(new URL('../../base44/actors/FallenSkyPresence/entry.ts',import.meta.url),'utf8');
 const mock=source.replace("import { Actor } from 'base44:runtime/actors';","class Actor { getConnections(){return this.connections;} }");
 const {default:Presence}=await import('data:text/javascript;base64,'+Buffer.from(mock).toString('base64'));
 function connection(id){return {id,identity:{type:'anonymous',anonymousId:id},messages:[],send(m){this.messages.push(m);},reject(code){this.rejected=code;}};}
+const packet=(t,extra={})=>({t,room:ROOM,protocol:V,...extra});
+const join=(actor,conn)=>{actor.handleConnect(conn);actor.handleMessage(conn,{t:'hello',v:V});actor.handleMessage(conn,{t:'join',matchId:ROOM});};
 const pose=(scene='fallen-sky-world')=>({t:'pose',scene,x:1,y:2,z:3,yaw:0,anim:'idle'});
 test('actor admits 500, rejects overflow, filters scenes and ignores forged pose data',()=>{
   const actor=new Presence();
   assert.equal(actor.tickIntervalMs,50);
   const a=connection('a'),b=connection('b'),c=connection('c');
-  actor.connections=[a,b,c];for(const conn of actor.connections)actor.handleConnect(conn);
+  actor.connections=[a,b,c];for(const conn of actor.connections)join(actor,conn);
   actor.handleMessage(a,{t:'ping',id:7});assert.deepEqual(a.messages.at(-1),{t:'pong',id:7});
   actor.handleMessage(a,pose());actor.handleMessage(b,pose());actor.handleMessage(c,pose('wolfveil:town'));
   actor.handleTick();
@@ -24,25 +26,25 @@ test('actor admits 500, rejects overflow, filters scenes and ignores forged pose
   assert.equal(a.messages.at(-1).players[0].x,1);
   actor.handleMessage(b,{t:'clear'});actor.handleTick();
   assert.equal(a.messages.at(-1).players.length,0);
-  for(let i=0;i<497;i++){const conn=connection('extra'+i);actor.connections.push(conn);actor.handleConnect(conn);}
-  const overflow=connection('overflow');actor.handleConnect(overflow);assert.equal(overflow.rejected,4001);
-  actor.handleClose(b);actor.connections=actor.connections.filter(x=>x!==b);actor.handleConnect(overflow);
-  assert.equal(overflow.messages.at(-1).t,'welcome');
+  for(let i=0;i<497;i++){const conn=connection('extra'+i);actor.connections.push(conn);join(actor,conn);}
+  const overflow=connection('overflow');join(actor,overflow);assert.equal(overflow.rejected,4001);
+  actor.handleClose(b);actor.connections=actor.connections.filter(x=>x!==b);join(actor,overflow);
+  assert.equal(overflow.messages.at(-1).t,'joined');
 });
 test('native client waits for admission, throttles pose, filters scene and closes',()=>{
   let listener,unsubscribed=false,closed=false,now=0;
   const sent=[],statuses=[],players=[];
   const room={subscribe(fn){listener=fn;return {unsubscribe(){unsubscribed=true;}};},send(m){sent.push(m);},close(){closed=true;}};
-  const client=connectNativeWorldPresence({actors:{FallenSkyPresence(id){assert.equal(id,'game_world_main');return{connect(){return room;}};}},initialScene:'fallen-sky-world',clock:()=>now,onStatus:s=>statuses.push(s),onPlayers:p=>players.push(p)});
+  const client=connectNativeWorldPresence({actors:{FallenSkyPresence(id){assert.equal(id,ROOM);return{connect(){return room;}};}},initialScene:'fallen-sky-world',clock:()=>now,onStatus:s=>statuses.push(s),onPlayers:p=>players.push(p)});
   try{
     client.update(pose());assert.equal(sent.length,0);
-    listener({t:'welcome',count:2,max:500});client.update(pose());client.update(pose());
+    listener(packet('actorReady'));listener(packet('welcome'));listener(packet('joined',{count:2,max:500}));sent.length=0;client.update(pose());client.update(pose());
     assert.equal(sent.length,1);now=49;client.update(pose());assert.equal(sent.length,1);
     now=50;client.update({...pose(),combatFacing:1.25});assert.equal(sent.length,2);assert.equal(sent.at(-1).yaw,1.25);
     const remote={player_id:'presence-12345678-1234-1234-1234-123456789012',display_name:'Traveler',x:1,y:2,z:3,yaw:0,anim:'idle',last_update:100};
-    listener({t:'presence',scene:'fallen-sky-world',count:2,max:500,players:[remote]});assert.equal(players.at(-1).length,1);
+    listener(packet('presence',{scene:'fallen-sky-world',count:2,max:500,players:[remote]}));assert.equal(players.at(-1).length,1);
     client.setScene('wolfveil:town');assert.equal(sent.at(-1).t,'clear');
-    listener({t:'presence',scene:'fallen-sky-world',count:2,max:500,players:[remote]});assert.equal(players.at(-1).length,0);
+    listener(packet('presence',{scene:'fallen-sky-world',count:2,max:500,players:[remote]}));assert.equal(players.at(-1).length,0);
     assert.equal(statuses.at(-1).status,'connected');
   }finally{client.close();}
   assert.ok(closed&&unsubscribed);
@@ -50,7 +52,7 @@ test('native client waits for admission, throttles pose, filters scene and close
 
 test('native actor accepts a 20 Hz burst without dropping valid pose updates',()=>{
   const actor=new Presence(),a=connection('a'),b=connection('b');
-  actor.connections=[a,b];actor.handleConnect(a);actor.handleConnect(b);
+  actor.connections=[a,b];join(actor,a);join(actor,b);
   actor.handleMessage(a,pose());
   for(let i=0;i<20;i++)actor.handleMessage(b,{...pose(),x:i});
   actor.handleTick();assert.equal(a.messages.at(-1).players[0].x,19);
@@ -59,7 +61,7 @@ test('native actor accepts a 20 Hz burst without dropping valid pose updates',()
 
 test('proximity filtering uses a 60m enter and 70m exit radius, including vertical distance',()=>{
   const actor=new Presence(),a=connection('a'),b=connection('b'),c=connection('c');
-  actor.connections=[a,b,c];for(const conn of actor.connections)actor.handleConnect(conn);
+  actor.connections=[a,b,c];for(const conn of actor.connections)join(actor,conn);
   actor.handleMessage(a,{...pose(),x:0,y:0,z:0});
   actor.handleMessage(b,{...pose(),x:60,y:0,z:0});
   actor.handleMessage(c,{...pose(),x:0,y:61,z:0});
@@ -77,7 +79,7 @@ test('500 clustered players receive at most 24 closest remote avatars per snapsh
   const actor=new Presence();
   actor.connections=Array.from({length:500},(_,i)=>connection('p'+i));
   actor.connections.forEach((conn,i)=>{
-    actor.handleConnect(conn);
+    join(actor,conn);
     actor.handleMessage(conn,{...pose(),x:i/10,y:0,z:0});
   });
   actor.handleTick();
@@ -144,9 +146,11 @@ test('lost initial welcome recovers after timeout and repeated hello without ope
     now=5001;tick();
     assert.equal(statuses.at(-1).status,'error');
     assert.equal(client.getDiagnostics().connectionError,'admission-or-snapshot-timeout');
-    assert.deepEqual(sent.at(-1),{t:'hello'});
-    now=6001;tick();assert.deepEqual(sent.at(-1),{t:'hello'});
-    listener({t:'welcome',count:2,max:500});
+    assert.deepEqual(sent.at(-1),{t:'hello',v:V});
+    now=6001;tick();assert.deepEqual(sent.at(-1),{t:'hello',v:V});
+    listener(packet('welcome'));assert.deepEqual(sent.at(-1),{t:'join',matchId:ROOM});
+    assert.equal(client.getDiagnostics().admitted,false);
+    listener(packet('joined',{count:2,max:500}));
     assert.equal(client.getDiagnostics().connectionError,null);
     assert.equal(client.getDiagnostics().admitted,true);
     client.update(pose());assert.equal(sent.at(-1).t,'pose');
@@ -157,10 +161,12 @@ test('lost initial welcome recovers after timeout and repeated hello without ope
 
 test('actor answers retry handshake and sends mutual snapshots without platform ticks',()=>{
   const actor=new Presence(),a=connection('a'),b=connection('b');
-  actor.connections=[a,b];actor.handleConnect(a);actor.handleConnect(b);
+  actor.connections=[a,b];join(actor,a);join(actor,b);
   a.messages.length=0;
-  actor.handleMessage(a,{t:'hello'});
-  assert.deepEqual(a.messages.at(-1),{t:'welcome',count:2,max:500});
+  actor.handleMessage(a,{t:'hello',v:V});
+  assert.deepEqual(a.messages.at(-1),packet('welcome'));
+  actor.handleMessage(a,{t:'join',matchId:ROOM});
+  assert.deepEqual(a.messages.at(-1),packet('joined',{count:2,max:500}));
   actor.handleMessage(a,pose());
   actor.lastSnapshotAt=Date.now()-101;
   actor.handleMessage(b,{...pose(),x:5});
@@ -170,4 +176,17 @@ test('actor answers retry handshake and sends mutual snapshots without platform 
   actor.handleMessage(b,{t:'ping',id:9});
   assert.equal(a.messages.at(-1).t,'presence');
   assert.deepEqual(b.messages.at(-1),{t:'pong',id:9});
+});
+
+test('Duelist-style admission is explicit, exact-room only, and counts joined players only',async()=>{
+ const actor=new Presence(),a=connection('a'),b=connection('b');actor.connections=[a,b];
+ actor.handleConnect(a);actor.handleConnect(b);
+ assert.equal(actor.status().room.players,0);
+ actor.handleMessage(a,{t:'join',matchId:ROOM});assert.equal(actor.status().room.players,0);
+ actor.handleMessage(a,{t:'hello',v:V});actor.handleMessage(a,{t:'join',matchId:'different-world'});assert.equal(actor.status().room.players,0);
+ actor.handleMessage(a,{t:'join',matchId:ROOM});assert.equal(actor.status().room.players,1);
+ actor.handleMessage(b,{t:'hello',v:V});actor.handleMessage(b,{t:'join',matchId:ROOM});assert.equal(actor.status().room.players,2);
+ const lobby=await fetchNativeWorldLobby({FallenSkyPresence:id=>({status:()=>{assert.equal(id,ROOM);return actor.status();}})});
+ assert.equal(lobby.players,2);actor.handleClose(a);assert.equal(actor.status().room.players,1);
+ assert.equal(await fetchNativeWorldLobby({FallenSkyPresence:()=>({status:()=>({protocol:V,room:{id:'wrong'}})})}),null);
 });

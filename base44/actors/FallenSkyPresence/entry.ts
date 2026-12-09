@@ -2,6 +2,7 @@
 import { Actor } from 'base44:runtime/actors';
 
 const MAX = 500;
+const WORLD_ROOM='fallen-sky-world-p1-r1', PROTOCOL=1;
 // Metres in world coordinates. A small exit margin prevents edge flicker.
 const ENTER_RADIUS = 60, EXIT_RADIUS = 70, CELL = 70, MAX_VISIBLE = 24;
 const cellKey = (scene,x,z) => scene+':'+x+':'+z;
@@ -19,36 +20,55 @@ function parsePose(msg) {
     yaw:Math.atan2(Math.sin(msg.yaw),Math.cos(msg.yaw)),anim:msg.anim};
 }
 export default class FallenSkyPresence extends Actor {
+  static callable=['status'];
+  static options={hibernate:false};
   peers = new Map();
+  pending = new Map();
+  status(){return {protocol:PROTOCOL,room:{id:WORLD_ROOM,mode:'world',players:this.peers.size,seats:MAX,open:this.peers.size<MAX}};}
   lastSnapshotAt = Date.now();
   // 20 snapshots/second, matching Duelist's network snapshot cadence.
   tickIntervalMs = 50;
   // Presence is ephemeral. Rebuild seats on wake; clients resend their poses.
   handleStart() {
-    for (const conn of this.getConnections()) this.handleConnect(conn);
+    // Same restart behavior as DuelistArena: sockets must perform a fresh join.
+    for (const conn of this.getConnections()) conn.reject(1012,'World restarted');
   }
   handleConnect(conn) {
     if (!conn.identity || !['anonymous','authenticated'].includes(conn.identity.type)) {
       conn.reject(4003,'identity required'); return;
     }
-    if (!this.peers.has(conn.id) && this.peers.size >= MAX) {
-      conn.send({t:'full'}); conn.reject(4001,'room full'); return;
-    }
-    // Fresh public presentation ID on admission/reconnect; never expose conn.id.
-    this.peers.set(conn.id,{id:'presence-'+crypto.randomUUID(),pose:null,updated:0,window:Date.now(),messages:0,visible:new Set()});
-    conn.send({t:'welcome',count:this.peers.size,max:MAX});
+    if(this.instanceId && this.instanceId!==WORLD_ROOM){conn.reject(4403,'Invalid world room');return;}
+    if(this.peers.has(conn.id)||this.pending.has(conn.id)){conn.reject(4409,'Connection already active');return;}
+    if(this.peers.size+this.pending.size>=MAX+4){conn.send({t:'full',room:WORLD_ROOM,protocol:PROTOCOL});conn.reject(4001,'room full');return;}
+    this.pending.set(conn.id,{welcomed:false,since:Date.now(),messages:0});
+    conn.send({t:'actorReady',room:WORLD_ROOM,protocol:PROTOCOL});
   }
   handleMessage(conn,msg) {
-    const peer=this.peers.get(conn.id);
+    if(!msg||typeof msg!=='object'||Array.isArray(msg))return;
+    const pending=this.pending.get(conn.id);
+    const existing=this.peers.get(conn.id);
+    if(pending){
+      if(++pending.messages>40){this.pending.delete(conn.id);conn.reject(4429,'rate limit');return;}
+      if(msg.t==='hello'&&Object.keys(msg).length===2&&msg.v===PROTOCOL){
+        pending.welcomed=true;conn.send({t:'welcome',room:WORLD_ROOM,protocol:PROTOCOL});return;
+      }
+      if(msg.t!=='join'||!pending.welcomed||Object.keys(msg).length!==2||msg.matchId!==WORLD_ROOM)return;
+      if(this.peers.size>=MAX){conn.send({t:'full',room:WORLD_ROOM,protocol:PROTOCOL});this.pending.delete(conn.id);conn.reject(4001,'room full');return;}
+      this.pending.delete(conn.id);
+      const peer={id:'presence-'+crypto.randomUUID(),pose:null,updated:0,window:Date.now(),messages:0,visible:new Set()};
+      this.peers.set(conn.id,peer);
+      conn.send({t:'joined',room:WORLD_ROOM,protocol:PROTOCOL,count:this.peers.size,max:MAX});
+      return;
+    }
+    const peer=existing;
     if (!peer) return;
     const now=Date.now();
     if (now-peer.window>=1000) {peer.window=now;peer.messages=0;}
     if (++peer.messages>80) {this.peers.delete(conn.id);conn.reject(4008,'rate limit');return;}
     if (peer.messages>30) return;
-    if (msg?.t==='hello' && Object.keys(msg).length===1) {
-      conn.send({t:'welcome',count:this.peers.size,max:MAX});
-      return;
-    }
+    // Idempotent recovery if the client's last handshake reply was lost.
+    if(msg.t==='hello'&&Object.keys(msg).length===2&&msg.v===PROTOCOL){conn.send({t:'welcome',room:WORLD_ROOM,protocol:PROTOCOL});return;}
+    if(msg.t==='join'&&Object.keys(msg).length===2&&msg.matchId===WORLD_ROOM){conn.send({t:'joined',room:WORLD_ROOM,protocol:PROTOCOL,count:this.peers.size,max:MAX});return;}
     if (msg?.t==='ping' && Object.keys(msg).length===2 && Number.isSafeInteger(msg.id) && msg.id>=0) {
       this.flushIfTickMissing(now);
       conn.send({t:'pong',id:msg.id});return;
@@ -66,14 +86,15 @@ export default class FallenSkyPresence extends Actor {
   flushIfTickMissing(now) {
     if(now-this.lastSnapshotAt>=100)this.handleTick();
   }
-  handleClose(conn) {this.peers.delete(conn.id);}
-  shouldTick() {return this.peers.size>0;}
+  handleClose(conn) {this.pending.delete(conn.id);this.peers.delete(conn.id);}
+  shouldTick() {return this.peers.size+this.pending.size>0;}
   handleTick() {
     const conns=this.getConnections();
     const live=new Set(conns.map(c=>c.id));
     for (const id of this.peers.keys()) if (!live.has(id)) this.peers.delete(id);
     const now=Date.now();
     this.lastSnapshotAt=now;
+    for(const [id,pending] of this.pending){if(!live.has(id)||now-pending.since>15000){this.pending.delete(id);conns.find(c=>c.id===id)?.reject(4403,'Join timeout');}}
     // Build scene-aware spatial buckets once per tick, not a global roster
     // scan per client. Only bounded nearby snapshots leave this actor.
     const grid=new Map();
@@ -109,7 +130,7 @@ export default class FallenSkyPresence extends Actor {
         const {x,y,z,yaw,anim}=peer.pose;
         return {player_id:peer.id,display_name:'Traveler '+peer.id.slice(-4),x,y,z,yaw,anim,last_update:peer.updated};
       });
-      conn.send({t:'presence',scene,count:this.peers.size,max:MAX,players});
+      conn.send({t:'presence',room:WORLD_ROOM,protocol:PROTOCOL,scene,count:this.peers.size,max:MAX,players});
     }
   }
 }

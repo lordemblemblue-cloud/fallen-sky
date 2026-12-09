@@ -1,3 +1,15 @@
+# Fallen Sky shared world — Duelist-style admission (2026-12-09)
+
+Default: one permanent Base44 Actor room, `fallen-sky-world-p1-r1`, protocol 1, using the same room-specific connection sequence as DuelistArena: actorReady → hello → welcome → join (exact matchId) → joined → snapshots. Player count is server-confirmed, counts admitted sockets only, and excludes handshaking connections. No queue or automatic split to a second server. The callable status method reports the room's availability without taking a seat. This is shared **cosmetic player presence**, not authoritative PvE, combat, inventory or quest state. Guest entry and existing security boundaries remain unchanged.
+
+Configured capacity 500; 20 Hz snapshots with the existing 60 m entry / 70 m exit visibility and 24 nearest-player cap. Real 500-player load testing is still required. The room is distinct from DuelistArena, so neither game's population or combat state is shared. A platform restart requires a fresh admission; the SDK reconnects and the client repeats hello/join.
+
+After syncing this revision, verify the FallenSkyPresence Actor is deployed in the same Base44 app as DuelistArena, open two independent guests on the same published URL, enter the overworld near each other and confirm the real player count, visible avatar, motion, leave/rejoin and map transitions. Use `window.__game3dGuestPresenceDiagnostics?.()` to inspect room, protocol, handshake, lobby reachability, snapshot count and rendered remote count. A passing source test does not establish deployed Actor availability.
+
+Legacy external relay is opt-in only: set both `VITE_GAME3D_PRESENCE_TRANSPORT=external` and a validated `VITE_GAME3D_PRESENCE_WS_URL` in the same build for every client. Never switch clients individually or automatically fail over to a different population.
+
+## Historical external relay instructions (20 seats, superseded as default)
+
 # Drop-in Fallen Sky world presence (draft)
  
 The main game currently uses guest-only entry. The legacy PlayerState/WebRTC presence manager needs an authenticated user ID, so it cannot honestly claim guest players are connected. Do not fake a Base44 identity or open PlayerState writes. This isolated service supplies server-issued ephemeral presentation IDs only.
