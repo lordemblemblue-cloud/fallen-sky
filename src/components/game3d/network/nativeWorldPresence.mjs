@@ -202,7 +202,7 @@ export function connectNativeWorldPresence({
     if(!closed)timer=schedule(tick,1000);
   }catch(error){fail(error?.message==='FallenSkyPresence actor unavailable'?'actor-unavailable':'connect-or-subscribe-failed');}
   return {
-    getDiagnostics(){return {transport:'base44-actor',usingProxy,room:roomId,protocol:FALLEN_SKY_WORLD_PROTOCOL,handshake,lobbyReachable,status:lastStatus,admitted,scene,serverScene:lastServerScene,onlineCount:lastCount,nearbyCount,sentPoses,receivedSnapshots,sendErrors,connectionError,roundTripMs,environment};},
+    getDiagnostics(){return {transport:'base44-actor',usingProxy,room:roomId,protocol:FALLEN_SKY_WORLD_PROTOCOL,handshake,lobbyReachable,motionProtocol,visualProtocol,status:lastStatus,admitted,scene,serverScene:lastServerScene,onlineCount:lastCount,nearbyCount,sentPoses,receivedSnapshots,sendErrors,connectionError,roundTripMs,environment};},
     setScene(next){if(next===scene)return;scene=next;lastSent=-Infinity;clear();if(admitted)try{room.send({t:'clear'});}catch{sendErrors++;}},
     setCharacterName(raw){
       if(closed||!admitted||!scene||typeof raw!=='string')return;
