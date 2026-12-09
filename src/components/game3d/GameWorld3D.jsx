@@ -636,6 +636,18 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     setPlayerXP(saved.xp || 0);
     // Refresh xpForNext to match the loaded level's curve
     setPlayerHUD({ xpForNext: xpForLevel(saved.level || 1) });
+    // Character selection, quest rewards and ascension can change the HUD
+    // without remounting the world. Keep combat's progression cache current.
+    return subscribePlayerHUD(current => {
+      if (playerLevelRef.current !== current.level) {
+        playerLevelRef.current = current.level;
+        setPlayerLevel(current.level);
+      }
+      if (playerXPRef.current !== current.xp) {
+        playerXPRef.current = current.xp;
+        setPlayerXP(current.xp);
+      }
+    });
   }, []);
 
   // Quest store subscription

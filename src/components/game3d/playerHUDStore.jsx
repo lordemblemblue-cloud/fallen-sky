@@ -7,7 +7,7 @@ import { DEFAULT_PLAYER_STATS, computeDerivedStats, migrateBaseStats } from './s
 import { awardCompanionXP } from './companionProgressionStore';
 import { getAXEMountDefinition } from './axe/progression/AXEMountSystem';
 import { getHaloBonuses, subscribeHalo } from './progression/haloStore';
-import { isAnyPreviewMaxActive } from './progression/previewMaxMode';
+import { isAnyPreviewMaxActive, isSpiritualPreviewMode, setCharacterLevelPreviewActive } from './progression/previewMaxMode';
 import { clearAXETestWeaponTuning, hasAXETestWeaponTuning, subscribeAXETestWeaponTuning } from './axe/equipment/AXETestWeaponTuner.mjs';
 import { getAuraBonuses, subscribeAura } from './progression/auraStore';
 import {
@@ -315,11 +315,12 @@ const characterIdentity = () => `${getStorageUser()}::${getActiveId()}`;
 let state = loadState();
 let stateOwner = characterIdentity();
 let previewHPBefore = null;
+let levelPreviewBefore = null;
 
 const listeners = new Set();
 const persist = () => {
   // Never sync a test-boosted HP snapshot to the local or remote Character Vault.
-  if (isAnyPreviewMaxActive() || hasAXETestWeaponTuning()) return;
+  if (levelPreviewBefore || isAnyPreviewMaxActive() || hasAXETestWeaponTuning()) return;
   if (characterIdentity() !== stateOwner) return; // never write one character into another's slot
   storage.set(JSON.stringify({
     level: state.level,
@@ -340,6 +341,8 @@ const emit = () => {
 
 // When the active character changes, reload that character's progression.
 function reloadFromSave() {
+  levelPreviewBefore = null;
+  setCharacterLevelPreviewActive(false);
   previewHPBefore = null;
   state = loadState();
   stateOwner = characterIdentity();
@@ -353,6 +356,29 @@ subscribeCharacterChange(reloadFromSave);
 // in-memory level over the new save (the identity guard only catches a switch).
 export function reloadPlayerHUDFromSave() {
   reloadFromSave();
+}
+
+// Local preview only: keep the actual saved progression intact, and never grant
+// real XP, rested XP or shared mount XP from this temporary level override.
+export function setPlayerMaxLevelPreview(enabled = true) {
+  if (!isSpiritualPreviewMode() || characterIdentity() !== stateOwner) return false;
+  if (enabled) {
+    if (levelPreviewBefore || state.level >= AXE_LEVEL_CAP) return false;
+    levelPreviewBefore = state;
+    setCharacterLevelPreviewActive(true);
+    state = { ...state, level: AXE_LEVEL_CAP, xp: 0, xpForNext: Infinity,
+      unspentPoints: state.unspentPoints + (AXE_LEVEL_CAP - state.level) * STAT_POINTS_PER_LEVEL,
+      levelPreviewActive: true, levelPreviewOriginal: state.level };
+  } else {
+    if (!levelPreviewBefore) return false;
+    state = levelPreviewBefore;
+    levelPreviewBefore = null;
+    setCharacterLevelPreviewActive(false);
+    const derived = computeDerivedWithVanity(state.baseStats, getBonuses());
+    state = { ...state, derived, maxHP: derived.maxHP, hp: Math.min(state.hp, derived.maxHP) };
+  }
+  emit();
+  return true;
 }
 
 // Used by GameWorld3D to seed/sync hud snapshots. Persists too.
@@ -372,6 +398,7 @@ export function setPlayerHUD(next) {
 //   future XP gains — there is nothing to carry across the level-up boundary
 //   beyond the pool itself, which the rested store already preserves.
 export function awardXP({ newLevel, newXP, xpForNext, levelsGained, bonusPoints = 0, xpGained = 0, xpSource = 'combat' }) {
+  if (levelPreviewBefore) return 0;
   // Pull rested bonus matching the BASE gain. The bonus is applied at the
   // CURRENT level's xpForNext (the gain happened at that level).
   const restedBonus = xpGained > 0
@@ -574,6 +601,8 @@ function recomputeFromBonuses() {
 
 function recomputeFromBonusesNow() {
   if (characterIdentity() !== stateOwner) {
+    levelPreviewBefore = null;
+    setCharacterLevelPreviewActive(false);
     previewHPBefore = null; // mid-switch: load the new character's own save (no write)
     state = loadState();
     stateOwner = characterIdentity();

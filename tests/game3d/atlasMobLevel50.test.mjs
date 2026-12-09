@@ -51,7 +51,36 @@ test('same-level XP rises with mob level; player gap and skill rewards remain bo
  assert.ok(xp(200,200)>xp(100,100));
  assert.ok(xp(100,90)>xp(100,100));
  assert.ok(xp(50,100)<xp(50,50));
- assert.ok(xp(200,3)<=Math.round(xpRequirement(3)*.30));
- assert.ok(xp(200,3,'normal',{execution:true,chainCount:6})<=Math.round(xpRequirement(3)*.30*1.4));
+ assert.equal(xp(200,3),Math.round(xpRequirement(3)+xpRequirement(4)*.5));
+ assert.equal(xp(200,3,'normal',{execution:true,chainCount:6}),Math.round((xpRequirement(3)+xpRequirement(4)*.5)*1.4));
  assert.equal(enemyKillExperience({level:200,xpReward:0},3,xpRequirement),0);
+});
+
+test('level 57 against level 117 receives scaled combat XP rather than flat tier XP',()=>{
+ const enemy={level:117,derived:{level:117},tier:'normal',xpReward:1};
+ assert.equal(xpRequirement(57),2228);
+ assert.equal(enemyKillExperience(enemy,57,xpRequirement),3375);
+ assert.equal(enemyKillExperience({...enemy,tier:'elite'},57,xpRequirement),4388);
+ assert.equal(enemyKillExperience(enemy,57,xpRequirement,undefined,{headshot:true}),3881);
+ assert.equal(enemyKillExperience({...enemy,xpReward:0},57,xpRequirement),0);
+});
+
+test('extreme challenge XP is smooth, ratio-based, and bounded without accelerating ordinary kills',()=>{
+ const xp=(monsterLevel,playerLevel,tier='normal',more={})=>killExperience({monsterLevel,playerLevel,tier,xpForLevel:xpRequirement,...more});
+ for(let h=1;h<=199;h++){
+   assert.equal(xp(h,h),Math.ceil(xpRequirement(h)/10));
+   const limit=Math.round(xpRequirement(h)+xpRequirement(h+1)*.5);
+   let previous=xp(h,h);
+   for(let m=h+1;m<=200;m++){
+     const value=xp(m,h);
+     assert.ok(value>=previous);
+     assert.ok(value<=limit);
+     assert.ok(xp(m,h,'normal',{execution:true,chainCount:6})<=Math.round((xpRequirement(h)+xpRequirement(h+1)*.5)*1.4));
+     previous=value;
+   }
+   if(h>=30&&h<=100) assert.equal(xp(h*2,h),limit);
+ }
+ assert.ok(xp(4,2)<xpRequirement(2));
+ assert.equal(xp(117,57,'champion'),3881);
+ assert.equal(xp(117,57,'normal',{execution:true,chainCount:6}),4725);
 });

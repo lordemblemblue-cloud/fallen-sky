@@ -4,6 +4,12 @@ import { allowsSpiritualPreviewMax, nextSpiritualTestLevel, validSpiritualTestPr
 // In-memory only. Never write these flags into characterScopedStorage, the
 // Character Vault, multiplayer replication, achievements or rewards.
 const systems = ['halo', 'wings', 'titles'];
+let characterLevelPreview = false;
+export function isCharacterLevelPreviewActive() { return characterLevelPreview; }
+export function setCharacterLevelPreviewActive(active) {
+  characterLevelPreview = Boolean(active) && isSpiritualPreviewMode();
+}
+
 const maxed = { halo: false, wings: false, titles: false, kills: false };
 const levelPresets = { halo: null, wings: null, titles: null };
 export const SPIRITUAL_LEVEL_PRESETS = Object.freeze({
