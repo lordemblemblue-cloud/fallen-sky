@@ -1,14 +1,15 @@
 // Combat 10.4 — server-owned, deterministic level policy preview.
 // Never trust client level or external XP-total assertions. No XP is credited.
-// The cap is the game's (155 since 2026-11-19); the preview XP curve below is unchanged.
+// Keep the preview curve aligned with the Fallen Sky owner-directed level policy.
 import {AXE_LEVEL_CAP} from '../../base44/shared/axePowerBudget.ts';
+import {xpRequirement} from '../../base44/shared/fallenSkyXP.mjs';
 export const MAX_CHARACTER_LEVEL=AXE_LEVEL_CAP;
-export const CHARACTER_LEVEL_POLICY_VERSION='game3d-level-preview-v1';
+export const CHARACTER_LEVEL_POLICY_VERSION='game3d-level-preview-v2';
 const MAX_XP=9223372036854775807n;
 export function xpForNextLevel(level){
  if(!Number.isSafeInteger(level)||level<1||level>=MAX_CHARACTER_LEVEL)
   throw Error('Invalid progression level');
- return BigInt(100+25*(level-1));
+ return BigInt(xpRequirement(level));
 }
 export function deriveCharacterLevel(totalXP){
  const xp=typeof totalXP==='bigint'?totalXP:
