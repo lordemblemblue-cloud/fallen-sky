@@ -74,8 +74,8 @@ export function connectNativeWorldPresence({
     lastStatus=status;lastCount=count;lastReportedRtt=roundTripMs;lastStage=stage;
     onStatus({status,stage,count,max:FALLEN_SKY_WORLD_CAPACITY,roundTripMs,environmentReady});
   };
-  const knownAppearance=new Map();
-  const clear=()=>{nearbyCount=0;knownAppearance.clear();onPlayers([]);};
+  const knownAppearance=new Map(),knownVisual=new Map();
+  const clear=()=>{nearbyCount=0;knownAppearance.clear();knownVisual.clear();onPlayers([]);};
   const resetSeat=()=>{
     motionProtocol=0;visualProtocol=0;admitted=false;environment=null;lastEnvAt=null;joinedAt=null;appearanceKey='';appearanceSentAt=-Infinity;lastAppearanceInput=null;characterName='';nameSentAt=-Infinity;
     pingSent=null;roundTripMs=null;clear();onEnvironment(null);
@@ -146,9 +146,11 @@ export function connectNativeWorldPresence({
     nearbyCount=m.players.length;
     const visibleIds=new Set(m.players.map(p=>p.player_id));
     for(const id of knownAppearance.keys())if(!visibleIds.has(id))knownAppearance.delete(id);
+    for(const id of knownVisual.keys())if(!visibleIds.has(id))knownVisual.delete(id);
     onPlayers(m.players.map(({player_id,display_name,x,y,z,yaw,anim,last_update,appearance,phase,phaseRate,visual})=>{
       if(appearance){const clean=sanitizeRemoteAppearance(appearance);if(clean)knownAppearance.set(player_id,clean);}
-      const cached=knownAppearance.get(player_id);return {player_id,display_name,x,y,z,yaw,anim,last_update,...(Number.isFinite(phase)&&phase>=0&&phase<=1&&Number.isFinite(phaseRate)&&phaseRate>=0&&phaseRate<=20?{phase,phaseRate}:{}),...(visual?{visual:sanitizeRemoteVisual(visual)}:{}),...(cached?{appearance:cached}:{})};
+      if(visual){const clean=sanitizeRemoteVisual(visual);if(clean)knownVisual.set(player_id,clean);}
+      const cosmetics=knownVisual.get(player_id),cached=knownAppearance.get(player_id);return {player_id,display_name,x,y,z,yaw,anim,last_update,...(Number.isFinite(phase)&&phase>=0&&phase<=1&&Number.isFinite(phaseRate)&&phaseRate>=0&&phaseRate<=20?{phase,phaseRate}:{}),...(cosmetics?{visual:cosmetics}:{}),...(cached?{appearance:cached}:{})};
     }));
   };
   const attach=api=>{
