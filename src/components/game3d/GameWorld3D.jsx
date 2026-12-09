@@ -1287,6 +1287,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       return suigenActive?hits[0].point.y:
         Math.max(floorY,skyFloor??-Infinity,cloudFloor??-Infinity, importedSpawnTown?.groundY(x, z) ?? -Infinity);
     };
+    const navigationGround=(x,z,y)=>sampleGroundY(x,z,y);
+    window.__fallenSkyNavigationGround=navigationGround;
     // The floor the ground probe stands the feet on, with what it is (the nature sounds' footsteps ask what is
     // underfoot): the same floor rule as sampleGroundY.
     const groundHitAt=(x,z,referenceY)=>{
@@ -8259,6 +8261,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       remoteCompanionManager?.dispose?.();
       // Slice C — clear scene refs
       if (window.exportGame3DMap === exportLiveGame3DMap) window.exportGame3DMap = null;
+      if(window.__fallenSkyNavigationGround===navigationGround)delete window.__fallenSkyNavigationGround;
       if (window.__gw3dScene === scene) window.__gw3dScene = null;
       if (window.__gw3dCamera === camera) window.__gw3dCamera = null;
       if (window.__gw3dRenderer === renderer) window.__gw3dRenderer = null;
