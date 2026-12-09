@@ -33,7 +33,7 @@ test('3D preview loads the same equipment-aware model and renders three-dimensio
   assert.match(viewer, /stage\.current\?\.setAppearance\(config\)/);
 });
 test('typo corrected and live stats/other subpages remain wired', () => {
-  assert.equal((workspace.match(/Ranked players killed/g) || []).length, 2);
+  assert.equal((workspace.match(/Player Kill Count \(spendable\)/g) || []).length, 2);
   assert.doesNotMatch(workspace, /Banked player kills/);
   assert.match(workspace, /<HaloDetails halo=\{halo\} preview\/>/);
   assert.match(workspace, /<WingDetails wing=\{wing\} preview\/>/);
@@ -106,4 +106,18 @@ test('quick actions are before the scroll content and use the actual test equip 
   assert.match(read('src/components/game3d/progression/hub/TitleSubTab.jsx'),/onEquip=\{\(\)=>equipTitle\(path.id\)\}/);
   const hud=read('src/components/game3d/playerHUDStore.jsx');
   for(const system of ['Halo','Wings','Titles'])assert.ok(hud.includes('subscribe'+system+'(recomputeFromBonuses)'));
+});
+
+test('Base44 unpublished previews expose test tools even without custom flags, not production hosts',()=>{
+  for(const hostname of ['preview--adam-x-eve-games.base44.app','preview-sandbox--6b0906968a99e39a0b03c6bc.base44.app']){
+    assert.equal(allowsSpiritualPreviewMax({hostname}),true);
+    assert.equal(allowsSpiritualPreviewMax({hostname,serverEnv:'production'}),false);
+    assert.equal(allowsSpiritualPreviewMax({hostname,enabled:'false'}),false);
+  }
+  for(const hostname of ['adam-x-eve-games.base44.app','example.org','preview--app.base44.app.example.org','preview--app.example.org']){
+    assert.equal(allowsSpiritualPreviewMax({hostname}),false);
+  }
+  assert.match(controls,/Max Halo \+ Wings/);
+  assert.match(preview,/function maxHaloAndWingsPreview\(\)/);
+  assert.match(workspace,/onEquipBoth=\{\(\)=>equipWings\(selectedWingId\)\}/);
 });
