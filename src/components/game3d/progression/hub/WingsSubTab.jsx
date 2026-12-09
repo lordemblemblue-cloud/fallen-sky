@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Check, Feather, Shield, Sparkles } from 'lucide-react';
 import {
-  subscribeWings, equipWings, unequipWings, setWingVisualStyle,
+  subscribeWings, equipWings, unequipWings, setAuthoredWingPrism,
   attemptWingEnhancementBatch, attemptWingReinforcement,
 } from '../wingsStore';
 import { MAX_WING_LEVEL, WING_ATTEMPT_COST } from '../wingsData';
 import AXEServicePathIcon from '../../axe/services/AXEServicePathIcon';
 import ProgressionGuide, { enhancementGuideRows } from './ProgressionGuide';
+import { AUTHORED_WING_PRISMS } from '../../spiritual/authoredSpiritualWearables.mjs';
 import './WingsSubTab.css';
 
 // These presets are real paid RNG ATTEMPTS, not free level grants. The game
@@ -169,14 +170,14 @@ export default function WingsSubTab() {
           value={formatFinal(path.flatBonuses?.[id], suffix)}/>)}
       </div>
       <section aria-label="Wing appearance" className="axe-wings-appearance" style={{marginTop:16,marginBottom:12}}>
-        <h4 style={{fontSize:12,fontWeight:600,marginBottom:7}}>Wing appearance — available to every faction</h4>
+        <h4 style={{fontSize:12,fontWeight:600,marginBottom:7}}>Sumi-e Seraphic Hawk Wings · original color prisms</h4>
         <div role="group" aria-label="Choose wing appearance" style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-          {[['classic','Classic Energy Wings'],['blue_energy','Blue Angel Wings (GLB)']].map(([id,label]) =>
-            <button key={id} type="button" aria-pressed={(wings.visualStyle||'classic')===id}
-              onClick={()=>setWingVisualStyle(id)} style={{
+          {AUTHORED_WING_PRISMS.map((label,id) =>
+            <button key={id} type="button" aria-pressed={(wings.authoredPrismIndex??0)===id}
+              onClick={()=>setAuthoredWingPrism(id)} style={{
                 padding:'8px 12px',fontSize:12,borderRadius:7,
-                border:(wings.visualStyle||'classic')===id?'1px solid #7dd3fc':'1px solid #ffffff3d',
-                background:(wings.visualStyle||'classic')===id?'#38bdf825':'#ffffff0c',color:'#eff6ff',
+                border:(wings.authoredPrismIndex??0)===id?'1px solid #7dd3fc':'1px solid #ffffff3d',
+                background:(wings.authoredPrismIndex??0)===id?'#38bdf825':'#ffffff0c',color:'#eff6ff',
               }}>{label}</button>)}
         </div>
         <p style={{color:'#b6c5d6',fontSize:11,marginTop:6}}>Appearance only. Your equipped path, level and combat bonuses stay unchanged.</p>
