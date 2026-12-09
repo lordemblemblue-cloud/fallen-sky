@@ -108,10 +108,10 @@ test('the game\'s hooks are where the ink expects them', () => {
   // (a bow spirit's release flick is drawn at the spirit instead: player/bowManifestationRuntime.mjs ownsInk)
   assert.match(world, /const inked = (?:bowSpirit\.ownsInk\(cue\) \|\| )?sumiInk\.onCue\(cue,/, 'fed the controller\'s cues');
   assert.match(world, /cue\.type === 'sweep' && !inked\) \{/, 'the older blade ribbon only where no ink stroke draws');
-  assert.match(world, /impactFeedback\.hit\(closestEnemy[\s\S]{0,420}sumiInk\.strike\(/, 'a landed PvE hit splashes');
+  assert.match(world, /if\(appliedDamage>0&&inkWeapon&&activeWeaponPath!=='ranged'\)\{[\s\S]{0,600}if\(!glassStrike\(hitVisual\)\)sumiInk\.strike\(/, 'a landed PvE hit splashes');
   assert.match(world, /impactFeedback\.hit\(closestEnemy, \{[^}]*burst: !inkWeapon/, 'no blue hit ring where the ink splashes (owner)');
   assert.match(world, /sumiInk\.update\(delta\)/);
-  assert.match(world, /stopSumiInkHits\(\);\s*sumiInk\.dispose\(\);/, 'disposed with the world');
+  assert.match(world, /stopSumiInkHits\(\);\s*glassImpact\.dispose\(\);cutDirection\.reset\(\);\s*sumiInk\?\.dispose\?\.\(\);/, 'disposed with the world');
   const duel = readFileSync('src/components/game3d/social/DuelSystem.jsx', 'utf8');
   assert.equal((duel.match(/const confirmStrike = /g) || []).length, 1, 'defined once');
   assert.equal((duel.match(/confirmStrike\(/g) || []).length, 2, 'called from both duel paths (dedicated and classic)');
@@ -140,4 +140,10 @@ test('where the ink splashes, the older blue hit ring is not drawn; the flinch s
   feedback.hit(plain, {});
   assert.ok(scene.getObjectByName('AXECombatImpact'), 'other hits keep their ring');
   feedback.dispose();
+});
+
+test('arrow retains its confirmed target for the new glass presentation only',()=>{
+ const target={id:'target'},seen=[];
+ const bow=createGame3DBowAimVisuals({scene:new THREE.Scene(),container:{},onArrowImpact:(point,direction,entity)=>seen.push(entity)});
+ try{bow.fire({...shot,targetEntity:target});bow.confirmHit(20);flyAll(bow);assert.deepEqual(seen,[target]);bow.fire(shot);bow.confirmMiss();flyAll(bow);assert.deepEqual(seen,[target]);}finally{bow.dispose();}
 });
