@@ -2590,11 +2590,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const glassImpact=createGlassImpactEffects({scene});
     const cutDirection=createCutDirectionSampler();
     // A failed optional effect must never interrupt the existing hit resolver.
-    const glassStrike=options=>{try{return glassImpact.strike({...options,cutDirection:cutDirection.get()||sumiInk.getLastCutDirection?.()});}catch{return false;}};
+    const glassStrike=options=>{try{return glassImpact.strike({...options,height:options.height??options.heightAboveFeet,cutDirection:cutDirection.get(options.target?.group||options.target)||sumiInk.getLastCutDirection?.()});}catch{return false;}};
     remoteManagerRef.current?.setRemoteInk(sumiInk);
     const bowVisuals=createGame3DBowAimVisuals({scene,container,showDot:false,
-      onArrowImpact:(point,direction,target)=>{sumiInk.splashAt({weapon:'bow',point,direction});glassImpact.arrow({point,direction,target});}});
-    const stopSumiInkHits=listenForSumiInkHits({ink:{strike:options=>{const inked=sumiInk.strike(options);glassStrike(options);return inked;}},
+      onArrowImpact:(point,direction,target)=>{let shown=false;try{shown=glassImpact.arrow({point,direction,target});}catch{/* existing ink fallback */}if(!shown)sumiInk.splashAt({weapon:'bow',point,direction});}});
+    const stopSumiInkHits=listenForSumiInkHits({ink:{strike:options=>glassStrike(options)||sumiInk.strike(options)},
       getWeapon:()=>inkWeaponFor({family:inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon())}),
       getPlayer:()=>modelRef.current,
       getRogue:id=>(window.__gw3dRogues||[]).find(r=>String(r?.id)===String(id))||null,
@@ -5302,7 +5302,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       weaponEnchantVfx?.update(delta, { roots: weaponRuntime?.getRoots() || [], item: equippedForAnimation,
         kind: equippedFamily === 'bow' ? 'bow' : 'blade' });
       weaponCombos?.update();
-      cutDirection.sample(model,weaponSummon?.isOut()?weaponRuntime?.getBladeAnchors?.():null,delta);
+      cutDirection.sample(model,weaponSummon?.isOut()?weaponRuntime?.getBladeAnchors?.():null,delta,weaponRuntime?.getRoots?.());
       // Claude combo presentation cues; avoid duplicate bow arrows. Existing
       // charged-shot hit resolution and bowVisuals remain authoritative.
       for (const cue of playerAnim?.pollComboEvents?.() || []) {
@@ -7309,10 +7309,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             impactFeedback.hit(closestEnemy, {
               critical: feedbackKind === 'critical', lethal: feedbackKind === 'lethal', burst: !inkWeapon,
             });
-            if (inkWeapon && activeWeaponPath !== 'ranged') sumiInk.strike({
-              weapon: inkWeapon, target: closestEnemy.group, attacker: model,
-              heightAboveFeet: closestEnemy.isBoss ? 2.8 : 1.15, radius: closestEnemy.isBoss ? 1 : 0.35,
-              critical: feedbackKind === 'critical' || feedbackKind === 'lethal' });
+            // Target glass is emitted below only after positive damage; keep authored swing ink unchanged.
 
             const activeWeaponId = getActiveWeaponId();
             reportWeaponHit({ weaponId: activeWeaponId, damage: dmg, isCrit: strike.critical, isBoss: !!closestEnemy.isBoss });
@@ -7325,7 +7322,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               crit: !!strike.critical, lethal: !!strike.lethal,
             });
             // the launcher sends it up, the slam down; any other hit keeps a body that is up in the air (combat/airJuggle.mjs)
-            if(appliedDamage>0&&inkWeapon&&activeWeaponPath!=='ranged')glassStrike({weapon:inkWeapon,target:closestEnemy,attacker:model,height:closestEnemy.isBoss?2.8:1.15,radius:closestEnemy.isBoss?1:.35});
+            if(appliedDamage>0&&inkWeapon&&activeWeaponPath!=='ranged'){
+              const hitVisual={weapon:inkWeapon,target:closestEnemy,attacker:model,height:closestEnemy.isBoss?2.8:1.15,radius:closestEnemy.isBoss?1:.35};
+              if(!glassStrike(hitVisual))sumiInk.strike({...hitVisual,target:closestEnemy.group,heightAboveFeet:hitVisual.height,critical:!!strike.critical});
+            }
             if(appliedDamage>0&&!closestEnemy.practiceDummy)juggleStruck(closestEnemy);
             if(appliedDamage>0)recordGame3DCombatEvent('dealt',appliedDamage,{
               target:closestEnemy.bossName||closestEnemy.name||'Enemy',
