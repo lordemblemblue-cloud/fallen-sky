@@ -217,7 +217,8 @@ export default function AXESpiritualWorkspace({ serviceId, onSelect, onClose }) 
         {tabs.map(tab => <button type="button" key={tab.id} aria-pressed={section === tab.id} onClick={() => changeSection(tab.id)}>{tab.label}</button>)}
       </nav>
       {(isHalo || isWings) && <SpiritualQuickTestControls system={isHalo?'halo':'wings'} level={level}
-        onEquip={isWings?()=>equipWings(selectedWingId):undefined}/>}
+        onEquip={isWings?()=>equipWings(selectedWingId):undefined}
+        onEquipBoth={()=>equipWings(selectedWingId)}/>}
       <div className="axe-spiritual-detail-scroll">
         {(isHalo || isWings) && <ProgressionGuide title={section === 'evolve' ? 'How evolution works' : 'How to level up'}
           rows={section === 'evolve'
@@ -286,8 +287,8 @@ export default function AXESpiritualWorkspace({ serviceId, onSelect, onClose }) 
             {isWings ? <button type="button" className="axe-spiritual-secondary"
               onClick={() => wings.equippedPathId === selectedWingId ? unequipWings() : equipWings(selectedWingId)}>
               {wings.equippedPathId === selectedWingId ? 'Unequip Wings' : 'Equip Wings'}</button>
-              : <button type="button" className="axe-spiritual-secondary" onClick={() => setHaloHidden(!halo.hidden)}>
-                {halo.hidden ? 'Show Halo in World' : 'Hide Halo in World'}</button>}
+              : <button type="button" className="axe-spiritual-secondary" disabled={halo.previewActive} onClick={() => setHaloHidden(!halo.hidden)}>
+                {halo.previewActive ? 'Halo visible during test' : halo.hidden ? 'Show Halo in World' : 'Hide Halo in World'}</button>}
           </>}
           {section === 'enhance' && <>
             <h3>Enhance {isHalo ? 'Halo' : 'Wings'}</h3>
