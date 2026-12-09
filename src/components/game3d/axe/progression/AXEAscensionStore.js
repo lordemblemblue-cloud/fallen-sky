@@ -2,6 +2,7 @@
 // The level is passed in by the caller (the Character Hub reads the player HUD), so this
 // store never imports playerHUDStore, which reads it for derived stats.
 import { characterScopedStorage, subscribeCharacterChange } from '../../characterStorage';
+import { isCharacterLevelPreviewActive } from '../../progression/previewMaxMode';
 import {
   AXE_ASCENSION_CONFIG,
   AXE_ASCENSION_NATURES,
@@ -71,6 +72,7 @@ export function getAXEAscensionProfile() {
 
 // The one-time ritual. `level` is the character's current level.
 export function ascendAXECharacter({ level, confirmed = false, now = Date.now() } = {}) {
+  if (isCharacterLevelPreviewActive()) return { ok: false, reason: 'TEST_LEVEL_PREVIEW_READ_ONLY' };
   const check = canAXECharacterAscend({ level, ascended: state.ascended });
   if (!check.ok) return check;
   if (!confirmed) return { ok: false, reason: 'CONFIRMATION_REQUIRED' };
