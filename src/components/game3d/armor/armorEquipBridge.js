@@ -92,10 +92,12 @@ export function useArmoredAppearance(appearance, characterId, { costumeBody = fa
   // Inventory stays authoritative even when equipment is changed outside the
   // world, when the event bridge is not mounted. Character switching is
   // propagated by subscribeAXEEquipmentInventory.
+  const [inventoryCape, setInventoryCape] = useState(()=>getEquippedAXEItems().find(i=>i.slot==='cape')?.instanceId||null);
   const [inventoryWorn, setInventoryWorn] = useState(
     () => equippedAXEArmorPieces(getEquippedAXEItems()),
   );
   useEffect(() => subscribeAXEEquipmentInventory((snapshot) => {
+    setInventoryCape((snapshot?.items||[]).find(i=>i.equipped&&i.slot==='cape')?.instanceId||null);
     const next = equippedAXEArmorPieces(snapshot?.items || []);
     setInventoryWorn((previous) => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
   }), []);
@@ -154,10 +156,13 @@ export function useArmoredAppearance(appearance, characterId, { costumeBody = fa
     const legacyOverride=Object.fromEntries(Object.entries(equipped)
       .filter(([slot,id])=>Boolean(id)||!creatorSelected[slot]||
         PACK_SET_IDS.some(set=>creatorSelected[slot].startsWith(set+'_'))));
-    return reconcileInventoryArmorOverrides(
+    const resolved=reconcileInventoryArmorOverrides(
       {...creatorSelected,...legacyOverride},inventoryWorn,PACK_SET_IDS,
     );
-  },[appearance?.selected_assets,equipped,inventoryWorn]);
+    // Only the equipped inventory cape may supply a fitted cape mesh.
+    resolved.cape=inventoryCape?(inventoryWorn.cape||''):'';
+    return resolved;
+  },[appearance?.selected_assets,equipped,inventoryWorn,inventoryCape]);
   return useMemo(() => {
     // A whole-body costume is the player's model: it carries its own armor and hair.
     if(costumeBody)return appearance&&typeof appearance==='object'
