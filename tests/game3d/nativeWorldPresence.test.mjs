@@ -509,3 +509,18 @@ test('remote visual state follows the admitted peer and explicitly clears a dism
  actor.handleMessage(a,{...pose(),visual:{weapon:'https://evil.example/x.glb',enchant:999,halo:-8,wing:null}});actor.handleTick();
  v=b.messages.at(-1).players[0].visual;assert.equal(v.weapon,null);assert.equal(v.enchant,200);assert.equal(v.halo,0);assert.equal(v.wing,null);
 });
+
+test('compact visual snapshots retain cosmetic state until explicit update or departure',()=>{
+ let listener;const rows=[],sent=[];const room={subscribe(fn){listener=fn;return{unsubscribe(){}};},send(m){sent.push(m);},close(){}};
+ const client=connectNativeWorldPresence({actors:{FallenSkyPresence(){return{connect(){return room;}};}},initialScene:'fallen-sky-world',onPlayers:p=>rows.push(p)});
+ try{
+ listener(packet('actorReady'));listener(packet('welcome'));listener(packet('joined',{count:2,max:500,motionProtocol:1,visualProtocol:1}));
+ client.update({...pose(),visual:{weapon:'daggers',halo:10}});assert.equal(sent.at(-1).visual.weapon,'daggers');
+ const peer={player_id:'presence-12345678-1234-1234-1234-123456789012',display_name:'Traveler',x:1,y:2,z:3,yaw:2.4,anim:'idle',last_update:100};
+ const send=players=>listener(packet('presence',{scene:'fallen-sky-world',count:2,max:500,players}));
+ send([{...peer,visual:{weapon:'ornate_bow',halo:70}}]);assert.equal(rows.at(-1)[0].visual.weapon,'ornate_bow');
+ send([{...peer,x:3}]);assert.equal(rows.at(-1)[0].visual.weapon,'ornate_bow');
+ send([{...peer,visual:{weapon:null}}]);assert.equal(rows.at(-1)[0].visual.weapon,null);
+ send([]);send([peer]);assert.equal(rows.at(-1)[0].visual,undefined);
+ }finally{client.close();}
+});
