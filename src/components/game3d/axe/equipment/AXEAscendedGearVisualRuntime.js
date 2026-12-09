@@ -7,6 +7,7 @@ import { getAXESetAscensionRank } from './AXESetAscensionRules.mjs';
 import {getAXEFarmingAscendedIdentity,isAXEFarmingRarity} from '../loot/AXEFarmingGearTiers.mjs';
 
 import { getAXEAscensionProfile } from '../progression/AXEAscensionStore';
+import { getAscensionAuraPreview } from '../../progression/previewMaxMode';
 import { AURA_PALETTES, LEGACY_GEAR_AURA_PALETTE, collectAuraSurfaces, createMeshAscensionAura } from './AXEMeshAscensionAura';
 
 // Keep the existing gear gates. Character ascension also activates its own
@@ -16,7 +17,7 @@ export function createAXEAscendedGearVisualRuntime({model,getWeaponRoots=()=>[]}
   const body=createMeshAscensionAura(), weapon=createMeshAscensionAura({weapon:true});
   let elapsed=0,bodyAuraRank=0,weaponAuraRank=0,weaponId=null,disposed=false;
   let bodyPrestige=null,weaponPrestige=null,weaponEligible=false;
-  let profile=getAXEAscensionProfile(),nextScan=0,previousRoots=[],burst=0,visualFailed=false;
+  let profile=getAXEAscensionProfile(),nextScan=0,previousRoots=[],burst=0,visualFailed=false,previousPreview=null;
   const onAscension=e=>{const previous=profile.ascended;profile=e?.detail||getAXEAscensionProfile();
     if(!previous&&profile.ascended)burst=1;nextScan=0;};
   const palette=(prestige)=>prestige?[prestige.primary,prestige.secondary,'#fef9e7',prestige.secondary]:LEGACY_GEAR_AURA_PALETTE;
@@ -63,8 +64,13 @@ export function createAXEAscendedGearVisualRuntime({model,getWeaponRoots=()=>[]}
     lateUpdate(){
       if(disposed||visualFailed)return;
       try {
-      const bodyActive=profile.ascended||bodyAuraRank>0;
-      const weaponActive=profile.ascended||weaponEligible;
+      const preview=getAscensionAuraPreview();
+      if(preview!==previousPreview){previousPreview=preview;nextScan=0;}
+      // Only this renderer sees the preview. Never grant ascension or combat stats.
+      const visualAscended=!!profile.ascended||preview!==null;
+      const nature=preview??profile.nature;
+      const bodyActive=visualAscended||bodyAuraRank>0;
+      const weaponActive=visualAscended||weaponEligible;
       const roots=weaponActive?(getWeaponRoots()||[]).filter(Boolean):[];
       const rootsChanged=roots.length!==previousRoots.length||roots.some((v,i)=>v!==previousRoots[i]);
       if(elapsed>=nextScan||rootsChanged){
@@ -74,17 +80,17 @@ export function createAXEAscendedGearVisualRuntime({model,getWeaponRoots=()=>[]}
         weapon.sync(weaponActive?roots.flatMap(root=>collectAuraSurfaces(root,{weapon:true})):[]);
         previousRoots=roots;nextScan=elapsed+.5;
       }
-      const pathPalette=AURA_PALETTES[profile.nature]||AURA_PALETTES.neutral;
-      const flow=profile.ascended?(({destroyer:.96,defensive:.74,marksman:1.12,balanced:.86,neutral:.80})[profile.nature]||.80)*1.25:(({destroyer:1.85,defensive:1.1,marksman:2.35,balanced:1.35})[profile.nature]||1.85);
-      body.update({time:elapsed,active:bodyActive,rank:Math.max(profile.ascended?4:0,bodyAuraRank),
-        palette:profile.ascended?pathPalette:palette(bodyPrestige),burst,flow,characterAscended:!!profile.ascended});
-      weapon.update({time:elapsed,active:weaponActive,rank:Math.max(profile.ascended?4:0,weaponAuraRank),
-        palette:profile.ascended?pathPalette:palette(weaponPrestige),burst,flow,characterAscended:!!profile.ascended});
+      const pathPalette=AURA_PALETTES[nature]||AURA_PALETTES.neutral;
+      const flow=visualAscended?(({destroyer:.96,defensive:.74,marksman:1.12,balanced:.86,neutral:.80})[nature]||.80)*1.25:(({destroyer:1.85,defensive:1.1,marksman:2.35,balanced:1.35})[nature]||1.85);
+      body.update({time:elapsed,active:bodyActive,rank:Math.max(visualAscended?4:0,bodyAuraRank),
+        palette:visualAscended?pathPalette:palette(bodyPrestige),burst,flow,characterAscended:visualAscended});
+      weapon.update({time:elapsed,active:weaponActive,rank:Math.max(visualAscended?4:0,weaponAuraRank),
+        palette:visualAscended?pathPalette:palette(weaponPrestige),burst,flow,characterAscended:visualAscended});
       }catch(error){visualFailed=true;body.dispose();weapon.dispose();console.warn('[Fallen Sky] Optional ascension aura disabled after a visual failure',error);}
     },
     getStatus:()=>({bodyAuraRank,weaponAuraRank,weaponId,hasHand:previousRoots.length>0,
       bodyPrestige:bodyPrestige?.title||null,weaponPrestige:weaponPrestige?.title||null,
-      bodySurfaces:body.count,weaponSurfaces:weapon.count,characterAscended:!!profile.ascended}),
+      bodySurfaces:body.count,weaponSurfaces:weapon.count,characterAscended:!!profile.ascended,previewPath:previousPreview,visualFailed}),
     dispose(){
       if(disposed)return;disposed=true;
       if(typeof window!=='undefined')window.removeEventListener('axeAscensionChanged',onAscension);
