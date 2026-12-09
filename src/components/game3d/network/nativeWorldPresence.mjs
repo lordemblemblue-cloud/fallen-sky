@@ -49,7 +49,7 @@ function validEnvironment(e){
 }
 
 export function connectNativeWorldPresence({
-  actors,getProxyActors,initialScene,roomId=FALLEN_SKY_WORLD_ROOM,
+  actors,getProxyActors,preferProxy=false,initialScene,roomId=FALLEN_SKY_WORLD_ROOM,
   onStatus=()=>{},onPlayers=()=>{},onEnvironment=()=>{},requireEnvironment=false,
   clock=Date.now,schedule=(fn,ms)=>globalThis.setInterval(fn,ms),cancel=id=>globalThis.clearInterval(id),
 }){
@@ -58,14 +58,14 @@ export function connectNativeWorldPresence({
   let room,sub,timer,handshake='ready',lobbyReachable=null,roundTripMs=null,pingId=0,pingSent=null;
   let lastStatus='',lastCount=null,lastReportedRtt=null,lastStage=null;
   let environment=null,lastEnvAt=null,joinedAt=null,receivedSnapshots=0,sentPoses=0,nearbyCount=0,lastServerScene=null,sendErrors=0,connectionError=null;
-  let attemptAt=lastHeard,lastRequestAt=attemptAt,probed=false,usingProxy=false,wasOnline=false;
+  let attemptAt=lastHeard,lastRequestAt=attemptAt,probed=false,usingProxy=!!(preferProxy&&getProxyActors),triedAlternate=false,wasOnline=false;
 
   const report=(status,count=null)=>{
     const environmentReady=admitted&&!!environment;
     if(requireEnvironment&&status==='connected'&&!environmentReady)status='connecting';
     if(status==='connected')wasOnline=true;
     const stage=status!=='connecting'?status:admitted?'syncing':handshake!=='ready'?'joining':
-      usingProxy||clock()-attemptAt>=LIVE_TIMEOUT_MS?'retrying':'opening';
+      triedAlternate||clock()-attemptAt>=LIVE_TIMEOUT_MS?'retrying':'opening';
     if(status===lastStatus&&count===lastCount&&roundTripMs===lastReportedRtt&&stage===lastStage)return;
     lastStatus=status;lastCount=count;lastReportedRtt=roundTripMs;lastStage=stage;
     onStatus({status,stage,count,max:FALLEN_SKY_WORLD_CAPACITY,roundTripMs,environmentReady});
@@ -170,11 +170,11 @@ export function connectNativeWorldPresence({
     if(elapsed>=JOIN_TIMEOUT_MS){fail('admission-timeout');return;}
     if(wasOnline&&now-lastHeard>=LIVE_TIMEOUT_MS)report('error');
     else if(lastStatus!=='error')report('connecting');
-    if(handshake==='ready'&&!usingProxy&&getProxyActors&&elapsed>=PROXY_AFTER_MS){
-      // Some networks cannot reach the direct realtime host. The SDK proxy
-      // targets the same app, version, actor and room. Never race two seats.
-      detach();usingProxy=true;
-      try{attach(getProxyActors());}catch{fail('proxy-connect-failed');}
+    if(handshake==='ready'&&!triedAlternate&&getProxyActors&&elapsed>=(preferProxy?5000:PROXY_AFTER_MS)){
+      // Prefer the page-origin proxy for real browsers; if opening stalls,
+      // try the other SDK route to the same actor, never a second room.
+      detach();triedAlternate=true;usingProxy=!usingProxy;
+      try{attach(usingProxy?getProxyActors():actors);}catch{fail('alternate-connect-failed');}
       return;
     }
     if(now-lastRequestAt<2500)return;
@@ -185,7 +185,7 @@ export function connectNativeWorldPresence({
   };
   report('connecting');
   try{
-    attach(actors);
+    attach(usingProxy?getProxyActors():actors);
     void fetchNativeWorldLobby(actors,roomId).then(value=>{if(!closed)lobbyReachable=!!value;});
     if(!closed)timer=schedule(tick,1000);
   }catch(error){fail(error?.message==='FallenSkyPresence actor unavailable'?'actor-unavailable':'connect-or-subscribe-failed');}
