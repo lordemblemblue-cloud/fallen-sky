@@ -2,9 +2,10 @@
 // Native materials and canvas energy textures keep the existing renderer lifecycle.
 import * as THREE from 'three';
 import { getEquippedAXEItems, subscribeAXEEquipmentInventory } from './AXEEquipmentInventoryStore';
+import { projectCapeBehindSpheres, appendCapeSphereSpan } from './seraphicCapeCollision.mjs';
 const CAPE_ID = 'axe_cape_seraphic_beta';
 const norm = name => String(name || '').toLowerCase().replace(/^mixamorig[:_]?/,'').replace(/[^a-z0-9]/g,'');
-const chestNames = ['upperchest','spine2','spine02','chest','spine3','spine03','spine1','spine01'];
+const chestNames = ['upperchest','ccbasespine02','spine2','spine02','chest','spine3','spine03','spine1','spine01'];
         function mulberry32(seed) {
             let a = seed >>> 0;
             return function () {
@@ -476,7 +477,7 @@ function buildCape() {
  capeGroup.traverse(mesh=>{
    if(mesh.isMesh && mesh.geometry?.attributes?.uv && (mesh.material===capeClothMat || mesh.material?.map===capeTex.map)) {
      const p=mesh.geometry.attributes.position;
-     animated.push({p,uv:mesh.geometry.attributes.uv,rest:new Float32Array(p.array)});
+     animated.push({mesh,p,uv:mesh.geometry.attributes.uv,rest:new Float32Array(p.array)});
      mesh.frustumCulled=false;
    }
  });
@@ -506,11 +507,63 @@ function buildCape() {
 }
 export function createAXESeraphicCapeRuntime({model}={}) {
  if(!model)return {update(){},dispose(){}};
- let disposed=false, visual=null, elapsed=0, step=0, equipped=false;
+ let disposed=false, visual=null, elapsed=0, equipped=false;
  const bones=new Map();
  model.traverse(n=>{if(n.isBone&&!n.userData?.creatorLayerBone)bones.set(norm(n.name),n);});
  const chest=chestNames.map(n=>bones.get(n)).find(Boolean);
- const head=['head','ccbasehead','biphead','bip001head','head01'].map(n=>bones.get(n)).find(Boolean);
+ const findBone=(...names)=>names.map(n=>bones.get(n)).find(Boolean);
+ const head=findBone('head','ccbasehead','biphead','bip001head','head01');
+ const hips=findBone('hips','pelvis','ccbasehip','ccbasepelvis','bip001pelvis');
+ const mid=findBone('spine','spine1','spine01','ccbasespine01','waist');
+ const neck=findBone('neck','neck1','ccbasenecktwist01','ccbaseneck','bip001neck');
+ const spans=[];
+ const addSpan=(a,b,r)=>{if(a&&b)spans.push({a,b,r,pa:new THREE.Vector3(),pb:new THREE.Vector3()});};
+ addSpan(hips,mid||chest,.155);
+ addSpan(mid||hips,chest,.175);
+ addSpan(chest,neck||head,.145);
+ addSpan(neck,head,.105);
+ let shoulders=[];
+ for(const [side,short] of [['left','l'],['right','r']]){
+   const limb=(...names)=>findBone(...names);
+   const shoulder=limb(side+'shoulder',short+'clavicle','ccbase'+short+'clavicle');
+   const upper=limb(side+'arm',side+'upperarm',short+'upperarm','ccbase'+short+'upperarm','bip001'+short+'upperarm');
+   const elbow=limb(side+'forearm',short+'forearm','ccbase'+short+'forearm','bip001'+short+'forearm');
+   const hand=limb(side+'hand',short+'hand','ccbase'+short+'hand','bip001'+short+'hand');
+   const thigh=limb(side+'upleg',side+'thigh',short+'thigh','ccbase'+short+'thigh','bip001'+short+'thigh');
+   const shin=limb(side+'leg',side+'calf',short+'calf','ccbase'+short+'calf','bip001'+short+'calf');
+   const foot=limb(side+'foot',short+'foot','ccbase'+short+'foot','bip001'+short+'foot');
+   shoulders.push(upper||shoulder);
+   addSpan(chest,upper||shoulder,.105);
+   addSpan(upper,elbow,.085);addSpan(elbow,hand,.065);
+   addSpan(hips,thigh,.115);addSpan(thigh,shin,.105);addSpan(shin,foot,.075);
+ }
+ // Use avatar shoulder width to adapt the proxy envelope to the current rig.
+ const fitA=new THREE.Vector3(),fitB=new THREE.Vector3();
+ const bodyRatio=shoulders.every(Boolean)?clamp(shoulders[0].getWorldPosition(fitA).distanceTo(shoulders[1].getWorldPosition(fitB))/.36,.75,1.45):1;
+ shoulders=null;
+ const collisionSpheres=new Float32Array(256*4);
+ const capeInverse=new THREE.Matrix4();
+ const capeUnits={x:.22,y:.25,z:.22};
+ let sphereCount=0;
+ function refreshCollision(g){
+   g.updateWorldMatrix(true,false);
+   capeInverse.copy(g.matrixWorld).invert();
+   sphereCount=0;
+   const localize=(bone,v)=>bone.getWorldPosition(v).applyMatrix4(capeInverse);
+   for(const span of spans){
+     const a=localize(span.a,span.pa),bb=localize(span.b,span.pb);
+     sphereCount=appendCapeSphereSpan(collisionSpheres,sphereCount,
+       a.x*capeUnits.x,a.y*capeUnits.y,a.z*capeUnits.z,
+       bb.x*capeUnits.x,bb.y*capeUnits.y,bb.z*capeUnits.z,
+       (span.r+.025)*bodyRatio);
+   }
+   // A conservative torso envelope remains when a reduced or nonstandard rig
+   // lacks the relevant joints. These proxies have no rendered geometry.
+   if(!chest||!hips){
+     sphereCount=appendCapeSphereSpan(collisionSpheres,sphereCount,
+       0,-.12,.055,0,-.52,.055,.195*bodyRatio);
+   }
+ }
  const position=new THREE.Vector3(), headPosition=new THREE.Vector3(), scale=new THREE.Vector3();
  const rootQ=new THREE.Quaternion(), chestQ=new THREE.Quaternion(), restQ=new THREE.Quaternion();
  if(chest){model.getWorldQuaternion(rootQ);chest.getWorldQuaternion(chestQ);restQ.copy(rootQ.invert().multiply(chestQ)).invert();}
@@ -542,7 +595,7 @@ export function createAXESeraphicCapeRuntime({model}={}) {
      // close to the back, with the front clasps wrapping forward.
      g.position.y+=.10/sy;g.position.z-=.055/sz;
      const dt=Math.max(0,Math.min(.1,Number(delta)||0));
-     elapsed+=dt;step+=dt;
+     elapsed+=dt;
      // The cape relic's winged halo is cosmetic, independent of progression.
      // Head-relative placement leaves a gap above the separate progression halo.
      const h=visual.halo;
@@ -552,15 +605,25 @@ export function createAXESeraphicCapeRuntime({model}={}) {
      h.position.y+=(.66+Math.sin(elapsed*1.75+1.1)*.025)/sy;
      h.position.z-=.10/sz;
      visual.animateHalo(dt,elapsed);
-     if(step<1/30)return;step=0;
-     for(const {p,uv,rest} of visual.animated){
+     // Recompute the invisible bone-driven sphere envelope after the current
+     // skeletal pose, on every rendered frame (not the 30 Hz wind cadence).
+     refreshCollision(g);
+     for(const {mesh,p,uv,rest} of visual.animated){
+       const ox=mesh.position.x,oy=mesh.position.y,oz=mesh.position.z;
        for(let i=0;i<p.count;i++){
          const drop=clamp(1-uv.getY(i),0,1),flex=Math.pow(drop,1.45);
          const ph=elapsed*2.5-drop*6.2+rest[i*3]*1.4;
-         p.setXYZ(i,rest[i*3]+Math.sin(ph*.78)*.08*flex,rest[i*3+1],
-           rest[i*3+2]+(Math.sin(ph)*.28+Math.cos(ph*.62+rest[i*3]*2.1)*.12-.036)*flex);
+         const x=rest[i*3]+Math.sin(ph*.78)*.08*flex,y=rest[i*3+1];
+         const z=rest[i*3+2]+(Math.sin(ph)*.28+Math.cos(ph*.62+rest[i*3]*2.1)*.12-.036)*flex;
+         // Project cloth behind the body envelope without moving the skeleton
+         // or changing the authored collar, shoulder armor, or halo.
+         const rear=projectCapeBehindSpheres(
+           (x+ox)*capeUnits.x,(y+oy)*capeUnits.y,(z+oz)*capeUnits.z,
+           collisionSpheres,sphereCount);
+         p.setXYZ(i,x,y,rear/capeUnits.z-oz);
        }
        p.needsUpdate=true;
+       mesh.geometry.computeVertexNormals();
      }
    },
    dispose(){if(disposed)return;disposed=true;off?.();visual?.dispose();visual=null;}
