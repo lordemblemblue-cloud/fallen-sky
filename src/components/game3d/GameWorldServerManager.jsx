@@ -59,10 +59,16 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
       ? connectGuestWorldPresence({url, ...callbacks})
       : connectNativeWorldPresence({actors:base44.actors, ...callbacks});
     guestConnection.current = connection;
+    const diagnostics=()=>({
+      ...(connection.getDiagnostics?.()||{transport:'external-relay',...window.__game3dWorldPresence}),
+      renderedRemoteCount:window.__gw3dLegacyRemoteManager?.getRemotes?.()?.size??0,
+    });
+    window.__game3dGuestPresenceDiagnostics=diagnostics;
     const onPose = event => connection.update(event.detail);
     window.addEventListener('multiplayerLocalUpdate', onPose);
     return () => {
       window.removeEventListener('multiplayerLocalUpdate', onPose);
+      if(window.__game3dGuestPresenceDiagnostics===diagnostics)delete window.__game3dGuestPresenceDiagnostics;
       connection.close(); guestConnection.current = null;
     };
   }, [user?.id]);
