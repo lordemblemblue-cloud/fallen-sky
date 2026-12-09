@@ -397,3 +397,24 @@ test('native peers render distinct character bodies and replace appearance witho
   roster([]);assert.equal(manager.getVisibleCount(),0);assert.ok(disposed.includes('adam'));
  }finally{manager.dispose();}
 });
+
+test('native peer uses the received action and normalized phase at the displayed movement sample',async()=>{
+ globalThis.window=Object.assign(new EventTarget(),{location:{search:''},__game3dWorldPresence:{roomId:'fallen-sky-world-p1-r1'}});
+ const oldNow=Date.now;let now=10000;Date.now=()=>now;
+ const scene=new THREE.Scene();
+ const manager=createRemotePlayersManager(scene,{loadAssets:()=>new Promise(()=>{}),loadIdentityAssets:async()=>{
+  const model=new THREE.Group();model.add(new THREE.Mesh(new THREE.BoxGeometry(.4,1.7,.4),new THREE.MeshBasicMaterial()));
+  const idleClip=new THREE.AnimationClip('Idle',1,[]),runClip=new THREE.AnimationClip('Run',1,[]),jump=new THREE.AnimationClip('Jump',2,[]);
+  return {model,idleClip,runClip,actionClips:{jumpStart:jump},owned:true,dispose(){}};
+ }});
+ const player={player_id:'peer',x:1,y:2,z:3,yaw:0,anim:'jumpStart',phase:.35,phaseRate:.5,last_update:9000,appearance:{body:'adam'}};
+ const roster=p=>window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate',{detail:{players:[p],source:'fallen-sky-native',roomId:'fallen-sky-world-p1-r1',live:true}}));
+ try{
+  roster(player);await flush();await flush();manager.update(.016);
+  const r=manager.getRemotes().get('peer');
+  assert.equal(r.nativeKey,'jumpStart');assert.ok(Math.abs(r.nativeAction.time-.7)<1e-6);
+  now+=50;roster({...player,x:2,phase:.6,last_update:9050});
+  now+=100;manager.update(.016);
+  assert.equal(r.group.position.x,2);assert.ok(Math.abs(r.nativeAction.time-1.2)<1e-6);
+ }finally{manager.dispose();Date.now=oldNow;}
+});
