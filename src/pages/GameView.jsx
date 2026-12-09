@@ -602,16 +602,7 @@ export default function GameView({ animationPreview = false } = {}) {
     return () => window.removeEventListener('gamePlayerAction', onAction);
   }, [user?.id, user?.full_name, user?.username]);
 
-  // Quiet confirmation that farming loot was safely redirected to the vault.
-  useEffect(() => {
-    if (phase !== 'world') return undefined;
-    const onStored = event => {
-      const name = event.detail?.item?.name || 'Item';
-      toast(`${name} sent to personal storage`, {icon:'📦'});
-    };
-    window.addEventListener('game3dLootStored', onStored);
-    return () => window.removeEventListener('game3dLootStored', onStored);
-  }, [phase]);
+  // Personal vault-overflow confirmations are handled by the docked system feed.
 
   // Mount menu commands go to the authenticated intent ledger. The world cannot
   // grant mount treasure or bond XP while its animations are still absent.
