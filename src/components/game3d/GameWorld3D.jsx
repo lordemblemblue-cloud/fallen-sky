@@ -4018,7 +4018,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           // Keep the existing server-authoritative duel attack path.
           if(playerAnim?.requestAttack('kick',1.0))setTimeout(()=>{queueBasicPress();},260);
         } else if(!playerGlide.isGliding() && playerAttackCooldown.current<=0 && canSpendCombatResource('basic').ok) {
-          const speed=getAXEAttackSpeedMult(getPlayerHUD().derived);
+          const speed=Math.max(.7,Math.min(2.2,getAXEAttackSpeedMult(getPlayerHUD().derived)));
           if(playerAnim?.requestKick?.(speed)){
             spendCombatResource('basic');
             playerAttackCooldown.current=basicAttackCooldown(speed);
@@ -5072,6 +5072,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // Suspend combat, input, rewards and physics; keep scenery, idle animation
       // and real renderer alive. No second canvas or terrain is constructed.
       if (entryModeRef.current) {
+        execution.cancel();
         menuCameraHeld=true;
         entryCamera.cancel();
         keys.current={};
@@ -6749,11 +6750,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           const move = canExecute ? moveFor() : null;
           const landingFor=t=>planBowExecutionLanding(model.position,t.group.position,{
             groundAt:(x,z)=>sampleGroundY(x,z),walkable:isClickMoveWalkable,
-            clearance:p=>!isRuntimeFootprintBlocked(p,.62)&&Math.abs(p.y-t.group.position.y)<1.5,
+            clearance:p=>!isRuntimeFootprintBlocked(p,.62)&&Math.abs(p.y-t.group.position.y)<1.5&&
+              !((waterSurface.surfaceAt(p.x,p.z,p.y)??-Infinity)>p.y+.6),
           });
           const reachable=t=>move!=='bow'||(!!selectLockedBowAbilityTarget({
             origin:model.position,target:t,groundMeshes:otsCameraColliders(),maxRange:bowPveReach(),
-          })&&!!landingFor(t));
+          })&&!!landingFor(t)&&(()=>{
+            const p=t.group.position;
+            const head=enemyHeadHeight(t,e=>{const box=new THREE.Box3().setFromObject(e.group);return box.isEmpty()?NaN:box.max.y-e.group.position.y;});
+            const clearanceRay=new THREE.Raycaster(new THREE.Vector3(p.x,p.y+.25,p.z),EXECUTION_UP,.15,head+1.4+(window.__gw3dPlayerHeight||1.7));
+            return !clearanceRay.intersectObjects(otsCameraColliders(),true).some(hit=>hit.object.visible!==false);
+          })());
           const picked = move ? pickExecutionTarget({ enemies, origin: model.position, yaw: heroFacingYaw(model),
             range:move==='bow'?bowPveReach():EXECUTION.range,canReach:reachable,
             lockedId: lockOnTargetRef.current?.id ?? null, heldElsewhere: (enemy) => airJuggle.holds(enemy) }) : null;
@@ -6773,10 +6780,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               phantomBlade.cancelForDodge?.();
               bowSpirit.cancelForDodge?.();
               if (weaponSummon && !weaponSummon.isOut?.()) weaponSummon.summon?.();
+              const executionSpeed=chosen.move==='bow'?Math.max(.7,Math.min(2.2,getAXEAttackSpeedMult(getPlayerHUD().derived))):EXECUTION.speed;
               const started = playerAnim.PlayAnimation(EXECUTION_MOVES_STATE[chosen.move],
-                { force: true, fade: 0.12, timeScale: EXECUTION.speed });
+                { force: true, fade: 0.12, timeScale: executionSpeed });
               if (started && execution.start({ target: chosen.target, move: chosen.move, nowMs,
-                durationSeconds: timing.duration, strikeSeconds: timing.strike, speed: EXECUTION.speed,
+                durationSeconds: timing.duration, strikeSeconds: timing.strike, speed: executionSpeed,
                 bonusXp: executionBonusXp(enemyKillExperience(chosen.target, playerLevelRef.current, xpForLevel)) })) {
                 const t = chosen.target;
                 const p = t.group.position;
