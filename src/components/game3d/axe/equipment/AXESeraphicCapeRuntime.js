@@ -7,7 +7,7 @@ const CAPE_ID = 'axe_cape_seraphic_beta';
 const norm = name => String(name || '').toLowerCase().replace(/^mixamorig[:_]?/,'').replace(/[^a-z0-9]/g,'');
 const chestNames = ['upperchest','ccbasespine02','spine2','spine02','chest','spine3','spine03','spine1','spine01'];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-export function createAXESeraphicCapeRuntime({model}={}) {
+function createCapeRuntime({model}={}) {
  if(!model)return {update(){},dispose(){}};
  let disposed=false, visual=null, elapsed=0, equipped=false;
  const bones=new Map();
@@ -138,7 +138,7 @@ export function createAXESeraphicCapeRuntime({model}={}) {
    if(!equipped&&visual){visual.dispose();visual=null;hasPrior=false;smoothedSpeed=0;stepCapeMotion(motion,0,0,0,0,0,true);}
  };
  const off=subscribeAXEEquipmentInventory(refresh);
- refresh();
+ try{refresh();}catch(error){off?.();throw error;}
  return {
    update(delta){
      if(disposed||!equipped)return;
@@ -207,5 +207,34 @@ export function createAXESeraphicCapeRuntime({model}={}) {
 
    },
    dispose(){if(disposed)return;disposed=true;off?.();visual?.dispose();visual=null;}
+ };
+}
+
+// A cosmetic failure must not stop avatar setup or the world animation loop.
+// Do not change the equipment record or retry a broken visual every frame.
+// A fresh avatar/scene creates a fresh runtime.
+export function createAXESeraphicCapeRuntime(options={}){
+ let runtime=null,failed=false,disposed=false;
+ const report=(error,phase)=>{
+   failed=true;
+   console.error('[Fallen Sky] Seraphic cape visual failed; gameplay remains enabled',phase,error);
+   try{runtime?.dispose();}catch(cleanupError){console.warn('[Fallen Sky] Cape cleanup failed',cleanupError);}
+   runtime=null;
+   try{globalThis.window?.dispatchEvent(new CustomEvent('game3dOptionalVisualError',{
+     detail:{feature:'seraphicCape',phase,message:String(error?.message||error)}
+   }));}catch{/* diagnostics must never throw into gameplay */}
+ };
+ try{runtime=createCapeRuntime(options);}catch(error){report(error,'initialize');}
+ return {
+   update(delta){
+     if(failed||disposed)return;
+     try{runtime?.update(delta);}catch(error){report(error,'update');}
+   },
+   dispose(){
+     if(disposed)return;
+     disposed=true;
+     try{runtime?.dispose();}catch(error){report(error,'dispose');}
+     runtime=null;
+   }
  };
 }
