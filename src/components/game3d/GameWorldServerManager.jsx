@@ -53,7 +53,11 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
       ? guestWorldPresenceUrl(import.meta.env.VITE_GAME3D_PRESENCE_WS_URL, window.location.hostname) : null;
     const callbacks = {
       initialScene: guestSceneRef.current,
-      onStatus: data => { onRoomStatus?.({...data,roomId}); setStatus(data.status); setOnlineCount(data.count); setCapacity(data.max??MAX_PLAYERS); setRoundTripMs(data.roundTripMs??null); },
+      onEnvironment: environment => {
+        window.__fallenSkyServerEnvironment=environment;
+        window.dispatchEvent(new CustomEvent('fallenSkyServerEnvironment',{detail:environment}));
+      },
+      onStatus: data => { onRoomStatus?.({...data,roomId,environmentReady:!!window.__fallenSkyServerEnvironment&&window.__fallenSkyServerEnvironment.roomId===roomId}); setStatus(data.status); setOnlineCount(data.count); setCapacity(data.max??MAX_PLAYERS); setRoundTripMs(data.roundTripMs??null); },
       onPlayers: players => window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate', {detail:{players,live:!url}})),
     };
     // One permanent room; never connect to both transports or auto-failover
