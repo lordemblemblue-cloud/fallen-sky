@@ -18,8 +18,8 @@ export function stairSupportLocal(route, x, y, z) {
   const {x:cx,startY,endY,startZ,endZ,width}=route;
   if(Math.abs(x-cx)>width/2-.035||Math.abs(endZ-startZ)<EPS)return null;
   const t=(z-startZ)/(endZ-startZ);
-  if(t<0||t>1)return null;
-  const support=startY+(endY-startY)*t;
+  if(t < -EPS||t > 1+EPS)return null;
+  const support=startY+(endY-startY)*Math.max(0,Math.min(1,t));
   return Math.abs(support-y)<=.48?support:null;
 }
 
