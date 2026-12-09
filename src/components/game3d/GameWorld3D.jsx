@@ -150,7 +150,7 @@ import { createWeaponComboBinder } from './weapons/weaponComboBinder.js';
 import { loadWeaponClipPack } from './weapons/weaponClipPack.mjs';
 import { loadUnrealComboSegments } from './weapons/unrealComboSegments.mjs';
 // executions (owner 2026-12-05): an enemy at 20% HP or less, F, the weapon's execution, extra XP (docs/game3d/EXECUTIONS_20261205.md)
-import { EXECUTION, EXECUTION_MOVES, executionMoveFor, pickExecutionTarget, executionBonusXp, executionHoldPoint, createExecutionRuntime } from './combat/execution/executionRules.mjs';
+import { EXECUTION, EXECUTION_MOVES, executionMoveFor, pickExecutionTarget, executionBonusXp, executionHoldPoint, createExecutionRuntime, planBowExecutionLanding } from './combat/execution/executionRules.mjs';
 import { loadExecutionClips } from './combat/execution/executionClips.mjs';
 import { swordSkillComboKind, weaponSkillComboKind } from './weapons/weaponComboClips.js';
 import { canSpendCombatResource, spendCombatResource, tickCombatResources, resetCombatResources, getCombatResources } from './combat/combatResourcesStore';
@@ -2865,6 +2865,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let executionCandidate = null;
     let executionPressed = false;
     let executionPromptId = null;
+    let rangedExecutionPose = null;
     const castInputMeta = { current: null };
     let chargedFinisherWindow = null;
     const onChargedFinisherWindow = (event) => {
@@ -4013,7 +4014,16 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (!isMountedRef.current && playerSwim.isSwimming()) { if (!e.repeat) swimNotice("You can't mount while swimming"); }
         else if (!isMountedRef.current && playerGlide.isAirborne()) { if (!e.repeat) swimNotice("You can't mount in the air"); }
         else if (nearbyCompanionRef.current || isMountedRef.current) { if (!e.repeat) mountToggleRef.current = true; }
-        else if (playerAnim?.requestAttack('kick', 1.0)) setTimeout(() => { queueBasicPress(); }, 260);
+        else if(window.__activeDuel) {
+          // Keep the existing server-authoritative duel attack path.
+          if(playerAnim?.requestAttack('kick',1.0))setTimeout(()=>{queueBasicPress();},260);
+        } else if(!playerGlide.isGliding() && playerAttackCooldown.current<=0 && canSpendCombatResource('basic').ok) {
+          const speed=Math.max(.7,Math.min(2.2,getAXEAttackSpeedMult(getPlayerHUD().derived)));
+          if(playerAnim?.requestKick?.(speed)){
+            spendCombatResource('basic');
+            playerAttackCooldown.current=basicAttackCooldown(speed);
+          }
+        }
         e.preventDefault();
       }
       // Kill Flow: a locally earned PvE kill counter replaces the hold only
@@ -5051,11 +5061,18 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       frameId = requestAnimationFrame(animate);
       mixerThrottle.tick();
       const delta = clock.getDelta();
+      // The aerial execution owns a temporary visual pose; normal movement,
+      // terrain sampling and collision always begin at the safe landing point.
+      if(rangedExecutionPose){
+        if(model===rangedExecutionPose.model)model.position.copy(rangedExecutionPose.landing);
+        rangedExecutionPose=null;
+      }
       const renderThisFrame=renderPacer.shouldRender(renderNow);
       // Character selection is a camera/UI state of this SAME Wolfveil scene.
       // Suspend combat, input, rewards and physics; keep scenery, idle animation
       // and real renderer alive. No second canvas or terrain is constructed.
       if (entryModeRef.current) {
+        execution.cancel();
         menuCameraHeld=true;
         entryCamera.cancel();
         keys.current={};
@@ -5272,6 +5289,30 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           // takes its place when it draws)
           weaponTrails.emit({ actor: model, weaponPath: 'melee', hitIndex: cue.index, record: cue.seconds,
             blade: weaponSummon?.isOut() ? weaponRuntime?.getBladeAnchors() : null });
+        }
+      }
+      // A real standalone kick contact is dispatched once after the mixer,
+      // even if a fast clip crossed the entire contact frame in a single update.
+      if(playerAnim?.pollKickContact?.() && model && getPlayerHUD().hp>0 && !window.__activeDuel && !execution.isActive() && !isMountedRef.current) {
+        const chosen=pickForwardCombatTargets({enemies,bosses:bossEntities,origin:model.position,
+          yaw:heroFacingYaw(model),maxRange:ENEMY_ATTACK_RANGE,lockedEnemyId:lockOnTargetRef.current?.id??null})[0];
+        const t=chosen?.target;
+        if(t && t.hp>0 && !t.dying && t.alive!==false){
+          const strike=resolveAXEHeroStrike(getPlayerHUD().derived||playerDerivedRef.current,t.derived,{
+            skillMultiplier:1,targetHp:t.hp,targetMaxHp:t.maxHp,tier:t.isBoss?'boss':t.derived?.tier,
+            distance:chosen.distance,isRangedAttack:false,isSkillStrike:false,
+          });
+          if(strike?.kind==='hit'){
+            if(enemies.includes(t))emitRegularBattleActivity(t);
+            const dealt=combatSystem.applyDamage(t,strike.damage,{sourceId:t.id,sound:'enemy_hit',crit:!!strike.critical,lethal:!!strike.lethal});
+            if(dealt>0){
+              impactFeedback.hit(t,{critical:!!strike.critical,lethal:t.hp<=0,burst:true});
+              recordGame3DCombatEvent('dealt',dealt,{target:t.name||'Enemy'});
+              reportWeaponHit({weaponId:getActiveWeaponId(),damage:dealt,isCrit:!!strike.critical,isBoss:!!t.isBoss});
+              if(t.isBoss&&t.brain)t.brain.recordDamage('local_player',dealt);
+              if(t.hp<=0)defeatEnemyByPlayer(t,{critical:!!strike.critical,killFlowEligible:true});
+            }
+          }else if(strike)spawnDamageFloat(t.id,'MISS',{kind:'miss'});
         }
       }
       // Automatic launcher jumps consume recovery; manual jumps can cut a swing, after any contact
@@ -6707,9 +6748,23 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             getPlayerHUD().hp > 0 && !playerSwim.isSwimming() && !playerGlide.isGliding() && !playerGlide.isAirborne() &&
             !playerAnim.getAirState?.().airborne && !phantomBlade.hidesModel() && !bowSpirit.hidesModel();
           const move = canExecute ? moveFor() : null;
+          const landingFor=t=>planBowExecutionLanding(model.position,t.group.position,{
+            groundAt:(x,z)=>sampleGroundY(x,z),walkable:isClickMoveWalkable,
+            clearance:p=>!isRuntimeFootprintBlocked(p,.62)&&Math.abs(p.y-t.group.position.y)<1.5&&
+              !((waterSurface.surfaceAt(p.x,p.z,p.y)??-Infinity)>p.y+.6),
+          });
+          const reachable=t=>move!=='bow'||(!!selectLockedBowAbilityTarget({
+            origin:model.position,target:t,groundMeshes:otsCameraColliders(),maxRange:bowPveReach(),
+          })&&!!landingFor(t)&&(()=>{
+            const p=t.group.position;
+            const head=enemyHeadHeight(t,e=>{const box=new THREE.Box3().setFromObject(e.group);return box.isEmpty()?NaN:box.max.y-e.group.position.y;});
+            const clearanceRay=new THREE.Raycaster(new THREE.Vector3(p.x,p.y+.25,p.z),EXECUTION_UP,.15,head+1.4+(window.__gw3dPlayerHeight||1.7));
+            return !clearanceRay.intersectObjects(otsCameraColliders(),true).some(hit=>hit.object.visible!==false);
+          })());
           const picked = move ? pickExecutionTarget({ enemies, origin: model.position, yaw: heroFacingYaw(model),
+            range:move==='bow'?bowPveReach():EXECUTION.range,canReach:reachable,
             lockedId: lockOnTargetRef.current?.id ?? null, heldElsewhere: (enemy) => airJuggle.holds(enemy) }) : null;
-          executionCandidate = picked ? { target: picked.target, move } : null;
+          executionCandidate = picked ? { target: picked.target, move, landing:move==='bow'?landingFor(picked.target):null } : null;
           const promptId = executionCandidate ? String(executionCandidate.target.id) + ':' + move : null;
           if (promptId !== (executionPromptId || null)) {
             executionPromptId = promptId;
@@ -6720,20 +6775,29 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             executionPressed = false;
             const chosen = executionCandidate;
             const timing = chosen ? executionTiming[chosen.move] : null;
-            if (chosen && timing) {
+            if (chosen && timing && (chosen.move!=='bow'||chosen.landing)) {
               playerAnim.interruptWeaponCombo?.();
               phantomBlade.cancelForDodge?.();
               bowSpirit.cancelForDodge?.();
               if (weaponSummon && !weaponSummon.isOut?.()) weaponSummon.summon?.();
+              const executionSpeed=chosen.move==='bow'?Math.max(.7,Math.min(2.2,getAXEAttackSpeedMult(getPlayerHUD().derived))):EXECUTION.speed;
               const started = playerAnim.PlayAnimation(EXECUTION_MOVES_STATE[chosen.move],
-                { force: true, fade: 0.12, timeScale: EXECUTION.speed });
+                { force: true, fade: 0.12, timeScale: executionSpeed });
               if (started && execution.start({ target: chosen.target, move: chosen.move, nowMs,
-                durationSeconds: timing.duration, strikeSeconds: timing.strike, speed: EXECUTION.speed,
+                durationSeconds: timing.duration, strikeSeconds: timing.strike, speed: executionSpeed,
                 bonusXp: executionBonusXp(enemyKillExperience(chosen.target, playerLevelRef.current, xpForLevel)) })) {
                 const t = chosen.target;
                 const p = t.group.position;
                 execution.current().yaw = Math.atan2(p.x - model.position.x, p.z - model.position.z);
                 execution.current().from = { x: p.x, z: p.z };
+                if(chosen.move==='bow'){
+                  const landing=chosen.landing;
+                  execution.current().landing=new THREE.Vector3(landing.x,landing.y,landing.z);
+                  execution.current().yaw=landing.yaw;
+                  clickToMove.cancel('ranged-execution');
+                  keys.current={};
+                  model.position.copy(execution.current().landing);
+                }
                 enemyTelegraphs.clear(t);
                 t.attacking = false; t.attackPlan = null;
                 executionCandidate = null;
@@ -6745,6 +6809,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           }
           const run = execution.current();
           if (run) {
+            // The bow execution's timeline advances on the same delta as its mixer.
+            const runNow=run.move==='bow'?(run.startedAt+(run.elapsedMs=(run.elapsedMs||0)+(run.startedAt===nowMs?0:Math.max(0,delta)*1000))):nowMs;
             // nothing else starts while it plays: a click, a skill key or a held skill is dropped
             attackPressed.current = false;
             rangedClickAttackPressed.current = false;
@@ -6755,7 +6821,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // the hero faces the enemy; the enemy is held in front, facing the hero, until the blow
             model.quaternion.setFromAxisAngle(EXECUTION_UP, run.yaw);
             const t = run.target;
-            if (!run.struck && t?.group && t.alive !== false && !t.dying) {
+            if (run.move!=='bow' && !run.struck && t?.group && t.alive !== false && !t.dying) {
               const hold = executionHoldPoint(model.position, run.yaw, EXECUTION.standOff[run.move] ?? 1);
               const u = Math.min(1, (nowMs - run.startedAt) / (EXECUTION.snapSeconds * 1000));
               t.group.position.x = run.from.x + (hold.x - run.from.x) * u;
@@ -6764,12 +6830,31 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               if (gy !== null && gy !== undefined) t.group.position.y = gy;
               t.group.rotation.y = hold.yaw;
             }
-            const step = execution.tick(nowMs);
+            if(getPlayerHUD().hp<=0||window.__activeDuel||entryModeRef.current){execution.cancel();}
+            const step = execution.tick(runNow);
+            if(run.move==='bow' && run.landing && t?.group && !step.end && execution.isActive()){
+              const head=enemyHeadHeight(t,e=>{const box=new THREE.Box3().setFromObject(e.group);return box.isEmpty()?NaN:box.max.y-e.group.position.y;});
+              const strikeDuration=Math.max(1,run.strikeAt-run.startedAt);
+              const rise=Math.min(1,Math.max(0,(runNow-run.startedAt)/(strikeDuration*.60)));
+              const fall=Math.min(1,Math.max(0,(run.endAt-runNow)/Math.max(1,(run.endAt-run.strikeAt)*.70)));
+              const lift=Math.min(rise,fall);
+              model.position.set(run.landing.x+(t.group.position.x-run.landing.x)*lift,
+                run.landing.y+(t.group.position.y+head+1.4-run.landing.y)*lift,
+                run.landing.z+(t.group.position.z-run.landing.z)*lift);
+              rangedExecutionPose={model,landing:run.landing};
+            }
             if (step.strike && t && t.alive !== false && !t.dying && t.hp > 0) {
+              if(run.move==='bow'){
+                const head=enemyHeadHeight(t,e=>{const box=new THREE.Box3().setFromObject(e.group);return box.isEmpty()?NaN:box.max.y-e.group.position.y;});
+                const target=new THREE.Vector3(t.group.position.x,t.group.position.y+head,t.group.position.z);
+                const origin=target.clone().add(new THREE.Vector3(0,2.4,0));
+                bowVisuals.fire({origin,target});
+              }
               // the blow: all its remaining health, a lethal hit, then the kill as any strike's, with the bonus
               const dealt = combatSystem.applyDamage(t, t.hp, { sourceId: t.id, sound: 'enemy_hit', crit: false, lethal: true });
               impactFeedback.hit(t, { critical: false, lethal: true, burst: true });
               if (dealt > 0) {
+                if(run.move==='bow')bowVisuals.confirmHit(dealt);
                 reportWeaponHit({ weaponId: getActiveWeaponId(), damage: dealt, isCrit: false, isBoss: false });
                 recordGame3DCombatEvent('dealt', dealt, { target: t.name || 'Enemy' });
               }
@@ -6780,6 +6865,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             }
             // the hero died (a fall, a hazard): the execution ends where it is
             if (getPlayerHUD().hp <= 0) execution.cancel();
+            if(run.move==='bow'&&run.landing&&!execution.isActive()){model.position.copy(run.landing);rangedExecutionPose=null;}
           }
         }
         const pendingSkillStrike = skillStrikeQueue.nextSkillStrike();
@@ -6802,7 +6888,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           pendingBowShotCharge=null;
           nextMeleeVariant='light';
         }
-        if (canProcessBasicStrike || pendingSkillStrike) {
+        if (!execution.isActive() && (canProcessBasicStrike || pendingSkillStrike)) {
           // Attacking with the weapon dismissed summons it first (presentation only; the strike proceeds).
           if (!isMountedRef.current) weaponSummon?.ensureOut();
           // A skill strike consumes one queued skill hit. A simultaneous basic
