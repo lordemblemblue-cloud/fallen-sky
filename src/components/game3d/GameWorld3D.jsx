@@ -269,6 +269,7 @@ import {installWolfveilArtisanTown} from './wolfveil/WolfveilArtisanTownScene.mj
 import WolfveilArtisanShopPanel from './wolfveil/WolfveilArtisanShopPanel';
 // The gated towns' life (owner 2026-12-07): houses to walk into, homes and land to buy, townspeople's days.
 import { installTownLife } from './worlds/fallenSkyAtlas/towns/townLife.mjs';
+import { sweepTownWalk } from './worlds/fallenSkyAtlas/towns/townHouses.mjs';
 import { townPropertyStore } from './worlds/fallenSkyAtlas/towns/townPropertyStore';
 import TownPropertyPanel from './worlds/fallenSkyAtlas/towns/TownPropertyPanel';
 import {WOLFVEIL_PLAYER_TOWN_SPAWN,wolfveilQuestNpcSpot,insideWolfveilImportedTown} from './wolfveil/WolfveilImportedTownLayout.mjs';
@@ -1244,7 +1245,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let mossburnCave=null;
     // A dragon fight that has the map hidden (story/threads/dragonArenaIsolation.mjs): set once the story runtime is up.
     let arenaCollision=null;
-    const sampleGroundY = (x, z, referenceY=null) => {
+    const sampleGroundY = (x, z, referenceY=null, stepUp=WOLFVEIL_FLOOR_STEP_UP) => {
       if(fs2Dungeon)return fs2Dungeon.groundAt(x,z,referenceY);
       const caveGround=mossburnCave?.groundAt(x,z);if(caveGround!==undefined)return caveGround;
       const terrain=activeGroundMeshes();
@@ -1274,7 +1275,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // below the ground): the nearest floor above. No feet: the highest, as before.
       let floorY=hits[0].point.y;
       if(!suigenActive&&Number.isFinite(referenceY))
-        floorY=(hits.find(hit=>hit.point.y<=referenceY+WOLFVEIL_FLOOR_STEP_UP)??hits[hits.length-1]).point.y;
+        floorY=(hits.find(hit=>hit.point.y<=referenceY+stepUp)??hits[hits.length-1]).point.y;
       // The old town's analytic floor belongs ONLY to the Classic map; it
       // would otherwise make the new import's roads float above the ground.
       const skyFloor=windWorld&&Number.isFinite(referenceY)&&!arenaHere
@@ -4737,9 +4738,18 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // One collision path for normal WASD and short roll/dodge impulses. This
     // is client presentation only; server-authoritative duel positions stay
     // owned by their existing worker and are not modified by animation code.
-    const moveWorldActor=(actor,dx,dz,mounted=false)=>{
+    // Only ordinary grounded walking uses this house-specific surface path.
+    // Bow/dagger root motion, dodge, jump and the wider world keep their existing mover.
+    const townWalkHouse=(x,y,z)=>townLife?.houses.walkHouseAt(x,y,z);
+    const townWalkGround=(x,z,y)=>{
+      const h=townWalkHouse(x,y,z);
+      if(!h||arenaCollision?.ignoresBlockersAt({x,y,z})||naturalZones?.isInside())return null;
+      return h.stairGroundAt(x,y,z)??sampleGroundY(x,z,y,.42);
+    };
+    const moveWorldActor=(actor,dx,dz,mounted=false,townWalking=false)=>{
       if(!actor || !Number.isFinite(dx) || !Number.isFinite(dz)||fs2TravelDispatched||(fs2Drop&&actor===modelRef.current))return false;
-      const fromX=actor.position.x,fromZ=actor.position.z;
+      const fromX=actor.position.x,fromZ=actor.position.z,fromY=actor.position.y;
+      let townStep=null;
       actor.position.x+=dx;
       actor.position.z+=dz;
       const model=actor;
@@ -4752,7 +4762,16 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if(y===null||y>model.position.y+1.45||fs2Dungeon.blocked({...model.position,y},mounted?.85:.62)){model.position.x=fromX;model.position.z=fromZ;}
     }else if(fallenSkyPlayWorld){
       // in the Mossburn cave its walls (naturalZones.resolveCollision below) are the bounds
-      if(!naturalZones?.isInside()&&(!fallenSkyInBounds(model.position.x,model.position.z,.65)||
+      if(townWalking&&!mounted&&townLife&&!naturalZones?.isInside()&&!arenaCollision?.ignoresBlockersAt(model.position)&&
+         (townWalkHouse(fromX,fromY,fromZ)||townWalkHouse(model.position.x,fromY,model.position.z))){
+        townStep=sweepTownWalk({x:fromX,y:fromY,z:fromZ},dx,dz,(p,x,z)=>{
+          if(!fallenSkyInBounds(x,z,.65))return null;
+          const y=townWalkGround(x,z,p.y)??sampleGroundY(x,z,p.y,.42);
+          if(!Number.isFinite(y)||y>p.y+.48||isRuntimeFootprintBlocked({x,y,z},.62))return null;
+          return {x,y,z};
+        });
+        model.position.x=townStep.x;model.position.z=townStep.z;
+      }else if(!naturalZones?.isInside()&&(!fallenSkyInBounds(model.position.x,model.position.z,.65)||
          sampleGroundY(model.position.x,model.position.z,model.position.y)===null||
          isRuntimeFootprintBlocked(model.position,mounted?.85:.62))){
         model.position.x=fromX;
@@ -4819,6 +4838,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         model.position.x=fromX;model.position.z=fromZ;
       }
     }
+      if(townStep&&actor.position.x===townStep.x&&actor.position.z===townStep.z)actor.position.y=townStep.y;
       return Math.hypot(actor.position.x-fromX,actor.position.z-fromZ)>0.001;
     };
 
@@ -5647,7 +5667,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (canMove) {
           move.normalize();
           const fromX=model.position.x,fromZ=model.position.z;
-          moveWorldActor(model,move.x*speed*delta,move.z*speed*delta,mounted);
+          const townWalking=!mounted&&!swimmingNow&&!glidingNow&&!airTravel&&!glideJumping()&&!playerGlide.isAirborne()&&!skillApproaching&&!phantomBlade.isActive()&&!playerAnim?.getComboState?.();
+          moveWorldActor(model,move.x*speed*delta,move.z*speed*delta,mounted,townWalking);
           pushAreaGate(model,fromX,fromZ,move.x*speed*delta,move.z*speed*delta);
           // A mount does not swim: riding stops at deep water unless the mount is flying (Space takes off) or a gate
           // crossing has just started (the area travel owns the rider from here).
@@ -5716,7 +5737,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           // upper gallery and roof terrace. Never sample the roof from above
           // or snap an upstairs player down to Wolfveil's hillside.
           const palaceY=suigenActive?null:wolfveilVillage?.playerPalaceGroundY(model.position);
-          const gy=(naturalZones?.playerGroundY(model.position)??palaceY)??sampleGroundY(model.position.x,model.position.z,model.position.y);
+          const walkingHouseFloor=!mounted&&!glideJumping()&&!playerGlide.isAirborne()&&!haloWingsFlying()&&!playerSwim.isSwimming()&&!blinkDodge.isActive()&&!phantomBlade.isActive()&&!bowSpirit.hopping()&&!playerAnim?.getComboState?.()
+            ?townWalkGround(model.position.x,model.position.z,model.position.y):null;
+          const gy=(naturalZones?.playerGroundY(model.position)??palaceY)??walkingHouseFloor??sampleGroundY(model.position.x,model.position.z,model.position.y);
           if (gy !== null) model.position.y = gy;
           if(playerAnim)playerAnim.updateMotion(model,delta,gy??model.position.y,(dx,dz)=>{
             if(!dedicatedMode && !tornadoRes.lockMovement && !bossSpecialLock && !window.__axeTileInspectionEditing)
