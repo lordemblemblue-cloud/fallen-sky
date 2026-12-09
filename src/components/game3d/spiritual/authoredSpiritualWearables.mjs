@@ -5,6 +5,7 @@ import {getHaloFlightProfile} from '../player/haloWingFlightRules.mjs';
 
 // Exactly the seven authored prisms in their original order. The player's
 // existing path and levels remain the sole source of gameplay attributes.
+export const AUTHORED_SPIRITUAL_SHADERS_REQUIRE_WEBGL=true;
 export const AUTHORED_WING_PRISMS=Object.freeze([
   'Celestial Gold','Radiant Amethyst','Emerald Jade','Solar Crimson',
   'Abyssal Cyan','Seraphic Rose','SMITE Master Prism',
@@ -35,10 +36,13 @@ const findBone=(model,names)=>{
 
 // Attach in world units, independent of the model's FBX/GLB scale. The
 // authored inner groups retain their own bob, rotations and flight animation.
-export function createAuthoredSpiritualWearables({model,scene,bodyHeight=1.7}={}) {
+export function createAuthoredSpiritualWearables({model,scene,bodyHeight=1.7,subscribeHalo=null,subscribeWings=null}={}) {
   let halo=null,wings=null;
-  const head=findBone(model,['head','biphead','bip001head','head01']);
-  const chest=findBone(model,['upperchest','spine2','spine02','chest','spine3','spine03']);
+  let currentHalo=null,currentWings=null;
+  const unsubHalo=subscribeHalo?.(state=>{currentHalo=state;});
+  const unsubWings=subscribeWings?.(state=>{currentWings=state;});
+  const head=findBone(model,['head','ccbasehead','biphead','bip001head','head01']);
+  const chest=findBone(model,['upperchest','ccbasespine02','spine2','spine02','chest','spine3','spine03']);
   const base=new THREE.Vector3(),headPos=new THREE.Vector3(),backPos=new THREE.Vector3();
   const facing=new THREE.Vector3(),rotation=new THREE.Quaternion();
   const ratio=Math.max(.1,Number(bodyHeight)||1.7)/1.7;
@@ -47,7 +51,7 @@ export function createAuthoredSpiritualWearables({model,scene,bodyHeight=1.7}={}
     scene.add(effect.group);
   };
   return {
-    update(delta,{haloState,wingState,selectedWing=null,flightMode='glide'}={}) {
+    update(delta,{haloState=currentHalo,wingState=currentWings,selectedWing=null,flightMode='glide'}={}) {
       const haloVisible=Number(haloState?.level)>0&&!haloState?.hidden;
       const appearance=authoredWingAppearance(haloState,wingState,selectedWing);
       if(haloVisible&&!halo){halo=createAuthoredHalo();attach(halo,.095);}
@@ -83,6 +87,6 @@ export function createAuthoredSpiritualWearables({model,scene,bodyHeight=1.7}={}
         wings.update(delta,{progress:appearance.progress,prismIndex:appearance.prismIndex,flightMode});
       }
     },
-    dispose(){halo?.dispose();wings?.dispose();halo=wings=null;},
+    dispose(){unsubHalo?.();unsubWings?.();halo?.dispose();wings?.dispose();halo=wings=null;},
   };
 }
