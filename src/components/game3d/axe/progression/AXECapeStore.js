@@ -1,6 +1,6 @@
 // AXE Prompt 028 — character-scoped Cape ownership/progression.
 
-import { characterScopedStorage, subscribeCharacterChange } from '../../characterStorage';
+import { characterScopedStorage, subscribeCharacterChange, getActiveId, getStorageUser } from '../../characterStorage';
 import {getEquippedAXEItems,subscribeAXEEquipmentInventory,unequipAXEInventoryItem} from '../equipment/AXEEquipmentInventoryStore';
 import {
   AXE_CAPE_DEFINITIONS,
@@ -54,6 +54,8 @@ const load = () => {
 };
 
 let state = load();
+const scope=()=>getStorageUser()+':'+getActiveId();
+let loadedScope=scope();
 const listeners = new Set();
 
 const emit = () => {
@@ -68,8 +70,8 @@ const emit = () => {
 };
 
 subscribeCharacterChange(() => {
-  state = load();
-  if(inventoryCape()&&state.equippedCapeId)state={...state,equippedCapeId:null};
+  state = load();loadedScope=scope();
+  if(inventoryCape()&&state.equippedCapeId){state={...state,equippedCapeId:null};storage.set(JSON.stringify(state));}
   listeners.forEach((fn) => fn(getAXECapeState()));
 });
 
@@ -91,7 +93,7 @@ export function subscribeAXECapes(fn) {
 // A real inventory cape and an older prestige cape cannot occupy the same slot.
 const inventoryCape=()=>getEquippedAXEItems().find(i=>i.slot==='cape');
 subscribeAXEEquipmentInventory(()=>{
-  if(inventoryCape()&&state.equippedCapeId){state={...state,equippedCapeId:null};emit();}
+  if(loadedScope===scope()&&inventoryCape()&&state.equippedCapeId){state={...state,equippedCapeId:null};emit();}
 });
 
 export function getEquippedAXECapeBonuses() {
