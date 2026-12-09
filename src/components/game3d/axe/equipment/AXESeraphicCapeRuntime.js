@@ -1,7 +1,7 @@
 // Completed authored Seraphic asset; preserve existing character fit and equipment lifecycle.
 import * as THREE from 'three';
 import { getEquippedAXEItems, subscribeAXEEquipmentInventory } from './AXEEquipmentInventoryStore';
-import { projectCapeBehindSpheres, appendCapeSphereSpan } from './seraphicCapeCollision.mjs';
+import { projectCapeBehindSpheres, appendCapeSphereSpan, stepCapeMotion, capeShoulderAnchorY } from './seraphicCapeCollision.mjs';
 import { buildCompletedSeraphicCape } from './seraphicCompletedAsset.js';
 const CAPE_ID = 'axe_cape_seraphic_beta';
 const norm = name => String(name || '').toLowerCase().replace(/^mixamorig[:_]?/,'').replace(/[^a-z0-9]/g,'');
@@ -24,7 +24,7 @@ export function createAXESeraphicCapeRuntime({model}={}) {
  addSpan(mid||hips,chest,.175);
  addSpan(chest,neck||head,.145);
  addSpan(neck,head,.105);
- let shoulders=[];
+ const shoulders=[];
  for(const [side,short] of [['left','l'],['right','r']]){
    const limb=(...names)=>findBone(...names);
    const shoulder=limb(side+'shoulder',short+'clavicle','ccbase'+short+'clavicle');
@@ -42,7 +42,7 @@ export function createAXESeraphicCapeRuntime({model}={}) {
  // Use avatar shoulder width to adapt the proxy envelope to the current rig.
  const fitA=new THREE.Vector3(),fitB=new THREE.Vector3();
  const bodyRatio=shoulders.every(Boolean)?clamp(shoulders[0].getWorldPosition(fitA).distanceTo(shoulders[1].getWorldPosition(fitB))/.36,.75,1.45):1;
- shoulders=null;
+ // Retain shoulder joints for live attachment.
  const collisionSpheres=new Float32Array(256*4);
  const capeInverse=new THREE.Matrix4();
  const capeUnits={x:.22,y:.25,z:.22};
@@ -68,6 +68,10 @@ export function createAXESeraphicCapeRuntime({model}={}) {
  }
  const position=new THREE.Vector3(), headPosition=new THREE.Vector3(), scale=new THREE.Vector3();
  const priorPosition=new THREE.Vector3(), currentPosition=new THREE.Vector3();
+ const anchorA=new THREE.Vector3(),anchorB=new THREE.Vector3(),neckLocal=new THREE.Vector3();
+ const localMotion=new THREE.Vector3(),priorForward=new THREE.Vector3(),currentForward=new THREE.Vector3(),localForward=new THREE.Vector3();
+ const motionQ=new THREE.Quaternion(),inverseMotionQ=new THREE.Quaternion();
+ const motion={x:0,y:0,z:0,turn:0};
  let hasPrior=false, smoothedSpeed=0;
  const meshToCape=new THREE.Matrix4(), invTransform=new THREE.Matrix4(), blend=new THREE.Matrix4();
  const vertex=new THREE.Vector3(), posed=new THREE.Vector3();
@@ -131,7 +135,7 @@ export function createAXESeraphicCapeRuntime({model}={}) {
  if(chest){model.getWorldQuaternion(rootQ);chest.getWorldQuaternion(chestQ);restQ.copy(rootQ.invert().multiply(chestQ)).invert();}
  const refresh=()=>{
    equipped=getEquippedAXEItems().some(i=>i.slot==='cape'&&i.appearance?.assetId===CAPE_ID);
-   if(!equipped&&visual){visual.dispose();visual=null;hasPrior=false;smoothedSpeed=0;}
+   if(!equipped&&visual){visual.dispose();visual=null;hasPrior=false;smoothedSpeed=0;stepCapeMotion(motion,0,0,0,0,0,true);}
  };
  const off=subscribeAXEEquipmentInventory(refresh);
  refresh();
@@ -155,7 +159,20 @@ export function createAXESeraphicCapeRuntime({model}={}) {
      else g.position.set(0,1.4/sy,0);
      // Shoulder collar starts at the upper chest. The mantle lies behind the torso,
      // close to the back, with the front clasps wrapping forward.
-     g.position.y+=.10/sy;g.position.z-=.055/sz;
+     if(shoulders.every(Boolean)){
+       model.worldToLocal(shoulders[0].getWorldPosition(anchorA));
+       model.worldToLocal(shoulders[1].getWorldPosition(anchorB));
+       g.position.copy(anchorA).add(anchorB).multiplyScalar(.5);
+       if(neck){
+         model.worldToLocal(neck.getWorldPosition(neckLocal));
+         g.position.x=neckLocal.x;g.position.z=neckLocal.z;
+       }
+       g.position.y=capeShoulderAnchorY(g.position.y*sy,neck?neckLocal.y*sy:NaN)/sy;
+     }else if(neck){
+       model.worldToLocal(neck.getWorldPosition(neckLocal));
+       g.position.copy(neckLocal);g.position.y-=.035/sy;
+     }else g.position.y+=.22/sy;
+     g.position.z-=.025/sz;
      const dt=Math.max(0,Math.min(.1,Number(delta)||0));
      elapsed+=dt;
      // The cape relic's winged halo is cosmetic, independent of progression.
@@ -167,11 +184,19 @@ export function createAXESeraphicCapeRuntime({model}={}) {
      h.position.y+=(.66+Math.sin(elapsed*1.75+1.1)*.025)/sy;
      h.position.z-=.10/sz;
      model.getWorldPosition(currentPosition);
+     model.getWorldQuaternion(motionQ);
+     inverseMotionQ.copy(motionQ).invert();
+     currentForward.set(0,0,1).applyQuaternion(motionQ);
      const distance=hasPrior?priorPosition.distanceTo(currentPosition):0;
-     const speed=dt>0&&distance<2?distance/dt:0;
-     smoothedSpeed+=(Math.min(15,speed)-smoothedSpeed)*Math.min(1,dt*8);
-     priorPosition.copy(currentPosition);hasPrior=true;
-     visual.animate(dt,elapsed,{speed:smoothedSpeed,flight:smoothedSpeed>8});
+     const reset=!hasPrior||distance>=2;
+     if(dt>0&&!reset){
+       localMotion.copy(currentPosition).sub(priorPosition).applyQuaternion(inverseMotionQ).divideScalar(dt);
+       localForward.copy(priorForward).applyQuaternion(inverseMotionQ);
+       stepCapeMotion(motion,dt,localMotion.x,localMotion.y,localMotion.z,-Math.atan2(localForward.x,localForward.z)/dt);
+     }else if(reset)stepCapeMotion(motion,dt,0,0,0,0,true);
+     smoothedSpeed=Math.hypot(motion.x,motion.z);
+     priorPosition.copy(currentPosition);priorForward.copy(currentForward);hasPrior=true;
+     visual.animate(dt,elapsed,{speed:smoothedSpeed,flight:smoothedSpeed>8,motion});
      // Update bone matrices AND SkinnedMesh.bindMatrixInverse before collision.
      g.updateWorldMatrix(true,false);g.updateMatrixWorld(true);
      // Recompute the invisible bone-driven sphere envelope after the current
