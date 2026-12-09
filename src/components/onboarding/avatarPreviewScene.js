@@ -34,10 +34,10 @@ export function createAvatarScene(mount, options = {}) {
 }
 
 function buildAvatarScene(mount, options, made) {
-  const { url, config = {}, portrait = false, orbit = true, onReady, onError } = options;
+  const { url, config = {}, portrait = false, orbit = true, onReady, onError, onFrame, classicShaders = false } = options;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(portrait ? 26 : 38, 1, 0.05, 60);
-  const renderer = createSceneRenderer('fallen-sky', { antialias: true, alpha: true }).renderer;
+  const renderer = classicShaders ? new THREE.WebGLRenderer({ antialias:true, alpha:true, premultipliedAlpha:true }) : createSceneRenderer('fallen-sky', { antialias: true, alpha: true }).renderer;
   made.push(renderer);
   // Compact Game 3D viewers may coexist on phones. Keep the draw buffer
   // smaller than the full world and avoid multiple 2x offscreen canvases.
@@ -63,7 +63,7 @@ function buildAvatarScene(mount, options, made) {
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.minDistance = 1.4;
-    controls.maxDistance = 6;
+    controls.maxDistance = classicShaders ? 15 : 6;
     controls.minPolarAngle = 0.5;
     controls.maxPolarAngle = 1.9;
   }
@@ -92,7 +92,8 @@ function buildAvatarScene(mount, options, made) {
 
   const frameCamera = () => {
     const targets={face:[1.62,1.66,1.15],upper:[1.35,1.4,1.7],hips:[.83,.9,1.8],body:[1.05,1.35,3.2],back:[1.05,1.35,3.2]};
-    const [targetY,eyeY,distance]=targets[shot]||targets.body;
+    const [targetY,eyeY,normalDistance]=targets[shot]||targets.body;
+    const distance=classicShaders&&shot==='body'?Math.min(14,Math.max(5.5,4.5/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect))):normalDistance;
     if (controls) {
       controls.target.set(0, targetY, 0);
       camera.position.set(Math.sin(spin) * 1.2, eyeY, distance);
@@ -106,11 +107,13 @@ function buildAvatarScene(mount, options, made) {
 
   const tick = () => {
     if (disposed) return;
-    mixer?.update(Math.min(clock.getDelta(), .1));
+    const delta=Math.min(clock.getDelta(), .1);
+    mixer?.update(delta);
     if (model) {
       model.traverse(node => { if (node.morphTargetDictionary) for (const [name,index] of Object.entries(node.morphTargetDictionary)) if (name.startsWith('FX_')) node.morphTargetInfluences[index] = latestExpression[name] || 0; });
     }
     controls?.update();
+    onFrame?.(delta,model);
     renderer.render(scene, camera);
     frame = requestAnimationFrame(tick);
   };
