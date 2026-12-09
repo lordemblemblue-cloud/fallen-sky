@@ -41,7 +41,7 @@ test('native client waits for admission, throttles pose, filters scene and close
   const client=connectNativeWorldPresence({actors:{FallenSkyPresence(id){assert.equal(id,ROOM);return{connect(){return room;}};}},initialScene:'fallen-sky-world',clock:()=>now,onStatus:s=>statuses.push(s),onPlayers:p=>players.push(p)});
   try{
     client.update(pose());assert.equal(sent.length,0);
-    listener(packet('actorReady'));listener(packet('welcome'));listener(packet('joined',{count:2,max:500}));sent.length=0;client.update(pose());client.update(pose());
+    listener(packet('actorReady'));listener(packet('welcome'));listener(packet('joined',{count:2,max:500,motionProtocol:1}));sent.length=0;client.update(pose());client.update(pose());
     assert.equal(sent.length,1);now=49;client.update(pose());assert.equal(sent.length,1);
     now=50;client.update({...pose(),combatFacing:1.25});assert.equal(sent.length,2);assert.equal(sent.at(-1).yaw,1.25);
     const remote={player_id:'presence-12345678-1234-1234-1234-123456789012',display_name:'Traveler',x:1,y:2,z:3,yaw:0,anim:'idle',last_update:100};
@@ -173,7 +173,7 @@ test('actor answers retry handshake and sends mutual snapshots without platform 
   actor.handleMessage(a,{t:'hello',v:V});
   assert.deepEqual(a.messages.at(-1),packet('welcome'));
   actor.handleMessage(a,{t:'join',matchId:ROOM});
-  assert.deepEqual(a.messages.at(-1),packet('joined',{count:2,max:500}));
+  assert.deepEqual(a.messages.at(-1),packet('joined',{count:2,max:500,motionProtocol:1}));
   actor.handleMessage(a,pose());
   actor.lastSnapshotAt=Date.now()-101;
   actor.handleMessage(b,{...pose(),x:5});
@@ -489,4 +489,13 @@ test('lobby reports only admitted sockets, guest login capability stays disabled
  assert.equal(actor.status().room.roster[0].accountId,undefined);
  actor.handleMessage(a,{t:'characterName',name:'<script>'});assert.equal(actor.status().room.roster[0].name,'Eve Example');
  actor.handleClose(a);assert.equal(actor.status().room.roster.length,1);
+});
+
+test('native actor relays validated action phase without adding combat authority',()=>{
+ const actor=new Presence(),a=connection('a'),b=connection('b');actor.connections=[a,b];join(actor,a);join(actor,b);
+ actor.handleMessage(a,{...pose(),anim:'daggerPackRunLeft',phase:.35,phaseRate:1.7});
+ actor.handleMessage(b,{...pose(),x:3});actor.handleTick();
+ const peer=b.messages.at(-1).players[0];assert.equal(peer.anim,'daggerPackRunLeft');assert.equal(peer.phase,.35);assert.equal(peer.phaseRate,1.7);
+ actor.handleMessage(a,{...pose(),anim:'jumpStart',phase:99,phaseRate:100});actor.handleTick();
+ assert.equal(b.messages.at(-1).players[0].phase,undefined);
 });

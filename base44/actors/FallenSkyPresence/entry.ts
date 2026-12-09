@@ -48,14 +48,14 @@ function sanitizeRemoteAppearance(raw){
 const POSE_KEYS = ['t','scene','x','y','z','yaw','anim'];
 function parsePose(msg) {
   if (!msg || typeof msg !== 'object' || Array.isArray(msg) ||
-      Object.keys(msg).length !== POSE_KEYS.length || !POSE_KEYS.every(k => Object.hasOwn(msg,k)) ||
+      !POSE_KEYS.every(k => Object.hasOwn(msg,k)) || !Object.keys(msg).every(k=>POSE_KEYS.includes(k)||['phase','phaseRate'].includes(k)) ||
       msg.t !== 'pose' || !SCENES.has(msg.scene) ||
       ![msg.x,msg.y,msg.z,msg.yaw].every(Number.isFinite) ||
       Math.max(Math.abs(msg.x),Math.abs(msg.y),Math.abs(msg.z)) > 10000 ||
       Math.abs(msg.yaw) > 100000 || typeof msg.anim !== 'string' ||
       !/^[A-Za-z0-9_-]{1,48}$/.test(msg.anim)) return null;
   return {scene:msg.scene,x:msg.x,y:msg.y,z:msg.z,
-    yaw:Math.atan2(Math.sin(msg.yaw),Math.cos(msg.yaw)),anim:msg.anim};
+    yaw:Math.atan2(Math.sin(msg.yaw),Math.cos(msg.yaw)),anim:msg.anim,...(number(msg.phase,0,1)&&number(msg.phaseRate,0,20)?{phase:msg.phase,phaseRate:msg.phaseRate}:{})};
 }
 
 // One calendar for all three lobbies; derived from server time, never a character save.
@@ -81,7 +81,7 @@ export default class FallenSkyPresence extends Actor {
   get roomId(){return this.instanceId||WORLD_ROOM;}
   status(){
     const roster=Array.from(this.peers.values(),p=>({id:p.id,name:p.name||'Traveler '+p.id.slice(-4),stage:p.pose?'in-world':'character-selection'}));
-    return {protocol:PROTOCOL,appearanceProtocol:1,accountLoginEnabled:ACCOUNT_LOGIN_ENABLED,room:{id:this.roomId,mode:'world',players:this.peers.size,seats:MAX,open:WORLD_ROOMS.has(this.roomId)&&this.peers.size<MAX,roster,accountLoginEnabled:ACCOUNT_LOGIN_ENABLED}};
+    return {protocol:PROTOCOL,appearanceProtocol:1,motionProtocol:1,accountLoginEnabled:ACCOUNT_LOGIN_ENABLED,room:{id:this.roomId,mode:'world',players:this.peers.size,seats:MAX,open:WORLD_ROOMS.has(this.roomId)&&this.peers.size<MAX,roster,accountLoginEnabled:ACCOUNT_LOGIN_ENABLED}};
   }
   sendEnvironment(conn,now=Date.now()){conn.send({t:'worldEnvironment',room:this.roomId,protocol:PROTOCOL,environment:worldEnvironment(now)});}
   lastSnapshotAt = Date.now();
@@ -117,7 +117,7 @@ export default class FallenSkyPresence extends Actor {
       this.pending.delete(conn.id);
       const peer={id:'presence-'+crypto.randomUUID(),pose:null,appearance:null,appearanceKey:'',appearanceRevision:0,knownAppearance:new Map(),name:null,updated:0,window:Date.now(),messages:0,visible:new Set()};
       this.peers.set(conn.id,peer);
-      this.sendEnvironment(conn);conn.send({t:'joined',room:this.roomId,protocol:PROTOCOL,count:this.peers.size,max:MAX});
+      this.sendEnvironment(conn);conn.send({t:'joined',room:this.roomId,protocol:PROTOCOL,motionProtocol:1,count:this.peers.size,max:MAX});
       return;
     }
     const peer=existing;
@@ -128,7 +128,7 @@ export default class FallenSkyPresence extends Actor {
     if (peer.messages>30) return;
     // Idempotent recovery if the client's last handshake reply was lost.
     if(msg.t==='hello'&&Object.keys(msg).length===2&&msg.v===PROTOCOL){conn.send({t:'welcome',room:this.roomId,protocol:PROTOCOL});return;}
-    if(msg.t==='join'&&Object.keys(msg).length===2&&msg.matchId===this.roomId){this.sendEnvironment(conn);conn.send({t:'joined',room:this.roomId,protocol:PROTOCOL,count:this.peers.size,max:MAX});return;}
+    if(msg.t==='join'&&Object.keys(msg).length===2&&msg.matchId===this.roomId){this.sendEnvironment(conn);conn.send({t:'joined',room:this.roomId,protocol:PROTOCOL,motionProtocol:1,count:this.peers.size,max:MAX});return;}
     if (msg?.t==='ping' && Object.keys(msg).length===2 && Number.isSafeInteger(msg.id) && msg.id>=0) {
       this.flushIfTickMissing(now);
       this.sendEnvironment(conn,now);conn.send({t:'pong',id:msg.id});return;
@@ -146,9 +146,9 @@ export default class FallenSkyPresence extends Actor {
   }
   // Actor tick scheduling is runtime-dependent. Active pose traffic and pings
   // keep snapshots flowing even if the platform does not schedule handleTick.
-  // One room-wide flush at most every 100 ms on this fallback path.
+  // One room-wide flush at most every 50 ms on this fallback path.
   flushIfTickMissing(now) {
-    if(now-this.lastSnapshotAt>=100)this.handleTick();
+    if(now-this.lastSnapshotAt>=50)this.handleTick();
   }
   handleClose(conn) {this.pending.delete(conn.id);this.peers.delete(conn.id);}
   shouldTick() {return this.peers.size+this.pending.size>0;}
@@ -195,10 +195,10 @@ export default class FallenSkyPresence extends Actor {
       viewer.visible=new Set(selected.map(v=>v.peer.id));
       const known=new Map();
       const players=selected.map(({peer})=>{
-        const {x,y,z,yaw,anim}=peer.pose;
+        const {x,y,z,yaw,anim,phase,phaseRate}=peer.pose;
         const changed=peer.appearance&&viewer.knownAppearance.get(peer.id)!==peer.appearanceRevision;
         if(peer.appearance)known.set(peer.id,peer.appearanceRevision);
-        return {player_id:peer.id,display_name:peer.name||'Traveler '+peer.id.slice(-4),x,y,z,yaw,anim,last_update:peer.updated,...(changed?{appearance:peer.appearance}:{})};
+        return {player_id:peer.id,display_name:peer.name||'Traveler '+peer.id.slice(-4),x,y,z,yaw,anim,last_update:peer.updated,...(Number.isFinite(phase)?{phase,phaseRate}:{}),...(changed?{appearance:peer.appearance}:{})};
       });
       viewer.knownAppearance=known;
       conn.send({t:'presence',room:this.roomId,protocol:PROTOCOL,scene,count:this.peers.size,max:MAX,players});
