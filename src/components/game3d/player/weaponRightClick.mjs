@@ -64,7 +64,7 @@ export function basicMeleeComboKind({ family = null, stance = false, variant = '
 export const BASIC_MELEE_COMBOS = Object.freeze(new Set(['swordCombo', 'swordTwoHand', 'daggerLight', 'daggerStab',
   'daggerPhantom',
   // the retargeted Dagger pack's air combo (weapons/unrealComboSegments.mjs), its launcher and slam (combat/airJuggle.mjs)
-  'daggerAir', 'daggerLaunch', 'daggerSlam']));
+  'daggerAir', 'daggerHeavy', 'daggerAirHeavy', 'daggerLaunch', 'daggerSlam']));
 
 // How the way the weapon is used scales a PvE strike.
 export function weaponStyleMultiplier({ family = null, stance = false, variant = null, isSkill = false, skillWeaponType = null } = {}) {
