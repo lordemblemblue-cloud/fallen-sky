@@ -53,7 +53,7 @@ export function createAuthoredSpiritualWearables({model,scene,bodyHeight=1.7,sub
   };
   return {
     update(delta,{haloState=currentHalo,wingState=currentWings,selectedWing=null,flightMode='glide'}={}) {
-      const haloVisible=Number(haloState?.level)>0&&!haloState?.hidden;
+      const haloVisible=Number(haloState?.level)>0&&(!haloState?.hidden||haloState?.previewActive);
       const appearance=authoredWingAppearance(haloState,wingState,selectedWing);
       if(haloVisible&&!halo){halo=createAuthoredHalo();attach(halo,.095);}
       if(appearance.visible&&!wings){wings=createAuthoredWings(appearance);attach(wings,.22);}
