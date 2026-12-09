@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Activity, Check, Crown, Eye, Feather, Gem, HeartPulse, Shield, Shirt, Sparkles, Sword, Wind } from 'lucide-react';
-import { getPlayerHUD, subscribePlayerHUD, applyAttributeAllocationPlan } from '../../playerHUDStore';
+import { getPlayerHUD, subscribePlayerHUD, applyAttributeAllocationPlan, setPlayerMaxLevelPreview } from '../../playerHUDStore';
+import { isSpiritualPreviewMode } from '../../progression/previewMaxMode';
+import { AXE_LEVEL_CAP } from '../balance/AXEPowerBudget';
 import { computeDerivedStats, migrateBaseStats } from '../../statsSystem';
 import { getBaseAttributeGrowthPreview, formatAttributeGrowth } from './AXEAttributeGrowthPreview.mjs';
 import { getAllAXEEquipmentItems, getActiveEquippedAXEWeapon, subscribeAXEEquipmentInventory } from '../equipment/AXEEquipmentInventoryStore';
@@ -210,8 +212,21 @@ export default function AXECharacterWorkspace({ embedded=false, onOpenEquipment 
       <aside className="axe-char-stats-column" aria-label="Complete live character information and statistics">
         <section className="axe-app-card axe-char-live-stats" aria-label="Real-time total character stats">
           <header className="axe-app-card-heading"><Activity size={21}/><h3>Character Stats</h3>
-            <small>Live totals</small></header>
+            {isSpiritualPreviewMode() ? (
+              <button type="button" className="axe-char-max-level-button" data-testid="game3d-character-stats-max-level"
+                disabled={!hud.levelPreviewActive && hud.level >= AXE_LEVEL_CAP}
+                title={hud.levelPreviewActive ? 'Restore original level, XP and attributes' : 'Temporarily test the character at the level cap'}
+                onClick={() => {
+                  const restoring = Boolean(hud.levelPreviewActive);
+                  if (setPlayerMaxLevelPreview(!restoring)) {
+                    setPlan({});setReview(false);setNotice('');
+                  }
+                }}>
+                {hud.levelPreviewActive ? 'Restore Level '+hud.levelPreviewOriginal : 'Max Level ('+AXE_LEVEL_CAP+')'}
+              </button>
+            ) : <small>Live totals</small>}</header>
           <div className="axe-app-card-content">
+            {hud.levelPreviewActive && <p className="axe-char-level-test-note" role="status">Temporary test level and attribute points. XP paused; restore to resume progression.</p>}
             <div className="axe-char-profile" aria-label="Current character profile">
               <div><span>Character</span><strong>{activeCharacter?.name || 'Character'}</strong></div>
               <div><span>Level</span><strong>{display(hud.level)}</strong></div>
