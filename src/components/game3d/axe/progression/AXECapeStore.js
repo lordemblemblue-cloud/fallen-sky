@@ -1,6 +1,7 @@
 // AXE Prompt 028 — character-scoped Cape ownership/progression.
 
 import { characterScopedStorage, subscribeCharacterChange } from '../../characterStorage';
+import {getEquippedAXEItems,subscribeAXEEquipmentInventory,unequipAXEInventoryItem} from '../equipment/AXEEquipmentInventoryStore';
 import {
   AXE_CAPE_DEFINITIONS,
   getAXECapeBonuses,
@@ -14,7 +15,7 @@ const storage = characterScopedStorage('axe_cape_progression_v1');
 
 const starter = () => ({
   owned: ['axe_cape_trainee'],
-  equippedCapeId: 'axe_cape_trainee',
+  equippedCapeId: null,
   hidden: false,
   materials: {
     cape_thread: 20,
@@ -68,6 +69,7 @@ const emit = () => {
 
 subscribeCharacterChange(() => {
   state = load();
+  if(inventoryCape()&&state.equippedCapeId)state={...state,equippedCapeId:null};
   listeners.forEach((fn) => fn(getAXECapeState()));
 });
 
@@ -86,16 +88,22 @@ export function subscribeAXECapes(fn) {
   return () => listeners.delete(fn);
 }
 
+// A real inventory cape and an older prestige cape cannot occupy the same slot.
+const inventoryCape=()=>getEquippedAXEItems().find(i=>i.slot==='cape');
+subscribeAXEEquipmentInventory(()=>{
+  if(inventoryCape()&&state.equippedCapeId){state={...state,equippedCapeId:null};emit();}
+});
+
 export function getEquippedAXECapeBonuses() {
-  return state.equippedCapeId ? getAXECapeBonuses(state.equippedCapeId) : {};
+  return !inventoryCape()&&state.equippedCapeId ? getAXECapeBonuses(state.equippedCapeId) : {};
 }
 
 export function getEquippedAXECapeModifiers() {
-  return state.equippedCapeId ? getAXECapeModifiers(state.equippedCapeId) : {};
+  return !inventoryCape()&&state.equippedCapeId ? getAXECapeModifiers(state.equippedCapeId) : {};
 }
 
 export function getAXECapeAppearanceState() {
-  const def = getAXECapeDefinition(state.equippedCapeId);
+  const def = inventoryCape()?null:getAXECapeDefinition(state.equippedCapeId);
   return {
     capeId: def?.id || null,
     hidden: !!state.hidden,
@@ -106,6 +114,9 @@ export function getAXECapeAppearanceState() {
 export function equipAXECape(capeId) {
   if (!state.owned.includes(capeId)) return { ok: false, reason: 'NOT_OWNED' };
   if (!getAXECapeDefinition(capeId)) return { ok: false, reason: 'CAPE_MISSING' };
+  for(const item of getEquippedAXEItems().filter(i=>i.slot==='cape')){
+    const result=unequipAXEInventoryItem(item.instanceId);if(!result.ok)return result;
+  }
   state = { ...state, equippedCapeId: capeId };
   emit();
   return { ok: true };
