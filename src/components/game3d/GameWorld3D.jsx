@@ -1,3 +1,4 @@
+import {quaternionHeading,remoteWeaponId} from './network/remoteVisualState.mjs';
 import {describeRemoteAppearance} from './network/remoteAppearance.mjs';
 import {useGameAvatar,useLowPolyKnightAutoEquip} from './useGameAvatar';
 import {loadAvatarModel,applyPlayerAppearance,disposeAvatarModel} from '@/components/onboarding/avatarAssetRuntime';
@@ -183,7 +184,7 @@ import { reportWeaponHit, reportWeaponKill } from './progression/weaponMastery/W
 import { getTitleState, recordTitleKill, subscribeTitles } from './progression/titleStore';
 import { creditEarnedEnergyKill } from './axe/services/AXEEarnedEnergyStore';
 import { getHaloState, subscribeHalo } from './progression/haloStore';
-import { subscribeWings } from './progression/wingsStore';
+import { getWingsState, subscribeWings } from './progression/wingsStore';
 import {getHaloFlightProfile,HALO_FLIGHT_RULES} from './player/haloWingFlightRules.mjs';
 import { createAXEMountFusionVisualRuntime } from './axe/progression/AXEMountFusionVisualRuntime';
 import { createAXEAscensionVisualRuntime } from './axe/progression/AXEAscensionVisualRuntime';
@@ -2559,6 +2560,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Weapon in hand: summoned (oil-metal forming) and dismissed, never sheathed (weapons/).
     let weaponRuntime = null;
     let weaponSummon = null;
+    let remoteSpiritual=null,remoteSpiritualAt=-Infinity;
     // Enchantment light on the held weapon: its own renderer, the armor's shared rules (enchantVfx/).
     let weaponEnchantVfx = null;
     let enchantPercentCache = null;
@@ -2584,6 +2586,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Sumi-e ink on every weapon attack (vfx/sumiInk, docs/game3d/SUMI_INK_ATTACKS_20261128.md): in the scene before
     // the WebGPU precompile; an arrow that hits splashes where it lands.
     const sumiInk=createSumiInkEffects({scene});
+    remoteManagerRef.current?.setRemoteInk(sumiInk);
     const bowVisuals=createGame3DBowAimVisuals({scene,container,showDot:false,
       onArrowImpact:(point,direction)=>sumiInk.splashAt({weapon:'bow',point,direction})});
     const stopSumiInkHits=listenForSumiInkHits({ink:sumiInk,
@@ -6112,6 +6115,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Duel actors still move only when the signed worker accepts the input.
         const duelAxes=game3dMoveAxes(keys.current);
         const duelBasis=getPlanarBasisFromYaw(orbit.current.yaw);
+        // Read real local equipment; spiritual stores are sampled only four times per second.
+        if(performance.now()-remoteSpiritualAt>=250||!remoteSpiritual){
+          const h=getHaloState(),w=getWingsState(),a=getAXEAscensionProfile();
+          remoteSpiritual={halo:h.level,haloHidden:h.hidden&&!h.previewActive,wing:w.equippedWing?.level??null,prism:w.authoredPrismIndex,ascended:a.ascended,nature:a.nature,cloak:a.cloakVisible,hover:a.hoverHeight};remoteSpiritualAt=performance.now();
+        }
         // Broadcast to multiplayer presence system (used by MultiplayerSystem).
         window.dispatchEvent(new CustomEvent('multiplayerLocalUpdate', {
           detail: {
@@ -6121,7 +6129,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             yaw: orbit.current.yaw,
             // Only directional input, never browser position, drives the
             // dedicated duel worker's separate authoritative arena.
-            combatFacing: model.rotation.y,
+            combatFacing: quaternionHeading(model.quaternion),
+            visual:{...remoteSpiritual,weapon:weaponSummon?.isOut()&&weaponInHandNow?remoteWeaponId(weaponSummon.getVisual(),equippedFamily):null,enchant:enchantPercentCache?.get(equippedForAnimation)||0,rarity:equippedForAnimation?.rarity,drawing:playerAnim?.getBowDrawing?.()===true,aiming:playerAnim?.getIsAiming?.()===true},
             duelMoveX: duelAxes.sideways*duelBasis.right.x +
               duelAxes.forward*duelBasis.forward.x,
             duelMoveZ: duelAxes.sideways*duelBasis.right.z +

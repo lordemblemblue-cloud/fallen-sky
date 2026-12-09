@@ -101,7 +101,7 @@ const LIVE_REORDER_WINDOW_MS = 2000;
 // Clone's original optimized weapon GLBs are not in its repository yet.
  // Disable missing stand-in downloads by default, while keeping the remote
  // skeleton's actual combo clips active. Passing explicit comboWeapons opts in.
-export function createRemotePlayersManager(scene, { loadAssets = loadArcherAssets, comboWeapons = false, blinkDodgeVfx = null, loadIdentityAssets=loadCharacterAssets } = {}) {
+export function createRemotePlayersManager(scene, { loadAssets = loadArcherAssets, comboWeapons = false, blinkDodgeVfx = null, loadIdentityAssets=loadCharacterAssets, loadRemoteVisual=()=>import('./remoteVisualPresentation.js') } = {}) {
   let blinkVfx = blinkDodgeVfx; // the world's blink dodge effect (setBlinkDodgeVfx); without it a blink only hides and moves
   const remotes = new Map(); // playerId -> { group, mixer, idleAction, runAction, current, comboClips, comboAction, comboWeapon, liveStamp, targetPos, targetYaw, lastUpdate, name }
   // Network presentation can be temporarily reverted per browser without touching combat.
@@ -115,6 +115,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
   // Keep only the newest roster entry per player while assets load.
   const pending = new Map();
   const identityLoads=new Map();
+  let remoteInk=null;
   const keys=new WeakMap();
   const identityKey=p=>{const a=p.appearance;if(!a||typeof a!=='object')return '';if(!keys.has(a))keys.set(a,JSON.stringify(a));return keys.get(a);};
   const nativeRoom=()=>!!window.__game3dWorldPresence?.roomId;
@@ -181,7 +182,8 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     const scale = ownAssets?Math.max(.00001,Math.abs(fbx.scale.x)):REMOTE_AVATAR_HEIGHT / maxDim;
     if(!ownAssets)fbx.scale.setScalar(scale);
     fbx.position.set(player.x ?? 0, player.y ?? 0.3, player.z ?? 0);
-    fbx.rotation.y = player.yaw || 0;
+    if(ownAssets)fbx.quaternion.setFromAxisAngle(yawAxis,player.yaw||0);
+    else fbx.rotation.y = player.yaw || 0;
 
     // Render remote players in their natural colors; only the ring below
     // their feet identifies them as remote players.
@@ -206,6 +208,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.02 / scale;
+    ring.userData.axeNoHover=true;
     ring.userData.blinkDodgeGhost = false; // the marker under the feet is no part of the afterimage
     fbx.add(ring);
 
@@ -221,6 +224,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
       group: fbx,
       ownedAssets:ownAssets,identityKey:ownAssets?identityKey(player):'',ring,
       motion:ownAssets?createRemoteMotionBuffer():null,actionClips:ownAssets?{...source.comboClips,...source.actionClips,idle:source.idleClip,run:source.runClip}:null,
+      presentation:null,presentationLoading:false,presentationFailed:false,
       nativeAction:ownAssets?idleAction:null,nativeKey:'idle',nativePhase:null,nativeStamp:-Infinity,
       mixer,
       idleAction,
@@ -274,6 +278,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     if (!r) return;
     scene.remove(r.group);
     r.mixer.stopAllAction();
+    r.presentation?.dispose();
     r.comboWeapon?.dispose();
     r.glider?.dispose();
     blinkVfx?.release?.(r.group);
@@ -399,7 +404,9 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
       if(sample){
         animateNative(r,sample,delta);
         if(r.blink.isHidden()){if(!r.blink.update(delta))return;endBlink(r);}
-        r.group.position.set(sample.x,sample.y,sample.z);r.group.rotation.y=sample.yaw;
+        r.group.position.set(sample.x,sample.y,sample.z);r.group.quaternion.setFromAxisAngle(yawAxis,sample.yaw);
+        if(sample.visual&&!r.presentation&&!r.presentationLoading&&!r.presentationFailed){r.presentationLoading=true;loadRemoteVisual().then(m=>{if(!disposed&&remotes.get(sample.player_id)===r)r.presentation=m.createRemoteVisualPresentation({model:r.group,scene,getInk:()=>remoteInk});}).catch(e=>{r.presentationFailed=true;console.warn('[remote visual]',e);}).finally(()=>{r.presentationLoading=false;});}
+        if(r.presentation){try{r.presentation.update(delta,sample,r.nativeAction);}catch(e){console.warn('[remote visual update]',e);r.presentation.dispose();r.presentation=null;r.presentationFailed=true;}}
         r.comboWeapon?.update(delta);r.glider?.update({open:r.lastAnim==='glideHang',model:r.group,dt:delta});return;
       }
       r.mixer.update(delta);
@@ -472,5 +479,5 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     remotes.forEach((r) => blinkVfx?.prepare?.(r.group));
   };
 
-  return { update, getMeshes, getRemotes, getVisibleCount:()=>remotes.size+placeholders.size, dispose, setBlinkDodgeVfx };
+  return { update, getMeshes, getRemotes, getVisibleCount:()=>remotes.size+placeholders.size, dispose, setBlinkDodgeVfx, setRemoteInk:ink=>{remoteInk=ink;} };
 }

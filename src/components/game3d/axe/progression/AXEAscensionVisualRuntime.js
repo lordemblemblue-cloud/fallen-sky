@@ -45,7 +45,7 @@ function radialTexture() { // soft-edged pool of light
   return new THREE.CanvasTexture(c);
 }
 
-export function createAXEAscensionVisualRuntime({ model, initialState = null } = {}) {
+export function createAXEAscensionVisualRuntime({ model, initialState = null, subscribeLocal = true } = {}) {
   if (!model) return { update() {}, dispose() {} };
 
   const group = new THREE.Group();
@@ -124,7 +124,7 @@ export function createAXEAscensionVisualRuntime({ model, initialState = null } =
   applyState(initialState || {});
   const onChange = (e) => applyState(e?.detail || {});
   const onShield = (e) => { shieldAmount = Number(e?.detail?.amount) || 0; shieldUntil = Number(e?.detail?.expiresAt) || Infinity; };
-  if (typeof window !== 'undefined') {
+  if (subscribeLocal && typeof window !== 'undefined') {
     window.addEventListener('axeAscensionChanged', onChange);
     window.addEventListener('axeAscensionShield', onShield);
     window.addEventListener('playerSkillStrike', onStrike);
@@ -143,6 +143,7 @@ export function createAXEAscensionVisualRuntime({ model, initialState = null } =
   };
 
   return {
+    setState:applyState,
     update(delta = 0) {
       const dt = Math.min(0.1, Math.max(0, Number(delta) || 0));
       elapsed += dt;
@@ -170,7 +171,7 @@ export function createAXEAscensionVisualRuntime({ model, initialState = null } =
     // after the animation mixer has posed the skeleton for this frame
     lateUpdate() { liftChildren(lift); },
     dispose() {
-      if (typeof window !== 'undefined') {
+      if (subscribeLocal && typeof window !== 'undefined') {
         window.removeEventListener('axeAscensionChanged', onChange);
         window.removeEventListener('axeAscensionShield', onShield);
         window.removeEventListener('playerSkillStrike', onStrike);

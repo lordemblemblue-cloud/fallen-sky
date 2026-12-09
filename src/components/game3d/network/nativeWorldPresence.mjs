@@ -1,5 +1,6 @@
 // The Base44 SDK owns the WebSocket and credentials. Presence grants no account,
 // inventory, combat or quest authority.
+import {sanitizeRemoteVisual} from './remoteVisualState.mjs';
 import {sanitizeRemoteAppearance} from './remoteAppearance.mjs';
 export const FALLEN_SKY_WORLD_ROOM='fallen-sky-world-p1-r1';
 export const FALLEN_SKY_WORLD_PROTOCOL=1;
@@ -59,7 +60,7 @@ export function connectNativeWorldPresence({
   let room,sub,timer,handshake='ready',lobbyReachable=null,roundTripMs=null,pingId=0,pingSent=null;
   let lastStatus='',lastCount=null,lastReportedRtt=null,lastStage=null;
   let environment=null,lastEnvAt=null,joinedAt=null,receivedSnapshots=0,sentPoses=0,nearbyCount=0,lastServerScene=null,sendErrors=0,connectionError=null;
-  let motionProtocol=0;
+  let motionProtocol=0,visualProtocol=0;
   let appearanceKey='',appearanceSentAt=-Infinity,lastAppearanceInput=null,characterName='',nameSentAt=-Infinity;
   let attemptAt=lastHeard,lastRequestAt=attemptAt,probed=false,usingProxy=!!(preferProxy&&getProxyActors),triedAlternate=false,wasOnline=false;
 
@@ -73,10 +74,10 @@ export function connectNativeWorldPresence({
     lastStatus=status;lastCount=count;lastReportedRtt=roundTripMs;lastStage=stage;
     onStatus({status,stage,count,max:FALLEN_SKY_WORLD_CAPACITY,roundTripMs,environmentReady});
   };
-  const knownAppearance=new Map();
-  const clear=()=>{nearbyCount=0;knownAppearance.clear();onPlayers([]);};
+  const knownAppearance=new Map(),knownVisual=new Map();
+  const clear=()=>{nearbyCount=0;knownAppearance.clear();knownVisual.clear();onPlayers([]);};
   const resetSeat=()=>{
-    motionProtocol=0;admitted=false;environment=null;lastEnvAt=null;joinedAt=null;appearanceKey='';appearanceSentAt=-Infinity;lastAppearanceInput=null;characterName='';nameSentAt=-Infinity;
+    motionProtocol=0;visualProtocol=0;admitted=false;environment=null;lastEnvAt=null;joinedAt=null;appearanceKey='';appearanceSentAt=-Infinity;lastAppearanceInput=null;characterName='';nameSentAt=-Infinity;
     pingSent=null;roundTripMs=null;clear();onEnvironment(null);
   };
   const detach=()=>{
@@ -132,7 +133,7 @@ export function connectNativeWorldPresence({
     if(!validCounts(m))return;
     if(m.t==='joined'){
       if(admitted)return;
-      motionProtocol=m.motionProtocol===1?1:0;handshake='joined';admitted=true;joinedAt=now;lastSent=-Infinity;lastHeard=now;
+      motionProtocol=m.motionProtocol===1?1:0;visualProtocol=m.visualProtocol===1?1:0;handshake='joined';admitted=true;joinedAt=now;lastSent=-Infinity;lastHeard=now;
       pingSent=null;roundTripMs=null;connectionError=null;
       if(lastEnvAt!==null&&now-lastEnvAt>=LIVE_TIMEOUT_MS){environment=null;lastEnvAt=null;}
       onEnvironment(environment);report('connected',m.count);return;
@@ -145,9 +146,11 @@ export function connectNativeWorldPresence({
     nearbyCount=m.players.length;
     const visibleIds=new Set(m.players.map(p=>p.player_id));
     for(const id of knownAppearance.keys())if(!visibleIds.has(id))knownAppearance.delete(id);
-    onPlayers(m.players.map(({player_id,display_name,x,y,z,yaw,anim,last_update,appearance,phase,phaseRate})=>{
+    for(const id of knownVisual.keys())if(!visibleIds.has(id))knownVisual.delete(id);
+    onPlayers(m.players.map(({player_id,display_name,x,y,z,yaw,anim,last_update,appearance,phase,phaseRate,visual})=>{
       if(appearance){const clean=sanitizeRemoteAppearance(appearance);if(clean)knownAppearance.set(player_id,clean);}
-      const cached=knownAppearance.get(player_id);return {player_id,display_name,x,y,z,yaw,anim,last_update,...(Number.isFinite(phase)&&phase>=0&&phase<=1&&Number.isFinite(phaseRate)&&phaseRate>=0&&phaseRate<=20?{phase,phaseRate}:{}),...(cached?{appearance:cached}:{})};
+      if(visual){const clean=sanitizeRemoteVisual(visual);if(clean)knownVisual.set(player_id,clean);}
+      const cosmetics=knownVisual.get(player_id),cached=knownAppearance.get(player_id);return {player_id,display_name,x,y,z,yaw,anim,last_update,...(Number.isFinite(phase)&&phase>=0&&phase<=1&&Number.isFinite(phaseRate)&&phaseRate>=0&&phaseRate<=20?{phase,phaseRate}:{}),...(cosmetics?{visual:cosmetics}:{}),...(cached?{appearance:cached}:{})};
     }));
   };
   const attach=api=>{
@@ -222,7 +225,7 @@ export function connectNativeWorldPresence({
       const anim=typeof pose.anim==='string'&&/^[A-Za-z0-9_-]{1,48}$/.test(pose.anim)?pose.anim:'idle';
       const phase=pose.phase,phaseRate=pose.phaseRate;
       const timing=motionProtocol===1&&Number.isFinite(phase)&&phase>=0&&phase<=1&&Number.isFinite(phaseRate)&&phaseRate>=0&&phaseRate<=20?{phase,phaseRate}:{};
-      try{room.send({t:'pose',scene,x,y,z,yaw,anim,...timing});lastSent=now;sentPoses++;}catch{sendErrors++;}
+      try{room.send({t:'pose',scene,x,y,z,yaw,anim,...timing,...(visualProtocol===1&&pose.visual?{visual:sanitizeRemoteVisual(pose.visual)}:{})});lastSent=now;sentPoses++;}catch{sendErrors++;}
     },
     close:stop,
   };
