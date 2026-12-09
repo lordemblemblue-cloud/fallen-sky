@@ -2,6 +2,8 @@
 // The level is passed in by the caller (the Character Hub reads the player HUD), so this
 // store never imports playerHUDStore, which reads it for derived stats.
 import { characterScopedStorage, subscribeCharacterChange } from '../../characterStorage';
+import {getEquippedAXEItems,grantAXEAngelCloakReward,subscribeAXEEquipmentInventory} from '../equipment/AXEEquipmentInventoryStore';
+import {isAngelCloakEquipped} from './angelCloakItem.mjs';
 import { isCharacterLevelPreviewActive } from '../../progression/previewMaxMode';
 import {
   AXE_ASCENSION_CONFIG,
@@ -37,7 +39,7 @@ let shield = null; // { amount, expiresAt } — combat-only, never saved
 const listeners = new Set();
 
 export function getAXEAscensionState() {
-  return { ...state, shield: getAXEAscensionShield() };
+  return { ...state, cloakEquipped: isAngelCloakEquipped(getEquippedAXEItems()), shield: getAXEAscensionShield() };
 }
 
 const emit = () => {
@@ -65,10 +67,16 @@ export function getAXEAscensionProfile() {
     ascended: state.ascended,
     nature: state.nature,
     natureDef: state.nature ? AXE_ASCENSION_NATURES[state.nature] : null,
-    cloakVisible: state.ascended && !state.cloakHidden,
+    cloakVisible: state.ascended && isAngelCloakEquipped(getEquippedAXEItems()),
     hoverHeight: state.ascended ? AXE_ASCENSION_CONFIG.hoverHeight : 0,
   };
 }
+
+// Equipment events update appearance immediately without changing ascension or its save.
+subscribeAXEEquipmentInventory(()=>{
+  const snapshot=getAXEAscensionState();listeners.forEach(fn=>fn(snapshot));
+  if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('axeAscensionChanged',{detail:getAXEAscensionProfile()}));
+});
 
 // The one-time ritual. `level` is the character's current level.
 export function ascendAXECharacter({ level, confirmed = false, now = Date.now() } = {}) {
@@ -78,7 +86,8 @@ export function ascendAXECharacter({ level, confirmed = false, now = Date.now() 
   if (!confirmed) return { ok: false, reason: 'CONFIRMATION_REQUIRED' };
   state = { ...state, ascended: true, ascendedAt: now };
   emit();
-  return { ok: true, message: 'Taurus Chosen Ascension complete: choose your Nature.' };
+  const reward=grantAXEAngelCloakReward();
+  return {ok:true,message:reward.ok?'Taurus Chosen Ascension complete: Angel Cloak added to inventory. Choose your Nature.':'Ascension complete; cloak reward will be recovered on reload if device storage is available.'};
 }
 
 // Choose (or, after the cooldown, change) the Nature.
@@ -118,15 +127,15 @@ export function hasAXEAscensionShockwave() {
   return !!(state.ascended && AXE_ASCENSION_NATURES[state.nature]?.shockwave);
 }
 
-// Levitation (and the Angel Cloak's movement bonus while it is worn).
+// Levitation is independent of equipment.
 export function getAXEAscensionMoveSpeedMult() {
   if (!state.ascended) return 1;
-  return AXE_ASCENSION_CONFIG.levitationMoveSpeedMult * (1 + AXE_ASCENSION_CONFIG.angelCloak.moveSpeedPct);
+  return AXE_ASCENSION_CONFIG.levitationMoveSpeedMult; // the cloak's 3% is ordinary equipped gear
 }
 
-// The Angel Cloak's static bonuses (kept while the cloak mesh is hidden, like any outfit).
+// Compatibility only: cloak stats are now resolved by canonical equipment.
 export function getAXEAscensionFlatBonuses() {
-  return state.ascended ? { ...AXE_ASCENSION_CONFIG.angelCloak.flat } : {};
+  return {}; // compatibility: the item now supplies these bonuses exactly once
 }
 
 export function getAXEAscensionShield(now = Date.now()) {
