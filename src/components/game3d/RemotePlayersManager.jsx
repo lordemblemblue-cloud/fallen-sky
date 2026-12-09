@@ -7,7 +7,6 @@ import { reconcileNetworkPosition } from '../network/remote/positionCorrection';
 import { bakeRemoteComboClips, createRemoteComboWeapon, remoteComboKind } from './weapons/remoteWeaponCombos.js';
 import { loadRemoteSwimClips, REMOTE_SWIM_SOURCES } from './remoteSwimClips.mjs';
 import { createGliderProp } from './player/gliderProp.mjs';
-import {resolveRemoteAppearance} from './network/remoteAppearance.mjs';
 import { BLINK_DODGE, createRemoteBlink } from './player/game3dBlinkDodge.mjs';
 
 // The poses a packet's \`anim\` names beyond idle / run / swings: swimming, and hanging from the glider
@@ -85,24 +84,7 @@ const loadArcherAssets = () => {
   return remoteAssetPromise;
 };
 
-// Resolve only manifest-backed layers. Never load a URL or arbitrary asset supplied by another player.
-async function loadCharacterAssets(descriptor){
- const appearance=resolveRemoteAppearance(descriptor);if(!appearance)throw Error('Missing character descriptor');
- const [{loadAvatarModel,disposeAvatarModel},{loadBuiltinLayers}]=await Promise.all([
-  import('../onboarding/avatarAssetRuntime'),import('../onboarding/creatorBuiltinLayers')
- ]);
- const chosen=appearance.selected_assets||{};
- const manifests=await Promise.all(['hair','tattoo','armor'].map(kind=>loadBuiltinLayers(kind,{equippedIds:Object.values(chosen)}).catch(()=>({female:[],male:[]}))));
- appearance.customization_assets=manifests.flatMap(m=>m[appearance.gender]||[]).filter(a=>chosen[a.slot]===a.id&&a.rig_id===appearance.creator_body);
- appearance.selected_assets=Object.fromEntries(appearance.customization_assets.map(a=>[a.slot,a.id]));
- // String model URL is intentionally not used for the fused bodies: the same creator pipeline must apply.
- const model=await loadAvatarModel(appearance,1.7,appearance.model_url,{reportWorldStatus:false});
- const clips=model.animations||[];
- const idleClip=clips.find(c=>/^idle$/i.test(c.name))||clips.find(c=>/stand|idle/i.test(c.name))||new THREE.AnimationClip('remoteIdle',1,[]);
- const runClip=clips.find(c=>/^run$/i.test(c.name))||clips.find(c=>/walk|run/i.test(c.name))||idleClip;
- let comboClips={};try{comboClips=bakeRemoteComboClips(model);}catch{}
- return {model,idleClip,runClip,comboClips,swimClips:null,owned:true,dispose:()=>disposeAvatarModel(model)};
-}
+const loadCharacterAssets=descriptor=>import('./remoteCharacterAssets.js').then(m=>m.loadCharacterAssets(descriptor));
 const REMOTE_AVATAR_HEIGHT = 1.7; // metres: every remote avatar is scaled to it
 const BASE_FADE_SECONDS = 0.2; // idle <-> run, and back from a swing
 const COMBO_FADE_SECONDS = 0.06; // into a swing: the local player controller's own combo fade
@@ -132,7 +114,8 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
   // Keep only the newest roster entry per player while assets load.
   const pending = new Map();
   const identityLoads=new Map();
-  const identityKey=p=>p.appearance?JSON.stringify(p.appearance):'';
+  const keys=new WeakMap();
+  const identityKey=p=>{const a=p.appearance;if(!a||typeof a!=='object')return '';if(!keys.has(a))keys.set(a,JSON.stringify(a));return keys.get(a);};
   const nativeRoom=()=>!!window.__game3dWorldPresence?.roomId;
   const placeholders=new Map();
   const bodyGeometry=new THREE.CapsuleGeometry(.29,.72,4,8),headGeometry=new THREE.SphereGeometry(.18,12,8);
