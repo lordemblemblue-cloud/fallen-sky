@@ -82,7 +82,7 @@ import { createMountedRiderPose } from './player/mountedRiderPose.mjs';
 import { createMountedWeaponPresentation } from './player/mountedWeaponPresentation.mjs';
 import { createEquippedBowGLBPresentation } from './player/equippedBowGLBPresentation.mjs';
 import { createPlayerWeaponRuntime } from './weapons/playerWeaponRuntime.js';
-import { createPlayerWeaponSummon, resolveSpaceAction } from './weapons/playerWeaponSummon.js';
+import { createPlayerWeaponSummon } from './weapons/playerWeaponSummon.js';
 import { RIGHT_CLICK, resolveRightClickAction, createSwordStance, weaponStyleMultiplier, basicMeleeComboKind,
   isLongBlade, SWORD_STANCE, BASIC_MELEE_COMBOS } from './player/weaponRightClick.mjs';
 import { createWeaponEnchantVfx } from './enchantVfx/weaponEnchantVfx.js';
@@ -323,7 +323,7 @@ import { BLINK_DODGE, BLINK_DODGE_ANIM, GAME3D_ROLL_KEY_ENABLED, createBlinkDodg
 import { createBlinkDodgeVfx } from './vfx/Game3DBlinkDodgeVfx.mjs';
 import { createPlayerSwimState, createSwimNotice, SWIM } from './player/playerSwimState.mjs';
 import { createUnderwaterView } from './player/underwaterView.mjs';
-import { readGame3DKeybinds } from './player/Game3DKeybinds.mjs';
+import { readGame3DKeybinds, game3dActionForCode, game3dBindingLabel, game3dMouseCode } from './player/Game3DKeybinds.mjs';
 import { createPlayerGlide } from './player/playerGlide.mjs';
 import { createGliderProp } from './player/gliderProp.mjs';
 import { createWaterSurfaceIndex } from './axe/world/game3dWaterSurface.mjs';
@@ -518,7 +518,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     }),
   });
   const [nearbyCompanion, setNearbyCompanion] = useState(false);
-  const [executionPrompt, setExecutionPrompt] = useState(null); // { id, name, move } of the enemy F would execute
+  const [executionPrompt, setExecutionPrompt] = useState(null); // { id, name, move } of the enemy the execution key would execute
   const nearbyCompanionRef = useRef(false);
   const [isMounted, setIsMounted] = useState(false);
   // Companion live HP bar (projected to screen each frame)
@@ -2816,6 +2816,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let rightClickAction=null,rightPressAt=0,swordStanceActive=false;
     let rightButtonHeld=false; // the hover's input (player/jumpHover.mjs): held in the air, the fall slows
     let nextMeleeVariant='light'; // 'normal' after a dagger right click
+    let pendingBasicAt=-Infinity;
+    const queueBasicPress=()=>{pendingBasicAt=performance.now();attackPressed.current=true;};
     // Basic melee strikes waiting for their swing's contact frame: [{ serial, at, land }]
     const pendingMeleeContacts=[];
     const PACK_SKILL_RELEASE_WAIT_MS=700; // the longest a bow skill's arrow waits for its move's release
@@ -3757,6 +3759,15 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // the world chat; a press on the game view takes it back, a text field taking it lets go of the held keys (their
     // key-ups go to the field), and a lone Alt does not hand it to the browser's own menu.
     const keyboardFocus = createGameKeyboardFocus({ getActiveElement: () => document.activeElement, releaseHeldKeys: () => releaseHeldKeys() });
+    const pointerKeyRoles=new Map(),pointerButtonRoles=new Map();
+    const heldCanonicalKeys=new Map();
+    const pointerEvent=(event,button,keyboardPointer=false)=>{
+      const bounds=renderer.domElement.getBoundingClientRect();
+      return {button,clientX:keyboardPointer?bounds.left+bounds.width/2:event.clientX,
+        clientY:keyboardPointer?bounds.top+bounds.height/2:event.clientY,
+        altKey:!!event.altKey,shiftKey:!!event.shiftKey,ctrlKey:!!event.ctrlKey,
+        target:renderer.domElement,keyboardPointer,preventDefault:()=>event.preventDefault()};
+    };
     const onKeyDown = (e) => {
       // Alt temporarily frees the cursor from the 3D pointer lock so the
       // player can choose an actor without accidentally swinging a weapon.
@@ -3774,10 +3785,22 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       if (window.__axeTileInspectionEditing) return;
       if (window.__axeUiModalOpen || window.__axeServiceModeOpen || window.__axeWorldMapOpen || window.__axePauseMenuOpen || window.__axeDialogueOpen) return;
       if(e.isComposing || e.target?.matches?.(TEXT_FIELD_SELECTOR)) return;
-      const k = game3dInputKey(e); if (k === 'v' && !e.repeat && otsAim.current.aiming) otsAim.current.toggleShoulder(); // shoulder swap
+      const k = game3dInputKey(e);
+      const binding=game3dActionForCode(e.code);
+      if(binding?.pointer!==undefined && k===binding.value){
+        if(!e.repeat&&!pointerKeyRoles.has(e.code)){
+          pointerKeyRoles.set(e.code,binding.pointer);onCombatPointerDown(pointerEvent(e,binding.pointer,true));
+        }
+        e.preventDefault();return;
+      }
+      // Preserve the diagnostic chord before rejecting unmapped canonical keys.
+      if(e.code==='F9'&&e.shiftKey&&!e.repeat){npcsVisibleRef.current=!npcsVisibleRef.current;e.preventDefault();return;}
+      if(!k)return;
+      if(e.code)heldCanonicalKeys.set(e.code,k);
+      if (k === 'v' && !e.repeat && otsAim.current.aiming) otsAim.current.toggleShoulder(); // shoulder swap
       // On a sky land's coaster Space gets off (onto the ground under the board, or at the next station over open sky);
       // it never jumps, glides or flies from the board.
-      if (skyFeatures?.riding() && e.code === 'Space') {
+      if (skyFeatures?.riding() && k === ' ') {
         e.preventDefault();
         if (!e.repeat) { const off = skyFeatures.requestExit(modelRef.current?.position); if (off?.exited) applySkyRideExit(off); }
         return;
@@ -3786,7 +3809,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // Ctrl held to dive: Ctrl+S/D/A (save, bookmark, select all) stay with the swim. Ctrl+W cannot be held back by a page
       // (the leave-page prompt above guards it).
       if (swimDownHeld && e.ctrlKey && playerSwim.isSwimming() && /^(Key[WASD]|Space|ShiftLeft|ShiftRight)$/.test(e.code)) e.preventDefault();
-      if (e.code === 'F1') {
+      if (k === 'skillpreset') {
         e.preventDefault();
         if (!e.repeat) {
           const result = cycleSkillPreset();
@@ -3909,19 +3932,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         e.preventDefault();
         return;
       }
-      // Space: angled Air Jump -> earned wing glide -> kick/hold to Skywalk.
-      // Double-tap the kick button while boosting to finish in a forward
-      // burst, then return automatically to glide. G/Q/R remain untouched.
-      // A summoned weapon that is out on foot melts back into the hand on the
-      // press that would leave the ground (owner, 2026-11); in the air, Space
-      // keeps driving the glide / Skywalk chain.
+      // Space always prioritizes the physical jump, then the second jump,
+      // then the existing glider / wing traversal. It no longer dismisses a weapon.
       if(k===' '){
-        const spaceOnGround=(playerAnim?.getAirWalkState?.().mode||'idle')==='idle' &&
-          !['takeoff','airborne'].includes(playerAnim?.getDebugState?.().jumpPhase);
-        // In the air on foot: open / close the glider (player/playerGlide.mjs).
-        if(!e.repeat && glideSpace()){ /* the glider took it */ }
-        else if(!e.repeat && spaceOnGround && !playerAnim?.isAttackingForJump?.() && !phantomBlade.isActive() && resolveSpaceAction({ weaponOut: !!weaponSummon?.isOut(), mounted: !!isMountedRef.current }) === 'dismiss')
-          weaponSummon.dismiss();
+        if(!e.repeat&&!isMountedRef.current&&phantomBlade.isTravelling())phantomBlade.cancelForDodge();
+        if(!e.repeat&&!isMountedRef.current&&playerAnim?.hasDoubleJumpAvailable?.()){
+          if(playerAnim.requestDoubleJump())playActionSound('player_jump');
+        }
+        else if(!e.repeat && glideSpace()){ /* the glider took it after double jump */ }
         // Swimming: no jump, glide or Skywalk from the water (player/playerSwimState.mjs).
         else if(!e.repeat && !isMountedRef.current && playerSwim.isSwimming()){ /* treading water */ }
         else if(!e.repeat && isMountedRef.current){
@@ -3946,7 +3964,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               haloPercent:profile.haloPercent,directionVector:vector,doubleTap:kickDoubleTap,
             })
             :{ok:!!playerAnim?.requestJump?.(),action:'jump'};
-          if(result?.ok && ['jump','air_walk','air_walk_finisher'].includes(result.action) && !playerAnim?.hasBufferedCombatJump?.())
+          if(result?.ok && ['jump','double_jump','air_walk','air_walk_finisher'].includes(result.action) && !playerAnim?.hasBufferedCombatJump?.())
             playActionSound('player_jump');
           if(result?.ok && result.action==='air_walk')lastAirKickTapMs=nowMs;
           else if(result?.ok && result.action==='air_walk_finisher')lastAirKickTapMs=0;
@@ -3960,24 +3978,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         }
         e.preventDefault();
       }
-      if(k==='r'){
-        // The R roll is switched off for now (owner 2026-11-28; player/game3dBlinkDodge.mjs GAME3D_ROLL_KEY_ENABLED).
-        if(GAME3D_ROLL_KEY_ENABLED && !e.repeat && !isMountedRef.current && playerStateMachine.canStart('dodge')){
-          const roll=getDodgeVectorAndName('r');
-          const budget=canSpendCombatResource('dodge');
-          if(!budget.ok)showCombatNotice('Not enough stamina to roll');
-          else if(playerAnim?.requestRoll?.(roll.vector,roll.direction)){
-            playerStateMachine.startCombat('dodge',{
-              lock:dodgeMoveFor(roll.direction,{rollKey:true}).duration,cancel:0.25,
-            });
-            spendCombatResource('dodge');
-            window.dispatchEvent(new CustomEvent('playerSkillCastCancel'));
-            startDodgeVanish();
-            playerDodgeSequence += 1;
-            playActionSound('player_jump');
-          }
-        }
+      if(k==='dodge'){
+        if(!e.repeat&&!isMountedRef.current)startDirectionalDodge({key:'r'});
         e.preventDefault();
+      }
+      if(k==='execute'){
+        if(!e.repeat&&!isMountedRef.current&&executionCandidate)executionPressed=true;
+        e.preventDefault();
+        return;
       }
       // C is reserved for the unified Character Hub. Shift is the sole run modifier.
       // Q is the dedicated crouch toggle so movement and UI controls cannot collide.
@@ -3988,14 +3996,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       }
       // E = interact, F = Kick. Next to your companion (while the 'F Mount' prompt shows) or while
       // riding, F mounts / dismounts instead: the kick rebinding (6a64a744) had left mounting unreachable.
-      // While the 'F Execute' prompt shows over a weakened enemy, F executes it (combat/execution; owner 2026-12-05).
+      // While the 'Execute' prompt shows over a weakened enemy, F executes it (combat/execution; owner 2026-12-05).
       if (k === 'e') interactPressed.current = true;
       if (k === 'f') {
-        if (!isMountedRef.current && executionCandidate) { if (!e.repeat) executionPressed = true; }
-        else if (!isMountedRef.current && playerSwim.isSwimming()) { if (!e.repeat) swimNotice("You can't mount while swimming"); }
+        if (!isMountedRef.current && playerSwim.isSwimming()) { if (!e.repeat) swimNotice("You can't mount while swimming"); }
         else if (!isMountedRef.current && playerGlide.isAirborne()) { if (!e.repeat) swimNotice("You can't mount in the air"); }
         else if (nearbyCompanionRef.current || isMountedRef.current) { if (!e.repeat) mountToggleRef.current = true; }
-        else if (playerAnim?.requestAttack('kick', 1.0)) setTimeout(() => { attackPressed.current = true; }, 260);
+        else if (playerAnim?.requestAttack('kick', 1.0)) setTimeout(() => { queueBasicPress(); }, 260);
         e.preventDefault();
       }
       // Kill Flow: a locally earned PvE kill counter replaces the hold only
@@ -4054,7 +4061,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       }
       // Z/X/V/B = companion abilities or Deity Fusion (resolved via loadout).
       handleCompanionKey(k, companionAbilityPressed);
-      if (e.code === 'Backquote' || k === '`') {
+      if (k === '`') {
         e.preventDefault();
         handleVoiceToggle(voiceRef, setLocalMicOn);
       }
@@ -4123,7 +4130,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const onKeyUp = (e) => {
       if (e.key === 'Alt') { keyboardFocus.onKey(e); altCursorHeld.current = false; return; }
       if (e.code === swimDownCode()) swimDownHeld = false;
-      const k = game3dInputKey(e);
+      if(pointerKeyRoles.has(e.code)){
+        const role=pointerKeyRoles.get(e.code);pointerKeyRoles.delete(e.code);
+        onCombatPointerUp(pointerEvent(e,role,true));e.preventDefault();return;
+      }
+      const k=heldCanonicalKeys.get(e.code)||game3dInputKey(e);
+      heldCanonicalKeys.delete(e.code);
       keys.current[k] = false;
       dodgeTaps.keyUp(k, performance.now());
       if(k===' ')playerAnim?.setAirWalkHeld?.(false);
@@ -4190,7 +4202,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         name:mesh.userData.remotePlayerName || 'Player',
       } } : null;
     };
-    const onMouseDown = (e) => {
+    const onCombatPointerDown = (e) => {
       if (entryModeRef.current || entryCamera.isActive()) return;
       if (window.__axeUiModalOpen || window.__axeServiceModeOpen || window.__axeWorldMapOpen || window.__axePauseMenuOpen || window.__axeDialogueOpen) return;
       // A press on the game view takes the keyboard back from whatever control has it: a text field (the chat keeps
@@ -4207,7 +4219,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           if(selected){lockOnTargetRef.current=markPracticeLock(selected);pendingAbilityApproach=null;}
           e.preventDefault();return;
         }
-        if (getActiveWeaponPath()!=='ranged' && isAXEClickToMoveEnabled() && tryClickToMove(e)) { e.preventDefault(); return; }
+        if (!e.keyboardPointer && getActiveWeaponPath()!=='ranged' && isAXEClickToMoveEnabled() && tryClickToMove(e)) { e.preventDefault(); return; }
         // Basic left-click attacks are FREE-AIM for sword and dagger (and
         // remain reticle-driven for bows). Never invoke the selection handler
         // or modify lockOnTargetRef here: only explicit Alt+click or middle
@@ -4223,7 +4235,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           }
         }else{
           rangedClickAttackPressed.current=false;
-          attackPressed.current=true;
+          nextMeleeVariant='light';queueBasicPress();
           // held down, the swing charges (released on mouse up)
           meleeHold.active=true;meleeHold.at=performance.now();
         }
@@ -4252,8 +4264,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       } else if (e.button === 2) {
         // Right-click a visible player or your mount with the cursor freed.
         // On empty space, retain the existing right-drag camera / short guard.
-        if (altCursorHeld.current || e.altKey ||
-            document.pointerLockElement !== renderer.domElement) {
+        if (!e.keyboardPointer && (altCursorHeld.current || e.altKey ||
+            document.pointerLockElement !== renderer.domElement)) {
           const picked = pickContextActor(e);
           if (picked) {
             e.preventDefault();
@@ -4276,7 +4288,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         if (rightClickAction === RIGHT_CLICK.AIM) otsAim.current.beginHold(rightPressAt); // only the bow zooms
         else if (rightClickAction === RIGHT_CLICK.STANCE) swordStance.press(rightPressAt); // held: both hands on the hilt
         else if (rightClickAction === RIGHT_CLICK.ATTACK) { // daggers: the normal attack
-          nextMeleeVariant = 'normal'; rangedClickAttackPressed.current = false; attackPressed.current = true;
+          nextMeleeVariant = 'normal'; rangedClickAttackPressed.current = false; queueBasicPress();
         }
         // A browser cannot move its OS cursor programmatically. Pointer lock
         // uses relative mouse deltas and hides the cursor so the reticle stays
@@ -4289,7 +4301,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         e.preventDefault();
       }
     };
-    const onMouseUp = (e) => {
+    const onCombatPointerUp = (e) => {
       if (entryModeRef.current || entryCamera.isActive()) {cancelBowCharge();return;}
       if (window.__axeUiModalOpen || window.__axeServiceModeOpen || window.__axeWorldMapOpen || window.__axePauseMenuOpen || window.__axeDialogueOpen) {
         cancelBowCharge();drag.current.active=false;rightDragMoved.current=false;
@@ -4304,7 +4316,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           getPlayerHUD().hp>0&&!entryModeRef.current){
           pendingBowShotCharge=status;
           rangedClickAttackPressed.current = getActiveWeaponPath()==='ranged';
-          attackPressed.current=true;
+          nextMeleeVariant='light';queueBasicPress();
         }
         return;
       }
@@ -4316,6 +4328,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const stance = swordStance.release(releasedAt);
         const heldMs = action === RIGHT_CLICK.AIM ? aimHeldMs : releasedAt - rightPressAt;
         drag.current.active = false;
+        // A quick right-button tap during a bow chain selects a different
+        // authored attack branch. Holding RMB retains aiming and charged shots.
+        const chain=playerAnim?.getComboChain?.();
+        const air=!!playerAnim?.getAirState?.().airborne;
+        if(startedOnWorldCanvas&&!rightDragMoved.current&&heldMs<OTS_AIM.tapGuardMs&&action===RIGHT_CLICK.AIM&&
+          !window.__activeDuel&&!bowPracticeRef.current.spiritCombo&&!bowPracticeRef.current.spiritAvatar&&
+          !bowPracticeRef.current.stationary&&/^bow/.test(chain?.kind||'')&&chain.step>0&&performance.now()/1000<=chain.until&&
+          playerAnim?.hasPackCombo?.(air?'bowAirHeavy':'bowHeavy')){
+          nextMeleeVariant='bowHeavy';pendingBowShotCharge=getBowChargeStatus(0);
+          rangedClickAttackPressed.current=true;queueBasicPress();rightDragMoved.current=false;return;
+        }
         // Only a quick right-click that never dragged still guards; holding aims (bow) or takes the two-hand
         // stance (sword). Daggers attack with the right button, so it never guards with them.
         if (startedOnWorldCanvas && !rightDragMoved.current && heldMs < OTS_AIM.tapGuardMs &&
@@ -4337,6 +4360,28 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       } else {
         drag.current.active = false;
       }
+    };
+    // Physical buttons can be reassigned to gameplay or menu actions; preserve
+    // the action that was pressed even if the mapping changes before release.
+    const dispatchPointerKey=(e,code,type)=>{
+      const keyEvent=new KeyboardEvent(type,{code,key:'',bubbles:true,cancelable:true,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,altKey:e.altKey});
+      window.dispatchEvent(keyEvent);
+      e.preventDefault();
+    };
+    const onMouseDown=e=>{
+      if(!gameTakesInput())return;
+      const code=game3dMouseCode(e.button),binding=game3dActionForCode(code);
+      if(!binding)return;
+      pointerButtonRoles.set(e.button,{code,pointer:binding.pointer});
+      if(binding.pointer!==undefined)onCombatPointerDown(pointerEvent(e,binding.pointer));
+      else dispatchPointerKey(e,code,'keydown');
+    };
+    const onMouseUp=e=>{
+      const held=pointerButtonRoles.get(e.button);
+      if(!held)return;
+      pointerButtonRoles.delete(e.button);
+      if(held.pointer!==undefined)onCombatPointerUp(pointerEvent(e,held.pointer));
+      else dispatchPointerKey(e,held.code,'keyup');
     };
     const onMouseMove = (e) => {
       if (entryModeRef.current || entryCamera.isActive()) return;
@@ -6636,7 +6681,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           swimNotice(playerGlide.isGliding() ? "You can't fight while gliding" : "You can't fight while swimming");
         }
         // ─── Executions (combat/execution; owner 2026-12-05) ───
-        // An enemy at 20% HP or less, in reach in front: the 'F Execute' prompt. F plays the held weapon's execution (the
+        // An enemy at 20% HP or less, in reach in front: the 'Execute' prompt. the configured key plays the held weapon's execution (the
         // sword borrows the daggers'); the hero is locked and unhurt, the enemy held in front, and at the move's blow the
         // enemy dies through the same kill as a strike, with extra experience.
         {
@@ -6728,7 +6773,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         const phantomHoldsPress = attackPressed.current && phantomBlade.holdsPress();
         const waitingCombatJump = !!playerAnim?.hasBufferedCombatJump?.();
         const canProcessBasicStrike = attackPressed.current && !phantomHoldsPress && !waitingCombatJump && playerAttackCooldown.current <= 0;
-        if (attackPressed.current && !phantomHoldsPress && !waitingCombatJump && !playerAnim?.hasCombatJumpFollowup?.() && !canProcessBasicStrike && !pendingSkillStrike) {
+        if (attackPressed.current && !phantomHoldsPress && !waitingCombatJump && !playerAnim?.hasCombatJumpFollowup?.() && !canProcessBasicStrike && !pendingSkillStrike && performance.now()-pendingBasicAt>500) {
           if(rangedClickAttackPressed.current)bowVisuals.showNotice('COOLDOWN');
           attackPressed.current = false;
           rangedClickAttackPressed.current = false;
@@ -6753,7 +6798,9 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           const styleFamily = inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon());
           const meleeVariant = isSkillStrike ? null : nextMeleeVariant;
           if (!isSkillStrike) nextMeleeVariant = 'light';
-          const basicMeleeKind = basicMeleeComboKind({ family: styleFamily, stance: swordStanceActive,
+          const alternateDagger = !isSkillStrike && !window.__activeDuel && styleFamily==='dual_blades'&&meleeVariant==='normal'&&
+            playerAnim?.hasPackCombo?.(playerAnim?.getAirState?.().airborne?'daggerAirHeavy':'daggerHeavy');
+          const basicMeleeKind = alternateDagger?'daggerHeavy':basicMeleeComboKind({ family: styleFamily, stance: swordStanceActive,
             variant: meleeVariant, longBlade: isLongBlade(weaponRuntime?.getCurrent?.()) });
           const styleMultiplier = window.__activeDuel ? 1 : weaponStyleMultiplier({ family: styleFamily,
             stance: swordStanceActive, variant: meleeVariant, isSkill: isSkillStrike, skillWeaponType: pendingSkillStrike?.weaponType });
@@ -6798,6 +6845,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             else if (juggleAction === 'slam') airJuggle.slam(target, at);
             else airJuggle.hit(target, at);
           };
+          if(basicBudget.ok&&alternateDagger&&!phantomBlade.isTravelling())phantomBlade.cancel('weapon-switch');
           const phantomPress = basicBudget.ok && !isSkillStrike && !activeDuel && !isRangedClickAttack && !launchSlam &&
             basicMeleeKind === 'daggerLight' && !isMountedRef.current
             && !(playerAnim?.getAirState?.().airborne && playerAnim?.hasPackCombo?.('daggerAir'))
@@ -6909,7 +6957,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             const bowDanceBasis = activeWeaponPath === 'ranged' && !isSkillStrike
               ? getPlanarBasisFromYaw(orbit.current.yaw) : null;
             // (with the retargeted Archer pack's combos on this body, left click chains those: weapons/unrealComboSegments.mjs)
-            const forceBowSpirit = activeWeaponPath === 'ranged' && !isSkillStrike && !launchSlam &&
+            const forceBowSpirit = activeWeaponPath === 'ranged' && !isSkillStrike && !launchSlam && meleeVariant!=='bowHeavy' &&
               (bowPracticeRef.current.spiritCombo || bowPracticeRef.current.spiritAvatar || bowPracticeRef.current.stationary || !playerAnim?.hasPackCombo?.(playerAnim?.getAirState?.().airborne ? 'bowAir' : 'bowGround'));
             const bowSpiritShot = forceBowSpirit
               ? bowSpirit.planShot({ nowMs: performance.now(),
@@ -6929,7 +6977,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 getSkillById(pendingSkillStrike.skillId)?.max_level):null;
             // A basic melee click swings the held weapon's own combo (player/weaponRightClick.mjs): a sword's
             // three hits (two-handed in the stance), daggers' light chain or stab; empty hands punch and kick.
-            const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? (packSkillKind || 'bowCombo') : (launchSlam || (forceBowSpirit ? 'bowCombo' : 'bowQuick')))
+            const comboKind = !isMountedRef.current ? (activeWeaponPath === 'ranged' ? (isSkillStrike ? (packSkillKind || 'bowCombo') : (launchSlam || (forceBowSpirit ? 'bowCombo' : meleeVariant==='bowHeavy'?'bowHeavy':'bowQuick')))
               : !isRangedClickAttack ? (swordSkillKind||packSkillKind||launchSlam||basicMeleeKind) : null) : null;
             const montage = comboKind || (isRangedClickAttack || activeWeaponPath === 'ranged' ? 'attack' : 'kick');
             let swingAccepted = false;
@@ -7182,8 +7230,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             // (the press may wait behind another step: a bow step queued after a dagger cut, a switch mid-combo)
             const packComboNow = playerAnim?.getComboState?.();
             // (and the bow's launcher and slam: combat/airJuggle.mjs)
-            const packBowShot = (comboKind === 'bowQuick'
-              && /^bow(Ground|Air)$/.test((packComboNow?.queued ? packComboNow.queuedKind : packComboNow?.kind) || ''))
+            const packBowShot = ((comboKind === 'bowQuick'||comboKind==='bowHeavy')
+              && /^bow(Ground|Air|Heavy|AirHeavy)$/.test((packComboNow?.queued ? packComboNow.queuedKind : packComboNow?.kind) || ''))
               || (!!launchSlam && comboKind === launchSlam && activeWeaponPath === 'ranged');
             // (a bow skill's pack move looses its arrow on its own release too, at most PACK_SKILL_RELEASE_WAIT_MS later:
             // weapons/unrealComboSegments.mjs; a dagger skill's cut lands when cast, as the sword's)
@@ -7192,7 +7240,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             const contactSerial = swingAccepted && (!isSkillStrike || packBowSkill) && comboKind && (comboKind === basicMeleeKind || comboKind === launchSlam || bowShotWaits) &&
               playerAnim?.getComboState?.() ? playerAnim.getLastSwingSerial?.() : null;
             if (contactSerial) pendingMeleeContacts.push({ serial: contactSerial, at: performance.now(), land: landStrike, bow: bowShotWaits, skill: packBowSkill });
-            else if (!practiceBow || swingAccepted) landStrike();
+            else if (isSkillStrike || swingAccepted || !playerAnim?.HandleCombat) landStrike();
             // the finisher's spirits loose their arrows through this shot's strike, each from its own spot
             if (bowSpiritShot && (!practiceBow || swingAccepted)) bowSpirit.setVolley((from) => landStrike(1, { origin: from, spirit: true }));
             if(practiceBow&&!swingAccepted){bowSpirit.cancel();bowCinematic.reset();}
@@ -8220,11 +8268,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         />
       )}
 
-      {/* Execution prompt (combat/execution): F executes the weakened enemy in front. */}
+      {/* Execution prompt (combat/execution): the configured key executes the weakened enemy in front. */}
       {!loading && executionPrompt && (
         <div className="absolute left-1/2 bottom-52 -translate-x-1/2 px-3 py-1.5 rounded-full bg-[#1a0c0c]/85 backdrop-blur-md border border-red-300/45 pointer-events-none" data-testid="execution-prompt">
           <div className="flex items-center gap-2 text-xs text-stone-100">
-            <span className="px-1.5 py-0.5 rounded bg-red-200/90 text-[#1a0c0c] font-bold">F</span>
+            <span className="px-1.5 py-0.5 rounded bg-red-200/90 text-[#1a0c0c] font-bold">{game3dBindingLabel(readGame3DKeybinds().execution)}</span>
             <span className="font-semibold tracking-wide">Execute</span>
             <span className="text-stone-300">{executionPrompt.name}</span>
           </div>
