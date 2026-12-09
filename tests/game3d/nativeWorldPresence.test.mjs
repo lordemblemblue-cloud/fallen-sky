@@ -127,3 +127,47 @@ test('two anonymous clients exchange real peer poses and diagnose admission or r
    assert.equal(broken.getDiagnostics().connectionError,'actor-unavailable');
  }finally{a.client.close();b.client.close();broken.close();}
 });
+
+test('lost initial welcome recovers after timeout and repeated hello without opening another socket',()=>{
+  let listener,tick,now=0,opens=0,cancelled=false;
+  const sent=[],statuses=[];
+  const client=connectNativeWorldPresence({
+    actors:{FallenSkyPresence:()=>({connect(options){
+      opens++;assert.match(options.id,/^[a-f0-9-]{36}$/);
+      return {subscribe(fn){listener=fn;return {unsubscribe(){}};},
+        send(m){sent.push(m);},close(){}};
+    }})},
+    initialScene:'fallen-sky-world',clock:()=>now,
+    schedule(fn){tick=fn;return 1;},cancel(){cancelled=true;},onStatus:s=>statuses.push(s)
+  });
+  try{
+    now=5001;tick();
+    assert.equal(statuses.at(-1).status,'error');
+    assert.equal(client.getDiagnostics().connectionError,'admission-or-snapshot-timeout');
+    assert.deepEqual(sent.at(-1),{t:'hello'});
+    now=6001;tick();assert.deepEqual(sent.at(-1),{t:'hello'});
+    listener({t:'welcome',count:2,max:500});
+    assert.equal(client.getDiagnostics().connectionError,null);
+    assert.equal(client.getDiagnostics().admitted,true);
+    client.update(pose());assert.equal(sent.at(-1).t,'pose');
+    assert.equal(opens,1);
+  }finally{client.close();}
+  assert.equal(cancelled,true);
+});
+
+test('actor answers retry handshake and sends mutual snapshots without platform ticks',()=>{
+  const actor=new Presence(),a=connection('a'),b=connection('b');
+  actor.connections=[a,b];actor.handleConnect(a);actor.handleConnect(b);
+  a.messages.length=0;
+  actor.handleMessage(a,{t:'hello'});
+  assert.deepEqual(a.messages.at(-1),{t:'welcome',count:2,max:500});
+  actor.handleMessage(a,pose());
+  actor.lastSnapshotAt=Date.now()-101;
+  actor.handleMessage(b,{...pose(),x:5});
+  assert.equal(a.messages.at(-1).players[0].x,5);
+  assert.equal(b.messages.at(-1).players[0].x,1);
+  actor.lastSnapshotAt=Date.now()-101;
+  actor.handleMessage(b,{t:'ping',id:9});
+  assert.equal(a.messages.at(-1).t,'presence');
+  assert.deepEqual(b.messages.at(-1),{t:'pong',id:9});
+});

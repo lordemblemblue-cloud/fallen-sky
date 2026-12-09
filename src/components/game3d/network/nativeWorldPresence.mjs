@@ -1,6 +1,6 @@
 // Base44's native Actors SDK owns the WebSocket, auth and reconnects.
 // The only payload is cosmetic pose; no account, combat or quest authority.
-export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},onPlayers=()=>{},clock=Date.now}) {
+export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},onPlayers=()=>{},clock=Date.now,schedule=(fn,ms)=>globalThis.setInterval(fn,ms),cancel=id=>globalThis.clearInterval(id)}) {
   let scene=initialScene,closed=false,admitted=false,lastSent=-Infinity,lastHeard=clock();
   let room,sub,timer,full=false,roundTripMs=null,pingId=0,pingSent=null;
   let lastStatus='',lastCount=null,lastReportedRtt=null,lastMax=500,reportedMax=null;
@@ -18,7 +18,8 @@ export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},
   report('connecting');
   try {
     if(typeof actors?.FallenSkyPresence!=='function')throw new Error('FallenSkyPresence actor unavailable');
-    room=actors.FallenSkyPresence('game_world_main').connect();
+    // A unique connection ID per live guest session; SDK retains it on reconnect.
+    room=actors.FallenSkyPresence('game_world_main').connect({id:globalThis.crypto.randomUUID()});
     sub=room.subscribe(m=>{
       if(closed||!m||typeof m!=='object')return;
       if(m.t==='full'){full=true;admitted=false;clear();report('full');return;}
@@ -29,22 +30,26 @@ export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},
       }
       if(!validCounts(m))return;
       lastMax=m.max;
-      if(m.t==='welcome'){full=false;admitted=true;lastSent=-Infinity;lastHeard=clock();pingSent=null;roundTripMs=null;report('connected',m.count);return;}
+      if(m.t==='welcome'){full=false;admitted=true;lastSent=-Infinity;lastHeard=clock();pingSent=null;roundTripMs=null;connectionError=null;report('connected',m.count);return;}
       if(m.t!=='presence'||!Array.isArray(m.players)||m.players.length>Math.min(m.count-1,24)||!m.players.every(validPlayer))return;
       if(new Set(m.players.map(p=>p.player_id)).size!==m.players.length)return;
       // A snapshot is also a fresh proof of connection after SDK reconnection.
-      full=false;admitted=true;lastHeard=clock();report('connected',m.count);
+      full=false;admitted=true;lastHeard=clock();connectionError=null;report('connected',m.count);
       receivedSnapshots++;lastServerScene=m.scene;
       if(m.scene!==scene){clear();return;}
       nearbyCount=m.players.length;
       onPlayers(m.players.map(({player_id,display_name,x,y,z,yaw,anim,last_update})=>({player_id,display_name,x,y,z,yaw,anim,last_update})));
     });
-    timer=globalThis.setInterval(()=>{
+    timer=schedule(()=>{
       if(closed||full)return;
       const now=clock();
       if(now-lastHeard>=5000){
-        if(admitted){admitted=false;clear();}roundTripMs=null;pingSent=null;report('error');return;
+        if(admitted){admitted=false;clear();}roundTripMs=null;pingSent=null;
+        connectionError='admission-or-snapshot-timeout';report('error');
       }
+      // A welcome may be lost before subscription or during a reconnect.
+      // Retry the application handshake on the same SDK connection, even after timeout.
+      if(!admitted){try{room.send({t:'hello'});}catch{sendErrors++;}return;}
       if(admitted&&(!pingSent||now-pingSent.at>=3000)){
         pingSent={id:++pingId,at:now};try{room.send({t:'ping',id:pingId});}catch{pingSent=null;}
       }
@@ -62,6 +67,6 @@ export function connectNativeWorldPresence({actors,initialScene,onStatus=()=>{},
       const anim=typeof pose.anim==='string'&&/^[A-Za-z0-9_-]{1,48}$/.test(pose.anim)?pose.anim:'idle';
       try{room.send({t:'pose',scene,x,y,z,yaw,anim});lastSent=now;sentPoses++;}catch{sendErrors++;}
     },
-    close(){closed=true;admitted=false;if(timer!==undefined)globalThis.clearInterval(timer);try{sub?.unsubscribe();}catch{}try{room?.close();}catch{}clear();}
+    close(){closed=true;admitted=false;if(timer!==undefined)cancel(timer);try{sub?.unsubscribe();}catch{}try{room?.close();}catch{}clear();}
   };
 }

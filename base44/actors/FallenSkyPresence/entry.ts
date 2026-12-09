@@ -20,6 +20,7 @@ function parsePose(msg) {
 }
 export default class FallenSkyPresence extends Actor {
   peers = new Map();
+  lastSnapshotAt = Date.now();
   // 20 snapshots/second, matching Duelist's network snapshot cadence.
   tickIntervalMs = 50;
   // Presence is ephemeral. Rebuild seats on wake; clients resend their poses.
@@ -44,7 +45,12 @@ export default class FallenSkyPresence extends Actor {
     if (now-peer.window>=1000) {peer.window=now;peer.messages=0;}
     if (++peer.messages>80) {this.peers.delete(conn.id);conn.reject(4008,'rate limit');return;}
     if (peer.messages>30) return;
+    if (msg?.t==='hello' && Object.keys(msg).length===1) {
+      conn.send({t:'welcome',count:this.peers.size,max:MAX});
+      return;
+    }
     if (msg?.t==='ping' && Object.keys(msg).length===2 && Number.isSafeInteger(msg.id) && msg.id>=0) {
+      this.flushIfTickMissing(now);
       conn.send({t:'pong',id:msg.id});return;
     }
     if (msg?.t==='clear' && Object.keys(msg).length===1) {peer.pose=null;peer.visible.clear();return;}
@@ -52,6 +58,13 @@ export default class FallenSkyPresence extends Actor {
     if (!pose) return;
     if(peer.pose?.scene!==pose.scene)peer.visible.clear();
     peer.pose=pose;peer.updated=now;
+    this.flushIfTickMissing(now);
+  }
+  // Actor tick scheduling is runtime-dependent. Active pose traffic and pings
+  // keep snapshots flowing even if the platform does not schedule handleTick.
+  // One room-wide flush at most every 100 ms on this fallback path.
+  flushIfTickMissing(now) {
+    if(now-this.lastSnapshotAt>=100)this.handleTick();
   }
   handleClose(conn) {this.peers.delete(conn.id);}
   shouldTick() {return this.peers.size>0;}
@@ -60,6 +73,7 @@ export default class FallenSkyPresence extends Actor {
     const live=new Set(conns.map(c=>c.id));
     for (const id of this.peers.keys()) if (!live.has(id)) this.peers.delete(id);
     const now=Date.now();
+    this.lastSnapshotAt=now;
     // Build scene-aware spatial buckets once per tick, not a global roster
     // scan per client. Only bounded nearby snapshots leave this actor.
     const grid=new Map();
