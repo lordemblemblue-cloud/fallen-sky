@@ -4,12 +4,16 @@ import * as THREE from 'three';
 // never a sphere, cylinder, capsule or independent animated proxy.
 // Width is metres in view space, independent of the source model's scale.
 export const AURA_PALETTES=Object.freeze({
- destroyer:['#dc2626','#fb923c','#fef08a','#fda4af'],
- defensive:['#059669','#2dd4bf','#fef9c3','#6ee7b7'],
- marksman:['#0284c7','#38bdf8','#ffffff','#bae6fd'],
- balanced:['#7e22ce','#c084fc','#fdf4ff','#f5d0fe'],
- neutral:['#9adfff','#83cfff','#e7f9ff','#d9b8ff'],
+ // Exact path colors from the owner's Prismatic Body Emanation HTML:
+ // primary, secondary, highlight, prism shift, deep core.
+ destroyer:['#b91c1c','#180407','#ff2a4b','#7f1d1d','#090103'],
+ defensive:['#10b981','#6ee7b7','#ecfdf5','#059669','#064e3b'],
+ marksman:['#bae6fd','#ffffff','#f0f9ff','#38bdf8','#0284c7'],
+ balanced:['#6366f1','#9333ea','#e0e7ff','#a855f7','#312e81'],
+ neutral:['#cbd5e1','#f5f0e6','#ffffff','#94a3b8','#475569'],
 });
+export const ASCENSION_GOLD=Object.freeze(['#d4a24c','#f5e1b5']);
+export const LEGACY_GEAR_AURA_PALETTE=Object.freeze(['#9adfff','#83cfff','#e7f9ff','#d9b8ff']);
 const NOISE=`
 float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float noise3D(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -21,7 +25,7 @@ const VERTEX=`
 #include <common>
 #include <morphtarget_pars_vertex>
 #include <skinning_pars_vertex>
-uniform float uTime,uWidth,uFlow,uBurst;
+uniform float uTime,uWidth,uFlow,uBurst,uCharacterAura;
 varying vec3 vNormalV,vView,vLocal;
 ${NOISE}
 void main(){
@@ -39,15 +43,16 @@ void main(){
  // Keep fluid coordinates on the source surface, not in a stationary world field.
  vec3 p=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
  float ripple=fbm(p*6.+vec3(0.,-uTime*uFlow,0.));
- float width=uWidth*(.55+1.05*ripple)+uBurst*uWidth*.4;
+ // Tight, positive displacement along the deformed normal; never inflate a proxy volume.
+ float width=uWidth*mix(.55+1.05*ripple,.82+.36*ripple,uCharacterAura)+uBurst*uWidth*mix(.4,.12,uCharacterAura);
  mv.xyz+=n*width;
  vNormalV=n;vView=-mv.xyz;vLocal=p;
  gl_Position=projectionMatrix*mv;
 }
 `;
 const FRAGMENT=`
-uniform vec3 uPrimary,uSecondary,uHighlight,uPrism;
-uniform float uTime,uFlow,uIntensity,uBurst;
+uniform vec3 uPrimary,uSecondary,uHighlight,uPrism,uDeepCore,uGold,uChampagne;
+uniform float uTime,uFlow,uIntensity,uBurst,uCharacterAura;
 varying vec3 vNormalV,vView,vLocal;
 ${NOISE}
 void main(){
@@ -62,7 +67,32 @@ void main(){
  // Sumi-e ink washes interrupt the bright liquid instead of making a solid tube.
  col=mix(col,vec3(.02,.024,.038),smoothstep(.48,.83,b)*(1.-tongues)*.52);
  float alpha=clamp((rim*.8+.19)*tongues*uIntensity+veins*.11+uBurst*.08,0.,.82);
- if(alpha<.025)discard;
+ if(uCharacterAura>.5){
+  // Five-stop prismatic colors with a distinct champagne-gold contour.
+  float facet=fract(a*1.65+vLocal.y*.95-uTime*uFlow*.25+rim*.65);
+  vec3 prism=mix(uDeepCore,uPrimary,smoothstep(0.,.28,facet));
+  prism=mix(prism,uSecondary,smoothstep(.25,.55,facet));
+  prism=mix(prism,uPrism,smoothstep(.52,.80,facet));
+  prism=mix(prism,uHighlight,smoothstep(.76,1.,facet)*.85);
+  vec3 liquid=mix(uDeepCore,uPrimary,smoothstep(.18,.65,a));
+  liquid=mix(liquid,uSecondary,smoothstep(.45,.88,b));
+  col=mix(liquid,prism,.65);
+  // Thin moving gold filaments are sampled in bind-pose surface coordinates,
+  // so they deform with the body rather than sliding through world space.
+  float filament=1.-smoothstep(.025,.095,abs(a-b+.035*sin(vLocal.y*15.-uTime*uFlow)));
+  filament*=smoothstep(.28,.58,b);
+  float edge=smoothstep(.32,.88,rim);
+  col=mix(col,uGold,clamp(filament*.8+edge*.72,0.,.95));
+  col=mix(col,uChampagne,max(filament*.28,edge*.58));
+  if(gl_FrontFacing){
+   // Translucent inner veins over visible armor/skin; keep the face readable.
+   alpha=clamp((.045+tongues*.09+filament*.24+edge*.16)*uIntensity,0.,.42);
+  }else{
+   // Continuous gold at the silhouette, even when the wisps ebb.
+   alpha=clamp((.12+tongues*.26+edge*.52+filament*.12+uBurst*.05)*uIntensity,0.,.78);
+  }
+ }else if(gl_FrontFacing){discard;}
+ if(alpha<.018)discard;
  gl_FragColor=vec4(col,alpha);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -70,9 +100,9 @@ void main(){
 `;
 function makeMaterial(){
  return new THREE.ShaderMaterial({name:'AXE_MeshBoundLiquidAura',vertexShader:VERTEX,fragmentShader:FRAGMENT,
- transparent:true,depthTest:true,depthWrite:false,side:THREE.BackSide,blending:THREE.NormalBlending,
+ transparent:true,depthTest:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,blending:THREE.NormalBlending,
  uniforms:{uTime:{value:0},uWidth:{value:.055},uFlow:{value:1.85},uIntensity:{value:.8},uBurst:{value:0},
- uPrimary:{value:new THREE.Color()},uSecondary:{value:new THREE.Color()},uHighlight:{value:new THREE.Color()},uPrism:{value:new THREE.Color()}}});
+ uCharacterAura:{value:0},uPrimary:{value:new THREE.Color()},uSecondary:{value:new THREE.Color()},uHighlight:{value:new THREE.Color()},uPrism:{value:new THREE.Color()},uDeepCore:{value:new THREE.Color()},uGold:{value:new THREE.Color(ASCENSION_GOLD[0])},uChampagne:{value:new THREE.Color(ASCENSION_GOLD[1])}}});
 }
 const ignored=n=>n.userData?.axeMeshAuraOwned||n.userData?.axeEnchantOwned||
  /^(AXE_(?!Equipped_Training_Bow)|WeaponPack_|WeaponBowString|WeaponNocked|Halo|Wing|VFX|FX|Particle)/i.test(n.name||'');
@@ -110,12 +140,18 @@ export function createMeshAscensionAura({weapon=false}={}){
  }
  return {
   sync,
-  update({time=0,palette=AURA_PALETTES.neutral,rank=0,active=false,burst=0,flow=1.85}={}){
+  update({time=0,palette=LEGACY_GEAR_AURA_PALETTE,rank=0,active=false,burst=0,flow=1.85,characterAscended=false}={}){
    if(disposed)return;const u=material.uniforms;
    u.uTime.value=time;u.uBurst.value=burst;u.uFlow.value=flow;
-   u.uWidth.value=(weapon ? .018 : .035)+Math.min(4,Math.max(0,rank))*(weapon ? .004 : .009);
-   u.uIntensity.value=.48+Math.min(4,Math.max(0,rank))*.13;
-   [u.uPrimary,u.uSecondary,u.uHighlight,u.uPrism].forEach((v,i)=>v.value.set(palette[i]));
+   const stage=Math.min(4,Math.max(0,rank));
+   u.uCharacterAura.value=characterAscended?1:0;
+   u.uWidth.value=characterAscended
+    ? (weapon ? .006+stage*.003 : .012+stage*.010)
+    : (weapon ? .018 : .035)+stage*(weapon ? .004 : .009);
+   u.uIntensity.value=.48+stage*.13;
+   u.uPrimary.value.set(palette[0]);u.uSecondary.value.set(palette[1]);
+   u.uHighlight.value.set(palette[2]);u.uPrism.value.set(palette[3]);
+   u.uDeepCore.value.set(palette[4]||palette[0]);
    for(const [source,shell] of entries){
     shell.visible=active&&source.visible&&source.layers.mask!==0;
     shell.layers.mask=source.layers.mask;

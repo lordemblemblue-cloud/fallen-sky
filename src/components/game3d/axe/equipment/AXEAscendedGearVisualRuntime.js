@@ -7,7 +7,7 @@ import { getAXESetAscensionRank } from './AXESetAscensionRules.mjs';
 import {getAXEFarmingAscendedIdentity,isAXEFarmingRarity} from '../loot/AXEFarmingGearTiers.mjs';
 
 import { getAXEAscensionProfile } from '../progression/AXEAscensionStore';
-import { AURA_PALETTES, collectAuraSurfaces, createMeshAscensionAura } from './AXEMeshAscensionAura';
+import { AURA_PALETTES, LEGACY_GEAR_AURA_PALETTE, collectAuraSurfaces, createMeshAscensionAura } from './AXEMeshAscensionAura';
 
 // Keep the existing gear gates. Character ascension also activates its own
 // path-colored surface aura without changing stats, item ranks or equipment.
@@ -19,7 +19,7 @@ export function createAXEAscendedGearVisualRuntime({model,getWeaponRoots=()=>[]}
   let profile=getAXEAscensionProfile(),nextScan=0,previousRoots=[],burst=0,visualFailed=false;
   const onAscension=e=>{const previous=profile.ascended;profile=e?.detail||getAXEAscensionProfile();
     if(!previous&&profile.ascended)burst=1;nextScan=0;};
-  const palette=(prestige)=>prestige?[prestige.primary,prestige.secondary,'#fef9e7',prestige.secondary]:AURA_PALETTES.neutral;
+  const palette=(prestige)=>prestige?[prestige.primary,prestige.secondary,'#fef9e7',prestige.secondary]:LEGACY_GEAR_AURA_PALETTE;
   if(typeof window!=='undefined')window.addEventListener('axeAscensionChanged',onAscension);
   const refresh=()=>{
     if(disposed)return;
@@ -75,11 +75,11 @@ export function createAXEAscendedGearVisualRuntime({model,getWeaponRoots=()=>[]}
         previousRoots=roots;nextScan=elapsed+.5;
       }
       const pathPalette=AURA_PALETTES[profile.nature]||AURA_PALETTES.neutral;
-      const flow=({destroyer:1.85,defensive:1.1,marksman:2.35,balanced:1.35})[profile.nature]||1.85;
+      const flow=profile.ascended?(({destroyer:.96,defensive:.74,marksman:1.12,balanced:.86,neutral:.80})[profile.nature]||.80)*1.25:(({destroyer:1.85,defensive:1.1,marksman:2.35,balanced:1.35})[profile.nature]||1.85);
       body.update({time:elapsed,active:bodyActive,rank:Math.max(profile.ascended?4:0,bodyAuraRank),
-        palette:profile.ascended?pathPalette:palette(bodyPrestige),burst,flow});
+        palette:profile.ascended?pathPalette:palette(bodyPrestige),burst,flow,characterAscended:!!profile.ascended});
       weapon.update({time:elapsed,active:weaponActive,rank:Math.max(profile.ascended?4:0,weaponAuraRank),
-        palette:profile.ascended?pathPalette:palette(weaponPrestige),burst,flow});
+        palette:profile.ascended?pathPalette:palette(weaponPrestige),burst,flow,characterAscended:!!profile.ascended});
       }catch(error){visualFailed=true;body.dispose();weapon.dispose();console.warn('[Fallen Sky] Optional ascension aura disabled after a visual failure',error);}
     },
     getStatus:()=>({bodyAuraRank,weaponAuraRank,weaponId,hasHand:previousRoots.length>0,
