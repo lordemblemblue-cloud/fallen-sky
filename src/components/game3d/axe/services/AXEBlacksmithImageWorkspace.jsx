@@ -27,6 +27,7 @@ import { isSafeCombineDonor, filterForgeInventory, runBlacksmithAutoBatch } from
 import AXEBlacksmithWorkflowPanel from './AXEBlacksmithWorkflowPanel';
 import {resolveBlacksmithIngredientIntent, isBlacksmithOverEnchantReady, blacksmithAttemptMessage} from './AXEBlacksmithIngredientIntent.mjs';
 import AXETestWeaponTuner from './AXETestWeaponTuner';
+import {isAXETestWeaponTunerEnabled,subscribeAXETestWeaponTuning} from '../equipment/AXETestWeaponTuner.mjs';
 import AXEEnchantmentEnergyPreview from './AXEEnchantmentEnergyPreview';
 import AXEEarnedEnergyGauge from './AXEEarnedEnergyGauge';
 import AXEWeaponLegacyForgePane from './AXEWeaponLegacyForgePane';
@@ -238,6 +239,14 @@ export default function AXEBlacksmithImageWorkspace({
     : mode.serviceId === 'ultimate' || mode.serviceId === 'runes' ? 'runes'
     : ['enchant','over_enchant','combine','sockets','core'].includes(mode.serviceId) ? mode.serviceId : 'enchant';
   const closeRef = useRef(null);
+  const testDialog=useRef(null);
+  const [testOpen,setTestOpen]=useState(false);
+  const testEnabled=isAXETestWeaponTunerEnabled();
+  useEffect(()=>{
+    const dialog=testDialog.current;
+    if(testOpen&&dialog&&!dialog.open)dialog.showModal();
+    else if(!testOpen&&dialog?.open)dialog.close();
+  },[testOpen]);
   // This close button is inside the lazily loaded forge art. Give it focus once
   // the art mounts, since the shared shell's effect may run before Suspense resolves.
   useEffect(() => { closeRef.current?.focus({ preventScroll: true }); }, []);
@@ -276,11 +285,13 @@ export default function AXEBlacksmithImageWorkspace({
   useEffect(() => subscribeAXEEquipmentInventory(snapshot => setItems(snapshot?.items || getAllAXEEquipmentItems())), []);
   useEffect(() => subscribeLootInventory(snapshot => setLoot(snapshot || getLootInventory())), []);
   useEffect(() => subscribeEnchantments(() => setRevision(v => v + 1)), []);
+  useEffect(() => subscribeAXETestWeaponTuning(() => setRevision(v => v + 1)), []);
   useEffect(() => subscribeAXEItemAdvancement(() => setRevision(v => v + 1)), []);
   useEffect(() => subscribeAXESockets(() => setRevision(v => v + 1)), []);
   useEffect(() => { if (mode.itemId) setSelectedId(mode.itemId); }, [mode.itemId]);
   useEffect(() => subscribeCharacterChange(() => {
     cancelledBatch.current = true;
+    setTestOpen(false);
     setSelectedId(''); setDonorId(''); setSelectedMaterialId(''); setForgeHistory([]);
     setSocketGemId(''); setSocketDonorGemId(''); setSocketSelectionTarget('primary');
     setSocketFilter('Equipment'); setSocketMode('insert');
@@ -640,6 +651,20 @@ export default function AXEBlacksmithImageWorkspace({
     setSelectedId(''); setDonorId(''); setSelectedMaterialId('');
   };
   return <div className="axe-blacksmith-viewport" aria-label="Blacksmith glass forge">
+    {testEnabled && <div className="axe-blacksmith-test-launcher">
+      <button type="button" disabled={batchBusy||forging} onClick={()=>setTestOpen(true)}>Test Enchantment / Max Out</button>
+    </div>}
+    {testEnabled && <dialog ref={testDialog} className="axe-blacksmith-test-dialog"
+      aria-label="Test enchantment controls" onClose={()=>setTestOpen(false)}
+      onCancel={event=>{event.preventDefault();setTestOpen(false);}}
+      onKeyDown={event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();setTestOpen(false);}}}>
+      <header><strong>Blacksmith · Test Enchantment</strong><button type="button" onClick={()=>setTestOpen(false)} aria-label="Close test enchantment">Close ×</button></header>
+      <div className="axe-blacksmith-test-scroll">
+        {testOpen && selectedItem && (selectedItem.slot==='weapon'||selectedItem.category==='weapon')
+          ? <AXETestWeaponTuner item={selectedItem} />
+          : <p>Select a weapon in your Blacksmith inventory, then open this test panel. No materials are consumed by these controls.</p>}
+      </div>
+    </dialog>}
     <div className="axe-blacksmith-image-stage" data-forge-tab={tab}>
       <img className="axe-blacksmith-reference" src={APPROVED_IMAGE}
         alt="" aria-hidden="true" draggable={false} />
@@ -845,10 +870,6 @@ export default function AXEBlacksmithImageWorkspace({
               onTransaction?.(result);
             }}/>
         </details>}
-        <details className="axe-blacksmith-feed-extra">
-          <summary>Test weapon settings</summary>
-          <AXETestWeaponTuner item={selectedItem}/>
-        </details>
         {forgeHistory.length ? forgeHistory.map(attempt =>
           <div key={attempt.id} className={'axe-blacksmith-attempt '+(attempt.success ? 'is-success' : 'is-failure')}>
             <b>{attempt.success ? 'Success' : 'Failed'} · {attempt.label}</b>
@@ -1006,11 +1027,6 @@ export default function AXEBlacksmithImageWorkspace({
         <AXEEnchantmentEnergyPreview item={selectedItem} percent={Number(readout?.reinforcementPercent || 0)}
           overLevel={selectedId ? Number(getItemOverEnchant(selectedId)?.level || 0) : 0}
           refineLevel={Number(progressState?.refine?.level || 0)} heroLevel={heroLevel()}/>
-        {/* Optional test tools no longer compete with the two primary slots. */}
-        <details className="axe-blacksmith-advanced">
-          <summary>Test weapon settings</summary>
-          <AXETestWeaponTuner item={selectedItem} />
-        </details>
       </section>
 
       <section className="axe-blacksmith-progression-panel" aria-label="Equipment progression">
