@@ -148,6 +148,17 @@ export default function GameView({ animationPreview = false } = {}) {
   const questTestSessionRef = useRef(null);
   const [resumeCheckpoint, setResumeCheckpoint] = useState(null);
   const services = useAXEServiceMode();
+  // The selected native room is mandatory for regular play. A failed admission
+  // or exhausted connection watchdog returns to character selection, never offline play.
+  useEffect(()=>{
+    if(phase!=='world'||!selectedRoom||roomStatus?.roomId!==selectedRoom||!['error','full'].includes(roomStatus?.status))return;
+    window.dispatchEvent(new Event('game3dCheckpointFlush'));
+    setResumeCheckpoint(null);setCreatorOnLogin(false);setPlayIntroCamera(false);setWorldEntryStatus('idle');
+    setWorldEntryError('Connection lost. Reconnect to the selected server before entering.');
+    if(isLocalDungeonRegion(worldRegion)){setPortalLanding(null);raidOriginRef.current=null;setWorldRegion(FALLEN_SKY_PLAY_REGION);}
+    setPhase('login');
+  },[phase,selectedRoom,roomStatus?.roomId,roomStatus?.status,worldRegion]);
+
   const [storeOpen, setStoreOpen] = useState(false);
   const [progressionOpen, setProgressionOpen] = useState(false);
   const [requestedService, setRequestedService] = useState(null);
@@ -861,7 +872,7 @@ export default function GameView({ animationPreview = false } = {}) {
             onRetryWorld={()=>{worldReadyRef.current=false;setWorldReady(false);setWorldEntryError('');setWorldEntryCycle(cycle=>cycle+1);}}
             workflowEnabled={!FALLEN_SKY_PLATFORM_MODE&&user?.role==='admin'} openCreator={creatorOnLogin}
             onPlay={(region=FALLEN_SKY_PLAY_REGION,target=null)=>{
-              if(!selectedRoom||roomStatus?.roomId!==selectedRoom||roomStatus?.status!=='connected')throw new Error('Reconnect to your selected server before entering.');
+              if(!selectedRoom||roomStatus?.roomId!==selectedRoom||(roomStatus?.status!=='connected'||!roomStatus?.environmentReady))throw new Error('Reconnect to your selected server and synchronize its world calendar before entering.');
               setCreatorOnLogin(false);
               setWorldEntryError('');
               const requestedRegion=target?'wolfveil':region==='forest'?'forest':FALLEN_SKY_PLAY_REGION;
