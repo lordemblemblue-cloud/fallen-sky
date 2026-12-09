@@ -180,9 +180,9 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
   useEffect(()=>{if(openCreator&&selectedRoom){setStep('faction');setShowCreate(false);}},[openCreator,selectedRoom]);
   const roomConnected=!!selectedRoom&&roomStatus?.roomId===selectedRoom&&roomStatus?.status==='connected';
   useEffect(()=>{if(step==='servers'&&roomConnected)setStep('select');},[step,roomConnected]);
-  const changeServer=()=>{onChooseRoom?.(null);setStep('servers');};
+  const changeServer=()=>{if(starting||entering)return;onChooseRoom?.(null);setStep('servers');};
   // Drive the camera in the existing Wolfveil canvas from the same menu state.
-  useEffect(()=>{onEntryStepChange?.(entering?'select':showCreate?'creator':step);},[step,showCreate,entering,onEntryStepChange]);
+  useEffect(()=>{onEntryStepChange?.(entering?'select':showCreate?'creator':step==='servers'?'start':step);},[step,showCreate,entering,onEntryStepChange]);
 
   useEffect(() => subscribeCharacters((state) => {
     setRoster(state.roster);
@@ -422,7 +422,7 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [settingsOpen, showCreate, showEditPlatformAvatar, workflowOpen, recoveryOpen, codeOpen, recoveryBusy, deleteTarget, deleteBusy, onBack, step, onChooseRoom]);
+  }, [settingsOpen, showCreate, showEditPlatformAvatar, workflowOpen, recoveryOpen, codeOpen, recoveryBusy, deleteTarget, deleteBusy, onBack, step, onChooseRoom, starting, entering]);
 
   return (
     <main className={'axe-login axe-login--live-entry axe-login--arcane'+(entering?' axe-login--entering':'')} aria-label="Game 3D character selection" data-entry-step={step} data-selection-theme={step==='select'?'celestial-v2':undefined} data-live-world={liveWorld?'true':'false'} data-world-ready={worldReady?'true':'false'} data-motion={motionEnabled?'on':'off'} data-info-tab={infoTab} style={chronicle.css}>
@@ -705,7 +705,7 @@ export default function CharacterLoginScreen({ onPlay, onBack, workflowEnabled =
             </div>
           </div>}
         </div>
-        {step==='select' && <button type="button" className="axe-owner-change-server" onClick={changeServer}>Change Server</button>}
+        {step==='select' && <button type="button" className="axe-owner-change-server" disabled={starting||entering} onClick={changeServer}>Change Server</button>}
         {step==='select'&&!roomConnected && <p role="status" className="axe-login-error">Server disconnected. Reconnect or choose another server.</p>}
         {step==='start' && getStorageUser()==='__anon__' && <button type="button"
           className="axe-crossline-action" style={{margin:'0.75rem auto',display:'flex',alignItems:'center',gap:'0.5rem'}}
