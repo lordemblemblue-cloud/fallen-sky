@@ -361,6 +361,8 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
 
   // Event listeners
   const onPlayersUpdate = (e) => {
+    const selectedRoom=window.__game3dWorldPresence?.roomId;
+    if(selectedRoom&&(e.detail?.source!=='fallen-sky-native'||e.detail?.roomId!==selectedRoom))return;
     const players = e.detail?.players || [];
     const seen = new Set();
     players.forEach((p) => {
@@ -372,7 +374,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     // Despawn anyone not in the latest update
     remotes.forEach((_, id) => { if (!seen.has(id)) removeRemote(id); });
   };
-  const onMovement = (e) => { if (e.detail) updateRemote(e.detail, true); };
+  const onMovement = (e) => { if (!window.__game3dWorldPresence?.roomId&&e.detail) updateRemote(e.detail, true); };
 
   window.addEventListener('multiplayerPlayersUpdate', onPlayersUpdate);
   window.addEventListener('webrtcMovementUpdate', onMovement);
