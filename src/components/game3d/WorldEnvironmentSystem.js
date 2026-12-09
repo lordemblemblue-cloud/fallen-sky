@@ -179,6 +179,7 @@ export function createWorldEnvironmentSystem({
   dayLengthSeconds = 240,   // one full 24h cycle
   seasonCycleDays = 5,      // in-game days per season
   climate: initialClimate = 'michigan',
+  serverControlled = false,
   // Overworld view distance multiplier (1 = the original 90-260 m mist).
   // Classic Wolfveil passes ~5.5 so its mountain ranges stay visible.
   viewScale = 1,
@@ -195,6 +196,8 @@ export function createWorldEnvironmentSystem({
 
   const state = {
     time: 8,
+    serverEnvironment: null,
+    serverSynced: false,
     seasonIndex: 1,        // start Summer
     dayCounter: 0,
     climateId: initialClimate,
@@ -246,7 +249,7 @@ export function createWorldEnvironmentSystem({
   // local solar noon (DST pushes noon later Mar–Oct). Summer sunset lands
   // around 9 PM — so 7–8 PM in summer is still daylight; winter sunset ~5 PM.
   const DAYLIGHT_HOURS = [9.2, 10.3, 11.8, 13.4, 14.7, 15.3, 15.0, 13.9, 12.4, 10.9, 9.6, 9.0];
-  const currentMonth = () => (state.useRealForecast && state.realMonth != null) ? state.realMonth : monthIndexFor();
+  const currentMonth = () => (serverControlled && state.realMonth!=null) ? state.realMonth : (state.useRealForecast && state.realMonth != null) ? state.realMonth : monthIndexFor();
   const sunTimes = () => {
     const m = currentMonth();
     const noon = (m >= 2 && m <= 9) ? 13.35 : 12.35; // DST vs standard time
@@ -290,7 +293,7 @@ export function createWorldEnvironmentSystem({
     state.eclipse = false;
   };
 
-  rollDaily();
+  if(!serverControlled)rollDaily();
 
   // Resolve the forecast hour that matches the current in-game day/hour.
   // In-game day d (0-based) → forecast day d; hour h → hour h. The 7-day
@@ -306,7 +309,7 @@ export function createWorldEnvironmentSystem({
 
   // Load a freshly-fetched NWS forecast (called by GameWorld3D).
   const loadForecast = (data) => {
-    if (!data || !Array.isArray(data.hours) || data.hours.length === 0) return;
+    if (serverControlled || !data || !Array.isArray(data.hours) || data.hours.length === 0) return;
     state.hours = data.hours;
     state.days = data.days || null;
     state.fetchedAt = data.fetchedAt || new Date().toISOString();
@@ -525,7 +528,18 @@ export function createWorldEnvironmentSystem({
   scene.add(lightning);
 
   // ── Public controls ────────────────────────────────────────────────────
+  const setServerEnvironment = (e) => {
+    if(!serverControlled)return;
+    state.serverSynced=!!e;
+    if(!e)return; // hold last server state on disconnect; no offline calendar
+    state.serverEnvironment=e;
+    state.time=e.time;state.dayCounter=e.day;state.realMonth=e.month;
+    state.seasonIndex=SEASONS.findIndex(s=>s.id===e.season);
+    state.lunarDay=e.lunarDay;state.currentWeather=e.weather;
+    state.manualTime=false;state.manualWeather=null;state.eclipse=false;state.eclipseToday=false;
+  };
   const setSeason = (id) => {
+    if(serverControlled)return;
     const idx = SEASONS.findIndex((s) => s.id === id);
     // Manual pick sticks — stop the calendar from overwriting it each frame.
     if (idx < 0) return;
@@ -536,7 +550,7 @@ export function createWorldEnvironmentSystem({
     state.manualWeather = keepWeather;
   };
   const setWeather = (id) => {
-    if (WEATHER_LABELS[id]) state.manualWeather = id;
+    if (!serverControlled && WEATHER_LABELS[id]) state.manualWeather = id;
   };
   // Drop a setWeather() override and go back to the forecast-driven weather.
   const clearWeatherOverride = () => { state.manualWeather = null; };
@@ -545,10 +559,10 @@ export function createWorldEnvironmentSystem({
   const setExternalWeather = (on) => { state.externalWeather = !!on; };
   const setSevereSky = (id) => { state.severeSky = id && WEATHER_LABELS[id] ? id : null; };
   const triggerLightningFlash = (strength) => { if (Number.isFinite(strength) && strength > state.lightningFlash) state.lightningFlash = Math.min(1, strength); };
-  const setTime = (h) => { if (Number.isFinite(h)) { state.time = ((h % 24) + 24) % 24; state.manualTime = true; } };
-  const clearTimeOverride = () => { state.manualTime = false; state.time = detroitClock().hourFraction; };
+  const setTime = (h) => { if (!serverControlled && Number.isFinite(h)) { state.time = ((h % 24) + 24) % 24; state.manualTime = true; } };
+  const clearTimeOverride = () => { if(serverControlled)return; state.manualTime = false; state.time = detroitClock().hourFraction; };
   const setClimate = (id) => {
-    if (CLIMATE_PROFILES[id]) { state.climateId = id; rollDaily(); }
+    if (!serverControlled && CLIMATE_PROFILES[id]) { state.climateId = id; rollDaily(); }
   };
   const cycleClimate = () => {
     const idx = CLIMATE_LIST.indexOf(state.climateId);
@@ -562,7 +576,8 @@ export function createWorldEnvironmentSystem({
     const moonIllum = (1 - Math.cos(2 * Math.PI * phase)) / 2;
     const weather = state.currentWeather;
     let precipActive = false;
-    if (state.useRealForecast) {
+    if(serverControlled){precipActive=['rain','snow','storm','hail'].includes(weather);}
+    else if (state.useRealForecast) {
       precipActive = !!(state.currentHour && state.currentHour.precipType);
     } else if (state.forecast) {
       for (const w of state.forecast.windows) {
@@ -573,6 +588,7 @@ export function createWorldEnvironmentSystem({
     const ch = state.currentHour;
     return {
       time: state.time,
+      serverControlled, serverSynchronized:state.serverSynced, serverRoom:state.serverEnvironment?.roomId??null,
       hours: Math.floor(state.time),
       minutes: Math.floor((state.time % 1) * 60),
       manualWeather: state.manualWeather,
@@ -637,6 +653,7 @@ export function createWorldEnvironmentSystem({
     stars.position.copy(skyDome.position);
     cloudGroup.position.copy(skyDome.position);
     const prevDay = state.dayCounter;
+    if(!serverControlled){
     // advance time
     state.time += dt * (24 / dayLengthSeconds);
     while (state.time >= 24) {
@@ -653,6 +670,7 @@ export function createWorldEnvironmentSystem({
     }
     // New in-game day → roll a fresh probabilistic forecast (fallback only).
     if (state.dayCounter !== prevDay) rollDaily();
+    }
 
     // Lunar phase
     const phase = (state.lunarDay % SYODIC) / SYODIC;
@@ -662,7 +680,8 @@ export function createWorldEnvironmentSystem({
     // weather category + cloud cover + precip intensity all come from the
     // forecast hour that maps to the current in-game day/hour. Otherwise fall
     // back to the probabilistic climate model.
-    if (state.useRealForecast) {
+    if(serverControlled){state.currentHour=null;state.intensity=1;}
+    else if (state.useRealForecast) {
       state.currentHour = resolveForecastHour();
       if (state.manualWeather) {
         state.currentWeather = state.manualWeather;
@@ -942,6 +961,6 @@ export function createWorldEnvironmentSystem({
     if (window.__worldEnv === api) window.__worldEnv = null;
   };
 
-  const api = { update, getState, setSkyEnabled, setSeason, setWeather, clearWeatherOverride, setExternalWeather, setSevereSky, triggerLightningFlash, setTime, clearTimeOverride, setClimate, cycleClimate, loadForecast, dispose };
+  const api = { update, getState, setServerEnvironment, setSkyEnabled, setSeason, setWeather, clearWeatherOverride, setExternalWeather, setSevereSky, triggerLightningFlash, setTime, clearTimeOverride, setClimate, cycleClimate, loadForecast, dispose };
   return api;
 }
