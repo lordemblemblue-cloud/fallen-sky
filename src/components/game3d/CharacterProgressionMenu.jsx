@@ -9,6 +9,7 @@ import WeaponMasteryTab from './progression/hub/WeaponMasteryTab';
 import CharacterInventoryTab from './progression/hub/CharacterInventoryTab';
 import AXEAppearanceWorkspace from './axe/services/AXEAppearanceWorkspace';
 import SoulRegaliaPanel from './progression/hub/SoulRegaliaPanel';
+import AscensionSubTab from './progression/hub/AscensionSubTab';
 import AXEGlobalServicesMenu from './axe/services/AXEGlobalServicesMenu';
 
 // AXE Character Hub
@@ -19,7 +20,8 @@ const MAIN_TABS = [
   { id: 'inventory', label: 'Inventory / Gear' },
   { id: 'companion', label: 'Companion' },
   { id: 'mastery', label: 'Weapon Mastery' },
-  { id: 'soul', label: 'Sets & Ascension' },
+  { id: 'soul', label: 'Sets' },
+  { id: 'ascension', label: 'Ascension' },
   { id: 'services', label: 'Services' },
 ];
 
@@ -225,6 +227,7 @@ export default function CharacterProgressionMenu({
           {mainTab === 'companion' && <SoulRegaliaPanel focus="companion" onOpenService={openServiceForItem} />}
 
           {mainTab === 'soul' && <SoulRegaliaPanel focus="regalia" onOpenService={openServiceForItem} />}
+          {mainTab === 'ascension' && <div className="h-full overflow-y-auto p-5"><AscensionSubTab /></div>}
 
           {mainTab === 'services' && (
             <AXEGlobalServicesMenu

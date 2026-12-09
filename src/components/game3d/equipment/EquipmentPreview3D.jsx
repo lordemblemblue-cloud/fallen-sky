@@ -58,9 +58,9 @@ export default function EquipmentPreview3D() {
     <div ref={mount} data-game3d-armor-preview
       style={{position:'relative',width:'100%',height:'100%',minHeight:0}}>
       {visible && <PreviewBoundary>{body
-        ? <CreatorStage key={body.id} config={config} shot="body" livingIdle={false}
+        ? <CreatorStage key={body.id} progressionCharacterId={null} config={config} shot="body" livingIdle={false}
             onCustomizationState={(state) => setLoadError(state?.error || '')} />
-        : <PlayerAvatarPreview config={config}
+        : <PlayerAvatarPreview progressionCharacterId={null} config={config}
             modelUrlOverride={config.model_url} orbit controls="compact" />}</PreviewBoundary>}
       {visible && visualError && (
         <div role="status" style={{

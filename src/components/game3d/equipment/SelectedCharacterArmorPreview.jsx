@@ -86,5 +86,5 @@ export default function SelectedCharacterArmorPreview({ character, ...stageProps
     const merged = withEquippedArmor(character, resolved, assets, ARMOR_SLOTS);
     return merged && typeof merged === 'object' ? { ...merged, game3d_armor_enchant: enchant } : merged;
   }, [character, body, equipped, assets, enchant]);
-  return <CreatorStage config={config} {...stageProps} />;
+  return <CreatorStage config={config} {...stageProps} progressionCharacterId={character?.id} />;
 }

@@ -242,7 +242,7 @@ export default function AXECharacterWorkspace({ embedded=false, onOpenEquipment 
                   <option value="marksman">Range — glacial blue</option>
                   <option value="balanced">Balanced — astral violet</option>
                 </select>
-                <small style={{color:'#c0c6ce'}}>Close the menu to inspect the live body and equipped weapon. Visual only; no saved ascension or stat changes.</small>
+                <small style={{color:'#c0c6ce'}}>Inspect the aura in this character viewer or close the menu to see it in the world. Visual only; no saved ascension or stat changes.</small>
               </div>
             )}
             <div className="axe-char-profile" aria-label="Current character profile">

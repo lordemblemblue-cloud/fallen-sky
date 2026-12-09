@@ -6,6 +6,7 @@ import { readCreatorCapabilities } from '@/components/onboarding/creatorCapabili
 // bodies use creatorStageScene instead.
 export default function GenesisModelPreview({
   config,
+  progressionCharacterId,
   compact = false,
   stage = 'body',
   focus = 'body',
@@ -21,6 +22,7 @@ export default function GenesisModelPreview({
     onCustomizationState?.({ loading: true, error: '' });
     scene.current = createAvatarScene(mount.current, {
       config,
+      progressionCharacterId,
       portrait: focus === 'face',
       orbit: true,
       onReady: model => {
@@ -38,7 +40,7 @@ export default function GenesisModelPreview({
       scene.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.gender, config.creator_body]);
+  }, [config.gender, config.creator_body, progressionCharacterId]);
 
   useEffect(() => {
     scene.current?.setAppearance(config);

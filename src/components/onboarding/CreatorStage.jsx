@@ -6,7 +6,7 @@ import GenesisModelPreview from './GenesisModelPreview';
 import {createCreatorStage} from './creatorStageScene';
 import {creatorBody,expressionMorphs} from './avatarCustomization';
 
-const FusedStage=forwardRef(function FusedStage({config,shot,expression,livingIdle=false,onCapabilities,onCustomizationState},ref) {
+const FusedStage=forwardRef(function FusedStage({config,shot,expression,livingIdle=false,onCapabilities,onCustomizationState,progressionCharacterId},ref) {
  const mount=useRef(null),stage=useRef(null),latest=useRef({config,onCapabilities,onCustomizationState});
  latest.current={config,onCapabilities,onCustomizationState};
  const [status,setStatus]=useState('loading'),[error,setError]=useState('');
@@ -23,7 +23,7 @@ const FusedStage=forwardRef(function FusedStage({config,shot,expression,livingId
   };
   const timeout=window.setTimeout(()=>fail(new Error('Character preview did not finish loading. Check the original GLB asset in this deployment.')),20000);
   try {
-   instance=createCreatorStage(mount.current,{url:body.url,gender:body.gender,rigId:body.rig_id,
+   instance=createCreatorStage(mount.current,{url:body.url,gender:body.gender,rigId:body.rig_id,progressionCharacterId,
     onReady:()=>{if(active){window.clearTimeout(timeout);setStatus('ready');setError('');}},
     onError:fail,
     onState:s=>{if(active)latest.current.onCustomizationState?.(s);},
@@ -31,7 +31,7 @@ const FusedStage=forwardRef(function FusedStage({config,shot,expression,livingId
    stage.current=instance;instance.appearance(latest.current.config);
   }catch(e){fail(e);}
   return()=>{active=false;window.clearTimeout(timeout);instance?.dispose();stage.current=null;};
- },[body.url,body.gender,body.rig_id,livingIdle,retryCount]);
+ },[body.url,body.gender,body.rig_id,livingIdle,retryCount,progressionCharacterId]);
  useEffect(()=>{stage.current?.appearance(config);},[config]);
  useEffect(()=>{stage.current?.focus(shot);},[shot,status]);
  useEffect(()=>{
@@ -52,9 +52,9 @@ const FusedStage=forwardRef(function FusedStage({config,shot,expression,livingId
  </div>;
 });
 
-const CreatorStage=forwardRef(function CreatorStage({config,shot='body',expression,livingIdle=false,onCapabilities,onCustomizationState,resetKey=0},ref) {
- if(creatorBody(config))return <FusedStage key={config.creator_body} ref={ref} config={config} shot={shot} expression={expression} livingIdle={livingIdle} onCapabilities={onCapabilities} onCustomizationState={onCustomizationState}/>;
+const CreatorStage=forwardRef(function CreatorStage({config,shot='body',expression,livingIdle=false,onCapabilities,onCustomizationState,resetKey=0,progressionCharacterId},ref) {
+ if(creatorBody(config))return <FusedStage key={config.creator_body} ref={ref} config={config} shot={shot} expression={expression} livingIdle={livingIdle} progressionCharacterId={progressionCharacterId} onCapabilities={onCapabilities} onCustomizationState={onCustomizationState}/>;
  // v5 bodies: the authored scene frames the face for close shots and the full body otherwise
- return <div className="creator-canvas" data-stage="v5"><GenesisModelPreview key={config.gender+'-'+resetKey} config={config} compact idleOnly stage focus={['face','head'].includes(shot)?'face':'body'} onCapabilities={onCapabilities} onCustomizationState={onCustomizationState}/></div>;
+ return <div className="creator-canvas" data-stage="v5"><GenesisModelPreview key={config.gender+'-'+resetKey} config={config} progressionCharacterId={progressionCharacterId} compact idleOnly stage focus={['face','head'].includes(shot)?'face':'body'} onCapabilities={onCapabilities} onCustomizationState={onCustomizationState}/></div>;
 });
 export default CreatorStage;

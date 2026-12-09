@@ -27,11 +27,12 @@ const describe = (r) => (r.ok ? r.message || 'Done.' : ({
 export default function AscensionSubTab() {
   const [state, setState] = useState(null);
   const [level, setLevel] = useState(1);
+  const [levelPreview,setLevelPreview]=useState(false);
   const [review, setReview] = useState(null);
   const [result, setResult] = useState(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => subscribeAXEAscension(setState), []);
-  useEffect(() => subscribePlayerHUD((hud) => setLevel(Number(hud?.level) || 1)), []);
+  useEffect(() => subscribePlayerHUD((hud) => {setLevel(Number(hud?.level) || 1);setLevelPreview(!!hud?.levelPreviewActive);}), []);
   useEffect(() => subscribeCharacterChange(() => { setReview(null); setResult(null); }), []);
   const cooling = !!(state?.nature && state.attunedAt && now - state.attunedAt < AXE_ASCENSION_CONFIG.reattuneCooldownMs);
   useEffect(() => {
@@ -41,7 +42,7 @@ export default function AscensionSubTab() {
   }, [cooling]);
   if (!state) return null;
 
-  const eligible = level >= AXE_ASCENSION_CONFIG.minLevel;
+  const eligible = !levelPreview && level >= AXE_ASCENSION_CONFIG.minLevel;
   const readyAt = (state.attunedAt || 0) + AXE_ASCENSION_CONFIG.reattuneCooldownMs;
 
   const requestAscend = () => setReview({
@@ -102,7 +103,7 @@ export default function AscensionSubTab() {
             </div>
             <button type="button" disabled={!eligible} onClick={requestAscend}
               className="mt-4 rounded-lg bg-amber-200/90 px-4 py-2 text-sm font-semibold text-slate-950 disabled:bg-white/10 disabled:text-white/40">
-              {eligible ? 'Undergo Taurus Chosen Ascension' : `Reach level ${AXE_ASCENSION_CONFIG.minLevel} to ascend`}
+              {levelPreview ? 'Restore earned level to ascend' : eligible ? 'Undergo Taurus Chosen Ascension' : `Reach level ${AXE_ASCENSION_CONFIG.minLevel} to ascend`}
             </button>
           </>
         )}
@@ -162,7 +163,7 @@ export default function AscensionSubTab() {
         </section>
       )}
 
-      <p className="text-xs text-white/35">Level {AXE_ASCENSION_CONFIG.minLevel} is a provisional threshold until Game 3D has a level cap.</p>
+      <p className="text-xs text-white/35">Ascension requires the actual character level cap ({AXE_ASCENSION_CONFIG.minLevel}).</p>
     </div>
   );
 }

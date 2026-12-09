@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { createSceneRenderer, destroySceneRenderer, isSceneRendererLost, precompileSceneObjects } from '../../lib/webgpuSceneRenderer.js';
 import { createCreatorRendererPool } from './creatorRendererPool.mjs';
+import { createCharacterProgressionPreview } from '../game3d/spiritual/characterProgressionPreview';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { PMREMGenerator as NodePMREMGenerator } from 'three/webgpu';
@@ -89,6 +90,12 @@ const creatorRenderers = createCreatorRendererPool({
   isLost: ({ renderer }) => isSceneRendererLost(renderer) || Boolean(renderer.__sceneState?.error)
     || Boolean(renderer.getContext?.()?.isContextLost?.()),
 });
+// Authored progression shaders require classic WebGL, even when the normal creator uses WebGPU.
+const progressionCreatorRenderers = createCreatorRendererPool({
+  create: () => ({renderer:new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'}),ready:Promise.resolve()}),
+  destroy: (created,data) => {data.studio?.dispose();destroySceneRenderer(created.renderer);},
+  isLost: ({renderer}) => Boolean(renderer.getContext?.()?.isContextLost?.()),
+});
 /** Live creator renderers, for tests and the performance write-up. */
 export const creatorRendererStats = () => creatorRenderers.stats();
 if (typeof window !== 'undefined') window.__creatorRendererStats = creatorRendererStats;
@@ -106,13 +113,13 @@ function studioEnvironment(lease) {
   return lease.data.studio.texture;
 }
 
-export function createCreatorStage(container, { url, gender = 'male', rigId = '', ambientGaze = false, onReady = () => {}, onState = () => {}, onError = () => {}, onCapabilities = () => {} } = {}) {
+export function createCreatorStage(container, { url, gender = 'male', rigId = '', ambientGaze = false, progressionCharacterId, onReady = () => {}, onState = () => {}, onError = () => {}, onCapabilities = () => {} } = {}) {
   const motionQuery = typeof window !== 'undefined'
     ? window.matchMedia?.('(prefers-reduced-motion: reduce)') : null;
   // The user can change this preference while the creator remains open.
   // Keep the stage's idle, blink and gaze behavior aligned immediately.
   let reduced = Boolean(motionQuery?.matches);
-  const lease = creatorRenderers.acquire();
+  const lease = (progressionCharacterId === undefined ? creatorRenderers : progressionCreatorRenderers).acquire();
   const { renderer, ready: rendererReady } = lease.value;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -135,7 +142,7 @@ export function createCreatorStage(container, { url, gender = 'male', rigId = ''
   floor.rotation.x = -Math.PI / 2; floor.position.y = 0.001; scene.add(floor);
 
   const pivot = new THREE.Group(); scene.add(pivot);
-  let model = null, runtime = null, disposed = false, frame = 0, last = performance.now();
+  let model = null, runtime = null, progression = null, disposed = false, frame = 0, last = performance.now();
   let modelBounds = null;
   let morphMeshes = [], spine = null, spineRest = null, neck = null, neckRest = null, head = null, headRest = null;
   let appearance = {};
@@ -273,6 +280,7 @@ export function createCreatorStage(container, { url, gender = 'male', rigId = ''
       onState,
     });
     runtime.update(appearance);
+    if(progressionCharacterId!==undefined) progression=createCharacterProgressionPreview({model,scene,characterId:progressionCharacterId,bodyHeight:HEIGHT});
     onCapabilities(capabilities(inspectCustomization(model)));
     compileStage().then(() => { if (!disposed) onReady(); });
     } catch(error) {
@@ -352,8 +360,10 @@ export function createCreatorStage(container, { url, gender = 'male', rigId = ''
     // camera distance with the body was cancelling the visual height change,
     // and made the sliders feel as though the character just wandered.
     const H = HEIGHT;
-    const target = new THREE.Vector3(0, view.y * H, 0);
-    const dist = (view.distance * H) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * view.zoom;
+    const frameEffects=goal.distance>=.9?progression?.framing:null;
+    const target = new THREE.Vector3(0, view.y * H+(frameEffects?.halo ? .18 : 0), 0);
+    const height=Math.max(view.distance*H,frameEffects?.wings?4.5/Math.max(.35,camera.aspect):frameEffects?.halo?2.45:0);
+    const dist = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * view.zoom;
     camera.position.set(0, target.y + view.lift * H + dist * 0.04, dist);
     camera.lookAt(target);
     // breathing and a slow idle sway
@@ -405,6 +415,7 @@ export function createCreatorStage(container, { url, gender = 'male', rigId = ''
         if (index !== undefined) mesh.morphTargetInfluences[index] = value;
       }
     }
+    progression?.update(dt);
     renderer.render(scene, camera);
   };
   frame = requestAnimationFrame(tick);
@@ -435,6 +446,7 @@ export function createCreatorStage(container, { url, gender = 'male', rigId = ''
       document.removeEventListener('visibilitychange', onVisibilityChange);
       if (motionQuery?.removeEventListener) motionQuery.removeEventListener('change', onMotionPreference);
       else motionQuery?.removeListener?.(onMotionPreference);
+      progression?.dispose();
       runtime?.dispose();
       scene.traverse((n) => {
         if (!n.isMesh) return;

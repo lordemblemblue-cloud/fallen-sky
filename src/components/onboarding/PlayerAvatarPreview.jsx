@@ -7,7 +7,7 @@ export const AVATAR_PREVIEW_RETRY_MS = 600;
 // Small live 3D preview of an avatar. Used by the HUD portrait and by the
 // equipment screen, which pass the world avatar's config plus an optional
 // model override.
-export default function PlayerAvatarPreview({ config, modelUrlOverride, portrait = false, orbit = true, className = '' }) {
+export default function PlayerAvatarPreview({ config, modelUrlOverride, portrait = false, orbit = true, className = '', progressionCharacterId }) {
   const mount = useRef(null);
   const scene = useRef(null);
   const [failed, setFailed] = useState(false);
@@ -24,6 +24,7 @@ export default function PlayerAvatarPreview({ config, modelUrlOverride, portrait
         config,
         portrait,
         orbit,
+        progressionCharacterId,
         onError: () => setFailed(true),
       });
     } catch (error) {
@@ -41,7 +42,7 @@ export default function PlayerAvatarPreview({ config, modelUrlOverride, portrait
     };
     // The model URL decides what to load; appearance updates are handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modelUrlOverride, portrait, attempt]);
+  }, [modelUrlOverride, portrait, attempt, progressionCharacterId]);
 
   useEffect(() => {
     scene.current?.setAppearance(config);
