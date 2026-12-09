@@ -476,6 +476,7 @@ export function createSumiInkEffects({ scene, loadTexture = defaultLoadTexture, 
     followCount = 0;
   };
 
-  return { onCue, strike, splashAt, flickAt, update, stats, dispose, meshes: [strokeMesh, splashMesh], clock,
+  return { onCue, strike, splashAt, flickAt, update, stats, dispose,
+    getLastCutDirection:()=>clock.value-lastCut.at<.20?lastCut.dir.clone():null, meshes: [strokeMesh, splashMesh], clock,
     colors };
 }

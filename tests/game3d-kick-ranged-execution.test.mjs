@@ -39,7 +39,7 @@ function exercise(assert,controller,api,world,clips){
  }
  const interrupted=factory(2.2);interrupted.start();interrupted.cancel();assert.equal(interrupted.advance(1),false);
  assert.ok(world.includes("range:move==='bow'?bowPveReach():EXECUTION.range"));
- assert.ok(world.includes("bowVisuals.fire({origin,target})"));
+ assert.ok(world.includes("bowVisuals.fire({origin,target,targetEntity:t})"));
  assert.ok(world.includes("run.move!=='bow' && !run.struck"));
  assert.ok(world.includes("execution.tick(runNow)"));
  assert.ok(clips.includes("Attack_Air_to_Floor_01_End_Seq"));

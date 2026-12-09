@@ -153,7 +153,7 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true,onArrowI
     item.impactReported=true;
     impactDirection.copy(item.p3).sub(item.p0);
     if(impactDirection.lengthSq()>1e-8)impactDirection.normalize();
-    try{onArrowImpact(item.p3,impactDirection);}catch{/* presentation only */}
+    try{onArrowImpact(item.p3,impactDirection,item.targetEntity);}catch{/* presentation only */}
   };
   const overlay=typeof document!=='undefined'?buildReticle(container):null;
   if(overlay&&!showDot){overlay.host.firstChild.style.display='none';overlay.host.style.zIndex='61';}
@@ -170,7 +170,7 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true,onArrowI
     shotStats.lastAimMs=ms;
     shotStats.maxAimMs=Math.max(shotStats.maxAimMs,ms);
   };
-  const fire=({origin,target}={})=>{
+  const fire=({origin,target,targetEntity=null}={})=>{
     if(disposed||!pointLike(origin)||!pointLike(target))return false;
     const p0=vec(origin),p3=vec(target);
     p0.y+=1.45;
@@ -232,6 +232,7 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true,onArrowI
     }
     item.p0=p0;
     item.p3=p3;
+    item.targetEntity=targetEntity;
     item.duration=duration;
     item.elapsed=0;
     item.hit=false;
