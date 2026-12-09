@@ -31,7 +31,7 @@ export function createCutDirectionSampler(){
   if(root!==anchors.tip){root=anchors.tip;last=false;valid=false;}
   if(last){base.copy(pos).sub(previous);if(base.lengthSq()>.000025&&base.lengthSq()<4){direction.copy(base).normalize();valid=true;age=0;}}
   previous.copy(pos);last=true;
- },get(){return age<.20&&valid?direction.clone():null;},reset(){last=null;root=null;direction=null;age=Infinity;}};
+ },get(){return age<.20&&valid?direction.clone():null;},reset(){last=false;root=null;valid=false;age=Infinity;}};
 }
 export function resolveGlassImpactFrame({target,attacker,point,direction,cutDirection,height=1.15,radius=.35}={}){
  const group=target?.group||target;
@@ -120,7 +120,8 @@ export function createGlassImpactEffects({scene,maxActive=12,quality='low'}={}){
   s.origin.copy(frame.point);s.follow=frame.group||null;
   if(s.follow){s.follow.getWorldPosition(world);s.offset.copy(frame.point).sub(world);}
   s.slash.visible=s.core.visible=weapon!=='bow';s.bowl.visible=weapon==='bow';
-  for(const m of [s.slash,s.core,s.bowl,s.facets])m.material.color.set(p.color);
+  for(const m of [s.slash,s.bowl,s.facets])m.material.color.set(p.color);
+  s.core.material.color.set('#ffffff');
   s.fissure.material.color.set(p.color);s.facets.count=0;s.fissure.visible=false;
   draw(s);return true;
  }
