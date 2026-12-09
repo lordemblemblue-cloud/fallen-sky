@@ -29,6 +29,8 @@ const bundled = await build({
       path: import.meta.resolve(args.path.endsWith('.js') ? args.path : `${args.path}.js`), external: true }));
     b.onResolve({ filter: /^\.\/remoteCharacterAssets\.js$/ }, () => ({ path: 'remote-identity-loader', namespace: 'identity-fixture' }));
     b.onLoad({ filter: /.*/, namespace: 'identity-fixture' }, () => ({ contents: 'export async function loadCharacterAssets(){throw Error("inject test loader");}', loader: 'js' }));
+    b.onResolve({ filter: /^\.\/remoteVisualPresentation\.js$/ }, () => ({ path: 'remote-visual-loader', namespace: 'identity-fixture' }));
+    b.onLoad({ filter: /^remote-visual-loader$/, namespace: 'identity-fixture' }, () => ({ contents: 'export function createRemoteVisualPresentation(){return {update(){},dispose(){}}}', loader: 'js' }));
     b.onResolve({ filter: /^react$/ }, () => ({ path: 'react', namespace: 'fixture' }));
     b.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: 'export const useEffect=()=>{};export const useRef=()=>({});', loader: 'js' }));
   } }],
@@ -417,4 +419,18 @@ test('native peer uses the received action and normalized phase at the displayed
   now+=100;manager.update(.016);
   assert.equal(r.group.position.x,2);assert.ok(Math.abs(r.nativeAction.time-1.2)<1e-6);
  }finally{manager.dispose();Date.now=oldNow;}
+});
+
+test('optional remote effects cannot replace or hide the real character, and clean up at departure',async()=>{
+ globalThis.window=Object.assign(new EventTarget(),{location:{search:''},__game3dWorldPresence:{roomId:'fallen-sky-world-p1-r1'}});
+ const scene=new THREE.Scene();let calls=0,cleaned=0;
+ const manager=createRemotePlayersManager(scene,{loadAssets:()=>new Promise(()=>{}),loadIdentityAssets:async()=>{
+  const model=new THREE.Group();model.add(new THREE.Mesh(new THREE.BoxGeometry(.4,1.7,.4),new THREE.MeshBasicMaterial()));
+  return {model,idleClip:new THREE.AnimationClip('Idle',1,[]),runClip:new THREE.AnimationClip('Run',1,[]),dispose(){}};
+ },loadRemoteVisual:async()=>({createRemoteVisualPresentation:()=>({update(){calls++;throw Error('optional effects fixture');},dispose(){cleaned++;}})})});
+ const player={player_id:'peer',x:1,y:2,z:3,yaw:2.4,anim:'idle',last_update:Date.now(),appearance:{body:'adam'},visual:{weapon:'daggers'}};
+ const roster=players=>window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate',{detail:{players,source:'fallen-sky-native',roomId:'fallen-sky-world-p1-r1',live:true}}));
+ try{roster([player]);await flush();await flush();manager.update(.016);await flush();manager.update(.016);
+ assert.equal(calls,1);assert.equal(cleaned,1);assert.equal(manager.getVisibleCount(),1);assert.equal(manager.getRemotes().get('peer').group.rotation.y,2.4);roster([]);assert.equal(manager.getVisibleCount(),0);
+ }finally{manager.dispose();}
 });
