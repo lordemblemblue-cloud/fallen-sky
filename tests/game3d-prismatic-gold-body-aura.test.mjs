@@ -32,6 +32,13 @@ test('character shell uses the exact original mesh and bones, with tight gold su
   aura.update({rank:4,active:true,characterAscended:true,palette:AURA_PALETTES.balanced});
   const u=shell.material.uniforms;
   assert.equal(u.uCharacterAura.value,1);
+  const outer=skin.children.find(c=>c.userData.axeMeshAuraOwned && c!==shell);
+  assert.ok(outer);
+  assert.equal(outer.geometry,geometry);
+  assert.equal(outer.skeleton,skin.skeleton);
+  assert.equal(outer.material.uniforms.uLayer.value,1);
+  assert.equal(u.uLayer.value,0);
+  assert.equal(outer.material.uniforms.uTime,u.uTime);
   assert.ok(Math.abs(u.uWidth.value-.052)<1e-8);
   assert.equal(u.uDeepCore.value.getHexString(),'312e81');
   assert.equal(u.uGold.value.getHexString(),'d4a24c');
@@ -43,6 +50,7 @@ test('character shell uses the exact original mesh and bones, with tight gold su
   skin.visible=false;aura.update({active:true});
   assert.equal(shell.visible,false);
   assert.equal(u.uCharacterAura.value,0);
+  assert.equal(outer.parent,null);
   assert.equal(u.uPrimary.value.getHexString(),LEGACY_GEAR_AURA_PALETTE[0].slice(1));
   aura.dispose();
   assert.equal(shell.parent,null);
@@ -60,6 +68,8 @@ test('weapon shell is attached directly to real equipped weapon surface', () => 
   const shell=blade.children[0];
   assert.equal(shell.geometry,geometry);
   assert.equal(shell.parent,blade);
+  assert.equal(blade.children.length,2);
+  assert.equal(blade.children[1].geometry,geometry);
   assert.ok(Math.abs(shell.material.uniforms.uWidth.value-.018)<1e-8);
   aura.dispose();assert.equal(blade.children.length,0);
   geometry.dispose();blade.material.dispose();
