@@ -11,20 +11,21 @@ export async function fetchNativeWorldLobby(actors,roomId=FALLEN_SKY_WORLD_ROOM)
   return result.protocol===FALLEN_SKY_WORLD_PROTOCOL&&r?.id===roomId&&r.mode==='world'&&r.seats===500&&Number.isSafeInteger(r.players)&&r.players>=0&&r.players<=r.seats&&typeof r.open==='boolean'?r:null;
  }catch{return null;}
 }
-export function connectNativeWorldPresence({actors,initialScene,roomId=FALLEN_SKY_WORLD_ROOM,onStatus=()=>{},onPlayers=()=>{},onEnvironment=()=>{},clock=Date.now,schedule=(fn,ms)=>globalThis.setInterval(fn,ms),cancel=id=>globalThis.clearInterval(id)}) {
+export function connectNativeWorldPresence({actors,initialScene,roomId=FALLEN_SKY_WORLD_ROOM,onStatus=()=>{},onPlayers=()=>{},onEnvironment=()=>{},requireEnvironment=false,clock=Date.now,schedule=(fn,ms)=>globalThis.setInterval(fn,ms),cancel=id=>globalThis.clearInterval(id)}) {
   if(!FALLEN_SKY_WORLD_ROOMS.includes(roomId))throw new RangeError('Unknown Fallen Sky room');
   let scene=initialScene,closed=false,admitted=false,lastSent=-Infinity,lastHeard=clock();
   let room,sub,timer,full=false,handshake='ready',lobbyReachable=null,roundTripMs=null,pingId=0,pingSent=null;
   let lastStatus='',lastCount=null,lastReportedRtt=null,lastMax=500,reportedMax=null,reportedEnvironmentReady=null;
-  let environment=null,receivedSnapshots=0,sentPoses=0,nearbyCount=0,lastServerScene=null,sendErrors=0,connectionError=null;
+  let environment=null,lastEnvAt=null,joinedAt=null,receivedSnapshots=0,sentPoses=0,nearbyCount=0,lastServerScene=null,sendErrors=0,connectionError=null;
   const report=(status,count=null)=>{
     const environmentReady=admitted&&!!environment;
+    if(requireEnvironment&&status==='connected'&&!environmentReady)status='connecting';
     if(status===lastStatus&&count===lastCount&&roundTripMs===lastReportedRtt&&lastMax===reportedMax&&reportedEnvironmentReady===environmentReady)return;
     lastStatus=status;lastCount=count;lastReportedRtt=roundTripMs;reportedMax=lastMax;reportedEnvironmentReady=environmentReady;
     onStatus({status,count,max:lastMax,roundTripMs,environmentReady});
   };
   const clear=()=>{nearbyCount=0;onPlayers([]);};
-  const clearEnvironment=()=>{environment=null;onEnvironment(null);};
+  const clearEnvironment=()=>{environment=null;lastEnvAt=null;joinedAt=null;onEnvironment(null);};
   const validCounts=m=>Number.isSafeInteger(m.max)&&(m.max===20||m.max===500)&&Number.isSafeInteger(m.count)&&m.count>=1&&m.count<=m.max;
   const validPlayer=p=>p&&typeof p.player_id==='string'&&/^presence-[a-f0-9-]{36}$/.test(p.player_id)&&
     typeof p.display_name==='string'&&p.display_name.length<=32&&[p.x,p.y,p.z,p.yaw,p.last_update].every(Number.isFinite)&&
@@ -47,8 +48,8 @@ export function connectNativeWorldPresence({actors,initialScene,roomId=FALLEN_SK
         const e=m.environment;
         if(!e||!Number.isFinite(e.serverMs)||!Number.isSafeInteger(e.day)||e.day<0||!Number.isFinite(e.time)||e.time<0||e.time>=24||![0,3,6,9].includes(e.month)||!['winter','spring','summer','autumn'].includes(e.season)||!['clear','cloudy','rain','snow'].includes(e.weather)||!Number.isFinite(e.lunarDay)||e.lunarDay<0)return;
         if(environment&&e.serverMs<environment.serverMs)return;
-        environment={serverMs:e.serverMs,day:e.day,time:e.time,month:e.month,season:e.season,weather:e.weather,lunarDay:e.lunarDay,roomId};
-        if(admitted){onEnvironment(environment);report(lastStatus,lastCount);}return;
+        lastEnvAt=clock();environment={serverMs:e.serverMs,day:e.day,time:e.time,month:e.month,season:e.season,weather:e.weather,lunarDay:e.lunarDay,roomId};
+        if(admitted){onEnvironment(environment);report('connected',lastCount);}return;
       }
       if(m.t==='pong'&&admitted&&pingSent&&m.id===pingSent.id){
         const sample=Math.max(0,clock()-pingSent.at);pingSent=null;
@@ -57,7 +58,7 @@ export function connectNativeWorldPresence({actors,initialScene,roomId=FALLEN_SK
       }
       if(!validRoom(m)||!validCounts(m))return;
       lastMax=m.max;
-      if(m.t==='joined'){handshake='joined';full=false;admitted=true;lastSent=-Infinity;lastHeard=clock();pingSent=null;roundTripMs=null;connectionError=null;onEnvironment(environment);report('connected',m.count);return;}
+      if(m.t==='joined'){handshake='joined';full=false;admitted=true;joinedAt=clock();lastSent=-Infinity;lastHeard=clock();pingSent=null;roundTripMs=null;connectionError=null;onEnvironment(environment);report('connected',m.count);return;}
       if(!admitted||m.t!=='presence'||!Array.isArray(m.players)||m.players.length>Math.min(m.count-1,24)||!m.players.every(validPlayer))return;
       if(new Set(m.players.map(p=>p.player_id)).size!==m.players.length)return;
       // Only explicit joined acknowledgement grants a seat; snapshots refresh it.
@@ -70,6 +71,7 @@ export function connectNativeWorldPresence({actors,initialScene,roomId=FALLEN_SK
     timer=schedule(()=>{
       if(closed||full)return;
       const now=clock();
+      if(requireEnvironment&&admitted&&now-(lastEnvAt??joinedAt??now)>=5000){admitted=false;clear();clearEnvironment();roundTripMs=null;pingSent=null;connectionError='world-environment-timeout';handshake='hello';report('error');}
       if(now-lastHeard>=5000){
         if(admitted){admitted=false;clear();clearEnvironment();}roundTripMs=null;pingSent=null;
         connectionError='admission-or-snapshot-timeout';handshake='hello';report('error');
