@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { allowsSpiritualPreviewMax } from '../src/components/game3d/progression/previewMaxRules.mjs';
+import { allowsSpiritualPreviewMax, nextSpiritualTestLevel, validSpiritualTestPreset, SPIRITUAL_TEST_CAPS } from '../src/components/game3d/progression/previewMaxRules.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const workspace = read('src/components/game3d/axe/services/AXESpiritualWorkspace.jsx');
@@ -27,9 +27,8 @@ test('spirituality displays the real character stage at left and a single larger
 test('3D preview loads the same equipment-aware model and renders three-dimensional spiritual ornaments', () => {
   assert.match(viewer, /useGameAvatar\(\)/);
   assert.match(viewer, /createAvatarScene\(mount.current/);
-  assert.match(viewer, /model\.add\(group\)/);
-  assert.match(viewer, /THREE\.TorusGeometry/);
-  assert.match(viewer, /THREE\.ConeGeometry/);
+  assert.match(viewer, /createAuthoredSpiritualWearables\(\{model,scene:model.parent/);
+  assert.match(viewer, /wearables\?\.update\(delta/);
   assert.match(viewer, /selectedWing \|\| wings\?\.equippedWing/);
   assert.match(viewer, /stage\.current\?\.setAppearance\(config\)/);
 });
@@ -78,4 +77,33 @@ test('all spiritual systems have capped test presets and temporary bonus paths',
   assert.ok(workspace.includes('AXE_ELIXIR_TYPES[id].valuePerUse'));
   assert.ok(workspace.includes('STAT_RATES.vitalityHP'));
   assert.ok(workspace.includes('SECONDARY_RATES.critPerAgility'));
+});
+
+test('quick test progression advances by a quarter of the level cap or one title stage',()=>{
+  assert.deepEqual(SPIRITUAL_TEST_CAPS,{halo:200,wings:200,titles:15});
+  for(const system of ['halo','wings']){
+    let level=0;
+    for(const expected of [50,100,150,'max']){
+      level=nextSpiritualTestLevel(system,level,'step');
+      assert.equal(level,expected);
+    }
+    assert.equal(nextSpiritualTestLevel(system,190,'step'),'max');
+    assert.equal(nextSpiritualTestLevel(system,0,'max'),'max');
+  }
+  assert.equal(nextSpiritualTestLevel('titles',0,'step'),1);
+  assert.equal(nextSpiritualTestLevel('titles',13,'step'),14);
+  assert.equal(nextSpiritualTestLevel('titles',14,'step'),'max');
+  assert.equal(validSpiritualTestPreset('titles',16),false);
+  assert.equal(validSpiritualTestPreset('halo',50),true);
+  assert.equal(validSpiritualTestPreset('wings',201),false);
+  assert.equal(validSpiritualTestPreset('unknown','max'),false);
+});
+test('quick actions are before the scroll content and use the actual test equip paths',()=>{
+  assert.ok(workspace.indexOf('<SpiritualQuickTestControls')<workspace.indexOf('<div className="axe-spiritual-detail-scroll">'));
+  assert.match(workspace,/onEquip=\{isWings\?\(\)=>equipWings\(selectedWingId\)/);
+  assert.match(controls,/if\(!isSpiritualPreviewMode\(\)\)return null/);
+  assert.match(controls,/advanceSpiritualTestLevel\(system,level,action\)/);
+  assert.match(read('src/components/game3d/progression/hub/TitleSubTab.jsx'),/onEquip=\{\(\)=>equipTitle\(path.id\)\}/);
+  const hud=read('src/components/game3d/playerHUDStore.jsx');
+  for(const system of ['Halo','Wings','Titles'])assert.ok(hud.includes('subscribe'+system+'(recomputeFromBonuses)'));
 });
