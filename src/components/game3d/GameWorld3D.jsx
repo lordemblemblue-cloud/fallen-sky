@@ -6809,6 +6809,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           }
           const run = execution.current();
           if (run) {
+            // The bow execution's timeline advances on the same delta as its mixer.
+            const runNow=run.move==='bow'?(run.startedAt+(run.elapsedMs=(run.elapsedMs||0)+(run.startedAt===nowMs?0:Math.max(0,delta)*1000))):nowMs;
             // nothing else starts while it plays: a click, a skill key or a held skill is dropped
             attackPressed.current = false;
             rangedClickAttackPressed.current = false;
@@ -6829,12 +6831,12 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               t.group.rotation.y = hold.yaw;
             }
             if(getPlayerHUD().hp<=0||window.__activeDuel||entryModeRef.current){execution.cancel();}
-            const step = execution.tick(nowMs);
+            const step = execution.tick(runNow);
             if(run.move==='bow' && run.landing && t?.group && !step.end && execution.isActive()){
               const head=enemyHeadHeight(t,e=>{const box=new THREE.Box3().setFromObject(e.group);return box.isEmpty()?NaN:box.max.y-e.group.position.y;});
               const strikeDuration=Math.max(1,run.strikeAt-run.startedAt);
-              const rise=Math.min(1,Math.max(0,(nowMs-run.startedAt)/(strikeDuration*.60)));
-              const fall=Math.min(1,Math.max(0,(run.endAt-nowMs)/Math.max(1,(run.endAt-run.strikeAt)*.70)));
+              const rise=Math.min(1,Math.max(0,(runNow-run.startedAt)/(strikeDuration*.60)));
+              const fall=Math.min(1,Math.max(0,(run.endAt-runNow)/Math.max(1,(run.endAt-run.strikeAt)*.70)));
               const lift=Math.min(rise,fall);
               model.position.set(run.landing.x+(t.group.position.x-run.landing.x)*lift,
                 run.landing.y+(t.group.position.y+head+1.4-run.landing.y)*lift,
