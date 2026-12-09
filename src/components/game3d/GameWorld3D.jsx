@@ -7802,6 +7802,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const activeCamera=window.__axeTileInspectionCamera?.worldId === 'game3d'
         ? window.__axeTileInspectionCamera.camera : camera;
       atlasStorms?.update(delta,activeCamera,modelRef.current?.position,{draw:renderThisFrame});
+      // After movement and avatar pose: the authored wearables follow the real body.
+      haloVisualRuntime?.update?.(delta,{flightMode:authoredWingFlightMode(window.__gw3dAirFlightMode,{
+        gliding:playerGlide.isGliding(),lifting:playerGlide.isWindLifting(),
+      })});
       if(renderThisFrame)drawWorld(activeCamera,renderNow);
     };
     animate();
@@ -7817,10 +7821,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       try {
         const activeCamera=window.__axeTileInspectionCamera?.worldId === 'game3d'
           ? window.__axeTileInspectionCamera.camera : camera;
-        // After movement and avatar pose: the authored wearables follow the real body.
-        haloVisualRuntime?.update?.(delta,{flightMode:authoredWingFlightMode(window.__gw3dAirFlightMode,{
-          gliding:playerGlide.isGliding(),lifting:playerGlide.isWindLifting(),
-        })});
         inkLook.render(scene,activeCamera);
       } catch { /* the next frame draws as usual */ }
     };
