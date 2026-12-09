@@ -70,6 +70,11 @@ export const WEAPON_COMBO_STATES = Object.freeze({
   bowGround: Object.freeze(['bowGround1', 'bowGround2', 'bowGround3', 'bowGround4']),
   bowAir: Object.freeze(['bowAir1', 'bowAir2', 'bowAir3', 'bowAir4']),
   daggerAir: Object.freeze(['daggerAir1', 'daggerAir2', 'daggerAir3', 'daggerAir4']),
+  // Alternate authored pack segments reused as BASIC strikes, not mastery skills.
+  daggerHeavy: Object.freeze(['daggerSingleTier1','daggerSingleTier2','daggerSingleTier3','daggerSingleTier4']),
+  daggerAirHeavy: Object.freeze(['daggerAir3','daggerAir4']),
+  bowHeavy: Object.freeze(['bowSingleTier1','bowSingleTier2','bowSingleTier3','bowSingleTier4']),
+  bowAirHeavy: Object.freeze(['bowAir3','bowAir4']),
   // Launch and slam (owner 2026-12-02, "Back + click"; combat/airJuggle.mjs): S held with a left click on the ground
   // launches the enemy, in the air slams it down. The packs' segments only.
   bowLaunch: Object.freeze(['bowLaunch']),
