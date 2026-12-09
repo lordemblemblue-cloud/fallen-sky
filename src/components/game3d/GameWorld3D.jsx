@@ -181,7 +181,8 @@ import { getAXEWeaponLegacyEchoDamage } from './axe/equipment/AXEWeaponLegacyFor
 import { reportWeaponHit, reportWeaponKill } from './progression/weaponMastery/WeaponMasteryEngine';
 import { getTitleState, recordTitleKill, subscribeTitles } from './progression/titleStore';
 import { creditEarnedEnergyKill } from './axe/services/AXEEarnedEnergyStore';
-import { getHaloState } from './progression/haloStore';
+import { getHaloState, subscribeHalo } from './progression/haloStore';
+import { subscribeWings } from './progression/wingsStore';
 import {getHaloFlightProfile,HALO_FLIGHT_RULES} from './player/haloWingFlightRules.mjs';
 import { createAXEMountFusionVisualRuntime } from './axe/progression/AXEMountFusionVisualRuntime';
 import { createAXEAscensionVisualRuntime } from './axe/progression/AXEAscensionVisualRuntime';
@@ -189,7 +190,7 @@ import { createAXEArmorEquipSync } from './axe/equipment/AXEArmorEquipSync';
 import { createAXEAscendedGearVisualRuntime } from './axe/equipment/AXEAscendedGearVisualRuntime';
 import { createAXESeraphicCapeRuntime } from './axe/equipment/AXESeraphicCapeRuntime';
 import { bankAXEAscensionDamage, getAXEAscensionProfile, getAXEAscensionBowDamageMult, getAXEAscensionBowRangeMult } from './axe/progression/AXEAscensionStore';
-import { createAXEHaloVisualRuntime } from './axe/progression/AXEHaloVisualRuntime'; import { addGold } from './shop/shopStore'; import { dispatchRogueAttack } from './rogueAttackBridge';
+import { createAuthoredSpiritualWearables, authoredWingFlightMode, AUTHORED_SPIRITUAL_SHADERS_REQUIRE_WEBGL } from './spiritual/authoredSpiritualWearables.mjs'; import { addGold } from './shop/shopStore'; import { dispatchRogueAttack } from './rogueAttackBridge';
 
 // GameWorld3D — constants & enemy tier table live in ./gameWorldConfig.js.
 import { xpForLevel, pickTier, getEnemyTierByName,
@@ -731,6 +732,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // onBeforeCompile. Do not silently drop them in the WebGPU backend.
       // Remove this atlas-only compatibility fence when node twins are validated.
       : fallenSkyPlayWorld ? {kind:'webgl',reason:'fallen-sky-2-source-shader-compatibility'}
+      : AUTHORED_SPIRITUAL_SHADERS_REQUIRE_WEBGL ? {kind:'webgl',reason:'owner-authored-halo-wing-glsl-compatibility'}
       : chooseSceneRendererFor('fallen-sky', window);
     window.__gw3dRendererChoice = rendererChoice;
     const checkEmptyDraws = createWorldDrawWatchdog();
@@ -3091,7 +3093,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // The skipped effect meshes are never drawn at load, so compile their shaders now, as the first frame did.
       // (WebGPURenderer compiles asynchronously: its promise must not reject unhandled.)
       try { renderer.compile(fbx, camera, scene)?.catch?.(() => {}); } catch { /* a lost context: they compile on first draw */ }
-      haloVisualRuntime = createAXEHaloVisualRuntime({ model: fbx, initialState: getHaloState() });
+      haloVisualRuntime = createAuthoredSpiritualWearables({model:fbx,scene,bodyHeight:window.__gw3dPlayerHeight||1.7,subscribeHalo,subscribeWings});
       seraphicCapeRuntime = createAXESeraphicCapeRuntime({model:fbx});
       fusionVisualRuntime = createAXEMountFusionVisualRuntime({ model: fbx, initialState: getAXEMountFusionState() });
       ascensionVisualRuntime = createAXEAscensionVisualRuntime({ model: fbx, initialState: getAXEAscensionProfile() });
@@ -5108,7 +5110,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       livingMeadow?.update(delta,envSystem.getState(),modelRef.current?.position,meadowRemoteContacts);
       livingInkWorld?.update(delta,envSystem.getState());
       stationRuntime.update(delta);
-      haloVisualRuntime?.update?.(delta);
       fusionVisualRuntime?.update?.(delta);
       ascensionVisualRuntime?.update?.(delta);
       ascendedGearVisualRuntime?.update?.(delta);
@@ -7816,6 +7817,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       try {
         const activeCamera=window.__axeTileInspectionCamera?.worldId === 'game3d'
           ? window.__axeTileInspectionCamera.camera : camera;
+        // After movement and avatar pose: the authored wearables follow the real body.
+        haloVisualRuntime?.update?.(delta,{flightMode:authoredWingFlightMode(window.__gw3dAirFlightMode,{
+          gliding:playerGlide.isGliding(),lifting:playerGlide.isWindLifting(),
+        })});
         inkLook.render(scene,activeCamera);
       } catch { /* the next frame draws as usual */ }
     };
