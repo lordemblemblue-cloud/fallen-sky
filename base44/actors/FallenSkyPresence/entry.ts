@@ -117,6 +117,8 @@ export default class FallenSkyPresence extends Actor {
     for (const id of this.peers.keys()) if (!live.has(id)) this.peers.delete(id);
     const now=Date.now();
     this.lastSnapshotAt=now;
+    const pushCalendar=now-this.lastCalendarBroadcast>=ENV_PUSH_MS;
+    if(pushCalendar)this.lastCalendarBroadcast=now;
     for(const [id,pending] of this.pending){if(!live.has(id)||now-pending.since>15000){this.pending.delete(id);conns.find(c=>c.id===id)?.reject(4403,'Join timeout');}}
     // Build scene-aware spatial buckets once per tick, not a global roster
     // scan per client. Only bounded nearby snapshots leave this actor.
