@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
-import { applyAttributeAllocationPlan, respecAttributes } from '../../playerHUDStore';
+import { applyAttributeAllocationPlan, respecAttributes, setPlayerMaxLevelPreview } from '../../playerHUDStore';
+import { isSpiritualPreviewMode } from '../previewMaxMode';
+import { AXE_LEVEL_CAP } from '../../axe/balance/AXEPowerBudget';
 
 const ATTRIBUTE_ROWS = [
   {
@@ -172,6 +174,20 @@ export default function AttributesTab({ hud }) {
 
         <div className="mt-5">
           <StatLine label="Level" value={hud?.level || 1} />
+          {isSpiritualPreviewMode() && (
+            <div className="my-3 rounded-xl border border-amber-300/20 bg-amber-300/[0.04] p-3" data-testid="game3d-level-preview">
+              <div className="text-[9px] uppercase tracking-wider text-amber-200/70">Level testing</div>
+              <button type="button"
+                disabled={!hud?.levelPreviewActive && hud?.level >= AXE_LEVEL_CAP}
+                onClick={() => { setPending({}); setFeedback(null); setPlayerMaxLevelPreview(!hud?.levelPreviewActive); }}
+                className="mt-2 w-full rounded-lg border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-xs font-semibold text-amber-100 disabled:opacity-40">
+                {hud?.levelPreviewActive ? 'Restore Level ' + hud.levelPreviewOriginal : 'Max Level (' + AXE_LEVEL_CAP + ')'}
+              </button>
+              <p className="mt-2 text-[10px] leading-4 text-white/55">
+                {hud?.levelPreviewActive ? 'Temporary level and attribute points. Character XP is paused; restore before saving progression.' : 'Preview the actual level cap without changing saved character XP.'}
+              </p>
+            </div>
+          )}
           <StatLine label="XP" value={hud?.xpForNext === Infinity ? 'MAX' : `${hud?.xp || 0} / ${hud?.xpForNext || 0}`} />
           {hud?.xpBankedAtOldCap > 0 && <StatLine label="XP kept at the old cap" value={hud.xpBankedAtOldCap} />}
           <StatLine label="Current HP" value={`${Math.round(hud?.hp || 0)} / ${Math.round(d.maxHP || hud?.maxHP || 0)}`} />
