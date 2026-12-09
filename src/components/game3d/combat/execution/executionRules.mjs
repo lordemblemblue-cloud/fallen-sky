@@ -72,10 +72,10 @@ export function pickExecutionTarget({ enemies = [], origin, yaw = 0, lockedId = 
     const p = enemy.group.position;
     const dx = p.x - origin.x, dz = p.z - origin.z;
     const distance = Math.max(0, Math.hypot(dx, dz) - (Number(enemy.hitRadius) || 0));
-    if (distance > range || !canReach(enemy)) continue;
+    if (distance > range) continue;
     if (distance > 0.05 && Math.abs(wrapAngle(Math.atan2(dx, dz) - yaw)) > halfArc) continue;
     const locked = lockedId !== null && lockedId !== undefined && String(enemy.id) === String(lockedId);
-    if (!best || (locked && !best.locked) || (locked === best.locked && distance < best.distance))
+    if ((!best || (locked && !best.locked) || (locked === best.locked && distance < best.distance)) && canReach(enemy))
       best = { target: enemy, distance, locked };
   }
   return best ? { target: best.target, distance: best.distance } : null;
