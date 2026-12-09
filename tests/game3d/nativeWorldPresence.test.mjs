@@ -173,7 +173,7 @@ test('actor answers retry handshake and sends mutual snapshots without platform 
   actor.handleMessage(a,{t:'hello',v:V});
   assert.deepEqual(a.messages.at(-1),packet('welcome'));
   actor.handleMessage(a,{t:'join',matchId:ROOM});
-  assert.deepEqual(a.messages.at(-1),packet('joined',{count:2,max:500}));
+  assert.deepEqual(a.messages.at(-1),packet('joined',{count:2,max:500,motionProtocol:1}));
   actor.handleMessage(a,pose());
   actor.lastSnapshotAt=Date.now()-101;
   actor.handleMessage(b,{...pose(),x:5});
