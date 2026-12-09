@@ -3,6 +3,14 @@
 export function allowsSpiritualPreviewMax({ hostname = '', enabled = '', serverEnv = '', dev = false, previewHost = '' } = {}) {
   const host = String(hostname).toLowerCase();
   const allowedPreviewHost = String(previewHost).toLowerCase().trim();
+  // Base44's unpublished preview uses its reserved preview hostnames. The
+  // editor may not inject custom VITE_* flags, which previously hid every
+  // test control there. This is only an ephemeral client-side test overlay.
+  // Never accept query strings, embedded frames, arbitrary subdomains or an
+  // explicit production/disabled configuration.
+  if (enabled === 'false' || (serverEnv && serverEnv !== 'test')) return false;
+  const base44Preview = /^(?:preview--[a-z0-9][a-z0-9-]*|preview-sandbox--[a-f0-9]{24})\.base44\.app$/.test(host);
+  if (base44Preview && !allowedPreviewHost) return true;
   if (enabled !== 'true' || serverEnv !== 'test') return false;
   if (dev && (host === 'localhost' || host === '127.0.0.1' || host === '[::1]')) return true;
   // A named preview deployment requires an exact hostname match. Never use
