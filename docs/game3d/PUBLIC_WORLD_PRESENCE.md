@@ -1,12 +1,20 @@
 # Fallen Sky shared world — Duelist-style admission (2026-12-09)
 
-Default: one permanent Base44 Actor room, `fallen-sky-world-p1-r1`, protocol 1, using the same room-specific connection sequence as DuelistArena: actorReady → hello → welcome → join (exact matchId) → joined → snapshots. Player count is server-confirmed, counts admitted sockets only, and excludes handshaking connections. No queue or automatic split to a second server. The callable status method reports the room's availability without taking a seat. This is shared **cosmetic player presence**, not authoritative PvE, combat, inventory or quest state. Guest entry and existing security boundaries remain unchanged.
+The three selectable Base44 Actor rooms are `fallen-sky-world-p1-r1`, `fallen-sky-world-p1-r2` and `fallen-sky-world-p1-r3`. Each has 500 seats. Protocol 1 uses the same room-specific connection sequence as DuelistArena. After actorReady → hello → welcome → join (exact matchId), wait for both joined and the selected room’s worldEnvironment before opening character selection. Player count is server-confirmed, counts admitted sockets only, and excludes handshaking connections. No queue or automatic split to a second server. The callable status method reports the room's availability without taking a seat. This is shared **cosmetic player presence**, not authoritative PvE, combat, inventory or quest state. Guest entry and existing security boundaries remain unchanged.
 
 Configured capacity 500; 20 Hz snapshots with the existing 60 m entry / 70 m exit visibility and 24 nearest-player cap. Real 500-player load testing is still required. The room is distinct from DuelistArena, so neither game's population or combat state is shared. A platform restart requires a fresh admission; the SDK reconnects and the client repeats hello/join.
 
 After syncing this revision, verify the FallenSkyPresence Actor is deployed in the same Base44 app as DuelistArena, open two independent guests on the same published URL, enter the overworld near each other and confirm the real player count, visible avatar, motion, leave/rejoin and map transitions. Use `window.__game3dGuestPresenceDiagnostics?.()` to inspect room, protocol, handshake, lobby reachability, snapshot count and rendered remote count. A passing source test does not establish deployed Actor availability.
 
 Legacy external relay is opt-in only: set both `VITE_GAME3D_PRESENCE_TRANSPORT=external` and a validated `VITE_GAME3D_PRESENCE_WS_URL` in the same build for every client. Never switch clients individually or automatically fail over to a different population.
+
+## Server selection regression checks
+
+1. Open two independent guest sessions and a third browser on the server list. Each list count must update even when another room’s status request stalls. Only a response for that exact room can supply its population. A missing count stays unknown.
+2. Delay the initial WebSocket connection for 10 seconds. A live status response alone must never admit the player. The lobby should show progress while the SDK retries, then admit the player once on the selected server. Repeated welcomes must not multiply join requests.
+3. Join both guests to the same room, confirm both calendars agree and each receives the other’s position in the same scene. Check that the observer sees two more players in that room only. Close both and verify the seats are released.
+4. Simulate a full room, then release a seat. Verify that a new status response allows a deliberate retry. Switch rooms mid-connection and ensure that delayed events from the first room cannot open character selection.
+5. Stop calendar updates or snapshots after admission. The session must lose readiness and cannot continue playing offline.
 
 ## Historical external relay instructions (20 seats, superseded as default)
 

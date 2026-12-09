@@ -1,12 +1,28 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
+import { createClient } from '@base44/sdk';
+import { getAppParams } from '@/lib/app-params';
 import { useAuth } from '@/components/auth/AuthContext';
 import { Users, Wifi, WifiOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { connectGuestWorldPresence, guestWorldPresenceUrl, guestWorldScene } from './network/guestWorldPresence.mjs';
 import { connectNativeWorldPresence } from './network/nativeWorldPresence.mjs';
 
-// One shared world server. Every player joins this single channel.
+// Keep the SDK's normal direct connection first. Only a stalled native join
+// uses this client, with the same visitor credentials and deployment version.
+let worldProxyClient;
+function getWorldProxyActors(){
+  if(!worldProxyClient){
+    const {appId,token,functionsVersion,appBaseUrl}=getAppParams();
+    worldProxyClient=createClient({
+      appId,token:token??undefined,functionsVersion,appBaseUrl,serverUrl:'',
+      analytics:{enabled:false},options:{actorsTransport:'proxy'},
+    });
+  }
+  return worldProxyClient.actors;
+}
+
+// Legacy authenticated channel only. Selected world rooms always use the native actor.
 const WORLD_CHANNEL = 'game_world_main';
 const MAX_PLAYERS = 20;
 // A player is considered "online" if they've sent a heartbeat in this window.
@@ -16,15 +32,6 @@ const ONLINE_WINDOW_MS = 15000;
 // multiple in-world pollers are running concurrently.
 const POLL_MS = 15000;
 
-/**
- * GameWorldServerManager
- *
- * Manages the single shared "game_world_main" server:
- *  - Enforces a 20-player cap (blocks new joiners if the server is full)
- *  - Polls PlayerState in the world channel to compute live online count
- *  - Renders a small HUD widget showing the connection status and capacity
- *  - Bridges to the existing MultiplayerSystem for the actual presence sync
- */
 export default function GameWorldServerManager({ showHud = false, region = 'wolfveil', area = null, roomId = null, onRoomStatus }) {
   const { user } = useAuth();
   const [status, setStatus] = useState('connecting'); // connecting | connected | full | error
@@ -64,7 +71,7 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
     // into a different population.
     const connection = url
       ? connectGuestWorldPresence({url, ...callbacks})
-      : connectNativeWorldPresence({actors:base44.actors, ...(roomId?{roomId,requireEnvironment:true}:{}), ...callbacks});
+      : connectNativeWorldPresence({actors:base44.actors, ...(roomId?{roomId,requireEnvironment:true,getProxyActors:getWorldProxyActors}:{}), ...callbacks});
     guestConnection.current = connection;
     const diagnostics=()=>({
       ...(connection.getDiagnostics?.()||{transport:'external-relay',...window.__game3dWorldPresence}),
