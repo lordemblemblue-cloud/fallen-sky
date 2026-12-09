@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { readFileSync } from 'node:fs';
+import { AURA_PALETTES, ASCENSION_GOLD, LEGACY_GEAR_AURA_PALETTE, collectAuraSurfaces, createMeshAscensionAura } from '../src/components/game3d/axe/equipment/AXEMeshAscensionAura.js';
+
+test('authored character specialization colors and distinct gold accents', () => {
+  assert.deepEqual(AURA_PALETTES, {
+    destroyer:['#b91c1c','#180407','#ff2a4b','#7f1d1d','#090103'],
+    defensive:['#10b981','#6ee7b7','#ecfdf5','#059669','#064e3b'],
+    marksman:['#bae6fd','#ffffff','#f0f9ff','#38bdf8','#0284c7'],
+    balanced:['#6366f1','#9333ea','#e0e7ff','#a855f7','#312e81'],
+    neutral:['#cbd5e1','#f5f0e6','#ffffff','#94a3b8','#475569'],
+  });
+  assert.deepEqual(ASCENSION_GOLD,['#d4a24c','#f5e1b5']);
+});
+
+test('character shell uses the exact original mesh and bones, with tight gold surface shader', () => {
+  const geometry=new THREE.BoxGeometry(.3,.8,.2);
+  const skin=new THREE.SkinnedMesh(geometry,new THREE.MeshBasicMaterial());
+  skin.name='EveBody';
+  const bone=new THREE.Bone();
+  skin.add(bone);
+  skin.bind(new THREE.Skeleton([bone]));
+  const root=new THREE.Group();root.add(skin);
+  const aura=createMeshAscensionAura();
+  aura.sync(collectAuraSurfaces(root));
+  assert.equal(aura.count,1);
+  const shell=skin.children.find(c=>c.userData.axeMeshAuraOwned);
+  assert.equal(shell.geometry,geometry);
+  assert.equal(shell.skeleton,skin.skeleton);
+  aura.update({rank:4,active:true,characterAscended:true,palette:AURA_PALETTES.balanced});
+  const u=shell.material.uniforms;
+  assert.equal(u.uCharacterAura.value,1);
+  assert.ok(Math.abs(u.uWidth.value-.052)<1e-8);
+  assert.equal(u.uDeepCore.value.getHexString(),'312e81');
+  assert.equal(u.uGold.value.getHexString(),'d4a24c');
+  assert.equal(u.uChampagne.value.getHexString(),'f5e1b5');
+  assert.equal(shell.material.depthTest,true);
+  assert.equal(shell.material.depthWrite,false);
+  assert.equal(shell.material.forceSinglePass,true);
+  assert.equal(collectAuraSurfaces(root).length,1);
+  skin.visible=false;aura.update({active:true});
+  assert.equal(shell.visible,false);
+  assert.equal(u.uCharacterAura.value,0);
+  assert.equal(u.uPrimary.value.getHexString(),LEGACY_GEAR_AURA_PALETTE[0].slice(1));
+  aura.dispose();
+  assert.equal(shell.parent,null);
+  assert.equal(aura.count,0);
+  skin.skeleton.dispose();geometry.dispose();skin.material.dispose();
+});
+
+test('weapon shell is attached directly to real equipped weapon surface', () => {
+  const geometry=new THREE.BoxGeometry(.08,.6,.02);
+  const blade=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial());
+  blade.name='Sword';
+  const aura=createMeshAscensionAura({weapon:true});
+  aura.sync(collectAuraSurfaces(blade,{weapon:true}));
+  aura.update({rank:4,active:true,characterAscended:true,palette:AURA_PALETTES.marksman});
+  const shell=blade.children[0];
+  assert.equal(shell.geometry,geometry);
+  assert.equal(shell.parent,blade);
+  assert.ok(Math.abs(shell.material.uniforms.uWidth.value-.018)<1e-8);
+  aura.dispose();assert.equal(blade.children.length,0);
+  geometry.dispose();blade.material.dispose();
+});
+
+test('live runtime passes character ascension state to both body and weapon', () => {
+  const runtime=readFileSync(new URL('../src/components/game3d/axe/equipment/AXEAscendedGearVisualRuntime.js',import.meta.url),'utf8');
+  assert.match(runtime,/body\.update\([\s\S]*?characterAscended:!!profile\.ascended/);
+  assert.match(runtime,/weapon\.update\([\s\S]*?characterAscended:!!profile\.ascended/);
+});
