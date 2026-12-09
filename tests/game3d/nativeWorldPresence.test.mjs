@@ -449,3 +449,14 @@ test('backgrounded browser pose remains visible while socket is connected, and c
  actor.handleMessage(b,{t:'clear'});actor.handleTick();assert.equal(a.messages.at(-1).players.length,0);
  actor.handleMessage(b,{...pose(),x:4});actor.handleClose(b);actor.connections=[a];actor.handleTick();assert.equal(a.messages.at(-1).count,1);assert.equal(a.messages.at(-1).players.length,0);
 });
+
+test('separate admitted Eve and Adam appearances are relayed without URLs or gameplay authority',()=>{
+ const actor=new Presence(),a=connection('eve'),b=connection('adam');actor.connections=[a,b];join(actor,a);join(actor,b);
+ actor.handleMessage(a,{t:'appearance',appearance:{body:'eveKnight',skin_tone:'#aabbcc',selected_assets:{hair:'hair_01'},model_url:'https://evil.example/model.glb',accountId:'private',level:999}});
+ actor.handleMessage(b,{t:'appearance',appearance:{body:'adam',skin_tone:'#112233',selected_assets:{hair:'https://evil.example/file.glb'}}});
+ actor.handleMessage(a,pose());actor.handleMessage(b,{...pose(),x:3});actor.handleTick();
+ const eve=b.messages.at(-1).players[0].appearance,adam=a.messages.at(-1).players[0].appearance;
+ assert.equal(eve.body,'eveKnight');assert.equal(eve.skin_tone,'#aabbcc');assert.equal(eve.selected_assets.hair,'hair_01');assert.equal(eve.model_url,undefined);assert.equal(eve.accountId,undefined);assert.equal(eve.level,undefined);
+ assert.equal(adam.body,'adam');assert.deepEqual(adam.selected_assets,{});
+ actor.handleMessage(a,{t:'appearance',appearance:{body:'https://evil.example/file.glb'}});actor.handleTick();assert.equal(b.messages.at(-1).players[0].appearance.body,'eveKnight');
+});
