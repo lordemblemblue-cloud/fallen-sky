@@ -145,8 +145,7 @@ export function createAXESeraphicCapeRuntime({model}={}) {
  return {
    update(delta){
      if(disposed)return;
-     // Recheck canonical equipment even after a character/model swap.
-     refresh();if(!equipped)return;
+     if(!equipped)return;
      if(!visual){
        visual=buildCompletedSeraphicCape();visual.group.name='AXE_Seraphic_Beta_Cape';
        visual.group.userData.cosmetic=true;model.add(visual.group,visual.halo);
