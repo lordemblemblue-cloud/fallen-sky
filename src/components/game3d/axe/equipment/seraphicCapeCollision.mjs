@@ -1,8 +1,8 @@
 // Meter-space collision proxies in the cape's chest-aligned frame. Negative Z is rearward.
-export function projectCapeBehindSpheres(x,y,z,spheres,count) {
+export function projectCapeBehindSpheres(x,y,z,spheres,count,padding=0) {
   let rear=z;
   for(let i=0;i<count*4;i+=4){
-    const dx=x-spheres[i],dy=y-spheres[i+1],r=spheres[i+3];
+    const dx=x-spheres[i],dy=y-spheres[i+1],r=spheres[i+3]+Math.max(0,padding);
     const d2=dx*dx+dy*dy;
     if(d2<r*r) rear=Math.min(rear,spheres[i+2]-Math.sqrt(r*r-d2));
   }
