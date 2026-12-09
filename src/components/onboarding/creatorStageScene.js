@@ -360,8 +360,10 @@ export function createCreatorStage(container, { url, gender = 'male', rigId = ''
     // camera distance with the body was cancelling the visual height change,
     // and made the sliders feel as though the character just wandered.
     const H = HEIGHT;
-    const target = new THREE.Vector3(0, view.y * H, 0);
-    const dist = (view.distance * H) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * view.zoom;
+    const frameEffects=goal.distance>=.9?progression?.framing:null;
+    const target = new THREE.Vector3(0, view.y * H+(frameEffects?.halo ? .18 : 0), 0);
+    const height=Math.max(view.distance*H,frameEffects?.wings?4.5/Math.max(.35,camera.aspect):frameEffects?.halo?2.45:0);
+    const dist = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * view.zoom;
     camera.position.set(0, target.y + view.lift * H + dist * 0.04, dist);
     camera.lookAt(target);
     // breathing and a slow idle sway
