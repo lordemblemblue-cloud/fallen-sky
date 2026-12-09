@@ -6,10 +6,10 @@ import {createPlayerMovementFallbackClips} from './player/playerMovementFallback
 import {withUprightStanding} from './player/uprightStandingClip.js';
 import {bakeRemoteComboClips} from './weapons/remoteWeaponCombos.js';
 // Resolve only manifest-backed layers. Never load a URL or arbitrary asset supplied by another player.
-export async function loadCharacterAssets(descriptor){
+export async function loadCharacterAssets(descriptor,{loadAvatarRuntime=()=>import('../onboarding/avatarAssetRuntime'),loadLayerRuntime=()=>import('../onboarding/creatorBuiltinLayers'),cloneRig=cloneRemoteAnimationRig}={}){
  const appearance=resolveRemoteAppearance(descriptor);if(!appearance)throw Error('Missing character descriptor');
  const [{loadAvatarModel,disposeAvatarModel},{loadBuiltinLayers}]=await Promise.all([
-  import('../onboarding/avatarAssetRuntime'),import('../onboarding/creatorBuiltinLayers')
+  loadAvatarRuntime(),loadLayerRuntime()
  ]);
  const chosen=appearance.selected_assets||{};
  const manifests=await Promise.all(['hair','tattoo','armor'].map(kind=>loadBuiltinLayers(kind,{equippedIds:Object.values(chosen)}).catch(()=>({female:[],male:[]}))));
@@ -28,7 +28,7 @@ export async function loadCharacterAssets(descriptor){
  let comboClips={};try{comboClips=bakeRemoteComboClips(model);}catch{}
  // Retarget on a separate, unanimated rig so loading packs cannot disturb a live peer's pose.
  let rest=null,disposed=false;
- try{rest=cloneRemoteAnimationRig(model);}catch(e){console.warn('[Fallen Sky] Remote animation rig unavailable; keeping real avatar visible',e);}
+ try{rest=cloneRig(model);}catch(e){console.warn('[Fallen Sky] Remote animation rig unavailable; keeping real avatar visible',e);}
  const authored=async(onClips=()=>{})=>{
   if(!rest||disposed)return {};
   const [{loadUploadedAnimationMontage},{loadMobilityClipPack},{MOBILITY_PACK_SLOTS},{loadWeaponClipPack},{loadUnrealComboSegments},{loadPackRunCycles}]=await Promise.all([
