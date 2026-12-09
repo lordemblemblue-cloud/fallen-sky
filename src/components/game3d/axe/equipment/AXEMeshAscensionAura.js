@@ -36,9 +36,8 @@ void main(){
  vec4 mv=modelViewMatrix*vec4(transformed,1.);
  // objectNormal is already deformed by the same bones as the body.
  vec3 n=normalize(normalMatrix*objectNormal);
- vec3 local=transformed; 
- // Use posed position in model/world scale for coherent fluid on moving limbs.
- vec3 p=(modelMatrix*vec4(transformed,1.)).xyz;
+ // Keep fluid coordinates on the source surface, not in a stationary world field.
+ vec3 p=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
  float ripple=fbm(p*6.+vec3(0.,-uTime*uFlow,0.));
  float width=uWidth*(.55+1.05*ripple)+uBurst*uWidth*.4;
  mv.xyz+=n*width;
@@ -114,7 +113,7 @@ export function createMeshAscensionAura({weapon=false}={}){
   update({time=0,palette=AURA_PALETTES.neutral,rank=0,active=false,burst=0,flow=1.85}={}){
    if(disposed)return;const u=material.uniforms;
    u.uTime.value=time;u.uBurst.value=burst;u.uFlow.value=flow;
-   u.uWidth.value=(weapon?.018:.035)+Math.min(4,Math.max(0,rank))*(weapon?.004:.009);
+   u.uWidth.value=(weapon ? .018 : .035)+Math.min(4,Math.max(0,rank))*(weapon ? .004 : .009);
    u.uIntensity.value=.48+Math.min(4,Math.max(0,rank))*.13;
    [u.uPrimary,u.uSecondary,u.uHighlight,u.uPrism].forEach((v,i)=>v.value.set(palette[i]));
    for(const [source,shell] of entries){
