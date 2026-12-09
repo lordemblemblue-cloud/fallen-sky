@@ -116,7 +116,8 @@ export default function GameWorldLootLayer() {
     const killIndex = (killCountRef.current.get(enemyId) || 0) + 1;
     killCountRef.current.set(enemyId, killIndex);
     const rng = createAXESeededRng(axeKillLootSeed(enemyId, tier, isBoss, killIndex));
-    const rolled = rollEnemyDrops(tier, isBoss, { rng, authorityTag });
+    const boss = isBoss || ['miniBoss','caveBoss','gateBoss','worldBoss','boss'].includes(tier);
+    const rolled = rollEnemyDrops(tier, boss, { rng, authorityTag });
     const playerLevel = getPlayerHUD()?.level || 1;
     // Prefer the killed mob's actual level when present. Legacy events don't
     // always include it; their existing player-level fallback is preserved.
@@ -124,18 +125,21 @@ export default function GameWorldLootLayer() {
       ? Math.floor(Number(enemyLevel)) : playerLevel;
     const gearDrops = [];
     // Bosses receive three independent, higher-chance gear attempts, not three copies.
-    const boss = isBoss || ['miniBoss','caveBoss','gateBoss','worldBoss','boss'].includes(tier);
     for (let i = 0; i < (boss ? 3 : 1); i++) {
-      const gearDrop = rollAXEEquipmentDrop(tier, isBoss, {
+      const gearDrop = rollAXEEquipmentDrop(tier, boss, {
         rng, playerLevel, enemyLevel: dropLevel, sourceId: enemyId + '_' + killIndex + '_' + i,
       });
       if (gearDrop) gearDrops.push(gearDrop);
     }
-    // One extra, rarer roll for an armor-pack piece (table in axe/loot/AXEArmorLootSystem.js), same seeded rng.
-    const armorDrop = rollAXEArmorDrop(tier, isBoss, {
-      rng, playerLevel, enemyLevel: dropLevel, sourceId: enemyId + '_' + killIndex,
-    });
-    const combined = [...rolled, ...gearDrops, ...(armorDrop ? [armorDrop] : [])];
+    // Armor packs follow the same boss quantity rule, with their own smaller odds.
+    const armorDrops = [];
+    for (let i = 0; i < (boss ? 3 : 1); i++) {
+      const armorDrop = rollAXEArmorDrop(tier, boss, {
+        rng, playerLevel, enemyLevel: dropLevel, sourceId: enemyId + '_' + killIndex + '_' + i,
+      });
+      if (armorDrop) armorDrops.push(armorDrop);
+    }
+    const combined = [...rolled, ...gearDrops, ...armorDrops];
     if (combined.length === 0) return;
     const newDrops = combined.map((item) => ({
       ...item,

@@ -64,14 +64,13 @@ test('Rare Elite, Elite Legendary and Legendary Mythic are future paths, not fre
   assert.equal(rollAXEEvolutionPath('common',150,()=>0),null);
 });
 
-test('stat affixes are randomized but bounded; legend rolls three, not two',()=>{
-  assert.deepEqual(rollAXELevelAffixes({slot:'chest',rarity:'common',level:1,rng:()=>0}),{});
-  const rare=rollAXELevelAffixes({slot:'chest',rarity:'rare',level:51,rng:()=>0});
-  assert.equal(Object.keys(rare).length,1);
-  const elite=rollAXELevelAffixes({slot:'chest',rarity:'elite',level:120,rng:()=>0});
-  assert.equal(Object.keys(elite).length,2);
-  const legendary=rollAXELevelAffixes({slot:'chest',rarity:'legendary',level:150,rng:()=>0});
-  assert.equal(Object.keys(legendary).length,3);
+test('distinct gear stats reach three or four, excluding existing base stats',()=>{
+  const baseStats={defense:3};
+  for(const rarity of ['common','rare','elite','legendary']) {
+    const rolled=rollAXELevelAffixes({slot:'chest',rarity,level:150,rng:()=>0,baseStats});
+    assert.ok(!Object.hasOwn(rolled,'defense'));
+    assert.equal(Object.keys({...baseStats,...rolled}).length,['elite','legendary'].includes(rarity)?4:3);
+  }
   const rate=rollAXELevelAffixes({slot:'ring',rarity:'legendary',level:1000,rng:()=>0.9});
   assert.ok(!rate.critChance||rate.critChance<=1.5);
 });
@@ -100,11 +99,12 @@ test('named armor pack drops use the same level gate and never include Crescent 
   const rare=rollAXEArmorDrop('boss',true,{rng:seq(0,0,0,0),enemyLevel:50});
   assert.equal(rare?.rarity,'rare');
   assert.equal(rare?.equipmentItem.setId,'AXE_Set_Armor_nightscale');
-  assert.equal(Object.keys(rare?.equipmentItem.rolledStats||{}).length,1);
+  assert.ok(Object.keys({...rare.equipmentItem.baseStats,...rare.equipmentItem.rolledStats}).length>=3);
+  assert.ok(Object.keys(rare.equipmentItem.rolledStats).every(k=>!rare.equipmentItem.baseStats[k]));
   const legendary=rollAXEArmorDrop('boss',true,{rng:seq(0,0.99,0,0),enemyLevel:150});
   assert.equal(legendary?.rarity,'legendary');
   assert.equal(legendary?.equipmentItem.setId,'AXE_Set_Armor_silver_seraph');
-  assert.equal(Object.keys(legendary?.equipmentItem.rolledStats||{}).length,3);
+  assert.ok(Object.keys({...legendary.equipmentItem.baseStats,...legendary.equipmentItem.rolledStats}).length>=4);
   assert.ok(Object.keys(getAXEArmorDropOdds('boss',true,50).odds).every(k=>!k.includes('seraph')));
   assert.ok(Object.keys(getAXEArmorDropOdds('boss',true,150).odds).every(k=>!k.includes('crescent_moon')));
 });
@@ -118,13 +118,13 @@ test('ordinary drop adapter uses the canonical equipment pickup schema with no m
   const roll=new Function('INVENTORY','isAXERateStat','AXE_GEAR_RARITY_SCALE',
     'AXE_PROCEDURAL_SET_FAMILIES','getAXELevelGearBand','rollAXELevelAffixes',
     'rollAXELevelRarity','rollAXEEvolutionPath',
-    'getAXEFarmingGearLevel','AXE_FARMING_SET_BY_GRADE','makeAXEFarmingItemPerks',
+    'getAXEFarmingGearLevel','AXE_FARMING_SET_BY_GRADE','makeAXEFarmingItemPerks','isGearTiersEnabled','axeRarityDisplayName',
     src+'\nreturn rollAXEEquipmentDrop;',
   )({chest:[{id:'ch_plain',name:'Plain Chest',slot:'chest',baseStats:{defense:3,maxHP:20}}]},
     key=>['critChance','critDefense','critDamage','attackPct','damagePct'].includes(key),
     AXE_GEAR_RARITY_SCALE,AXE_PROCEDURAL_SET_FAMILIES,
     getAXELevelGearBand,rollAXELevelAffixes,rollAXELevelRarity,rollAXEEvolutionPath,
-    getAXEFarmingGearLevel,AXE_FARMING_SET_BY_GRADE,makeAXEFarmingItemPerks);
+    getAXEFarmingGearLevel,AXE_FARMING_SET_BY_GRADE,makeAXEFarmingItemPerks,()=>false,r=>r);
   const common=roll('normal',false,{rng:seq(0,0,0.999,0),enemyLevel:1});
   assert.equal(common.rarity,'common');
   const rare=roll('normal',false,{rng:seq(0,0,0.999,0),enemyLevel:50});
@@ -138,7 +138,10 @@ test('ordinary drop adapter uses the canonical equipment pickup schema with no m
   assert.ok(Object.keys(rare.equipmentItem.rolledStats).length===1);
   const legendary=roll('boss',true,{rng:seq(0,0,0.999,0),enemyLevel:150});
   assert.equal(legendary.rarity,'legendary');
-  assert.equal(Object.keys(legendary.equipmentItem.rolledStats).length,3);
+  assert.equal(Object.keys({...legendary.equipmentItem.baseStats,...legendary.equipmentItem.rolledStats}).length,4);
+  assert.equal(roll('miniBoss',true,{rng:()=>0.4,enemyLevel:150}),null);
+  assert.equal(roll('caveBoss',true,{rng:()=>0.6,enemyLevel:150}),null);
+  assert.ok(roll('worldBoss',true,{rng:()=>0.6,enemyLevel:150}));
 });
 
 test('Chosen is never loot RNG: max Halo, full mythical set and explicit trials required',()=>{
@@ -164,4 +167,11 @@ test('world drop integration and actual PvE strike hook remain wired',()=>{
   assert.match(world,/rollAXEArmorDrop/);
   assert.match(combat,/getAXESetCombatMultiplier\(getEquippedAXEItems\(\)/);
   assert.match(combat,/bonusMultiplier: Math\.min\(AXE_TEMPORARY_BONUS_CAP, temp\.multiplier \* situational \* setMultiplier\)/);
+});
+
+ test('named boss armor odds are not overwritten by generic boss flag',()=>{
+  assert.equal(getAXEArmorDropOdds('miniBoss',true,150).chance,0.15);
+  assert.equal(getAXEArmorDropOdds('caveBoss',true,150).chance,0.22);
+  assert.equal(getAXEArmorDropOdds('worldBoss',true,150).chance,0.35);
+  assert.equal(rollAXEArmorDrop('miniBoss',true,{rng:()=>0.15,enemyLevel:150}),null);
 });
