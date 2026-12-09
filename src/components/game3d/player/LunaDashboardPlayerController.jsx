@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { combatBlendSeconds, bufferedFollowupDeadline, canSettleFinishedCombo } from './combatFluency.mjs';
 import { blocksBowMovement, shouldBlendBowFootwork } from './BowMovementRules.mjs';
 import { PLAYER_AFK_DELAY_SECONDS } from './playerNativeAnimationClips';
 import { UPLOADED_PLAYER_ACTIONS, PLAYER_IDLE_VARIANTS, PLAYER_DEATH_ACTIONS, resolvePlayerAnimationKey } from './playerAnimationActions.mjs';
@@ -230,6 +231,13 @@ export function createLunaDashboardPlayerController({
   let idleVariantIndex = 0;
   let externallyAirborne = false;
   let blendTransition = null;
+  const poseSnapshots = new Set();
+  const releasePoseSnapshot = action => {
+    if (!poseSnapshots.delete(action)) return;
+    action.stop(); mixer.uncacheClip(action.getClip());
+  };
+  const releasePoseSnapshots = () => { for (const action of poseSnapshots) releasePoseSnapshot(action); };
+  let finishedCombo = null;
   let isDead = false;
   let isMounted = false;
   // Deep water (setSwimming from GameWorld3D, player/playerSwimState.mjs): the swim loops replace the walk and idle,
@@ -339,7 +347,9 @@ export function createLunaDashboardPlayerController({
     for (const [action, weight] of weights) action.setEffectiveWeight(action === target
       ? weight + (1 - weight) * share : weight * (1 - share));
     if (amount === 1) {
-      for (const action of weights.keys()) if (action !== target) action.stop();
+      for (const action of weights.keys()) if (action !== target) {
+        if (poseSnapshots.has(action)) releasePoseSnapshot(action); else action.stop();
+      }
       blendTransition = null;
     }
   };
@@ -392,8 +402,14 @@ export function createLunaDashboardPlayerController({
     // ...and a chain swing that cuts in over another weapon's chain swing (a switch mid-combo) blends in over its own
     // wind-up, eased (weapons/weaponChainCombo.mjs switchInBlend: how long)
     const switchIn = comboAction() ? switchInBlend({ from: activeCombo.kind, to: kind, hit: segment.hit, startAt: config.startAt, speed }) : null;
-    const fade = switchIn ? switchIn.seconds : UPPER_BODY_STATES.has(currentState) ? 0.06 : MONTAGE_BLEND.inSeconds;
-    if (!playState(state, { force: true, fade, ease: !!switchIn?.ease, timeScale: speed, startAt: config.startAt })) return false;
+    const branch = !!activeCombo && activeCombo.kind !== kind;
+    // Keep approved cross-weapon and spirit/phantom choreography. The new pack
+    // branches use an eased, contact-aware blend rather than a fixed hard cut.
+    const preserveChoreography = config.forceBowSpirit || /^daggerPhantom|^bowHop/.test(kind) || BOW_SHOT_KINDS.has(kind) || kind===BOW_AIR_SHOT;
+    const fade = switchIn ? switchIn.seconds : preserveChoreography
+      ? (UPPER_BODY_STATES.has(currentState) ? 0.06 : MONTAGE_BLEND.inSeconds)
+      : combatBlendSeconds({hit:segment.hit,startAt:config.startAt,speed,airborne:!!segment.airborne,branch});
+    if (!playState(state, { force: true, fade, ease: !!switchIn?.ease || !preserveChoreography, timeScale: speed, startAt: config.startAt })) return false;
     if (jumpIndex !== null) airChainCarry = null;
     const duration = Math.max(0.01, durationFor(state, speed) - (actions[state]?.time || 0) / speed);
     isBusy = true;
@@ -413,6 +429,9 @@ export function createLunaDashboardPlayerController({
       then: hop ? { kind: BOW_AIR_SHOT, at: releaseAt }
         : airQuick ? { kind: BOW_AIR_SHOT, at: Number.isFinite(quickHit) ? quickHit : cancel, air: true } : null };
     lastSwingSerial = serial;
+    // An authored clip can begin partway through its draw. Only integrate
+    // root travel after that start, not the skipped prefix as one large step.
+    rootMotionMark = segment.rootMotion ? {serial,state,t:actions[state].time} : null;
     // a press still held: the swing may become a charge (only basic swings with a charge move of their own)
     hold = config.hold && hasAction(CHARGE_STATE_FOR_KIND[kind]) && Number.isFinite(actions[state].getClip().userData?.windUp)
       ? { serial, pressedAt: Number.isFinite(config.pressedAt) ? config.pressedAt : at,
@@ -436,7 +455,11 @@ export function createLunaDashboardPlayerController({
     const latest = lastSwingSerial;
     if (!startWeaponCombo(then.kind, { speed }, now(), serial)) return false;
     lastSwingSerial = latest; // not a new press
-    if (waiting) queuedCombo = { ...waiting, at: now(), from: currentState };
+    if (waiting) {
+      const at=now(), action=comboAction();
+      queuedCombo = { ...waiting, at, from: currentState,
+        until:bufferedFollowupDeadline(at,comboCancelAt(currentState),action?.time,action?.getEffectiveTimeScale?.()) };
+    }
     return true;
   };
   // The held swing turns into its family's charge move, from where that move's slow wind-up starts.
@@ -527,7 +550,7 @@ export function createLunaDashboardPlayerController({
           return true;
         }
         queuedCombo = { kind, config: { ...config }, at, from: currentState, serial: ++swingSerial,
-          until:at+Math.max(WEAPON_COMBO_BUFFER_SECONDS,Math.min(1.4,(comboCancelAt(currentState)-swing.time)/Math.max(.1,Math.abs(swing.getEffectiveTimeScale?.()??1))+.15)) };
+          until:bufferedFollowupDeadline(at,comboCancelAt(currentState),swing.time,swing.getEffectiveTimeScale?.()) };
         lastSwingSerial = queuedCombo.serial;
         return true;
       }
@@ -582,7 +605,7 @@ export function createLunaDashboardPlayerController({
       action.setEffectiveWeight(1);
       actions[key] = action;
     }
-    if (replayIdle) { const state = currentState; currentState = null; blendTransition = null; playState(state, { force: true, fade: 0 }); }
+    if (replayIdle) { const state = currentState; currentState = null; releasePoseSnapshots();finishedCombo=null; blendTransition = null; playState(state, { force: true, fade: 0 }); }
     return true;
   };
   const getComboState = () => {
@@ -695,7 +718,7 @@ export function createLunaDashboardPlayerController({
     // or A→B→A must never leave residual weight to the original bind/T-pose.
     const weights = new Map();
     let totalWeight = 0;
-    for (const action of new Set(Object.values(actions))) {
+    for (const action of new Set([...Object.values(actions),...poseSnapshots])) {
       if (!action.isScheduled()) continue;
       const weight = action.getEffectiveWeight();
       if (weight > 0) { weights.set(action, weight); totalWeight += weight; }
@@ -704,6 +727,17 @@ export function createLunaDashboardPlayerController({
       action.enabled = true;
       action.stopFading().setEffectiveWeight(weight / totalWeight);
       weights.set(action, weight / totalWeight);
+    }
+    // Replaying a contributing clip rewinds it immediately. Freeze its old
+    // sampled pose in an independent action, then blend from that pose to the
+    // new action. No change to the incoming clip's clock, contact or root.
+    if (options.force && (options.fade ?? .16)>0 && (weights.get(nextAction)||0)>1e-4 &&
+        (ATTACK_STATES.has(state)||ATTACK_STATES.has(currentState))){
+      const weight=weights.get(nextAction);
+      const snapshot=mixer.clipAction(nextAction.getClip().clone());
+      snapshot.reset().play();snapshot.time=nextAction.time;
+      snapshot.setEffectiveTimeScale(0);snapshot.setEffectiveWeight(weight);
+      poseSnapshots.add(snapshot);weights.set(snapshot,weight);weights.set(nextAction,0);
     }
     if (!weights.has(nextAction)) weights.set(nextAction, totalWeight > 0 ? 0 : 1);
     nextAction.enabled = true;
@@ -720,6 +754,7 @@ export function createLunaDashboardPlayerController({
       && STRIDE_STATE.test(currentState) && STRIDE_STATE.test(state)
       ? previousAction.time / Math.max(0.001, previousAction.getClip().duration) : null;
     nextAction.reset().play();
+    nextAction.setEffectiveWeight(weights.get(nextAction));
     if (phase !== null && !options.resetPhase) nextAction.time = phase * nextAction.getClip().duration;
     // the walk / run taking over from a montage continues the stride the legs kept under it
     if (Number.isFinite(options.phase)) nextAction.time = (((options.phase % 1) + 1) % 1) * nextAction.getClip().duration;
@@ -943,6 +978,7 @@ export function createLunaDashboardPlayerController({
     // Async uploads replace the initial native/fallback binding. Old actions
     // must release their tracks, including an active generated roll or jump.
     for (const action of new Set(Object.values(actions))) action.stop();
+    releasePoseSnapshots();finishedCombo=null;
     blendTransition = null;
     for (const key of Object.keys(actions)) delete actions[key];
     currentState = null;
@@ -1031,6 +1067,7 @@ export function createLunaDashboardPlayerController({
   const revive = () => {
     if (!isDead) return false;
     for (const action of new Set(Object.values(actions))) action.stop();
+    releasePoseSnapshots();finishedCombo=null;
     blendTransition = null;
     isDead = false;
     isBusy = false;
@@ -2076,6 +2113,7 @@ export function createLunaDashboardPlayerController({
     if (isMounted === !!enabled) return;
     isMounted = !!enabled;
     for (const action of new Set(Object.values(actions))) action.stop();
+    releasePoseSnapshots();finishedCombo=null;
     blendTransition = null;
     currentState = null;
     isBusy = false;
@@ -2111,6 +2149,13 @@ export function createLunaDashboardPlayerController({
     if (isIdleVariant(currentState)) {
       idleStartedAt = now();
       playState(standingIdle(), { force: true, fade: 0.2 });
+      return;
+    }
+    // The mixer emits 'finished' inside mixer.update(), before world contact
+    // dispatch. Do not replace a finishing swing (and lose its last contact)
+    // until that frame's cue processing has had a chance to run.
+    if (comboAction() === event.action) {
+      finishedCombo={serial:activeCombo.serial,state:activeCombo.state};
       return;
     }
     // A jump's takeoff animation can end while the character is still
@@ -2166,7 +2211,13 @@ export function createLunaDashboardPlayerController({
     updateMotion,
     // Before the mixer's update: the bones the last frame's overlays wrote get the mixer's values back
     // (locomotionUnderlay restore: the mixer does not rewrite a bone whose clip value did not change).
-    updateAnimation: (delta = 0) => { underlay?.restore(); continueWeaponCombo(); pumpWeaponCombo(); updateHoldCharge(Math.max(0, Number(delta) || 0)); updateBowDraw(); advanceBlend(mixer.time + Math.max(0, Number(delta) || 0)); },
+    updateAnimation: (delta = 0) => { underlay?.restore(); continueWeaponCombo(); pumpWeaponCombo();
+      if(finishedCombo){
+        const settled=canSettleFinishedCombo(finishedCombo,activeCombo,{jumping:!!jumpPhase});
+        finishedCombo=null;
+        if(settled && comboAction() && isBusy) resetBusy();
+      }
+      updateHoldCharge(Math.max(0, Number(delta) || 0)); updateBowDraw(); advanceBlend(mixer.time + Math.max(0, Number(delta) || 0)); },
     // after mixer.update: the legs under a montage and the bow carried while running
     lateUpdate,
     // true while the bow is drawn (the arrow nocked and the string pulled), false otherwise; null without a bow
@@ -2209,7 +2260,7 @@ export function createLunaDashboardPlayerController({
         actions[key] = action;
         taken += 1;
       }
-      if (replay) { const state = currentState; currentState = null; blendTransition = null; playState(state, { force: true, fade: 0.16 }); }
+      if (replay) { const state = currentState; currentState = null; releasePoseSnapshots();finishedCombo=null; blendTransition = null; playState(state, { force: true, fade: 0.16 }); }
       return taken;
     },
     // the executions' clips (combat/execution/executionClips.mjs), each under its own state (executionBow, executionDagger),
