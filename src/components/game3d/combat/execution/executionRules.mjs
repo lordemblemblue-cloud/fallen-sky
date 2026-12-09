@@ -63,7 +63,7 @@ const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // The enemy the hero would execute: the nearest executable one within reach in front (a locked target first).
 // yaw: the hero's facing (radians, atan2(x, z) convention, as the rest of the game). Returns { target, distance } or null.
 export function pickExecutionTarget({ enemies = [], origin, yaw = 0, lockedId = null, range = EXECUTION.range,
-  arcDegrees = EXECUTION.arcDegrees, threshold = EXECUTION.hpThreshold, heldElsewhere } = {}) {
+  arcDegrees = EXECUTION.arcDegrees, threshold = EXECUTION.hpThreshold, heldElsewhere, canReach = () => true } = {}) {
   if (!origin) return null;
   const halfArc = (arcDegrees * Math.PI) / 360;
   let best = null;
@@ -72,7 +72,7 @@ export function pickExecutionTarget({ enemies = [], origin, yaw = 0, lockedId = 
     const p = enemy.group.position;
     const dx = p.x - origin.x, dz = p.z - origin.z;
     const distance = Math.max(0, Math.hypot(dx, dz) - (Number(enemy.hitRadius) || 0));
-    if (distance > range) continue;
+    if (distance > range || !canReach(enemy)) continue;
     if (distance > 0.05 && Math.abs(wrapAngle(Math.atan2(dx, dz) - yaw)) > halfArc) continue;
     const locked = lockedId !== null && lockedId !== undefined && String(enemy.id) === String(lockedId);
     if (!best || (locked && !best.locked) || (locked === best.locked && distance < best.distance))
@@ -142,4 +142,18 @@ export function createExecutionRuntime() {
     },
     cancel() { const was = active; active = null; return was; },
   };
+}
+
+// Ranged executions use the current bow reach, but a safe landing is still
+// required. Never drag the enemy across the world to the archer.
+export function planBowExecutionLanding(origin,target,{groundAt,walkable,clearance=()=>true}={}) {
+  if(!origin||!target||typeof groundAt!=='function'||typeof walkable!=='function')return null;
+  const yaw=Math.atan2(origin.x-target.x,origin.z-target.z);
+  for(const offset of [0,Math.PI/4,-Math.PI/4,Math.PI/2,-Math.PI/2,Math.PI]){
+    const a=yaw+offset,x=target.x+Math.sin(a)*1.4,z=target.z+Math.cos(a)*1.4;
+    const y=groundAt(x,z);
+    if(!Number.isFinite(y)||!walkable(x,z)||!clearance({x,y,z}))continue;
+    return {x,y,z,yaw:Math.atan2(target.x-x,target.z-z)};
+  }
+  return null;
 }
