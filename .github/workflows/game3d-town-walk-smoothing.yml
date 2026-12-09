@@ -1,0 +1,22 @@
+name: Fallen Sky town traversal
+on:
+  pull_request:
+    paths:
+      - 'src/components/game3d/worlds/fallenSkyAtlas/**'
+      - 'src/components/game3d/GameWorld3D.jsx'
+      - 'tests/game3d-town-*.test.mjs'
+      - '.github/workflows/game3d-town-walk-smoothing.yml'
+permissions:
+  contents: read
+jobs:
+  town-walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/game3d-town-walk-smoothing.test.mjs tests/game3d-town-homes-20261207.test.mjs
