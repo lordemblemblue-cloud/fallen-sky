@@ -7,63 +7,21 @@ import { evaluateAXESetBonuses } from './AXESetBonusSystem';
 import { getAXESetAscensionRank } from './AXESetAscensionRules.mjs';
 import {getAXEFarmingAscendedIdentity,isAXEFarmingRarity} from '../loot/AXEFarmingGearTiers.mjs';
 
-// An original silver-and-cyan spiritual aura, created procedurally. No anime
-// character artwork, copied visual assets, or missing GLB is needed. Minimal
-// geometry, no particle emitter/point lights and no model traversals per frame.
-const norm = n => String(n || '').toLowerCase()
-  .replace(/^mixamorig/,'').replace(/[^a-z0-9]/g,'');
-const HANDS = ['lefthandsocket','lefthand','handl','bip01lhand',
-  'righthandsocket','righthand','handr','bip01rhand'];
-function findHand(model) {
-  const nodes=new Map();
-  model.traverse(n => {
-    const name=norm(n.name);
-    if (HANDS.includes(name) && !nodes.has(name)) nodes.set(name,n);
-  });
-  return HANDS.map(n=>nodes.get(n)).find(Boolean) || null;
-}
+import { getAXEAscensionProfile } from '../progression/AXEAscensionStore';
+import { AURA_PALETTES, collectAuraSurfaces, createMeshAscensionAura } from './AXEMeshAscensionAura';
 
-export function createAXEAscendedGearVisualRuntime({model} = {}) {
+// Keep the existing gear gates. Character ascension also activates its own
+// path-colored surface aura without changing stats, item ranks or equipment.
+export function createAXEAscendedGearVisualRuntime({model,getWeaponRoots=()=>[]} = {}) {
   if (!model) return {update(){},lateUpdate(){},dispose(){},getStatus:()=>({})};
-
-  const hand=findHand(model);
-  // The GLB/FBX root may be scaled to centimeters. Geometry stays in meters.
-  const unit=1/(Number(model.scale?.y)||1);
-  const body=new THREE.Group();
-  body.name='AXE_Spiritual_Ascended_Set_Aura';
-  body.scale.setScalar(unit);
-  model.add(body);
-  const weapon=new THREE.Group();
-  weapon.name='AXE_Spiritual_Ascended_Weapon_Aura';
-  weapon.scale.setScalar(unit);
-  model.add(weapon);
-
-  const geos=[],mats=[];
-  function material(color,alpha) {
-    const m=new THREE.MeshBasicMaterial({color,transparent:true,opacity:alpha,
-      depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
-    mats.push(m);return m;
-  }
-  function add(group,geo,mat,y=0) {
-    geos.push(geo);
-    const mesh=new THREE.Mesh(geo,mat);
-    mesh.position.y=y;group.add(mesh);return mesh;
-  }
-  const shell=add(body,new THREE.SphereGeometry(.72,12,9),material(0x9adfff,.045),.98);
-  shell.scale.y=1.43;
-  const waist=add(body,new THREE.TorusGeometry(.65,.017,5,36),material(0xe7f9ff,.42),.42);
-  waist.rotation.x=Math.PI/2;
-  const shoulders=add(body,new THREE.TorusGeometry(.52,.013,5,32),material(0x83cfff,.38),1.42);
-  shoulders.rotation.x=1.18;
-  const core=add(weapon,new THREE.CylinderGeometry(.12,.19,.74,9,1,true),
-    material(0x74d4ff,.085),.35);
-  const ring=add(weapon,new THREE.TorusGeometry(.22,.018,5,32),material(0xe4fbff,.66),.43);
-  ring.rotation.x=.4;
-  const tip=add(weapon,new THREE.TorusGeometry(.17,.012,5,24),material(0x83e7ff,.45),.8);
-  tip.rotation.x=1.1;
-
+  const body=createMeshAscensionAura(), weapon=createMeshAscensionAura({weapon:true});
   let elapsed=0,bodyAuraRank=0,weaponAuraRank=0,weaponId=null,disposed=false;
-  let bodyPrestige=null,weaponPrestige=null;
+  let bodyPrestige=null,weaponPrestige=null,weaponEligible=false;
+  let profile=getAXEAscensionProfile(),nextScan=0,previousRoots=[],burst=0;
+  const onAscension=e=>{const previous=profile.ascended;profile=e?.detail||getAXEAscensionProfile();
+    if(!previous&&profile.ascended)burst=1;nextScan=0;};
+  const palette=(prestige)=>prestige?[prestige.primary,prestige.secondary,'#fef9e7',prestige.secondary]:AURA_PALETTES.neutral;
+  if(typeof window!=='undefined')window.addEventListener('axeAscensionChanged',onAscension);
   const refresh=()=>{
     if(disposed)return;
     const worn=getEquippedAXEItems().map(i=>({
@@ -89,71 +47,47 @@ export function createAXEAscendedGearVisualRuntime({model} = {}) {
       ...item,advancement:getAXEAdvancementState(item.instanceId),
     }) : 0;
     weaponPrestige=item?getAXEFarmingAscendedIdentity(item,weaponAuraRank):null;
-    body.visible=bodyAuraRank>0;
-    weapon.visible=weaponAuraRank>=(item&&isAXEFarmingRarity(item.rarity)?4:1) && !!hand;
-    if(bodyPrestige){
-      shell.material.color.set(bodyPrestige.primary);
-      waist.material.color.set(bodyPrestige.secondary);
-      shoulders.material.color.set(bodyPrestige.primary);
-    }else{
-      shell.material.color.set(0x9adfff);
-      waist.material.color.set(0xe7f9ff);
-      shoulders.material.color.set(0x83cfff);
-    }
-    if(weaponPrestige){
-      core.material.color.set(weaponPrestige.primary);
-      ring.material.color.set(weaponPrestige.secondary);
-      tip.material.color.set(weaponPrestige.primary);
-    }else{
-      core.material.color.set(0x74d4ff);
-      ring.material.color.set(0xe4fbff);
-      tip.material.color.set(0x83e7ff);
-    }
+    weaponEligible=weaponAuraRank>=(item&&isAXEFarmingRarity(item.rarity)?4:1);
+    nextScan=0;
   };
   const unsubscribeInventory=subscribeAXEEquipmentInventory(refresh);
   const unsubscribeAdvancement=subscribeAXEItemAdvancement(refresh);
   refresh();
 
-  const handWorld=new THREE.Vector3();
   return {
-    update(delta=0) {
+    update(delta=0){
       if(disposed)return;
-      elapsed+=Math.max(0,Math.min(.1,Number(delta)||0));
-      if(body.visible){
-        const pulse=1+Math.sin(elapsed*2.1)*.025;
-        shell.scale.set(pulse,1.43*pulse,pulse);
-        shell.material.opacity=.035+.01*bodyAuraRank+.009*Math.sin(elapsed*2.8);
-        waist.rotation.z+=delta*.19;
-        shoulders.rotation.z-=delta*.13;
-      }
-      if(weapon.visible){
-        const intensity=.65+weaponAuraRank*.08;
-        ring.material.opacity=Math.min(.9,intensity*(.8+.2*Math.sin(elapsed*4)));
-        ring.rotation.z+=delta*.9;
-        tip.rotation.z-=delta*.65;
-        core.material.opacity=.05+weaponAuraRank*.018;
-      }
+      const dt=Math.max(0,Math.min(.1,Number(delta)||0));
+      elapsed+=dt;burst=Math.max(0,burst-dt*1.5);
     },
-    // Called after mixer poses the hands, so the aura follows a real equipped
-    // weapon socket rather than remaining at a fixed world-space coordinate.
+    // Called after the real skeleton and weapon sockets are posed.
     lateUpdate(){
-      if(!weapon.visible||!hand||disposed)return;
-      // Update this socket's ancestry only; never traverse the whole skinned
-      // avatar on every frame in a crowded combat scene.
-      hand.updateWorldMatrix(true,false);
-      hand.getWorldPosition(handWorld);
-      weapon.position.copy(model.worldToLocal(handWorld));
-    },
-    getStatus:()=>({bodyAuraRank,weaponAuraRank,weaponId,hasHand:!!hand,
-      bodyPrestige:bodyPrestige?.title||null,weaponPrestige:weaponPrestige?.title||null}),
-    dispose(){
       if(disposed)return;
-      disposed=true;
-      unsubscribeInventory?.();
-      unsubscribeAdvancement?.();
-      body.removeFromParent();weapon.removeFromParent();
-      for(const geo of geos)geo.dispose();
-      for(const m of mats)m.dispose();
+      const bodyActive=profile.ascended||bodyAuraRank>0;
+      const weaponActive=profile.ascended||weaponEligible;
+      const roots=weaponActive?(getWeaponRoots()||[]).filter(Boolean):[];
+      const rootsChanged=roots.length!==previousRoots.length||roots.some((v,i)=>v!==previousRoots[i]);
+      if(elapsed>=nextScan||rootsChanged){
+        // Reconcile only twice per second or on a weapon swap; no per-frame
+        // body traversal, extra skeleton, collision geometry or cloned vertex buffers.
+        body.sync(bodyActive?collectAuraSurfaces(model):[]);
+        weapon.sync(weaponActive?roots.flatMap(root=>collectAuraSurfaces(root,{weapon:true})):[]);
+        previousRoots=roots;nextScan=elapsed+.5;
+      }
+      const pathPalette=AURA_PALETTES[profile.nature]||AURA_PALETTES.neutral;
+      const flow=({destroyer:1.85,defensive:1.1,marksman:2.35,balanced:1.35})[profile.nature]||1.85;
+      body.update({time:elapsed,active:bodyActive,rank:Math.max(profile.ascended?4:0,bodyAuraRank),
+        palette:profile.ascended?pathPalette:palette(bodyPrestige),burst,flow});
+      weapon.update({time:elapsed,active:weaponActive,rank:Math.max(profile.ascended?4:0,weaponAuraRank),
+        palette:profile.ascended?pathPalette:palette(weaponPrestige),burst,flow});
+    },
+    getStatus:()=>({bodyAuraRank,weaponAuraRank,weaponId,hasHand:previousRoots.length>0,
+      bodyPrestige:bodyPrestige?.title||null,weaponPrestige:weaponPrestige?.title||null,
+      bodySurfaces:body.count,weaponSurfaces:weapon.count,characterAscended:!!profile.ascended}),
+    dispose(){
+      if(disposed)return;disposed=true;
+      if(typeof window!=='undefined')window.removeEventListener('axeAscensionChanged',onAscension);
+      unsubscribeInventory?.();unsubscribeAdvancement?.();body.dispose();weapon.dispose();
     },
   };
 }
