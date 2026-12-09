@@ -25,18 +25,18 @@ const POLL_MS = 15000;
  *  - Renders a small HUD widget showing the connection status and capacity
  *  - Bridges to the existing MultiplayerSystem for the actual presence sync
  */
-export default function GameWorldServerManager({ showHud = false, region = 'wolfveil', area = null }) {
+export default function GameWorldServerManager({ showHud = false, region = 'wolfveil', area = null, roomId = null, onRoomStatus }) {
   const { user } = useAuth();
   const [status, setStatus] = useState('connecting'); // connecting | connected | full | error
   const [onlineCount, setOnlineCount] = useState(null);
-  const [capacity,setCapacity]=useState(MAX_PLAYERS);
+  const [capacity,setCapacity]=useState(roomId?500:MAX_PLAYERS);
   const [roundTripMs,setRoundTripMs]=useState(null);
   useEffect(()=>{
-    const data={status,count:onlineCount,max:capacity,roundTripMs};
+    const data={status,count:onlineCount,max:capacity,roundTripMs,roomId};
     window.__game3dWorldPresence=data;
     window.dispatchEvent(new CustomEvent('game3dWorldPresence',{detail:data}));
     return ()=>{if(window.__game3dWorldPresence===data)window.__game3dWorldPresence=null;};
-  },[status,onlineCount,capacity,roundTripMs]);
+  },[status,onlineCount,capacity,roundTripMs,roomId]);
   const joinedRef = useRef(false);
   const guestConnection = useRef(null);
   const guestScene = guestWorldScene(region, area);
@@ -46,21 +46,21 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
     guestConnection.current?.setScene(guestScene);
   }, [guestScene]);
   useEffect(() => {
-    if (user?.id) return;
+    if (user?.id && !roomId) return;
     // Default to the same native room-join model as Duelist. The old relay is
     // an explicit operator rollback only; a stale build URL cannot split the world.
-    const url = import.meta.env.VITE_GAME3D_PRESENCE_TRANSPORT === 'external'
+    const url = !roomId && import.meta.env.VITE_GAME3D_PRESENCE_TRANSPORT === 'external'
       ? guestWorldPresenceUrl(import.meta.env.VITE_GAME3D_PRESENCE_WS_URL, window.location.hostname) : null;
     const callbacks = {
       initialScene: guestSceneRef.current,
-      onStatus: data => { setStatus(data.status); setOnlineCount(data.count); setCapacity(data.max??MAX_PLAYERS); setRoundTripMs(data.roundTripMs??null); },
+      onStatus: data => { onRoomStatus?.({...data,roomId}); setStatus(data.status); setOnlineCount(data.count); setCapacity(data.max??MAX_PLAYERS); setRoundTripMs(data.roundTripMs??null); },
       onPlayers: players => window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate', {detail:{players,live:!url}})),
     };
     // One permanent room; never connect to both transports or auto-failover
     // into a different population.
     const connection = url
       ? connectGuestWorldPresence({url, ...callbacks})
-      : connectNativeWorldPresence({actors:base44.actors, ...callbacks});
+      : connectNativeWorldPresence({actors:base44.actors, ...(roomId?{roomId}:{}), ...callbacks});
     guestConnection.current = connection;
     const diagnostics=()=>({
       ...(connection.getDiagnostics?.()||{transport:'external-relay',...window.__game3dWorldPresence}),
@@ -74,10 +74,10 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
       if(window.__game3dGuestPresenceDiagnostics===diagnostics)delete window.__game3dGuestPresenceDiagnostics;
       connection.close(); guestConnection.current = null;
     };
-  }, [user?.id]);
+  }, [user?.id, roomId, onRoomStatus]);
 
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || roomId) return;
     setCapacity(MAX_PLAYERS);setRoundTripMs(null);
     let cancelled = false;
 
