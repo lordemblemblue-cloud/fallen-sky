@@ -20,6 +20,22 @@ function parsePose(msg) {
   return {scene:msg.scene,x:msg.x,y:msg.y,z:msg.z,
     yaw:Math.atan2(Math.sin(msg.yaw),Math.cos(msg.yaw)),anim:msg.anim};
 }
+
+// One calendar for all three lobbies; derived from server time, never a character save.
+// Retain a 24-hour day and 5-day seasons, using an explicit UTC world epoch.
+function worldEnvironment(now=Date.now()){
+  const elapsed=Math.max(0,now-Date.UTC(2026,11,1)),day=Math.floor(elapsed/86400000);
+  const seasonIndex=Math.floor(day/5)%4;
+  const season=['winter','spring','summer','autumn'][seasonIndex];
+  const hour=(elapsed%86400000)/3600000;
+  const month=[0,3,6,9][seasonIndex];
+  // A stable weather schedule: same six-hour interval for every connected player.
+  const slot=Math.floor(elapsed/21600000);
+  const roll=((Math.imul(slot+1,2654435761)>>>0)%100);
+  const weather=roll<15?(season==='winter'?'snow':'rain'):roll<45?'cloudy':'clear';
+  return {serverMs:now,day,time:hour,month,season,weather,lunarDay:7.4+day+hour/24};
+}
+
 export default class FallenSkyPresence extends Actor {
   static callable=['status'];
   static options={hibernate:false};
@@ -27,6 +43,7 @@ export default class FallenSkyPresence extends Actor {
   pending = new Map();
   get roomId(){return this.instanceId||WORLD_ROOM;}
   status(){return {protocol:PROTOCOL,room:{id:this.roomId,mode:'world',players:this.peers.size,seats:MAX,open:WORLD_ROOMS.has(this.roomId)&&this.peers.size<MAX}};}
+  sendEnvironment(conn,now=Date.now()){conn.send({t:'worldEnvironment',room:this.roomId,protocol:PROTOCOL,environment:worldEnvironment(now)});}
   lastSnapshotAt = Date.now();
   // 20 snapshots/second, matching Duelist's network snapshot cadence.
   tickIntervalMs = 50;
@@ -59,7 +76,7 @@ export default class FallenSkyPresence extends Actor {
       this.pending.delete(conn.id);
       const peer={id:'presence-'+crypto.randomUUID(),pose:null,updated:0,window:Date.now(),messages:0,visible:new Set()};
       this.peers.set(conn.id,peer);
-      conn.send({t:'joined',room:this.roomId,protocol:PROTOCOL,count:this.peers.size,max:MAX});
+      this.sendEnvironment(conn);conn.send({t:'joined',room:this.roomId,protocol:PROTOCOL,count:this.peers.size,max:MAX});
       return;
     }
     const peer=existing;
@@ -70,10 +87,10 @@ export default class FallenSkyPresence extends Actor {
     if (peer.messages>30) return;
     // Idempotent recovery if the client's last handshake reply was lost.
     if(msg.t==='hello'&&Object.keys(msg).length===2&&msg.v===PROTOCOL){conn.send({t:'welcome',room:this.roomId,protocol:PROTOCOL});return;}
-    if(msg.t==='join'&&Object.keys(msg).length===2&&msg.matchId===this.roomId){conn.send({t:'joined',room:this.roomId,protocol:PROTOCOL,count:this.peers.size,max:MAX});return;}
+    if(msg.t==='join'&&Object.keys(msg).length===2&&msg.matchId===this.roomId){this.sendEnvironment(conn);conn.send({t:'joined',room:this.roomId,protocol:PROTOCOL,count:this.peers.size,max:MAX});return;}
     if (msg?.t==='ping' && Object.keys(msg).length===2 && Number.isSafeInteger(msg.id) && msg.id>=0) {
       this.flushIfTickMissing(now);
-      conn.send({t:'pong',id:msg.id});return;
+      this.sendEnvironment(conn,now);conn.send({t:'pong',id:msg.id});return;
     }
     if (msg?.t==='clear' && Object.keys(msg).length===1) {peer.pose=null;peer.visible.clear();return;}
     const pose=parsePose(msg);
