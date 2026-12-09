@@ -24,7 +24,8 @@ export function authoredWingAppearance(halo,wings,selectedWing=null) {
   // An equipped level-zero wing displays the source's dormant skeletal trace.
   // The existing Halo unlock still manifests wings with no wing equipped.
   const visible=Boolean(wing)||fallback.unlocked;
-  const progress=Math.max(0,Math.min(200,Number(wing?.level??fallback.level)||0));
+  const visualLevel=selectedWing?selectedWing.level:(Number(wing?.level)>0?wing.level:(fallback.unlocked?fallback.level:wing?.level));
+  const progress=Math.max(0,Math.min(200,Number(visualLevel)||0));
   return {visible,progress,prismIndex:normalizeWingPrism(wings?.authoredPrismIndex)};
 }
 const normalName=name=>String(name||'').toLowerCase().replace(/^mixamorig[:_]?/,'').replace(/[^a-z0-9]/g,'');
@@ -59,7 +60,7 @@ export function createAuthoredSpiritualWearables({model,scene,bodyHeight=1.7,sub
       if(!haloVisible&&halo){halo.dispose();halo=null;}
       if(!appearance.visible&&wings){wings.dispose();wings=null;}
       if(!halo&&!wings)return;
-      model.updateWorldMatrix(true,true);
+      model.updateWorldMatrix(true,false);
       model.getWorldPosition(base);
       model.getWorldQuaternion(rotation);
       facing.set(0,0,1).applyQuaternion(rotation);
