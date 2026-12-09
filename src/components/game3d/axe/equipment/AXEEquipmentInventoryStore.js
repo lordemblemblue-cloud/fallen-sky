@@ -90,6 +90,7 @@ function buildDefault() {
     activeWeaponInstanceId: normalized.activeWeaponInstanceId,
     gearPresets: Array(MAX_AXE_GEAR_PRESETS).fill(null),
     starterCatalogVersion: CURRENT_STARTER_CATALOG_VERSION,
+    capeSelectionVersion: 1,
   };
 }
 
@@ -146,7 +147,10 @@ function load() {
     // In an ambiguous save keep the non-gift cape instead of silently equipping the gift.
     const ownedItems=[...byId.values()];
     const wornCapes=ownedItems.filter(i=>i.slot==='cape'&&i.equipped);
-    const keepCape=wornCapes.find(i=>i.appearance?.assetId!=='axe_cape_seraphic_beta')||wornCapes[0];
+    // One-time repair of ambiguous legacy beta-gift equip flags.
+    const capeSelectionMigrated=parsed.capeSelectionVersion===1;
+    const isGift=i=>i.templateId==='cape_seraphic_beta'||i.id==='cape_seraphic_beta'||i.appearance?.assetId==='axe_cape_seraphic_beta';
+    const keepCape=wornCapes.find(i=>!isGift(i))||(capeSelectionMigrated?wornCapes[0]:null);
     const normalized = normalizeAXEEquippedWeapons(
       ownedItems.map(i=>i.slot==='cape'&&i.equipped&&i!==keepCape?{...i,equipped:false}:i), parsed.activeWeaponInstanceId || null,
     );
@@ -166,10 +170,11 @@ function load() {
       previousWeaponInstanceId: typeof parsed.previousWeaponInstanceId === 'string'
         ? parsed.previousWeaponInstanceId : parsed.previousWeaponInstanceId === null ? null : undefined,
       starterCatalogVersion: CURRENT_STARTER_CATALOG_VERSION,
+      capeSelectionVersion: 1,
     };
     // Persist the one-time version immediately, even if the player does not
     // perform another inventory action before leaving the character.
-    if (previousCatalogVersion < CURRENT_STARTER_CATALOG_VERSION || wornCapes.length>1) {
+    if (previousCatalogVersion < CURRENT_STARTER_CATALOG_VERSION || wornCapes.length>1 || !capeSelectionMigrated) {
       storage.setChecked(JSON.stringify(loaded));
     }
     return loaded;

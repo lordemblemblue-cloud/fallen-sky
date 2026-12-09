@@ -136,7 +136,7 @@ export function createAXESeraphicCapeRuntime({model}={}) {
  if(chest){model.getWorldQuaternion(rootQ);chest.getWorldQuaternion(chestQ);restQ.copy(rootQ.invert().multiply(chestQ)).invert();}
  const refresh=()=>{
    const worn=getEquippedAXEItems().filter(i=>i.slot==='cape');
-   equipped=worn.length===1&&worn[0].equipped===true&&worn[0].appearance?.assetId===CAPE_ID&&!getAXECapeState().hidden;
+   equipped=worn.length===1&&worn[0].equipped===true&&(worn[0].templateId==='cape_seraphic_beta'||worn[0].id==='cape_seraphic_beta')&&worn[0].appearance?.assetId===CAPE_ID&&!getAXECapeState().hidden;
    if(!equipped&&visual){visual.dispose();visual=null;hasPrior=false;smoothedSpeed=0;stepCapeMotion(motion,0,0,0,0,0,true);}
  };
  const off=subscribeAXEEquipmentInventory(refresh);

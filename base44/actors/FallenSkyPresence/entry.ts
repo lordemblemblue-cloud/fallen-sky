@@ -11,6 +11,38 @@ const ENTER_RADIUS = 60, EXIT_RADIUS = 70, CELL = 70, MAX_VISIBLE = 24;
 const POSE_TTL_MS=90000,ENV_PUSH_MS=2000;
 const cellKey = (scene,x,z) => scene+':'+x+':'+z;
 const SCENES = new Set(['fallen-sky-world','wolfveil:all','wolfveil:town','wolfveil:south','wolfveil:west','wolfveil:east','wolfveil:north','lunar-cave','astral-dungeon','wolfveil-caves']);
+const MODELS=Object.freeze({
+ eve:'/models/characters/fused/Female_Fused_v2.glb',
+ eveLow:'/models/characters/fused/Female_Fused_v2_low.glb',
+ adam:'/models/characters/fused/Male_Fused_v2.glb',
+ eveKnight:'/models/characters/fused/costumes/Knight_Female.glb',
+ adamKnight:'/models/characters/fused/costumes/Knight_Male.glb',
+ artemis:'/models/characters/Artemis_Character_v5.glb',
+ getsuga:'/models/characters/Getsuga_Tensho_Character_v5.glb'
+});
+const SLOTS=['hair','tattoo','complexion','helmet','chest','pants','gloves','boots','cape'];
+const COLORS=['skin_tone','skin_color','skin_tint','hair_color','eye_color','makeup_lip_color','makeup_blush_color','makeup_eye_color','skin_highlight_color'];
+const FLAGS=['skin_tint_enabled','hair_tint_enabled','eye_tint_enabled','makeup_enabled','skin_finish_enabled','skin_highlight_enabled'];
+const NUMS=['height_scale','skin_tint_strength','makeup_strength','skin_finish'];
+const record=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const hex=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v);
+const number=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b;
+function sanitizeRemoteAppearance(raw){
+ if(!record(raw)||!Object.hasOwn(MODELS,raw.body))return null;
+ const out={body:raw.body};
+ for(const k of COLORS)if(hex(raw[k]))out[k]=raw[k];
+ for(const k of FLAGS)if(typeof raw[k]==='boolean')out[k]=raw[k];
+ for(const k of NUMS)if(number(raw[k],0,2))out[k]=raw[k];
+ for(const [key,filter,limit] of [
+ ['selected_assets',(k,v)=>SLOTS.includes(k)&&typeof v==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v),9],
+ ['shape_controls',(k,v)=>/^[a-zA-Z0-9_]{1,50}$/.test(k)&&number(v,-1,1),48],
+ ['layer_colors',(k,v)=>SLOTS.includes(k)&&hex(v),9],
+ ['layer_opacity',(k,v)=>['tattoo','complexion'].includes(k)&&number(v,0,1),2],
+ ['body_proportions',(k,v)=>['width','depth'].includes(k)&&number(v,.8,1.2),2]
+ ])if(record(raw[key]))out[key]=Object.fromEntries(Object.entries(raw[key]).filter(([k,v])=>filter(k,v)).sort(([a],[b])=>a.localeCompare(b)).slice(0,limit));
+ return JSON.stringify(out).length<=3500?out:null;
+}
+
 const POSE_KEYS = ['t','scene','x','y','z','yaw','anim'];
 function parsePose(msg) {
   if (!msg || typeof msg !== 'object' || Array.isArray(msg) ||
@@ -78,7 +110,7 @@ export default class FallenSkyPresence extends Actor {
       if(msg.t!=='join'||!pending.welcomed||Object.keys(msg).length!==2||msg.matchId!==this.roomId)return;
       if(this.peers.size>=MAX){conn.send({t:'full',room:this.roomId,protocol:PROTOCOL});this.pending.delete(conn.id);conn.reject(4001,'room full');return;}
       this.pending.delete(conn.id);
-      const peer={id:'presence-'+crypto.randomUUID(),pose:null,updated:0,window:Date.now(),messages:0,visible:new Set()};
+      const peer={id:'presence-'+crypto.randomUUID(),pose:null,appearance:null,appearanceKey:'',appearanceRevision:0,knownAppearance:new Map(),updated:0,window:Date.now(),messages:0,visible:new Set()};
       this.peers.set(conn.id,peer);
       this.sendEnvironment(conn);conn.send({t:'joined',room:this.roomId,protocol:PROTOCOL,count:this.peers.size,max:MAX});
       return;
@@ -96,10 +128,11 @@ export default class FallenSkyPresence extends Actor {
       this.flushIfTickMissing(now);
       this.sendEnvironment(conn,now);conn.send({t:'pong',id:msg.id});return;
     }
-    if (msg?.t==='clear' && Object.keys(msg).length===1) {peer.pose=null;peer.visible.clear();return;}
+    if (msg?.t==='clear' && Object.keys(msg).length===1) {peer.pose=null;peer.visible.clear();peer.knownAppearance.clear();return;}
+    if(msg.t==='appearance'&&Object.keys(msg).length===2){const a=sanitizeRemoteAppearance(msg.appearance);if(a){const key=JSON.stringify(a);if(key!==peer.appearanceKey){peer.appearance=a;peer.appearanceKey=key;peer.appearanceRevision++;}}return;}
     const pose=parsePose(msg);
     if (!pose) return;
-    if(peer.pose?.scene!==pose.scene)peer.visible.clear();
+    if(peer.pose?.scene!==pose.scene){peer.visible.clear();peer.knownAppearance.clear();}
     peer.pose=pose;peer.updated=now;
     this.flushIfTickMissing(now);
   }
@@ -152,10 +185,14 @@ export default class FallenSkyPresence extends Actor {
       nearby.sort((a,b)=>a.d2-b.d2||a.peer.id.localeCompare(b.peer.id));
       const selected=nearby.slice(0,MAX_VISIBLE);
       viewer.visible=new Set(selected.map(v=>v.peer.id));
+      const known=new Map();
       const players=selected.map(({peer})=>{
         const {x,y,z,yaw,anim}=peer.pose;
-        return {player_id:peer.id,display_name:'Traveler '+peer.id.slice(-4),x,y,z,yaw,anim,last_update:peer.updated};
+        const changed=peer.appearance&&viewer.knownAppearance.get(peer.id)!==peer.appearanceRevision;
+        if(peer.appearance)known.set(peer.id,peer.appearanceRevision);
+        return {player_id:peer.id,display_name:'Traveler '+peer.id.slice(-4),x,y,z,yaw,anim,last_update:peer.updated,...(changed?{appearance:peer.appearance}:{})};
       });
+      viewer.knownAppearance=known;
       conn.send({t:'presence',room:this.roomId,protocol:PROTOCOL,scene,count:this.peers.size,max:MAX,players});
     }
   }

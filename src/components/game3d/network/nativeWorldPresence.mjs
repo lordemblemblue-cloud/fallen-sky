@@ -1,5 +1,6 @@
 // The Base44 SDK owns the WebSocket and credentials. Presence grants no account,
 // inventory, combat or quest authority.
+import {sanitizeRemoteAppearance} from './remoteAppearance.mjs';
 export const FALLEN_SKY_WORLD_ROOM='fallen-sky-world-p1-r1';
 export const FALLEN_SKY_WORLD_PROTOCOL=1;
 export const FALLEN_SKY_WORLD_ROOMS=Object.freeze([FALLEN_SKY_WORLD_ROOM,'fallen-sky-world-p1-r2','fallen-sky-world-p1-r3']);
@@ -58,6 +59,7 @@ export function connectNativeWorldPresence({
   let room,sub,timer,handshake='ready',lobbyReachable=null,roundTripMs=null,pingId=0,pingSent=null;
   let lastStatus='',lastCount=null,lastReportedRtt=null,lastStage=null;
   let environment=null,lastEnvAt=null,joinedAt=null,receivedSnapshots=0,sentPoses=0,nearbyCount=0,lastServerScene=null,sendErrors=0,connectionError=null;
+  let appearanceKey='',appearanceSentAt=-Infinity,lastAppearanceInput=null;
   let attemptAt=lastHeard,lastRequestAt=attemptAt,probed=false,usingProxy=!!(preferProxy&&getProxyActors),triedAlternate=false,wasOnline=false;
 
   const report=(status,count=null)=>{
@@ -70,9 +72,10 @@ export function connectNativeWorldPresence({
     lastStatus=status;lastCount=count;lastReportedRtt=roundTripMs;lastStage=stage;
     onStatus({status,stage,count,max:FALLEN_SKY_WORLD_CAPACITY,roundTripMs,environmentReady});
   };
-  const clear=()=>{nearbyCount=0;onPlayers([]);};
+  const knownAppearance=new Map();
+  const clear=()=>{nearbyCount=0;knownAppearance.clear();onPlayers([]);};
   const resetSeat=()=>{
-    admitted=false;environment=null;lastEnvAt=null;joinedAt=null;
+    admitted=false;environment=null;lastEnvAt=null;joinedAt=null;appearanceKey='';appearanceSentAt=-Infinity;lastAppearanceInput=null;
     pingSent=null;roundTripMs=null;clear();onEnvironment(null);
   };
   const detach=()=>{
@@ -139,7 +142,12 @@ export function connectNativeWorldPresence({
     receivedSnapshots++;lastServerScene=m.scene;
     if(m.scene!==scene){clear();return;}
     nearbyCount=m.players.length;
-    onPlayers(m.players.map(({player_id,display_name,x,y,z,yaw,anim,last_update})=>({player_id,display_name,x,y,z,yaw,anim,last_update})));
+    const visibleIds=new Set(m.players.map(p=>p.player_id));
+    for(const id of knownAppearance.keys())if(!visibleIds.has(id))knownAppearance.delete(id);
+    onPlayers(m.players.map(({player_id,display_name,x,y,z,yaw,anim,last_update,appearance})=>{
+      if(appearance){const clean=sanitizeRemoteAppearance(appearance);if(clean)knownAppearance.set(player_id,clean);}
+      const cached=knownAppearance.get(player_id);return {player_id,display_name,x,y,z,yaw,anim,last_update,...(cached?{appearance:cached}:{})};
+    }));
   };
   const attach=api=>{
     if(typeof api?.FallenSkyPresence!=='function')throw new Error('FallenSkyPresence actor unavailable');
@@ -192,6 +200,13 @@ export function connectNativeWorldPresence({
   return {
     getDiagnostics(){return {transport:'base44-actor',usingProxy,room:roomId,protocol:FALLEN_SKY_WORLD_PROTOCOL,handshake,lobbyReachable,status:lastStatus,admitted,scene,serverScene:lastServerScene,onlineCount:lastCount,nearbyCount,sentPoses,receivedSnapshots,sendErrors,connectionError,roundTripMs,environment};},
     setScene(next){if(next===scene)return;scene=next;lastSent=-Infinity;clear();if(admitted)try{room.send({t:'clear'});}catch{sendErrors++;}},
+    setAppearance(raw){
+      if(closed||!admitted||!scene)return;
+      const now=clock();if(raw===lastAppearanceInput&&now-appearanceSentAt<10000)return;
+      const a=sanitizeRemoteAppearance(raw);if(!a)return;
+      const key=JSON.stringify(a);if(key===appearanceKey&&now-appearanceSentAt<10000){lastAppearanceInput=raw;return;}
+      try{room.send({t:'appearance',appearance:a});appearanceKey=key;appearanceSentAt=now;lastAppearanceInput=raw;}catch{sendErrors++;}
+    },
     update(pose){
       if(closed||!admitted||(requireEnvironment&&!environment)||!scene||!pose)return;
       const now=clock();if(now-lastSent<50)return;

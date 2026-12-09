@@ -1,3 +1,4 @@
+import {describeRemoteAppearance} from './network/remoteAppearance.mjs';
 import {useGameAvatar,useLowPolyKnightAutoEquip} from './useGameAvatar';
 import {loadAvatarModel,applyPlayerAppearance,disposeAvatarModel} from '@/components/onboarding/avatarAssetRuntime';
 import { useRef, useEffect, useState } from 'react';
@@ -374,6 +375,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
   const avatarConfig=useGameAvatar({entryMode});
   useLowPolyKnightAutoEquip(!entryMode);
   const appearanceRef=useRef(avatarConfig);appearanceRef.current=avatarConfig;
+  const appearanceNetworkKey=JSON.stringify(describeRemoteAppearance(avatarConfig));
+  useEffect(()=>{if(entryMode)return;const descriptor=JSON.parse(appearanceNetworkKey);window.__fallenSkyLocalAppearance=descriptor;return()=>{if(window.__fallenSkyLocalAppearance===descriptor)delete window.__fallenSkyLocalAppearance;};},[entryMode,appearanceNetworkKey]);
   // The world is built once per mount. A new body chosen on the character screens is swapped into the running
   // world (swapPlayerAvatarRef, set by the world effect) instead of rebuilding the whole world around it, which
   // froze WebGPU pages for about 34 s after Create character. A body change during play rebuilds as before.

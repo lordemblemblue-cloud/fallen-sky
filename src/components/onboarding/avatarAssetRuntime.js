@@ -85,7 +85,7 @@ export function applyFusedWorldProportions(model, appearance={}) {
  );
 }
 
-export async function loadAvatarModel(config={},height=1.8,game3dModelUrl=null){
+export async function loadAvatarModel(config={},height=1.8,game3dModelUrl=null,{reportWorldStatus=true}={}){
  // The shared platform model stays canonical. Game 3D can explicitly request
  // only the allowlisted fused body matching this character's saved selection.
  const localBody=typeof config==='string'?null:creatorBody(config);
@@ -120,7 +120,7 @@ export async function loadAvatarModel(config={},height=1.8,game3dModelUrl=null){
    onState:state=>{
      // Only the playable actor dispatches this event. Independent character
      // preview canvases must not overwrite the world's armor status.
-     if(typeof game3dModelUrl==='string'&&typeof window!=='undefined')
+     if(reportWorldStatus&&typeof game3dModelUrl==='string'&&typeof window!=='undefined')
        window.dispatchEvent(new CustomEvent('game3dArmorRenderStatus',{
          detail:{loading:!!state?.loading,error:state?.error||''},
        }));

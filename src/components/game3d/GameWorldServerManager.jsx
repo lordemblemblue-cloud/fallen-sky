@@ -91,10 +91,10 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
       renderedRemoteCount:window.__gw3dLegacyRemoteManager?.getVisibleCount?.()??window.__gw3dLegacyRemoteManager?.getRemotes?.()?.size??0,
     });
     window.__game3dGuestPresenceDiagnostics=diagnostics;
-    const onPose = event => {if(!guestSceneRef.current)return;lastPoseRef.current={scene:guestSceneRef.current,world:window.__gw3dScene,pose:event.detail};connection.update(event.detail);};
+    const onPose = event => {if(!guestSceneRef.current)return;lastPoseRef.current={scene:guestSceneRef.current,world:window.__gw3dScene,pose:event.detail};connection.setAppearance?.(window.__fallenSkyLocalAppearance);connection.update(event.detail);};
     // requestAnimationFrame pauses when a browser tab is hidden. Keep the last
     // real pose alive while its scene remains mounted, without inventing a pose.
-    const heartbeat=()=>{const p=lastPoseRef.current;if(p&&p.scene===guestSceneRef.current&&p.world&&p.world===window.__gw3dScene)connection.update(p.pose);};
+    const heartbeat=()=>{const p=lastPoseRef.current;if(p&&p.scene===guestSceneRef.current&&p.world&&p.world===window.__gw3dScene){connection.setAppearance?.(window.__fallenSkyLocalAppearance);connection.update(p.pose);}};
     const poseTimer=window.setInterval(heartbeat,1000);
     document.addEventListener('visibilitychange',heartbeat);window.addEventListener('focus',heartbeat);
     window.addEventListener('multiplayerLocalUpdate', onPose);

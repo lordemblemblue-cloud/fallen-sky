@@ -99,7 +99,9 @@ test('completed Seraphic cape retains the original rig, astral ornaments and det
 
 test('cape inventory and progression selection cannot display two capes or grant a new gift',()=>{
  const store=read(root+'axe/equipment/AXEEquipmentInventoryStore.js');
- assert.match(store,/wornCapes\.find\(i=>i\.appearance\?\.assetId!=='axe_cape_seraphic_beta'\)/);
+ assert.match(store,/wornCapes\.find\(i=>!isGift\(i\)\)/);
+ assert.match(store,/parsed\.capeSelectionVersion===1/);
+ assert.match(store,/capeSelectionMigrated\?wornCapes\[0\]:null/);
  const prestige=read(root+'axe/progression/AXECapeStore.js');
  assert.match(prestige,/equippedCapeId: null/);
  assert.match(prestige,/loadedScope===scope\(\)&&inventoryCape\(\)/);

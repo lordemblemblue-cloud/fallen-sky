@@ -84,6 +84,7 @@ const loadArcherAssets = () => {
   return remoteAssetPromise;
 };
 
+const loadCharacterAssets=descriptor=>import('./remoteCharacterAssets.js').then(m=>m.loadCharacterAssets(descriptor));
 const REMOTE_AVATAR_HEIGHT = 1.7; // metres: every remote avatar is scaled to it
 const BASE_FADE_SECONDS = 0.2; // idle <-> run, and back from a swing
 const COMBO_FADE_SECONDS = 0.06; // into a swing: the local player controller's own combo fade
@@ -99,7 +100,7 @@ const LIVE_REORDER_WINDOW_MS = 2000;
 // Clone's original optimized weapon GLBs are not in its repository yet.
  // Disable missing stand-in downloads by default, while keeping the remote
  // skeleton's actual combo clips active. Passing explicit comboWeapons opts in.
-export function createRemotePlayersManager(scene, { loadAssets = loadArcherAssets, comboWeapons = false, blinkDodgeVfx = null } = {}) {
+export function createRemotePlayersManager(scene, { loadAssets = loadArcherAssets, comboWeapons = false, blinkDodgeVfx = null, loadIdentityAssets=loadCharacterAssets } = {}) {
   let blinkVfx = blinkDodgeVfx; // the world's blink dodge effect (setBlinkDodgeVfx); without it a blink only hides and moves
   const remotes = new Map(); // playerId -> { group, mixer, idleAction, runAction, current, comboClips, comboAction, comboWeapon, liveStamp, targetPos, targetYaw, lastUpdate, name }
   // Network presentation can be temporarily reverted per browser without touching combat.
@@ -112,6 +113,10 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
   let disposed = false;
   // Keep only the newest roster entry per player while assets load.
   const pending = new Map();
+  const identityLoads=new Map();
+  const keys=new WeakMap();
+  const identityKey=p=>{const a=p.appearance;if(!a||typeof a!=='object')return '';if(!keys.has(a))keys.set(a,JSON.stringify(a));return keys.get(a);};
+  const nativeRoom=()=>!!window.__game3dWorldPresence?.roomId;
   const placeholders=new Map();
   const bodyGeometry=new THREE.CapsuleGeometry(.29,.72,4,8),headGeometry=new THREE.SphereGeometry(.18,12,8);
   const bodyMaterial=new THREE.MeshStandardMaterial({color:0x59799e,roughness:.8}),headMaterial=new THREE.MeshStandardMaterial({color:0xe3c6af,roughness:.9});
@@ -123,7 +128,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     p.position.set(player.x??0,player.y??0,player.z??0);p.rotation.y=player.yaw||0;
   };
 
-  Promise.resolve()
+  if(!nativeRoom()||loadAssets!==loadArcherAssets)Promise.resolve()
     .then(() => loadAssets())
     .then((loaded) => {
       if (disposed) return;
@@ -132,14 +137,14 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
       try{comboClips=bakeRemoteComboClips(loaded.model);}catch(error){console.warn('[Fallen Sky] Remote combo poses unavailable; keeping the avatar visible',error);}
       assets = { ...loaded, comboClips, swimClips: null };
       assetsReady = true;
-      pending.forEach((player) => {try{spawnRemote(player);}catch(error){showPlaceholder(player);console.error('[Fallen Sky] Remote avatar spawn failed',error);}});
-      pending.clear();
+      pending.forEach((player) => {if(nativeRoom())return;try{spawnRemote(player);}catch(error){showPlaceholder(player);console.error('[Fallen Sky] Remote avatar spawn failed',error);}});
+      if(!nativeRoom())pending.clear();
       // The swim loops from the model's rest pose as well (no mixer ever poses the cached model, only its clones).
       loadRemoteSwimClips(loaded.model, { sources: REMOTE_POSE_SOURCES })
         .then((clips) => {
           if (disposed) return;
           assets.swimClips = clips;
-          remotes.forEach(attachSwim);
+          remotes.forEach(r=>{if(!r.ownedAssets)attachSwim(r);});
         })
         .catch((e) => console.warn('Remote-player swim clips unavailable; swimmers show the run / idle:', e));
     })
@@ -147,14 +152,15 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
 
   // Give a remote its swim actions once the clips exist; a player already swimming switches over at once.
   const attachSwim = (r) => {
-    if (!assets?.swimClips || r.swimActions) return;
-    r.swimActions = Object.fromEntries(REMOTE_POSE_STATES.filter((state) => assets.swimClips[state])
-      .map((state) => [state, r.mixer.clipAction(assets.swimClips[state])]));
+    const clips=(r.ownedAssets||assets)?.swimClips;
+    if (!clips || r.swimActions) return;
+    r.swimActions = Object.fromEntries(REMOTE_POSE_STATES.filter((state) => clips[state])
+      .map((state) => [state, r.mixer.clipAction(clips[state])]));
     if (REMOTE_POSE_STATES.includes(r.lastAnim)) { r.current = null; setAnim(r, r.lastAnim, true); }
   };
 
-  const spawnRemote = (player) => {
-    if (!assetsReady) {
+  const spawnRemote = (player,ownAssets=null) => {
+    if (!ownAssets&&!assetsReady) {
       pending.set(player.player_id,player);
       showPlaceholder(player);
       return;
@@ -164,13 +170,14 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     // Deep-clone the cached FBX using SkeletonUtils — required for SkinnedMesh
     // models so the skeleton/bones are also cloned (plain .clone(true) leaves
     // skinned meshes invisible because they still reference the original bones).
-    const fbx = SkeletonUtils.clone(assets.model);
+    const source=ownAssets||assets;
+    const fbx = ownAssets?source.model:SkeletonUtils.clone(source.model);
     const box = new THREE.Box3().setFromObject(fbx);
     const size = box.getSize(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z);
     if(!Number.isFinite(maxDim)||maxDim<=0)throw new Error('Invalid remote humanoid bounds');
-    const scale = REMOTE_AVATAR_HEIGHT / maxDim;
-    fbx.scale.setScalar(scale);
+    const scale = ownAssets?Math.max(.00001,Math.abs(fbx.scale.x)):REMOTE_AVATAR_HEIGHT / maxDim;
+    if(!ownAssets)fbx.scale.setScalar(scale);
     fbx.position.set(player.x ?? 0, player.y ?? 0.3, player.z ?? 0);
     fbx.rotation.y = player.yaw || 0;
 
@@ -203,13 +210,14 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     scene.add(fbx);
 
     const mixer = new THREE.AnimationMixer(fbx);
-    const idleAction = mixer.clipAction(assets.idleClip);
-    const runAction = mixer.clipAction(assets.runClip);
+    const idleAction = mixer.clipAction(source.idleClip);
+    const runAction = mixer.clipAction(source.runClip);
     idleAction.play();
 
-    const comboClips = assets.comboClips || {};
+    const comboClips = source.comboClips || {};
     remotes.set(player.player_id, {
       group: fbx,
+      ownedAssets:ownAssets,identityKey:ownAssets?identityKey(player):'',ring,
       mixer,
       idleAction,
       runAction,
@@ -233,6 +241,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     attachSwim(remotes.get(player.player_id));
     blinkVfx?.prepare?.(fbx);
     removePlaceholder(player.player_id);
+    if(ownAssets)loadRemoteSwimClips(fbx,{sources:REMOTE_POSE_SOURCES}).then(clips=>{const r=remotes.get(player.player_id);if(r?.ownedAssets===ownAssets){ownAssets.swimClips=clips;attachSwim(r);}}).catch(()=>{});
   };
 
   // Another player's blink dodge. The first packet that names it: the afterimage is left where the avatar is DRAWN
@@ -261,6 +270,8 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     r.comboWeapon?.dispose();
     r.glider?.dispose();
     blinkVfx?.release?.(r.group);
+    r.ring?.removeFromParent();r.ring?.geometry.dispose();r.ring?.material.dispose();
+    r.ownedAssets?.dispose?.();
     remotes.delete(playerId);
   };
 
@@ -304,7 +315,25 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
   };
 
   const updateRemote = (player, live = false) => {
-    const r = remotes.get(player.player_id);
+    let r = remotes.get(player.player_id);
+    if(nativeRoom()){
+      const id=player.player_id,key=identityKey(player);
+      if(r&&r.identityKey===key){pending.delete(id);identityLoads.delete(id);}
+      if(!r||r.identityKey!==key){
+        pending.set(id,player);
+        if(!r)showPlaceholder(player);
+        const prior=identityLoads.get(id);
+        if(key&&(!prior||prior.key!==key||(!prior.loading&&Date.now()-prior.at>=5000))){
+          const token={key,at:Date.now(),loading:true};identityLoads.set(id,token);
+          Promise.resolve().then(()=>loadIdentityAssets(player.appearance)).then(loaded=>{
+            const latest=pending.get(id);
+            if(disposed||identityLoads.get(id)!==token||!latest||identityKey(latest)!==key){loaded.dispose?.();return;}
+            removeRemote(id);try{spawnRemote(latest,loaded);pending.delete(id);identityLoads.delete(id);}catch(e){loaded.dispose?.();token.loading=false;console.warn('Remote character load failed',e);}
+          }).catch(e=>{token.loading=false;token.at=Date.now();console.warn('Remote character load failed',e);});
+        }
+        if(!r)return;
+      }
+    }
     if (!r) {
       try{spawnRemote(player);}catch(error){showPlaceholder(player);console.error('[Fallen Sky] Remote avatar spawn failed',error);}
       return;
@@ -369,7 +398,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
       seen.add(p.player_id);
       updateRemote(p, e.detail?.live === true);
     });
-    for (const id of pending.keys()) if (!seen.has(id)) pending.delete(id);
+    for (const id of pending.keys()) if (!seen.has(id)){pending.delete(id);identityLoads.delete(id);}
     for(const id of placeholders.keys())if(!seen.has(id))removePlaceholder(id);
     // Despawn anyone not in the latest update
     remotes.forEach((_, id) => { if (!seen.has(id)) removeRemote(id); });
@@ -381,7 +410,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
 
   const dispose = () => {
     disposed = true;
-    pending.clear();
+    pending.clear();identityLoads.clear();
     for(const id of placeholders.keys())removePlaceholder(id);
     bodyGeometry.dispose();headGeometry.dispose();ringGeometry.dispose();bodyMaterial.dispose();headMaterial.dispose();ringMaterial.dispose();
     window.removeEventListener('multiplayerPlayersUpdate', onPlayersUpdate);
