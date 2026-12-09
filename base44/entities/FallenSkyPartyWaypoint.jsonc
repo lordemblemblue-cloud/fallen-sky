@@ -1,0 +1,65 @@
+{
+  "name": "FallenSkyPartyWaypoint",
+  "type": "object",
+  "properties": {
+    "party_id": {
+      "type": "string"
+    },
+    "sender_id": {
+      "type": "string"
+    },
+    "room_id": {
+      "type": "string"
+    },
+    "region": {
+      "type": "string"
+    },
+    "map_id": {
+      "type": "string"
+    },
+    "x": {
+      "type": "number"
+    },
+    "z": {
+      "type": "number"
+    },
+    "label": {
+      "type": "string"
+    },
+    "expires_at": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "party_id",
+    "sender_id",
+    "room_id",
+    "region",
+    "map_id",
+    "x",
+    "z",
+    "expires_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
