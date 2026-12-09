@@ -146,7 +146,7 @@ export default class FallenSkyPresence extends Actor {
   }
   // Actor tick scheduling is runtime-dependent. Active pose traffic and pings
   // keep snapshots flowing even if the platform does not schedule handleTick.
-  // One room-wide flush at most every 100 ms on this fallback path.
+  // One room-wide flush at most every 50 ms on this fallback path.
   flushIfTickMissing(now) {
     if(now-this.lastSnapshotAt>=50)this.handleTick();
   }
