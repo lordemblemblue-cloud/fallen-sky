@@ -474,3 +474,19 @@ test('client preserves cosmetic identity on compact pose snapshots and discards 
  send([]);send([remote]);assert.equal(rows.at(-1)[0].appearance,undefined);
  }finally{client.close();}
 });
+
+test('lobby reports only admitted sockets, guest login capability stays disabled, and the roster removes departures',()=>{
+ const actor=new Presence(),a=connection('a'),b=connection('b');
+ actor.connections=[a,b];join(actor,a);actor.handleConnect(b);
+ assert.equal(actor.status().appearanceProtocol,1);assert.equal(actor.status().accountLoginEnabled,false);
+ assert.equal(actor.status().room.roster.length,1);
+ assert.equal(actor.status().room.roster[0].stage,'character-selection');
+ actor.handleMessage(a,{t:'characterName',name:'Eve Example'});
+ actor.handleMessage(a,pose());actor.handleMessage(b,{t:'hello',v:V});actor.handleMessage(b,{t:'join',matchId:ROOM});
+ assert.equal(actor.status().room.players,2);
+ assert.equal(actor.status().room.roster[0].name,'Eve Example');
+ assert.equal(actor.status().room.roster[0].stage,'in-world');
+ assert.equal(actor.status().room.roster[0].accountId,undefined);
+ actor.handleMessage(a,{t:'characterName',name:'<script>'});assert.equal(actor.status().room.roster[0].name,'Eve Example');
+ actor.handleClose(a);assert.equal(actor.status().room.roster.length,1);
+});

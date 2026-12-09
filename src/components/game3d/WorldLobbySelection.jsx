@@ -24,6 +24,7 @@ export default function WorldLobbySelection({selectedRoom,roomStatus,onChooseRoo
   const checkingFull=rejection&&rooms[selectedRoom]?.rejection!==rejection;
   return <section className="axe-world-lobbies" aria-label="Fallen Sky servers">
     <p>Choose a server. Each one holds up to {FALLEN_SKY_WORLD_CAPACITY} players.</p>
+    <p className="text-xs" role="status">Guest access open · Account login disabled for now</p>
     <div className="axe-world-lobby-list">
       {FALLEN_SKY_WORLD_ROOMS.map((id,i)=>{
         const active=selectedRoom===id;
@@ -48,6 +49,9 @@ export default function WorldLobbySelection({selectedRoom,roomStatus,onChooseRoo
         </button>;
       })}
     </div>
+    <details className="axe-world-lobby-roster" style={{maxHeight:'160px',overflowY:'auto'}}><summary>Connected players by server</summary>
+      {FALLEN_SKY_WORLD_ROOMS.map((id,i)=>{const room=rooms[id]?.room;return <section key={id}><strong>Server {String(i+1).padStart(2,'0')}</strong><div>{Array.isArray(room?.roster)?room.roster.length?room.roster.slice(0,500).map(p=><div key={p.id}>{p.name} · {p.stage==='in-world'?'In world':'Character selection'}</div>):'No connected players':'Roster unavailable'}</div></section>;})}
+    </details>
     <p role="status">{status==='error'?'Unable to connect. Retry or select a different server.':
       rejection&&(checkingFull||rooms[selectedRoom]?.room?.open===false)?'That server is full. Checking for open seats…':
       rejection&&rooms[selectedRoom]?.room?.open?'A seat is available. Select the server to retry.':
