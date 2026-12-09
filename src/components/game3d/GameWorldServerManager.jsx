@@ -48,12 +48,13 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
   },[roomId]);
   const [capacity,setCapacity]=useState(roomId?500:MAX_PLAYERS);
   const [roundTripMs,setRoundTripMs]=useState(null);
+  const [nearbyCount,setNearbyCount]=useState(0);
   useEffect(()=>{
-    const data={status,count,max:capacity,roundTripMs,roomId};
+    const data={status,count,max:capacity,roundTripMs,roomId,nearbyCount};
     window.__game3dWorldPresence=data;
     window.dispatchEvent(new CustomEvent('game3dWorldPresence',{detail:data}));
     return ()=>{if(window.__game3dWorldPresence===data)window.__game3dWorldPresence=null;};
-  },[status,count,capacity,roundTripMs,roomId]);
+  },[status,count,capacity,roundTripMs,roomId,nearbyCount]);
   const joinedRef = useRef(false);
   const guestConnection = useRef(null);
   const guestScene = guestWorldScene(region, area);
@@ -77,7 +78,7 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
         window.dispatchEvent(new CustomEvent('fallenSkyServerEnvironment',{detail:environment}));
       },
       onStatus: data => { onRoomStatus?.({...data,roomId,environmentReady:data.environmentReady===true}); setStatus(data.status); setOnlineCount(data.count); setCapacity(data.max??MAX_PLAYERS); setRoundTripMs(data.roundTripMs??null); },
-      onPlayers: players => window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate', {detail:{players,live:!url,source:roomId?'fallen-sky-native':undefined,roomId}})),
+      onPlayers: players => {setNearbyCount(n=>n===players.length?n:players.length);window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate', {detail:{players,live:!url,source:roomId?'fallen-sky-native':undefined,roomId}}));},
     };
     // One permanent room; never connect to both transports or auto-failover
     // into a different population.
@@ -90,10 +91,10 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
       renderedRemoteCount:window.__gw3dLegacyRemoteManager?.getVisibleCount?.()??window.__gw3dLegacyRemoteManager?.getRemotes?.()?.size??0,
     });
     window.__game3dGuestPresenceDiagnostics=diagnostics;
-    const onPose = event => {if(!guestSceneRef.current)return;lastPoseRef.current={scene:guestSceneRef.current,pose:event.detail};connection.update(event.detail);};
+    const onPose = event => {if(!guestSceneRef.current)return;lastPoseRef.current={scene:guestSceneRef.current,world:window.__gw3dScene,pose:event.detail};connection.update(event.detail);};
     // requestAnimationFrame pauses when a browser tab is hidden. Keep the last
     // real pose alive while its scene remains mounted, without inventing a pose.
-    const heartbeat=()=>{const p=lastPoseRef.current;if(p&&p.scene===guestSceneRef.current&&window.__gw3dScene)connection.update(p.pose);};
+    const heartbeat=()=>{const p=lastPoseRef.current;if(p&&p.scene===guestSceneRef.current&&p.world&&p.world===window.__gw3dScene)connection.update(p.pose);};
     const poseTimer=window.setInterval(heartbeat,1000);
     document.addEventListener('visibilitychange',heartbeat);window.addEventListener('focus',heartbeat);
     window.addEventListener('multiplayerLocalUpdate', onPose);
@@ -216,9 +217,11 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
     >
       <Icon className={`w-3.5 h-3.5 ${cfg.color}`} />
       <span className={cfg.color}>{cfg.label}</span>
+      {roomId&&<span className="text-white/70">S{roomId.slice(-1).padStart(2,'0')}</span>}
       <span className="text-white/30">·</span>
       <Users className="w-3 h-3 text-white/60" />
       <span className="text-white/80 font-mono">{count??'—'}/{capacity}</span>
+      {roomId&&status==='connected'&&<span className="text-white/70">· {nearbyCount} nearby</span>}
       {status === 'full' && (
         <span className="text-red-300/80 ml-1">(Try again soon)</span>
       )}
