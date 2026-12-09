@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, Flame } from 'lucide-react';
+import {game3dActionForCode,game3dBindingLabel,readGame3DKeybinds} from '../player/Game3DKeybinds.mjs';
 import { getPlayerHUD, subscribePlayerHUD } from '../playerHUDStore';
 import { getCombatResources, subscribeCombatResources } from '../combat/combatResourcesStore';
 import { ACTIVE_SLOTS, getLoadout, getSkillPresets, selectSkillPreset, subscribeLoadout } from '../skills/loadoutStore';
@@ -198,7 +199,7 @@ function WeaponStack({ playerLevel }) {
   // as crouch. Shift+Q intentionally reaches the original crouch handler.
   useEffect(()=>{
     const onQ=e=>{
-      if(e.code!=='KeyQ'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||
+      if(game3dActionForCode(e.code)?.id!=='weaponNext'||e.ctrlKey||e.altKey||e.metaKey||
         e.defaultPrevented||e.isComposing||
         e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||''))return;
       e.preventDefault();
@@ -228,13 +229,12 @@ function WeaponStack({ playerLevel }) {
         window.__axeServiceModeOpen||window.__axeWorldMapOpen||
         window.__axePauseMenuOpen||window.__axeUiModalOpen||window.__axeDialogueOpen||
         e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||''))return;
-      const key=e.code;
-      if(key!=='ArrowLeft' && key!=='ArrowRight' && key!=='ArrowUp' &&
-        !(key==='KeyC' && e.shiftKey))return;
-      if(e.shiftKey && key!=='KeyC')return;
+      const id=game3dActionForCode(e.code)?.id;
+      const legacy=e.code==='KeyC'&&e.shiftKey;
+      if(!legacy&&!['weaponPrevious','weaponNextAlternate','weaponFavorite'].includes(id))return;
       e.preventDefault();
-      if(key==='ArrowLeft')cycleAvailable(-1);
-      else if(key==='ArrowRight'||key==='KeyC')cycleAvailable(1);
+      if(id==='weaponPrevious'&&!legacy)cycleAvailable(-1);
+      else if(id==='weaponNextAlternate'||legacy)cycleAvailable(1);
       else drawFavorite();
     };
     window.addEventListener('keydown',handler);
@@ -242,7 +242,7 @@ function WeaponStack({ playerLevel }) {
   },[cycleAvailable,drawFavorite]);
 
   return (
-    <div className="jade-weapon-position" aria-label="Three weapon roles: damage, defense, ranged. Q cycles equipped weapons" title="Q: switch weapon · Shift+Q: crouch">
+    <div className="jade-weapon-position" aria-label="Three weapon roles: damage, defense, ranged" title={`${game3dBindingLabel(readGame3DKeybinds().weaponNext)}: switch weapon · ${game3dBindingLabel(readGame3DKeybinds().crouch)}: crouch`}>
       <AXEConceptDWeaponTemplate
         rows={AXE_HUD_WEAPON_ROLES}
         getItem={getAXERoleWeapon}
