@@ -7,7 +7,6 @@ import ProgressionReview from './ProgressionReview';
 import ProgressionGuide from './ProgressionGuide';
 import {
   ascendAXECharacter,
-  setAXEAngelCloakHidden,
   setAXEAscensionNature,
   subscribeAXEAscension,
 } from '../../axe/progression/AXEAscensionStore';
@@ -85,7 +84,7 @@ export default function AscensionSubTab() {
               <div className="text-sm text-amber-100/90">{state.nature ? AXE_ASCENSION_NATURES[state.nature].label : 'No Nature chosen yet'}</div>
             )}
             <p className="mt-1 max-w-2xl text-sm text-white/60">
-              At the peak of mortal progression a hero transcends: they float inches above the terrain, wear the Angel Cloak
+              At the peak of mortal progression a hero transcends: they float inches above the terrain, receive the Angel Cloak in their inventory
               and walk one Nature: Destroyer (damage), Marksman (range, with the bow), Defensive or Balanced.
             </p>
           </div>
@@ -153,13 +152,12 @@ export default function AscensionSubTab() {
             <div className="text-xs uppercase tracking-[0.35em] text-amber-200/70">{CLOAK.label}</div>
             <p className="mt-1 text-sm text-white/60">
               +{CLOAK.flat.hp} HP · +{CLOAK.flat.defense} defense · +{CLOAK.flat.attributionDefense} attribution defense · +{Math.round(CLOAK.moveSpeedPct * 100)}% movement.
-              Hiding the cloak keeps its bonuses.
+              Its bonuses and gold-star appearance apply only while equipped.
             </p>
           </div>
-          <button type="button" onClick={() => setResult(setAXEAngelCloakHidden(!state.cloakHidden))}
-            className="rounded-lg border border-white/20 px-3 py-2 text-xs text-white/75">
-            {state.cloakHidden ? 'Show cloak' : 'Hide cloak'}
-          </button>
+          <span className="rounded-lg border border-white/20 px-3 py-2 text-xs text-white/75">
+            {state.cloakEquipped ? 'Equipped' : 'Equip from Character → Equipment → Cape'}
+          </span>
         </section>
       )}
 
