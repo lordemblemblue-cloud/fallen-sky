@@ -57,14 +57,14 @@ export default function GameWorldServerManager({ showHud = false, region = 'wolf
         window.__fallenSkyServerEnvironment=environment;
         window.dispatchEvent(new CustomEvent('fallenSkyServerEnvironment',{detail:environment}));
       },
-      onStatus: data => { onRoomStatus?.({...data,roomId,environmentReady:!!window.__fallenSkyServerEnvironment&&window.__fallenSkyServerEnvironment.roomId===roomId}); setStatus(data.status); setOnlineCount(data.count); setCapacity(data.max??MAX_PLAYERS); setRoundTripMs(data.roundTripMs??null); },
+      onStatus: data => { onRoomStatus?.({...data,roomId,environmentReady:data.environmentReady===true}); setStatus(data.status); setOnlineCount(data.count); setCapacity(data.max??MAX_PLAYERS); setRoundTripMs(data.roundTripMs??null); },
       onPlayers: players => window.dispatchEvent(new CustomEvent('multiplayerPlayersUpdate', {detail:{players,live:!url}})),
     };
     // One permanent room; never connect to both transports or auto-failover
     // into a different population.
     const connection = url
       ? connectGuestWorldPresence({url, ...callbacks})
-      : connectNativeWorldPresence({actors:base44.actors, ...(roomId?{roomId}:{}), ...callbacks});
+      : connectNativeWorldPresence({actors:base44.actors, ...(roomId?{roomId,requireEnvironment:true}:{}), ...callbacks});
     guestConnection.current = connection;
     const diagnostics=()=>({
       ...(connection.getDiagnostics?.()||{transport:'external-relay',...window.__game3dWorldPresence}),
