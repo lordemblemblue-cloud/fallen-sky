@@ -3,7 +3,7 @@
 export const COMBAT_JUMP = Object.freeze({
   takeoffBlend: .075, minAirHeight: .025, bufferSeconds: .85, carrySeconds: .85,
 });
-const GROUND = new Set(['swordCombo','swordTwoHand','bowCombo','bowGround','bowQuick','bowRelease','daggerPhantom','daggerLight','daggerStab','daggerHeavy','bowLaunch','daggerLaunch']);
+const GROUND = new Set(['swordCombo','swordTwoHand','bowCombo','bowGround','bowQuick','bowRelease','bowHeavy','daggerPhantom','daggerLight','daggerStab','daggerHeavy','bowLaunch','daggerLaunch']);
 export const isCombatLauncher = kind => kind === 'bowLaunch' || kind === 'daggerLaunch';
 export const canBridgeGroundSwing = ({kind, noContact, then, charging} = {}) =>
   GROUND.has(kind) && !noContact && !then && !charging;
@@ -20,12 +20,14 @@ export function combatJumpDecision(request, swing, at) {
 export function canManualCombatJump(kind) { return GROUND.has(kind) || ['swordCharge','swordTwoHandCharge','daggerCharge'].includes(kind); }
 export function aerialFollowupKind(kind) {
   if (['swordCombo','swordTwoHand'].includes(kind)) return kind;
+  if (['bowHeavy','bowAirHeavy'].includes(kind)) return 'bowAirHeavy';
   if (['bowGround','bowCombo','bowQuick','bowRelease','bowAir'].includes(kind)) return 'bowAir';
-  if (['daggerLight','daggerStab','daggerPhantom','daggerHeavy','daggerAir','daggerAirHeavy'].includes(kind)) return 'daggerAir';
+  if (['daggerHeavy','daggerAirHeavy','daggerStab'].includes(kind)) return 'daggerAirHeavy';
+  if (['daggerLight','daggerPhantom','daggerAir'].includes(kind)) return 'daggerAir';
   return null;
 }
 export function aerialCarryIndex(carry, kind, at, count) {
-  if (!carry || !['bowAir','daggerAir','daggerAirHeavy','swordCombo','swordTwoHand'].includes(kind) || at > carry.until ||
+  if (!carry || !['bowAir','bowAirHeavy','daggerAir','daggerAirHeavy','swordCombo','swordTwoHand'].includes(kind) || at > carry.until ||
       !Number.isInteger(count) || count < 1 || !Number.isInteger(carry.step) || carry.step < 0) return null;
   return carry.step % count;
 }
