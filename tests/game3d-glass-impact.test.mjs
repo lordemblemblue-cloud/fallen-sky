@@ -32,3 +32,18 @@ test('impact remains attached to the same body-side and slash orientation as tar
   assert.ok(root.position.distanceTo(expected)<1e-6);assert.ok(root.quaternion.angleTo(expectedQ)<1e-6);
  }finally{fx.dispose();}
 });
+
+
+test('first frame has a readable near-surface slash and radial bow flash; depth testing remains enabled',()=>{
+ const scene=new THREE.Scene(),target=actor(scene),attacker=actor(scene);attacker.position.z=2;scene.updateMatrixWorld(true);
+ const fx=createGlassImpactEffects({scene,maxActive:1});
+ try{fx.strike({weapon:'sword',target,attacker,cutDirection:v(1,-1,0)});
+  const root=scene.children.find(n=>n.name==='FallenSkyGlassImpact'&&n.visible);
+  const [slash,core,bowl]=root.children;
+  assert.ok(slash.scale.x>=glassImpactSettings('sword').span*.6);assert.ok(slash.material.opacity>.8);
+  assert.ok(slash.position.z>0&&core.position.z>slash.position.z);assert.equal(slash.material.depthTest,true);
+  fx.arrow({point:v(0,1,.25),direction:v(0,0,-1),target});
+  assert.ok(bowl.scale.x>=glassImpactSettings('bow').radius*.39);assert.ok(bowl.material.opacity>.8);
+  assert.equal(bowl.material.depthTest,true);
+ }finally{fx.dispose();}
+});
