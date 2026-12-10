@@ -73,6 +73,8 @@ Nothing in the Fallen Sky world is "Verified" today: the default entry is the 24
 
 ## Fantasy Battle
 
+Owner directive (2026-12-10): Fantasy Battle public access is paused; the hub shows Coming Soon, and direct adventure/world/studio routes stay closed until explicit owner reopening. Code and saves are retained. Branch implementation awaits merge and verification.
+
 | ID | Item | Status | Source | Next step |
 |---|---|---|---|---|
 | FB-01 | Turn-based archer battle engine and puppet rig (owner engine spec) | Implemented | PR #310; 26/26 core tests | Browser check (FB-06) |
