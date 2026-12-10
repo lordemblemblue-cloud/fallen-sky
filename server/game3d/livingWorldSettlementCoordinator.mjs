@@ -4,6 +4,7 @@
 // A test double is not proof of database atomicity or production readiness.
 import {planGatheringReward} from './livingWorldProfessionPreview.mjs';
 import {planProfessionRecipe} from './livingWorldRecipePreview.mjs';
+import {quoteProfessionOutputCapacity} from './livingWorldInventoryProjection.mjs';
 const key=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x)&&!['__anon__','__default__'].includes(x);
 const int=x=>Number.isSafeInteger(x)&&x>=0;
 const deny=reason=>({ok:false,reason,productionReady:false});
@@ -59,6 +60,9 @@ export function createLivingWorldSettlementCoordinator({store,resolveTrustedActo
    if(kind==='gather'&&(!state.node||state.node.readyAt>now||!int(now+state.node.respawnMs)))return deny('unavailable_node');
    const plan=kind==='gather'?planGatheringReward(input):planProfessionRecipe(input);
    if(!plan.ok)return plan;
+   const capacity=quoteProfessionOutputCapacity({projection:state.inventory,
+    consume:kind==='recipe'?plan.consume:[],outputs:kind==='recipe'?plan.outputs:[plan.itemGrant]});
+   if(!capacity.ok)return capacity;
    if(kind==='gather'){
     plan.nodeNext.readyAt=now+state.node.respawnMs;
     plan.expected.inventoryRevision=state.inventory.revision;
