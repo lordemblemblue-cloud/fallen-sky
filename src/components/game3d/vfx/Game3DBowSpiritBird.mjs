@@ -148,12 +148,25 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true,onArrowI
   showTrace=BOW_SHOT_VISUALS.trace}={}){
   if(!scene||!container)return {fire:()=>false,confirmHit:()=>{},confirmMiss:()=>{},markHit:()=>false,showNotice:()=>{},showHeadshot:()=>{},setCharge:()=>{},noteAimTime:()=>{},stats:()=>({fired:0,hits:0,misses:0,pending:0,lastResolutionMs:null}),update:()=>{},dispose:()=>{}};
   const impactDirection=new THREE.Vector3();
+  // Cosmetic anchor only: leave the original straight flight and timing unchanged.
+  const captureImpactAnchor=(item,targetEntity,point)=>{
+    item.targetEntity=targetEntity;
+    item.impactAnchor=null;
+    const group=targetEntity?.group||targetEntity;
+    if(group?.worldToLocal&&group?.updateWorldMatrix){
+      group.updateWorldMatrix(true,false);
+      item.impactAnchor=group.worldToLocal(point.clone());
+    }
+  };
   const reportImpact=item=>{
     if(!item||item.impactReported||typeof onArrowImpact!=='function')return;
     item.impactReported=true;
     impactDirection.copy(item.p3).sub(item.p0);
     if(impactDirection.lengthSq()>1e-8)impactDirection.normalize();
-    try{onArrowImpact(item.p3,impactDirection,item.targetEntity);}catch{/* presentation only */}
+    const group=item.targetEntity?.group||item.targetEntity;
+    const point=item.impactAnchor&&group?.localToWorld&&group.parent
+      ?group.localToWorld(item.impactAnchor.clone()):item.p3;
+    try{onArrowImpact(point,impactDirection,item.targetEntity);}catch{/* presentation only */}
   };
   const overlay=typeof document!=='undefined'?buildReticle(container):null;
   if(overlay&&!showDot){overlay.host.firstChild.style.display='none';overlay.host.style.zIndex='61';}
@@ -232,7 +245,7 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true,onArrowI
     }
     item.p0=p0;
     item.p3=p3;
-    item.targetEntity=targetEntity;
+    captureImpactAnchor(item,targetEntity,p3);
     item.duration=duration;
     item.elapsed=0;
     item.hit=false;
@@ -355,7 +368,16 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true,onArrowI
   const markHit=(targetEntity=null)=>{
     const current=birds[birds.length-1];
     if(disposed||!current||current.hit)return false;
-    if(targetEntity)current.targetEntity=targetEntity;
+    if(targetEntity){
+      const group=targetEntity.group||targetEntity;
+      const previous=current.targetEntity?.group||current.targetEntity;
+      // If a free-aim shot was confirmed on a remote avatar, the old endpoint
+      // can be terrain far behind it. Use the confirmed target's torso instead.
+      if(group!==previous&&group?.getWorldPosition){
+        const point=group.getWorldPosition(new THREE.Vector3());point.y+=1.15;
+        captureImpactAnchor(current,targetEntity,point);
+      }else if(!current.impactAnchor)captureImpactAnchor(current,targetEntity,current.p3);
+    }
     current.hit=true;
     if(current.landed)reportImpact(current);
     return true;
