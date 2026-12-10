@@ -1,0 +1,21 @@
+/* Dock beside the existing left minimap; never over the avatar or controls. */
+.jade-compass-block .jade-local-identity {
+ position:absolute;left:calc(100% + 10px);top:35%;
+ width:max-content;max-width:clamp(100px,18vw,260px);
+ display:flex;align-items:center;gap:6px;pointer-events:none;user-select:none;
+ text-shadow:0 1px 3px #080b12,0 0 5px #080b12,0 0 9px #080b12;
+}
+.jade-local-identity-emblem {width:34px;height:34px;object-fit:contain;flex:0 0 auto;}
+.jade-local-identity-text {min-width:0;}
+.jade-local-identity-name {font-size:13px;font-weight:700;line-height:1.2;color:#cffafe;overflow-wrap:anywhere;}
+.jade-local-identity-title {font-size:11px;font-weight:600;line-height:1.25;color:#fde68a;overflow-wrap:anywhere;}
+@media(max-width:620px){
+ .jade-compass-block .jade-local-identity {left:calc(100% + 6px);top:8px;max-width:max(65px,calc(100vw - var(--axe-map-left,12px) - var(--axe-map-size,106px) - 156px - 16px));gap:3px;}
+ .jade-local-identity-emblem {width:22px;height:22px;}
+ .jade-local-identity-name {font-size:11px;}
+ .jade-local-identity-title {font-size:9px;}
+}
+@media(max-width:420px){
+ .jade-compass-block .jade-local-identity {max-width:max(50px,calc(100vw - var(--axe-map-left,12px) - var(--axe-map-size,80px) - 128px - 14px));}
+ .jade-local-identity-emblem {width:18px;height:18px;}
+}

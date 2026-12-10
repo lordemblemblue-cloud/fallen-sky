@@ -26,6 +26,7 @@ import './Game3DHudLayoutVariants.css';
 import AXEServicesNavigation from '../axe/services/AXEServicesNavigation';
 import HUDCompassStrip from './HUDCompassStrip';
 import TargetDisplay from './TargetDisplay';
+import LocalPlayerIdentity from './LocalPlayerIdentity';
 import { staminaHudAnchor } from './staminaHudPlacement.mjs';
 import JadeQuestTracker from './JadeQuestTracker';
 import AXEWorldMapOverlay from './AXEWorldMapOverlay';
@@ -289,6 +290,7 @@ function Compass({region='wolfveil',hideTarget=false}) {
           </svg>
         </span>
       </button>
+      {!hideTarget && <LocalPlayerIdentity />}
       {!hideTarget && <TargetDisplay />}
     </div>
   );

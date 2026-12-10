@@ -72,8 +72,6 @@ import { getCompanionState, subscribeCompanion, setMounted, getEffectiveSpeedMul
 import { getActiveAXEMountSpeedMultiplier, getAXEMountFusionState, setAXEMountRiding, tickAXEMountRideActivity } from './axe/progression/AXEMountStore';
 import { getCompanionProgression, subscribeCompanionProgression } from './companionProgressionStore';
 import CompanionHealthBar from './CompanionHealthBar';
-import PlayerNameTag from './PlayerNameTag';
-import { base44 } from '@/api/base44Client';
 import { getActiveCharacter } from './characterStore';
 import { getCompanionById, createCompanionLoadingManager } from './companionData';
 import { loadCompanionFolderClips } from './companionAnimationLoader';
@@ -183,7 +181,7 @@ import { getActiveWeaponId } from './progression/weaponMastery/WeaponScalingPipe
 import { getActiveEquippedAXEWeapon } from './axe/equipment/AXEEquipmentInventoryStore';
 import { getAXEWeaponLegacyEchoDamage } from './axe/equipment/AXEWeaponLegacyForge';
 import { reportWeaponHit, reportWeaponKill } from './progression/weaponMastery/WeaponMasteryEngine';
-import { getTitleState, recordTitleKill, subscribeTitles } from './progression/titleStore';
+import { getTitleState, recordTitleKill } from './progression/titleStore';
 import { creditEarnedEnergyKill } from './axe/services/AXEEarnedEnergyStore';
 import { getHaloState, subscribeHalo } from './progression/haloStore';
 import { getWingsState, subscribeWings } from './progression/wingsStore';
@@ -528,12 +526,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
   const [isMounted, setIsMounted] = useState(false);
   // Companion live HP bar (projected to screen each frame)
   const [companionUI, setCompanionUI] = useState(null); // { x, y, hp, maxHp, level }
-  // Player name tag floating above the player's head
-  const [playerName, setPlayerName] = useState('');
-  const [playerTitleDisplay, setPlayerTitleDisplay] = useState(() => {
-    const s = getTitleState();
-    return (!s.displayHidden && s.equippedTitle?.level > 0) ? s.equippedTitle.name : '';
-  });
   const [playerNameUI, setPlayerNameUI] = useState(null); // { x, y }
   // Companion live combat stats (HP, derived, level) — updated when stats are allocated
   const companionStatsRef = useRef(null);
@@ -662,24 +654,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
   // Toast when mic permission is denied
   useEffect(() => attachMicErrorListener(), []);
   useEffect(()=>{if(modelRef.current)applyPlayerAppearance(modelRef.current,avatarConfig);},[JSON.stringify(avatarConfig)]);
-  // Show the selected Game 3D character's own name, including same-model swaps.
-  // The editor-only Dev Test avatar continues to use the account display name.
   const activeCharacterId=getActiveCharacter()?.id;
-  useEffect(() => {
-    const character=getActiveCharacter();
-    if(character?.name && !character.isDevTest){setPlayerName(character.name);return;}
-    base44.auth.me().then((u) => { if (u) setPlayerName(u.username || u.full_name || u.email?.split('@')[0] || 'Player'); }).catch(() => setPlayerName('Player'));
-  }, [activeCharacterId]);
 
   // A renderer can stay mounted behind character selection. Only save a
   // position under the identity that actually entered world play.
   useEffect(() => {
     checkpointOwnerRef.current = entryMode ? '' : getStorageUser() + '::' + getActiveId();
   }, [entryMode, activeCharacterId]);
-
-  useEffect(() => subscribeTitles((s) => {
-    setPlayerTitleDisplay((!s.displayHidden && s.equippedTitle?.level > 0) ? s.equippedTitle.name : '');
-  }), []);
 
   // Keep companion def ref in sync when player picks a different companion in the menu
   useEffect(() => {
@@ -6131,7 +6112,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Read real local equipment; spiritual stores are sampled only four times per second.
         if(performance.now()-remoteSpiritualAt>=250||!remoteSpiritual){
           const h=getHaloState(),w=getWingsState(),a=getAXEAscensionProfile(),preview=getAscensionAuraPreview();
-          remoteSpiritual={halo:h.level,haloHidden:h.hidden&&!h.previewActive,wing:w.equippedWing?.level??null,prism:w.authoredPrismIndex,ascended:a.ascended,nature:a.nature,auraActive:a.ascended||preview!==null,auraNature:preview??a.nature,cloak:a.cloakVisible,hover:a.hoverHeight};remoteSpiritualAt=performance.now();
+          const t=getTitleState(),visibleTitle=!t.displayHidden&&t.equippedTitle?.level>0&&!t.previewActive;
+          remoteSpiritual={titlePath:visibleTitle?t.equippedPathId:null,titleRank:visibleTitle?t.equippedTitle.level:0,halo:h.level,haloHidden:h.hidden&&!h.previewActive,wing:w.equippedWing?.level??null,prism:w.authoredPrismIndex,ascended:a.ascended,nature:a.nature,auraActive:a.ascended||preview!==null,auraNature:preview??a.nature,cloak:a.cloakVisible,hover:a.hoverHeight};remoteSpiritualAt=performance.now();
         }
         // Broadcast to multiplayer presence system (used by MultiplayerSystem).
         window.dispatchEvent(new CustomEvent('multiplayerLocalUpdate', {
@@ -7872,17 +7854,27 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           setCompanionUI(iv ? { x: (tmpVec.x * 0.5 + 0.5) * w, y: (-tmpVec.y * 0.5 + 0.5) * h, hp: cs.hp, maxHp: cs.maxHp, level: cs.level } : null);
         } else { setCompanionUI(null); }
 
-        // Project player head → screen for floating name tag
+        // Project player head only for the local voice mic indicator
         if (model && !isMountedRef.current) {
           tmpVec.set(model.position.x, model.position.y + 2.6, model.position.z); tmpVec.project(camera);
           const ivP = tmpVec.z > -1 && tmpVec.z < 1 && Math.abs(tmpVec.x) < 1.2 && Math.abs(tmpVec.y) < 1.2;
           setPlayerNameUI(ivP ? { x: (tmpVec.x * 0.5 + 0.5) * w, y: (-tmpVec.y * 0.5 + 0.5) * h } : null);
         } else { setPlayerNameUI(null); }
         // Project remote-player heads → mic icons + capture feet projections for duel markers
-        const rmUI = []; const rmFeet = {};
+        const rmUI = []; const rmFeet = {}; let opponentHead = null;
         const rm = remoteManagerRef.current?.getRemotes?.();
         if (rm) rm.forEach((r, pid) => {
           if (!r.group) return;
+          if(pid===window.__activeDuel?.opponentId&&r.group.visible!==false){
+            // Use the real rig head when present, not halo/wing bounds or a fixed 2.6m offset.
+            if(r.identityHead===undefined){
+              r.identityHead=null; r.group.traverse(b=>{if(!r.identityHead&&b.isBone&&/^(head|ccbasehead|biphead|bip001head|head01)$/.test(String(b.name||'').toLowerCase().replace(/^mixamorig[:_]?/,'').replace(/[^a-z0-9]/g,'')))r.identityHead=b;});
+            }
+            if(r.identityHead){r.identityHead.getWorldPosition(tmpVec);tmpVec.y+=.20;}
+            else tmpVec.set(r.group.position.x,r.group.position.y+1.85,r.group.position.z);
+            tmpVec.project(camera);
+            if(tmpVec.z>-1&&tmpVec.z<1&&Math.abs(tmpVec.x)<=1&&Math.abs(tmpVec.y)<=1)opponentHead={id:pid,x:(tmpVec.x*.5+.5)*w,y:(-.5*tmpVec.y+.5)*h,name:r.name,titlePath:r.identityTitle?.path??null,titleRank:r.identityTitle?.rank??0};
+          }
           tmpVec.set(r.group.position.x, r.group.position.y + 2.6, r.group.position.z); tmpVec.project(camera);
           if (tmpVec.z > -1 && tmpVec.z < 1 && Math.abs(tmpVec.x) < 1.2 && Math.abs(tmpVec.y) < 1.2) rmUI.push({ id: pid, x: (tmpVec.x * 0.5 + 0.5) * w, y: (-tmpVec.y * 0.5 + 0.5) * h });
           tmpVec.set(r.group.position.x, r.group.position.y + 0.05, r.group.position.z); tmpVec.project(camera);
@@ -7890,7 +7882,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         });
         setRemoteMicUI(rmUI);
         let lf = null; if (model) { tmpVec.set(model.position.x, model.position.y + 0.05, model.position.z); tmpVec.project(camera); if (tmpVec.z > -1 && tmpVec.z < 1) lf = { x: (tmpVec.x * 0.5 + 0.5) * w, y: (-tmpVec.y * 0.5 + 0.5) * h }; }
-        window.__duelFeetPositions = { local: lf, remotes: rmFeet };
+        window.__duelFeetPositions = { local: lf, remotes: rmFeet, opponentHead };
 
         // Sync live boss state → bossStore
         bossEntities.forEach((b) => { updateBoss(b.id, { x: b.group.position.x, z: b.group.position.z, hp: Math.max(0, b.hp), maxHp: b.maxHp, alive: b.alive && !b.dying }); });
@@ -8407,10 +8399,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           {/* Companion HP bar above pet's head (when not mounted) */}
           {companionUI && (
             <CompanionHealthBar x={companionUI.x} y={companionUI.y} hp={companionUI.hp} maxHp={companionUI.maxHp} level={companionUI.level} name={companionDefRef.current?.name || 'Companion'} visible />
-          )}
-          {/* Player name floating above the player character's head */}
-          {playerNameUI && playerName && (
-            <PlayerNameTag x={playerNameUI.x} y={playerNameUI.y} name={playerName} title={playerTitleDisplay} visible />
           )}
           {/* Liquid-glass mic indicators — above local player when on, and above remote talkers */}
           {playerNameUI && localMicOn && <VoiceMicIndicator x={playerNameUI.x} y={playerNameUI.y} visible />}

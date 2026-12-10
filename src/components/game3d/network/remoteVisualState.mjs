@@ -7,6 +7,8 @@ export function sanitizeRemoteVisual(raw){
  return {weapon:REMOTE_WEAPON_IDS.includes(raw.weapon)?raw.weapon:null,
  enchant:n(raw.enchant,0,200),rarity:rarities.includes(raw.rarity)?raw.rarity:'common',
  drawing:raw.drawing===true,aiming:raw.aiming===true,
+ titlePath:['strength','vitality','dexterity','spirit','harmony'].includes(raw.titlePath)&&Number.isInteger(raw.titleRank)&&raw.titleRank>=1&&raw.titleRank<=15?raw.titlePath:null,
+ titleRank:['strength','vitality','dexterity','spirit','harmony'].includes(raw.titlePath)&&Number.isInteger(raw.titleRank)&&raw.titleRank>=1&&raw.titleRank<=15?raw.titleRank:0,
  halo:n(raw.halo,0,200),haloHidden:raw.haloHidden===true,wing:raw.wing===null||raw.wing===undefined?null:n(raw.wing,0,200),prism:Math.floor(n(raw.prism,0,6)),
  auraActive:raw.auraActive===true||raw.ascended===true,auraNature:['destroyer','defensive','marksman','balanced','neutral'].includes(raw.auraNature)?raw.auraNature:raw.nature&&['destroyer','defensive','marksman','balanced'].includes(raw.nature)?raw.nature:'neutral',
  ascended:raw.ascended===true,nature:['destroyer','defensive','marksman','balanced'].includes(raw.nature)?raw.nature:'neutral',cloak:raw.ascended===true&&raw.cloak===true,hover:n(raw.hover,0,1)};

@@ -239,6 +239,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
       targetYaw: player.yaw || 0,
       lastUpdate: Date.now(),
       name: player.display_name || 'Player',
+      identityTitle: null,
       swimActions: null,
       lastAnim: null,
       glider: createGliderProp(scene),
@@ -402,6 +403,7 @@ export function createRemotePlayersManager(scene, { loadAssets = loadArcherAsset
     remotes.forEach((r) => {
       const sample=r.motion?.sample();
       if(sample){
+        r.identityTitle=sample.visual?.titlePath?{path:sample.visual.titlePath,rank:sample.visual.titleRank}:null;
         animateNative(r,sample,delta);
         if(r.blink.isHidden()){if(!r.blink.update(delta))return;endBlink(r);}
         r.group.position.set(sample.x,sample.y,sample.z);r.group.quaternion.setFromAxisAngle(yawAxis,sample.yaw);
