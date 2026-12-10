@@ -24,8 +24,10 @@ test('the studio route is a flat route that renders the archer battle page behin
   const route = read('../src/routes/fantasy-battle-studio.jsx');
   assert.match(route, /createFileRoute\('\/fantasy-battle-studio'\)/);
   assert.match(route, /import FantasyBattlePage from '@\/components\/fantasybattle\/FantasyBattlePage'/);
-  assert.match(route, /fantasyBattleStudioOpen\(\{ released: FANTASY_BATTLE_RELEASED, dev: import\.meta\.env\.DEV \}\) \? FantasyBattlePage : StudioPageClosed/);
+  assert.match(route, /fantasyBattleStudioOpen\(\{ released: FANTASY_BATTLE_RELEASED \}\) \? FantasyBattlePage : StudioPageClosed/);
   assert.match(route, /ssr: false/);
+  assert.doesNotMatch(route, /import\.meta\.env\.DEV/);
+  assert.match(route, /Coming Soon/);
   // the adventure keeps /fantasy-battle; the page keeps its Studio drawer
   assert.match(read('../src/routes/fantasy-battle.jsx'), /SapphireAdventure/);
   assert.match(read('../src/components/fantasybattle/FantasyBattlePage.jsx'), /<StudioPanel /);
