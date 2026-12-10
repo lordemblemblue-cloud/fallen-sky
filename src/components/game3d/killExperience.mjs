@@ -4,13 +4,15 @@
 // Before: the atlas's monster groups gave their tier's flat XP whatever their level (a normal wolf 1, an elite 5, at
 // level 2 or level 40), the ogre camps and zombies a level curve of their own (77 at level 20), quest monsters 15-70,
 // mini-bosses 12, dungeon bosses 30, while every level from 10 on needs 160 (gameWorldConfig.jsx XP_TABLE).
-// Now: a kill is worth a share of the XP the monster's own level needs, so a level takes about the same number of
-// kills at any level (KILL_XP_RULES.killsPerLevel of same-level normal monsters), times the monster's tier in
+// A kill starts from a share of the monster's XP requirement, then applies the receiving hero's difficulty tier,
+// so leveling becomes progressively slower. The base reward is multiplied by the monster's tier in
 // kills (an elite is worth three), with a level-gap rule: more for a monster above you, less for one far below.
 //
 // Pure: the level curve is passed in (gameWorldConfig.jsx xpForLevel; Infinity at the level cap).
+import { applyMonsterXpDifficulty } from '../../../base44/shared/fallenSkyXP.mjs';
+
 export const KILL_XP_RULES = Object.freeze({
-  killsPerLevel: 10, // same-level normal monsters to fill a level
+  killsPerLevel: 10, // baseline before receiving-hero difficulty
   tierKills: Object.freeze({ normal: 1, champion: 2, elite: 3, miniBoss: 8, caveBoss: 15, gateBoss: 25, worldBoss: 60 }),
   abovePerLevel: 0.05, aboveMax: 3, // +50% at ten levels, +100% at twenty, bounded
   belowGrace: 3, belowPerLevel: 0.15, belowMin: 0.1, // more than 3 levels below you: -15% a level, down to 10%
@@ -77,7 +79,7 @@ export function killExperience({ monsterLevel = 1, tier = 'normal', playerLevel 
   const base = Math.max(1, Math.ceil(finiteNeed(xpForLevel, level) / rules.killsPerLevel));
   const kills = rules.tierKills[tier] ?? 1;
   const skill = killSkillBonusFactor({ headshot, execution, chainCount });
-  const heroLevel=Math.max(1,Math.round(Number(playerLevel)||1));
+  const heroLevel=Math.min(200,Math.max(1,Math.round(Number(playerLevel)||1)));
   const scaled=base*killXpGapFactor(level,heroLevel,rules);
   const cap=level>heroLevel && Number.isFinite(rules.abovePlayerNeedShare)
     ? finiteNeed(xpForLevel,heroLevel)*rules.abovePlayerNeedShare : Infinity;
@@ -97,8 +99,9 @@ export function killExperience({ monsterLevel = 1, tier = 'normal', playerLevel 
     const tierFactor = 1 + Math.max(0,Math.min(3,kills)-1)*(rules.challengeTierStep || 0);
     challengeReward = target*t*t*tierFactor;
   }
-  // Never reduce an existing reward (including bosses). Finishing bonuses retain their own cap.
-  return Math.max(1,Math.round(Math.max(ordinaryReward,challengeReward)*skill));
+  // Preserve the relative challenge floor, tier weights and capped skill bonus;
+  // apply the receiving hero's progression difficulty once, before rounding.
+  return applyMonsterXpDifficulty(Math.max(ordinaryReward,challengeReward)*skill,heroLevel);
 }
 
 /** The tier a kill counts as: an encounter's own, a boss by its kind, else the enemy's tier. */
