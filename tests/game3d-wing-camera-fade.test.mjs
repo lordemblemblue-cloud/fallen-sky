@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createWingCameraFade,installWingShaderVisibility,WING_CAMERA_FADE} from '../src/components/game3d/spiritual/wingCameraFade.mjs';
+import {createWingCameraFade,createWingCombatActivity,installWingShaderVisibility,WING_CAMERA_FADE} from '../src/components/game3d/spiritual/wingCameraFade.mjs';
 const source=(file)=>readFileSync(new URL('../src/components/game3d/'+file,import.meta.url),'utf8');
 test('only actual combat fades wings, never zoom, aim or an empty swing',()=>{
  const fade=createWingCameraFade();
@@ -52,7 +52,10 @@ test('local world uses gameplay combat flag, not raw input or camera; remote and
  const world=source('GameWorld3D.jsx'),wear=source('spiritual/authoredSpiritualWearables.mjs');
  const match=world.match(/localWingCamera:entryModeRef\.current\|\|!modelRef\.current\?null:\{([\s\S]*?)\}\}/);
  assert.ok(match);
- assert.equal(match[1].trim(),'inCombat:getPlayerHUD().hp>0&&isInCombat(),');
+ assert.equal(match[1].trim(),'inCombat:wingCombatActive,');
+ assert.match(world,/wingCombatActivity\.active\(\{inWorld:!entryModeRef\.current&&!!modelRef\.current,alive:getPlayerHUD\(\)\.hp>0,inCombat:isInCombat\(\)\}\)/);
+ assert.match(world,/const closestEnemy = chosen\.target;\s*wingCombatActivity\.noteHostile\(closestEnemy\)/);
+ assert.match(world,/if \(attackConsumedByPriorityTarget\) wingCombatActivity\.noteValidated\(\)/);
  assert.ok(!world.includes('wingCastUntil'));
  assert.match(wear,/localWingCamera=null/);
  assert.match(wear,/localWingCamera\?cameraFade\.update\(\{\.\.\.localWingCamera,delta\}\):1/);
@@ -69,4 +72,33 @@ test('combat floor never crosses renderer hiding threshold; re-entry reverses re
  assert.equal(fade.update({delta:.1,inCombat:true}),.05);
  for(let i=0;i<6;i++)fade.update({delta:.1,inCombat:false});
  assert.equal(fade.alpha,1);
+});
+
+test('sword, dagger and bow use the same validated combat window and recover at idle',()=>{
+ for(const weapon of ['sword','dagger','bow']){
+  let ms=0;
+  const activity=createWingCombatActivity({now:()=>ms});
+  const fade=createWingCameraFade();
+  assert.equal(activity.active(),false,weapon);
+  activity.noteHostile({hp:100,alive:true});
+  assert.equal(fade.update({delta:.1,inCombat:activity.active()}),.05,weapon);
+  ms=4900;activity.noteHostile({hp:50});
+  ms=5000;assert.equal(activity.active(),true,weapon);
+  ms=9900;assert.equal(activity.active(),false,weapon);
+  for(let i=0;i<6;i++)fade.update({delta:.1,inCombat:activity.active()});
+  assert.equal(fade.alpha,1,weapon);
+ }
+});
+test('no new wing activity for empty swings, dummies, friendly or dead targets; reset outside world',()=>{
+ let ms=0;
+ const activity=createWingCombatActivity({now:()=>ms});
+ for(const target of [null,{practiceDummy:true},{isTrainingDummy:true},{isDummy:true},{isFriendly:true},{isPartyMember:true},{hostile:false},{hp:0},{alive:false},{dying:true},{kind:'player'}]){
+  activity.noteHostile(target);assert.equal(activity.active(),false);
+ }
+ activity.noteValidated();assert.equal(activity.active(),true);
+ assert.equal(activity.active({alive:false}),false);
+ assert.equal(activity.active(),false);
+ activity.noteValidated();assert.equal(activity.active({inWorld:false}),false);
+ assert.equal(activity.active(),false);
+ assert.equal(activity.active({inCombat:true}),true);
 });
