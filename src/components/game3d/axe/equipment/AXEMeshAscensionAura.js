@@ -165,7 +165,7 @@ export function createMeshAscensionAura({weapon=false}={}){
  }
  return {
   sync,
-  update({time=0,palette=LEGACY_GEAR_AURA_PALETTE,rank=0,active=false,burst=0,flow=1.85,characterAscended=false}={}){
+  update({time=0,palette=LEGACY_GEAR_AURA_PALETTE,rank=0,active=false,burst=0,flow=1.85,characterAscended=false,intensityScale=1}={}){
    if(disposed)return;const u=material.uniforms;
    u.uTime.value=time;u.uBurst.value=burst;u.uFlow.value=flow;
    const stage=Math.min(4,Math.max(0,rank));
@@ -173,7 +173,7 @@ export function createMeshAscensionAura({weapon=false}={}){
    u.uWidth.value=characterAscended
     ? (weapon ? .006+stage*.003 : .012+stage*.010)
     : (weapon ? .018 : .035)+stage*(weapon ? .004 : .009);
-   u.uIntensity.value=.48+stage*.13;
+   u.uIntensity.value=(.48+stage*.13)*Math.max(0,Math.min(1,Number(intensityScale)||0));
    u.uPrimary.value.set(palette[0]);u.uSecondary.value.set(palette[1]);
    u.uHighlight.value.set(palette[2]);u.uPrism.value.set(palette[3]);
    u.uDeepCore.value.set(palette[4]||palette[0]);
