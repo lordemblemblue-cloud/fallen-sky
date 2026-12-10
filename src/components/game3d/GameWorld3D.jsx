@@ -2063,8 +2063,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     // Each playerSkillStrike is already one timed hit emitted by skillExecutor.
     // Keep each one instead of collapsing repeated events into attackPressed.
     const skillStrikeQueue = createCombatActionQueue();
+    let wingCastUntil = 0; // local presentation only; never gates attacks or movement
     const handlePlayerSkillStrike = (e) => {
       skillStrikeQueue.enqueueSkillStrike(e.detail || {});
+      wingCastUntil = Math.max(wingCastUntil, performance.now() + 180);
     };
     const handleAXEAerialSkillCast = () => {
       playerAnim?.requestJump?.();
@@ -2079,6 +2081,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const effectLightPool = createEffectLightPool(scene);
     const handlePlayerSkillCastStart = (e) => {
       const duration = e.detail?.duration || 0.45;
+      wingCastUntil = Math.max(wingCastUntil, performance.now() + Math.max(180, Math.min(10000, (Number(duration) || .45) * 1000)));
       // Arcana spells (skills/magic) bring their own effect and name a cast gesture: play only that gesture.
       if (e.detail?.gesture && momentGestures.play(e.detail.gesture, { seconds: duration })) return;
       activeEffects.current.push(createPlayerCastLightBeam({
@@ -2113,6 +2116,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const handleForceDismount = () => { if (isMountedRef.current) mountToggleRef.current = true; };
     window.addEventListener('axeMountForceDismount', handleForceDismount);
     window.addEventListener('playerSkillCastStart', handlePlayerSkillCastStart);
+    const clearWingCast = () => { wingCastUntil = 0; };
+    window.addEventListener('playerSkillCastCancel', clearWingCast);
     window.addEventListener('axeAerialSkillCast', handleAXEAerialSkillCast);
 
     // Boss entities — declared early so the bus + minion spawner can close over it.
@@ -8016,9 +8021,17 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         ? window.__axeTileInspectionCamera.camera : camera;
       atlasStorms?.update(delta,activeCamera,modelRef.current?.position,{draw:renderThisFrame});
       // After movement and avatar pose: the authored wearables follow the real body.
+      const wingHero = modelRef.current?.position;
       haloVisualRuntime?.update?.(delta,{flightMode:authoredWingFlightMode(window.__gw3dAirFlightMode,{
         gliding:playerGlide.isGliding(),lifting:playerGlide.isWindLifting(),
-      })});
+      }),localWingCamera:entryModeRef.current||!wingHero?null:{
+        aiming:!!(otsAim.current.aiming||heldBow.active||playerAnim?.getIsAiming?.()||playerAnim?.getBowDrawing?.()),
+        attacking:!!(attackPressed.current||playerAttackCooldown.current>0||playerAnim?.isAttackingForJump?.()||
+          playerAnim?.getComboState?.()||phantomBlade.isActive()||bowSpirit.hopping()||execution.isActive()||
+          mountedAttackSeconds>0||chargedKeys.size||heldAOEKeys.size||performance.now()<wingCastUntil),
+        zoomDistance:orbit.current.distance,
+        cameraDistance:Math.hypot(activeCamera.position.x-wingHero.x,activeCamera.position.y-wingHero.y-1.2,activeCamera.position.z-wingHero.z),
+      }});
       if(renderThisFrame)drawWorld(activeCamera,renderNow);
     };
     animate();
@@ -8207,6 +8220,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       skillStrikeQueue.clear();
       window.removeEventListener('axeMountForceDismount', handleForceDismount);
       window.removeEventListener('playerSkillCastStart', handlePlayerSkillCastStart);
+      window.removeEventListener('playerSkillCastCancel', clearWingCast);
       window.removeEventListener('playerLevelUp', handlePlayerLevelUp);
       momentGestures?.dispose?.();
       window.removeEventListener('axeAerialSkillCast', handleAXEAerialSkillCast);
