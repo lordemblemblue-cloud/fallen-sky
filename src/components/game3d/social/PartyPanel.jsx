@@ -67,7 +67,7 @@ export default function PartyPanel() {
           <div className="text-[10px] font-mono text-white/50">{members.length}/{PARTY_MAX}</div>
         </div>
       </div>
-      <div className="p-2 space-y-1">
+      <div className="p-2 space-y-1 max-h-[min(40vh,360px)] overflow-y-auto">
         {members.map((m) => (
           <div
             key={m.id}
@@ -81,7 +81,7 @@ export default function PartyPanel() {
               <button
                 title={m.id === me ? 'Leave the party' : 'Remove from the party'}
                 onClick={() => removeFromParty(m)}
-                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-red-500/20 text-red-300"
+                className="opacity-70 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1 rounded hover:bg-red-500/20 text-red-300"
               >
                 {m.id === me ? <LogOut className="w-3 h-3" /> : <X className="w-3 h-3" />}
               </button>
