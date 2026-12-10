@@ -3,39 +3,31 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createWingCameraFade,installWingShaderVisibility,WING_CAMERA_FADE} from '../src/components/game3d/spiritual/wingCameraFade.mjs';
 const source=(file)=>readFileSync(new URL('../src/components/game3d/'+file,import.meta.url),'utf8');
-test('weapon attacks and aim rapidly fade to invisible; normal exploration is unchanged',()=>{
- for(const state of [{aiming:true},{attacking:true},{zoomDistance:2.35},{cameraDistance:1.5}]){
-  const fade=createWingCameraFade();
-  assert.equal(fade.update({delta:.05}),1);
-  assert.equal(fade.update({delta:.05,...state}),.5);
-  assert.equal(fade.update({delta:.05,...state}),0);
- }
-});
-test('sustained attacks and quick combo gaps cannot flicker the wings back',()=>{
- const fade=createWingCameraFade();fade.update({delta:.1,attacking:true});
- assert.equal(fade.update({delta:.1}),0);
- assert.equal(fade.update({delta:.1,attacking:true}),0);
- assert.equal(fade.update({delta:.1}),0);
- assert.ok(fade.update({delta:.1})>0);
- for(let i=0;i<5;i++)fade.update({delta:.1});
- assert.equal(fade.alpha,1);
-});
-test('zoom hysteresis prevents popping around the close camera threshold',()=>{
+test('only actual combat fades wings, never zoom, aim or an empty swing',()=>{
  const fade=createWingCameraFade();
- fade.update({delta:.1,zoomDistance:WING_CAMERA_FADE.closeDistance});
- for(let i=0;i<6;i++)assert.equal(fade.update({delta:.1,zoomDistance:2.8}),0);
- for(let i=0;i<6;i++)fade.update({delta:.1,zoomDistance:3.1});
+ for(const state of [{},{aiming:true},{attacking:true},{zoomDistance:2.35},{cameraDistance:.2},{aiming:true,attacking:true,zoomDistance:2.35}]){
+  for(let i=0;i<12;i++)assert.equal(fade.update({delta:.05,...state,inCombat:false}),1);
+ }
+ assert.equal(fade.update({delta:.05,inCombat:true}),.5);
+ assert.equal(fade.update({delta:.05,inCombat:true}),0);
+});
+test('combat remains suppressed across attack gaps and restores after combat ends',()=>{
+ const fade=createWingCameraFade();fade.update({delta:.1,inCombat:true});
+ for(let i=0;i<10;i++)assert.equal(fade.update({delta:.1,inCombat:true}),0);
+ assert.equal(fade.update({delta:.1,inCombat:false}),0);
+ assert.ok(fade.update({delta:.1,inCombat:false})>0);
+ for(let i=0;i<5;i++)fade.update({delta:.1,inCombat:false,zoomDistance:2.35,aiming:true});
  assert.equal(fade.alpha,1);
 });
-test('normal frame rates reach same fully faded state and invalid deltas do not poison alpha',()=>{
+test('normal frame rates reach the same fully faded state; invalid deltas do not poison alpha',()=>{
  for(const hz of [30,60,120]){
   const fade=createWingCameraFade();
-  for(let i=0;i<hz;i++)fade.update({delta:1/hz,aiming:true});
+  for(let i=0;i<hz;i++)fade.update({delta:1/hz,inCombat:true});
   assert.equal(fade.alpha,0);
-  for(let i=0;i<hz;i++)fade.update({delta:1/hz});
+  for(let i=0;i<hz;i++)fade.update({delta:1/hz,inCombat:false});
   assert.equal(fade.alpha,1);
  }
- const fade=createWingCameraFade();assert.equal(fade.update({delta:NaN,aiming:true}),1);
+ const fade=createWingCameraFade();assert.equal(fade.update({delta:NaN,inCombat:true}),1);
 });
 test('all six authored fragment programs install both RGB and alpha fade; falling feathers share the seventh material path',()=>{
  const wing=source('spiritual/authoredWings.mjs');
@@ -56,10 +48,12 @@ test('all six authored fragment programs install both RGB and alpha fade; fallin
  assert.match(wing,/wingsRoot\.visible=visibility>WING_CAMERA_FADE\.hiddenAlpha/);
  assert.match(wing,/scene\.remove\(keyLight,rimLight,corePointLight\)/);
 });
-test('local world supplies attack and zoom state; remote and previews retain full visibility by default',()=>{
+test('local world uses gameplay combat flag, not raw input or camera; remote and previews remain full visibility',()=>{
  const world=source('GameWorld3D.jsx'),wear=source('spiritual/authoredSpiritualWearables.mjs');
- assert.match(world,/localWingCamera:entryModeRef\.current\|\|!wingHero\?null:/);
- for(const signal of ['heldBow.active','otsAim.current.aiming','playerAttackCooldown.current>0','playerAnim?.getComboState?.()','phantomBlade.isActive()','bowSpirit.hopping()','performance.now()<wingCastUntil','zoomDistance:orbit.current.distance','cameraDistance:Math.hypot'])assert.ok(world.includes(signal),signal);
+ const match=world.match(/localWingCamera:entryModeRef\.current\|\|!modelRef\.current\?null:\{([\s\S]*?)\}\}/);
+ assert.ok(match);
+ assert.equal(match[1].trim(),'inCombat:getPlayerHUD().hp>0&&isInCombat(),');
+ assert.ok(!world.includes('wingCastUntil'));
  assert.match(wear,/localWingCamera=null/);
  assert.match(wear,/localWingCamera\?cameraFade\.update\(\{\.\.\.localWingCamera,delta\}\):1/);
  assert.match(wear,/halo\.update\(delta\)/);
