@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {hasCurrentPartyMembership,partyVoiceTarget} from '../src/components/game3d/social/partyViewPolicy.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('party voice requires current account membership and explicit party scope',()=>{
+ const party={id:'party-1',voiceRoomId:'voice-1'};
+ const snapshot={party,members:[{user_id:'a'},{user_id:'b'}]};
+ assert.equal(partyVoiceTarget(snapshot,'a','party'),'voice-1');
+ assert.equal(partyVoiceTarget(snapshot,'b','party'),'voice-1');
+ assert.equal(partyVoiceTarget(snapshot,'c','party'),null);
+ assert.equal(partyVoiceTarget(snapshot,null,'party'),null);
+ assert.equal(partyVoiceTarget(snapshot,'a','dashboard'),null);
+ assert.equal(partyVoiceTarget({...snapshot,party:{id:'party-1'}},'a','party'),null);
+ assert.equal(hasCurrentPartyMembership(party,[], 'a'),false);
+ assert.equal(hasCurrentPartyMembership(null,snapshot.members,'a'),false);
+});
+test('game rosters are not rehydrated from old browser storage and account changes invalidate in-flight refreshes',()=>{
+ const stores=read('src/components/game3d/social/socialStores.jsx');
+ assert.ok(!stores.includes('localStorage.getItem'));
+ assert.ok(!stores.includes('localStorage.setItem'));
+ const toast=read('src/components/game3d/social/IncomingRequestToast.jsx');
+ assert.ok(toast.includes('sessionRef.current !== session || sequence !== session.friends'));
+ assert.ok(toast.includes('sessionRef.current !== session || sequence !== session.social'));
+ assert.ok(toast.includes('ownerId: admitted ? userId : null'));
+ const panel=read('src/components/game3d/social/PartyPanel.jsx');
+ assert.ok(panel.includes('ownerId === me'));
+ assert.ok(panel.includes('if (!ownsSnapshot || members.length === 0) return null'));
+ const voice=read('src/components/game/MultiplayerSystem.jsx');
+ assert.ok(voice.includes('partyVoiceTarget(party, user?.id, voiceScope)'));
+});
