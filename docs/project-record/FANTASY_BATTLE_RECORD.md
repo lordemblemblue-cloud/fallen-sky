@@ -1,5 +1,7 @@
 # Fantasy Battle: development record
 
+**Owner directive (2026-12-10):** Temporarily disable Fantasy Battle and display Coming Soon in the games hub. The release switch must remain false until the owner explicitly approves reopening. Direct adventure, world and studio routes are also closed, including development previews. This supersedes earlier public-release decisions while preserving the implementation, assets and saved progress. Other games are unaffected. Branch implementation awaits merge and verification.
+
 Baseline: `lordemblemblue-cloud/fallen-sky` `main` at `ab03f50a` (2026-11-27 18:03 -0500). Written 2026-11-27 by the project-recovery session. Legend and method: [README.md](README.md).
 
 Source labels: **[code]** a file on `main`; **[doc]** a repo document; **[PR #n]** a pull request (merged by the owner's account unless marked open); **[note]** a Claude session hand-over note in the hub's shared notes folder; **[mem]** a hub memory note (dated; re-checked against `main` where it says so). **checked** = the recovery session or its reader opened the code or ran the test on `main` itself; **claimed** = stated in a PR body or note and not re-run.
