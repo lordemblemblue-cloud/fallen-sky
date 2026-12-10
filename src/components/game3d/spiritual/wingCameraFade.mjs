@@ -25,6 +25,6 @@ export function installWingShaderVisibility(material){
  const uniform={value:1};
  material.uniforms.uWingCameraVisibility=uniform;
  material.fragmentShader='uniform float uWingCameraVisibility;\n'+material.fragmentShader.replace(output,
-  match=>match+'\n gl_FragColor.a *= uWingCameraVisibility;\n gl_FragColor.rgb *= mix(1.0, uWingCameraVisibility, 1.0 - step(0.999, uWingCameraVisibility));');
+  match=>match+'\n gl_FragColor.a *= uWingCameraVisibility;\n gl_FragColor.rgb *= uWingCameraVisibility;');
  return uniform;
 }
