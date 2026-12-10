@@ -61,14 +61,14 @@ test('Fantasy Battle art ships as small WebP files in public/hub', () => {
   assert.equal(tileBackdrop(GAMES_HUB_TILES[0]), GAMES_HUB_TILES[0].art, 'without a backdrop the tile art is the background');
 });
 
-test('Fantasy Battle uses its explicit owner-enabled release flag and registered route', () => {
+test('Fantasy Battle stays disabled even when its route is registered', () => {
   const [duelist, fallen, fantasy] = GAMES_HUB_TILES;
   assert.equal(isTilePlayable(fallen, ROUTES_WITHOUT_FANTASY), true);
   assert.equal(isTilePlayable(duelist, ROUTES_WITHOUT_FANTASY), true);
   assert.equal(isTilePlayable(fantasy, ROUTES_WITHOUT_FANTASY), false);
-  assert.equal(FANTASY_BATTLE_RELEASED, true, 'owner explicitly enabled this game');
-  assert.equal(fantasy.releaseStatus, 'ready');
-  assert.equal(isTilePlayable(fantasy, ROUTES_WITH_FANTASY), true);
+  assert.equal(FANTASY_BATTLE_RELEASED, false, 'owner explicitly paused this game');
+  assert.equal(fantasy.releaseStatus, 'coming-soon');
+  assert.equal(isTilePlayable(fantasy, ROUTES_WITH_FANTASY), false);
   assert.equal(isTilePlayable({ ...fantasy, releaseStatus: 'coming-soon' }, ROUTES_WITH_FANTASY), false, 'route alone cannot release a disabled game');
   assert.equal(isTilePlayable({ ...fantasy, releaseStatus: 'coming-soon', to: '/fantasy-battle/' }, ROUTES_WITH_FANTASY), false);
   assert.equal(isTilePlayable({ ...fantasy, releaseStatus: 'coming-soon' }, undefined), false);
@@ -78,8 +78,12 @@ test('Fantasy Battle uses its explicit owner-enabled release flag and registered
 
 test('direct Fantasy Battle URL retains the explicit release guard and Coming Soon fallback', () => {
   const route = source('src/routes/fantasy-battle.jsx');
-  assert.match(route, /component: \(FANTASY_BATTLE_RELEASED \|\| import\.meta\.env\.DEV\) \? SapphireAdventure : FantasyBattleComingSoon/);
+  assert.match(route, /component: FANTASY_BATTLE_RELEASED \? SapphireAdventure : FantasyBattleComingSoon/);
   assert.match(route, /Fantasy Battle is still in development/);
+  assert.doesNotMatch(route, /import\.meta\.env\.DEV/);
+  const world = source('src/routes/fantasy-battle-world.jsx');
+  assert.match(world, /FANTASY_BATTLE_RELEASED\s*\?/);
+  assert.doesNotMatch(world, /import\.meta\.env\.DEV/);
   assert.match(route, /href="\/"/);
 });
 
@@ -96,7 +100,7 @@ test('choosing: a playable game launches its route, a blocked tile goes nowhere'
   const tile = GAMES_HUB_TILES[index];
   assert.equal(tile.id, 'fantasy-battle');
   assert.equal(resolveHubChoice(tile, isTilePlayable(tile, ROUTES_WITHOUT_FANTASY)).launch, null);
-  assert.equal(resolveHubChoice(tile, isTilePlayable(tile, ROUTES_WITH_FANTASY)).launch, '/fantasy-battle');
+  assert.equal(resolveHubChoice(tile, isTilePlayable(tile, ROUTES_WITH_FANTASY)).launch, null);
 });
 
 test('left and right move one game and stop clearly at both ends', () => {
