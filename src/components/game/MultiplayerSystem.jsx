@@ -1,4 +1,5 @@
 import { usePartySession } from '@/components/social/partySession';
+import { partyVoiceTarget } from '@/components/game3d/social/partyViewPolicy.mjs';
 import { useDashboardRoom } from '@/components/social/useDashboardRoom';
 import { useEffect, useState, useRef, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
@@ -14,7 +15,8 @@ export default function MultiplayerSystem({ envUrl, surface = 'dashboard' }) {
   const [currentChannel, setCurrentChannel] = useState(null);
   const party = usePartySession();
   const [voiceScope,setVoiceScope] = useState('dashboard');
-  const partyVoice = voiceScope === 'party' && !!party.party;
+  const partyRoom = partyVoiceTarget(party, user?.id, voiceScope);
+  const partyVoice = !!partyRoom;
   const [participantIds, setParticipantIds] = useState([]);
   const [micEnabled, setMicEnabled] = useState(false);
   const localStateRef = useRef({ x: 0, y: -0.5, z: 0, yaw: 0, anim: 'idle' });
@@ -52,7 +54,7 @@ export default function MultiplayerSystem({ envUrl, surface = 'dashboard' }) {
   const battlePeerKey = battlePeers.join('|');
   const livePeers = useMemo(() => [...new Set([...roomPeers.map(String), ...battlePeers])].sort(), [roomPeerKey, battlePeerKey]);
   useWebRTCVoice(currentChannel, user, !micEnabled || partyVoice, partyVoice, livePeers);
-  useWebRTCVoice(party.party?.voiceRoomId, user, !micEnabled || !partyVoice, !partyVoice, (party.members || []).map(m=>m.user_id), {data:false});
+  useWebRTCVoice(partyRoom, user, !micEnabled || !partyVoice, !partyVoice, partyVoice ? (party.members || []).map(m=>m.user_id) : [], {data:false});
 
   useEffect(() => {
     const selectVoice = e => setVoiceScope(e.detail?.scope === 'party' ? 'party' : 'dashboard');
