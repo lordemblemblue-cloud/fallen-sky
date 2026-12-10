@@ -181,7 +181,7 @@ import { getActiveWeaponId } from './progression/weaponMastery/WeaponScalingPipe
 import { getActiveEquippedAXEWeapon } from './axe/equipment/AXEEquipmentInventoryStore';
 import { getAXEWeaponLegacyEchoDamage } from './axe/equipment/AXEWeaponLegacyForge';
 import { reportWeaponHit, reportWeaponKill } from './progression/weaponMastery/WeaponMasteryEngine';
-import { recordTitleKill } from './progression/titleStore';
+import { getTitleState, recordTitleKill } from './progression/titleStore';
 import { creditEarnedEnergyKill } from './axe/services/AXEEarnedEnergyStore';
 import { getHaloState, subscribeHalo } from './progression/haloStore';
 import { getWingsState, subscribeWings } from './progression/wingsStore';
@@ -6112,7 +6112,8 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Read real local equipment; spiritual stores are sampled only four times per second.
         if(performance.now()-remoteSpiritualAt>=250||!remoteSpiritual){
           const h=getHaloState(),w=getWingsState(),a=getAXEAscensionProfile(),preview=getAscensionAuraPreview();
-          remoteSpiritual={halo:h.level,haloHidden:h.hidden&&!h.previewActive,wing:w.equippedWing?.level??null,prism:w.authoredPrismIndex,ascended:a.ascended,nature:a.nature,auraActive:a.ascended||preview!==null,auraNature:preview??a.nature,cloak:a.cloakVisible,hover:a.hoverHeight};remoteSpiritualAt=performance.now();
+          const t=getTitleState(),visibleTitle=!t.displayHidden&&t.equippedTitle?.level>0&&!t.previewActive;
+          remoteSpiritual={titlePath:visibleTitle?t.equippedPathId:null,titleRank:visibleTitle?t.equippedTitle.level:0,halo:h.level,haloHidden:h.hidden&&!h.previewActive,wing:w.equippedWing?.level??null,prism:w.authoredPrismIndex,ascended:a.ascended,nature:a.nature,auraActive:a.ascended||preview!==null,auraNature:preview??a.nature,cloak:a.cloakVisible,hover:a.hoverHeight};remoteSpiritualAt=performance.now();
         }
         // Broadcast to multiplayer presence system (used by MultiplayerSystem).
         window.dispatchEvent(new CustomEvent('multiplayerLocalUpdate', {
@@ -7872,7 +7873,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             if(r.identityHead){r.identityHead.getWorldPosition(tmpVec);tmpVec.y+=.20;}
             else tmpVec.set(r.group.position.x,r.group.position.y+1.85,r.group.position.z);
             tmpVec.project(camera);
-            if(tmpVec.z>-1&&tmpVec.z<1&&Math.abs(tmpVec.x)<=1&&Math.abs(tmpVec.y)<=1)opponentHead={id:pid,x:(tmpVec.x*.5+.5)*w,y:(-.5*tmpVec.y+.5)*h,name:r.name};
+            if(tmpVec.z>-1&&tmpVec.z<1&&Math.abs(tmpVec.x)<=1&&Math.abs(tmpVec.y)<=1)opponentHead={id:pid,x:(tmpVec.x*.5+.5)*w,y:(-.5*tmpVec.y+.5)*h,name:r.name,titlePath:r.identityTitle?.path??null,titleRank:r.identityTitle?.rank??0};
           }
           tmpVec.set(r.group.position.x, r.group.position.y + 2.6, r.group.position.z); tmpVec.project(camera);
           if (tmpVec.z > -1 && tmpVec.z < 1 && Math.abs(tmpVec.x) < 1.2 && Math.abs(tmpVec.y) < 1.2) rmUI.push({ id: pid, x: (tmpVec.x * 0.5 + 0.5) * w, y: (-tmpVec.y * 0.5 + 0.5) * h });
