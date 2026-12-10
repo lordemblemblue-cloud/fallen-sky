@@ -352,9 +352,10 @@ export function createGame3DBowAimVisuals({scene,container,showDot=true,onArrowI
   };
   // A hit confirmed elsewhere (a duel server's answer) for the latest arrow: its impact is reported like any hit's,
   // without changing the HIT / MISS readout.
-  const markHit=()=>{
+  const markHit=(targetEntity=null)=>{
     const current=birds[birds.length-1];
     if(disposed||!current||current.hit)return false;
+    if(targetEntity)current.targetEntity=targetEntity;
     current.hit=true;
     if(current.landed)reportImpact(current);
     return true;
