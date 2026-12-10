@@ -47,7 +47,7 @@ import { createLayeredWorldSoundscape } from './audio/LayeredWorldSoundscape.mjs
 import { createGameEventSoundBridge, setOutdoorNatureBed } from './audio/GameEventSoundBridge.mjs';
 import { preloadActionSounds } from './combatAudioStore';
 import { isInCombat } from './combatMusicController';
-import { createWingCombatActivity } from './spiritual/wingCameraFade.mjs';
+import { createWingCombatActivity, createBowWingInputFade } from './spiritual/wingCameraFade.mjs';
 import { faceMoodsFor } from '@/components/onboarding/faceMoods';
 import { setPlayerPosition } from './playerPositionStore';
 import { MAP_SPAWN_POINTS, getRespawnPoint, getDefaultSpawnPoint, getSpawnPointById, activateCheckpointId } from './mapSpawnPoints';
@@ -2546,6 +2546,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let lastMountedWeaponObject = null;
     let haloVisualRuntime = null;
     const wingCombatActivity = createWingCombatActivity();
+    const bowWingInputFade = createBowWingInputFade();
     let seraphicCapeRuntime = null;
     let fusionVisualRuntime = null; // Mount Soul Fusion aura
     let ascensionVisualRuntime = null; // Taurus Chosen Ascension: levitation, Angel Cloak, Destroyer shockwave, Defensive shield
@@ -4094,6 +4095,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       pointerKeyRoles.clear();pointerButtonRoles.clear();heldCanonicalKeys.clear();
       attackPressed.current=false;rangedClickAttackPressed.current=false;pendingBasicAt=-Infinity;
       rightButtonHeld=false;swordStance.cancel();rightClickAction=null;meleeHold.active=false;
+      bowWingInputFade.clear();
       chargedKeys.clear();
       cancelBowCharge();
       hideSkillCharge();
@@ -4251,6 +4253,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         // Melee clicks never borrow the bow's 12m range or attack montage.
         // The clone's existing over-the-shoulder reticle stays independent.
         if(getActiveWeaponPath()==='ranged'){
+          if(!isMountedRef.current&&getPlayerHUD().hp>0)bowWingInputFade.press();
           if(!heldBow.active){
             heldBow.active=true;heldBow.startedAt=performance.now();
             bowVisuals.setCharge?.(getBowChargeStatus(0));
@@ -4309,7 +4312,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           family: inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon()),
           ranged: getActiveWeaponPath()==='ranged', mounted: !!isMountedRef.current,
         });
-        if (rightClickAction === RIGHT_CLICK.AIM) otsAim.current.beginHold(rightPressAt); // only the bow zooms
+        if (rightClickAction === RIGHT_CLICK.AIM) {
+          if(!isMountedRef.current&&getPlayerHUD().hp>0)bowWingInputFade.press();
+          otsAim.current.beginHold(rightPressAt); // only the bow zooms
+        }
         else if (rightClickAction === RIGHT_CLICK.STANCE) swordStance.press(rightPressAt); // held: both hands on the hilt
         else if (rightClickAction === RIGHT_CLICK.ATTACK) { // daggers: the normal attack
           nextMeleeVariant = 'normal'; rangedClickAttackPressed.current = false; queueBasicPress();
@@ -8011,10 +8017,14 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       atlasStorms?.update(delta,activeCamera,modelRef.current?.position,{draw:renderThisFrame});
       // After movement and avatar pose: the authored wearables follow the real body.
       const wingCombatActive=wingCombatActivity.active({inWorld:!entryModeRef.current&&!!modelRef.current,alive:getPlayerHUD().hp>0,inCombat:isInCombat()});
+      const bowWingInputActive=bowWingInputFade.active({
+        enabled:gameTakesInput()&&!!modelRef.current&&getPlayerHUD().hp>0&&!isMountedRef.current&&getActiveWeaponPath()==='ranged',
+        drawing:heldBow.active,aiming:rightButtonHeld&&rightClickAction===RIGHT_CLICK.AIM,
+      });
       haloVisualRuntime?.update?.(delta,{flightMode:authoredWingFlightMode(window.__gw3dAirFlightMode,{
         gliding:playerGlide.isGliding(),lifting:playerGlide.isWindLifting(),
       }),localWingCamera:entryModeRef.current||!modelRef.current?null:{
-        inCombat:wingCombatActive,
+        inCombat:wingCombatActive||bowWingInputActive,
       }});
       if(renderThisFrame)drawWorld(activeCamera,renderNow);
     };
