@@ -17,3 +17,18 @@ test('twin daggers choose the moving blade closest to the target',()=>{
  const sampler=createCutDirectionSampler();sampler.sample(actor,{tip,base},.016,[right,left]);right.position.x+=.2;left.position.x-=.2;
  sampler.sample(actor,{tip,base},.016,[right,left]);assert.ok(sampler.get(target).x<-.99);target.position.x=1;assert.ok(sampler.get(target).x>.99);
 });
+
+
+test('impact remains attached to the same body-side and slash orientation as target rotates',()=>{
+ const scene=new THREE.Scene(),target=actor(scene),attacker=actor(scene);attacker.position.z=2;scene.updateMatrixWorld(true);
+ const fx=createGlassImpactEffects({scene,maxActive:1});
+ try{
+  assert.equal(fx.strike({weapon:'sword',target,attacker,cutDirection:v(1,-1,0)}),true);
+  const root=scene.children.find(n=>n.name==='FallenSkyGlassImpact'&&n.visible);
+  const original=root.position.clone(),originalQ=root.quaternion.clone();
+  target.position.x=2;target.rotation.y=Math.PI/2;scene.updateMatrixWorld(true);fx.update(.05);
+  const expected=original.applyAxisAngle(v(0,1,0),Math.PI/2).add(v(2,0,0));
+  const expectedQ=new THREE.Quaternion().setFromAxisAngle(v(0,1,0),Math.PI/2).multiply(originalQ);
+  assert.ok(root.position.distanceTo(expected)<1e-6);assert.ok(root.quaternion.angleTo(expectedQ)<1e-6);
+ }finally{fx.dispose();}
+});
