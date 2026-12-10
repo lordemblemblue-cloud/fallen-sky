@@ -8,6 +8,7 @@ import { setCombatFlag } from '../talents/advancedClassStore';
 import { strikeInDuel, beginDuelSkillCast, beginDuelSkillCharge, castDuelShield, syncDuelPosition, fetchDuelCombatEvents, requestDedicatedDuel, cancelDedicatedHandoff } from './duelChallenge';
 import { connectDedicatedDuelPreview,readCommittedDedicatedDuel } from './dedicatedDuelClient';
 import DedicatedDuelArchiveHistory from './DedicatedDuelArchiveHistory';
+import DuelOpponentIdentity from './DuelOpponentIdentity';
 
 /**
  * DuelSystem — global handler for the active duel between two players.
@@ -832,6 +833,8 @@ export default function DuelSystem({ userId }) {
           Combat paused while dedicated handoff completes
         </div>
       )}
+      {/* Opponent identity is attached to the projected head and uses the existing duel HP source. */}
+      <DuelOpponentIdentity active={!!duel&&serverPositionReady&&(!dedicatedMode||dedicatedSnapshot?.status==='active')} id={theirId} name={theirName} hp={theirHP} maxHp={theirMaxHP} />
       {/* Active duel HUD */}
       <AnimatePresence>
         {duel && (
