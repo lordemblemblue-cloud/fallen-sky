@@ -1,7 +1,7 @@
 // ─── Rested XP Store ──────────────────────────────────────────────────────
 // Tracks how long the player was logged off and converts that idle time into
 // a pool of "rested XP". When the player earns XP while rested, they get a
-// 2× bonus — the extra XP comes out of the rested pool and rolls over across
+// 50% bonus — the extra XP comes out of the rested pool and rolls over across
 // level-ups (any pool left over stays available for the next level).
 //
 // Earn rate:  +0.1% of the player's current xpForNext per minute logged off.
@@ -9,7 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 const STORAGE_KEY = 'wwm_rested_xp_v1';
-const PCT_PER_MIN = 6000;         // DEMO: 100% per second (6000% per minute) — revert to 0.1 after testing
+const PCT_PER_MIN = 0.1;          // 1.0% per ten offline minutes
 const MAX_PCT = 100;              // capped at 100% of one level
 const HEARTBEAT_MS = 30 * 1000;   // touch lastSeenAt every 30s while online
 
@@ -19,8 +19,8 @@ const load = () => {
     if (raw) {
       const p = JSON.parse(raw);
       return {
-        restedPct: Math.max(0, Math.min(MAX_PCT, p.restedPct || 0)),
-        lastSeenAt: p.lastSeenAt || Date.now(),
+        restedPct: Math.max(0, Math.min(MAX_PCT, Number.isFinite(p.restedPct) ? p.restedPct : 0)),
+        lastSeenAt: Number.isFinite(p.lastSeenAt) && p.lastSeenAt > 0 ? Math.min(p.lastSeenAt, Date.now()) : Date.now(),
       };
     }
   } catch {}
@@ -67,12 +67,13 @@ export function getRestedPct() {
 // Consume rested XP when player gains XP. Returns the bonus XP awarded.
 // xpGained = base xp the player just earned
 // xpForNext = current xpForNext (used to convert pct → absolute xp)
-// Each unit of xpGained pulls an equal unit of bonus from the pool (2×).
+// Award at most 50% extra XP and consume that amount from the finite pool.
 export function consumeRestedForGain(xpGained, xpForNext) {
-  if (xpGained <= 0 || xpForNext <= 0 || state.restedPct <= 0) return 0;
+  if (!Number.isFinite(xpGained) || !Number.isFinite(xpForNext) || xpGained <= 0 || xpForNext <= 0 || state.restedPct <= 0) return 0;
   // Available bonus XP in this level's units
   const availableXP = (state.restedPct / 100) * xpForNext;
-  const bonus = Math.min(availableXP, xpGained);
+  const bonus = Math.floor(Math.min(availableXP, xpGained * 0.5));
+  if (bonus <= 0) return 0;
   const consumedPct = (bonus / xpForNext) * 100;
   state = {
     ...state,
