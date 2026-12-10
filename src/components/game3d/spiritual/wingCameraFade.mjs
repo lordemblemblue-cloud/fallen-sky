@@ -7,7 +7,7 @@ export function createWingCameraFade(config=WING_CAMERA_FADE){
  const opacity=()=>config.combatAlpha+(1-config.combatAlpha)*progress;
  return {update({delta=0,inCombat=false}={}){
   const dt=finite(delta)?clamp(delta,0,.1):0;
-  // Zoom, weapon inputs and camera collisions never suppress wings outside combat.
+  // The world supplies combat or accepted bow input; zoom and camera collision alone do not suppress wings.
   if(inCombat===true){hold=config.releaseHoldSeconds;progress=Math.max(0,progress-dt/config.fadeSeconds);}
   else {const remaining=Math.max(0,dt-hold);hold=Math.max(0,hold-dt);progress=Math.min(1,progress+remaining/config.restoreSeconds);}
   return opacity();
@@ -45,6 +45,20 @@ export function createWingCombatActivity({now=()=>performance.now(),holdMs=5000}
   active({inWorld=true,alive=true,inCombat=false}={}){
    if(!inWorld||!alive){until=-Infinity;return false;}
    return inCombat===true||now()<until;
+  },
+ };
+}
+
+// A brief click can start and end between frames. Keep it visible to the fade
+// controller for at least the fade-in duration, independent of hit resolution.
+export function createBowWingInputFade({now=()=>performance.now(),tapMs=180}={}){
+ let until=-Infinity;
+ return {
+  press(){until=now()+tapMs;},
+  clear(){until=-Infinity;},
+  active({enabled=false,drawing=false,aiming=false}={}){
+   if(!enabled){until=-Infinity;return false;}
+   return drawing===true||aiming===true||now()<until;
   },
  };
 }
