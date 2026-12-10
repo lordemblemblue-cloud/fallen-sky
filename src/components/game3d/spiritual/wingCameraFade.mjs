@@ -28,3 +28,23 @@ export function installWingShaderVisibility(material){
   match=>match+'\n gl_FragColor.a *= uWingCameraVisibility;\n gl_FragColor.rgb *= uWingCameraVisibility;');
  return uniform;
 }
+
+// Presentation-only fallback for validated combat routes that do not emit the
+// legacy combat flag (including deferred sword contacts and bow releases).
+export function createWingCombatActivity({now=()=>performance.now(),holdMs=5000}={}){
+ let until=-Infinity;
+ return {
+  noteHostile(target){
+   if(!target||target.dying||target.alive===false||target.hp<=0||
+    target.practiceDummy||target.isTrainingDummy||target.isDummy||target.isPartyMember||
+    target.isFriendly||target.friendly||target.hostile===false||target.isHostile===false||
+    ['dummy','trainingDummy','training_dummy','party','friendly','player'].includes(target.kind))return;
+   this.noteValidated();
+  },
+  noteValidated(){until=now()+holdMs;},
+  active({inWorld=true,alive=true,inCombat=false}={}){
+   if(!inWorld||!alive){until=-Infinity;return false;}
+   return inCombat===true||now()<until;
+  },
+ };
+}
