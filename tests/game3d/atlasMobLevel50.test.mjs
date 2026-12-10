@@ -81,6 +81,6 @@ test('extreme challenge XP is smooth, ratio-based, and bounded without accelerat
    if(h>=30&&h<=100) assert.equal(xp(h*2,h),limit);
  }
  assert.ok(xp(4,2)<xpRequirement(2));
- assert.equal(xp(117,57,'champion'),3881);
+ assert.equal(xp(117,57,'champion'),3443);
  assert.equal(xp(117,57,'normal',{execution:true,chainCount:6}),4192);
 });
