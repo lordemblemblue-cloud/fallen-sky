@@ -7860,10 +7860,20 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           setPlayerNameUI(ivP ? { x: (tmpVec.x * 0.5 + 0.5) * w, y: (-tmpVec.y * 0.5 + 0.5) * h } : null);
         } else { setPlayerNameUI(null); }
         // Project remote-player heads → mic icons + capture feet projections for duel markers
-        const rmUI = []; const rmFeet = {};
+        const rmUI = []; const rmFeet = {}; let opponentHead = null;
         const rm = remoteManagerRef.current?.getRemotes?.();
         if (rm) rm.forEach((r, pid) => {
           if (!r.group) return;
+          if(pid===window.__activeDuel?.opponentId&&r.group.visible!==false){
+            // Use the real rig head when present, not halo/wing bounds or a fixed 2.6m offset.
+            if(r.identityHead===undefined){
+              r.identityHead=null; r.group.traverse(b=>{if(!r.identityHead&&b.isBone&&/^(head|ccbasehead|biphead|bip001head|head01)$/.test(String(b.name||'').toLowerCase().replace(/^mixamorig[:_]?/,'').replace(/[^a-z0-9]/g,'')))r.identityHead=b;});
+            }
+            if(r.identityHead){r.identityHead.getWorldPosition(tmpVec);tmpVec.y+=.20;}
+            else tmpVec.set(r.group.position.x,r.group.position.y+1.85,r.group.position.z);
+            tmpVec.project(camera);
+            if(tmpVec.z>-1&&tmpVec.z<1&&Math.abs(tmpVec.x)<=1&&Math.abs(tmpVec.y)<=1)opponentHead={id:pid,x:(tmpVec.x*.5+.5)*w,y:(-.5*tmpVec.y+.5)*h,name:r.name};
+          }
           tmpVec.set(r.group.position.x, r.group.position.y + 2.6, r.group.position.z); tmpVec.project(camera);
           if (tmpVec.z > -1 && tmpVec.z < 1 && Math.abs(tmpVec.x) < 1.2 && Math.abs(tmpVec.y) < 1.2) rmUI.push({ id: pid, x: (tmpVec.x * 0.5 + 0.5) * w, y: (-tmpVec.y * 0.5 + 0.5) * h });
           tmpVec.set(r.group.position.x, r.group.position.y + 0.05, r.group.position.z); tmpVec.project(camera);
@@ -7871,7 +7881,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         });
         setRemoteMicUI(rmUI);
         let lf = null; if (model) { tmpVec.set(model.position.x, model.position.y + 0.05, model.position.z); tmpVec.project(camera); if (tmpVec.z > -1 && tmpVec.z < 1) lf = { x: (tmpVec.x * 0.5 + 0.5) * w, y: (-tmpVec.y * 0.5 + 0.5) * h }; }
-        window.__duelFeetPositions = { local: lf, remotes: rmFeet };
+        window.__duelFeetPositions = { local: lf, remotes: rmFeet, opponentHead };
 
         // Sync live boss state → bossStore
         bossEntities.forEach((b) => { updateBoss(b.id, { x: b.group.position.x, z: b.group.position.z, hp: Math.max(0, b.hp), maxHp: b.maxHp, alive: b.alive && !b.dying }); });
