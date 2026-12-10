@@ -7,7 +7,7 @@ import { enemyHpPresentation, enemyHpCount } from './enemyHpPresentation.mjs';
  */
 const DIAMOND = 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)';
 
-export default function EnemyHealthBar({ x, y, hp, maxHp, level, name, visible, opacity = 1, scale = 1, tier = null }) {
+export default function EnemyHealthBar({ x, y, hp, maxHp, level, name, visible, opacity = 1, scale = 1, tier = null, showName = false }) {
   if (!visible || !Number.isFinite(x) || !Number.isFinite(y) || !(opacity > 0.01)) return null;
 
   const { current, maximum, percent, readout } = enemyHpPresentation(hp, maxHp);
@@ -35,6 +35,9 @@ export default function EnemyHealthBar({ x, y, hp, maxHp, level, name, visible, 
         filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
       }}
     >
+      {showName && name && (
+        <span className="max-w-[150px] truncate whitespace-nowrap text-center text-[11px] font-bold text-red-100" style={{ textShadow: '0 1px 4px #000, 0 0 5px #000' }}>{name}</span>
+      )}
       {Number.isFinite(level) && (
         <span
           style={{

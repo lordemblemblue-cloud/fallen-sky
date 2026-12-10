@@ -13,6 +13,7 @@ export default function RogueAIHPBarLayer() {
   const [bars, setBars] = useState([]);
   const tmpVec = useRef(new THREE.Vector3());
   const containerRef = useRef(null);
+  const headBones = useRef(new WeakMap());
 
   useEffect(() => {
     let frameId;
@@ -26,7 +27,10 @@ export default function RogueAIHPBarLayer() {
 
       const rogues = window.__gw3dRogues;
       const camera = window.__gw3dCamera;
-      if (!rogues || !camera || !containerRef.current) return;
+      if (!rogues || !camera || !containerRef.current) {
+        setBars(previous => previous.length ? [] : previous);
+        return;
+      }
 
       const w = containerRef.current.clientWidth;
       const h = containerRef.current.clientHeight;
@@ -38,7 +42,23 @@ export default function RogueAIHPBarLayer() {
         const shown = enemyHpMarkerVisibility(Math.hypot(r.group.position.x - me.x, r.group.position.y - me.y, r.group.position.z - me.z),
           { engaged: r.hp < r.maxHp });
         if (!shown) return;
-        tmpVec.current.set(r.group.position.x, r.group.position.y + 2.2, r.group.position.z);
+        // Follow the humanoid head, not a fixed high offset or accessory bounds.
+        if (!headBones.current.has(r.group)) {
+          let head = null;
+          r.group.traverse(node => {
+            const key = String(node.name || '').toLowerCase().replace(/^mixamorig[:_]?/, '').replace(/[^a-z0-9]/g, '');
+            if (!head && node.isBone && /^(head|ccbasehead|biphead|bip001head|head01)$/.test(key)) head = node;
+          });
+          headBones.current.set(r.group, head);
+        }
+        const head = headBones.current.get(r.group);
+        if (head) {
+          head.getWorldPosition(tmpVec.current);
+          tmpVec.current.y += 0.20;
+        } else {
+          // The spawner normalizes this rig to 1.7m; keep the fallback close.
+          tmpVec.current.set(r.group.position.x, r.group.position.y + 1.85, r.group.position.z);
+        }
         tmpVec.current.project(camera);
         const inView =
           tmpVec.current.z > -1 && tmpVec.current.z < 1 &&
@@ -73,6 +93,7 @@ export default function RogueAIHPBarLayer() {
           maxHp={b.maxHp}
           level={b.level}
           name={b.name}
+          showName
           opacity={b.opacity}
           scale={b.scale}
           visible
