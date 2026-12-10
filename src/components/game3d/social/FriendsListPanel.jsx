@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Users, X, MessageCircle, Trash2, ArrowLeftRight, Swords } from 'lucide-react';
 import { friendsStore, removeFriend, partyStore } from './socialStores';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/components/auth/AuthContext';
 import FriendChatBox from './FriendChatBox';
 import { sendPartyInvite } from './partyInvite';
 import { sendTradeRequest } from './tradeRequest';
@@ -17,15 +18,14 @@ const ONLINE_WINDOW_MS = 2 * 60 * 1000; // last_seen within 2 minutes → online
  * Online status is determined by reading each friend's User.last_seen.
  */
 export default function FriendsListPanel({ open, onClose }) {
-  const [{ friends }, setState] = useState(friendsStore.get());
+  const [{ friends: snapshot }, setState] = useState(friendsStore.get());
+  const { user: me } = useAuth();
+  const friends = me ? snapshot : [];
   const [onlineMap, setOnlineMap] = useState({});
   const [chatFriend, setChatFriend] = useState(null);
-  const [me, setMe] = useState(null);
   useEffect(() => friendsStore.subscribe(setState), []);
 
-  useEffect(() => {
-    base44.auth.me().then((u) => setMe(u)).catch(() => {});
-  }, []);
+  useEffect(() => { setChatFriend(null); setOnlineMap({}); }, [me?.id]);
 
   const handleParty = async (f) => {
     if (!me) return;
@@ -126,7 +126,7 @@ export default function FriendsListPanel({ open, onClose }) {
             <div className="max-h-[60vh] overflow-y-auto p-2">
               {friends.length === 0 ? (
                 <div className="px-3 py-8 text-center text-white/40 text-xs">
-                  No friends yet.<br/>
+                  {me ? 'No friends yet.' : 'Friends require a connected account.'}<br/>
                   <span className="text-white/30">Middle-click a player and choose Add Friend.</span>
                 </div>
               ) : (
