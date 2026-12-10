@@ -5,9 +5,9 @@ import {nearestBodyVolume,targetBodyVolumes} from '../../combat/bodyHitVolumes.m
 // expanding bow ring, delayed spiderweb fracture and outward glass facets.
 // All dimensions are visual only, metres; never modify hit range or damage.
 export const GLASS_IMPACT_PRESETS=Object.freeze({
- sword:Object.freeze({span:.92,width:.14,radius:.34,shards:12,life:.44,color:'#b9deff'}),
- dagger:Object.freeze({span:.48,width:.085,radius:.20,shards:7,life:.34,color:'#d8c7ff'}),
- bow:Object.freeze({span:0,width:.075,radius:.23,shards:8,life:.40,color:'#b9f4dc'})
+ sword:Object.freeze({span:.92,width:.19,radius:.34,shards:12,life:.58,color:'#b9deff'}),
+ dagger:Object.freeze({span:.48,width:.12,radius:.20,shards:7,life:.48,color:'#d8c7ff'}),
+ bow:Object.freeze({span:0,width:.075,radius:.32,shards:8,life:.56,color:'#b9f4dc'})
 });
 const clamp=THREE.MathUtils.clamp;
 const finite=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
@@ -78,7 +78,7 @@ export function resolveGlassImpactFrame({target,attacker,point,direction,cutDire
    const reference=finite(point)?v(point):center;
    const reach=finite(point)?Math.min(2,Math.max(.65,radius+.4)):Math.max(radius*2+1,2);
    const start=reference.clone().addScaledVector(normal,reach);
-   const ray=new THREE.Raycaster(start,normal.clone().negate(),0,reach+radius*.25);
+   const ray=new THREE.Raycaster(start,normal.clone().negate(),0,reach+Math.max(radius,.45));
    const hit=ray.intersectObjects(meshes,false)[0];
    if(hit&&hit.point.distanceTo(reference)<radius*2+1)at.copy(hit.point);
   }catch{/* visual only; valid hit already resolved */}
@@ -133,7 +133,7 @@ export function createGlassImpactEffects({scene,maxActive=12,quality='low'}={}){
   const slash=new THREE.Mesh(ribbon,mat()),core=new THREE.Mesh(ribbon,mat()),bowl=new THREE.Mesh(ring,mat());
   const fissure=new THREE.LineSegments(cracks,new THREE.LineBasicMaterial({transparent:true,opacity:0,depthWrite:false,depthTest:true,color:0xdff3ff}));
   const facets=new THREE.InstancedMesh(shard,new THREE.MeshBasicMaterial({color:0xe6f5ff,side:THREE.DoubleSide,transparent:true,opacity:0,depthWrite:false,depthTest:true}),12);
-  facets.frustumCulled=false;facets.count=0;core.position.z=.012;root.add(slash,core,bowl,fissure,facets);scene.add(root);
+  facets.frustumCulled=false;facets.count=0;slash.position.z=.06;core.position.z=.085;bowl.position.z=.06;fissure.position.z=.06;root.add(slash,core,bowl,fissure,facets);scene.add(root);
   slots.push({root,slash,core,bowl,fissure,facets,age:0,serial:0,p:null,follow:null,offset:new THREE.Vector3(),localQ:new THREE.Quaternion()});
  }
  function emit(weapon,frame,options){
@@ -150,13 +150,13 @@ export function createGlassImpactEffects({scene,maxActive=12,quality='low'}={}){
  }
  function draw(s){
   const {p,age}=s,t=clamp(age/p.life,0,1),e=1-Math.pow(1-t,3),fade=1-THREE.MathUtils.smoothstep(t,.22,1);
-  const span=p.span*p.scale,thick=p.width*p.scale,grow=.24+.76*THREE.MathUtils.smoothstep(t,0,.25);
+  const span=p.span*p.scale,thick=p.width*p.scale,grow=.66+.34*THREE.MathUtils.smoothstep(t,0,.18);
   // Head travels along the positive tangent, so opposite swings reverse the wipe.
   s.slash.scale.set(span*grow,thick,1);s.slash.position.x=(grow-1)*span*.5;
   s.core.scale.set(span*grow,thick*.24,1);s.core.position.x=s.slash.position.x;
-  s.slash.material.opacity=.74*fade;s.core.material.opacity=.94*fade;
+  s.slash.material.opacity=.92*fade;s.core.material.opacity=fade;
   const radial=p.radius*p.scale*p.vortex;
-  s.bowl.scale.setScalar(radial*(.01+.99*e));s.bowl.material.opacity=.72*fade;
+  s.bowl.scale.setScalar(radial*(.40+.60*e));s.bowl.material.opacity=.92*fade;
   const f=THREE.MathUtils.smoothstep(t,.20,.36)*(1-THREE.MathUtils.smoothstep(t,.45,1))*p.fracture;
   s.fissure.visible=f>.01;s.fissure.scale.set(radial*(.45+.55*e),radial*(.45+.55*e),1);s.fissure.material.opacity=.48*f;
   s.facets.count=f>.01?Math.min(p.shards,quality==='low'?8:12):0;
