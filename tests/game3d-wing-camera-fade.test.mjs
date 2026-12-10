@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createWingCameraFade,createWingCombatActivity,installWingShaderVisibility,WING_CAMERA_FADE} from '../src/components/game3d/spiritual/wingCameraFade.mjs';
+import {createWingCameraFade,createWingCombatActivity,createBowWingInputFade,installWingShaderVisibility,WING_CAMERA_FADE} from '../src/components/game3d/spiritual/wingCameraFade.mjs';
 const source=(file)=>readFileSync(new URL('../src/components/game3d/'+file,import.meta.url),'utf8');
-test('only actual combat fades wings, never zoom, aim or an empty swing',()=>{
+test('base fade ignores raw input and camera unless world supplies suppression',()=>{
  const fade=createWingCameraFade();
  for(const state of [{},{aiming:true},{attacking:true},{zoomDistance:2.35},{cameraDistance:.2},{aiming:true,attacking:true,zoomDistance:2.35}]){
   for(let i=0;i<12;i++)assert.equal(fade.update({delta:.05,...state,inCombat:false}),1);
@@ -48,11 +48,11 @@ test('all six authored fragment programs install both RGB and alpha fade; fallin
  assert.match(wing,/wingsRoot\.visible=visibility>WING_CAMERA_FADE\.hiddenAlpha/);
  assert.match(wing,/scene\.remove\(keyLight,rimLight,corePointLight\)/);
 });
-test('local world uses gameplay combat flag, not raw input or camera; remote and previews remain full visibility',()=>{
+test('local world combines combat and accepted bow input; remote and previews remain full visibility',()=>{
  const world=source('GameWorld3D.jsx'),wear=source('spiritual/authoredSpiritualWearables.mjs');
  const match=world.match(/localWingCamera:entryModeRef\.current\|\|!modelRef\.current\?null:\{([\s\S]*?)\}\}/);
  assert.ok(match);
- assert.equal(match[1].trim(),'inCombat:wingCombatActive,');
+ assert.equal(match[1].trim(),'inCombat:wingCombatActive||bowWingInputActive,');
  assert.match(world,/wingCombatActivity\.active\(\{inWorld:!entryModeRef\.current&&!!modelRef\.current,alive:getPlayerHUD\(\)\.hp>0,inCombat:isInCombat\(\)\}\)/);
  assert.match(world,/const closestEnemy = chosen\.target;\s*wingCombatActivity\.noteHostile\(closestEnemy\)/);
  assert.match(world,/if \(attackConsumedByPriorityTarget\) wingCombatActivity\.noteValidated\(\)/);
@@ -101,4 +101,43 @@ test('no new wing activity for empty swings, dummies, friendly or dead targets; 
  activity.noteValidated();assert.equal(activity.active({inWorld:false}),false);
  assert.equal(activity.active(),false);
  assert.equal(activity.active({inCombat:true}),true);
+});
+
+test('both accepted bow presses start fading immediately, even before a target or release',()=>{
+ for(const input of ['drawing','aiming']){
+  let ms=0;
+  const bow=createBowWingInputFade({now:()=>ms});
+  const fade=createWingCameraFade();
+  assert.equal(bow.active({enabled:true}),false);
+  bow.press();
+  assert.equal(bow.active({enabled:true}),true);
+  assert.equal(fade.update({delta:.05,inCombat:bow.active({enabled:true})}),.525);
+  ms=50;
+  assert.equal(fade.update({delta:.05,inCombat:bow.active({enabled:true})}),.05);
+  ms=10000;
+  assert.equal(bow.active({enabled:true,[input]:true}),true);
+  assert.equal(fade.update({delta:.1,inCombat:bow.active({enabled:true,[input]:true})}),.05);
+  assert.equal(bow.active({enabled:true}),false);
+  for(let i=0;i<6;i++)fade.update({delta:.1,inCombat:bow.active({enabled:true})});
+  assert.equal(fade.alpha,1);
+ }
+});
+test('overlapping bow holds, rapid taps, menu or death cancellation and switching away',()=>{
+ let ms=0;
+ const bow=createBowWingInputFade({now:()=>ms});
+ bow.press();ms=179;assert.equal(bow.active({enabled:true}),true);
+ ms=180;assert.equal(bow.active({enabled:true}),false);
+ assert.equal(bow.active({enabled:true,drawing:true,aiming:true}),true);
+ assert.equal(bow.active({enabled:true,aiming:true}),true);
+ bow.press();assert.equal(bow.active({enabled:false,drawing:true,aiming:true}),false);
+ assert.equal(bow.active({enabled:true}),false);
+ bow.press();bow.clear();assert.equal(bow.active({enabled:true}),false);
+});
+test('live world hooks accepted registered left draw and right aim, not a second raw mouse listener',()=>{
+ const world=source('GameWorld3D.jsx');
+ assert.match(world,/if\(getActiveWeaponPath\(\)==='ranged'\)\{\s*if\(!isMountedRef\.current&&getPlayerHUD\(\)\.hp>0\)bowWingInputFade\.press\(\);\s*if\(!heldBow\.active\)/);
+ assert.match(world,/if \(rightClickAction === RIGHT_CLICK\.AIM\) \{\s*if\(!isMountedRef\.current&&getPlayerHUD\(\)\.hp>0\)bowWingInputFade\.press\(\);\s*otsAim\.current\.beginHold/);
+ assert.match(world,/enabled:gameTakesInput\(\)&&!!modelRef\.current&&getPlayerHUD\(\)\.hp>0&&!isMountedRef\.current&&getActiveWeaponPath\(\)==='ranged',\s*drawing:heldBow\.active,aiming:rightButtonHeld&&rightClickAction===RIGHT_CLICK\.AIM/);
+ assert.match(world,/pointerButtonRoles\.clear\(\)[\s\S]{0,400}bowWingInputFade\.clear\(\)/);
+ assert.match(world,/if\(binding\.pointer!==undefined\)onCombatPointerDown\(pointerEvent\(e,binding\.pointer\)\)/);
 });
