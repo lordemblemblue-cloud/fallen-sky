@@ -147,3 +147,25 @@ test('arrow retains its confirmed target for the new glass presentation only',()
  const bow=createGame3DBowAimVisuals({scene:new THREE.Scene(),container:{},onArrowImpact:(point,direction,entity)=>seen.push(entity)});
  try{bow.fire({...shot,targetEntity:target});bow.confirmHit(20);flyAll(bow);assert.deepEqual(seen,[target]);bow.fire(shot);bow.confirmMiss();flyAll(bow);assert.deepEqual(seen,[target]);}finally{bow.dispose();}
 });
+
+
+test('confirmed duel hit uses its contact-time weapon and signed slash after equipment changes',()=>{
+ const host=new EventTarget(),{strikes,ink}=fakeInk(),avatar=new THREE.Group();
+ let weapon='bow',markedTarget=null;
+ const stop=listenForSumiInkHits({host,ink,getWeapon:()=>weapon,getRemoteAvatar:()=>avatar,markArrowHit:target=>{markedTarget=target;}});
+ const detail={targetPlayerId:'opponent',weaponPath:'damage',hpDamage:12,impactVisual:{weapon:'dagger',cutDirection:{x:-1,y:1,z:0}}};
+ try{
+  host.dispatchEvent(new CustomEvent('axeDuelStrikeConfirmed',{detail:{...detail,hpDamage:0}}));
+  assert.equal(strikes.length,0);
+  host.dispatchEvent(new CustomEvent('axeDuelStrikeConfirmed',{detail}));
+  assert.equal(strikes.length,1);assert.equal(strikes[0].weapon,'dagger');assert.deepEqual(strikes[0].cutDirection,{x:-1,y:1,z:0});
+  host.dispatchEvent(new CustomEvent('axeDuelStrikeConfirmed',{detail:{...detail,weaponPath:'ranged'}}));
+  assert.equal(markedTarget,avatar);
+ }finally{stop();}
+});
+
+test('late duel bow confirmation retains the confirmed target instead of the original aim position alone',()=>{
+ const seen=[],target=new THREE.Group();
+ const bow=createGame3DBowAimVisuals({scene:new THREE.Scene(),container:{},onArrowImpact:(p,d,entity)=>seen.push(entity)});
+ try{bow.fire(shot);flyAll(bow,.9);assert.equal(bow.markHit(target),true);assert.deepEqual(seen,[target]);}finally{bow.dispose();}
+});

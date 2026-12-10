@@ -2591,7 +2591,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const glassImpact=createGlassImpactEffects({scene});
     const cutDirection=createCutDirectionSampler();
     // A failed optional effect must never interrupt the existing hit resolver.
-    const glassStrike=options=>{try{return glassImpact.strike({...options,height:options.height??options.heightAboveFeet,cutDirection:cutDirection.get(options.target?.group||options.target)||sumiInk.getLastCutDirection?.()});}catch{return false;}};
+    const glassStrike=options=>{try{return glassImpact.strike({...options,height:options.height??options.heightAboveFeet,cutDirection:options.cutDirection||cutDirection.get(options.target?.group||options.target)||sumiInk.getLastCutDirection?.()});}catch{return false;}};
+    // Preserve the weapon and actual sweep at contact, before awaiting a duel receipt.
+    const impactSnapshot=(weapon,targetId)=>{
+      const target=remoteManagerRef.current?.getRemotes?.()?.get?.(targetId)?.group||lockOnTargetRef.current?.group;
+      const d=cutDirection.get(target)||sumiInk.getLastCutDirection?.();
+      return {weapon,cutDirection:d&&[d.x,d.y,d.z].every(Number.isFinite)?{x:d.x,y:d.y,z:d.z}:null};
+    };
     remoteManagerRef.current?.setRemoteInk(sumiInk);
     const bowVisuals=createGame3DBowAimVisuals({scene,container,showDot:false,
       onArrowImpact:(point,direction,target)=>{let shown=false;try{shown=glassImpact.arrow({point,direction,target});}catch{/* existing ink fallback */}if(!shown)sumiInk.splashAt({weapon:'bow',point,direction});}});
@@ -2600,7 +2606,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       getPlayer:()=>modelRef.current,
       getRogue:id=>(window.__gw3dRogues||[]).find(r=>String(r?.id)===String(id))||null,
       getRemoteAvatar:id=>remoteManagerRef.current?.getRemotes?.()?.get?.(id)?.group||null,
-      markArrowHit:()=>bowVisuals.markHit()});
+      markArrowHit:target=>bowVisuals.markHit(target)});
     // Read-only, local timing and HIT/MISS counters for repeatable bow QA.
     window.__axe3dBowShotStats=bowVisuals.stats;
     // The basic bow attack's cinematic camera and 700 ms continuation window (owner 2026-11-28,
@@ -7051,10 +7057,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                 blade: weaponSummon?.isOut() ? weaponRuntime?.getBladeAnchors() : null,
               });
               if(activeWeaponPath==='ranged'){
-                const aimEnemy=lockOnTargetRef.current?.group?.position;
+                const aimGroup=lockOnTargetRef.current?.group;
+                const aimEnemy=aimGroup?.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,1.15,0));
                 bowVisuals.fire({
                   origin:model.position,
-                  target:aimEnemy||cameraBowImpactPoint(camera,groundMeshes),
+                  target:aimEnemy||cameraBowImpactPoint(camera,groundMeshes),targetEntity:aimGroup||null,
                 });
                 if(!isSkillStrike)bowCinematic.release(performance.now(),model.position); // a basic arrow: the sequence's window
               }
@@ -7064,6 +7071,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                   lockedTargetId: lockOnTargetRef.current?.id || null,
                   distance: pvpCheck.distance,
                   weaponPath: activeWeaponPath,
+                  impactVisual:impactSnapshot(inkWeaponFor({kind:comboKind,family:styleFamily}),pvpCheck.targetId),
                   skillMultiplier: strikeMultiplier,
                   source: isSkillStrike ? 'ability' : 'basic_attack',
                   // PvP damage remains server-resolved, with existing 3x cap.
@@ -7643,6 +7651,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
                     lockedTargetId: lockOnTargetRef.current?.id || null,
                     distance: pvpCheck.distance,
                     weaponPath,
+                    impactVisual:impactSnapshot(inkWeaponFor({family:inferAXEMasteryWeaponId(getActiveEquippedAXEWeapon())}),pvpCheck.targetId),
                     damageOverride: Math.max(1, Number(ab.pvpDamage || ab.damage || 10)),
                     source: 'ability',
                     abilityId: ab.id,
