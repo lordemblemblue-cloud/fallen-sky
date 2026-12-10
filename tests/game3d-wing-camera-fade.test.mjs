@@ -8,22 +8,22 @@ test('only actual combat fades wings, never zoom, aim or an empty swing',()=>{
  for(const state of [{},{aiming:true},{attacking:true},{zoomDistance:2.35},{cameraDistance:.2},{aiming:true,attacking:true,zoomDistance:2.35}]){
   for(let i=0;i<12;i++)assert.equal(fade.update({delta:.05,...state,inCombat:false}),1);
  }
- assert.equal(fade.update({delta:.05,inCombat:true}),.5);
- assert.equal(fade.update({delta:.05,inCombat:true}),0);
+ assert.equal(fade.update({delta:.05,inCombat:true}),.525);
+ assert.equal(fade.update({delta:.05,inCombat:true}),.05);
 });
 test('combat remains suppressed across attack gaps and restores after combat ends',()=>{
  const fade=createWingCameraFade();fade.update({delta:.1,inCombat:true});
- for(let i=0;i<10;i++)assert.equal(fade.update({delta:.1,inCombat:true}),0);
- assert.equal(fade.update({delta:.1,inCombat:false}),0);
- assert.ok(fade.update({delta:.1,inCombat:false})>0);
+ for(let i=0;i<10;i++)assert.equal(fade.update({delta:.1,inCombat:true}),.05);
+ assert.equal(fade.update({delta:.1,inCombat:false}),.05);
+ assert.ok(fade.update({delta:.1,inCombat:false})>.05);
  for(let i=0;i<5;i++)fade.update({delta:.1,inCombat:false,zoomDistance:2.35,aiming:true});
  assert.equal(fade.alpha,1);
 });
-test('normal frame rates reach the same fully faded state; invalid deltas do not poison alpha',()=>{
+test('normal frame rates reach the same five percent floor; invalid deltas do not poison alpha',()=>{
  for(const hz of [30,60,120]){
   const fade=createWingCameraFade();
   for(let i=0;i<hz;i++)fade.update({delta:1/hz,inCombat:true});
-  assert.equal(fade.alpha,0);
+  assert.equal(fade.alpha,.05);
   for(let i=0;i<hz;i++)fade.update({delta:1/hz,inCombat:false});
   assert.equal(fade.alpha,1);
  }
@@ -57,4 +57,16 @@ test('local world uses gameplay combat flag, not raw input or camera; remote and
  assert.match(wear,/localWingCamera=null/);
  assert.match(wear,/localWingCamera\?cameraFade\.update\(\{\.\.\.localWingCamera,delta\}\):1/);
  assert.match(wear,/halo\.update\(delta\)/);
+});
+
+test('combat floor never crosses renderer hiding threshold; re-entry reverses restoration',()=>{
+ assert.equal(WING_CAMERA_FADE.combatAlpha,.05);
+ assert.ok(WING_CAMERA_FADE.combatAlpha>WING_CAMERA_FADE.hiddenAlpha);
+ const fade=createWingCameraFade();
+ assert.equal(fade.update({delta:.1,inCombat:true}),.05);
+ for(let i=0;i<3;i++)fade.update({delta:.1,inCombat:false});
+ assert.ok(fade.alpha>.05&&fade.alpha<1);
+ assert.equal(fade.update({delta:.1,inCombat:true}),.05);
+ for(let i=0;i<6;i++)fade.update({delta:.1,inCombat:false});
+ assert.equal(fade.alpha,1);
 });
