@@ -20,6 +20,7 @@ const load = () => {
 };
 let state = load();
 let online = false;
+let accrualPending = false;
 let timer = null;
 const listeners = new Set();
 const persist = () => storage.set(JSON.stringify(state));
@@ -29,7 +30,8 @@ const realCharacter = () => getActiveId() !== '__default__';
 
 // Accrue only at world entry, or on a change of active character while in world.
 export function accrueRestedFromOfflineTime() {
-  if (!online || !realCharacter()) return;
+  if (!online || !realCharacter() || !accrualPending) return;
+  accrualPending = false;
   const now = Date.now();
   const offlineMin = Math.max(0,now-state.lastSeenAt)/60000;
   state = {restedPct:Math.min(MAX_PCT,state.restedPct+offlineMin*PCT_PER_MIN),lastSeenAt:now};
@@ -43,6 +45,7 @@ export function touchLastSeen() {
 export function startRestedWorldSession() {
   if (online) return;
   online = true;
+  accrualPending = true;
   state = load();
   accrueRestedFromOfflineTime();
   notify();
@@ -55,6 +58,7 @@ export function stopRestedWorldSession() {
   if (!online) return;
   touchLastSeen();
   online = false;
+  accrualPending = false;
   if (typeof window !== 'undefined') {
     if (timer !== null) window.clearInterval(timer);
     window.removeEventListener('pagehide',touchLastSeen);
@@ -65,7 +69,7 @@ subscribeCharacterChange(()=>{
   // The scoped storage key has already changed. Never flush the previous
   // character's in-memory pool into the newly selected character.
   state = load();
-  if (online) accrueRestedFromOfflineTime();
+  if (online) { accrualPending = true; accrueRestedFromOfflineTime(); }
   else notify();
 });
 export function getRestedPct() { return state.restedPct; }
