@@ -47,6 +47,7 @@ import { createLayeredWorldSoundscape } from './audio/LayeredWorldSoundscape.mjs
 import { createGameEventSoundBridge, setOutdoorNatureBed } from './audio/GameEventSoundBridge.mjs';
 import { preloadActionSounds } from './combatAudioStore';
 import { isInCombat } from './combatMusicController';
+import { createWingCombatActivity } from './spiritual/wingCameraFade.mjs';
 import { faceMoodsFor } from '@/components/onboarding/faceMoods';
 import { setPlayerPosition } from './playerPositionStore';
 import { MAP_SPAWN_POINTS, getRespawnPoint, getDefaultSpawnPoint, getSpawnPointById, activateCheckpointId } from './mapSpawnPoints';
@@ -2544,6 +2545,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     let weaponPlayerMoving = false;
     let lastMountedWeaponObject = null;
     let haloVisualRuntime = null;
+    const wingCombatActivity = createWingCombatActivity();
     let seraphicCapeRuntime = null;
     let fusionVisualRuntime = null; // Mount Soul Fusion aura
     let ascensionVisualRuntime = null; // Taurus Chosen Ascension: levitation, Angel Cloak, Destroyer shockwave, Defensive shield
@@ -5320,6 +5322,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             distance:chosen.distance,isRangedAttack:false,isSkillStrike:false,
           });
           if(strike?.kind==='hit'){
+            wingCombatActivity.noteHostile(t);
             if(enemies.includes(t))emitRegularBattleActivity(t);
             const dealt=combatSystem.applyDamage(t,strike.damage,{sourceId:t.id,sound:'enemy_hit',crit:!!strike.critical,lethal:!!strike.lethal});
             if(dealt>0){
@@ -6582,6 +6585,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               !enemy.attacking && enemy.attackCooldown <= 0 &&
               attackClipForEnemy && enemy.mixer) {
             const plan = planEnemyStrike(enemy, model.position, profile);
+            wingCombatActivity.noteHostile(enemy);
             emitRegularBattleActivity(enemy); // audio only: real enemy attack, not proximity
             enemy.combatStrikeSerial = (enemy.combatStrikeSerial || 0) + 1;
             enemy.attackPlan = plan;
@@ -6872,6 +6876,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               rangedExecutionPose={model,landing:run.landing};
             }
             if (step.strike && t && t.alive !== false && !t.dying && t.hp > 0) {
+              wingCombatActivity.noteHostile(t);
               if(run.move==='bow'){
                 const head=enemyHeadHeight(t,e=>{const box=new THREE.Box3().setFromObject(e.group);return box.isEmpty()?NaN:box.max.y-e.group.position.y;});
                 const target=new THREE.Vector3(t.group.position.x,t.group.position.y+head,t.group.position.z);
@@ -7003,6 +7008,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             if (!pvpCheck.ok) {
               showCombatNotice(pvpFailureMessage(pvpCheck, activeWeaponPath));
             } else {
+              wingCombatActivity.noteValidated();
               // PvP is strictly one locked target. No cones, cleaves, nearest-target
               // fallback, or collateral hits are allowed.
               if (!isSkillStrike) playerAttackCooldown.current = basicAttackCooldown(getAXEAttackSpeedMult(getPlayerHUD().derived));
@@ -7201,6 +7207,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
               }
               attackConsumedByPriorityTarget=dispatchRogueAttack(playerDerivedRef,strikeMultiplier,bowAimTarget);
             }
+            if (attackConsumedByPriorityTarget) wingCombatActivity.noteValidated();
             // PvE bow target range matches the actual reticle trace. Duel
             // validation and its shorter authoritative weapon range stay as is.
             const attackRange = activeWeaponPath === 'ranged' ? bowPveReach() :
@@ -7249,6 +7256,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
             }
             for (const chosen of targetChoices) {
             const closestEnemy = chosen.target;
+            wingCombatActivity.noteHostile(closestEnemy);
             if (enemies.includes(closestEnemy)) emitRegularBattleActivity(closestEnemy); // validated PvE target only
             const closestEnemyDist = chosen.distance;
           // One swing, one resolution (AXEStrikeRuntime; docs/game3d/BUILD_BALANCE.md): the hit roll,
@@ -8002,10 +8010,11 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
         ? window.__axeTileInspectionCamera.camera : camera;
       atlasStorms?.update(delta,activeCamera,modelRef.current?.position,{draw:renderThisFrame});
       // After movement and avatar pose: the authored wearables follow the real body.
+      const wingCombatActive=wingCombatActivity.active({inWorld:!entryModeRef.current&&!!modelRef.current,alive:getPlayerHUD().hp>0,inCombat:isInCombat()});
       haloVisualRuntime?.update?.(delta,{flightMode:authoredWingFlightMode(window.__gw3dAirFlightMode,{
         gliding:playerGlide.isGliding(),lifting:playerGlide.isWindLifting(),
       }),localWingCamera:entryModeRef.current||!modelRef.current?null:{
-        inCombat:getPlayerHUD().hp>0&&isInCombat(),
+        inCombat:wingCombatActive,
       }});
       if(renderThisFrame)drawWorld(activeCamera,renderNow);
     };
