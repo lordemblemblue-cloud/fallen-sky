@@ -3,14 +3,15 @@ export const WING_CAMERA_FADE=Object.freeze({fadeSeconds:.10,restoreSeconds:.32,
 const finite=Number.isFinite;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function createWingCameraFade(config=WING_CAMERA_FADE){
- let alpha=1,hold=0;
+ let progress=1,hold=0;
+ const opacity=()=>config.combatAlpha+(1-config.combatAlpha)*progress;
  return {update({delta=0,inCombat=false}={}){
   const dt=finite(delta)?clamp(delta,0,.1):0;
   // Zoom, weapon inputs and camera collisions never suppress wings outside combat.
-  if(inCombat===true){hold=config.releaseHoldSeconds;alpha=Math.max(config.combatAlpha,alpha-dt*(1-config.combatAlpha)/config.fadeSeconds);}
-  else {const remaining=Math.max(0,dt-hold);hold=Math.max(0,hold-dt);alpha=Math.min(1,alpha+remaining*(1-config.combatAlpha)/config.restoreSeconds);}
-  return alpha;
- },get alpha(){return alpha;}};
+  if(inCombat===true){hold=config.releaseHoldSeconds;progress=Math.max(0,progress-dt/config.fadeSeconds);}
+  else {const remaining=Math.max(0,dt-hold);hold=Math.max(0,hold-dt);progress=Math.min(1,progress+remaining/config.restoreSeconds);}
+  return opacity();
+ },get alpha(){return opacity();}};
 }
 // Install once, before the material is first compiled. All authored fragment
 // layers use gl_FragColor; opacity alone is not read by ShaderMaterial.
