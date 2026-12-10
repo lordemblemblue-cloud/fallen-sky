@@ -72,8 +72,6 @@ import { getCompanionState, subscribeCompanion, setMounted, getEffectiveSpeedMul
 import { getActiveAXEMountSpeedMultiplier, getAXEMountFusionState, setAXEMountRiding, tickAXEMountRideActivity } from './axe/progression/AXEMountStore';
 import { getCompanionProgression, subscribeCompanionProgression } from './companionProgressionStore';
 import CompanionHealthBar from './CompanionHealthBar';
-import PlayerNameTag from './PlayerNameTag';
-import { base44 } from '@/api/base44Client';
 import { getActiveCharacter } from './characterStore';
 import { getCompanionById, createCompanionLoadingManager } from './companionData';
 import { loadCompanionFolderClips } from './companionAnimationLoader';
@@ -183,7 +181,7 @@ import { getActiveWeaponId } from './progression/weaponMastery/WeaponScalingPipe
 import { getActiveEquippedAXEWeapon } from './axe/equipment/AXEEquipmentInventoryStore';
 import { getAXEWeaponLegacyEchoDamage } from './axe/equipment/AXEWeaponLegacyForge';
 import { reportWeaponHit, reportWeaponKill } from './progression/weaponMastery/WeaponMasteryEngine';
-import { getTitleState, recordTitleKill, subscribeTitles } from './progression/titleStore';
+import { recordTitleKill } from './progression/titleStore';
 import { creditEarnedEnergyKill } from './axe/services/AXEEarnedEnergyStore';
 import { getHaloState, subscribeHalo } from './progression/haloStore';
 import { getWingsState, subscribeWings } from './progression/wingsStore';
@@ -528,12 +526,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
   const [isMounted, setIsMounted] = useState(false);
   // Companion live HP bar (projected to screen each frame)
   const [companionUI, setCompanionUI] = useState(null); // { x, y, hp, maxHp, level }
-  // Player name tag floating above the player's head
-  const [playerName, setPlayerName] = useState('');
-  const [playerTitleDisplay, setPlayerTitleDisplay] = useState(() => {
-    const s = getTitleState();
-    return (!s.displayHidden && s.equippedTitle?.level > 0) ? s.equippedTitle.name : '';
-  });
   const [playerNameUI, setPlayerNameUI] = useState(null); // { x, y }
   // Companion live combat stats (HP, derived, level) — updated when stats are allocated
   const companionStatsRef = useRef(null);
@@ -662,24 +654,13 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
   // Toast when mic permission is denied
   useEffect(() => attachMicErrorListener(), []);
   useEffect(()=>{if(modelRef.current)applyPlayerAppearance(modelRef.current,avatarConfig);},[JSON.stringify(avatarConfig)]);
-  // Show the selected Game 3D character's own name, including same-model swaps.
-  // The editor-only Dev Test avatar continues to use the account display name.
   const activeCharacterId=getActiveCharacter()?.id;
-  useEffect(() => {
-    const character=getActiveCharacter();
-    if(character?.name && !character.isDevTest){setPlayerName(character.name);return;}
-    base44.auth.me().then((u) => { if (u) setPlayerName(u.username || u.full_name || u.email?.split('@')[0] || 'Player'); }).catch(() => setPlayerName('Player'));
-  }, [activeCharacterId]);
 
   // A renderer can stay mounted behind character selection. Only save a
   // position under the identity that actually entered world play.
   useEffect(() => {
     checkpointOwnerRef.current = entryMode ? '' : getStorageUser() + '::' + getActiveId();
   }, [entryMode, activeCharacterId]);
-
-  useEffect(() => subscribeTitles((s) => {
-    setPlayerTitleDisplay((!s.displayHidden && s.equippedTitle?.level > 0) ? s.equippedTitle.name : '');
-  }), []);
 
   // Keep companion def ref in sync when player picks a different companion in the menu
   useEffect(() => {
@@ -7872,7 +7853,7 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           setCompanionUI(iv ? { x: (tmpVec.x * 0.5 + 0.5) * w, y: (-tmpVec.y * 0.5 + 0.5) * h, hp: cs.hp, maxHp: cs.maxHp, level: cs.level } : null);
         } else { setCompanionUI(null); }
 
-        // Project player head → screen for floating name tag
+        // Project player head only for the local voice mic indicator
         if (model && !isMountedRef.current) {
           tmpVec.set(model.position.x, model.position.y + 2.6, model.position.z); tmpVec.project(camera);
           const ivP = tmpVec.z > -1 && tmpVec.z < 1 && Math.abs(tmpVec.x) < 1.2 && Math.abs(tmpVec.y) < 1.2;
@@ -8407,10 +8388,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
           {/* Companion HP bar above pet's head (when not mounted) */}
           {companionUI && (
             <CompanionHealthBar x={companionUI.x} y={companionUI.y} hp={companionUI.hp} maxHp={companionUI.maxHp} level={companionUI.level} name={companionDefRef.current?.name || 'Companion'} visible />
-          )}
-          {/* Player name floating above the player character's head */}
-          {playerNameUI && playerName && (
-            <PlayerNameTag x={playerNameUI.x} y={playerNameUI.y} name={playerName} title={playerTitleDisplay} visible />
           )}
           {/* Liquid-glass mic indicators — above local player when on, and above remote talkers */}
           {playerNameUI && localMicOn && <VoiceMicIndicator x={playerNameUI.x} y={playerNameUI.y} visible />}
