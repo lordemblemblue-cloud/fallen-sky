@@ -13,10 +13,11 @@ import { kickPartyMember, leaveParty } from './partyInvite';
 export default function PartyPanel() {
   const { user } = useAuth();
   const [partyState, setState] = useState(partyStore.get());
-  const { members, partyId, leaderId } = partyState;
+  const { members, partyId, leaderId, ownerId } = partyState;
   useEffect(() => partyStore.subscribe(setState), []);
   const me = user?.id;
-  const isLeader = !!me && leaderId === me;
+  const ownsSnapshot = !!me && ownerId === me && members.some(m => m.id === me);
+  const isLeader = ownsSnapshot && leaderId === me;
   const removeFromParty = async (member) => {
     try {
       if (member.id === me) await leaveParty(); else await kickPartyMember(member.id);
@@ -31,12 +32,12 @@ export default function PartyPanel() {
   // everyone. This used to switch the whole world channel to the party, so party members
   // stopped seeing other players. The toggle sends voice back to the world.
   const [voiceScope, setVoiceScope] = useState('party');
-  const inParty = !!partyId && members.length > 1;
+  const inParty = ownsSnapshot && !!partyId && members.length > 1;
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('lunaVoiceScope', { detail: { scope: inParty && voiceScope === 'party' ? 'party' : 'dashboard' } }));
   }, [inParty, voiceScope]);
 
-  if (members.length === 0) return null; // hidden when empty
+  if (!ownsSnapshot || members.length === 0) return null; // no stale or guest roster
 
   return (
     <div
