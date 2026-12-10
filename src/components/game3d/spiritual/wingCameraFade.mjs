@@ -1,5 +1,5 @@
 // Local camera presentation only. No combat, progression or input changes.
-export const WING_CAMERA_FADE=Object.freeze({fadeSeconds:.10,restoreSeconds:.32,releaseHoldSeconds:.18,hiddenAlpha:.02});
+export const WING_CAMERA_FADE=Object.freeze({fadeSeconds:.10,restoreSeconds:.32,releaseHoldSeconds:.18,hiddenAlpha:.02,combatAlpha:.05});
 const finite=Number.isFinite;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function createWingCameraFade(config=WING_CAMERA_FADE){
@@ -7,8 +7,8 @@ export function createWingCameraFade(config=WING_CAMERA_FADE){
  return {update({delta=0,inCombat=false}={}){
   const dt=finite(delta)?clamp(delta,0,.1):0;
   // Zoom, weapon inputs and camera collisions never suppress wings outside combat.
-  if(inCombat===true){hold=config.releaseHoldSeconds;alpha=Math.max(0,alpha-dt/config.fadeSeconds);}
-  else {const remaining=Math.max(0,dt-hold);hold=Math.max(0,hold-dt);alpha=Math.min(1,alpha+remaining/config.restoreSeconds);}
+  if(inCombat===true){hold=config.releaseHoldSeconds;alpha=Math.max(config.combatAlpha,alpha-dt*(1-config.combatAlpha)/config.fadeSeconds);}
+  else {const remaining=Math.max(0,dt-hold);hold=Math.max(0,hold-dt);alpha=Math.min(1,alpha+remaining*(1-config.combatAlpha)/config.restoreSeconds);}
   return alpha;
  },get alpha(){return alpha;}};
 }
