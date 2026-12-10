@@ -11,10 +11,10 @@ export function listenForSumiInkHits({ ink, getWeapon, getPlayer, getRogue, getR
     const weapon = typeof getWeapon === 'function' ? getWeapon() : null;
     return weapon && weapon !== 'bow' ? weapon : null; // a bow's hits splash where its arrow lands
   };
-  const strikeOn = (target, critical = false) => {
-    const weapon = meleeWeapon();
+  const strikeOn = (target, critical = false, visual = null) => {
+    const weapon = ['sword','dagger'].includes(visual?.weapon) ? visual.weapon : meleeWeapon();
     if (!weapon || !target) return false;
-    return ink.strike({ weapon, target, attacker: getPlayer?.() || null, critical });
+    return ink.strike({ weapon, target, attacker: getPlayer?.() || null, critical, ...(visual?.cutDirection ? {cutDirection:visual.cutDirection} : {}) });
   };
   // EnemyPlayerSpawner: a nearby rogue took a melee hit
   const onPracticeHit = (event) => {
@@ -29,8 +29,10 @@ export function listenForSumiInkHits({ ink, getWeapon, getPlayer, getRogue, getR
   // DuelSystem.jsx: the duel server says this player's strike hurt the opponent
   const onDuelStrike = (event) => {
     const detail = event?.detail || {};
-    if (detail.weaponPath === 'ranged') { markArrowHit?.(); return; }
-    strikeOn(getRemoteAvatar?.(detail.targetPlayerId), !!detail.critical);
+    if (!(Number(detail.hpDamage)>0)) return;
+    const target = getRemoteAvatar?.(detail.targetPlayerId);
+    if (detail.weaponPath === 'ranged') { markArrowHit?.(target); return; }
+    strikeOn(target, !!detail.critical, detail.impactVisual);
   };
   host.addEventListener('axePracticeHitLanded', onPracticeHit);
   host.addEventListener('rogueBossDamageTaken', onRogueDamage);
