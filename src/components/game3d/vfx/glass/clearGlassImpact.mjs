@@ -127,21 +127,21 @@ function shardGeometry(){const g=new THREE.BufferGeometry();g.setAttribute('posi
 export function createGlassImpactEffects({scene,maxActive=12,quality='low'}={}){
  const cap=clamp(Math.floor(maxActive)||12,1,12),ribbon=ribbonGeometry(),ring=ringGeometry(),cracks=crackGeometry(),shard=shardGeometry(),slots=[];
  const mat=()=>new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:0,depthWrite:false,depthTest:true,side:THREE.DoubleSide,toneMapped:false});
- const obj=new THREE.Object3D(),world=new THREE.Vector3();let disposed=false,serial=0;
+ const obj=new THREE.Object3D(),world=new THREE.Vector3(),worldQ=new THREE.Quaternion();let disposed=false,serial=0;
  for(let i=0;i<cap;i++){
   const root=new THREE.Group();root.name='FallenSkyGlassImpact';root.visible=false;root.userData.axeNoHover=true;
   const slash=new THREE.Mesh(ribbon,mat()),core=new THREE.Mesh(ribbon,mat()),bowl=new THREE.Mesh(ring,mat());
   const fissure=new THREE.LineSegments(cracks,new THREE.LineBasicMaterial({transparent:true,opacity:0,depthWrite:false,depthTest:true,color:0xdff3ff}));
   const facets=new THREE.InstancedMesh(shard,new THREE.MeshBasicMaterial({color:0xe6f5ff,side:THREE.DoubleSide,transparent:true,opacity:0,depthWrite:false,depthTest:true}),12);
   facets.frustumCulled=false;facets.count=0;core.position.z=.012;root.add(slash,core,bowl,fissure,facets);scene.add(root);
-  slots.push({root,slash,core,bowl,fissure,facets,age:0,serial:0,p:null,follow:null,offset:new THREE.Vector3(),origin:new THREE.Vector3()});
+  slots.push({root,slash,core,bowl,fissure,facets,age:0,serial:0,p:null,follow:null,offset:new THREE.Vector3(),localQ:new THREE.Quaternion()});
  }
  function emit(weapon,frame,options){
   const p=glassImpactSettings(weapon,options);if(disposed||!p||!frame)return false;
   const s=slots.find(x=>!x.root.visible)||slots.reduce((a,b)=>a.serial<b.serial?a:b);
   s.p=p;s.age=0;s.serial=++serial;s.root.position.copy(frame.point);s.root.quaternion.copy(frame.quaternion);s.root.visible=true;
-  s.origin.copy(frame.point);s.follow=frame.group||null;
-  if(s.follow){s.follow.getWorldPosition(world);s.offset.copy(frame.point).sub(world);}
+  s.follow=frame.group||null;
+  if(s.follow){s.follow.updateWorldMatrix(true,false);s.offset.copy(frame.point);s.follow.worldToLocal(s.offset);s.follow.getWorldQuaternion(worldQ);s.localQ.copy(worldQ).invert().multiply(frame.quaternion);}
   s.slash.visible=s.core.visible=weapon!=='bow';s.bowl.visible=weapon==='bow';
   for(const m of [s.slash,s.bowl,s.facets])m.material.color.set(p.color);
   s.core.material.color.set('#ffffff');
@@ -168,7 +168,7 @@ export function createGlassImpactEffects({scene,maxActive=12,quality='low'}={}){
  return {
   strike({weapon,...args}={}){return emit(weapon,resolveGlassImpactFrame(args),args);},
   arrow({point,direction,target,...options}={}){return emit('bow',resolveGlassImpactFrame({point,direction,target}),options);},
-  update(dt){if(disposed)return;for(const s of slots){if(!s.root.visible)continue;s.age+=Math.max(0,Number.isFinite(dt)?dt:0);if(s.age>=s.p.life||s.follow&&!s.follow.parent){s.root.visible=false;s.follow=null;s.facets.count=0;continue;}if(s.follow){s.follow.getWorldPosition(world);s.root.position.copy(world).add(s.offset);}draw(s);}},
+  update(dt){if(disposed)return;for(const s of slots){if(!s.root.visible)continue;s.age+=Math.max(0,Number.isFinite(dt)?dt:0);if(s.age>=s.p.life||s.follow&&!s.follow.parent){s.root.visible=false;s.follow=null;s.facets.count=0;continue;}if(s.follow){s.follow.updateWorldMatrix(true,false);s.root.position.copy(s.follow.localToWorld(world.copy(s.offset)));s.follow.getWorldQuaternion(worldQ);s.root.quaternion.copy(worldQ).multiply(s.localQ);}draw(s);}},
   stats:()=>({active:slots.filter(s=>s.root.visible).length,capacity:cap}),
   dispose(){if(disposed)return;disposed=true;for(const s of slots){scene.remove(s.root);for(const m of s.root.children){m.material.dispose();if(m.isInstancedMesh)m.dispose();}s.follow=null;}for(const g of [ribbon,ring,cracks,shard])g.dispose();}
  };
