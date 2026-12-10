@@ -20,5 +20,5 @@ function FantasyBattleComingSoon() {
 export const Route = createFileRoute('/fantasy-battle')({
   ssr: false,
   head: () => ({ meta: [{ title: 'Fantasy Battle · Adam X Eve Games' }] }),
-  component: (FANTASY_BATTLE_RELEASED || import.meta.env.DEV) ? SapphireAdventure : FantasyBattleComingSoon,
+  component: FANTASY_BATTLE_RELEASED ? SapphireAdventure : FantasyBattleComingSoon,
 });
