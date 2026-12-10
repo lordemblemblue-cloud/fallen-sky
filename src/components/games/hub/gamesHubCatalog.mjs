@@ -8,9 +8,9 @@
 
 export const GAMES_HUB_FOCUS_STORAGE_KEY = 'adamXEve.gamesHub.focusedGame.v2';
 
-// Fantasy Battle (game #3) is explicitly enabled by the project owner.
+// Fantasy Battle (game #3) is temporarily disabled by the project owner (2026-12-10).
 // This switch controls both the hub tile and direct route access.
-export const FANTASY_BATTLE_RELEASED = true;
+export const FANTASY_BATTLE_RELEASED = false;
 
 const BASE44_MEDIA = 'https://media.base44.com/images/public/6af625cd654fa5b8954442ce';
 
