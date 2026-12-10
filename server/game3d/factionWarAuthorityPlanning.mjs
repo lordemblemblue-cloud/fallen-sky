@@ -26,13 +26,14 @@ export function planObjectiveCapture({current,receipt,now,expiresAt}={}) {
  !same(current,receipt,scopeKeys)||receipt.expectedRevision!==current.revision||
  receipt.previousControllerFactionId!==current.controllerFactionId||
  !isWorldFaction(receipt.winnerFactionId)||receipt.winnerFactionId===current.controllerFactionId||
+ !time(receipt.eventStartedAt)||receipt.eventStartedAt>now||
  !time(receipt.occurredAt)||receipt.occurredAt!==now||
  receipt.outcome!=='victory') return deny('unverified_or_stale_capture');
  if(current.captureId===receipt.id)return deny('replayed_capture');
  const restored=receipt.winnerFactionId===current.homeFactionId;
  const next={scopeId:current.scopeId,townId:current.townId,objective:current.objective,
  homeFactionId:current.homeFactionId,controllerFactionId:receipt.winnerFactionId,
- captureId:receipt.id,eventId:receipt.eventId,revision:current.revision+1,
+ captureId:receipt.id,eventId:receipt.eventId,eventStartedAt:receipt.eventStartedAt,revision:current.revision+1,
  outcome:restored?'restored':'victory',startsAt:now,expiresAt:restored?null:expiresAt};
  return good({expectedRevision:current.revision,uniqueReceiptKey:[current.scopeId,receipt.id],
  next,revokedCaptureId:current.captureId||null});
@@ -43,7 +44,8 @@ export function planObjectiveCapture({current,receipt,now,expiresAt}={}) {
 export function projectCaptureEligibility({capture,character,attendance,contributions}={}) {
  if(!capture||capture.objective!=='armory'||capture.outcome!=='victory'||
  !id(capture.scopeId)||!id(capture.eventId)||!id(capture.captureId)||
- !time(capture.startsAt)||!character||!id(character.id)||
+ !time(capture.startsAt)||!time(capture.eventStartedAt)||capture.eventStartedAt>capture.startsAt||
+ !character||!id(character.id)||
  character.factionId!==capture.controllerFactionId||
  !attendance||attendance.verified!==true||attendance.onlineAtCapture!==true||
  !same(capture,attendance,['scopeId','eventId','captureId'])||
@@ -53,7 +55,7 @@ export function projectCaptureEligibility({capture,character,attendance,contribu
  const qualifies=Array.isArray(contributions)&&contributions.some(e=>e&&e.verified===true&&
  e.qualifies===true&&id(e.id)&&same(capture,e,['scopeId','eventId','captureId'])&&
  e.characterId===character.id&&e.factionId===character.factionId&&
- allowed.includes(e.kind)&&time(e.occurredAt)&&e.occurredAt<=capture.startsAt);
+ allowed.includes(e.kind)&&time(e.occurredAt)&&e.occurredAt>=capture.eventStartedAt&&e.occurredAt<=capture.startsAt);
  return {characterId:character.id,captureId:capture.captureId,factionId:character.factionId,
  onlineAtCapture:true,participated:qualifies};
 }
@@ -79,7 +81,14 @@ export function planTreasurySettlement({capture,sale,term,now}={}) {
  !liveTerm(term,capture.controllerFactionId,capture.scopeId,now)||
  term.rosterVerified!==true||sale.termId!==term.termId||
  sale.rosterRevision!==term.rosterRevision||!time(term.rosterRevision))return deny('invalid_leadership_term');
- const recipients=[term.leaderId,...term.viceIds];
+ const members=[term.leaderId,...term.viceIds];
+ // Explicit character-to-wallet mapping from the locked roster; IDs are not interchangeable.
+ if(!Array.isArray(term.recipientWallets)||term.recipientWallets.length!==members.length||
+ !term.recipientWallets.every(x=>x&&id(x.characterId)&&id(x.walletId))||
+ !distinct(term.recipientWallets.map(x=>x.characterId))||
+ !distinct(term.recipientWallets.map(x=>x.walletId))||
+ !members.every(x=>term.recipientWallets.some(w=>w.characterId===x)))return deny('invalid_recipient_wallets');
+ const recipients=term.recipientWallets.map(x=>x.walletId);
  if(recipients.includes(sale.sourceWalletId))return deny('self_funding');
  const quote=quoteLeadershipRevenue(sale.eligibleAmount,recipients);
  if(!quote)return deny('invalid_revenue_quote');
