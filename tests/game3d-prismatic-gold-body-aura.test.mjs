@@ -80,3 +80,34 @@ test('live runtime passes character ascension state to both body and weapon', ()
   assert.match(runtime,/body\.update\([\s\S]*?characterAscended:visualAscended/);
   assert.match(runtime,/weapon\.update\([\s\S]*?characterAscended:visualAscended/);
 });
+
+test('cast pulse scales both mesh layers without changing persistent aura defaults', () => {
+  const geometry = new THREE.BoxGeometry(.1,.6,.04);
+  const blade = new THREE.Mesh(geometry,new THREE.MeshBasicMaterial());
+  const aura = createMeshAscensionAura({weapon:true});
+  aura.sync([blade]);
+  aura.update({rank:4,active:true,characterAscended:true,intensityScale:.25});
+  const expected = (.48+4*.13)*.25;
+  assert.equal(blade.children.length,2);
+  for(const layer of blade.children) assert.equal(layer.material.uniforms.uIntensity.value,expected);
+  aura.update({rank:4,active:true,characterAscended:true});
+  for(const layer of blade.children) assert.equal(layer.material.uniforms.uIntensity.value,1);
+  aura.dispose();
+  assert.equal(blade.children.length,0);
+  geometry.dispose();blade.material.dispose();
+});
+
+test('generic skill cast mounts one mesh aura, not the legacy ring, cylinder or GLB', () => {
+  const source=readFileSync(new URL('../src/components/game3d/vfx/playerCastLightBeam.jsx',import.meta.url),'utf8');
+  const world=readFileSync(new URL('../src/components/game3d/GameWorld3D.jsx',import.meta.url),'utf8');
+  assert.match(source,/body\.sync\(collectAuraSurfaces\(player\)\)/);
+  assert.match(source,/weapon\.sync\(roots\.flatMap/);
+  assert.match(source,/intensityScale: alpha/);
+  assert.match(source,/body\.dispose\(\); weapon\.dispose\(\)/);
+  assert.doesNotMatch(source,/RingGeometry|CylinderGeometry|appearance_effect_light_beam\.glb|loadBeam\(/);
+  const handler=world.slice(world.indexOf('const handlePlayerSkillCastStart'),world.indexOf('const handlePlayerLevelUp'));
+  assert.equal((handler.match(/createPlayerCastLightBeam\(/g)||[]).length,1);
+  assert.doesNotMatch(handler,/createSkillUseBurst\(/);
+  assert.match(handler,/getWeaponRoots/);
+  assert.match(handler,/momentGestures\.play\('skillCast'/);
+});

@@ -329,7 +329,7 @@ import { createPlayerGlide } from './player/playerGlide.mjs';
 import { createGliderProp } from './player/gliderProp.mjs';
 import { createWaterSurfaceIndex } from './axe/world/game3dWaterSurface.mjs';
 import { createPlayerMomentGestures } from './player/playerMomentGestures.mjs';
-import { createSkillUseBurst, createSkillUseBurstLight, createLevelUpCelebration, skillBurstColor } from './vfx/playerMomentEffects.jsx';
+import { createLevelUpCelebration } from './vfx/playerMomentEffects.jsx';
 import { createMountFlightController, MOUNT_FLIGHT } from './character/mountFlight.mjs';
 import WorldEnvironmentHUD from './WorldEnvironmentHUD';
 import { getDetroitWeather } from '@/functions/getDetroitWeather';
@@ -2050,11 +2050,10 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
     const handleAXEAerialSkillCast = () => {
       playerAnim?.requestJump?.();
     };
-    // A skill cast's beam and burst light the scene through one light each, there from before the first frame until
+    // A skill cast's mesh aura lights the scene through one shared light, there from before the first frame until
     // teardown (vfx/sharedEffectLight.mjs): a light per cast changed the scene's light count, and three.js then
     // recompiled every lit material in the middle of the fight.
     const playerCastLight = createPlayerCastLight(scene);
-    const skillUseBurstLight = createSkillUseBurstLight(scene);
     // Companion abilities, legacy spells and the level-up celebration borrow lights from this pool, for the same
     // reason (vfx/effectLightPool.mjs).
     const effectLightPool = createEffectLightPool(scene);
@@ -2062,21 +2061,16 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       const duration = e.detail?.duration || 0.45;
       // Arcana spells (skills/magic) bring their own effect and name a cast gesture: play only that gesture.
       if (e.detail?.gesture && momentGestures.play(e.detail.gesture, { seconds: duration })) return;
+      // One mesh-bound cast aura replaces both obsolete beam and floor-fire effects.
       activeEffects.current.push(createPlayerCastLightBeam({
-        scene,
-        loader: worldGltfLoader,
-        playerRef: modelRef,
-        getGroundY: (x, z) => sampleGroundY?.(x, z) ?? 0,
-        duration,
-        castLight: playerCastLight,
-      }));
-      // The skill's own moment: a burst in the weapon family's color and a power-surge gesture layered over
-      // whatever strike the cast plays. Presentation only; nothing here changes the cast.
-      const castSkill = getSkillById(e.detail?.skillId);
-      activeEffects.current.push(createSkillUseBurst({
-        scene, playerRef: modelRef, getGroundY: (x, z) => sampleGroundY?.(x, z) ?? 0,
-        color: skillBurstColor(castSkill?.weapon_type), duration: Math.max(0.5, Math.min(0.9, duration)),
-        burstLight: skillUseBurstLight,
+        scene, playerRef: modelRef, duration, castLight: playerCastLight,
+        getNature: () => getAscensionAuraPreview() ?? getAXEAscensionProfile()?.nature ?? 'neutral',
+        getWeaponRoots: () => {
+          if (!weaponSummon?.isOut()) return [];
+          const roots = weaponRuntime?.getRoots?.() || [];
+          const bow = weaponSummon?.getVisual()?.type === 'external' ? modelRef.current?.getObjectByName?.('AXE_Equipped_Training_Bow') : null;
+          return bow?.visible ? [...roots, bow] : roots;
+        },
       }));
       momentGestures.play('skillCast', { seconds: Math.max(0.45, Math.min(0.8, duration)) });
     };
@@ -8185,7 +8179,6 @@ function GameWorldScene({recoveryReason,onRendererFailure,region='wolfveil',worl
       // (and the cast beam's window listener) holding on to this scene.
       activeEffects.current = disposeActiveEffects(activeEffects.current);
       playerCastLight?.dispose?.();
-      skillUseBurstLight?.dispose?.();
       effectLightPool?.dispose?.();
       blinkDodgeVfx?.dispose?.(); // the blink dodge's ghosts, strokes, materials and assets
       bowSpirit?.dispose?.(); bowSpiritVfx?.dispose?.(); // the bow's spirits and their ghosts
