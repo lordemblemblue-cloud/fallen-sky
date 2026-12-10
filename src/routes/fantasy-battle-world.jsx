@@ -39,5 +39,5 @@ function WorldFrame() {
   },[]);
   return <div ref={root} className="fb-world-frame"/>;
 }
-function Entry(){return (import.meta.env.DEV||FANTASY_BATTLE_RELEASED)?<><style>{'.fb-world-frame{position:fixed;inset:0;background:#0d1730;overflow:hidden}.fb-world-frame #viewport{position:absolute;inset:0}.fb-world-frame #viewport canvas{display:block;width:100%;height:100%}.fb-world-frame > :not(#viewport):not(#startup-error){display:none!important}.fb-world-frame #startup-error:not([hidden]){position:absolute;inset:20% 10% auto;padding:1rem;background:#10182b;color:white;z-index:10}.fb-world-frame #startup-error[hidden]{display:none}'}</style><WorldFrame/></>:<main>Coming soon.</main>;}
+function Entry(){return FANTASY_BATTLE_RELEASED?<><style>{'.fb-world-frame{position:fixed;inset:0;background:#0d1730;overflow:hidden}.fb-world-frame #viewport{position:absolute;inset:0}.fb-world-frame #viewport canvas{display:block;width:100%;height:100%}.fb-world-frame > :not(#viewport):not(#startup-error){display:none!important}.fb-world-frame #startup-error:not([hidden]){position:absolute;inset:20% 10% auto;padding:1rem;background:#10182b;color:white;z-index:10}.fb-world-frame #startup-error[hidden]{display:none}'}</style><WorldFrame/></>:<main>Coming Soon</main>;}
 export const Route=createFileRoute('/fantasy-battle-world')({ssr:false,component:Entry});
