@@ -2,6 +2,7 @@
 // particle counts and animation equations retained; no showcase renderer or UI.
 import * as THREE from 'three';
 import {bindAuthoredShaderSpace,disposeAuthoredObjects} from './authoredShaderSpace.mjs';
+import {installWingShaderVisibility,WING_CAMERA_FADE} from './wingCameraFade.mjs';
 export function createAuthoredWings({progress=200,prismIndex=0} = {}) {
         const scene = new THREE.Group();
         let wingsRoot, leftWingGroup, rightWingGroup, fallingFeathersGroup, dustPoints;
@@ -1341,6 +1342,7 @@ export function createAuthoredWings({progress=200,prismIndex=0} = {}) {
     scene.name='Sumi-e Seraphic Hawk Wings';
     state.progress=state.targetProgress=Math.max(0,Math.min(200,Number(progress)||0));
     applyColorPrism(Math.max(0,Math.min(COLOR_PRISMS.length-1,Math.floor(Number(prismIndex)||0))));
+    const visibilityUniforms=[featherMat,fallingFeatherMat,spineBrushMat,topOutlineMat,armorMat,auraGlowMat,coreSparkMat].map(installWingShaderVisibility);
     bindAuthoredShaderSpace(scene);
     let t=0;
     function update(delta=0, options={}) {
@@ -1391,6 +1393,12 @@ export function createAuthoredWings({progress=200,prismIndex=0} = {}) {
             coreSparkMat.uniforms.uTime.value = t;
 
             applyWingEvolutionAndPhysics(state.progress, dt, t);
+            // Local camera suppression is applied AFTER the authored pulse/evolution.
+            // A missing option (remote players and previews) retains the original artwork.
+            const visibility=Number.isFinite(options.cameraVisibility)?Math.max(0,Math.min(1,options.cameraVisibility)):1;
+            for(const uniform of visibilityUniforms)uniform.value=visibility;
+            dustPoints.material.opacity*=visibility;
+            wingsRoot.visible=visibility>WING_CAMERA_FADE.hiddenAlpha;
 
 
     }

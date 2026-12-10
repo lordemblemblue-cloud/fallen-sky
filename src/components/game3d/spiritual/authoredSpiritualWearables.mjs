@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {createAuthoredHalo} from './authoredHalo.mjs';
 import {createAuthoredWings} from './authoredWings.mjs';
+import {createWingCameraFade} from './wingCameraFade.mjs';
 import {getHaloFlightProfile} from '../player/haloWingFlightRules.mjs';
 
 // Exactly the seven authored prisms in their original order. The player's
@@ -39,6 +40,7 @@ const findBone=(model,names)=>{
 // authored inner groups retain their own bob, rotations and flight animation.
 export function createAuthoredSpiritualWearables({model,scene,bodyHeight=1.7,subscribeHalo=null,subscribeWings=null}={}) {
   let halo=null,wings=null;
+  const cameraFade=createWingCameraFade();
   let currentHalo=null,currentWings=null;
   const unsubHalo=subscribeHalo?.(state=>{currentHalo=state;});
   const unsubWings=subscribeWings?.(state=>{currentWings=state;});
@@ -52,7 +54,7 @@ export function createAuthoredSpiritualWearables({model,scene,bodyHeight=1.7,sub
     scene.add(effect.group);
   };
   return {
-    update(delta,{haloState=currentHalo,wingState=currentWings,selectedWing=null,flightMode='glide'}={}) {
+    update(delta,{haloState=currentHalo,wingState=currentWings,selectedWing=null,flightMode='glide',localWingCamera=null}={}) {
       const haloVisible=Number(haloState?.level)>0&&(!haloState?.hidden||haloState?.previewActive);
       const appearance=authoredWingAppearance(haloState,wingState,selectedWing);
       if(haloVisible&&!halo){halo=createAuthoredHalo();attach(halo,.095);}
@@ -85,7 +87,9 @@ export function createAuthoredSpiritualWearables({model,scene,bodyHeight=1.7,sub
         wings.group.position.copy(backPos);
         wings.group.rotation.y=yaw;
         wings.group.visible=model.visible;
-        wings.update(delta,{progress:appearance.progress,prismIndex:appearance.prismIndex,flightMode});
+        // Local-only opt-in: remote avatars and equipment previews never fade.
+        const cameraVisibility=localWingCamera?cameraFade.update({...localWingCamera,delta}):1;
+        wings.update(delta,{progress:appearance.progress,prismIndex:appearance.prismIndex,flightMode,cameraVisibility});
       }
     },
     dispose(){unsubHalo?.();unsubWings?.();halo?.dispose();wings?.dispose();halo=wings=null;},
