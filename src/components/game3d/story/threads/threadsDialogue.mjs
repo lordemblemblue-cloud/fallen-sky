@@ -8,6 +8,21 @@ import { M02_OWNER_BY_ID, m02OwnerBeatLines } from './m02OwnerVoice.mjs';
 export const readingSeconds = (text) => 1.1 + String(text || '').length * 0.055;
 const CHOICE_SECONDS = 14;
 
+// Conversational spacing (owner, 2026-12-05: "space everything out"; writers' room protocol, issue #737): people
+// leave a beat between turns, a shorter one when the same person goes on, and wait while something is being done
+// (a line's own `pauseAfter`, e.g. the merchant handing the hero the strap). Before this every line followed the
+// last after a flat 0.25 s, so the exchanges ran together. Fight captions keep the short gap: the fight moves on.
+export const DIALOGUE_GAP = Object.freeze({ sameSpeaker: 0.35, newSpeaker: 0.7, beforeChoices: 0.45, combat: 0.25 });
+/** The silence after line `line` when `next` (a line or null) follows it. */
+export function gapAfter(line, next, { combat = false, choicesNext = false } = {}) {
+  const own = Number(line?.pauseAfter) || 0;
+  if (combat) return Math.max(DIALOGUE_GAP.combat, own);
+  const base = next ? (next.speaker === line?.speaker ? DIALOGUE_GAP.sameSpeaker : DIALOGUE_GAP.newSpeaker)
+    : choicesNext ? DIALOGUE_GAP.beforeChoices : DIALOGUE_GAP.sameSpeaker;
+  return Math.max(base, own);
+}
+const lineById = (id) => THREADS_LINE_BY_ID[id] || M02_OWNER_BY_ID[id] || null;
+
 /**
  * `playVoice(line)` returns { duration (s) or null, stop() } or null when there is no recording.
  * `setUi(patch)`, `heroName()`.
@@ -24,11 +39,12 @@ export function createDialoguePlayer({ playVoice = () => null, setUi = () => {},
   const speakerLabel = (speaker) => (speaker === 'Hero' ? heroName() : STORY_SPEAKERS[speaker]?.label || speaker);
 
   function showLine(id) {
-    const line = THREADS_LINE_BY_ID[id] || M02_OWNER_BY_ID[id];
+    const line = lineById(id);
     if (!line) return;
     const voice = playVoice(line);
-    const seconds = (line.duration && voice ? Math.max(line.duration, Number(voice.duration) || 0) : Math.max(readingSeconds(line.text), Number(voice?.duration) || 0)) + 0.25;
-    current = { id, left: seconds, voice };
+    const spoken = line.duration && voice ? Math.max(line.duration, Number(voice.duration) || 0) : Math.max(readingSeconds(line.text), Number(voice?.duration) || 0);
+    const gap = gapAfter(line, queue.length ? lineById(queue[0]) : null, { combat, choicesNext: !queue.length && !!choices });
+    current = { id, left: spoken + gap, voice };
     setUi({ line: { id, speaker: line.speaker, label: speakerLabel(line.speaker), text: line.text, combat } });
   }
 

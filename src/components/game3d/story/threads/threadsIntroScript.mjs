@@ -23,7 +23,9 @@ export const THREADS_INTRO_LINES = Object.freeze([
   L('m01_which_side', 'Hero', 'Which side?'),
   L('m01_beyond_trees', 'Merchant', "Beyond the trees. Keep to this road and you'll miss it."),
   L('m01_need_hand', 'Hero', 'Need a hand with that?'),
-  L('m01_hold_strap', 'Merchant', 'Hold the strap there, would you?'),
+  // pauseAfter: the hero takes the strap and holds it while the merchant ties it off (M01 scene 2, the "brief
+  // contextual hold"), so his thanks does not come the instant he asks
+  L('m01_hold_strap', 'Merchant', 'Hold the strap there, would you?', { pauseAfter: 1.8 }),
   L('m01_thanks_home', 'Merchant', 'Thanks. Now get home before it gets dark.'),
   L('m01_keep_road_lad', 'Merchant', 'Keep to the road, lad.'),
   L('m01_birds_flew', 'Merchant', "Birds flew out of the trees this morning. Didn't settle again until the river."),
