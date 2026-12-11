@@ -14,6 +14,7 @@ import {isFS2Dungeon,fs2TravelAllowed,fs2EntryLanding,fs2ReturnLanding} from '..
 import {RAIDS,RAID_TRAVEL_SOURCES,isLocalDungeonRegion,isRaidRegion,raidReturnLanding,raidTravelAllowed} from '../components/game3d/worlds/raids/raidRegions.mjs';
 import {isOwnerAtlasMapEnabled} from '../components/game3d/worlds/fallenSkyAtlas/atlasMode.mjs';
 import {getPlayerHUD} from '../components/game3d/playerHUDStore';
+import {startRestedWorldSession,stopRestedWorldSession} from '../components/game3d/restedXPStore';
 import MobileTouchControls from '../components/mobile/MobileTouchControls';
 import { createFallenTouchBridge } from '../components/mobile/fallenMobileTouchBridge.mjs';
 import {WOLFVEIL_AREA_IDS,wolfveilAreaAtWorld} from '../components/game3d/wolfveil/streaming/WolfveilFiveAreaPlan.mjs';
@@ -128,6 +129,11 @@ export default function GameView({ animationPreview = false } = {}) {
   const [phase, setPhase] = useState('login'); // 'login' | 'world'
   const [worldEntryStatus,setWorldEntryStatus]=useState('idle'); // idle | loading | revealing | error
   const [worldReady,setWorldReady]=useState(false);
+  useEffect(()=>{
+    if(phase!=='world'||!worldReady||animationPreview)return;
+    startRestedWorldSession();
+    return stopRestedWorldSession;
+  },[phase,worldReady,animationPreview]);
   const worldReadyRef=useRef(false);
   const readyModelUrlRef=useRef('');
   const [entryPreviewMode,setEntryPreviewMode]=useState('start');

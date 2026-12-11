@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import LevelMilestoneGuide from './LevelMilestoneGuide';
 import { Minus, Plus } from 'lucide-react';
 import { applyAttributeAllocationPlan, respecAttributes } from '../../playerHUDStore';
 
@@ -177,6 +178,7 @@ export default function AttributesTab({ hud }) {
           <StatLine label="Current HP" value={`${Math.round(hud?.hp || 0)} / ${Math.round(d.maxHP || hud?.maxHP || 0)}`} />
           <StatLine label="Maximum Chi" value={Math.round(d.chi || 0)} />
         </div>
+        <LevelMilestoneGuide hud={hud} />
       </aside>
 
       <section className="min-h-0 overflow-y-auto p-6">

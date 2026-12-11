@@ -13,7 +13,7 @@
 
 import { callGameServer } from './socialServer';
 
-export const PARTY_MAX = 5; // partySystem's cap (the game used to say 4)
+export const PARTY_MAX = 10; // must match the authenticated partySystem cap
 
 export const sendPartyInvite = (sender, receiver) =>
   callGameServer('partySystem', 'invite_member', { inviteeId: receiver.id, inviteeName: receiver.name });

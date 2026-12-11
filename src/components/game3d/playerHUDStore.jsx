@@ -391,8 +391,8 @@ export function setPlayerHUD(next) {
 // Rested XP integration:
 //   The caller computes its result (newLevel/newXP/xpForNext/levelsGained) using
 //   only the BASE xp that was earned. This function then pulls a matching
-//   amount of bonus XP out of the rested pool (1:1 with the base gain, so the
-//   player effectively earns 2× while rested) and re-runs the level-up loop
+//   amount of bonus XP out of the rested pool (up to 50% of base gain, so the
+//   player effectively earns up to 1.5× while rested) and re-runs the level-up loop
 //   with that bonus on top. Any rested pool left over rolls naturally into
 //   future XP gains — there is nothing to carry across the level-up boundary
 //   beyond the pool itself, which the rested store already preserves.
@@ -400,7 +400,7 @@ export function awardXP({ newLevel, newXP, xpForNext, levelsGained, bonusPoints 
   if (levelPreviewBefore) return 0;
   // Pull rested bonus matching the BASE gain. The bonus is applied at the
   // CURRENT level's xpForNext (the gain happened at that level).
-  const restedBonus = xpGained > 0
+  const restedBonus = xpGained > 0 && state.level < AXE_LEVEL_CAP && Number(newLevel) < AXE_LEVEL_CAP
     ? consumeRestedForGain(xpGained, state.xpForNext || xpForNext)
     : 0;
 
