@@ -35,7 +35,7 @@ test('invalid, unbounded and negative server values are not displayed as bonuses
   bonuses:[{label:'Huge bonus',percent:900},{label:'Valid',percent:5}],
  }]},factions);
  assert.equal(rows[0].power,null);assert.equal(rows[0].online,null);
- assert.equal(rows[0].deputies.length,12);assert.equal(rows[0].deputies[0].length,48);
+ assert.equal(rows[0].deputies.length,15);assert.equal(rows[0].deputies[0].length,48);
  assert.deepEqual(rows[0].bonuses,[{label:'Valid',percent:5}]);
 });
 test('server totals can sum verified gear-score contributions without trusting the browser',()=>{

@@ -27,7 +27,7 @@ export function normalizeFactionOverview(response, factionIds=[]) {
       treasuryGold:safeValue(source.treasuryGold),
       maxLevelPlayers:safeValue(source.maxLevelPlayers),
       leader:safeName(source.leader),
-      deputies:Array.isArray(source.deputies)?source.deputies.map(safeName).filter(Boolean).slice(0,12):[],
+      deputies:Array.isArray(source.deputies)?source.deputies.map(safeName).filter(Boolean).slice(0,15):[],
       bonuses,
       votingOpen:source.votingOpen===true,
       electionEndsAt:typeof source.electionEndsAt==='string'?source.electionEndsAt:null,
