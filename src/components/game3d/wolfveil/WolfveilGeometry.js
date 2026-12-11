@@ -298,8 +298,8 @@ export function makeRidgeGeometry(center,depth=340,seed=98){
 }
 // A pointed, fluted rock spire ("wolf ear") seated on a terrain summit:
 // sharp aretes, couloirs, strata ledges and a leaning tip. Visual only.
-export function makeWolfEarSpireGeometry([cx,cz],{height=64,radius=34,leanX=0,leanZ=0,seed=1}={}){
-  const sections=48,tiers=22;
+export function makeWolfEarSpireGeometry([cx,cz],{height=64,radius=34,leanX=0,leanZ=0,seed=1,lowPoly=false}={}){
+  const sections=lowPoly?24:48,tiers=lowPoly?11:22;
   const pos=[],col=[],uvs=[],indices=[];
   let baseY=Infinity;
   for(let i=0;i<sections;i++){
@@ -348,7 +348,7 @@ export function makeWolfEarSpireGeometry([cx,cz],{height=64,radius=34,leanX=0,le
   g.computeVertexNormals();
   return g;
 }
-export function addWolfEarPeaks(world,{landscape=false}={}){
+export function addWolfEarPeaks(world,{landscape=false,lowPoly=false}={}){
   const suite=getWolfveilSumiETextures();
   const rockMap=cloneRepeatedTexture(suite.caveRock.map,1,1);
   const rockBump=cloneRepeatedTexture(suite.caveRock.bumpMap,1,1);
@@ -369,7 +369,7 @@ export function addWolfEarPeaks(world,{landscape=false}={}){
       {name:'SWV_TwinWolfEarPeak_East',at:[east.x,east.z],height:66,radius:33,leanX:17,leanZ:8,seed:85},
     ];
     for(const ear of ears){
-      const rock=world.mesh(new THREE.Mesh(makeWolfEarSpireGeometry(ear.at,ear),ridgeMat));
+      const rock=world.mesh(new THREE.Mesh(makeWolfEarSpireGeometry(ear.at,{...ear,lowPoly}),ridgeMat));
       rock.name=ear.name;rock.receiveShadow=true;rock.castShadow=false;
       rock.raycast=()=>{};
     }
