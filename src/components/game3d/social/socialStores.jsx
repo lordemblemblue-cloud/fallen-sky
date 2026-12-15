@@ -1,4 +1,4 @@
-// Lightweight in-memory + localStorage stores for the in-game social systems.
+// Session-only stores for the in-game social systems.
 // Friends and party are now SYNCED FROM THE DATABASE in real-time via
 // IncomingRequestToast (which calls hydrateFriendsFromDB / hydratePartyFromDB
 // when records change). Trade is volatile and lives only in memory.
@@ -11,17 +11,10 @@ import { sendPartyInvite as _sendPartyInvite, PARTY_MAX as _PARTY_MAX } from './
 import { sendTradeRequest as _sendTradeRequest } from './tradeRequest';
 import { sendDuelChallenge as _sendDuelChallenge } from './duelChallenge';
 
-const makeStore = (storageKey, defaultState) => {
-  let state = (() => {
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (raw) return { ...defaultState, ...JSON.parse(raw) };
-    } catch {}
-    return { ...defaultState };
-  })();
+const makeStore = (defaultState) => {
+  let state = { ...defaultState };
   const listeners = new Set();
   const emit = () => {
-    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
     listeners.forEach((fn) => fn(state));
   };
   return {
@@ -32,7 +25,7 @@ const makeStore = (storageKey, defaultState) => {
 };
 
 // ─── FRIENDS ─────────────────────────────────────────────
-export const friendsStore = makeStore('game_friends_v1', { friends: [] });
+export const friendsStore = makeStore({ friends: [] });
 
 // Friend request — delegates to friendRequest.js
 export const sendFriendRequest = _sendFriendRequest;
@@ -61,15 +54,15 @@ export const removeFriend = async (id) => {
 };
 
 // ─── PARTY ───────────────────────────────────────────────
-export const partyStore = makeStore('game_party_v1', { members: [], partyId: null, leaderId: null });
+export const partyStore = makeStore({ members: [], partyId: null, leaderId: null, ownerId: null });
 export const PARTY_MAX = _PARTY_MAX;
 
 // Party invite — delegates to partyInvite.js
 export const sendPartyRequest = _sendPartyInvite;
 
 // Replace party state with a fresh DB snapshot.
-export const setPartyState = ({ members, partyId, leaderId }) => {
-  partyStore.set({ members: members || [], partyId: partyId || null, leaderId: leaderId || null });
+export const setPartyState = ({ members, partyId, leaderId, ownerId }) => {
+  partyStore.set({ members: members || [], partyId: partyId || null, leaderId: leaderId || null, ownerId: ownerId || null });
 };
 
 export const removePartyMember = (id) => {

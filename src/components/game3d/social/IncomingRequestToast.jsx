@@ -32,6 +32,7 @@ const asRequest = (kind, id, senderId, senderName) => ({ kind, id, sender_id: se
 export default function IncomingRequestToast({ userId }) {
   const [incoming, setIncoming] = useState([]); // pending requests addressed to me
   const partyIdRef = useRef(null);
+  const sessionRef = useRef({ owner: null, epoch: 0, friends: 0, social: 0 });
   const firstSeenTradeAt = useRef(new Map());
   const expiryAttempted = useRef(new Set());
 
@@ -47,19 +48,34 @@ export default function IncomingRequestToast({ userId }) {
   }, []);
 
   useEffect(() => {
+    sessionRef.current = { owner: userId || null, epoch: sessionRef.current.epoch + 1, friends: 0, social: 0 };
+    partyIdRef.current = null;
+    setFriendsList([]);
+    setPartyState({});
+    partySession.clear();
     firstSeenTradeAt.current.clear();
     expiryAttempted.current.clear();
     setIncoming([]);
+    return () => {
+      sessionRef.current = { owner: null, epoch: sessionRef.current.epoch + 1, friends: 0, social: 0 };
+      partyIdRef.current = null;
+      setFriendsList([]);
+      setPartyState({});
+      partySession.clear();
+    };
   }, [userId]);
 
   // ─── Hydrate friends list from DB ───
   const refreshFriends = useCallback(async () => {
-    if (!userId) return;
+    const session = sessionRef.current;
+    if (!userId || session.owner !== userId) return;
+    const sequence = ++session.friends;
     try {
       const [asA, asB] = await Promise.all([
         base44.entities.SocialFriendship.filter({ user_a_id: userId }),
         base44.entities.SocialFriendship.filter({ user_b_id: userId }),
       ]);
+      if (sessionRef.current !== session || sequence !== session.friends) return;
       const friends = [
         ...(asA || []).map((r) => ({ id: r.user_b_id, name: r.user_b_name || 'Player' })),
         ...(asB || []).map((r) => ({ id: r.user_a_id, name: r.user_a_name || 'Player' })),
@@ -74,22 +90,29 @@ export default function IncomingRequestToast({ userId }) {
   // ─── The party and every pending request addressed to me, in one pass ───
   // A source that fails leaves the others standing.
   const refreshSocial = useCallback(async () => {
-    if (!userId) return;
+    const session = sessionRef.current;
+    if (!userId || session.owner !== userId) return;
+    const sequence = ++session.social;
     const [friendReqs, party, duels, trades] = await Promise.allSettled([
       base44.entities.FriendRequest.filter({ receiver_id: userId, status: 'pending' }),
       fetchPartyState(),
       fetchDuelState(),
       base44.entities.SocialRequest.filter({ receiver_id: userId }),
     ]);
+    if (sessionRef.current !== session || sequence !== session.social) return;
     if (party.status === 'fulfilled') {
       const { party: p, members = [] } = party.value || {};
-      partyIdRef.current = p?.id || null;
+      const admitted = !!p && members.some(m => m.user_id === userId);
+      const activeParty = admitted ? p : null;
+      const roster = admitted ? members : [];
+      partyIdRef.current = activeParty?.id || null;
       // the same party the dashboard shows; MultiplayerSystem takes the party voice room from here
-      partySession.publish({ ...(party.value || {}), party: p || null, members });
+      partySession.publish({ ...(party.value || {}), party: activeParty, members: roster });
       setPartyState({
-        members: p ? members.map((m) => ({ id: m.user_id, name: m.user_name || 'Player' })) : [],
-        partyId: p?.id || null,
-        leaderId: p?.leaderId || null,
+        members: roster.map((m) => ({ id: m.user_id, name: m.user_name || 'Player' })),
+        partyId: activeParty?.id || null,
+        leaderId: activeParty?.leaderId || null,
+        ownerId: admitted ? userId : null,
       });
     } else console.warn('[Social] party state', party.reason);
     const list = [];

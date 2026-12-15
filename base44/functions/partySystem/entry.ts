@@ -10,7 +10,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   headers: { ...corsHeaders, 'Content-Type': 'application/json' },
 });
 
-const PARTY_MAX = 5;
+const PARTY_MAX = 10;
 const launchRoutes = new Set(['/', '/gameview', '/duelist', '/duelist-next', '/duelist-next/play']);
 function safeLaunchRoute(value: unknown): string {
   if (typeof value !== 'string' || value.length > 512) return '';
