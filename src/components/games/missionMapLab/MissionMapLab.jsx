@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DEMOS, MAX_MAP_BYTES, describeScene, disposeScene, makeDemo, validateGlb } from './mapModel.mjs';
+import PackageInventory from './PackageInventory.jsx';
 
 function Viewport({ entry, onStatus, onStats, viewportApi }) {
   const host = useRef(null);
@@ -141,6 +142,7 @@ export default function MissionMapLab() {
           </button>)}
         </div>
         <div className="mt-5 border-t border-slate-700/70 pt-4 text-sm text-slate-400">Import your own original, self-contained GLB scenes. Files stay in this browser session and are not uploaded.</div>
+        <PackageInventory />
       </aside>
       <section className="relative flex min-h-[460px] flex-1 flex-col overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/60 px-5 py-3">
