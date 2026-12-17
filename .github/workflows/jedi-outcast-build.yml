@@ -1,0 +1,82 @@
+name: Jedi Outcast (OpenJO) build
+
+on:
+  push:
+    paths:
+      - 'jedi-outcast/**'
+      - '.gitmodules'
+      - '.github/workflows/jedi-outcast-build.yml'
+  pull_request:
+    paths:
+      - 'jedi-outcast/**'
+      - '.gitmodules'
+      - '.github/workflows/jedi-outcast-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux x86_64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build libsdl2-dev libopenal-dev zlib1g-dev libpng-dev libjpeg-dev
+      - name: Build OpenJO single player
+        run: bash jedi-outcast/scripts/build-linux.sh
+      - name: Engine starts and looks for the game data
+        run: |
+          cd jedi-outcast/dist/JediOutcast
+          mkdir -p base
+          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy HOME="$RUNNER_TEMP/jo-home" timeout 30 ./openjo_sp.x86_64 +set fs_basepath "$PWD" > "$RUNNER_TEMP/jo.log" 2>&1 || true
+          cat "$RUNNER_TEMP/jo.log"
+          grep -q "FS_Startup" "$RUNNER_TEMP/jo.log"
+          grep -q "Couldn't load default.cfg" "$RUNNER_TEMP/jo.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenJO-linux-x86_64
+          path: jedi-outcast/dist/JediOutcast
+          if-no-files-found: error
+
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Build OpenJO single player
+        shell: pwsh
+        run: ./jedi-outcast/scripts/build-windows.ps1 -Arch x64 -Config Release
+      - name: Check the Windows files are all there
+        shell: pwsh
+        run: |
+          $dir = 'jedi-outcast/dist/JediOutcast'
+          foreach ($f in 'openjo_sp.x86_64.exe', 'rdjosp-vanilla_x86_64.dll', 'SDL2.dll', 'OpenJK/jospgamex86_64.dll') {
+            if (-not (Test-Path (Join-Path $dir $f))) { Get-ChildItem -Recurse $dir; throw "Missing $f" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenJO-windows-x64
+          path: jedi-outcast/dist/JediOutcast
+          if-no-files-found: error
+
+  base44-sync:
+    name: Base44 sync tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run sync tests
+        run: node --test jedi-outcast/base44-sync/test/sync.test.mjs
