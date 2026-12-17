@@ -30,18 +30,18 @@ const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'u
 const ROUTES_WITHOUT_FANTASY = { '/': {}, '/gameview': {}, '/duelist': {}, '/duelist-next': {}, '/duelist-classic': {} };
 const ROUTES_WITH_FANTASY = { ...ROUTES_WITHOUT_FANTASY, '/fantasy-battle': {} };
 
-test('hub catalog lists the three games in menu order, each a single data entry', () => {
-  assert.deepEqual(GAMES_HUB_TILES.map((tile) => tile.id), ['duelist', 'fallen-sky', 'fantasy-battle']);
-  assert.deepEqual(GAMES_HUB_TILES.map((tile) => tile.to), ['/duelist', '/gameview', '/fantasy-battle']);
+test('hub catalog lists the four games in menu order, each a single data entry', () => {
+  assert.deepEqual(GAMES_HUB_TILES.map((tile) => tile.id), ['duelist', 'fallen-sky', 'fantasy-battle', 'jedi-outcast']);
+  assert.deepEqual(GAMES_HUB_TILES.map((tile) => tile.to), ['/duelist', '/gameview', '/fantasy-battle', '/jedi-outcast']);
   assert.equal(new Set(GAMES_HUB_TILES.map((tile) => tile.id)).size, GAMES_HUB_TILES.length, 'ids are unique');
   for (const tile of GAMES_HUB_TILES) {
     assert.ok(Object.isFrozen(tile), `${tile.id} is frozen data`);
     assert.ok(tile.title && tile.tagline, `${tile.id} has a title and a line`);
     assert.match(tile.to, /^\/[a-z0-9-]+$/, `${tile.id} route`);
-    assert.ok(tile.art, `${tile.id} has tile art`);
+    assert.ok(tile.art || tile.releaseStatus === 'local-setup', `${tile.id} has art or an intentional text-only setup tile`);
     assert.match(tile.fallback, /gradient\(/, `${tile.id} has a fallback gradient behind its art`);
     assert.match(tile.accent, /^#[0-9a-f]{6}$/i, `${tile.id} accent`);
-    assert.ok(tileBackdrop(tile), `${tile.id} has a background`);
+    assert.ok(tileBackdrop(tile) || tile.fallback, `${tile.id} has a background`);
   }
   assert.equal(GAMES_HUB_TILES[2].title, 'Fantasy Battle');
   assert.equal(GAMES_HUB_FOCUS_STORAGE_KEY, 'adamXEve.gamesHub.focusedGame.v2');

@@ -5,6 +5,7 @@
 // A tile launches only if it is released AND its route is available. A route
 // existing does not mean its game is ready for players. Explicitly flip the
 // release switch after QA/review; do not auto-release the third game.
+// Local setup tiles open an informational/setup route, not a claim of installation.
 
 export const GAMES_HUB_FOCUS_STORAGE_KEY = 'adamXEve.gamesHub.focusedGame.v2';
 
@@ -50,6 +51,19 @@ export const GAMES_HUB_TILES = Object.freeze([
     fallback: 'linear-gradient(135deg,#0d0b22 0%,#26163d 55%,#4a2a2c 100%)',
     accent: '#e8c36a',
   }),
+  Object.freeze({
+    id: 'jedi-outcast',
+    to: '/jedi-outcast',
+    releaseStatus: 'local-setup',
+    title: 'Star Wars Jedi Outcast',
+    tagline: 'The complete original campaign and multiplayer, from your local licensed installation.',
+    details: Object.freeze(['Full campaign', 'Original engine', 'Windows']),
+    art: null,
+    backdrop: null,
+    fallback: 'radial-gradient(ellipse at 68% 22%,#467798 0%,#172b45 34%,#090d16 75%)',
+    accent: '#7cc4e8',
+  }),
+
 ]);
 
 // routesByPath is the router's own table (TanStack Router `router.routesByPath`,
