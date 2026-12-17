@@ -52,6 +52,7 @@ export const GAMES_HUB_TILES = Object.freeze([
   }),
   Object.freeze({
     id: 'mission-map-lab',
+    developmentOnly: true,
     to: '/mission-map-lab',
     title: 'Mission Map Lab',
     releaseStatus: 'beta-experimental',
@@ -65,10 +66,16 @@ export const GAMES_HUB_TILES = Object.freeze([
   }),
 ]);
 
+// Published players must not see or launch development tools.
+export function visibleHubTiles(isDevelopment = false) {
+  return GAMES_HUB_TILES.filter(tile => !tile.developmentOnly || isDevelopment);
+}
+
 // routesByPath is the router's own table (TanStack Router `router.routesByPath`,
 // keyed by full path). Without a table, trust the catalog and let every tile play.
-export function isTilePlayable(tile, routesByPath) {
+export function isTilePlayable(tile, routesByPath, isDevelopment = false) {
   if (!tile || typeof tile.to !== 'string' || !tile.to.startsWith('/')) return false;
+  if (tile.developmentOnly && !isDevelopment) return false;
   if (tile.releaseStatus === 'coming-soon') return false;
   if (!routesByPath || typeof routesByPath !== 'object') return true;
   const path = tile.to.length > 1 ? tile.to.replace(/\/+$/, '') : tile.to;
