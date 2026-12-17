@@ -50,6 +50,19 @@ export const GAMES_HUB_TILES = Object.freeze([
     fallback: 'linear-gradient(135deg,#0d0b22 0%,#26163d 55%,#4a2a2c 100%)',
     accent: '#e8c36a',
   }),
+  Object.freeze({
+    id: 'mission-map-lab',
+    to: '/mission-map-lab',
+    title: 'Mission Map Lab',
+    releaseStatus: 'beta-experimental',
+    tagline: 'Import and inspect original 3D mission maps in a separate sandbox.',
+    details: Object.freeze(['Map selector', '3D viewer', 'GLB import']),
+    actionLabel: 'Open map lab',
+    art: null,
+    backdrop: null,
+    fallback: 'linear-gradient(140deg,#071322 0%,#174d64 48%,#60bfd0 100%)',
+    accent: '#78d7e7',
+  }),
 ]);
 
 // routesByPath is the router's own table (TanStack Router `router.routesByPath`,
