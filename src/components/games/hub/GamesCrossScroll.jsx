@@ -252,7 +252,7 @@ export default function GamesCrossScroll({ tiles = GAMES_HUB_TILES, routesByPath
           <div
             key={tile.id}
             className={`xs-backdrop${index === focus ? ' is-active' : ''}`}
-            style={{ backgroundImage: `url("${tileBackdrop(tile)}"), ${tile.fallback}` }}
+            style={{ backgroundImage: tileBackdrop(tile) ? `url("${tileBackdrop(tile)}"), ${tile.fallback}` : tile.fallback }}
           />
         ))}
         <div className="xs-shade" />
@@ -282,13 +282,13 @@ export default function GamesCrossScroll({ tiles = GAMES_HUB_TILES, routesByPath
                   aria-label={live ? `${tile.title}${tile.releaseStatus === 'beta-experimental' ? ', beta experimental' : ''}` : `${tile.title}, coming soon`}
                   onClick={() => onTileClick(index)}
                 >
-                  <img
+                  {tile.art && <img
                     src={tile.art}
                     alt=""
                     draggable={false}
                     decoding="async"
                     onError={(event) => { event.currentTarget.style.visibility = 'hidden'; }}
-                  />
+                  />}
                   <span className="xs-tile-name" aria-hidden="true">{tile.title}</span>
                   {!live && (
                     <span className="xs-tile-soon" aria-hidden="true">
@@ -318,7 +318,7 @@ export default function GamesCrossScroll({ tiles = GAMES_HUB_TILES, routesByPath
             {currentPlayable ? (
               <button type="button" data-hub-play className="xs-play" onClick={choose}>
                 <Play className="xs-play-icon" aria-hidden="true" />
-                Play
+                {current.actionLabel || 'Play'}
               </button>
             ) : (
               <span ref={soonRef} className="xs-soon">Coming soon</span>
