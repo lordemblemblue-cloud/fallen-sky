@@ -1,0 +1,18 @@
+# Build output
+/build/
+/dist/
+
+# Retail game data is copyrighted: never commit it. Copy it from your own install.
+*.pk3
+*.PK3
+base/
+GameData/
+*.sav
+*.bsp
+*.roq
+
+# Local Base44 sync settings and tokens
+base44-sync/config.json
+base44-sync/.env
+base44-sync/.env.*
+!base44-sync/.env.example
