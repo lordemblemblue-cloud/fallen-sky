@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
-import { GAMES_HUB_FOCUS_STORAGE_KEY, GAMES_HUB_TILES, isTilePlayable, tileBackdrop } from './gamesHubCatalog.mjs';
+import { GAMES_HUB_FOCUS_STORAGE_KEY, visibleHubTiles, isTilePlayable, tileBackdrop } from './gamesHubCatalog.mjs';
 import {
   createHubGamepadNavigator,
   createWheelStepper,
@@ -51,7 +51,9 @@ function cssPixels(element, name, fallback) {
   return Number.isFinite(value) ? value : fallback;
 }
 
-export default function GamesCrossScroll({ tiles = GAMES_HUB_TILES, routesByPath, onLaunch, children }) {
+const VISIBLE_HUB_TILES = visibleHubTiles(import.meta.env.DEV);
+
+export default function GamesCrossScroll({ tiles = VISIBLE_HUB_TILES, routesByPath, onLaunch, children }) {
   const [focus, setFocus] = useState(() =>
     focusIndexForId(tiles, readStoredHubFocus(hubStorage(), GAMES_HUB_FOCUS_STORAGE_KEY)));
   const [notice, setNotice] = useState('');
@@ -65,7 +67,7 @@ export default function GamesCrossScroll({ tiles = GAMES_HUB_TILES, routesByPath
   const suppressClickRef = useRef(false);
   const actRef = useRef(() => {});
 
-  const playable = useMemo(() => tiles.map((tile) => isTilePlayable(tile, routesByPath)), [tiles, routesByPath]);
+  const playable = useMemo(() => tiles.map((tile) => isTilePlayable(tile, routesByPath, import.meta.env.DEV)), [tiles, routesByPath]);
   const count = tiles.length;
   const current = tiles[focus] || tiles[0];
 
