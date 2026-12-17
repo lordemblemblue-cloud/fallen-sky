@@ -19,7 +19,7 @@ export function validateGlb(buffer) {
   const length = view.getUint32(12, true);
   if (!length || length + 20 > buffer.byteLength || view.getUint32(16, true) !== 0x4e4f534a)
     throw new Error('GLB is missing its scene description.');
-  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, length)));
+  const json = JSON.parse(new globalThis.TextDecoder().decode(new Uint8Array(buffer, 20, length)));
   for (const item of [...(json.buffers || []), ...(json.images || [])]) {
     if (item.uri && !item.uri.startsWith('data:'))
       throw new Error('Re-export as a self-contained GLB with embedded textures.');
