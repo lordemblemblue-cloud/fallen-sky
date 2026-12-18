@@ -12,9 +12,18 @@ $engine = Join-Path $root 'openjk'
 $build = Join-Path $root "build\windows-$Arch"
 $install = Join-Path $root 'dist'
 
-if (-not (Test-Path (Join-Path $engine 'CMakeLists.txt'))) {
-  git -C (Split-Path -Parent $root) submodule update --init jedi-outcast/openjk
-  if ($LASTEXITCODE -ne 0) { throw 'Could not download the OpenJK engine source (git submodule).' }
+# The engine source is not stored in this repository: fetch OpenJK at the pinned commit.
+$commit = (Get-Content (Join-Path $root 'openjk.commit') -Raw).Trim()
+if (-not (Test-Path (Join-Path $engine '.git'))) {
+  git init -q $engine
+  git -C $engine remote add origin https://github.com/JACoders/OpenJK.git
+}
+$head = git -C $engine rev-parse -q --verify HEAD 2>$null
+if ($head -ne $commit) {
+  git -C $engine fetch -q --depth 1 origin $commit
+  if ($LASTEXITCODE -ne 0) { throw 'Could not download the OpenJK engine source.' }
+  git -C $engine checkout -q --detach FETCH_HEAD
+  if ($LASTEXITCODE -ne 0) { throw 'Could not check out the OpenJK engine source.' }
 }
 
 $options = @(

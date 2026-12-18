@@ -1,3 +1,6 @@
+# Engine source, downloaded by the build scripts at the commit in openjk.commit
+/openjk/
+
 # Build output
 /build/
 /dist/

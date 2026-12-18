@@ -9,8 +9,15 @@ engine="$root/openjk"
 build="$root/build/linux"
 install="$root/dist"
 
-if [ ! -f "$engine/CMakeLists.txt" ]; then
-  git -C "$root/.." submodule update --init jedi-outcast/openjk
+# The engine source is not stored in this repository: fetch OpenJK at the pinned commit.
+commit="$(tr -d '[:space:]' < "$root/openjk.commit")"
+if [ ! -d "$engine/.git" ]; then
+  git init -q "$engine"
+  git -C "$engine" remote add origin https://github.com/JACoders/OpenJK.git
+fi
+if [ "$(git -C "$engine" rev-parse -q --verify HEAD 2>/dev/null || true)" != "$commit" ]; then
+  git -C "$engine" fetch -q --depth 1 origin "$commit"
+  git -C "$engine" checkout -q --detach FETCH_HEAD
 fi
 
 generator=()

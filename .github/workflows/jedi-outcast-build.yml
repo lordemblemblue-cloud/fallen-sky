@@ -4,12 +4,10 @@ on:
   push:
     paths:
       - 'jedi-outcast/**'
-      - '.gitmodules'
       - '.github/workflows/jedi-outcast-build.yml'
   pull_request:
     paths:
       - 'jedi-outcast/**'
-      - '.gitmodules'
       - '.github/workflows/jedi-outcast-build.yml'
   workflow_dispatch:
 
@@ -23,8 +21,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -51,8 +47,6 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true
       - name: Build OpenJO single player
         shell: pwsh
         run: ./jedi-outcast/scripts/build-windows.ps1 -Arch x64 -Config Release

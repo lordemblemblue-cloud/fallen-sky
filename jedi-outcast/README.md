@@ -12,7 +12,7 @@ with the sync tool in `base44-sync/`.
 
 | Folder | What it is |
 | - | - |
-| `openjk/` | OpenJK engine source, GPLv2 (git submodule, pinned to commit `e0d2d8e`) |
+| `openjk.commit` | The OpenJK engine commit to build (`e0d2d8e`); the build scripts download OpenJK (GPLv2) into `openjk/`, which is not committed |
 | `scripts/` | One-step build for Windows (`build-windows.ps1`) and Linux (`build-linux.sh`) |
 | `base44-sync/` | Saves, settings and progress sync with Base44 |
 
@@ -29,7 +29,7 @@ You need [Git](https://git-scm.com/download/win), [CMake](https://cmake.org/down
 **Desktop development with C++** workload.
 
 ```powershell
-git clone --recurse-submodules https://github.com/lordemblemblue-cloud/fallen-sky.git
+git clone https://github.com/lordemblemblue-cloud/fallen-sky.git
 cd fallen-sky
 powershell -ExecutionPolicy Bypass -File jedi-outcast\scripts\build-windows.ps1
 ```
@@ -143,10 +143,8 @@ one side win when both changed.
 
 ## Updating the engine later
 
-```bash
-cd jedi-outcast/openjk
-git fetch origin && git checkout <new commit>
-cd ../.. && git add jedi-outcast/openjk
-```
+Put the new OpenJK commit hash in `jedi-outcast/openjk.commit` and run the build script
+again; it downloads that commit. The engine source is kept out of this repository on
+purpose: the Base44 app reads this repository from GitHub and can't read git submodules.
 
 OpenJK is GPLv2 (see `openjk/LICENSE.txt`); mods built on it keep that license for engine code.
