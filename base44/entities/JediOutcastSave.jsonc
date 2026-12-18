@@ -1,0 +1,54 @@
+{
+  "name": "JediOutcastSave",
+  "type": "object",
+  "description": "Jedi Outcast: one save slot of one player. The .sav file is a private upload; file_url is its private file reference.",
+  "properties": {
+    "player_id": {
+      "type": "string",
+      "description": "User id of the player who owns this record. Row-level security lets only that user read or change it."
+    },
+    "slot": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "Save slot name, e.g. auto or quick"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "Private file reference of the uploaded .sav"
+    },
+    "map": {
+      "type": "string"
+    },
+    "file_size": {
+      "type": "number",
+      "minimum": 0
+    },
+    "checksum": {
+      "type": "string",
+      "description": "SHA-256 of the .sav file"
+    },
+    "saved_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "player_id",
+    "slot",
+    "file_url"
+  ],
+  "rls": {
+    "create": {
+      "data.player_id": "{{user.id}}"
+    },
+    "read": {
+      "data.player_id": "{{user.id}}"
+    },
+    "update": {
+      "data.player_id": "{{user.id}}"
+    },
+    "delete": {
+      "data.player_id": "{{user.id}}"
+    }
+  }
+}

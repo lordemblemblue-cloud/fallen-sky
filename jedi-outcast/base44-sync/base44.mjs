@@ -1,5 +1,6 @@
-// Minimal Base44 REST client for the "Jedi Outcast 2" app, built on the same
-// endpoints the official @base44/sdk calls. No dependencies: Node 18+ only.
+// Minimal Base44 REST client for Jedi Outcast's player data in the AtomxEveGames
+// app (Adam X Eve Games), built on the same endpoints the official @base44/sdk
+// calls. No dependencies: Node 18+ only.
 //
 //   entities:  GET/POST /api/apps/{appId}/entities/{Entity}, PUT/DELETE .../{id}
 //   files:     POST /api/apps/{appId}/integration-endpoints/Core/UploadPrivateFile (multipart "file")
@@ -7,8 +8,10 @@
 //   sign-in:   POST /api/apps/{appId}/auth/login
 //
 // Every request carries X-App-Id and, when signed in, the user's bearer token.
-// The app's entities are readable and writable only by the record's creator,
-// so each player only ever sees their own saves.
+// Each Jedi Outcast record carries player_id, and the app's row-level security
+// only lets the user whose id that is read or change it, so each player only
+// ever sees their own saves. Call useSignedInPlayer() once before reading or
+// writing, so filters and new rows carry the signed-in player's id.
 
 export class Base44Error extends Error {
   constructor(message, status, body) {
@@ -18,7 +21,9 @@ export class Base44Error extends Error {
   }
 }
 
-export function createBase44Client({ appId, token, serverUrl = 'https://base44.app', fetchImpl = globalThis.fetch }) {
+export const JO_ENTITIES = Object.freeze(['JediOutcastProfile', 'JediOutcastSave', 'JediOutcastSettings']);
+
+export function createBase44Client({ appId, token, playerId = null, serverUrl = 'https://base44.app', fetchImpl = globalThis.fetch }) {
   if (!appId || !/^[A-Za-z0-9]{8,64}$/.test(appId)) throw new Error('Set a valid Base44 app id (BASE44_APP_ID or appId in config.json).');
   const api = `${serverUrl.replace(/\/+$/, '')}/api/apps/${appId}`;
 
@@ -48,20 +53,35 @@ export function createBase44Client({ appId, token, serverUrl = 'https://base44.a
     return data;
   }
 
+  let player = playerId;
+  const requirePlayer = () => {
+    if (!player) throw new Error('Not signed in as a player yet. Run: node sync.mjs login');
+    return player;
+  };
   const entity = (name) => ({
-    filter: (query = {}, sort, limit = 500) => request(`/entities/${name}`, { query: { q: query, sort, limit: String(limit) } }),
-    create: (data) => request(`/entities/${name}`, { method: 'POST', json: data }),
-    update: (id, data) => request(`/entities/${name}/${encodeURIComponent(id)}`, { method: 'PUT', json: data }),
+    filter: (query = {}, sort, limit = 500) => request(`/entities/${name}`, { query: { q: { ...query, player_id: requirePlayer() }, sort, limit: String(limit) } }),
+    create: (data) => request(`/entities/${name}`, { method: 'POST', json: { ...data, player_id: requirePlayer() } }),
+    update: (id, data) => {
+      const { player_id: _ignored, ...rest } = data || {};
+      return request(`/entities/${name}/${encodeURIComponent(id)}`, { method: 'PUT', json: rest });
+    },
   });
 
   return {
-    entities: {
-      PlayerProfile: entity('PlayerProfile'),
-      SaveGame: entity('SaveGame'),
-      PlayerSettings: entity('PlayerSettings'),
-    },
+    entities: Object.fromEntries(JO_ENTITIES.map((name) => [name, entity(name)])),
     async me() {
       return request('/entities/User/me');
+    },
+    // Looks up the signed-in user once; every row this client writes or reads is theirs.
+    async useSignedInPlayer() {
+      if (player) return player;
+      const me = await request('/entities/User/me');
+      if (!me?.id) throw new Error('Base44 did not say who is signed in. Sign in again with: node sync.mjs login');
+      player = String(me.id);
+      return player;
+    },
+    get playerId() {
+      return player;
     },
     async login(email, password) {
       const data = await request('/auth/login', { method: 'POST', json: { email, password } });

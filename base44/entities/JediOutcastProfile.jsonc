@@ -1,0 +1,115 @@
+{
+  "name": "JediOutcastProfile",
+  "type": "object",
+  "description": "Jedi Outcast (game #4 on the Adam X Eve Games hub): one player's campaign progress, written by jedi-outcast/base44-sync on their PC.",
+  "properties": {
+    "player_id": {
+      "type": "string",
+      "description": "User id of the player who owns this record. Row-level security lets only that user read or change it."
+    },
+    "player_name": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "current_map": {
+      "type": "string",
+      "enum": [
+        "kejim_post",
+        "kejim_base",
+        "artus_mine",
+        "artus_detention",
+        "artus_topside",
+        "yavin_temple",
+        "yavin_trial",
+        "ns_streets",
+        "ns_hideout",
+        "ns_starpad",
+        "bespin_undercity",
+        "bespin_streets",
+        "bespin_platform",
+        "cairn_bay",
+        "cairn_assembly",
+        "cairn_reactor",
+        "cairn_dock1",
+        "doom_comm",
+        "doom_detention",
+        "doom_shields",
+        "yavin_swamp",
+        "yavin_canyon",
+        "yavin_courtyard",
+        "yavin_final"
+      ],
+      "description": "Campaign map the player is on"
+    },
+    "missions_completed": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "kejim_post",
+          "kejim_base",
+          "artus_mine",
+          "artus_detention",
+          "artus_topside",
+          "yavin_temple",
+          "yavin_trial",
+          "ns_streets",
+          "ns_hideout",
+          "ns_starpad",
+          "bespin_undercity",
+          "bespin_streets",
+          "bespin_platform",
+          "cairn_bay",
+          "cairn_assembly",
+          "cairn_reactor",
+          "cairn_dock1",
+          "doom_comm",
+          "doom_detention",
+          "doom_shields",
+          "yavin_swamp",
+          "yavin_canyon",
+          "yavin_courtyard",
+          "yavin_final"
+        ]
+      },
+      "default": [],
+      "description": "Completed campaign maps, in play order (24 in all)"
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": [
+        "padawan",
+        "jedi",
+        "jedi_knight",
+        "jedi_master"
+      ]
+    },
+    "play_time_seconds": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0
+    },
+    "last_played": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "player_id",
+    "player_name"
+  ],
+  "rls": {
+    "create": {
+      "data.player_id": "{{user.id}}"
+    },
+    "read": {
+      "data.player_id": "{{user.id}}"
+    },
+    "update": {
+      "data.player_id": "{{user.id}}"
+    },
+    "delete": {
+      "data.player_id": "{{user.id}}"
+    }
+  }
+}

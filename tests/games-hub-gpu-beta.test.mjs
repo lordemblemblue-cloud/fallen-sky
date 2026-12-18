@@ -6,7 +6,7 @@ import { GAMES_HUB_TILES, FANTASY_BATTLE_RELEASED, isTilePlayable } from '../src
 const read = path => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8');
 
 test('Duelist launches first, Fallen Sky has an exterior Beta Experimental tag, third game stays locked', () => {
-  assert.deepEqual(GAMES_HUB_TILES.map(tile => tile.id), ['duelist', 'fallen-sky', 'fantasy-battle', 'mission-map-lab']);
+  assert.deepEqual(GAMES_HUB_TILES.map(tile => tile.id), ['duelist', 'fallen-sky', 'fantasy-battle', 'jedi-outcast', 'mission-map-lab']);
   const [duelist, fallen, third] = GAMES_HUB_TILES;
   assert.equal(isTilePlayable(duelist, { '/duelist': {} }), true);
   assert.equal('gpuPrompt' in duelist, false);

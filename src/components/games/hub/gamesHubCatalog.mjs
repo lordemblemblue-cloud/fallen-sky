@@ -12,6 +12,12 @@ export const GAMES_HUB_FOCUS_STORAGE_KEY = 'adamXEve.gamesHub.focusedGame.v2';
 // This switch controls both the hub tile and direct route access.
 export const FANTASY_BATTLE_RELEASED = false;
 
+// Jedi Outcast (game #4), added by the project owner (2026-12-17). Its tile
+// opens the Jedi Outcast page: the campaign's 24 missions and how to play it on
+// a PC with the OpenJK engine in jedi-outcast/ and the player's own game files.
+// This switch controls both the hub tile and direct route access.
+export const JEDI_OUTCAST_RELEASED = true;
+
 const BASE44_MEDIA = 'https://media.base44.com/images/public/6af625cd654fa5b8954442ce';
 
 export const GAMES_HUB_TILES = Object.freeze([
@@ -49,6 +55,18 @@ export const GAMES_HUB_TILES = Object.freeze([
     backdrop: '/hub/fantasy-battle-backdrop.webp',
     fallback: 'linear-gradient(135deg,#0d0b22 0%,#26163d 55%,#4a2a2c 100%)',
     accent: '#e8c36a',
+  }),
+  Object.freeze({
+    id: 'jedi-outcast',
+    to: '/jedi-outcast',
+    releaseStatus: JEDI_OUTCAST_RELEASED ? 'ready' : 'coming-soon',
+    title: 'Jedi Outcast',
+    tagline: 'The classic single-player campaign on the OpenJK engine, played from your own game files.',
+    details: Object.freeze(['Single-player', '3D', 'PC']),
+    art: '/hub/jedi-outcast-tile.webp',
+    backdrop: '/hub/jedi-outcast-backdrop.webp',
+    fallback: 'linear-gradient(135deg,#03060f 0%,#0c1a3a 55%,#2f6fcf 100%)',
+    accent: '#6fb4ff',
   }),
   Object.freeze({
     id: 'mission-map-lab',

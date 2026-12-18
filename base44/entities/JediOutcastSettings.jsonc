@@ -1,0 +1,42 @@
+{
+  "name": "JediOutcastSettings",
+  "type": "object",
+  "description": "Jedi Outcast: one player's game config file (openjo_sp.cfg), so keybinds and options follow them between PCs.",
+  "properties": {
+    "player_id": {
+      "type": "string",
+      "description": "User id of the player who owns this record. Row-level security lets only that user read or change it."
+    },
+    "config_name": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "config_text": {
+      "type": "string",
+      "maxLength": 262144
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "player_id",
+    "config_name",
+    "config_text"
+  ],
+  "rls": {
+    "create": {
+      "data.player_id": "{{user.id}}"
+    },
+    "read": {
+      "data.player_id": "{{user.id}}"
+    },
+    "update": {
+      "data.player_id": "{{user.id}}"
+    },
+    "delete": {
+      "data.player_id": "{{user.id}}"
+    }
+  }
+}

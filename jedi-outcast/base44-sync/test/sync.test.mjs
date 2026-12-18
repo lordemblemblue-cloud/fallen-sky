@@ -69,7 +69,7 @@ test('plans by checksum first, then by which side is newer', () => {
 });
 
 function fakeClient() {
-  const tables = { PlayerProfile: [], SaveGame: [], PlayerSettings: [] };
+  const tables = { JediOutcastProfile: [], JediOutcastSave: [], JediOutcastSettings: [] };
   const files = new Map();
   let n = 0;
   const entity = (name) => ({
@@ -79,7 +79,7 @@ function fakeClient() {
   });
   return {
     tables, files,
-    entities: { PlayerProfile: entity('PlayerProfile'), SaveGame: entity('SaveGame'), PlayerSettings: entity('PlayerSettings') },
+    entities: { JediOutcastProfile: entity('JediOutcastProfile'), JediOutcastSave: entity('JediOutcastSave'), JediOutcastSettings: entity('JediOutcastSettings') },
     uploadPrivateFile: async (bytes, name) => { const uri = `private/${++n}/${name}`; files.set(uri, Buffer.from(bytes)); return uri; },
     downloadPrivateFile: async (uri) => files.get(uri),
   };
@@ -98,11 +98,11 @@ test('push uploads saves and settings, pull restores them on another PC', async 
   const up = await push(client, { homePath: pcA, playerName: 'Marcus' }, quiet);
   assert.deepEqual(up.uploaded, ['quick']);
   assert.deepEqual(up.configs, ['openjo_sp.cfg']);
-  const row = client.tables.SaveGame[0];
+  const row = client.tables.JediOutcastSave[0];
   assert.equal(row.map, 'artus_mine');
   assert.equal(row.checksum, sha(save));
   assert.match(row.file_url, /^private\//);
-  assert.equal(client.tables.PlayerProfile[0].current_map, 'artus_mine');
+  assert.equal(client.tables.JediOutcastProfile[0].current_map, 'artus_mine');
 
   // second push changes nothing
   const again = await push(client, { homePath: pcA, playerName: 'Marcus' }, quiet);
@@ -121,7 +121,7 @@ test('pull keeps a newer local save unless forced, and backs up before overwriti
   await mkdir(path.join(home, 'saves'));
   const cloud = fakeSave('ns_streets');
   client.files.set('private/1/auto.sav', cloud);
-  client.tables.SaveGame.push({ id: 's1', slot: 'auto', file_url: 'private/1/auto.sav', checksum: sha(cloud), saved_at: '2026-01-01T00:00:00Z' });
+  client.tables.JediOutcastSave.push({ id: 's1', slot: 'auto', file_url: 'private/1/auto.sav', checksum: sha(cloud), saved_at: '2026-01-01T00:00:00Z' });
   const mine = fakeSave('ns_starpad');
   const file = path.join(home, 'saves', 'auto.sav');
   await writeFile(file, mine);
@@ -144,7 +144,7 @@ test('pull refuses a download that does not match its checksum', async () => {
   const client = fakeClient();
   const home = await mkdtemp(path.join(tmpdir(), 'jo-d-'));
   client.files.set('private/1/x.sav', Buffer.from('tampered'));
-  client.tables.SaveGame.push({ id: 's1', slot: 'x', file_url: 'private/1/x.sav', checksum: 'f'.repeat(64), saved_at: '2026-01-01T00:00:00Z' });
+  client.tables.JediOutcastSave.push({ id: 's1', slot: 'x', file_url: 'private/1/x.sav', checksum: 'f'.repeat(64), saved_at: '2026-01-01T00:00:00Z' });
   await assert.rejects(pull(client, { homePath: home }, { log: () => {} }), /checksum/);
 });
 
@@ -163,13 +163,13 @@ test('REST client sends the app id, bearer token and Base44 paths', async () => 
     const body = String(url).includes('UploadPrivateFile') ? { file_uri: 'private/u/quick.sav' } : [];
     return new Response(JSON.stringify(body), { status: 200 });
   };
-  const client = createBase44Client({ appId: '6b23390c7cd9cd5e4cad7d20', token: 'tok', fetchImpl });
-  await client.entities.SaveGame.filter({ slot: 'quick' });
+  const client = createBase44Client({ appId: '6af625cd654fa5b8954442ce', token: 'tok', playerId: 'u1', fetchImpl });
+  await client.entities.JediOutcastSave.filter({ slot: 'quick' });
   assert.equal(await client.uploadPrivateFile(Buffer.from('x'), 'quick.sav'), 'private/u/quick.sav');
   const list = new URL(calls[0].url);
-  assert.equal(list.origin + list.pathname, 'https://base44.app/api/apps/6b23390c7cd9cd5e4cad7d20/entities/SaveGame');
-  assert.equal(list.searchParams.get('q'), '{"slot":"quick"}');
-  assert.equal(calls[0].init.headers['X-App-Id'], '6b23390c7cd9cd5e4cad7d20');
+  assert.equal(list.origin + list.pathname, 'https://base44.app/api/apps/6af625cd654fa5b8954442ce/entities/JediOutcastSave');
+  assert.equal(list.searchParams.get('q'), '{"slot":"quick","player_id":"u1"}');
+  assert.equal(calls[0].init.headers['X-App-Id'], '6af625cd654fa5b8954442ce');
   assert.equal(calls[0].init.headers.Authorization, 'Bearer tok');
   assert.match(calls[1].url, /integration-endpoints\/Core\/UploadPrivateFile$/);
   assert.ok(calls[1].init.body instanceof FormData);
@@ -180,4 +180,23 @@ test('default player data folder matches OpenJO on each system', () => {
   assert.equal(defaultHomePath({ USERPROFILE: 'C:\\Users\\m' }, 'win32', 'C:\\Users\\m'),
     path.join('C:\\Users\\m', 'Documents', 'My Games', 'OpenJO', 'base'));
   assert.equal(defaultHomePath({}, 'linux', '/home/m'), '/home/m/.local/share/openjo/base');
+});
+
+test('rows carry the signed-in player id, which an update can never change', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    const body = String(url).endsWith('/entities/User/me') ? { id: 'user-42' } : { id: 'row1' };
+    return new Response(JSON.stringify(body), { status: 200 });
+  };
+  const client = createBase44Client({ appId: '6af625cd654fa5b8954442ce', token: 'tok', fetchImpl });
+  assert.throws(() => client.entities.JediOutcastProfile.filter({}), /Not signed in as a player/);
+  assert.equal(await client.useSignedInPlayer(), 'user-42');
+  await client.entities.JediOutcastProfile.create({ player_name: 'Marcus', player_id: 'someone-else' });
+  await client.entities.JediOutcastProfile.update('row1', { current_map: 'kejim_base', player_id: 'someone-else' });
+  assert.match(calls[0].url, /\/entities\/User\/me$/);
+  assert.deepEqual(JSON.parse(calls[1].init.body), { player_name: 'Marcus', player_id: 'user-42' });
+  assert.match(calls[1].url, /\/entities\/JediOutcastProfile$/);
+  assert.deepEqual(JSON.parse(calls[2].init.body), { current_map: 'kejim_base' });
+  assert.equal(calls[2].init.method, 'PUT');
 });

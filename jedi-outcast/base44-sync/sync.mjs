@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Jedi Outcast <-> Base44 player data sync.
 //
-// Keeps your OpenJO saves, settings and campaign progress in the "Jedi Outcast 2"
+// Keeps your OpenJO saves, settings and campaign progress in the AtomxEveGames
 // Base44 app, so they live in the cloud instead of only on one PC.
 //
 //   node sync.mjs login            sign in to the Base44 app (stores a token in config.json)
@@ -162,8 +162,8 @@ export function planConfigs(local, remote) {
 
 async function remoteState(client) {
   const [saves, settings] = await Promise.all([
-    client.entities.SaveGame.filter({}, '-saved_at'),
-    client.entities.PlayerSettings.filter({}, '-updated_at'),
+    client.entities.JediOutcastSave.filter({}, '-saved_at'),
+    client.entities.JediOutcastSettings.filter({}, '-updated_at'),
   ]);
   return {
     saves: newestBy(saves, 'slot', 'saved_at'),
@@ -174,9 +174,9 @@ async function remoteState(client) {
 // ---------- profile ----------
 
 export async function ensureProfile(client, playerName) {
-  const rows = await client.entities.PlayerProfile.filter({ player_name: playerName }, '-last_played', 5);
+  const rows = await client.entities.JediOutcastProfile.filter({ player_name: playerName }, '-last_played', 5);
   if (rows?.length) return rows[0];
-  return client.entities.PlayerProfile.create({
+  return client.entities.JediOutcastProfile.create({
     player_name: playerName, missions_completed: [], play_time_seconds: 0, last_played: new Date().toISOString(),
   });
 }
@@ -207,8 +207,8 @@ export async function push(client, settings, { force = false, log = console.log 
       checksum: save.checksum, saved_at: new Date(save.mtimeMs).toISOString(),
     };
     const existing = remote.saves.get(slot);
-    if (existing) await client.entities.SaveGame.update(existing.id, record);
-    else await client.entities.SaveGame.create(record);
+    if (existing) await client.entities.JediOutcastSave.update(existing.id, record);
+    else await client.entities.JediOutcastSave.create(record);
     result.uploaded.push(slot);
     log(`  up    ${slot}.sav${save.map ? ` (${save.map})` : ''}`);
   }
@@ -218,15 +218,15 @@ export async function push(client, settings, { force = false, log = console.log 
     const cfg = localConfigs.get(name);
     const record = { config_name: name, config_text: cfg.text, updated_at: new Date(cfg.mtimeMs).toISOString() };
     const existing = remote.configs.get(name);
-    if (existing) await client.entities.PlayerSettings.update(existing.id, record);
-    else await client.entities.PlayerSettings.create(record);
+    if (existing) await client.entities.JediOutcastSettings.update(existing.id, record);
+    else await client.entities.JediOutcastSettings.create(record);
     result.configs.push(name);
     log(`  up    ${name}`);
   }
 
   const profile = await ensureProfile(client, settings.playerName);
   const newest = [...local.values()].sort((a, b) => b.mtimeMs - a.mtimeMs)[0];
-  await client.entities.PlayerProfile.update(profile.id, {
+  await client.entities.JediOutcastProfile.update(profile.id, {
     last_played: new Date().toISOString(),
     ...(newest?.map ? { current_map: newest.map } : {}),
   });
@@ -284,7 +284,7 @@ export async function markPlayed(client, settings, map) {
   const done = new Set(profile.missions_completed || []);
   done.add(map);
   const ordered = CAMPAIGN_MAPS.filter((m) => done.has(m));
-  await client.entities.PlayerProfile.update(profile.id, { missions_completed: ordered, current_map: map, last_played: new Date().toISOString() });
+  await client.entities.JediOutcastProfile.update(profile.id, { missions_completed: ordered, current_map: map, last_played: new Date().toISOString() });
   return ordered;
 }
 
@@ -357,6 +357,7 @@ async function main(argv) {
 
   if (!settings.token) throw new Error('Not signed in. Run: node sync.mjs login (or set BASE44_TOKEN).');
   const client = createBase44Client(settings);
+  await client.useSignedInPlayer();
   console.log(`Player data folder: ${settings.homePath}`);
 
   if (command === 'status') {
@@ -385,7 +386,7 @@ async function main(argv) {
       if (!DIFFICULTIES.includes(rest[diffAt + 1])) throw new Error(`Difficulty must be one of: ${DIFFICULTIES.join(', ')}`);
       patch.difficulty = rest[diffAt + 1];
     }
-    const updated = Object.keys(patch).length ? await client.entities.PlayerProfile.update(profile.id, patch) : profile;
+    const updated = Object.keys(patch).length ? await client.entities.JediOutcastProfile.update(profile.id, patch) : profile;
     console.log(JSON.stringify(updated, null, 2));
     return;
   }
@@ -406,7 +407,7 @@ async function main(argv) {
     await push(client, settings);
     const profile = await ensureProfile(client, settings.playerName);
     const seconds = Math.round((Date.now() - started) / 1000);
-    await client.entities.PlayerProfile.update(profile.id, { play_time_seconds: (profile.play_time_seconds || 0) + seconds });
+    await client.entities.JediOutcastProfile.update(profile.id, { play_time_seconds: (profile.play_time_seconds || 0) + seconds });
     console.log(`Synced. Added ${Math.round(seconds / 60)} minutes of play time.`);
     return;
   }

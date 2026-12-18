@@ -30,9 +30,9 @@ const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'u
 const ROUTES_WITHOUT_FANTASY = { '/': {}, '/gameview': {}, '/duelist': {}, '/duelist-next': {}, '/duelist-classic': {} };
 const ROUTES_WITH_FANTASY = { ...ROUTES_WITHOUT_FANTASY, '/fantasy-battle': {} };
 
-test('hub catalog preserves the three games in menu order and adds the map lab', () => {
-  assert.deepEqual(GAMES_HUB_TILES.map((tile) => tile.id), ['duelist', 'fallen-sky', 'fantasy-battle', 'mission-map-lab']);
-  assert.deepEqual(GAMES_HUB_TILES.map((tile) => tile.to), ['/duelist', '/gameview', '/fantasy-battle', '/mission-map-lab']);
+test('hub catalog lists the four games in menu order, then the map lab', () => {
+  assert.deepEqual(GAMES_HUB_TILES.map((tile) => tile.id), ['duelist', 'fallen-sky', 'fantasy-battle', 'jedi-outcast', 'mission-map-lab']);
+  assert.deepEqual(GAMES_HUB_TILES.map((tile) => tile.to), ['/duelist', '/gameview', '/fantasy-battle', '/jedi-outcast', '/mission-map-lab']);
   assert.equal(new Set(GAMES_HUB_TILES.map((tile) => tile.id)).size, GAMES_HUB_TILES.length, 'ids are unique');
   for (const tile of GAMES_HUB_TILES) {
     assert.ok(Object.isFrozen(tile), `${tile.id} is frozen data`);

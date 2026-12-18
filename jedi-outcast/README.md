@@ -5,8 +5,10 @@ campaign exactly as it shipped, on the open-source [OpenJK](https://github.com/J
 engine (its Jedi Outcast build is called OpenJO). Nothing about the game is changed here:
 this is the clean starting point for the Jedi Outcast 2 mods that come later.
 
-Your player data (saves, settings and campaign progress) can be kept in the
-**Jedi Outcast 2** Base44 app with the sync tool in `base44-sync/`.
+Jedi Outcast is game #4 on the Adam X Eve Games hub (this repository's Base44 app,
+AtomxEveGames): its tile opens `/jedi-outcast`, which lists the campaign and how to play.
+Your player data (saves, settings and campaign progress) can be kept in that same app
+with the sync tool in `base44-sync/`.
 
 | Folder | What it is |
 | - | - |
@@ -95,23 +97,26 @@ happened; that's the first thing to fix before mods.
 
 ## 4. Keep player data in Base44
 
-`base44-sync/sync.mjs` stores your player data in the **Jedi Outcast 2** Base44 app.
+`base44-sync/sync.mjs` stores your player data in the **AtomxEveGames** Base44 app
+(app id `6af625cd654fa5b8954442ce`), next to the other Adam X Eve games' data.
 It needs [Node.js 18 or newer](https://nodejs.org/) and nothing else.
 
 | On your PC | In Base44 |
 | - | - |
-| `saves\*.sav` | `SaveGame` records (slot, map, size, SHA-256, time) with the file itself as a private upload |
-| `openjo_sp.cfg`, `autoexec_sp.cfg` | `PlayerSettings` records |
-| campaign progress | `PlayerProfile` (current map, missions completed, difficulty, play time, last played) |
+| `saves\*.sav` | `JediOutcastSave` records (slot, map, size, SHA-256, time) with the file itself as a private upload |
+| `openjo_sp.cfg`, `autoexec_sp.cfg` | `JediOutcastSettings` records |
+| campaign progress | `JediOutcastProfile` (current map, missions completed, difficulty, play time, last played) |
 
-Every record is readable and editable only by the Base44 user who made it.
+Each record carries `player_id`, the signed-in Base44 user's id, and the app's
+row-level security lets only that user read, change or delete it
+(schemas in `base44/entities/JediOutcast*.jsonc`).
 
 **Set up once**
 
 ```powershell
 cd fallen-sky\jedi-outcast\base44-sync
 copy config.example.json config.json
-notepad config.json      # set appId, playerName and gameDir (your GameData folder)
+notepad config.json      # check appId, then set playerName and gameDir (your GameData folder)
 node sync.mjs login      # signs in to the Base44 app; the token is saved in config.json
 ```
 
