@@ -145,6 +145,7 @@ one side win when both changed.
 
 Put the new OpenJK commit hash in `jedi-outcast/openjk.commit` and run the build script
 again; it downloads that commit. The engine source is kept out of this repository on
-purpose: the Base44 app reads this repository from GitHub and can't read git submodules.
+purpose, so the repository that the Base44 app (AtomxEveGames) builds from stays small and
+holds no nested git repositories.
 
 OpenJK is GPLv2 (see `openjk/LICENSE.txt`); mods built on it keep that license for engine code.
